@@ -49,7 +49,7 @@
   - шапка: точка цвета `kind` и короткий текст — `работает · <project> <taskId>`, `ждёт лимит до ЧЧ:ММ`, `ждёт тебя (N)`, `остановился`, `пауза`, `не отвечает`, `очередь пуста`;
   - обновление — каждые 15 с, пока вкладка видима.
 - `node autopilot.mjs status` — первые строки: `title` и `details` из `nowView`, дальше как сейчас.
-- Не перезапускать службы `agent-autopilot` и `agent-autopilot-web` в обычных задачах (исполнитель работает внутри демона); перезапуск — только Tasks 6, 11 и 12. `git push` в задачах не делать. Журнал — `docs/plans/2026-11-07-tmp-cleanup-and-now-status.progress.md`. Автор коммитов — L423R.
+- Не перезапускать службы `agent-autopilot` и `agent-autopilot-web` в обычных задачах (исполнитель работает внутри демона); перезапуск — только Tasks 6, 11, 12 (пульт) и 13. `git push` в задачах не делать. Журнал — `docs/plans/2026-11-07-tmp-cleanup-and-now-status.progress.md`. Автор коммитов — L423R.
 
 ## Review Focus
 
@@ -170,7 +170,25 @@
 
 - [x] **Step 1:** `systemctl restart agent-autopilot-web`. Затем `curl -s -X POST localhost:7690/api/tick` с `project`, абсолютным `plan` текущего ожидающего плана и несуществующей задачей `Task 99` → ответ не «План не найден». Итог — в журнал, коммит.
 
-### Task 12: [manual] Перезапуск демона и проверка с телефона
+### Task 12: Живость задачи по процессам, а не по выводу · model: opus
+
+Найдено 2026-11-09: пульт показал «⚠ Давно нет вывода — возможно, задача зависла» для Claude (Task 6 svoydev, 30 мин). На деле задача шла: `claude -p --output-format json` печатает только в самом конце, а внутри 4 минуты шёл `npm test` с Chromium. Признак «нет вывода» для Claude ложный всегда, для Codex — при долгих командах.
+
+**Files:** Create `lib/activity.mjs`; Modify `autopilot.mjs` / `lib/runner.mjs` (раз в 30 с во время запуска), `lib/now.mjs`; Test `test/activity.test.mjs`, `test/now.test.mjs`.
+
+**Interfaces:** Produces:
+- `sampleGroup(pid, readProc)` → `{ cpuTicks, procs: number, current: string }`: `readProc` подставляется в тестах. CPU (`utime + stime` из `/proc/<pid>/stat`) суммируется по всем потомкам группы. `current` — команда самого глубокого живого потомка, коротко: `npm test`, `node --test`, `chromium`, `git commit`, первые 40 символов;
+- в `state.run`: `lastActiveAt` (время, когда CPU группы последний раз вырос) и `current`.
+
+- [ ] **Step 1:** Тесты (FAIL):
+  - рост CPU двигает `lastActiveAt`, его отсутствие — нет;
+  - `current` берётся из самого глубокого потомка;
+  - исчезнувший процесс посреди чтения `/proc` не роняет выборку;
+  - `nowView`: строка `Сейчас выполняется: <current>`; «Последний вывод» заменить на «Активность <N с|N мин> назад» по `max(lastOutputAt, lastActiveAt)`; предупреждение «⚠ Давно нет активности — возможно, задача зависла» только если нет ни вывода, ни роста CPU 10 мин.
+- [ ] **Step 2:** Реализовать, `npm test` → PASS. **Commit** — `feat: task liveness from process CPU, show current command`.
+- [ ] **Step 3:** `systemctl restart agent-autopilot-web` (только пульт, не демон). Демон подхватит код при перезапуске в Task 13. Итог — в журнал.
+
+### Task 13: [manual] Перезапуск демона и проверка с телефона
 
 - [x] Планировщик в чате пульта, когда автопилот **не** в состоянии `running` (`node autopilot.mjs status`): `systemctl restart agent-autopilot`; через минуту `state.json` содержит `heartbeatAt`, `/api/now` не `down`. Итог — пользователю и в журнал; шаг отмечает планировщик.
 - [x] Ты: открыть пульт → «Статус». Всё ок, если первой строкой сразу понятно, работает ли автопилот и над чем (проект, план, задача), а в шапке видно то же коротко.
