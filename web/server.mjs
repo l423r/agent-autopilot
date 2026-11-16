@@ -283,14 +283,16 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
         const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
         writeFileSync(tmp, ticked.markdown);
         renameSync(tmp, path);
+        // Последняя задача плана: продолжать автопилоту нечего — пульт так и пишет.
+        const planDone = allDone(parsePlan(ticked.markdown));
         try {
           await run('git', ['-C', projectDir, 'commit', '-q', '-m', `docs: ${body.task} отмечена в пульте`, '--', planPath]);
-          return [200, { ok: true, taskDone: ticked.taskDone, commit: true }];
+          return [200, { ok: true, taskDone: ticked.taskDone, planDone, commit: true }];
         } catch (err) {
           // The mark stays on disk: the daemon reads the file, not git.
           const error = (err.stderr || err.message).trim();
           console.error(`Отметка ${body.task} в ${path} не закоммичена: ${error}`);
-          return [200, { ok: true, taskDone: ticked.taskDone, commit: false, error }];
+          return [200, { ok: true, taskDone: ticked.taskDone, planDone, commit: false, error }];
         }
       });
       sendJson(res, status, result);

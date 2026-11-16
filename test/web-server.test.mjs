@@ -689,7 +689,7 @@ test('POST /api/tick: шаг отмечен, файл отличается од�
   await start();
   let r = await tick('Task 3', 2);
   assert.equal(r.status, 200);
-  assert.deepEqual(await json(r), { ok: true, taskDone: false, commit: true });
+  assert.deepEqual(await json(r), { ok: true, taskDone: false, planDone: false, commit: true });
   const after = planText(dir);
   assert.equal(after, TICK_PLAN.replace('- [ ] **Step 2:**', '- [x] **Step 2:**'));
   assert.equal(commits(dir), '2');
@@ -698,8 +698,17 @@ test('POST /api/tick: шаг отмечен, файл отличается од�
   assert.equal(gitIn(dir, 'diff', '--cached', '--name-only').trim(), 'other.txt', 'чужие staged-изменения не попали в коммит');
 
   r = await tick('Task 3', 3);
-  assert.deepEqual(await json(r), { ok: true, taskDone: true, commit: true });
+  assert.deepEqual(await json(r), { ok: true, taskDone: true, planDone: false, commit: true });
   assert.equal(commits(dir), '3');
+});
+
+test('POST /api/tick: отметка последнего шага последней задачи → planDone', async () => {
+  const dir = tickProject();
+  writeFileSync(join(dir, 'plans', 'p.md'), TICK_PLAN.replaceAll('- [ ] **Step 1:**', '- [x] **Step 1:**').replace('- [ ] **Step 2:**', '- [x] **Step 2:**'));
+  gitIn(dir, 'commit', '-qam', 'почти всё');
+  await start();
+  const r = await tick('Task 3', 3);
+  assert.deepEqual(await json(r), { ok: true, taskDone: true, planDone: true, commit: true });
 });
 
 test('POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется', async () => {
@@ -860,7 +869,7 @@ test('POST /api/tick accepts a legacy absolute plan path from the queue', async 
   const legacy = readQueue()[0];
   const r = await tick('Task 3', 2, { plan: legacy.planPath });
   assert.equal(r.status, 200);
-  assert.deepEqual(await json(r), { ok: true, taskDone: false, commit: true });
+  assert.deepEqual(await json(r), { ok: true, taskDone: false, planDone: false, commit: true });
   assert.equal(planText(dir), TICK_PLAN.replace('- [ ] **Step 2:**', '- [x] **Step 2:**'));
   assert.equal(commits(dir), '2');
 });
