@@ -95,6 +95,17 @@ test('codex: usage limit with «try again at <date>» in the message', () => {
 test('codex: usage limit without a time → limit without resetAt', () => {
   assert.deepEqual(codex('limit-no-time'), { kind: 'limit' });
 });
+test('codex: time-only retry at or after the advertised minute uses the fallback delay', () => {
+  const output = JSON.stringify({ type: 'turn.failed', error: {
+    message: 'You’ve hit your usage limit. Please try again at 3:32 PM.',
+  } });
+  const classifyAt = date => classify({ exitCode: 1, output, timedOut: false }, new Date(date), cfg, 'codex');
+  assert.deepEqual(classifyAt('2026-10-20T15:32:00.022Z'), { kind: 'limit' });
+  assert.deepEqual(classifyAt('2026-10-20T16:00:00Z'), { kind: 'limit' });
+  assert.deepEqual(classifyAt('2026-10-20T15:00:00Z'), {
+    kind: 'limit', resetAt: new Date('2026-10-20T15:32:00Z'),
+  });
+});
 test('codex: 401 Unauthorized → auth', () => {
   assert.deepEqual(codex('auth'), { kind: 'auth' });
 });
