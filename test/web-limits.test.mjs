@@ -232,3 +232,45 @@ test('panel: reset window displays zero and «сброшен», unknown time sta
   assert.equal(reset.children[2].text, 'сброшен');
   assert.equal(render({ percent: 10, resetsAt: null }).children[2].text, 'время сброса неизвестно');
 });
+
+for (const zone of ['UTC', 'Europe/Warsaw']) {
+  test(`fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=${zone}`, () => {
+    const home = join(root, 'codex');
+    const at = new Date('2026-11-30T12:00:00Z');
+    session(home, '30', 'limit.jsonl', [rl(100, 25, 1796045040)], 2000);
+    const previousTZ = process.env.TZ;
+    try {
+      process.env.TZ = zone;
+      const limits = fetchCodexLimits({ codexHome: home, now: at });
+      assert.deepEqual(limits.fiveHour, { percent: 100, resetsAt: '2026-11-30T13:24:00.000Z' });
+    } finally {
+      if (previousTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTZ;
+    }
+  });
+}
+
+test('fetchCodexLimits: invalid reset in one window preserves the valid exhausted window', () => {
+  const home = join(root, 'codex');
+  const event = rl(100, 100);
+  event.payload.rate_limits.secondary.resets_at = 1e99;
+  session(home, '30', 'limit.jsonl', [event], 2000);
+  const limits = fetchCodexLimits({ codexHome: home, now: NOW });
+  assert.deepEqual(limits, {
+    fiveHour: { percent: 100, resetsAt: '2026-10-14T17:46:40.000Z' },
+    week: { percent: 100, resetsAt: null },
+  });
+});
+
+test('fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows', () => {
+  const home = join(root, 'codex');
+  session(home, '29', 'old.jsonl', [rl(100, 100)], 1000);
+  const latest = rl(100, 100);
+  latest.payload.rate_limits.primary.resets_at = +NOW / 1000;
+  latest.payload.rate_limits.secondary.resets_at = null;
+  session(home, '30', 'new.jsonl', [rl(100, 100), latest], 2000);
+  assert.deepEqual(fetchCodexLimits({ codexHome: home, now: NOW }), {
+    fiveHour: { percent: 0, resetsAt: null, reset: true },
+    week: { percent: 100, resetsAt: null },
+  });
+});

@@ -20,7 +20,7 @@ import { appendRun, runsFile, summarizeRuns, statsText } from './lib/runs.mjs';
 import { effectiveConfig, takeSwitch, applySwitch, queueSwitch, progressPathFor, projectByDir } from './lib/projects.mjs';
 import { loadQueue, saveQueue, enqueue, removeAt, moveUp, pickNext, shouldPreempt, samePlan } from './lib/queue.mjs';
 import { listAccounts, accountEnv } from './lib/accounts.mjs';
-import { fetchCodexLimits } from './web/limits.mjs';
+import { fetchCodexLimits } from './lib/codex-limits.mjs';
 import { cleanTmp, removeStale, RUN_TMP_BASE } from './lib/tmpclean.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -197,7 +197,12 @@ async function step(cfg) {
     commands.busy = false;
   }
   const finishedAt = new Date();
-  const result = classify(raw, finishedAt, cfg, kind);
+  const account = listAccounts(cfg).find(a => a.name === d.account);
+  const result = classify(raw, finishedAt, cfg, kind, {
+    codexLimits: () => fetchCodexLimits({
+      codexHome: account?.codexHome || process.env.CODEX_HOME || '/root/.codex', now: finishedAt,
+    }),
+  });
   const note = needHumanNote(progressBefore, readProgress(cfg), d.task);
   let planAfter;
   try {
@@ -586,7 +591,7 @@ function executorLines(cfg) {
   if (cfg.executor !== 'codex') return [];
   const codex = listAccounts(cfg).find(a => a.kind === 'codex');
   const l = fetchCodexLimits(codex?.codexHome ? { codexHome: codex.codexHome } : {});
-  return [`Исполнитель: codex (${l.error ? 'нет данных о лимитах' : `5 ч: ${Math.round(l.fiveHour.percent)} %, неделя: ${Math.round(l.week.percent)} %`})`];
+  return [`Исполнитель: codex (${l.error || !l.fiveHour || !l.week ? 'нет данных о лимитах' : `5 ч: ${Math.round(l.fiveHour.percent)} %, неделя: ${Math.round(l.week.percent)} %`})`];
 }
 
 // --- `queue list|add|remove|up` and the queue blocks of `status` ---

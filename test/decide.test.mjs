@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parsePlan } from '../lib/plan.mjs';
 import { decide, applyResult, resume, initialState, markRunning, preRun } from '../lib/decide.mjs';
+import { classify } from '../lib/classify.mjs';
 
 const baseCfg = JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url), 'utf8'));
 const cfg = { ...baseCfg, accounts: undefined };
@@ -368,3 +369,38 @@ test('codex: not logged in → codex marked, claude goes on (also when codex is 
   const claudeAuth = applyResult({ ...pre, account: 'основная' }, task2, { kind: 'auth' }, plan, now, { ...cx, accounts: [...cx.accounts].reverse() });
   assert.equal(claudeAuth.status, 'auth');
 });
+
+for (const zone of ['UTC', 'Europe/Warsaw']) {
+  test(`codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in ${zone}`, () => {
+    const previousTZ = process.env.TZ;
+    try {
+      process.env.TZ = zone;
+      const at = new Date('2026-11-30T12:00:00Z');
+      const c = { ...cfg, executor: 'codex', retryMinutes: 15,
+        accounts: [{ name: 'основная' }, { name: 'codex', kind: 'codex' }] };
+      const initial = { ...initialState(), accountAuth: ['основная'] };
+      const running = preRun(initial, decide(initial, plan, at, c), c);
+      const failure = JSON.stringify({ type: 'turn.failed', error: {
+        message: "You've hit your usage limit. Please try again at 12:24 PM.",
+      } });
+      const output = JSON.stringify({ type: 'token_count', rate_limits: {
+        primary: { used_percent: 100, resets_at: 1796045040 },
+        secondary: { used_percent: 20, resets_at: 1796300000 },
+      } }) + '\n' + failure;
+      const result = classify({ exitCode: 1, output }, at, c, 'codex');
+      const limited = applyResult(running, task2, result, plan, at, c);
+      assert.equal(limited.status, 'sleeping');
+      assert.equal(limited.nextAttemptAt, '2026-11-30T13:24:00.000Z');
+      assert.deepEqual(limited.attempts, {});
+      const after = new Date('2026-11-30T13:24:00.001Z');
+      const d = decide(limited, plan, after, c);
+      assert.equal(d.action, 'run');
+      const refused = classify({ exitCode: 1, output }, after, c, 'codex');
+      const repeated = applyResult(preRun(limited, d, c), task2, refused, plan, after, c);
+      assert.equal(repeated.nextAttemptAt, '2026-11-30T13:39:00.001Z');
+    } finally {
+      if (previousTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTZ;
+    }
+  });
+}
