@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parsePlan } from '../lib/plan.mjs';
 import { decide, applyResult, resume, initialState, markRunning, preRun } from '../lib/decide.mjs';
+import { modelFor } from '../lib/models.mjs';
 import { classify } from '../lib/classify.mjs';
 
 const baseCfg = JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url), 'utf8'));
@@ -404,3 +405,23 @@ for (const zone of ['UTC', 'Europe/Warsaw']) {
     }
   });
 }
+
+
+test('model escalation follows task failures, not limits or auth account switches', () => {
+  const p = parsePlan('### Task 1: Работа · model: light\n- [ ] шаг');
+  const task = p.tasks[0];
+  const c = { ...cx, retryMinutes: 0 };
+  let s = { ...initialState(), account: 'codex' };
+  const level = () => modelFor(task, (s.attempts[task.id] ?? 0) + 1, c);
+  assert.equal(level(), 'light');
+  s = applyResult(s, task, { kind: 'error' }, p, now, c);
+  assert.equal(level(), 'standard');
+  for (const kind of ['limit', 'auth']) {
+    s = applyResult({ ...s, account: 'codex' }, task, { kind, resetAt: later }, p, now, c);
+    assert.equal(level(), 'standard');
+    assert.equal(s.attempts[task.id], 1);
+  }
+  s = applyResult(s, task, { kind: 'error' }, p, now, c);
+  assert.equal(level(), 'advanced');
+  assert.equal(decide(initialState(), parsePlan('### Task 1: [manual] Работа · model: advanced\n- [ ] шаг'), now, c).status, 'waiting-user');
+});

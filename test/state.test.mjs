@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadState, saveState } from '../lib/state.mjs';
@@ -54,4 +54,19 @@ test('heartbeat preserves every status and run; output timestamps are throttled 
   saveState(dir, { ...loadState(dir), run: null });
   recordOutput(dir, new Date(+start + 30_000));
   assert.equal(loadState(dir).run, null);
+});
+
+
+test('legacy model marks in state normalize on read without rewriting history or actual model', () => {
+  const dir = tempDir('ap-model-state-');
+  for (const [old, tier] of [['haiku', 'light'], ['sonnet', 'standard'], ['opus', 'advanced'], ['light', 'light']]) {
+    saveState(dir, { status: 'running', currentModel: old, attempts: { 'Task 2': 1 },
+      run: { executor: 'codex', model: 'gpt-6.1-sol', effort: 'medium' } });
+    const disk = readFileSync(join(dir, 'state.json'), 'utf8');
+    const s = loadState(dir);
+    assert.equal(s.currentModel, tier);
+    assert.deepEqual(s.attempts, { 'Task 2': 1 });
+    assert.deepEqual(s.run, { executor: 'codex', model: 'gpt-6.1-sol', effort: 'medium' });
+    assert.equal(readFileSync(join(dir, 'state.json'), 'utf8'), disk);
+  }
 });

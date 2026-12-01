@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: model: restart after a counted attempt runs the next step up and logs it
+ok 1 - model: restart after a counted attempt runs the next step up and logs it
+  ---
+  duration_ms: 199.10193
+  type: 'test'
+  ...
+# Subtest: model: unmarked task without defaultModel uses standard
+ok 2 - model: unmarked task without defaultModel uses standard
+  ---
+  duration_ms: 154.695587
+  type: 'test'
+  ...
+# Subtest: model: invalid defaultModel stops the autopilot from starting
+ok 3 - model: invalid defaultModel stops the autopilot from starting
+  ---
+  duration_ms: 101.06823
+  type: 'test'
+  ...
+# Subtest: task models end to end: once ×3 with fake-claude.sh → run log, runs.jsonl, stats
+ok 4 - task models end to end: once ×3 with fake-claude.sh → run log, runs.jsonl, stats
+  ---
+  duration_ms: 426.966549
+  type: 'test'
+  ...
+# Subtest: planner: [planner] task runs with the planner role and rules, standard by default
+ok 5 - planner: [planner] task runs with the planner role and rules, standard by default
+  ---
+  duration_ms: 130.341079
+  type: 'test'
+  ...
+# Subtest: planner: an ordinary task keeps the usual prompt
+ok 6 - planner: an ordinary task keeps the usual prompt
+  ---
+  duration_ms: 119.673269
+  type: 'test'
+  ...
+# Subtest: planner: «НУЖЕН ЧЕЛОВЕК» without ticks → failed attempts, then halted with the reason from the log
+ok 7 - planner: «НУЖЕН ЧЕЛОВЕК» without ticks → failed attempts, then halted with the reason from the log
+  ---
+  duration_ms: 2187.071149
+  type: 'test'
+  ...
+# Subtest: codex: ordinary, [planner], ordinary → codex, claude, codex; log, runs.jsonl and stats name the executor
+ok 8 - codex: ordinary, [planner], ordinary → codex, claude, codex; log, runs.jsonl and stats name the executor
+  ---
+  duration_ms: 278.237128
+  type: 'test'
+  ...
+# Subtest: neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual
+ok 9 - neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual
+  ---
+  duration_ms: 561.036416
+  type: 'test'
+  ...
+# Subtest: once writes a run line, also when the run fails; stats shows it
+ok 10 - once writes a run line, also when the run fails; stats shows it
+  ---
+  duration_ms: 462.333948
+  type: 'test'
+  ...
+# Subtest: run describes actual executor/model and clears after success, error, timeout and setup rejection
+ok 11 - run describes actual executor/model and clears after success, error, timeout and setup rejection
+  ---
+  duration_ms: 1352.507642
+  type: 'test'
+  ...
+# Subtest: GET /api/plan: модель из пометки, в названии её нет
+ok 12 - GET /api/plan: модель из пометки, в названии её нет
+  ---
+  duration_ms: 68.776251
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6600.460752

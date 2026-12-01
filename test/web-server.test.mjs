@@ -551,7 +551,7 @@ test('GET /api/plan: модель из пометки, в названии её 
   writeFileSync(join(root, 'plan.md'), '### Task 1: Заявки · model: sonnet\n- [ ] s\n### Task 2: Выкладка [manual] · model: haiku\n- [ ] s\n### Task 3: Без пометки\n- [ ] s\n');
   await start();
   const p = await json(await get('/api/plan'));
-  assert.deepEqual(p.tasks.map(t => [t.title, t.model]), [['Заявки', 'sonnet'], ['Выкладка', 'haiku'], ['Без пометки', null]]);
+  assert.deepEqual(p.tasks.map(t => [t.title, t.model]), [['Заявки', 'standard'], ['Выкладка', 'light'], ['Без пометки', null]]);
 });
 
 const BETA = { projectDir: join(FIX, 'beta'), planPath: 'plans/other.md', progressPath: 'plans/other.progress.md' };

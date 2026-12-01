@@ -2,60 +2,85 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, modelFor, codexModelFor, validateModelConfig } from '../lib/models.mjs';
 
-test('MODELS is the escalation ladder', () => {
-  assert.deepEqual(MODELS, ['haiku', 'sonnet', 'opus']);
+test('MODELS is the neutral escalation ladder', () => {
+  assert.deepEqual(MODELS, ['light', 'standard', 'advanced']);
 });
 
-test('haiku escalates one step per attempt, capped at opus', () => {
-  const t = { model: 'haiku' };
-  assert.equal(modelFor(t, 1, {}), 'haiku');
-  assert.equal(modelFor(t, 2, {}), 'sonnet');
-  assert.equal(modelFor(t, 3, {}), 'opus');
-  assert.equal(modelFor(t, 5, {}), 'opus');
+test('new and historical marks escalate one step per failed attempt, capped at advanced', () => {
+  for (const [mark, expected] of [
+    ['light', ['light', 'standard', 'advanced', 'advanced']],
+    ['haiku', ['light', 'standard', 'advanced', 'advanced']],
+    ['standard', ['standard', 'advanced', 'advanced', 'advanced']],
+    ['sonnet', ['standard', 'advanced', 'advanced', 'advanced']],
+    ['advanced', ['advanced', 'advanced', 'advanced', 'advanced']],
+    ['opus', ['advanced', 'advanced', 'advanced', 'advanced']],
+  ]) {
+    assert.deepEqual([1, 2, 3, 5].map(attempt => modelFor({ model: mark }, attempt, {})), expected);
+  }
 });
 
-test('sonnet on attempt 2 → opus', () => {
-  assert.equal(modelFor({ model: 'sonnet' }, 2, {}), 'opus');
+test('unmarked auto and planner tasks default to standard and escalate only on retry', () => {
+  for (const kind of ['auto', 'planner']) {
+    assert.equal(modelFor({ model: null, kind }, 1, {}), 'standard');
+    assert.equal(modelFor({ model: null, kind }, 2, {}), 'advanced');
+    assert.equal(modelFor({ model: 'light', kind }, 1, {}), 'light');
+  }
 });
 
-test('no mark and no defaultModel → null, no escalation', () => {
-  assert.equal(modelFor({ model: null }, 3, {}), null);
+test('manual tasks do not select a model, even with a mark, default or retry', () => {
+  for (const task of [{ kind: 'user', model: 'advanced' }, { manual: true, model: 'opus' }]) {
+    assert.equal(modelFor(task, 3, { defaultModel: 'advanced' }), null);
+  }
 });
 
-test('defaultModel applies to unmarked tasks and escalates', () => {
-  assert.equal(modelFor({ model: null }, 1, { defaultModel: 'sonnet' }), 'sonnet');
-  assert.equal(modelFor({ model: null }, 2, { defaultModel: 'sonnet' }), 'opus');
+test('new and old defaultModel apply to unmarked tasks; explicit mark wins', () => {
+  for (const defaultModel of ['light', 'haiku']) {
+    assert.equal(modelFor({ model: null }, 1, { defaultModel }), 'light');
+    assert.equal(modelFor({ model: null }, 2, { defaultModel }), 'standard');
+    assert.equal(modelFor({ model: 'sonnet' }, 1, { defaultModel }), 'standard');
+  }
 });
 
-test('task mark wins over defaultModel', () => {
-  assert.equal(modelFor({ model: 'haiku' }, 1, { defaultModel: 'opus' }), 'haiku');
-});
-
-test('restart mid-attempt: counted attempt makes the next run one step higher', () => {
+test('restart mid-attempt: persisted attempt makes the next run one step higher', () => {
   const state = { attempts: { 'Task 4': 1 } };
   const task = { id: 'Task 4', model: 'haiku' };
-  const attempt = (state.attempts[task.id] ?? 0) + 1;
-  assert.equal(attempt, 2);
-  assert.equal(modelFor(task, attempt, {}), 'sonnet');
+  assert.equal(modelFor(task, state.attempts[task.id] + 1, {}), 'standard');
 });
 
-test('validateModelConfig rejects unknown defaultModel', () => {
-  assert.throws(() => validateModelConfig({ defaultModel: 'gpt' }), { message: 'defaultModel: допустимо haiku, sonnet, opus' });
-  assert.doesNotThrow(() => validateModelConfig({}));
-  assert.doesNotThrow(() => validateModelConfig({ defaultModel: 'opus' }));
-});
-
-test('codexModelFor maps a mark to codexModels; missing mark or entry → null', () => {
-  const cfg = { codexModels: { sonnet: { model: 'gpt-main', effort: 'medium' } } };
-  assert.deepEqual(codexModelFor('sonnet', cfg), { model: 'gpt-main', effort: 'medium' });
-  assert.equal(codexModelFor('opus', cfg), null);
+test('codexModelFor reads mixed configs with the new key taking precedence in either direction', () => {
+  const cfg = { codexModels: {
+    light: { model: 'new-fast', effort: 'low' }, haiku: { model: 'old-fast', effort: 'medium' },
+    sonnet: { model: 'old-main', effort: 'medium' }, advanced: { model: 'new-strong', effort: 'high' },
+  } };
+  const before = structuredClone(cfg);
+  for (const mark of ['light', 'haiku']) assert.deepEqual(codexModelFor(mark, cfg), cfg.codexModels.light);
+  for (const mark of ['standard', 'sonnet']) assert.deepEqual(codexModelFor(mark, cfg), cfg.codexModels.sonnet);
+  for (const mark of ['advanced', 'opus']) assert.deepEqual(codexModelFor(mark, cfg), cfg.codexModels.advanced);
+  assert.deepEqual(cfg, before);
   assert.equal(codexModelFor(null, cfg), null);
-  assert.equal(codexModelFor('sonnet', {}), null);
+  assert.equal(codexModelFor('advanced', {}), null);
 });
 
-test('validateModelConfig checks codexModels', () => {
-  assert.doesNotThrow(() => validateModelConfig({ codexModels: { haiku: { model: 'a', effort: 'low' }, opus: { model: 'b', effort: 'high' } } }));
-  assert.throws(() => validateModelConfig({ codexModels: { gpt: { model: 'a', effort: 'low' } } }), { message: 'codexModels: ключи — haiku, sonnet, opus' });
-  assert.throws(() => validateModelConfig({ codexModels: { haiku: { model: '', effort: 'low' } } }), { message: 'codexModels.haiku: нет model' });
-  assert.throws(() => validateModelConfig({ codexModels: { haiku: { model: 'a', effort: 'max' } } }), { message: 'codexModels.haiku: effort — minimal, low, medium, high, xhigh' });
+test('validateModelConfig accepts new, historical and mixed configs without rewriting them', () => {
+  const cfg = { defaultModel: 'standard', codexModels: {
+    haiku: { model: 'old', effort: 'minimal' }, light: { model: 'new', effort: 'low' },
+    standard: { model: 'main', effort: 'medium' }, opus: { model: 'strong', effort: 'high' },
+  } };
+  const before = structuredClone(cfg);
+  assert.doesNotThrow(() => validateModelConfig(cfg));
+  assert.deepEqual(cfg, before);
+  assert.doesNotThrow(() => validateModelConfig({}));
+  for (const defaultModel of ['haiku', 'sonnet', 'opus', ...['light', 'standard', 'advanced']]) {
+    assert.doesNotThrow(() => validateModelConfig({ defaultModel }));
+  }
+  for (const effort of ['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']) {
+    assert.doesNotThrow(() => validateModelConfig({ codexModels: { advanced: { model: 'custom', effort } } }));
+  }
+});
+
+test('validateModelConfig rejects unknown keys, empty models and invalid efforts', () => {
+  assert.throws(() => validateModelConfig({ defaultModel: 'gpt' }), /defaultModel: допустимо light, standard, advanced/);
+  assert.throws(() => validateModelConfig({ codexModels: { gpt: { model: 'a' } } }), /codexModels: ключи — light, standard, advanced/);
+  assert.throws(() => validateModelConfig({ codexModels: { light: { model: '', effort: 'low' } } }), /codexModels.light: нет model/);
+  assert.throws(() => validateModelConfig({ codexModels: { haiku: { model: 'a', effort: 'bogus' } } }), /codexModels.haiku: effort/);
 });

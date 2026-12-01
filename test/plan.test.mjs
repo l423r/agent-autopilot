@@ -45,12 +45,12 @@ test('model mark in task heading', () => {
   const t = md => parsePlan(md).tasks[0];
   assert.deepEqual(
     (({ title, model }) => ({ title, model }))(t('### Task 4: Заявки · model: sonnet')),
-    { title: 'Заявки', model: 'sonnet' },
+    { title: 'Заявки', model: 'standard' },
   );
-  assert.equal(t('### Task 5: Фото | MODEL: Opus').model, 'opus');
+  assert.equal(t('### Task 5: Фото | MODEL: Opus').model, 'advanced');
   const m = t('### Task 9: Выкладка [manual] · model: haiku');
   assert.equal(m.manual, true);
-  assert.equal(m.model, 'haiku');
+  assert.equal(m.model, 'light');
   assert.equal(m.title, 'Выкладка');
   const plain = t('### Task 6: Модель данных');
   assert.equal(plain.model, null);
@@ -63,7 +63,7 @@ test('model mark in task heading', () => {
 test('model mark before [manual] is also parsed', () => {
   const t = parsePlan('### Task 9: Выкладка · model: haiku [manual]').tasks[0];
   assert.equal(t.manual, true);
-  assert.equal(t.model, 'haiku');
+  assert.equal(t.model, 'light');
   assert.equal(t.title, 'Выкладка');
 });
 
@@ -71,7 +71,7 @@ test('task kind: planner, user, auto', () => {
   const t = md => parsePlan(md).tasks[0];
   const p = t('### Task 9: [planner] Выкладка · model: opus');
   assert.equal(p.kind, 'planner');
-  assert.equal(p.model, 'opus');
+  assert.equal(p.model, 'advanced');
   assert.equal(p.manual, false);
   assert.equal(p.title, 'Выкладка');
   const u = t('### Task 9: [manual] Покупка');
@@ -83,11 +83,11 @@ test('task kind: planner, user, auto', () => {
 test('kind marks in any order', () => {
   const a = parsePlan('### Task 1: Выкладка · model: haiku [planner]').tasks[0];
   assert.equal(a.kind, 'planner');
-  assert.equal(a.model, 'haiku');
+  assert.equal(a.model, 'light');
   assert.equal(a.title, 'Выкладка');
   const b = parsePlan('### Task 1: Выкладка [planner] · model: sonnet').tasks[0];
   assert.equal(b.kind, 'planner');
-  assert.equal(b.model, 'sonnet');
+  assert.equal(b.model, 'standard');
   assert.equal(b.title, 'Выкладка');
 });
 
@@ -113,9 +113,28 @@ test('kind marks inside backticks are plain text', () => {
   for (const mark of ['[planner]', '[manual]']) {
     const p = parsePlan([`### Task 1: Пометка \`${mark}\` и виды задач · model: sonnet`, restart].join('\n'));
     assert.equal(p.tasks[0].kind, 'auto');
-    assert.equal(p.tasks[0].model, 'sonnet');
+    assert.equal(p.tasks[0].model, 'standard');
     assert.equal(p.tasks[0].title, `Пометка \`${mark}\` и виды задач`);
     assert.deepEqual(p.warnings, []);
   }
   assert.equal(parsePlan('### Task 2: [planner] Выкладка').tasks[0].kind, 'planner');
+});
+
+
+test('mixed old and new plan marks preserve titles, checked steps and source', () => {
+  const source = [
+    '### Task 1: Готово · model: haiku\n- [x] шаг',
+    '### Task 2: Работа · model: standard\n- [ ] шаг',
+    '### Task 3: [planner] Ревью | MODEL: ADVANCED\n- [ ] шаг',
+    '### Task 4: Ручной · model: light [manual]\n- [X] шаг',
+    '### Task 5: Старый · model: opus\n- [ ] шаг',
+  ].join('\n');
+  const plan = parsePlan(source);
+  assert.deepEqual(plan.tasks.map(t => [t.title, t.model, t.checked, t.kind]), [
+    ['Готово', 'light', 1, 'auto'], ['Работа', 'standard', 0, 'auto'],
+    ['Ревью', 'advanced', 0, 'planner'], ['Ручной', 'light', 1, 'user'],
+    ['Старый', 'advanced', 0, 'auto'],
+  ]);
+  assert.equal(nextTask(plan).id, 'Task 2');
+  assert.match(source, /model: haiku\n- \[x\]/);
 });

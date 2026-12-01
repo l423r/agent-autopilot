@@ -15,7 +15,7 @@ import { notify, stopMessage, buttonsFor, waitingMessage, planDoneMessage, planM
 import { parseCommand, applyCommand, statusText, nowContext } from './lib/commands.mjs';
 import { nowView } from './lib/now.mjs';
 import { subscribeCommands } from './lib/listen.mjs';
-import { modelFor, codexModelFor, validateModelConfig } from './lib/models.mjs';
+import { modelFor, codexModelFor, claudeModelFor, validateModelConfig } from './lib/models.mjs';
 import { appendRun, runsFile, summarizeRuns, statsText } from './lib/runs.mjs';
 import { effectiveConfig, takeSwitch, applySwitch, queueSwitch, progressPathFor, projectByDir } from './lib/projects.mjs';
 import { loadQueue, saveQueue, enqueue, removeAt, moveUp, pickNext, shouldPreempt, samePlan } from './lib/queue.mjs';
@@ -173,7 +173,7 @@ async function step(cfg) {
     planTitle: planTitle(readFileSync(resolve(cfg.projectDir, cfg.planPath), 'utf8'), cfg.planPath),
     taskId: d.task.id, taskTitle: d.task.title,
     done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length,
-    executor: kind, model: kind === 'codex' ? codexModelFor(model, cfg)?.model ?? null : model,
+    executor: kind, model: kind === 'codex' ? codexModelFor(model, cfg)?.model ?? null : claudeModelFor(model),
     attempt, maxAttempts: cfg.maxAttempts,
     startedAt: now.toISOString(), lastOutputAt: now.toISOString(),
   } });

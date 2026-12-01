@@ -1,0 +1,66 @@
+TAP version 13
+# Subtest: GET /api/plan: модель из пометки, в названии её нет
+not ok 1 - GET /api/plan: модель из пометки, в названии её нет
+  ---
+  duration_ms: 67.644248
+  type: 'test'
+  location: '/root/agent-autopilot/test/web-server.test.mjs:550:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+          'Заявки',
+    +     'standard'
+    -     'sonnet'
+        ],
+        [
+          'Выкладка',
+    +     'light'
+    -     'haiku'
+        ],
+        [
+          'Без пометки',
+          null
+        ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'Заявки'
+      1: 'sonnet'
+    1:
+      0: 'Выкладка'
+      1: 'haiku'
+    2:
+      0: 'Без пометки'
+      1: ~
+  actual:
+    0:
+      0: 'Заявки'
+      1: 'standard'
+    1:
+      0: 'Выкладка'
+      1: 'light'
+    2:
+      0: 'Без пометки'
+      1: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/web-server.test.mjs:554:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 239.160333

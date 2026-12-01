@@ -569,23 +569,23 @@ test('model: restart after a counted attempt runs the next step up and logs it',
   writeFileSync(join(root, 'state', 'state.json'), JSON.stringify({ status: 'running', currentTask: 'Task 2', attempts: { 'Task 2': 1 }, nextAttemptAt: null, reason: null, updatedAt: null }));
   await exec(root, ['once'], 'args');
   const log = readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8');
-  assert.match(log, /run Task 2 \(sonnet, попытка 2\): two\n/);
+  assert.match(log, /run Task 2 \(standard, попытка 2\): two\n/);
   const s = state(root);
   assert.equal(s.attempts['Task 2'], 2);
   const iter = readdirSync(join(root, 'logs')).find(f => f.startsWith('iter-'));
   assert.match(readFileSync(join(root, 'logs', iter), 'utf8'), /--model sonnet/);
 });
 
-test('model: unmarked task without defaultModel logs as before', async () => {
+test('model: unmarked task without defaultModel uses standard', async () => {
   const { root } = setup();
   await exec(root, ['once'], 'args');
-  assert.match(readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8'), /run Task 2: two\n/);
+  assert.match(readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8'), /run Task 2 \(standard, попытка 1\): two\n/);
 });
 
 test('model: invalid defaultModel stops the autopilot from starting', async () => {
   const { root, cfg } = setup();
   writeFileSync(join(root, 'config.json'), JSON.stringify({ ...cfg, defaultModel: 'gpt' }));
-  await assert.rejects(exec(root, ['once'], 'tick'), err => /defaultModel: допустимо haiku, sonnet, opus/.test(err.stderr));
+  await assert.rejects(exec(root, ['once'], 'tick'), err => /defaultModel: допустимо light, standard, advanced/.test(err.stderr));
   assert.match(readFileSync(join(root, 'plan.md'), 'utf8'), /- \[ \]/);
 });
 
@@ -611,14 +611,14 @@ test('task models end to end: once ×3 with fake-claude.sh → run log, runs.jso
   for (let i = 0; i < 3; i++) await run('node', [cli, 'once'], { env, timeout: 30_000 });
 
   const log = readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8');
-  assert.match(log, /run Task 1 \(haiku, попытка 1\): Данные\n/);
-  assert.match(log, /run Task 2 \(sonnet, попытка 1\): Логика\n/);
-  assert.match(log, /run Task 3: Без пометки\n/);
+  assert.match(log, /run Task 1 \(light, попытка 1\): Данные\n/);
+  assert.match(log, /run Task 2 \(standard, попытка 1\): Логика\n/);
+  assert.match(log, /run Task 3 \(standard, попытка 1\): Без пометки\n/);
   assert.doesNotMatch(readFileSync(join(root, 'plan.md'), 'utf8'), /- \[ \]/);
 
   const runs = readFileSync(join(root, 'logs', 'runs.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
   assert.deepEqual(runs.map(r => [r.task, r.model, r.attempt, r.result, r.done]), [
-    ['Task 1', 'haiku', 1, 'ok', true], ['Task 2', 'sonnet', 1, 'ok', true], ['Task 3', null, 1, 'ok', true],
+    ['Task 1', 'light', 1, 'ok', true], ['Task 2', 'standard', 1, 'ok', true], ['Task 3', 'standard', 1, 'ok', true],
   ]);
   assert.equal(runs[0].costUsd, 0.42);
   assert.equal(runs[0].tokens.output, 20);
@@ -626,12 +626,11 @@ test('task models end to end: once ×3 with fake-claude.sh → run log, runs.jso
   const iterLogs = readdirSync(join(root, 'logs')).filter(f => f.startsWith('iter-')).sort()
     .map(f => readFileSync(join(root, 'logs', f), 'utf8'));
   assert.match(iterLogs.find(t => t.includes('Task 1')), /--model haiku/);
-  assert.doesNotMatch(iterLogs.find(t => t.includes('Task 3')), /--model/);
+  assert.match(iterLogs.find(t => t.includes('Task 3')), /--model sonnet/);
 
   const { stdout } = await run('node', [cli, 'stats'], { env, timeout: 30_000 });
-  assert.match(stdout, /haiku/);
-  assert.match(stdout, /sonnet/);
-  assert.match(stdout, /по умолчанию/);
+  assert.match(stdout, /light/);
+  assert.match(stdout, /standard/);
   assert.doesNotMatch(stdout, /пропущено строк/);
 });
 
@@ -646,7 +645,7 @@ function setupPlanner(planText) {
   return { root, cfg, go: (args, mode) => run('node', [cli, ...args], { env: env(mode), timeout: 30_000 }) };
 }
 
-test('planner: [planner] task runs with the planner role and rules, opus by default', async () => {
+test('planner: [planner] task runs with the planner role and rules, standard by default', async () => {
   const { root, go } = setupPlanner(PLAN.replace('### Task 2: two', '### Task 2: [planner] Выкладка'));
   await go(['once'], 'tick');
   const prompt = readFileSync(join(root, 'prompt.txt'), 'utf8');
@@ -656,7 +655,7 @@ test('planner: [planner] task runs with the planner role and rules, opus by defa
   assert.match(prompt, /НУЖЕН ЧЕЛОВЕК/);
   assert.match(prompt, /progress\.md/);
   assert.doesNotMatch(prompt, /\{\{/);
-  assert.match(readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8'), /run Task 2 \(opus, попытка 1\): Выкладка\n/);
+  assert.match(readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8'), /run Task 2 \(standard, попытка 1\): Выкладка\n/);
   assert.match(readFileSync(join(root, 'plan.md'), 'utf8'), /### Task 2: \[planner\] Выкладка\n- \[x\]/);
 });
 
@@ -675,7 +674,7 @@ test('planner: «НУЖЕН ЧЕЛОВЕК» without ticks → failed attempts, 
   assert.equal(s.status, 'halted');
   assert.match(s.reason, /Task 2 не удалась 3 раз подряд: НУЖЕН ЧЕЛОВЕК: нет доступа к серверу/);
   assert.match(readFileSync(join(root, 'plan.md'), 'utf8'), /### Task 2: \[planner\] Выкладка\n- \[ \]/);
-  assert.equal((readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8').match(/run Task 2 \(opus/g) ?? []).length, 3);
+  assert.deepEqual([...readFileSync(join(root, 'logs', 'autopilot.log'), 'utf8').matchAll(/run Task 2 \((\w+), попытка (\d+)\)/g)].map(m => [m[1], Number(m[2])]), [['standard', 1], ['advanced', 2], ['advanced', 3]]);
 });
 
 // --- Plan queue in the daemon (<stateDir>/queue.json) ---
@@ -1234,12 +1233,12 @@ test('codex: ordinary, [planner], ordinary → codex, claude, codex; log, runs.j
   assert.equal(state(c.root).status, 'done');
   assert.deepEqual(c.accountRuns(), ['Task 1 codex', 'Task 2 -', 'Task 3 codex']);
   const log = c.log();
-  assert.match(log, /run Task 1 \(codex, попытка 1\): first\n/);
-  assert.match(log, /run Task 2 \(claude\/opus, попытка 1\): Выкладка\n/);
-  assert.match(log, /run Task 3 \(codex\/sonnet, попытка 1\): third\n/);
+  assert.match(log, /run Task 1 \(codex\/standard, попытка 1\): first\n/);
+  assert.match(log, /run Task 2 \(claude\/standard, попытка 1\): Выкладка\n/);
+  assert.match(log, /run Task 3 \(codex\/standard, попытка 1\): third\n/);
   assert.doesNotMatch(log, /Вернулся|продолжаю на|задачу делает/);
   assert.deepEqual(c.runsOf().map(r => [r.task, r.executor, r.model, r.result]), [
-    ['Task 1', 'codex', null, 'ok'], ['Task 2', 'claude', 'opus', 'ok'], ['Task 3', 'codex', 'sonnet', 'ok'],
+    ['Task 1', 'codex', 'standard', 'ok'], ['Task 2', 'claude', 'standard', 'ok'], ['Task 3', 'codex', 'standard', 'ok'],
   ]);
   assert.equal(c.runsOf()[0].tokens.output, 300);
   const iter = readdirSync(join(c.root, 'logs')).filter(f => f.startsWith('iter-')).sort().map(f => readFileSync(join(c.root, 'logs', f), 'utf8'));
@@ -1247,9 +1246,8 @@ test('codex: ordinary, [planner], ordinary → codex, claude, codex; log, runs.j
   assert.match(iter[0], /свежий ревьюер/);
   assert.match(iter[0], new RegExp(`CODEX_HOME=${c.codexHome} CLAUDE_CONFIG_DIR=-`));
   const { stdout } = await c.go(['stats']);
-  assert.match(stdout, /^codex\/по умолчанию \| 1 \| 1 /m);
-  assert.match(stdout, /^claude\/opus \| 1 \| 1 /m);
-  assert.match(stdout, /^codex\/sonnet \| 1 \| 1 /m);
+  assert.match(stdout, /^claude\/standard \| 1 \| 1 /m);
+  assert.match(stdout, /^codex\/standard \| 2 \| 2 /m);
 });
 
 test('codex: a limit on the 1st task → the same task on Claude at once, attempt 1, one notification; reset passed → next task back on codex', async () => {

@@ -1,0 +1,616 @@
+TAP version 13
+# Subtest: fresh state runs next task
+ok 1 - fresh state runs next task
+  ---
+  duration_ms: 2.1288
+  type: 'test'
+  ...
+# Subtest: limit sleeps until resetAt and does not count attempt
+ok 2 - limit sleeps until resetAt and does not count attempt
+  ---
+  duration_ms: 2.272319
+  type: 'test'
+  ...
+# Subtest: limit without resetAt sleeps retryMinutes
+ok 3 - limit without resetAt sleeps retryMinutes
+  ---
+  duration_ms: 0.327767
+  type: 'test'
+  ...
+# Subtest: third failure halts
+ok 4 - third failure halts
+  ---
+  duration_ms: 0.440328
+  type: 'test'
+  ...
+# Subtest: ok without ticked boxes counts as failure
+ok 5 - ok without ticked boxes counts as failure
+  ---
+  duration_ms: 0.208298
+  type: 'test'
+  ...
+# Subtest: failure waits retryMinutes before the next attempt
+ok 6 - failure waits retryMinutes before the next attempt
+  ---
+  duration_ms: 0.215496
+  type: 'test'
+  ...
+# Subtest: crash-time bump: state saved as running already holds the attempt
+ok 7 - crash-time bump: state saved as running already holds the attempt
+  ---
+  duration_ms: 0.230158
+  type: 'test'
+  ...
+# Subtest: markRunning saves the model of the run
+ok 8 - markRunning saves the model of the run
+  ---
+  duration_ms: 0.174935
+  type: 'test'
+  ...
+# Subtest: done task resets attempts
+ok 9 - done task resets attempts
+  ---
+  duration_ms: 0.551818
+  type: 'test'
+  ...
+# Subtest: auth stops with auth status
+ok 10 - auth stops with auth status
+  ---
+  duration_ms: 0.645607
+  type: 'test'
+  ...
+# Subtest: manual task stops with waiting-user
+ok 11 - manual task stops with waiting-user
+  ---
+  duration_ms: 0.395592
+  type: 'test'
+  ...
+# Subtest: pauseAfterPhase pauses after last task of phase
+ok 12 - pauseAfterPhase pauses after last task of phase
+  ---
+  duration_ms: 0.206037
+  type: 'test'
+  ...
+# Subtest: all done → stop done
+ok 13 - all done → stop done
+  ---
+  duration_ms: 0.178598
+  type: 'test'
+  ...
+# Subtest: resume after done re-runs when plan gained new task
+ok 14 - resume after done re-runs when plan gained new task
+  ---
+  duration_ms: 0.296084
+  type: 'test'
+  ...
+# Subtest: [planner] task runs like an ordinary one
+ok 15 - [planner] task runs like an ordinary one
+  ---
+  duration_ms: 0.320863
+  type: 'test'
+  ...
+# Subtest: a failure note from the run is kept and becomes the halted reason
+ok 16 - a failure note from the run is kept and becomes the halted reason
+  ---
+  duration_ms: 0.405907
+  type: 'test'
+  ...
+# Subtest: a finished task clears the failure note
+ok 17 - a finished task clears the failure note
+  ---
+  duration_ms: 0.149724
+  type: 'test'
+  ...
+# Subtest: resume forgets the failure note
+ok 18 - resume forgets the failure note
+  ---
+  duration_ms: 0.11839
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+ok 19 - accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+  ---
+  duration_ms: 0.781559
+  type: 'test'
+  ...
+# Subtest: accounts: limit without resetAt notes now + retryMinutes
+ok 20 - accounts: limit without resetAt notes now + retryMinutes
+  ---
+  duration_ms: 0.237782
+  type: 'test'
+  ...
+# Subtest: accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+ok 21 - accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+  ---
+  duration_ms: 0.603026
+  type: 'test'
+  ...
+# Subtest: accounts: a run on the account that is not a limit forgets its doubled mark
+ok 22 - accounts: a run on the account that is not a limit forgets its doubled mark
+  ---
+  duration_ms: 0.706464
+  type: 'test'
+  ...
+# Subtest: accounts: a limit with resetAt uses it and keeps no doubled mark
+ok 23 - accounts: a limit with resetAt uses it and keeps no doubled mark
+  ---
+  duration_ms: 0.227634
+  type: 'test'
+  ...
+# Subtest: accounts: one account — a limit sleeps as before, no new fields
+ok 24 - accounts: one account — a limit sleeps as before, no new fields
+  ---
+  duration_ms: 0.186823
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+ok 25 - accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+  ---
+  duration_ms: 0.627777
+  type: 'test'
+  ...
+# Subtest: accounts: the primary reset has passed → the next task goes back to the primary
+ok 26 - accounts: the primary reset has passed → the next task goes back to the primary
+  ---
+  duration_ms: 0.204097
+  type: 'test'
+  ...
+# Subtest: accounts: the primary still limited → stays on the spare, no switch
+ok 27 - accounts: the primary still limited → stays on the spare, no switch
+  ---
+  duration_ms: 0.179576
+  type: 'test'
+  ...
+# Subtest: accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+ok 28 - accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+  ---
+  duration_ms: 0.204306
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+ok 29 - accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+  ---
+  duration_ms: 0.309566
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare with the primary free → idle on the primary
+ok 30 - accounts: auth on the spare with the primary free → idle on the primary
+  ---
+  duration_ms: 0.200022
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the primary stops with auth as before
+ok 31 - accounts: auth on the primary stops with auth as before
+  ---
+  duration_ms: 0.136054
+  type: 'test'
+  ...
+# Subtest: accounts: a spare marked auth is skipped after a primary limit → sleeping
+ok 32 - accounts: a spare marked auth is skipped after a primary limit → sleeping
+  ---
+  duration_ms: 0.1939
+  type: 'test'
+  ...
+# Subtest: accounts: resume clears the auth mark and keeps the limits
+ok 33 - accounts: resume clears the auth mark and keeps the limits
+  ---
+  duration_ms: 0.183182
+  type: 'test'
+  ...
+# Subtest: accounts: resume while sleeping on an auth mark drops the mark only
+ok 34 - accounts: resume while sleeping on an auth mark drops the mark only
+  ---
+  duration_ms: 0.151219
+  type: 'test'
+  ...
+# Subtest: codex: an ordinary task runs on codex, a [planner] task on claude
+ok 35 - codex: an ordinary task runs on codex, a [planner] task on claude
+  ---
+  duration_ms: 0.280115
+  type: 'test'
+  ...
+# Subtest: codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+ok 36 - codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+  ---
+  duration_ms: 0.383075
+  type: 'test'
+  ...
+# Subtest: codex: without executor preRun adds no taskAccount (state.json as before)
+ok 37 - codex: without executor preRun adds no taskAccount (state.json as before)
+  ---
+  duration_ms: 0.165568
+  type: 'test'
+  ...
+# Subtest: codex: a limit on codex → the same task on claude at once, the attempt not counted
+ok 38 - codex: a limit on codex → the same task on claude at once, the attempt not counted
+  ---
+  duration_ms: 0.269136
+  type: 'test'
+  ...
+# Subtest: codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+ok 39 - codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+  ---
+  duration_ms: 0.455205
+  type: 'test'
+  ...
+# Subtest: codex: everything limited → one sleep until the earliest reset
+ok 40 - codex: everything limited → one sleep until the earliest reset
+  ---
+  duration_ms: 0.247093
+  type: 'test'
+  ...
+# Subtest: codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+ok 41 - codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+  ---
+  duration_ms: 0.251352
+  type: 'test'
+  ...
+# Subtest: Codex-only mode routes planner tasks to Codex and waits without Claude fallback
+ok 42 - Codex-only mode routes planner tasks to Codex and waits without Claude fallback
+  ---
+  duration_ms: 0.320747
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+ok 43 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+  ---
+  duration_ms: 1.646015
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+ok 44 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+  ---
+  duration_ms: 0.679978
+  type: 'test'
+  ...
+# Subtest: model escalation follows task failures, not limits or auth account switches
+ok 45 - model escalation follows task failures, not limits or auth account switches
+  ---
+  duration_ms: 0.650489
+  type: 'test'
+  ...
+# Subtest: MODELS is the neutral escalation ladder
+ok 46 - MODELS is the neutral escalation ladder
+  ---
+  duration_ms: 2.028524
+  type: 'test'
+  ...
+# Subtest: new and historical marks escalate one step per failed attempt, capped at advanced
+ok 47 - new and historical marks escalate one step per failed attempt, capped at advanced
+  ---
+  duration_ms: 0.610789
+  type: 'test'
+  ...
+# Subtest: unmarked auto and planner tasks default to standard and escalate only on retry
+ok 48 - unmarked auto and planner tasks default to standard and escalate only on retry
+  ---
+  duration_ms: 1.563689
+  type: 'test'
+  ...
+# Subtest: manual tasks do not select a model, even with a mark, default or retry
+ok 49 - manual tasks do not select a model, even with a mark, default or retry
+  ---
+  duration_ms: 0.246108
+  type: 'test'
+  ...
+# Subtest: new and old defaultModel apply to unmarked tasks; explicit mark wins
+ok 50 - new and old defaultModel apply to unmarked tasks; explicit mark wins
+  ---
+  duration_ms: 0.332658
+  type: 'test'
+  ...
+# Subtest: restart mid-attempt: persisted attempt makes the next run one step higher
+ok 51 - restart mid-attempt: persisted attempt makes the next run one step higher
+  ---
+  duration_ms: 0.201118
+  type: 'test'
+  ...
+# Subtest: codexModelFor reads mixed configs with the new key taking precedence in either direction
+ok 52 - codexModelFor reads mixed configs with the new key taking precedence in either direction
+  ---
+  duration_ms: 0.639958
+  type: 'test'
+  ...
+# Subtest: validateModelConfig accepts new, historical and mixed configs without rewriting them
+ok 53 - validateModelConfig accepts new, historical and mixed configs without rewriting them
+  ---
+  duration_ms: 0.905518
+  type: 'test'
+  ...
+# Subtest: validateModelConfig rejects unknown keys, empty models and invalid efforts
+ok 54 - validateModelConfig rejects unknown keys, empty models and invalid efforts
+  ---
+  duration_ms: 1.152796
+  type: 'test'
+  ...
+# Subtest: parses tasks with phases
+ok 55 - parses tasks with phases
+  ---
+  duration_ms: 4.283617
+  type: 'test'
+  ...
+# Subtest: nextTask returns first unfinished
+ok 56 - nextTask returns first unfinished
+  ---
+  duration_ms: 0.638136
+  type: 'test'
+  ...
+# Subtest: allDone true when every box checked
+ok 57 - allDone true when every box checked
+  ---
+  duration_ms: 0.424234
+  type: 'test'
+  ...
+# Subtest: checkboxes in fenced code blocks are ignored
+ok 58 - checkboxes in fenced code blocks are ignored
+  ---
+  duration_ms: 0.241715
+  type: 'test'
+  ...
+# Subtest: task without checkboxes counts as done
+ok 59 - task without checkboxes counts as done
+  ---
+  duration_ms: 0.232855
+  type: 'test'
+  ...
+# Subtest: tasks report their step counts
+ok 60 - tasks report their step counts
+  ---
+  duration_ms: 0.191667
+  type: 'test'
+  ...
+# Subtest: model mark in task heading
+ok 61 - model mark in task heading
+  ---
+  duration_ms: 0.800264
+  type: 'test'
+  ...
+# Subtest: model mark before [manual] is also parsed
+ok 62 - model mark before [manual] is also parsed
+  ---
+  duration_ms: 0.220045
+  type: 'test'
+  ...
+# Subtest: task kind: planner, user, auto
+ok 63 - task kind: planner, user, auto
+  ---
+  duration_ms: 0.558972
+  type: 'test'
+  ...
+# Subtest: kind marks in any order
+ok 64 - kind marks in any order
+  ---
+  duration_ms: 0.635454
+  type: 'test'
+  ...
+# Subtest: [planner] with restart of autopilot becomes user with a warning
+ok 65 - [planner] with restart of autopilot becomes user with a warning
+  ---
+  duration_ms: 0.893181
+  type: 'test'
+  ...
+# Subtest: kind marks inside backticks are plain text
+ok 66 - kind marks inside backticks are plain text
+  ---
+  duration_ms: 0.296126
+  type: 'test'
+  ...
+# Subtest: mixed old and new plan marks preserve titles, checked steps and source
+ok 67 - mixed old and new plan marks preserve titles, checked steps and source
+  ---
+  duration_ms: 0.468338
+  type: 'test'
+  ...
+# Subtest: buildPrompt substitutes placeholders
+ok 68 - buildPrompt substitutes placeholders
+  ---
+  duration_ms: 3.649419
+  type: 'test'
+  ...
+# Subtest: captures output and exit code
+ok 69 - captures output and exit code
+  ---
+  duration_ms: 72.462981
+  type: 'test'
+  ...
+# Subtest: model adds --model to claude arguments
+ok 70 - model adds --model to claude arguments
+  ---
+  duration_ms: 67.077513
+  type: 'test'
+  ...
+# Subtest: no model → no --model
+ok 71 - no model → no --model
+  ---
+  duration_ms: 68.539861
+  type: 'test'
+  ...
+# Subtest: timeout kills process
+ok 72 - timeout kills process
+  ---
+  duration_ms: 510.296592
+  type: 'test'
+  ...
+# Subtest: killOrphan kills leftover child
+ok 73 - killOrphan kills leftover child
+  ---
+  duration_ms: 509.815343
+  type: 'test'
+  ...
+# Subtest: killOrphan ignores a pid recorded in another boot
+ok 74 - killOrphan ignores a pid recorded in another boot
+  ---
+  duration_ms: 205.612072
+  type: 'test'
+  ...
+# Subtest: codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 75 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+  ---
+  duration_ms: 28.021922
+  type: 'test'
+  ...
+# Subtest: codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 76 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+  ---
+  duration_ms: 21.010042
+  type: 'test'
+  ...
+# Subtest: CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 77 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+  ---
+  duration_ms: 78.283666
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after ok
+ok 78 - claude: private TMPDIR is removed after ok
+  ---
+  duration_ms: 81.825235
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after error
+ok 79 - claude: private TMPDIR is removed after error
+  ---
+  duration_ms: 73.540461
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after signal
+ok 80 - claude: private TMPDIR is removed after signal
+  ---
+  duration_ms: 59.091159
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after timeout
+ok 81 - claude: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1007.930053
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after ok
+ok 82 - codex: private TMPDIR is removed after ok
+  ---
+  duration_ms: 60.651034
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after error
+ok 83 - codex: private TMPDIR is removed after error
+  ---
+  duration_ms: 62.113302
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after signal
+ok 84 - codex: private TMPDIR is removed after signal
+  ---
+  duration_ms: 69.656989
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after timeout
+ok 85 - codex: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1012.941893
+  type: 'test'
+  ...
+# Subtest: spawn failure also removes private TMPDIR
+ok 86 - spawn failure also removes private TMPDIR
+  ---
+  duration_ms: 7.604553
+  type: 'test'
+  ...
+# Subtest: pid record failure stops the spawned process and removes its TMPDIR
+ok 87 - pid record failure stops the spawned process and removes its TMPDIR
+  ---
+  duration_ms: 161.004553
+  type: 'test'
+  ...
+# Subtest: TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 88 - TMPDIR fixture leaves no artifacts when discovered by node --test
+  ---
+  duration_ms: 87.822847
+  type: 'test'
+  ...
+# Subtest: claude: timeout stops a stubborn descendant with closed output before returning
+ok 89 - claude: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1010.811619
+  type: 'test'
+  ...
+# Subtest: claude: group signal stops a stubborn descendant with closed output before returning
+ok 90 - claude: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 138.013934
+  type: 'test'
+  ...
+# Subtest: claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 91 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 144.881973
+  type: 'test'
+  ...
+# Subtest: codex: timeout stops a stubborn descendant with closed output before returning
+ok 92 - codex: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1009.709294
+  type: 'test'
+  ...
+# Subtest: codex: group signal stops a stubborn descendant with closed output before returning
+ok 93 - codex: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 136.178137
+  type: 'test'
+  ...
+# Subtest: codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 94 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 143.628128
+  type: 'test'
+  ...
+# Subtest: neutral levels keep Claude fallback arguments compatible
+ok 95 - neutral levels keep Claude fallback arguments compatible
+  ---
+  duration_ms: 161.300454
+  type: 'test'
+  ...
+# Subtest: Codex receives new-key model and effort for both new and old plan marks
+ok 96 - Codex receives new-key model and effort for both new and old plan marks
+  ---
+  duration_ms: 23.088738
+  type: 'test'
+  ...
+# Subtest: missing file → idle
+ok 97 - missing file → idle
+  ---
+  duration_ms: 2.509675
+  type: 'test'
+  ...
+# Subtest: state roundtrip leaves no temp files
+ok 98 - state roundtrip leaves no temp files
+  ---
+  duration_ms: 1.132149
+  type: 'test'
+  ...
+# Subtest: legacy state without heartbeat/run remains readable
+ok 99 - legacy state without heartbeat/run remains readable
+  ---
+  duration_ms: 0.552021
+  type: 'test'
+  ...
+# Subtest: heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+ok 100 - heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+  ---
+  duration_ms: 8.727648
+  type: 'test'
+  ...
+# Subtest: legacy model marks in state normalize on read without rewriting history or actual model
+ok 101 - legacy model marks in state normalize on read without rewriting history or actual model
+  ---
+  duration_ms: 1.66711
+  type: 'test'
+  ...
+1..101
+# tests 101
+# suites 0
+# pass 101
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7702.704199

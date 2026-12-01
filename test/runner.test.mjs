@@ -202,3 +202,25 @@ for (const executor of ['claude', 'codex']) {
     });
   }
 }
+
+
+test('neutral levels keep Claude fallback arguments compatible', async () => {
+  const { cfg, stateDir, logDir } = setup();
+  for (const [model, actual] of [['light', 'haiku'], ['standard', 'sonnet'], ['advanced', 'opus']]) {
+    const r = await runIteration({ task, cfg, stateDir, logDir, claudeBin: fake,
+      timeoutMs: 10_000, env: { FAKE_MODE: 'args' }, model });
+    assert.equal(r.exitCode, 0);
+    assert.match(r.output, new RegExp('--model ' + actual));
+  }
+});
+
+test('Codex receives new-key model and effort for both new and old plan marks', async () => {
+  const { cfg, stateDir, logDir } = setup();
+  const mixed = { ...codexModels, standard: { model: 'gpt-new', effort: 'high' } };
+  for (const model of ['standard', 'sonnet']) {
+    const r = await runIteration({ task, cfg: { ...cfg, codexModels: mixed }, stateDir, logDir,
+      executor: 'codex', codexBin: fakeCodex, timeoutMs: 10_000, model });
+    assert.equal(r.exitCode, 0);
+    assert.match(r.output, / -m gpt-new -c model_reasoning_effort="high"$/m);
+  }
+});

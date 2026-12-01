@@ -1,0 +1,1176 @@
+TAP version 13
+# Subtest: fresh state runs next task
+ok 1 - fresh state runs next task
+  ---
+  duration_ms: 2.524754
+  type: 'test'
+  ...
+# Subtest: limit sleeps until resetAt and does not count attempt
+ok 2 - limit sleeps until resetAt and does not count attempt
+  ---
+  duration_ms: 4.768583
+  type: 'test'
+  ...
+# Subtest: limit without resetAt sleeps retryMinutes
+ok 3 - limit without resetAt sleeps retryMinutes
+  ---
+  duration_ms: 0.409946
+  type: 'test'
+  ...
+# Subtest: third failure halts
+ok 4 - third failure halts
+  ---
+  duration_ms: 0.581924
+  type: 'test'
+  ...
+# Subtest: ok without ticked boxes counts as failure
+ok 5 - ok without ticked boxes counts as failure
+  ---
+  duration_ms: 0.222391
+  type: 'test'
+  ...
+# Subtest: failure waits retryMinutes before the next attempt
+ok 6 - failure waits retryMinutes before the next attempt
+  ---
+  duration_ms: 0.249573
+  type: 'test'
+  ...
+# Subtest: crash-time bump: state saved as running already holds the attempt
+ok 7 - crash-time bump: state saved as running already holds the attempt
+  ---
+  duration_ms: 0.221255
+  type: 'test'
+  ...
+# Subtest: markRunning saves the model of the run
+ok 8 - markRunning saves the model of the run
+  ---
+  duration_ms: 0.241359
+  type: 'test'
+  ...
+# Subtest: done task resets attempts
+ok 9 - done task resets attempts
+  ---
+  duration_ms: 0.571244
+  type: 'test'
+  ...
+# Subtest: auth stops with auth status
+ok 10 - auth stops with auth status
+  ---
+  duration_ms: 0.760167
+  type: 'test'
+  ...
+# Subtest: manual task stops with waiting-user
+ok 11 - manual task stops with waiting-user
+  ---
+  duration_ms: 0.593496
+  type: 'test'
+  ...
+# Subtest: pauseAfterPhase pauses after last task of phase
+ok 12 - pauseAfterPhase pauses after last task of phase
+  ---
+  duration_ms: 0.302437
+  type: 'test'
+  ...
+# Subtest: all done → stop done
+ok 13 - all done → stop done
+  ---
+  duration_ms: 0.30965
+  type: 'test'
+  ...
+# Subtest: resume after done re-runs when plan gained new task
+ok 14 - resume after done re-runs when plan gained new task
+  ---
+  duration_ms: 0.416657
+  type: 'test'
+  ...
+# Subtest: [planner] task runs like an ordinary one
+ok 15 - [planner] task runs like an ordinary one
+  ---
+  duration_ms: 0.329717
+  type: 'test'
+  ...
+# Subtest: a failure note from the run is kept and becomes the halted reason
+ok 16 - a failure note from the run is kept and becomes the halted reason
+  ---
+  duration_ms: 0.404663
+  type: 'test'
+  ...
+# Subtest: a finished task clears the failure note
+ok 17 - a finished task clears the failure note
+  ---
+  duration_ms: 0.19104
+  type: 'test'
+  ...
+# Subtest: resume forgets the failure note
+ok 18 - resume forgets the failure note
+  ---
+  duration_ms: 0.120134
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+ok 19 - accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+  ---
+  duration_ms: 0.731482
+  type: 'test'
+  ...
+# Subtest: accounts: limit without resetAt notes now + retryMinutes
+ok 20 - accounts: limit without resetAt notes now + retryMinutes
+  ---
+  duration_ms: 0.19656
+  type: 'test'
+  ...
+# Subtest: accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+ok 21 - accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+  ---
+  duration_ms: 2.451152
+  type: 'test'
+  ...
+# Subtest: accounts: a run on the account that is not a limit forgets its doubled mark
+ok 22 - accounts: a run on the account that is not a limit forgets its doubled mark
+  ---
+  duration_ms: 0.893249
+  type: 'test'
+  ...
+# Subtest: accounts: a limit with resetAt uses it and keeps no doubled mark
+ok 23 - accounts: a limit with resetAt uses it and keeps no doubled mark
+  ---
+  duration_ms: 0.380171
+  type: 'test'
+  ...
+# Subtest: accounts: one account — a limit sleeps as before, no new fields
+ok 24 - accounts: one account — a limit sleeps as before, no new fields
+  ---
+  duration_ms: 0.306931
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+ok 25 - accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+  ---
+  duration_ms: 0.675667
+  type: 'test'
+  ...
+# Subtest: accounts: the primary reset has passed → the next task goes back to the primary
+ok 26 - accounts: the primary reset has passed → the next task goes back to the primary
+  ---
+  duration_ms: 0.193501
+  type: 'test'
+  ...
+# Subtest: accounts: the primary still limited → stays on the spare, no switch
+ok 27 - accounts: the primary still limited → stays on the spare, no switch
+  ---
+  duration_ms: 0.157351
+  type: 'test'
+  ...
+# Subtest: accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+ok 28 - accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+  ---
+  duration_ms: 0.178943
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+ok 29 - accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+  ---
+  duration_ms: 0.413819
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare with the primary free → idle on the primary
+ok 30 - accounts: auth on the spare with the primary free → idle on the primary
+  ---
+  duration_ms: 0.313616
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the primary stops with auth as before
+ok 31 - accounts: auth on the primary stops with auth as before
+  ---
+  duration_ms: 0.189854
+  type: 'test'
+  ...
+# Subtest: accounts: a spare marked auth is skipped after a primary limit → sleeping
+ok 32 - accounts: a spare marked auth is skipped after a primary limit → sleeping
+  ---
+  duration_ms: 0.28773
+  type: 'test'
+  ...
+# Subtest: accounts: resume clears the auth mark and keeps the limits
+ok 33 - accounts: resume clears the auth mark and keeps the limits
+  ---
+  duration_ms: 0.188822
+  type: 'test'
+  ...
+# Subtest: accounts: resume while sleeping on an auth mark drops the mark only
+ok 34 - accounts: resume while sleeping on an auth mark drops the mark only
+  ---
+  duration_ms: 0.131662
+  type: 'test'
+  ...
+# Subtest: codex: an ordinary task runs on codex, a [planner] task on claude
+ok 35 - codex: an ordinary task runs on codex, a [planner] task on claude
+  ---
+  duration_ms: 0.393015
+  type: 'test'
+  ...
+# Subtest: codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+ok 36 - codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+  ---
+  duration_ms: 0.466621
+  type: 'test'
+  ...
+# Subtest: codex: without executor preRun adds no taskAccount (state.json as before)
+ok 37 - codex: without executor preRun adds no taskAccount (state.json as before)
+  ---
+  duration_ms: 0.363001
+  type: 'test'
+  ...
+# Subtest: codex: a limit on codex → the same task on claude at once, the attempt not counted
+ok 38 - codex: a limit on codex → the same task on claude at once, the attempt not counted
+  ---
+  duration_ms: 0.351925
+  type: 'test'
+  ...
+# Subtest: codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+ok 39 - codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+  ---
+  duration_ms: 0.178626
+  type: 'test'
+  ...
+# Subtest: codex: everything limited → one sleep until the earliest reset
+ok 40 - codex: everything limited → one sleep until the earliest reset
+  ---
+  duration_ms: 0.241053
+  type: 'test'
+  ...
+# Subtest: codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+ok 41 - codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+  ---
+  duration_ms: 0.341703
+  type: 'test'
+  ...
+# Subtest: Codex-only mode routes planner tasks to Codex and waits without Claude fallback
+ok 42 - Codex-only mode routes planner tasks to Codex and waits without Claude fallback
+  ---
+  duration_ms: 0.389086
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+ok 43 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+  ---
+  duration_ms: 1.914697
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+ok 44 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+  ---
+  duration_ms: 0.81021
+  type: 'test'
+  ...
+# Subtest: model escalation follows task failures, not limits or auth account switches
+not ok 45 - model escalation follows task failures, not limits or auth account switches
+  ---
+  duration_ms: 1.973506
+  type: 'test'
+  location: '/root/agent-autopilot/test/decide.test.mjs:425:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    null !== 'light'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'light'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/decide.test.mjs:431:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: MODELS is the neutral escalation ladder
+not ok 46 - MODELS is the neutral escalation ladder
+  ---
+  duration_ms: 6.810028
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:5:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'haiku',
+    +   'sonnet',
+    +   'opus'
+    -   'light',
+    -   'standard',
+    -   'advanced'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'light'
+    1: 'standard'
+    2: 'advanced'
+  actual:
+    0: 'haiku'
+    1: 'sonnet'
+    2: 'opus'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:6:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: new and historical marks escalate one step per failed attempt, capped at advanced
+not ok 47 - new and historical marks escalate one step per failed attempt, capped at advanced
+  ---
+  duration_ms: 4.903582
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:9:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   undefined,
+    +   'haiku',
+    +   'sonnet',
+    +   'opus'
+    -   'light',
+    -   'standard',
+    -   'advanced',
+    -   'advanced'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'light'
+    1: 'standard'
+    2: 'advanced'
+    3: 'advanced'
+  actual:
+    1: 'haiku'
+    2: 'sonnet'
+    3: 'opus'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:18:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: unmarked auto and planner tasks default to standard and escalate only on retry
+not ok 48 - unmarked auto and planner tasks default to standard and escalate only on retry
+  ---
+  duration_ms: 1.130714
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:22:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    null !== 'standard'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'standard'
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:24:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: manual tasks do not select a model, even with a mark, default or retry
+not ok 49 - manual tasks do not select a model, even with a mark, default or retry
+  ---
+  duration_ms: 0.567634
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:30:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'sonnet' !== null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'sonnet'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:32:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: new and old defaultModel apply to unmarked tasks; explicit mark wins
+not ok 50 - new and old defaultModel apply to unmarked tasks; explicit mark wins
+  ---
+  duration_ms: 0.515608
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'light'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'light'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:38:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: restart mid-attempt: persisted attempt makes the next run one step higher
+not ok 51 - restart mid-attempt: persisted attempt makes the next run one step higher
+  ---
+  duration_ms: 0.336418
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:44:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'sonnet'
+    - 'standard'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'standard'
+  actual: 'sonnet'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:47:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: codexModelFor reads mixed configs with the new key taking precedence in either direction
+not ok 52 - codexModelFor reads mixed configs with the new key taking precedence in either direction
+  ---
+  duration_ms: 0.951548
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   effort: 'medium',
+    +   model: 'old-fast'
+    -   effort: 'low',
+    -   model: 'new-fast'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    model: 'new-fast'
+    effort: 'low'
+  actual:
+    model: 'old-fast'
+    effort: 'medium'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:56:49)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: validateModelConfig accepts new, historical and mixed configs without rewriting them
+not ok 53 - validateModelConfig accepts new, historical and mixed configs without rewriting them
+  ---
+  duration_ms: 0.80912
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Got unwanted exception.
+    Actual message: "defaultModel: допустимо haiku, sonnet, opus"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+  error: 'defaultModel: допустимо haiku, sonnet, opus'
+  stack: |-
+    validateModelConfig (file:///root/agent-autopilot/lib/models.mjs:22:11)
+    file:///root/agent-autopilot/test/models.test.mjs:70:29
+    getActual (node:assert:609:5)
+    Function.doesNotThrow (node:assert:777:32)
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:70:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+  operator: 'doesNotThrow'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:70:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: validateModelConfig rejects unknown keys, empty models and invalid efforts
+not ok 54 - validateModelConfig rejects unknown keys, empty models and invalid efforts
+  ---
+  duration_ms: 2.083605
+  type: 'test'
+  location: '/root/agent-autopilot/test/models.test.mjs:81:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /defaultModel: допустимо light, standard, advanced/. Input:
+    
+    'Error: defaultModel: допустимо haiku, sonnet, opus'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'defaultModel: допустимо haiku, sonnet, opus'
+  stack: |-
+    validateModelConfig (file:///root/agent-autopilot/lib/models.mjs:22:11)
+    file:///root/agent-autopilot/test/models.test.mjs:82:23
+    getActual (node:assert:609:5)
+    Function.throws (node:assert:757:24)
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:82:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/models.test.mjs:82:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: parses tasks with phases
+ok 55 - parses tasks with phases
+  ---
+  duration_ms: 7.543687
+  type: 'test'
+  ...
+# Subtest: nextTask returns first unfinished
+ok 56 - nextTask returns first unfinished
+  ---
+  duration_ms: 0.646084
+  type: 'test'
+  ...
+# Subtest: allDone true when every box checked
+ok 57 - allDone true when every box checked
+  ---
+  duration_ms: 0.5328
+  type: 'test'
+  ...
+# Subtest: checkboxes in fenced code blocks are ignored
+ok 58 - checkboxes in fenced code blocks are ignored
+  ---
+  duration_ms: 0.285333
+  type: 'test'
+  ...
+# Subtest: task without checkboxes counts as done
+ok 59 - task without checkboxes counts as done
+  ---
+  duration_ms: 0.287755
+  type: 'test'
+  ...
+# Subtest: tasks report their step counts
+ok 60 - tasks report their step counts
+  ---
+  duration_ms: 0.269709
+  type: 'test'
+  ...
+# Subtest: model mark in task heading
+not ok 61 - model mark in task heading
+  ---
+  duration_ms: 2.545489
+  type: 'test'
+  location: '/root/agent-autopilot/test/plan.test.mjs:44:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   model: 'sonnet',
+    -   model: 'standard',
+        title: 'Заявки'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    title: 'Заявки'
+    model: 'standard'
+  actual:
+    title: 'Заявки'
+    model: 'sonnet'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/plan.test.mjs:46:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: model mark before [manual] is also parsed
+not ok 62 - model mark before [manual] is also parsed
+  ---
+  duration_ms: 0.558033
+  type: 'test'
+  location: '/root/agent-autopilot/test/plan.test.mjs:63:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'haiku' !== 'light'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'light'
+  actual: 'haiku'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/plan.test.mjs:66:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: task kind: planner, user, auto
+not ok 63 - task kind: planner, user, auto
+  ---
+  duration_ms: 0.622183
+  type: 'test'
+  location: '/root/agent-autopilot/test/plan.test.mjs:70:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'opus' !== 'advanced'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'advanced'
+  actual: 'opus'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/plan.test.mjs:74:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: kind marks in any order
+not ok 64 - kind marks in any order
+  ---
+  duration_ms: 1.017488
+  type: 'test'
+  location: '/root/agent-autopilot/test/plan.test.mjs:83:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'haiku' !== 'light'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'light'
+  actual: 'haiku'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/plan.test.mjs:86:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: [planner] with restart of autopilot becomes user with a warning
+ok 65 - [planner] with restart of autopilot becomes user with a warning
+  ---
+  duration_ms: 1.622224
+  type: 'test'
+  ...
+# Subtest: kind marks inside backticks are plain text
+not ok 66 - kind marks inside backticks are plain text
+  ---
+  duration_ms: 1.346657
+  type: 'test'
+  location: '/root/agent-autopilot/test/plan.test.mjs:111:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'sonnet'
+    - 'standard'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'standard'
+  actual: 'sonnet'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/plan.test.mjs:116:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: mixed old and new plan marks preserve titles, checked steps and source
+not ok 67 - mixed old and new plan marks preserve titles, checked steps and source
+  ---
+  duration_ms: 4.087714
+  type: 'test'
+  location: '/root/agent-autopilot/test/plan.test.mjs:124:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+          'Готово',
+    +     'haiku',
+    -     'light',
+          1,
+          'auto'
+        ],
+        [
+    +     'Работа · model: standard',
+    +     null,
+    -     'Работа',
+    -     'standard',
+          0,
+          'auto'
+        ],
+        [
+    +     'Ревью | MODEL: ADVANCED',
+    +     null,
+    -     'Ревью',
+    -     'advanced',
+          0,
+          'planner'
+        ],
+        [
+    +     'Ручной · model: light',
+    +     null,
+    -     'Ручной',
+    -     'light',
+          1,
+          'user'
+        ],
+        [
+          'Старый',
+    +     'opus',
+    -     'advanced',
+          0,
+          'auto'
+        ]
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'Готово'
+      1: 'light'
+      2: 1
+      3: 'auto'
+    1:
+      0: 'Работа'
+      1: 'standard'
+      2: 0
+      3: 'auto'
+    2:
+      0: 'Ревью'
+      1: 'advanced'
+      2: 0
+      3: 'planner'
+    3:
+      0: 'Ручной'
+      1: 'light'
+      2: 1
+      3: 'user'
+    4:
+      0: 'Старый'
+      1: 'advanced'
+      2: 0
+      3: 'auto'
+  actual:
+    0:
+      0: 'Готово'
+      1: 'haiku'
+      2: 1
+      3: 'auto'
+    1:
+      0: 'Работа · model: standard'
+      1: ~
+      2: 0
+      3: 'auto'
+    2:
+      0: 'Ревью | MODEL: ADVANCED'
+      1: ~
+      2: 0
+      3: 'planner'
+    3:
+      0: 'Ручной · model: light'
+      1: ~
+      2: 1
+      3: 'user'
+    4:
+      0: 'Старый'
+      1: 'opus'
+      2: 0
+      3: 'auto'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/plan.test.mjs:133:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: buildPrompt substitutes placeholders
+ok 68 - buildPrompt substitutes placeholders
+  ---
+  duration_ms: 4.56063
+  type: 'test'
+  ...
+# Subtest: captures output and exit code
+ok 69 - captures output and exit code
+  ---
+  duration_ms: 104.139519
+  type: 'test'
+  ...
+# Subtest: model adds --model to claude arguments
+ok 70 - model adds --model to claude arguments
+  ---
+  duration_ms: 59.17828
+  type: 'test'
+  ...
+# Subtest: no model → no --model
+ok 71 - no model → no --model
+  ---
+  duration_ms: 61.819715
+  type: 'test'
+  ...
+# Subtest: timeout kills process
+ok 72 - timeout kills process
+  ---
+  duration_ms: 512.54235
+  type: 'test'
+  ...
+# Subtest: killOrphan kills leftover child
+ok 73 - killOrphan kills leftover child
+  ---
+  duration_ms: 507.292612
+  type: 'test'
+  ...
+# Subtest: killOrphan ignores a pid recorded in another boot
+ok 74 - killOrphan ignores a pid recorded in another boot
+  ---
+  duration_ms: 207.521765
+  type: 'test'
+  ...
+# Subtest: codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 75 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+  ---
+  duration_ms: 20.906222
+  type: 'test'
+  ...
+# Subtest: codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 76 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+  ---
+  duration_ms: 23.603796
+  type: 'test'
+  ...
+# Subtest: CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 77 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+  ---
+  duration_ms: 68.323929
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after ok
+ok 78 - claude: private TMPDIR is removed after ok
+  ---
+  duration_ms: 71.426066
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after error
+ok 79 - claude: private TMPDIR is removed after error
+  ---
+  duration_ms: 69.970561
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after signal
+ok 80 - claude: private TMPDIR is removed after signal
+  ---
+  duration_ms: 65.543486
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after timeout
+ok 81 - claude: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1010.979828
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after ok
+ok 82 - codex: private TMPDIR is removed after ok
+  ---
+  duration_ms: 84.326078
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after error
+ok 83 - codex: private TMPDIR is removed after error
+  ---
+  duration_ms: 65.784757
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after signal
+ok 84 - codex: private TMPDIR is removed after signal
+  ---
+  duration_ms: 61.661909
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after timeout
+ok 85 - codex: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1011.778984
+  type: 'test'
+  ...
+# Subtest: spawn failure also removes private TMPDIR
+ok 86 - spawn failure also removes private TMPDIR
+  ---
+  duration_ms: 6.360566
+  type: 'test'
+  ...
+# Subtest: pid record failure stops the spawned process and removes its TMPDIR
+ok 87 - pid record failure stops the spawned process and removes its TMPDIR
+  ---
+  duration_ms: 157.459131
+  type: 'test'
+  ...
+# Subtest: TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 88 - TMPDIR fixture leaves no artifacts when discovered by node --test
+  ---
+  duration_ms: 57.29272
+  type: 'test'
+  ...
+# Subtest: claude: timeout stops a stubborn descendant with closed output before returning
+ok 89 - claude: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1009.5839
+  type: 'test'
+  ...
+# Subtest: claude: group signal stops a stubborn descendant with closed output before returning
+ok 90 - claude: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 153.502101
+  type: 'test'
+  ...
+# Subtest: claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 91 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 131.41919
+  type: 'test'
+  ...
+# Subtest: codex: timeout stops a stubborn descendant with closed output before returning
+ok 92 - codex: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1008.122258
+  type: 'test'
+  ...
+# Subtest: codex: group signal stops a stubborn descendant with closed output before returning
+ok 93 - codex: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 165.12621
+  type: 'test'
+  ...
+# Subtest: codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 94 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 138.390829
+  type: 'test'
+  ...
+# Subtest: neutral levels keep Claude fallback arguments compatible
+not ok 95 - neutral levels keep Claude fallback arguments compatible
+  ---
+  duration_ms: 73.620436
+  type: 'test'
+  location: '/root/agent-autopilot/test/runner.test.mjs:207:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /--model haiku/. Input:
+    
+    'args: -p --permission-mode dontAsk --settings /var/tmp/autopilot/2026-12-01T19-41-08-834Z-Task_1/ap-run-QoA356/claude-settings.json --output-format json --model light\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    args: -p --permission-mode dontAsk --settings /var/tmp/autopilot/2026-12-01T19-41-08-834Z-Task_1/ap-run-QoA356/claude-settings.json --output-format json --model light
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/runner.test.mjs:213:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Codex receives new-key model and effort for both new and old plan marks
+not ok 96 - Codex receives new-key model and effort for both new and old plan marks
+  ---
+  duration_ms: 31.602251
+  type: 'test'
+  location: '/root/agent-autopilot/test/runner.test.mjs:217:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression / -m gpt-new -c model_reasoning_effort="high"$/m. Input:
+    
+    'args: exec --json -C /var/tmp/autopilot/2026-12-01T19-41-08-834Z-Task_1/ap-run-RhvXYY --dangerously-bypass-approvals-and-sandbox -m gpt-main -c model_reasoning_effort="medium"\n' +
+      'prompt: \n' +
+      'env: CODEX_HOME=/root/.codex CLAUDE_CONFIG_DIR=-\n' +
+      '{"type":"thread.started","thread_id":"01a1b0a3-0000-7000-8000-000000000001"}\n' +
+      '{"type":"turn.started"}\n' +
+      '{"type":"error","message":"Reconnecting... 1/5 (stream disconnected before completion: Transport error: network error)"}\n' +
+      `{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"bash -lc 'npm test'","aggregated_output":"","exit_code":null,"status":"in_progress"}}\n` +
+      `{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"bash -lc 'npm test'","aggregated_output":"# pass 12\\n","exit_code":0,"status":"completed"}}\n` +
+      `{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Task 2 done: usage limit parsing, You've hit your usage limit handled, not logged in → auth."}}\n` +
+      '{"type":"turn.completed","usage":{"input_tokens":1200,"cached_input_tokens":800,"output_tokens":300}}\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    args: exec --json -C /var/tmp/autopilot/2026-12-01T19-41-08-834Z-Task_1/ap-run-RhvXYY --dangerously-bypass-approvals-and-sandbox -m gpt-main -c model_reasoning_effort="medium"
+    prompt: 
+    env: CODEX_HOME=/root/.codex CLAUDE_CONFIG_DIR=-
+    {"type":"thread.started","thread_id":"01a1b0a3-0000-7000-8000-000000000001"}
+    {"type":"turn.started"}
+    {"type":"error","message":"Reconnecting... 1/5 (stream disconnected before completion: Transport error: network error)"}
+    {"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"bash -lc 'npm test'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+    {"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"bash -lc 'npm test'","aggregated_output":"# pass 12\n","exit_code":0,"status":"completed"}}
+    {"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Task 2 done: usage limit parsing, You've hit your usage limit handled, not logged in → auth."}}
+    {"type":"turn.completed","usage":{"input_tokens":1200,"cached_input_tokens":800,"output_tokens":300}}
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/runner.test.mjs:224:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: missing file → idle
+ok 97 - missing file → idle
+  ---
+  duration_ms: 2.827596
+  type: 'test'
+  ...
+# Subtest: state roundtrip leaves no temp files
+ok 98 - state roundtrip leaves no temp files
+  ---
+  duration_ms: 1.817152
+  type: 'test'
+  ...
+# Subtest: legacy state without heartbeat/run remains readable
+ok 99 - legacy state without heartbeat/run remains readable
+  ---
+  duration_ms: 0.905275
+  type: 'test'
+  ...
+# Subtest: heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+ok 100 - heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+  ---
+  duration_ms: 8.013303
+  type: 'test'
+  ...
+# Subtest: legacy model marks in state normalize on read without rewriting history or actual model
+not ok 101 - legacy model marks in state normalize on read without rewriting history or actual model
+  ---
+  duration_ms: 2.291233
+  type: 'test'
+  location: '/root/agent-autopilot/test/state.test.mjs:60:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'haiku' !== 'light'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'light'
+  actual: 'haiku'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/agent-autopilot/test/state.test.mjs:67:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..101
+# tests 101
+# suites 0
+# pass 82
+# fail 19
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7847.72

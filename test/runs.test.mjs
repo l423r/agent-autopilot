@@ -92,7 +92,7 @@ test('once writes a run line, also when the run fails; stats shows it', async ()
   assert.equal(runs.length, 2);
   assert.equal(runs[0].task, 'Task 1');
   assert.equal(runs[0].title, 'a');
-  assert.equal(runs[0].model, 'haiku');
+  assert.equal(runs[0].model, 'light');
   assert.equal(runs[0].attempt, 1);
   assert.equal(runs[0].result, 'error');
   assert.equal(runs[0].done, false);
@@ -100,13 +100,13 @@ test('once writes a run line, also when the run fails; stats shows it', async ()
   assert.equal(runs[0].costUsd, null);
   assert.equal(runs[0].plan, 'plan.md');
   assert.equal(typeof runs[0].durationSec, 'number');
-  assert.equal(runs[1].model, 'sonnet');
+  assert.equal(runs[1].model, 'standard');
   assert.equal(runs[1].attempt, 2);
   assert.equal(runs[1].result, 'ok');
   assert.equal(runs[1].done, true);
   writeFileSync(log, readFileSync(log, 'utf8') + '{"broken\n');
   const { stdout } = await exec(root, ['stats']);
-  assert.match(stdout, /haiku/);
+  assert.match(stdout, /light/);
   assert.match(stdout, /пропущено строк: 1/);
   const other = await exec(root, ['stats', '--plan', 'other.md']);
   assert.match(other.stdout, /Запусков пока нет/);
