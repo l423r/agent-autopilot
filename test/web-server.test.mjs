@@ -897,3 +897,14 @@ test('GET /api/status shows active Codex settings and mixed run statistics', asy
   assert.match(status.stats, /^standard \(gpt-6\.1-sol \/ medium\) \| 1 \|/m);
   assert.doesNotMatch(status.stats, /haiku|sonnet|opus/);
 });
+
+test('GET /api/status keeps the status available if the run history cannot be read', async () => {
+  mkdirSync(join(cfg.logDir, 'runs.jsonl'), { recursive: true });
+  await start();
+  const res = await get('/api/status');
+  assert.equal(res.status, 200);
+  const status = await json(res);
+  assert.equal(status.state.status, 'idle');
+  assert.match(status.text, /Следующая задача: Task 2/);
+  assert.equal(status.stats, 'Статистика запусков недоступна');
+});

@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
@@ -81,6 +81,13 @@ test('stats on an empty log → «Запусков пока нет»', async () 
   const root = setup('### Task 1: a\n- [ ] s\n');
   const { stdout } = await exec(root, ['stats']);
   assert.match(stdout, /Запусков пока нет/);
+});
+
+test('stats reports an unreadable history without a CLI failure', async () => {
+  const root = setup('### Task 1: a\n- [ ] s\n');
+  mkdirSync(join(root, 'logs', 'runs.jsonl'), { recursive: true });
+  const { stdout } = await exec(root, ['stats']);
+  assert.match(stdout, /Статистика запусков недоступна/);
 });
 
 test('once writes a run line, also when the run fails; stats shows it', async () => {

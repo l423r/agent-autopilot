@@ -39,6 +39,13 @@ test('nowView: working text shows the level and recorded Codex settings, duratio
     ]));
 });
 
+test('nowView: a Codex model name can match a level or a historical mark', () => {
+  for (const model of ['standard', 'sonnet']) {
+    const active = view({ status: 'running', currentModel: 'light', run: { ...run, model } });
+    assert.equal(active.details[1], `light (${model} / medium) · попытка 2 из 3 · идёт 2 мин`);
+  }
+});
+
 test('nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min', () => {
   for (const [age, warn] of [[599000, false], [600000, false], [601000, true]]) {
     const got = view({ status: 'running', run: { ...run, lastOutputAt: ago(age) } });
