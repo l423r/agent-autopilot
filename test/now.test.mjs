@@ -8,7 +8,7 @@ const state = { status: 'idle', heartbeatAt: ago(1000) };
 const run = {
   project: 'alpha', planTitle: 'Пример X', planPath: 'plans/x.md',
   taskId: 'Task 3', taskTitle: 'Понятный статус', total: 9, done: 2,
-  executor: 'codex', model: 'gpt-5', attempt: 2, maxAttempts: 3,
+  executor: 'codex', model: 'gpt-5', effort: 'medium', attempt: 2, maxAttempts: 3,
   startedAt: ago(125000), lastOutputAt: ago(30000),
 };
 const active = { project: 'alpha', planTitle: 'Пример X', active: true, next: { id: 'Task 3', title: 'Понятный статус' } };
@@ -29,13 +29,13 @@ test('nowView: legacy state without new fields and invalid heartbeat do not thro
   }
 });
 
-test('nowView: working text is literal for Codex and Claude, duration and output age', () => {
-  assert.deepEqual(view({ status: 'running', run }), result('working', 'Работает: alpha — «Пример X»', [
-    'Task 3 из 9: Понятный статус', 'Codex gpt-5 · попытка 2 из 3 · идёт 2 мин', 'Последний вывод 30 с назад',
+test('nowView: working text shows the level and recorded Codex settings, duration and output age', () => {
+  assert.deepEqual(view({ status: 'running', currentModel: 'sonnet', run }), result('working', 'Работает: alpha — «Пример X»', [
+    'Task 3 из 9: Понятный статус', 'standard (gpt-5 / medium) · попытка 2 из 3 · идёт 2 мин', 'Последний вывод 30 с назад',
   ]));
   assert.deepEqual(view({ status: 'running', run: { ...run, executor: 'claude', model: 'opus', lastOutputAt: ago(60000) } }),
     result('working', 'Работает: alpha — «Пример X»', [
-      'Task 3 из 9: Понятный статус', 'Claude opus · попытка 2 из 3 · идёт 2 мин', 'Последний вывод 1 мин назад',
+      'Task 3 из 9: Понятный статус', 'advanced · попытка 2 из 3 · идёт 2 мин', 'Последний вывод 1 мин назад',
     ]));
 });
 

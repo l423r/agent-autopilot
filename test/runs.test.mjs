@@ -41,13 +41,13 @@ test('summarizeRuns groups by model and skips broken lines', () => {
   ];
   const s = summarizeRuns(lines);
   assert.equal(s.skipped, 1);
-  assert.equal(s.byModel.haiku.runs, 2);
-  assert.equal(s.byModel.haiku.ok, 1);
-  assert.equal(s.byModel.haiku.done, 1);
-  assert.equal(s.byModel.haiku.avgDurationSec, 20);
-  assert.equal(s.byModel.haiku.totalCostUsd, 0.1);
-  assert.equal(s.byModel.haiku.tokensOut, 5);
-  assert.equal(s.byModel.sonnet.done, 1);
+  assert.equal(s.byModel.light.runs, 2);
+  assert.equal(s.byModel.light.ok, 1);
+  assert.equal(s.byModel.light.done, 1);
+  assert.equal(s.byModel.light.avgDurationSec, 20);
+  assert.equal(s.byModel.light.totalCostUsd, 0.1);
+  assert.equal(s.byModel.light.tokensOut, 5);
+  assert.equal(s.byModel.standard.done, 1);
   assert.equal(s.byModel['по умолчанию'].runs, 1);
 });
 
@@ -112,14 +112,18 @@ test('once writes a run line, also when the run fails; stats shows it', async ()
   assert.match(other.stdout, /Запусков пока нет/);
 });
 
-test('summarizeRuns groups runs with an executor by executor/model, old lines by model', () => {
+test('summarizeRuns normalizes history and counts each attempt once', () => {
   const lines = [
-    JSON.stringify({ executor: 'codex', model: 'sonnet', result: 'ok', done: true, durationSec: 10 }),
-    JSON.stringify({ executor: 'claude', model: 'sonnet', result: 'ok', done: true, durationSec: 20 }),
-    JSON.stringify({ executor: 'codex', model: null, result: 'limit', done: false, durationSec: 2 }),
-    JSON.stringify({ model: 'haiku', result: 'ok', done: true, durationSec: 4 }),
-  ];
-  const s = summarizeRuns(lines);
-  assert.deepEqual(Object.keys(s.byModel).sort(), ['claude/sonnet', 'codex/sonnet', 'codex/по умолчанию', 'haiku']);
-  assert.equal(s.byModel['codex/sonnet'].done, 1);
+    { executor: 'codex', model: 'sonnet', done: true },
+    { executor: 'claude', model: 'sonnet', done: true },
+    { model: 'standard', done: false },
+    { executor: 'codex', model: 'standard', actualModel: 'gpt-6.1-sol', effort: 'medium', done: true },
+    { executor: 'codex', model: null },
+  ].map(run => JSON.stringify(run));
+  const { byModel } = summarizeRuns(lines);
+  assert.deepEqual(Object.keys(byModel), ['standard', 'standard (gpt-6.1-sol / medium)', 'по умолчанию']);
+  assert.equal(byModel.standard.runs, 3);
+  assert.equal(byModel.standard.done, 2);
+  assert.equal(byModel['standard (gpt-6.1-sol / medium)'].runs, 1);
+  assert.equal(Object.values(byModel).reduce((sum, group) => sum + group.runs, 0), lines.length);
 });

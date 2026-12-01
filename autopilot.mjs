@@ -15,8 +15,8 @@ import { notify, stopMessage, buttonsFor, waitingMessage, planDoneMessage, planM
 import { parseCommand, applyCommand, statusText, nowContext } from './lib/commands.mjs';
 import { nowView } from './lib/now.mjs';
 import { subscribeCommands } from './lib/listen.mjs';
-import { modelFor, codexModelFor, claudeModelFor, validateModelConfig } from './lib/models.mjs';
-import { appendRun, runsFile, summarizeRuns, statsText } from './lib/runs.mjs';
+import { modelFor, codexModelFor, claudeModelFor, validateModelConfig, modelLabel } from './lib/models.mjs';
+import { appendRun, readRunStats, statsText } from './lib/runs.mjs';
 import { effectiveConfig, takeSwitch, applySwitch, queueSwitch, progressPathFor, projectByDir } from './lib/projects.mjs';
 import { loadQueue, saveQueue, enqueue, removeAt, moveUp, pickNext, shouldPreempt, samePlan } from './lib/queue.mjs';
 import { listAccounts, accountEnv } from './lib/accounts.mjs';
@@ -165,7 +165,10 @@ async function step(cfg) {
   // Computed before markRunning counts this run; a run lost to a restart was already counted.
   const attempt = (state.attempts[d.task.id] ?? 0) + 1;
   const model = modelFor(d.task, attempt, cfg);
-  const label = executor ? [executor, model].filter(Boolean).join('/') : model;
+  const codexSettings = kind === 'codex' ? codexModelFor(model, cfg) : null;
+  const actualModel = codexSettings?.model ?? null;
+  const effort = codexSettings?.effort ?? null;
+  const label = modelLabel(model, actualModel, effort);
   logEvent(cfg, `run ${d.task.id}${label ? ` (${label}, попытка ${attempt})` : ''}: ${d.task.title}`);
   saveState(cfg.stateDir, { ...markRunning(pre, d.task, now, model), run: {
     project: projectByDir(cfg, cfg.projectDir)?.name ?? basename(cfg.projectDir),
@@ -173,7 +176,8 @@ async function step(cfg) {
     planTitle: planTitle(readFileSync(resolve(cfg.projectDir, cfg.planPath), 'utf8'), cfg.planPath),
     taskId: d.task.id, taskTitle: d.task.title,
     done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length,
-    executor: kind, model: kind === 'codex' ? codexModelFor(model, cfg)?.model ?? null : claudeModelFor(model),
+    executor: kind, model: kind === 'codex' ? actualModel : claudeModelFor(model),
+    ...(effort && { effort }),
     attempt, maxAttempts: cfg.maxAttempts,
     startedAt: now.toISOString(), lastOutputAt: now.toISOString(),
   } });
@@ -232,6 +236,7 @@ async function step(cfg) {
       project: projectByDir(cfg, cfg.projectDir)?.name ?? basename(cfg.projectDir),
       plan: basename(cfg.planPath),
       task: d.task.id, title: d.task.title, ...(executor && { executor }), model, attempt,
+      ...(actualModel && { actualModel }), ...(effort && { effort }),
       result: result.kind, done: Boolean(finished),
       durationSec: Math.round((finishedAt - now) / 1000),
       ...usageOf(raw.output ?? '', kind),
@@ -241,7 +246,7 @@ async function step(cfg) {
   }
   if (cfg.pushAfterTask && finished) pushProject(cfg, d.task);
   if (finished && cfg.notifyEachTask) {
-    await send(cfg, { title: `${d.task.id} готова`, message: withProgress(cfg, `${d.task.title}${model ? ` · ${model}` : ''}`), tags: 'heavy_check_mark', priority: 2, actions: buttonsFor('task') });
+    await send(cfg, { title: `${d.task.id} готова`, message: withProgress(cfg, `${d.task.title}${label ? ` · ${label}` : ''}`), tags: 'heavy_check_mark', priority: 2, actions: buttonsFor('task') });
   }
   const codexOff = executor && kind === 'codex' && next.account !== pre.account;
   if (codexOff && result.kind === 'limit') {
@@ -659,10 +664,7 @@ function queueCommand(cfg, args) {
 function stats(cfg, args) {
   const i = args.indexOf('--plan');
   const plan = i === -1 ? null : basename(args[i + 1] ?? '');
-  let lines = [];
-  try { lines = readFileSync(runsFile(cfg.logDir), 'utf8').split('\n'); } catch { /* no runs yet */ }
-  if (plan) lines = lines.filter(l => { try { return JSON.parse(l).plan === plan; } catch { return true; } });
-  console.log(statsText(summarizeRuns(lines)));
+  console.log(statsText(readRunStats(cfg.logDir, plan)));
 }
 
 function doResume(cfg) {

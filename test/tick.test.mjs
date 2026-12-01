@@ -187,6 +187,7 @@ test('run describes actual executor/model and clears after success, error, timeo
     assert.deepEqual(run, {
       project: root.split('/').at(-1), planPath: 'plan.md', planTitle: 'Пример X', taskId: 'Task 2', taskTitle: 'работа',
       done: 1, total: 2, executor: options.codex ? 'codex' : 'claude', model: options.codex ? 'gpt-test' : 'sonnet',
+      ...(options.codex && { effort: 'high' }),
       attempt: 1, maxAttempts: 3, startedAt: running.updatedAt, lastOutputAt: running.updatedAt,
     });
     assert.equal(final.run, null);

@@ -15,6 +15,7 @@ import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodie
 import { loadState } from '../lib/state.mjs';
 import { listAccounts, accountEnv as accountEnv_ } from '../lib/accounts.mjs';
 import { statusText, nowContext } from '../lib/commands.mjs';
+import { readRunStats, statsText } from '../lib/runs.mjs';
 import { nowView, nowShort } from '../lib/now.mjs';
 import { killOrphan } from '../lib/runner.mjs';
 import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, mentionContext, projectError } from '../lib/projects.mjs';
@@ -257,7 +258,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       let plan;
       try { plan = parsePlan(readPlanText().markdown); } catch { plan = { tasks: [] }; }
       const context = nowContext(cfg, state);
-      sendJson(res, 200, { text: statusText(context.state, plan, context), state });
+      const stats = statsText(readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs')));
+      sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats });
     },
 
     'GET /api/queue': (req, res) => sendJson(res, 200, queueView()),

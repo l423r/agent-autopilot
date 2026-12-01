@@ -6,12 +6,21 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { createServer } from 'node:http';
 
 const exec = promisify(execFile);
 const repo = fileURLToPath(new URL('..', import.meta.url));
 
 test('neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual', async () => {
   const root = mkdtempSync(join(tmpdir(), 'ap-tier-cli-'));
+  const notices = [];
+  const ntfy = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    notices.push({ title: new URL(req.url, 'http://localhost').searchParams.get('title'), body });
+    res.end('{}');
+  });
+  await new Promise(resolve => ntfy.listen(0, '127.0.0.1', resolve));
   try {
     const planFile = join(root, 'plan.md');
     writeFileSync(planFile, [
@@ -25,6 +34,7 @@ test('neutral Codex levels through CLI: legacy mark, new config priority, retry,
       projectDir: root, planPath: 'plan.md', progressPath: 'progress.md', autopilotDir: repo,
       stateDir: join(root, 'state'), logDir: join(root, 'logs'),
       executor: 'codex', accounts: [{ name: 'codex', kind: 'codex', codexHome: root }],
+      notifyEachTask: true, ntfyTopic: 'test', ntfyServer: `http://127.0.0.1:${ntfy.address().port}`,
       retryMinutes: 0, maxAttempts: 3, iterationTimeoutMinutes: 1,
       codexModels: {
         haiku: { model: 'ignored-legacy', effort: 'high' }, light: { model: 'gpt-fast', effort: 'low' },
@@ -45,6 +55,15 @@ test('neutral Codex levels through CLI: legacy mark, new config priority, retry,
       ['Task 1', 'light', 1, 'error', false], ['Task 1', 'standard', 2, 'ok', true],
       ['Task 2', 'standard', 1, 'ok', true], ['Task 3', 'advanced', 1, 'ok', true],
     ]);
+    assert.deepEqual(runs.map(r => [r.actualModel, r.effort]), [
+      ['gpt-fast', 'low'], ['gpt-main', 'medium'], ['gpt-main', 'medium'], ['gpt-strong', 'high'],
+    ]);
+    assert.deepEqual(notices.filter(message => /Task \d готова/.test(message.title))
+      .map(message => message.body.split('\n')[0]), [
+      'Механика · standard (gpt-main / medium)',
+      'Разработка · standard (gpt-main / medium)',
+      'Ревью · advanced (gpt-strong / high)',
+    ]);
     const logs = readdirSync(config.logDir).filter(f => f.startsWith('iter-')).sort()
       .map(f => readFileSync(join(config.logDir, f), 'utf8'));
     for (const [i, [model, effort]] of [
@@ -55,6 +74,7 @@ test('neutral Codex levels through CLI: legacy mark, new config priority, retry,
     assert.match(readFileSync(planFile, 'utf8'), /model: haiku\n- \[x\]/);
     assert.match(readFileSync(planFile, 'utf8'), /\[manual\] Проверка · model: advanced\n- \[ \]/);
   } finally {
+    await new Promise(resolve => ntfy.close(resolve));
     rmSync(root, { recursive: true, force: true });
   }
 });

@@ -35,6 +35,7 @@ beforeEach(async () => {
   cfg = {
     projectDir: root,
     planPath: 'plan.md',
+    logDir: join(root, 'logs'),
     autopilotDir: root,
     stateDir: join(root, 'state'),
     ntfyServer: `http://127.0.0.1:${ntfy.address().port}`,
@@ -548,10 +549,10 @@ test('a malformed request URL gets 400 and does not bring the server down', asyn
 });
 
 test('GET /api/plan: модель из пометки, в названии её нет', async () => {
-  writeFileSync(join(root, 'plan.md'), '### Task 1: Заявки · model: sonnet\n- [ ] s\n### Task 2: Выкладка [manual] · model: haiku\n- [ ] s\n### Task 3: Без пометки\n- [ ] s\n');
+  writeFileSync(join(root, 'plan.md'), '### Task 1: Заявки · model: sonnet\n- [ ] s\n### Task 2: Выкладка [manual] · model: haiku\n- [ ] s\n### Task 3: Ревью · model: advanced\n- [ ] s\n### Task 4: Без пометки\n- [ ] s\n');
   await start();
   const p = await json(await get('/api/plan'));
-  assert.deepEqual(p.tasks.map(t => [t.title, t.model]), [['Заявки', 'standard'], ['Выкладка', 'light'], ['Без пометки', null]]);
+  assert.deepEqual(p.tasks.map(t => [t.title, t.model]), [['Заявки', 'standard'], ['Выкладка', 'light'], ['Ревью', 'advanced'], ['Без пометки', null]]);
 });
 
 const BETA = { projectDir: join(FIX, 'beta'), planPath: 'plans/other.md', progressPath: 'plans/other.progress.md' };
@@ -872,4 +873,27 @@ test('POST /api/tick accepts a legacy absolute plan path from the queue', async 
   assert.deepEqual(await json(r), { ok: true, taskDone: false, planDone: false, commit: true });
   assert.equal(planText(dir), TICK_PLAN.replace('- [ ] **Step 2:**', '- [x] **Step 2:**'));
   assert.equal(commits(dir), '2');
+});
+
+
+test('GET /api/status shows active Codex settings and mixed run statistics', async () => {
+  mkdirSync(cfg.stateDir, { recursive: true });
+  mkdirSync(cfg.logDir);
+  const at = new Date().toISOString();
+  writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({
+    status: 'running', heartbeatAt: at, currentTask: 'Task 1', currentModel: 'sonnet',
+    run: { project: 'demo', taskId: 'Task 1', executor: 'codex', model: 'gpt-6.1-sol', effort: 'medium',
+      startedAt: at, lastOutputAt: at, attempt: 1, maxAttempts: 3 },
+  }));
+  writeFileSync(join(cfg.logDir, 'runs.jsonl'), [
+    { executor: 'codex', model: 'haiku' },
+    { model: 'light' },
+    { executor: 'codex', model: 'standard', actualModel: 'gpt-6.1-sol', effort: 'medium' },
+  ].map(run => JSON.stringify(run)).join('\n'));
+  await start();
+  const status = await json(await get('/api/status'));
+  assert.match(status.text, /standard \(gpt-6\.1-sol \/ medium\) · попытка 1/);
+  assert.match(status.stats, /^light \| 2 \|/m);
+  assert.match(status.stats, /^standard \(gpt-6\.1-sol \/ medium\) \| 1 \|/m);
+  assert.doesNotMatch(status.stats, /haiku|sonnet|opus/);
 });

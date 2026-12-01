@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
+import { parsePlan } from '../lib/plan.mjs';
 import { chromium } from 'playwright-core';
 
 // Serve only repository assets; all API calls are intercepted, no daemon or account needed.
@@ -24,7 +25,7 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
       waiting: { id: 'Task 7', title: 'Проверить результат', body: '- [ ] Открыть пульт', steps: [{ n: 1, done: false }] } };
     const queue = { items: [{ n: 1, project: 'demo', plan: 'file-name.md', planTitle: title, done: 3, total: 9, waiting: null }, waiting], waiting: [waiting] };
     const views = {
-      working: { kind: 'working', title: `Работает: demo — «${title}»`, details: [`Task 4 из 9: ${task}`, 'Codex gpt-6 · попытка 1 из 3 · идёт 2 мин', 'Последний вывод 10 с назад'], action: null, short: 'работает · очень-длинное-имя-проекта Task 4' },
+      working: { kind: 'working', title: `Работает: demo — «${title}»`, details: [`Task 4 из 9: ${task}`, 'standard (gpt-6 / medium) · попытка 1 из 3 · идёт 2 мин', 'Последний вывод 10 с назад'], action: null, short: 'работает · очень-длинное-имя-проекта Task 4' },
       user: { kind: 'user', title: 'Ничего не делает: все планы в очереди ждут тебя (1)', details: [`demo — «${title}», Task 7: ${task}`], action: null, short: 'ждёт тебя (1)' },
       stuck: { kind: 'stuck', title: 'Остановился: исчерпаны попытки', details: [`Задача Task 4 в «${title}»`], action: 'resume', short: 'остановился' },
       down: { kind: 'down', title: 'Автопилот не отвечает с 12:10', details: ['Служба остановлена или зависла. Напиши планировщику «проверь автопилот».'], action: null, short: 'не отвечает' },
@@ -50,12 +51,19 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
         data = view;
       }
       if (path === '/api/queue') data = view.kind === 'user' ? { items: [waiting], waiting: [waiting] } : queue;
-      if (path === '/api/status') data = { text: 'legacy status', state: { status: 'running' } };
+      if (path === '/api/status') data = { text: 'legacy status', stats: 'Уровень | запусков\nlight | 2', state: { status: 'running' } };
       if (path === '/api/history') data = { entries: [], busy: false };
       if (path === '/api/events') return route.fulfill({ contentType: 'text/event-stream', body: '' });
       if (path === '/api/command') { commands.push(route.request().postDataJSON()); data = { ok: true }; }
       if (path === '/api/projects') data = [{ name: 'demo', active: false, currentPlan: 'file-name.md', plans: [{ planPath: 'file-name.md', planTitle: title, done: 3, total: 9 }] }];
-      if (path === '/api/plan') data = { markdown: '', tasks: [] };
+      if (path === '/api/plan') {
+        const markdown = [
+          '### Task 1: Старый план · model: haiku\n- [ ] шаг',
+          '### Task 2: Новая задача · model: advanced\n- [ ] шаг',
+          '### Task 3: [manual] Проверка · model: sonnet\n- [ ] шаг',
+        ].join('\n');
+        data = { markdown, ...parsePlan(markdown) };
+      }
       return route.fulfill({ json: data });
     });
     for (const width of [360, 390]) {
@@ -66,6 +74,8 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
         await page.locator('[data-tab="status"]').click();
         await page.waitForFunction(text => document.querySelector('#now-title').textContent === text, view.title);
         assert.equal(await page.locator('#pill-text').textContent(), view.short);
+        assert.equal(await page.locator('#run-stats').count(), 1);
+        await page.waitForFunction(() => document.querySelector('#run-stats').textContent.includes('light | 2'));
         assert.equal(await page.locator('#dot').getAttribute('class'), `dot ${kind}`);
         assert.equal(await page.locator('#now-resume').isVisible(), kind === 'stuck');
         assert.deepEqual(await page.locator('#now-details p').allTextContents(), view.details);
@@ -122,6 +132,10 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
     assert.ok((await page.locator('.card-head').textContent()).includes(title));
     assert.ok((await page.locator('.plan-toggle').textContent()).includes(title));
     assert.equal(await page.locator('.plan-toggle').getAttribute('title'), 'file-name.md');
+    await page.locator('.task .meta').last().waitFor();
+    assert.deepEqual(await page.locator('.task .meta').allTextContents(), [
+      '0/1 шагов · light', '0/1 шагов · advanced', '0/1 шагов · вручную',
+    ]);
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();
