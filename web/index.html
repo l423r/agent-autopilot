@@ -852,12 +852,13 @@ async function loadLimits() {
   const blocks = [];
   for (const a of data.accounts) {
     if (several) blocks.push(el('div', 'meta', `Учётка «${a.name}»${a.executor ? ' — исполнитель' : ''}${a.active ? ' — активная' : ''}`));
-    if (a.error || !a.fiveHour || !a.week) {
+    if (a.error || (!a.fiveHour && !a.week)) {
       const block = el('div', 'limit');
       block.append(el('div', 'lname', 'Нет данных о лимитах'), el('div', 'meta', a.error || 'Неизвестный ответ сервера'));
       blocks.push(block);
     } else {
-      blocks.push(limitBlock('5 часов', a.fiveHour), limitBlock('Неделя', a.week));
+      if (a.fiveHour) blocks.push(limitBlock('5 часов', a.fiveHour));
+      if (a.week) blocks.push(limitBlock('Неделя', a.week));
     }
   }
   box.replaceChildren(...blocks);

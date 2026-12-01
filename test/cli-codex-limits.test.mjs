@@ -68,7 +68,7 @@ process.exitCode = 1;
   });
 }
 
-test('status: an incomplete Codex snapshot reports missing data without crashing', async t => {
+test('status: an incomplete Codex snapshot shows its available window', async t => {
   const root = mkdtempSync(join(tmpdir(), 'ap-cli-codex-status-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'sessions'));
@@ -84,5 +84,5 @@ test('status: an incomplete Codex snapshot reports missing data without crashing
   const { stdout } = await run(process.execPath, [cli, 'status'], { timeout: 15_000,
     env: { ...process.env, AUTOPILOT_CONFIG: configFile },
   });
-  assert.match(stdout, /Исполнитель: codex \(нет данных о лимитах\)/);
+  assert.match(stdout, /Исполнитель: codex \(5 ч: 100 %, неделя: нет данных\)/);
 });

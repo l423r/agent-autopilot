@@ -9,6 +9,7 @@ import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createChat } from './chat.mjs';
 import { fetchLimits, fetchCodexLimits } from './limits.mjs';
+import { codexHomeFor } from '../lib/codex-limits.mjs';
 import { MAX_UPLOAD, saveUpload } from './uploads.mjs';
 import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies } from '../lib/plan.mjs';
 import { loadState } from '../lib/state.mjs';
@@ -136,7 +137,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     const current = accounts.find(a => a.name === loadState(cfg.stateDir).account) ?? accounts[0];
     const rows = await Promise.all(accounts.map(async a => {
       if (a.kind === 'codex') {
-        return { name: a.name, active: a === current, ...(cfg.executor === 'codex' ? { executor: true } : {}), ...fetchCodexLimits(a.codexHome ? { codexHome: a.codexHome } : {}) };
+        return { name: a.name, active: a === current, ...(cfg.executor === 'codex' ? { executor: true } : {}) };
       }
       const credentialsFile = a.configDir ? join(a.configDir, '.credentials.json') : undefined;
       const result = await Promise.resolve().then(() => limitsFetch({ name: a.name, configDir: a.configDir, credentialsFile }))
@@ -145,11 +146,20 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     }));
     return { accounts: rows };
   };
-  const cachedLimits = () => {
+  const cachedLimits = async () => {
     if (!limits || Date.now() - limits.at >= LIMITS_CACHE_MS) {
       limits = { at: Date.now(), promise: accountLimits() };
     }
-    return limits.promise;
+    const data = await limits.promise;
+    // Only network requests are cached. Local Codex telemetry is cheap to read
+    // and must reflect a new refusal or a reset boundary on the next request.
+    const accounts = listAccounts(cfg);
+    return { accounts: data.accounts.map(row => {
+      const account = accounts.find(a => a.name === row.name);
+      return account?.kind === 'codex' ? { ...row, ...fetchCodexLimits({
+        codexHome: codexHomeFor(account, effectiveConfig(cfg)), telemetryDir: cfg.stateDir,
+      }) } : row;
+    }) };
   };
 
   const routes = {

@@ -20,7 +20,7 @@ import { appendRun, runsFile, summarizeRuns, statsText } from './lib/runs.mjs';
 import { effectiveConfig, takeSwitch, applySwitch, queueSwitch, progressPathFor, projectByDir } from './lib/projects.mjs';
 import { loadQueue, saveQueue, enqueue, removeAt, moveUp, pickNext, shouldPreempt, samePlan } from './lib/queue.mjs';
 import { listAccounts, accountEnv } from './lib/accounts.mjs';
-import { fetchCodexLimits } from './lib/codex-limits.mjs';
+import { fetchCodexLimits, codexHomeFor, recordCodexLimits, lastCodexLimits } from './lib/codex-limits.mjs';
 import { cleanTmp, removeStale, RUN_TMP_BASE } from './lib/tmpclean.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -89,7 +89,9 @@ const shortTime = iso => new Date(iso).toLocaleString('ru-RU', { day: 'numeric',
 // CLAUDE_CONFIG_DIR even if the daemon has one; nothing else (git push) gets the account env.
 function accountProcessEnv(cfg, name) {
   if (!name) return {};
-  return { CLAUDE_CONFIG_DIR: undefined, ...accountEnv(listAccounts(cfg).find(a => a.name === name)) };
+  const account = listAccounts(cfg).find(a => a.name === name);
+  return { CLAUDE_CONFIG_DIR: undefined, ...accountEnv(account),
+    ...(account.kind === 'codex' && { CODEX_HOME: codexHomeFor(account, cfg) }) };
 }
 
 // One log line and one notification per account switch.
@@ -199,9 +201,12 @@ async function step(cfg) {
   const finishedAt = new Date();
   const account = listAccounts(cfg).find(a => a.name === d.account);
   const result = classify(raw, finishedAt, cfg, kind, {
-    codexLimits: () => fetchCodexLimits({
-      codexHome: account?.codexHome || process.env.CODEX_HOME || '/root/.codex', now: finishedAt,
-    }),
+    codexTelemetry: event => {
+      const source = { codexHome: codexHomeFor(account, cfg), telemetryDir: cfg.stateDir, now: finishedAt };
+      try { recordCodexLimits(event, source); }
+      catch { return lastCodexLimits([event], finishedAt) ?? fetchCodexLimits(source); }
+      return fetchCodexLimits(source);
+    },
   });
   const note = needHumanNote(progressBefore, readProgress(cfg), d.task);
   let planAfter;
@@ -590,8 +595,9 @@ function accountLines(cfg, s) {
 function executorLines(cfg) {
   if (cfg.executor !== 'codex') return [];
   const codex = listAccounts(cfg).find(a => a.kind === 'codex');
-  const l = fetchCodexLimits(codex?.codexHome ? { codexHome: codex.codexHome } : {});
-  return [`Исполнитель: codex (${l.error || !l.fiveHour || !l.week ? 'нет данных о лимитах' : `5 ч: ${Math.round(l.fiveHour.percent)} %, неделя: ${Math.round(l.week.percent)} %`})`];
+  const l = fetchCodexLimits({ codexHome: codexHomeFor(codex, cfg), telemetryDir: cfg.stateDir });
+  const percent = window => window ? `${Math.round(window.percent)} %` : 'нет данных';
+  return [`Исполнитель: codex (${l.error || (!l.fiveHour && !l.week) ? 'нет данных о лимитах' : `5 ч: ${percent(l.fiveHour)}, неделя: ${percent(l.week)}`})`];
 }
 
 // --- `queue list|add|remove|up` and the queue blocks of `status` ---

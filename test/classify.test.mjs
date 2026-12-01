@@ -233,3 +233,23 @@ test('codex: successful, auth, error and timeout runs never consult session tele
     assert.equal(classify({ exitCode, timedOut, output: fixture(name) }, now, cfg, 'codex', { codexLimits }).kind, kind);
   }
 });
+
+for (const [invalidTime, resets_at] of [
+  ['milliseconds instead of seconds', 1796045040000],
+  ['more than eight days ahead', 1796731201],
+]) {
+  for (const source of ['run', 'session']) {
+    test(`codex: ${source} ignores a reset ${invalidTime} without losing a valid adjacent window`, t => {
+      const badWindow = { used_percent: 100, resets_at };
+      const classifyWindows = secondary => {
+        const event = resetEvent(badWindow, secondary);
+        if (source === 'session') return classifyReset(resetSession(t, [event]));
+        return classifyReset('/unused', resetNow, JSON.stringify(event) + '\n' + resetFailure);
+      };
+      assert.deepEqual(classifyWindows(null), { kind: 'limit' });
+      assert.deepEqual(classifyWindows(resetWindow(100)), {
+        kind: 'limit', resetAt: new Date('2026-11-30T13:24:00.000Z'),
+      });
+    });
+  }
+}

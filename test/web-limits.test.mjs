@@ -162,7 +162,7 @@ test('fetchCodexLimits: newest session, last event with rate_limits', () => {
   const home = join(root, 'codex');
   session(home, '05', 'rollout-old.jsonl', [rl(90, 90)], 1000);
   session(home, '06', 'rollout-new.jsonl', [rl(10, 20), { type: 'other' }, rl(30, 40), 'not json'], 2000);
-  assert.deepEqual(fetchCodexLimits({ now: NOW, codexHome: home }), {
+  assert.deepEqual(fetchCodexLimits({ now: new Date('2026-10-14T12:00:00Z'), codexHome: home }), {
     fiveHour: { percent: 30, resetsAt: new Date(1792000000 * 1000).toISOString() },
     week: { percent: 40, resetsAt: new Date((1792000000 + 86400) * 1000).toISOString() },
   });
@@ -255,7 +255,7 @@ test('fetchCodexLimits: invalid reset in one window preserves the valid exhauste
   const event = rl(100, 100);
   event.payload.rate_limits.secondary.resets_at = 1e99;
   session(home, '30', 'limit.jsonl', [event], 2000);
-  const limits = fetchCodexLimits({ codexHome: home, now: NOW });
+  const limits = fetchCodexLimits({ codexHome: home, now: new Date('2026-10-14T12:00:00Z') });
   assert.deepEqual(limits, {
     fiveHour: { percent: 100, resetsAt: '2026-10-14T17:46:40.000Z' },
     week: { percent: 100, resetsAt: null },
@@ -274,3 +274,19 @@ test('fetchCodexLimits: a newer expired or invalid snapshot does not resurrect o
     week: { percent: 100, resetsAt: null },
   });
 });
+
+for (const [invalidTime, resets_at] of [
+  ['milliseconds instead of seconds', 1796045040000],
+  ['more than eight days ahead', 1796731201],
+]) {
+  test(`fetchCodexLimits: reset ${invalidTime} is unknown, adjacent valid window remains usable`, () => {
+    const home = join(root, 'codex');
+    const event = rl(100, 100, 1796045040);
+    event.payload.rate_limits.primary.resets_at = resets_at;
+    session(home, '30', 'limit.jsonl', [event], 2000);
+    assert.deepEqual(fetchCodexLimits({ codexHome: home, now: new Date('2026-11-30T12:00:00Z') }), {
+      fiveHour: { percent: 100, resetsAt: null },
+      week: { percent: 100, resetsAt: '2026-12-01T13:24:00.000Z' },
+    });
+  });
+}

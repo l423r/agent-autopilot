@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { chromium } from 'playwright-core';
 import { fetchCodexLimits } from '../web/limits.mjs';
 
-test('real limits card in Europe/Warsaw: 14:24 → сброшен', async t => {
+test('real limits card in Europe/Warsaw: reset boundary and partial telemetry', async t => {
   const fixture = JSON.parse(readFileSync(new URL('./fixtures/codex-limit-reset.json', import.meta.url)));
   const root = mkdtempSync(join(tmpdir(), 'ap-limit-card-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -47,13 +47,32 @@ test('real limits card in Europe/Warsaw: 14:24 → сброшен', async t => {
     if (path === '/api/now') data = { kind: 'working', title: 'Изолированная проверка', details: [], short: 'проверка' };
     return route.fulfill({ json: data });
   });
-  for (const phase of ['waiting', 'reset']) {
+  for (const phase of ['waiting', 'reset', 'weekly-only', 'invalid-primary', 'primary-only', 'no-windows']) {
+    if (['weekly-only', 'invalid-primary', 'primary-only', 'no-windows'].includes(phase)) {
+      now = new Date(fixture.now);
+      const event = structuredClone(fixture.event);
+      const limits = event.payload.rate_limits;
+      if (phase !== 'primary-only') limits.primary = phase === 'invalid-primary'
+        ? { used_percent: '100', resets_at: Date.parse(fixture.reset) / 1000 } : null;
+      limits.secondary = ['primary-only', 'no-windows'].includes(phase) ? null
+        : { used_percent: 100, resets_at: Date.parse(fixture.reset) / 1000 };
+      writeFileSync(join(root, 'sessions', 'fixture.jsonl'), JSON.stringify(event));
+    }
     if (phase === 'reset') now = new Date(fixture.reset);
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.evaluate(() => document.getElementById('limits-btn').click());
     await page.locator('#limits .limit').first().waitFor();
     const text = await page.locator('#limits .limit').first().innerText();
-    assert.match(text, phase === 'waiting' ? /100%[\s\S]*14:24/ : /0%[\s\S]*сброшен/);
+    if (phase === 'reset') assert.match(text, /0%[\s\S]*сброшен/);
+    else if (phase === 'no-windows') assert.match(text, /Нет данных о лимитах/);
+    else {
+      assert.match(text, /100%[\s\S]*14:24/);
+      if (phase !== 'waiting') {
+        assert.match(text, phase === 'primary-only' ? /5 часов/ : /Неделя/);
+        assert.equal(await page.locator('#limits .limit').count(), 1);
+        assert.doesNotMatch(await page.locator('#limits').innerText(), /Нет данных|Неизвестный ответ/);
+      }
+    }
     if (process.env.CODEX_LIMIT_SCREENSHOTS) {
       mkdirSync(process.env.CODEX_LIMIT_SCREENSHOTS, { recursive: true });
       await page.screenshot({ path: join(process.env.CODEX_LIMIT_SCREENSHOTS, `${phase}.png`) });
