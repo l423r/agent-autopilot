@@ -10,7 +10,8 @@ flags=""
 while [ $# -gt 0 ]; do
   if [ "$1" = "-p" ]; then prompt="$2"; shift 2; else flags="$flags $1"; shift; fi
 done
-task=$(printf '%s' "$prompt" | grep -o 'Task [0-9][0-9]*' | head -n 1)
+# The planner prompt also contains sample task headings before the assignment.
+task=$(printf '%s' "$prompt" | sed -n 's/^2\. Выполни ТОЛЬКО \(шаги \)\?`\(Task [0-9][0-9]*\):.*/\2/p')
 echo "task: $task"
 [ -n "$FAKE_PROMPT_OUT" ] && printf '%s' "$prompt" > "$FAKE_PROMPT_OUT"
 [ -n "$FAKE_ACCOUNT_LOG" ] && echo "$task ${CLAUDE_CONFIG_DIR:--}" >> "$FAKE_ACCOUNT_LOG"

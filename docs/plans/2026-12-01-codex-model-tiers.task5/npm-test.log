@@ -1,0 +1,3488 @@
+
+> agent-autopilot@0.1.0 test
+> TZ=UTC node --test
+
+TAP version 13
+# Subtest: no accounts in config → one primary account without configDir
+ok 1 - no accounts in config → one primary account without configDir
+  ---
+  duration_ms: 2.710478
+  type: 'test'
+  ...
+# Subtest: accounts keep config order; missing configDir is null
+ok 2 - accounts keep config order; missing configDir is null
+  ---
+  duration_ms: 0.489593
+  type: 'test'
+  ...
+# Subtest: empty or repeated account names are a config error
+ok 3 - empty or repeated account names are a config error
+  ---
+  duration_ms: 0.758914
+  type: 'test'
+  ...
+# Subtest: accountEnv: no configDir → empty env, else CLAUDE_CONFIG_DIR
+ok 4 - accountEnv: no configDir → empty env, else CLAUDE_CONFIG_DIR
+  ---
+  duration_ms: 0.361737
+  type: 'test'
+  ...
+# Subtest: one account, no limits → stays on it, no switch
+ok 5 - one account, no limits → stays on it, no switch
+  ---
+  duration_ms: 0.370642
+  type: 'test'
+  ...
+# Subtest: old state without account fields → primary, no switch
+ok 6 - old state without account fields → primary, no switch
+  ---
+  duration_ms: 0.202142
+  type: 'test'
+  ...
+# Subtest: primary in limit → fallback to spare
+ok 7 - primary in limit → fallback to spare
+  ---
+  duration_ms: 0.326566
+  type: 'test'
+  ...
+# Subtest: already on spare while primary still limited → no switch
+ok 8 - already on spare while primary still limited → no switch
+  ---
+  duration_ms: 0.234617
+  type: 'test'
+  ...
+# Subtest: both in limit → null; earliestReset is the nearest reset
+ok 9 - both in limit → null; earliestReset is the nearest reset
+  ---
+  duration_ms: 0.560587
+  type: 'test'
+  ...
+# Subtest: earliestReset without limits → null
+ok 10 - earliestReset without limits → null
+  ---
+  duration_ms: 0.505945
+  type: 'test'
+  ...
+# Subtest: primary reset has passed → back to primary
+ok 11 - primary reset has passed → back to primary
+  ---
+  duration_ms: 0.336996
+  type: 'test'
+  ...
+# Subtest: reset exactly now counts as passed
+ok 12 - reset exactly now counts as passed
+  ---
+  duration_ms: 1.921598
+  type: 'test'
+  ...
+# Subtest: spare marked auth and primary limited → null
+ok 13 - spare marked auth and primary limited → null
+  ---
+  duration_ms: 0.241094
+  type: 'test'
+  ...
+# Subtest: spare marked auth, primary free → primary
+ok 14 - spare marked auth, primary free → primary
+  ---
+  duration_ms: 0.144911
+  type: 'test'
+  ...
+# Subtest: current account gone from config → treated as primary, no switch
+ok 15 - current account gone from config → treated as primary, no switch
+  ---
+  duration_ms: 0.192386
+  type: 'test'
+  ...
+# Subtest: codex account: kind codex, codexHome kept, configDir null
+ok 16 - codex account: kind codex, codexHome kept, configDir null
+  ---
+  duration_ms: 0.11977
+  type: 'test'
+  ...
+# Subtest: accounts with only codex: the primary Claude account is added first, Claude stays the head
+ok 17 - accounts with only codex: the primary Claude account is added first, Claude stays the head
+  ---
+  duration_ms: 0.385835
+  type: 'test'
+  ...
+# Subtest: a codex account named like the implicit primary is a config error
+ok 18 - a codex account named like the implicit primary is a config error
+  ---
+  duration_ms: 0.203806
+  type: 'test'
+  ...
+# Subtest: unknown account kind is a config error
+ok 19 - unknown account kind is a config error
+  ---
+  duration_ms: 0.14622
+  type: 'test'
+  ...
+# Subtest: accountEnv: codex account → CODEX_HOME only; codex without home → empty
+ok 20 - accountEnv: codex account → CODEX_HOME only; codex without home → empty
+  ---
+  duration_ms: 0.125712
+  type: 'test'
+  ...
+# Subtest: executor codex: ordinary task → codex
+ok 21 - executor codex: ordinary task → codex
+  ---
+  duration_ms: 0.188187
+  type: 'test'
+  ...
+# Subtest: executor codex: [planner] task → Claude primary, never codex
+ok 22 - executor codex: [planner] task → Claude primary, never codex
+  ---
+  duration_ms: 0.335698
+  type: 'test'
+  ...
+# Subtest: executor codex: [planner] task with all Claude accounts out → null even if codex is free
+ok 23 - executor codex: [planner] task with all Claude accounts out → null even if codex is free
+  ---
+  duration_ms: 0.130201
+  type: 'test'
+  ...
+# Subtest: codex in limit → Claude primary, switched fallback
+ok 24 - codex in limit → Claude primary, switched fallback
+  ---
+  duration_ms: 0.150804
+  type: 'test'
+  ...
+# Subtest: codex not logged in → Claude, switched fallback
+ok 25 - codex not logged in → Claude, switched fallback
+  ---
+  duration_ms: 0.163136
+  type: 'test'
+  ...
+# Subtest: codex and Claude primary in limit → Claude spare
+ok 26 - codex and Claude primary in limit → Claude spare
+  ---
+  duration_ms: 0.182246
+  type: 'test'
+  ...
+# Subtest: already on Claude while codex still limited → no switch
+ok 27 - already on Claude while codex still limited → no switch
+  ---
+  duration_ms: 0.141976
+  type: 'test'
+  ...
+# Subtest: all executors in limit → null; earliestReset is the nearest of them
+ok 28 - all executors in limit → null; earliestReset is the nearest of them
+  ---
+  duration_ms: 0.15679
+  type: 'test'
+  ...
+# Subtest: codex limit reset has passed → back to codex
+ok 29 - codex limit reset has passed → back to codex
+  ---
+  duration_ms: 0.122713
+  type: 'test'
+  ...
+# Subtest: [planner] task while on codex → Claude without a switch
+ok 30 - [planner] task while on codex → Claude without a switch
+  ---
+  duration_ms: 0.124773
+  type: 'test'
+  ...
+# Subtest: no executor field → codex account is never picked, Claude as before
+ok 31 - no executor field → codex account is never picked, Claude as before
+  ---
+  duration_ms: 0.191391
+  type: 'test'
+  ...
+# Subtest: executor codex without a codex account → Claude as before
+ok 32 - executor codex without a codex account → Claude as before
+  ---
+  duration_ms: 0.122956
+  type: 'test'
+  ...
+# Subtest: without executor pickExecutor matches pickAccount on old states
+ok 33 - without executor pickExecutor matches pickAccount on old states
+  ---
+  duration_ms: 0.462347
+  type: 'test'
+  ...
+# Subtest: executor: Codex reset offset -1 ms from now
+ok 34 - executor: Codex reset offset -1 ms from now
+  ---
+  duration_ms: 0.219325
+  type: 'test'
+  ...
+# Subtest: executor: Codex reset offset 0 ms from now
+ok 35 - executor: Codex reset offset 0 ms from now
+  ---
+  duration_ms: 0.218573
+  type: 'test'
+  ...
+# Subtest: executor: Codex reset offset 1 ms from now
+ok 36 - executor: Codex reset offset 1 ms from now
+  ---
+  duration_ms: 0.114506
+  type: 'test'
+  ...
+# Subtest: epoch format
+ok 37 - epoch format
+  ---
+  duration_ms: 2.318472
+  type: 'test'
+  ...
+# Subtest: pm today
+ok 38 - pm today
+  ---
+  duration_ms: 1.432184
+  type: 'test'
+  ...
+# Subtest: time already passed today → tomorrow
+ok 39 - time already passed today → tomorrow
+  ---
+  duration_ms: 0.394003
+  type: 'test'
+  ...
+# Subtest: zone in parens
+ok 40 - zone in parens
+  ---
+  duration_ms: 26.345047
+  type: 'test'
+  ...
+# Subtest: minutes with am/pm
+ok 41 - minutes with am/pm
+  ---
+  duration_ms: 0.467496
+  type: 'test'
+  ...
+# Subtest: date + time
+ok 42 - date + time
+  ---
+  duration_ms: 0.458721
+  type: 'test'
+  ...
+# Subtest: garbage → null
+ok 43 - garbage → null
+  ---
+  duration_ms: 0.270802
+  type: 'test'
+  ...
+# Subtest: unknown limit text → limit без resetAt
+ok 44 - unknown limit text → limit без resetAt
+  ---
+  duration_ms: 1.512817
+  type: 'test'
+  ...
+# Subtest: resetAt in the past is dropped
+ok 45 - resetAt in the past is dropped
+  ---
+  duration_ms: 0.660824
+  type: 'test'
+  ...
+# Subtest: resetAt more than 8 days ahead is dropped
+ok 46 - resetAt more than 8 days ahead is dropped
+  ---
+  duration_ms: 0.570919
+  type: 'test'
+  ...
+# Subtest: limit with valid reset keeps resetAt
+ok 47 - limit with valid reset keeps resetAt
+  ---
+  duration_ms: 0.46729
+  type: 'test'
+  ...
+# Subtest: auth wins over limit
+ok 48 - auth wins over limit
+  ---
+  duration_ms: 0.168338
+  type: 'test'
+  ...
+# Subtest: timeout
+ok 49 - timeout
+  ---
+  duration_ms: 0.114659
+  type: 'test'
+  ...
+# Subtest: ok
+ok 50 - ok
+  ---
+  duration_ms: 0.149536
+  type: 'test'
+  ...
+# Subtest: nonzero without patterns → error
+ok 51 - nonzero without patterns → error
+  ---
+  duration_ms: 0.308894
+  type: 'test'
+  ...
+# Subtest: successful run whose text mentions limits stays ok
+ok 52 - successful run whose text mentions limits stays ok
+  ---
+  duration_ms: 0.160863
+  type: 'test'
+  ...
+# Subtest: failed run mentioning another service authentication is an error, not auth
+ok 53 - failed run mentioning another service authentication is an error, not auth
+  ---
+  duration_ms: 0.313516
+  type: 'test'
+  ...
+# Subtest: claude login prompt is auth
+ok 54 - claude login prompt is auth
+  ---
+  duration_ms: 0.123303
+  type: 'test'
+  ...
+# Subtest: codex: turn.completed is ok, even with limit/auth words in the agent text and a transient error
+ok 55 - codex: turn.completed is ok, even with limit/auth words in the agent text and a transient error
+  ---
+  duration_ms: 0.594935
+  type: 'test'
+  ...
+# Subtest: codex: turn.failed without limit or auth → error with the failure message
+ok 56 - codex: turn.failed without limit or auth → error with the failure message
+  ---
+  duration_ms: 0.582902
+  type: 'test'
+  ...
+# Subtest: codex: usage limit takes resetAt from the exhausted rate_limits window
+ok 57 - codex: usage limit takes resetAt from the exhausted rate_limits window
+  ---
+  duration_ms: 0.710194
+  type: 'test'
+  ...
+# Subtest: codex: both windows exhausted → the later reset
+ok 58 - codex: both windows exhausted → the later reset
+  ---
+  duration_ms: 0.275083
+  type: 'test'
+  ...
+# Subtest: codex: a date without a timezone is not a trustworthy reset
+ok 59 - codex: a date without a timezone is not a trustworthy reset
+  ---
+  duration_ms: 1.708261
+  type: 'test'
+  ...
+# Subtest: codex: usage limit without a time → limit without resetAt
+ok 60 - codex: usage limit without a time → limit without resetAt
+  ---
+  duration_ms: 0.307424
+  type: 'test'
+  ...
+# Subtest: codex: time-only retry always uses the fallback delay
+ok 61 - codex: time-only retry always uses the fallback delay
+  ---
+  duration_ms: 0.572504
+  type: 'test'
+  ...
+# Subtest: codex: 401 Unauthorized → auth
+ok 62 - codex: 401 Unauthorized → auth
+  ---
+  duration_ms: 0.234639
+  type: 'test'
+  ...
+# Subtest: codex: exit 0 but turn.failed → not ok
+ok 63 - codex: exit 0 but turn.failed → not ok
+  ---
+  duration_ms: 0.222057
+  type: 'test'
+  ...
+# Subtest: codex: crash without JSON → error with the output tail
+ok 64 - codex: crash without JSON → error with the output tail
+  ---
+  duration_ms: 0.349443
+  type: 'test'
+  ...
+# Subtest: codex: killed mid-turn — limit/auth words in the agent output are not the failure
+ok 65 - codex: killed mid-turn — limit/auth words in the agent output are not the failure
+  ---
+  duration_ms: 0.330804
+  type: 'test'
+  ...
+# Subtest: codex: JSON events plus a plain-text failure line on stderr → still matched
+ok 66 - codex: JSON events plus a plain-text failure line on stderr → still matched
+  ---
+  duration_ms: 0.281763
+  type: 'test'
+  ...
+# Subtest: codex: plain-text «Not logged in» without JSON → auth
+ok 67 - codex: plain-text «Not logged in» without JSON → auth
+  ---
+  duration_ms: 0.148879
+  type: 'test'
+  ...
+# Subtest: codex: timeout
+ok 68 - codex: timeout
+  ---
+  duration_ms: 0.188546
+  type: 'test'
+  ...
+# Subtest: codex: a 401 for Claude stays under Claude patterns (no codex auth rules)
+ok 69 - codex: a 401 for Claude stays under Claude patterns (no codex auth rules)
+  ---
+  duration_ms: 0.199521
+  type: 'test'
+  ...
+# Subtest: codex usage: tokens from turn.completed, no cost
+ok 70 - codex usage: tokens from turn.completed, no cost
+  ---
+  duration_ms: 0.659326
+  type: 'test'
+  ...
+# Subtest: codex: session UTC reset overrides ambiguous 12:24 PM under TZ=UTC
+ok 71 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=UTC
+  ---
+  duration_ms: 3.907487
+  type: 'test'
+  ...
+# Subtest: codex: session UTC reset overrides ambiguous 12:24 PM under TZ=Europe/Warsaw
+ok 72 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=Europe/Warsaw
+  ---
+  duration_ms: 1.48513
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: both exhausted
+ok 73 - codex: structured run events select the latest valid future reset: both exhausted
+  ---
+  duration_ms: 0.244367
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly only
+ok 74 - codex: structured run events select the latest valid future reset: weekly only
+  ---
+  duration_ms: 0.126422
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly window without primary
+ok 75 - codex: structured run events select the latest valid future reset: weekly window without primary
+  ---
+  duration_ms: 0.15018
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: past window and future window
+ok 76 - codex: structured run events select the latest valid future reset: past window and future window
+  ---
+  duration_ms: 0.134762
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: invalid reset alongside valid reset
+ok 77 - codex: structured run events select the latest valid future reset: invalid reset alongside valid reset
+  ---
+  duration_ms: 0.112205
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: invalid utilization alongside valid reset
+ok 78 - codex: structured run events select the latest valid future reset: invalid utilization alongside valid reset
+  ---
+  duration_ms: 0.11558
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: one second ahead
+ok 79 - codex: structured run events select the latest valid future reset: one second ahead
+  ---
+  duration_ms: 0.151848
+  type: 'test'
+  ...
+# Subtest: codex: last structured run snapshot supersedes older session telemetry
+ok 80 - codex: last structured run snapshot supersedes older session telemetry
+  ---
+  duration_ms: 7.634369
+  type: 'test'
+  ...
+# Subtest: codex: session source belongs to the running account
+ok 81 - codex: session source belongs to the running account
+  ---
+  duration_ms: 6.694733
+  type: 'test'
+  ...
+# Subtest: codex: missing/invalid/past telemetry and refusal just after reset use a short retry
+ok 82 - codex: missing/invalid/past telemetry and refusal just after reset use a short retry
+  ---
+  duration_ms: 4.111404
+  type: 'test'
+  ...
+# Subtest: codex: successful, auth, error and timeout runs never consult session telemetry
+ok 83 - codex: successful, auth, error and timeout runs never consult session telemetry
+  ---
+  duration_ms: 2.915818
+  type: 'test'
+  ...
+# Subtest: codex: run ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 84 - codex: run ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+  ---
+  duration_ms: 0.712333
+  type: 'test'
+  ...
+# Subtest: codex: session ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 85 - codex: session ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+  ---
+  duration_ms: 2.824132
+  type: 'test'
+  ...
+# Subtest: codex: run ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 86 - codex: run ignores a reset more than eight days ahead without losing a valid adjacent window
+  ---
+  duration_ms: 0.208584
+  type: 'test'
+  ...
+# Subtest: codex: session ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 87 - codex: session ignores a reset more than eight days ahead without losing a valid adjacent window
+  ---
+  duration_ms: 2.751091
+  type: 'test'
+  ...
+# Subtest: once: limit uses the running account's CODEX_HOME (configured)
+ok 88 - once: limit uses the running account's CODEX_HOME (configured)
+  ---
+  duration_ms: 188.212572
+  type: 'test'
+  ...
+# Subtest: once: limit uses the running account's CODEX_HOME (inherited)
+ok 89 - once: limit uses the running account's CODEX_HOME (inherited)
+  ---
+  duration_ms: 189.731717
+  type: 'test'
+  ...
+# Subtest: once: limit uses the running account's CODEX_HOME (empty config)
+ok 90 - once: limit uses the running account's CODEX_HOME (empty config)
+  ---
+  duration_ms: 194.210033
+  type: 'test'
+  ...
+# Subtest: status: an incomplete Codex snapshot shows its available window
+ok 91 - status: an incomplete Codex snapshot shows its available window
+  ---
+  duration_ms: 99.497359
+  type: 'test'
+  ...
+# Subtest: once with FAKE_MODE=limit → status sleeping
+ok 92 - once with FAKE_MODE=limit → status sleeping
+  ---
+  duration_ms: 199.538123
+  type: 'test'
+  ...
+# Subtest: run stops with halted after 3 failures
+ok 93 - run stops with halted after 3 failures
+  ---
+  duration_ms: 2342.297599
+  type: 'test'
+  ...
+# Subtest: run completes when fake ticks boxes
+ok 94 - run completes when fake ticks boxes
+  ---
+  duration_ms: 298.400817
+  type: 'test'
+  ...
+# Subtest: second daemon exits immediately
+ok 95 - second daemon exits immediately
+  ---
+  duration_ms: 108.808092
+  type: 'test'
+  ...
+# Subtest: status prints progress and APK line
+ok 96 - status prints progress and APK line
+  ---
+  duration_ms: 128.598928
+  type: 'test'
+  ...
+# Subtest: status: executor codex → limits line from the sessions log; no data → понятная строка
+ok 97 - status: executor codex → limits line from the sessions log; no data → понятная строка
+  ---
+  duration_ms: 203.95648
+  type: 'test'
+  ...
+# Subtest: status with an old config without projects prints the plan from planPath
+ok 98 - status with an old config without projects prints the plan from planPath
+  ---
+  duration_ms: 113.818829
+  type: 'test'
+  ...
+# Subtest: resume clears halted state
+ok 99 - resume clears halted state
+  ---
+  duration_ms: 2480.139517
+  type: 'test'
+  ...
+# Subtest: stale lock from a previous boot does not block the daemon
+ok 100 - stale lock from a previous boot does not block the daemon
+  ---
+  duration_ms: 284.625458
+  type: 'test'
+  ...
+# Subtest: daemon killed mid-iteration still counts the attempt
+ok 101 - daemon killed mid-iteration still counts the attempt
+  ---
+  duration_ms: 326.372897
+  type: 'test'
+  ...
+# Subtest: pushAfterTask pushes the project after each finished task
+ok 102 - pushAfterTask pushes the project after each finished task
+  ---
+  duration_ms: 558.575856
+  type: 'test'
+  ...
+# Subtest: without pushAfterTask nothing is pushed
+ok 103 - without pushAfterTask nothing is pushed
+  ---
+  duration_ms: 397.614959
+  type: 'test'
+  ...
+# Subtest: a failed push is logged and does not stop the autopilot
+ok 104 - a failed push is logged and does not stop the autopilot
+  ---
+  duration_ms: 407.740745
+  type: 'test'
+  ...
+# Subtest: an unfinished task is not pushed
+ok 105 - an unfinished task is not pushed
+  ---
+  duration_ms: 317.898227
+  type: 'test'
+  ...
+# Subtest: ntfy: a notification per finished task and one when the plan is done
+    # Subtest: notify posts the message to <server>/<topic> with title, tags and priority as params
+    ok 1 - notify posts the message to <server>/<topic> with title, tags and priority as params
+      ---
+      duration_ms: 106.311823
+      type: 'test'
+      ...
+    # Subtest: notify without a topic does nothing
+    ok 2 - notify without a topic does nothing
+      ---
+      duration_ms: 0.49061
+      type: 'test'
+      ...
+    # Subtest: notify never throws when the server is unreachable
+    ok 3 - notify never throws when the server is unreachable
+      ---
+      duration_ms: 7.201145
+      type: 'test'
+      ...
+    # Subtest: stopMessage describes each stop status
+    ok 4 - stopMessage describes each stop status
+      ---
+      duration_ms: 0.774512
+      type: 'test'
+      ...
+    # Subtest: notify sends ntfyToken as a Bearer token
+    ok 5 - notify sends ntfyToken as a Bearer token
+      ---
+      duration_ms: 64.298222
+      type: 'test'
+      ...
+    # Subtest: notify with actions sends ntfy http buttons that post the command to <topic>-cmd
+    ok 6 - notify with actions sends ntfy http buttons that post the command to <topic>-cmd
+      ---
+      duration_ms: 16.546801
+      type: 'test'
+      ...
+    # Subtest: notify sends no actions without ntfyCommandToken or ntfyCommands
+    ok 7 - notify sends no actions without ntfyCommandToken or ntfyCommands
+      ---
+      duration_ms: 61.293198
+      type: 'test'
+      ...
+    # Subtest: buttonsFor gives each notification kind its buttons, never more than 3
+    ok 8 - buttonsFor gives each notification kind its buttons, never more than 3
+      ---
+      duration_ms: 10.927723
+      type: 'test'
+      ...
+    # Subtest: every button command is understood by parseCommand
+    ok 9 - every button command is understood by parseCommand
+      ---
+      duration_ms: 0.582207
+      type: 'test'
+      ...
+    # Subtest: notify adds click=<webPublicUrl> so a tap opens the panel, and nothing without it
+    ok 10 - notify adds click=<webPublicUrl> so a tap opens the panel, and nothing without it
+      ---
+      duration_ms: 62.616114
+      type: 'test'
+      ...
+    # Subtest: linksIn takes up to 3 distinct links from markdown and bare urls, without trailing punctuation
+    ok 11 - linksIn takes up to 3 distinct links from markdown and bare urls, without trailing punctuation
+      ---
+      duration_ms: 0.893604
+      type: 'test'
+      ...
+    # Subtest: waitingMessage lists the task links and keeps the plain line without them
+    ok 12 - waitingMessage lists the task links and keeps the plain line without them
+      ---
+      duration_ms: 0.370769
+      type: 'test'
+      ...
+    # Subtest: waitingMessage adds an «Открыть в пульте» view button with webPublicUrl, at most 3 buttons
+    ok 13 - waitingMessage adds an «Открыть в пульте» view button with webPublicUrl, at most 3 buttons
+      ---
+      duration_ms: 0.365158
+      type: 'test'
+      ...
+    # Subtest: notify renders a view action, works without command token, and caps buttons at 3 keeping the view
+    ok 14 - notify renders a view action, works without command token, and caps buttons at 3 keeping the view
+      ---
+      duration_ms: 45.049224
+      type: 'test'
+      ...
+    1..14
+ok 106 - ntfy: a notification per finished task and one when the plan is done
+  ---
+  duration_ms: 762.617826
+  type: 'test'
+  ...
+# Subtest: ntfy: a restart of an already stopped autopilot does not notify again
+ok 107 - ntfy: a restart of an already stopped autopilot does not notify again
+  ---
+  duration_ms: 540.15941
+  type: 'test'
+  ...
+# Subtest: ntfy: halting after repeated failures notifies once
+ok 108 - ntfy: halting after repeated failures notifies once
+  ---
+  duration_ms: 2726.855626
+  type: 'test'
+  ...
+# Subtest: ntfy: hitting a usage limit notifies with the resume time
+ok 109 - ntfy: hitting a usage limit notifies with the resume time
+  ---
+  duration_ms: 312.568046
+  type: 'test'
+  ...
+# Subtest: commands: status during an iteration is answered before it ends, state.json untouched
+ok 110 - commands: status during an iteration is answered before it ends, state.json untouched
+  ---
+  duration_ms: 469.481991
+  type: 'test'
+  ...
+# Subtest: commands: pause during an iteration lets it finish, then pauses before the next task
+ok 111 - commands: pause during an iteration lets it finish, then pauses before the next task
+  ---
+  duration_ms: 4750.909984
+  type: 'test'
+  ...
+# Subtest: commands: a halted autopilot stays up and resume runs the task again
+ok 112 - commands: a halted autopilot stays up and resume runs the task again
+  ---
+  duration_ms: 2422.248264
+  type: 'test'
+  ...
+# Subtest: commands: resume while sleeping after a limit runs without waiting for nextAttemptAt
+ok 113 - commands: resume while sleeping after a limit runs without waiting for nextAttemptAt
+  ---
+  duration_ms: 1394.32968
+  type: 'test'
+  ...
+# Subtest: commands: a restart does not replay a command already handled
+ok 114 - commands: a restart does not replay a command already handled
+  ---
+  duration_ms: 1668.163925
+  type: 'test'
+  ...
+# Subtest: commands: CLI resume wakes a daemon waiting in a stopped state
+ok 115 - commands: CLI resume wakes a daemon waiting in a stopped state
+  ---
+  duration_ms: 1341.426014
+  type: 'test'
+  ...
+# Subtest: commands: resume during an iteration cancels an earlier pause
+ok 116 - commands: resume during an iteration cancels an earlier pause
+  ---
+  duration_ms: 4336.385728
+  type: 'test'
+  ...
+# Subtest: commands: a pause acknowledged during an iteration survives a daemon restart
+ok 117 - commands: a pause acknowledged during an iteration survives a daemon restart
+  ---
+  duration_ms: 3081.480829
+  type: 'test'
+  ...
+# Subtest: switch: status читает active.json
+ok 118 - switch: status читает active.json
+  ---
+  duration_ms: 151.158983
+  type: 'test'
+  ...
+# Subtest: switch: между задачами — текущая задача A доходит до конца, дальше план B
+ok 119 - switch: между задачами — текущая задача A доходит до конца, дальше план B
+  ---
+  duration_ms: 6519.872955
+  type: 'test'
+  ...
+# Subtest: switch: «пауза» после запроса переключения — план B выбран, но автопилот на паузе
+ok 120 - switch: «пауза» после запроса переключения — план B выбран, но автопилот на паузе
+  ---
+  duration_ms: 4828.683512
+  type: 'test'
+  ...
+# Subtest: switch: запрос на несуществующий план не роняет демон и не меняет active.json
+ok 121 - switch: запрос на несуществующий план не роняет демон и не меняет active.json
+  ---
+  duration_ms: 1832.391685
+  type: 'test'
+  ...
+# Subtest: switch: запись projects без projectDir не роняет демон при переключении
+ok 122 - switch: запись projects без projectDir не роняет демон при переключении
+  ---
+  duration_ms: 1324.111762
+  type: 'test'
+  ...
+# Subtest: switch: из остановленного состояния демон сразу начинает план B
+ok 123 - switch: из остановленного состояния демон сразу начинает план B
+  ---
+  duration_ms: 1328.339145
+  type: 'test'
+  ...
+# Subtest: model: restart after a counted attempt runs the next step up and logs it
+ok 124 - model: restart after a counted attempt runs the next step up and logs it
+  ---
+  duration_ms: 170.935921
+  type: 'test'
+  ...
+# Subtest: model: unmarked task without defaultModel uses standard
+ok 125 - model: unmarked task without defaultModel uses standard
+  ---
+  duration_ms: 180.022793
+  type: 'test'
+  ...
+# Subtest: model: invalid defaultModel stops the autopilot from starting
+ok 126 - model: invalid defaultModel stops the autopilot from starting
+  ---
+  duration_ms: 90.943077
+  type: 'test'
+  ...
+# Subtest: task models end to end: once ×3 with fake-claude.sh → run log, runs.jsonl, stats
+ok 127 - task models end to end: once ×3 with fake-claude.sh → run log, runs.jsonl, stats
+  ---
+  duration_ms: 689.529263
+  type: 'test'
+  ...
+# Subtest: planner: [planner] task runs with the planner role and rules, standard by default
+ok 128 - planner: [planner] task runs with the planner role and rules, standard by default
+  ---
+  duration_ms: 169.735189
+  type: 'test'
+  ...
+# Subtest: planner: an ordinary task keeps the usual prompt
+ok 129 - planner: an ordinary task keeps the usual prompt
+  ---
+  duration_ms: 253.485682
+  type: 'test'
+  ...
+# Subtest: planner: «НУЖЕН ЧЕЛОВЕК» without ticks → failed attempts, then halted with the reason from the log
+ok 130 - planner: «НУЖЕН ЧЕЛОВЕК» without ticks → failed attempts, then halted with the reason from the log
+  ---
+  duration_ms: 2382.647675
+  type: 'test'
+  ...
+# Subtest: queue: A до [manual] → B, C убран, галочка в A → A после текущей задачи B → done
+ok 131 - queue: A до [manual] → B, C убран, галочка в A → A после текущей задачи B → done
+  ---
+  duration_ms: 8578.910366
+  type: 'test'
+  ...
+# Subtest: queue: два плана ждут, третий завершён → waiting-user с обоими, без переключений, «Ждёт вас» по разу
+ok 132 - queue: два плана ждут, третий завершён → waiting-user с обоими, без переключений, «Ждёт вас» по разу
+  ---
+  duration_ms: 1671.822738
+  type: 'test'
+  ...
+# Subtest: queue: switch.json во время работы ставит план первым в очередь
+ok 133 - queue: switch.json во время работы ставит план первым в очередь
+  ---
+  duration_ms: 2396.489492
+  type: 'test'
+  ...
+# Subtest: queue: пропавший план пропускается с уведомлением, битый queue.json — работа без очереди
+ok 134 - queue: пропавший план пропускается с уведомлением, битый queue.json — работа без очереди
+  ---
+  duration_ms: 621.951619
+  type: 'test'
+  ...
+# Subtest: queue: current plan deleted, the other plan waits for the user → waiting-user, no crash
+ok 135 - queue: current plan deleted, the other plan waits for the user → waiting-user, no crash
+  ---
+  duration_ms: 100.866541
+  type: 'test'
+  ...
+# Subtest: queue: an edit to queue.json while a notification is being sent is kept
+ok 136 - queue: an edit to queue.json while a notification is being sent is kept
+  ---
+  duration_ms: 576.370318
+  type: 'test'
+  ...
+# Subtest: queue: the active plan missing from the queue goes to its end, not first
+ok 137 - queue: the active plan missing from the queue goes to its end, not first
+  ---
+  duration_ms: 191.404588
+  type: 'test'
+  ...
+# Subtest: waiting-user: a tick of the manual task in the current plan continues it without resume
+ok 138 - waiting-user: a tick of the manual task in the current plan continues it without resume
+  ---
+  duration_ms: 921.507852
+  type: 'test'
+  ...
+# Subtest: waiting-user: the next task is [manual] too → waiting-user for it, «ждёт вас» once per task, no loop
+ok 139 - waiting-user: the next task is [manual] too → waiting-user for it, «ждёт вас» once per task, no loop
+  ---
+  duration_ms: 2377.495868
+  type: 'test'
+  ...
+# Subtest: waiting-user: the tick finishes the current plan → «План выполнен» and the next plan of the queue, no resume
+ok 140 - waiting-user: the tick finishes the current plan → «План выполнен» and the next plan of the queue, no resume
+  ---
+  duration_ms: 1075.842767
+  type: 'test'
+  ...
+# Subtest: waiting-user only: paused with a runnable next task stays put
+ok 141 - waiting-user only: paused with a runnable next task stays put
+  ---
+  duration_ms: 1663.75855
+  type: 'test'
+  ...
+# Subtest: waiting-user only: halted with a runnable next task stays put
+ok 142 - waiting-user only: halted with a runnable next task stays put
+  ---
+  duration_ms: 1664.063687
+  type: 'test'
+  ...
+# Subtest: queue switch: a plan that had halted gets its task run again (attempt 1), not halted
+ok 143 - queue switch: a plan that had halted gets its task run again (attempt 1), not halted
+  ---
+  duration_ms: 281.840155
+  type: 'test'
+  ...
+# Subtest: switch.json: a plan that had halted gets its task run again (attempt 1), not halted
+ok 144 - switch.json: a plan that had halted gets its task run again (attempt 1), not halted
+  ---
+  duration_ms: 1276.216074
+  type: 'test'
+  ...
+# Subtest: plan warnings go to the log once
+ok 145 - plan warnings go to the log once
+  ---
+  duration_ms: 101.783712
+  type: 'test'
+  ...
+# Subtest: queue add with a missing plan fails and writes nothing
+ok 146 - queue add with a missing plan fails and writes nothing
+  ---
+  duration_ms: 83.8404
+  type: 'test'
+  ...
+# Subtest: queue add appends plans and keeps duplicates out
+ok 147 - queue add appends plans and keeps duplicates out
+  ---
+  duration_ms: 251.012524
+  type: 'test'
+  ...
+# Subtest: queue list shows numbers, plan, progress and the task it waits for
+ok 148 - queue list shows numbers, plan, progress and the task it waits for
+  ---
+  duration_ms: 258.200834
+  type: 'test'
+  ...
+# Subtest: queue list on an empty queue says so
+ok 149 - queue list on an empty queue says so
+  ---
+  duration_ms: 80.331449
+  type: 'test'
+  ...
+# Subtest: queue up and remove work by number
+ok 150 - queue up and remove work by number
+  ---
+  duration_ms: 502.008814
+  type: 'test'
+  ...
+# Subtest: status shows the queue and what waits for you
+ok 151 - status shows the queue and what waits for you
+  ---
+  duration_ms: 269.572772
+  type: 'test'
+  ...
+# Subtest: status without a queue has no queue blocks
+ok 152 - status without a queue has no queue blocks
+  ---
+  duration_ms: 100.361725
+  type: 'test'
+  ...
+# Subtest: accounts: a limit on the primary → the same task on the spare in the same run, no sleeping, attempt 1
+ok 153 - accounts: a limit on the primary → the same task on the spare in the same run, no sleeping, attempt 1
+  ---
+  duration_ms: 160.457951
+  type: 'test'
+  ...
+# Subtest: accounts: the primary reset has passed → the next task runs on the primary, «Вернулся» logged once
+ok 154 - accounts: the primary reset has passed → the next task runs on the primary, «Вернулся» logged once
+  ---
+  duration_ms: 229.245111
+  type: 'test'
+  ...
+# Subtest: accounts: a limit on both → one sleeping until the earliest reset, no switch loop
+ok 155 - accounts: a limit on both → one sleeping until the earliest reset, no switch loop
+  ---
+  duration_ms: 353.758674
+  type: 'test'
+  ...
+# Subtest: accounts: idle with every account limited (after «продолжить») → state saved as sleeping until the earliest reset
+ok 156 - accounts: idle with every account limited (after «продолжить») → state saved as sleeping until the earliest reset
+  ---
+  duration_ms: 93.702702
+  type: 'test'
+  ...
+# Subtest: accounts: without accounts a limit sleeps and state.json has no account fields (old state.json reads)
+ok 157 - accounts: without accounts a limit sleeps and state.json has no account fields (old state.json reads)
+  ---
+  duration_ms: 256.233141
+  type: 'test'
+  ...
+# Subtest: accounts: status prints the account and its active limits; resume keeps a limit not yet reset
+ok 158 - accounts: status prints the account and its active limits; resume keeps a limit not yet reset
+  ---
+  duration_ms: 203.957927
+  type: 'test'
+  ...
+# Subtest: promptTemplate: ordinary task on codex gets prompt-codex.md, planner and claude keep theirs
+ok 159 - promptTemplate: ordinary task on codex gets prompt-codex.md, planner and claude keep theirs
+  ---
+  duration_ms: 2.385279
+  type: 'test'
+  ...
+# Subtest: codex: ordinary, [planner], ordinary → codex, claude, codex; runs record executors and stats group by level
+ok 160 - codex: ordinary, [planner], ordinary → codex, claude, codex; runs record executors and stats group by level
+  ---
+  duration_ms: 230.94629
+  type: 'test'
+  ...
+# Subtest: codex: a limit on the 1st task → the same task on Claude at once, attempt 1, one notification; reset passed → next task back on codex
+ok 161 - codex: a limit on the 1st task → the same task on Claude at once, attempt 1, one notification; reset passed → next task back on codex
+  ---
+  duration_ms: 471.689664
+  type: 'test'
+  ...
+# Subtest: codex: not logged in → the task goes on on Claude, the autopilot does not stop with auth
+ok 162 - codex: not logged in → the task goes on on Claude, the autopilot does not stop with auth
+  ---
+  duration_ms: 128.764086
+  type: 'test'
+  ...
+# Subtest: codex: a crash without JSON is an ordinary error with the output tail in the log
+ok 163 - codex: a crash without JSON is an ordinary error with the output tail in the log
+  ---
+  duration_ms: 116.980707
+  type: 'test'
+  ...
+# Subtest: status CLI starts with now title/details for waiting-user, sleeping, halted and legacy state
+ok 164 - status CLI starts with now title/details for waiting-user, sleeping, halted and legacy state
+  ---
+  duration_ms: 408.18214
+  type: 'test'
+  ...
+# Subtest: real limits card in Europe/Warsaw: reset boundary and partial telemetry
+ok 165 - real limits card in Europe/Warsaw: reset boundary and partial telemetry
+  ---
+  duration_ms: 2074.645142
+  type: 'test'
+  ...
+# waiting: 5 часов | 100% | сброс сегодня 14:24
+# reset: 5 часов | 0% | сброшен
+# weekly-only: Неделя | 100% | сброс сегодня 14:24
+# invalid-primary: Неделя | 100% | сброс сегодня 14:24
+# primary-only: 5 часов | 100% | сброс сегодня 14:24
+# no-windows: Нет данных о лимитах | Неизвестный ответ сервера
+# Subtest: isolated refusal → persisted sleep → reset → short retry (UTC)
+ok 166 - isolated refusal → persisted sleep → reset → short retry (UTC)
+  ---
+  duration_ms: 22.723369
+  type: 'test'
+  ...
+# {"zone":"UTC","nextAttemptAt":"2026-11-30T13:24:00.000Z","cardUTC":"2026-11-30T13:24:00.000Z","cardText":"сброс 30.11 13:24","atReset":"run","repeatedRefusalRetryMinutes":15,"planAndQueue":"unchanged"}
+# Subtest: isolated refusal → persisted sleep → reset → short retry (Europe/Warsaw)
+ok 167 - isolated refusal → persisted sleep → reset → short retry (Europe/Warsaw)
+  ---
+  duration_ms: 6.113211
+  type: 'test'
+  ...
+# {"zone":"Europe/Warsaw","nextAttemptAt":"2026-11-30T13:24:00.000Z","cardUTC":"2026-11-30T13:24:00.000Z","cardText":"сброс 30.11 14:24","atReset":"run","repeatedRefusalRetryMinutes":15,"planAndQueue":"unchanged"}
+# Subtest: review: once and the real card share the account reset (relative config)
+ok 168 - review: once and the real card share the account reset (relative config)
+  ---
+  duration_ms: 351.345342
+  type: 'test'
+  ...
+# Subtest: review: once and the real card share the account reset (relative inherited)
+ok 169 - review: once and the real card share the account reset (relative inherited)
+  ---
+  duration_ms: 213.872483
+  type: 'test'
+  ...
+# Subtest: review: once and the real card share the account reset (default HOME)
+ok 170 - review: once and the real card share the account reset (default HOME)
+  ---
+  duration_ms: 208.559912
+  type: 'test'
+  ...
+# Subtest: review: once and the real card share the account reset (stdout)
+ok 171 - review: once and the real card share the account reset (stdout)
+  ---
+  duration_ms: 252.802443
+  type: 'test'
+  ...
+# Subtest: review: once and the real card share the account reset (long stdout)
+ok 172 - review: once and the real card share the account reset (long stdout)
+  ---
+  duration_ms: 282.841772
+  type: 'test'
+  ...
+# (node:2832690) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: review: once and the real card share the account reset (stderr)
+ok 173 - review: once and the real card share the account reset (stderr)
+  ---
+  duration_ms: 242.401138
+  type: 'test'
+  ...
+# Subtest: review: real API resets Codex at the boundary while Claude requests stay cached
+ok 174 - review: real API resets Codex at the boundary while Claude requests stay cached
+  ---
+  duration_ms: 13.049647
+  type: 'test'
+  ...
+# Subtest: review: application items and malformed containers cannot override genuine telemetry
+ok 175 - review: application items and malformed containers cannot override genuine telemetry
+  ---
+  duration_ms: 4.462406
+  type: 'test'
+  ...
+# Subtest: review: saved run telemetry stays with its account and cannot regress to an older event
+ok 176 - review: saved run telemetry stays with its account and cannot regress to an older event
+  ---
+  duration_ms: 2.769714
+  type: 'test'
+  ...
+# Subtest: parseCommand recognises whitelisted words, case and edge spaces ignored
+ok 177 - parseCommand recognises whitelisted words, case and edge spaces ignored
+  ---
+  duration_ms: 1.790039
+  type: 'test'
+  ...
+# Subtest: parseCommand rejects everything else
+ok 178 - parseCommand rejects everything else
+  ---
+  duration_ms: 0.437081
+  type: 'test'
+  ...
+# Subtest: pause when idle stops now
+ok 179 - pause when idle stops now
+  ---
+  duration_ms: 0.544055
+  type: 'test'
+  ...
+# Subtest: pause while a task runs waits for the task
+ok 180 - pause while a task runs waits for the task
+  ---
+  duration_ms: 0.24457
+  type: 'test'
+  ...
+# Subtest: pause when already stopped changes nothing
+ok 181 - pause when already stopped changes nothing
+  ---
+  duration_ms: 0.281834
+  type: 'test'
+  ...
+# Subtest: resume clears halted attempts
+ok 182 - resume clears halted attempts
+  ---
+  duration_ms: 4.022695
+  type: 'test'
+  ...
+# Subtest: resume wakes a sleeping autopilot
+ok 183 - resume wakes a sleeping autopilot
+  ---
+  duration_ms: 0.448811
+  type: 'test'
+  ...
+# Subtest: resume while busy changes nothing
+ok 184 - resume while busy changes nothing
+  ---
+  duration_ms: 0.569863
+  type: 'test'
+  ...
+# Subtest: resume while busy cancels a pending pause
+ok 185 - resume while busy cancels a pending pause
+  ---
+  duration_ms: 0.848725
+  type: 'test'
+  ...
+# Subtest: status replies with the summary
+ok 186 - status replies with the summary
+  ---
+  duration_ms: 0.915743
+  type: 'test'
+  ...
+# Subtest: unknown command lists the known ones
+ok 187 - unknown command lists the known ones
+  ---
+  duration_ms: 0.65239
+  type: 'test'
+  ...
+# Subtest: statusText shows progress and next task
+ok 188 - statusText shows progress and next task
+  ---
+  duration_ms: 3.942187
+  type: 'test'
+  ...
+# Subtest: statusText: модель текущей задачи
+ok 189 - statusText: модель текущей задачи
+  ---
+  duration_ms: 0.993122
+  type: 'test'
+  ...
+# Subtest: statusText starts with now title and details, then retains the old summary
+ok 190 - statusText starts with now title and details, then retains the old summary
+  ---
+  duration_ms: 0.578225
+  type: 'test'
+  ...
+# Subtest: fresh state runs next task
+ok 191 - fresh state runs next task
+  ---
+  duration_ms: 3.504908
+  type: 'test'
+  ...
+# Subtest: limit sleeps until resetAt and does not count attempt
+ok 192 - limit sleeps until resetAt and does not count attempt
+  ---
+  duration_ms: 16.458112
+  type: 'test'
+  ...
+# Subtest: limit without resetAt sleeps retryMinutes
+ok 193 - limit without resetAt sleeps retryMinutes
+  ---
+  duration_ms: 0.824488
+  type: 'test'
+  ...
+# Subtest: third failure halts
+ok 194 - third failure halts
+  ---
+  duration_ms: 0.888178
+  type: 'test'
+  ...
+# Subtest: ok without ticked boxes counts as failure
+ok 195 - ok without ticked boxes counts as failure
+  ---
+  duration_ms: 0.432577
+  type: 'test'
+  ...
+# Subtest: failure waits retryMinutes before the next attempt
+ok 196 - failure waits retryMinutes before the next attempt
+  ---
+  duration_ms: 0.443765
+  type: 'test'
+  ...
+# Subtest: crash-time bump: state saved as running already holds the attempt
+ok 197 - crash-time bump: state saved as running already holds the attempt
+  ---
+  duration_ms: 0.256929
+  type: 'test'
+  ...
+# Subtest: markRunning saves the model of the run
+ok 198 - markRunning saves the model of the run
+  ---
+  duration_ms: 0.399466
+  type: 'test'
+  ...
+# Subtest: done task resets attempts
+ok 199 - done task resets attempts
+  ---
+  duration_ms: 0.583536
+  type: 'test'
+  ...
+# Subtest: auth stops with auth status
+ok 200 - auth stops with auth status
+  ---
+  duration_ms: 0.650699
+  type: 'test'
+  ...
+# Subtest: manual task stops with waiting-user
+ok 201 - manual task stops with waiting-user
+  ---
+  duration_ms: 0.416593
+  type: 'test'
+  ...
+# Subtest: pauseAfterPhase pauses after last task of phase
+ok 202 - pauseAfterPhase pauses after last task of phase
+  ---
+  duration_ms: 0.263655
+  type: 'test'
+  ...
+# Subtest: all done → stop done
+ok 203 - all done → stop done
+  ---
+  duration_ms: 0.326882
+  type: 'test'
+  ...
+# Subtest: resume after done re-runs when plan gained new task
+ok 204 - resume after done re-runs when plan gained new task
+  ---
+  duration_ms: 0.303658
+  type: 'test'
+  ...
+# Subtest: [planner] task runs like an ordinary one
+ok 205 - [planner] task runs like an ordinary one
+  ---
+  duration_ms: 0.342118
+  type: 'test'
+  ...
+# Subtest: a failure note from the run is kept and becomes the halted reason
+ok 206 - a failure note from the run is kept and becomes the halted reason
+  ---
+  duration_ms: 0.379649
+  type: 'test'
+  ...
+# Subtest: a finished task clears the failure note
+ok 207 - a finished task clears the failure note
+  ---
+  duration_ms: 0.146678
+  type: 'test'
+  ...
+# Subtest: resume forgets the failure note
+ok 208 - resume forgets the failure note
+  ---
+  duration_ms: 0.111398
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+ok 209 - accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+  ---
+  duration_ms: 1.023649
+  type: 'test'
+  ...
+# Subtest: accounts: limit without resetAt notes now + retryMinutes
+ok 210 - accounts: limit without resetAt notes now + retryMinutes
+  ---
+  duration_ms: 0.28593
+  type: 'test'
+  ...
+# Subtest: accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+ok 211 - accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+  ---
+  duration_ms: 2.4012
+  type: 'test'
+  ...
+# Subtest: accounts: a run on the account that is not a limit forgets its doubled mark
+ok 212 - accounts: a run on the account that is not a limit forgets its doubled mark
+  ---
+  duration_ms: 0.56518
+  type: 'test'
+  ...
+# Subtest: accounts: a limit with resetAt uses it and keeps no doubled mark
+ok 213 - accounts: a limit with resetAt uses it and keeps no doubled mark
+  ---
+  duration_ms: 0.223585
+  type: 'test'
+  ...
+# Subtest: accounts: one account — a limit sleeps as before, no new fields
+ok 214 - accounts: one account — a limit sleeps as before, no new fields
+  ---
+  duration_ms: 0.185605
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+ok 215 - accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+  ---
+  duration_ms: 0.611562
+  type: 'test'
+  ...
+# Subtest: accounts: the primary reset has passed → the next task goes back to the primary
+ok 216 - accounts: the primary reset has passed → the next task goes back to the primary
+  ---
+  duration_ms: 0.199599
+  type: 'test'
+  ...
+# Subtest: accounts: the primary still limited → stays on the spare, no switch
+ok 217 - accounts: the primary still limited → stays on the spare, no switch
+  ---
+  duration_ms: 0.173412
+  type: 'test'
+  ...
+# Subtest: accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+ok 218 - accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+  ---
+  duration_ms: 0.215901
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+ok 219 - accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+  ---
+  duration_ms: 0.393905
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare with the primary free → idle on the primary
+ok 220 - accounts: auth on the spare with the primary free → idle on the primary
+  ---
+  duration_ms: 0.195667
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the primary stops with auth as before
+ok 221 - accounts: auth on the primary stops with auth as before
+  ---
+  duration_ms: 0.133882
+  type: 'test'
+  ...
+# Subtest: accounts: a spare marked auth is skipped after a primary limit → sleeping
+ok 222 - accounts: a spare marked auth is skipped after a primary limit → sleeping
+  ---
+  duration_ms: 0.233082
+  type: 'test'
+  ...
+# Subtest: accounts: resume clears the auth mark and keeps the limits
+ok 223 - accounts: resume clears the auth mark and keeps the limits
+  ---
+  duration_ms: 0.195191
+  type: 'test'
+  ...
+# Subtest: accounts: resume while sleeping on an auth mark drops the mark only
+ok 224 - accounts: resume while sleeping on an auth mark drops the mark only
+  ---
+  duration_ms: 0.184655
+  type: 'test'
+  ...
+# Subtest: codex: an ordinary task runs on codex, a [planner] task on claude
+ok 225 - codex: an ordinary task runs on codex, a [planner] task on claude
+  ---
+  duration_ms: 0.291425
+  type: 'test'
+  ...
+# Subtest: codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+ok 226 - codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+  ---
+  duration_ms: 0.448591
+  type: 'test'
+  ...
+# Subtest: codex: without executor preRun adds no taskAccount (state.json as before)
+ok 227 - codex: without executor preRun adds no taskAccount (state.json as before)
+  ---
+  duration_ms: 0.161507
+  type: 'test'
+  ...
+# Subtest: codex: a limit on codex → the same task on claude at once, the attempt not counted
+ok 228 - codex: a limit on codex → the same task on claude at once, the attempt not counted
+  ---
+  duration_ms: 0.270894
+  type: 'test'
+  ...
+# Subtest: codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+ok 229 - codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+  ---
+  duration_ms: 0.252188
+  type: 'test'
+  ...
+# Subtest: codex: everything limited → one sleep until the earliest reset
+ok 230 - codex: everything limited → one sleep until the earliest reset
+  ---
+  duration_ms: 0.242993
+  type: 'test'
+  ...
+# Subtest: codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+ok 231 - codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+  ---
+  duration_ms: 0.328146
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+ok 232 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+  ---
+  duration_ms: 1.709101
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+ok 233 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+  ---
+  duration_ms: 0.805802
+  type: 'test'
+  ...
+# Subtest: model escalation follows task failures, not limits or auth account switches
+ok 234 - model escalation follows task failures, not limits or auth account switches
+  ---
+  duration_ms: 0.930901
+  type: 'test'
+  ...
+# Subtest: config.example.json accounts parse with the real loader
+ok 235 - config.example.json accounts parse with the real loader
+  ---
+  duration_ms: 4.229119
+  type: 'test'
+  ...
+# Subtest: config.example.json shows the codex executor
+ok 236 - config.example.json shows the codex executor
+  ---
+  duration_ms: 0.972619
+  type: 'test'
+  ...
+# Subtest: README has the codex executor section
+ok 237 - README has the codex executor section
+  ---
+  duration_ms: 1.822261
+  type: 'test'
+  ...
+# Subtest: planner prompt tells the planner how to write steps for Codex
+ok 238 - planner prompt tells the planner how to write steps for Codex
+  ---
+  duration_ms: 0.993491
+  type: 'test'
+  ...
+# Subtest: README has the spare-account section with its setup, login and status lines
+ok 239 - README has the spare-account section with its setup, login and status lines
+  ---
+  duration_ms: 1.27702
+  type: 'test'
+  ...
+# Subtest: README documents the current status view and temporary-file cleanup
+ok 240 - README documents the current status view and temporary-file cleanup
+  ---
+  duration_ms: 1.238383
+  type: 'test'
+  ...
+# {"type":"system","subtype":"init","session_id":"sess-2832831","tools":[],"model":"fake"}
+# {"type":"assistant","session_id":"sess-2832831","message":{"role":"assistant","content":[{"type":"text","text":"Привет."}]}}
+# {"type":"assistant","session_id":"sess-2832831","message":{"role":"assistant","content":[{"type":"text","text":"Это планировщик."}]}}
+# {"type":"assistant","session_id":"sess-2832831","message":{"role":"assistant","content":[{"type":"text","text":"Чем помочь?"}]}}
+# {"type":"result","subtype":"success","is_error":false,"result":"Чем помочь?","session_id":"sess-2832831"}
+# Subtest: test/fixtures/fake-claude-stream.mjs
+ok 11 - test/fixtures/fake-claude-stream.mjs
+  ---
+  duration_ms: 62.33113
+  type: 'test'
+  ...
+# {"type":"result","is_error":false,"result":"done"}
+# Subtest: test/fixtures/fake-claude.mjs
+ok 12 - test/fixtures/fake-claude.mjs
+  ---
+  duration_ms: 58.573009
+  type: 'test'
+  ...
+# Subtest: test/fixtures/fake-tmp.mjs
+ok 13 - test/fixtures/fake-tmp.mjs
+  ---
+  duration_ms: 68.746691
+  type: 'test'
+  ...
+# Subtest: delivers message events, ignores open/keepalive and broken lines
+ok 244 - delivers message events, ignores open/keepalive and broken lines
+  ---
+  duration_ms: 137.13609
+  type: 'test'
+  ...
+# Subtest: reconnects after a drop with since=<last id> and never delivers twice
+ok 245 - reconnects after a drop with since=<last id> and never delivers twice
+  ---
+  duration_ms: 166.804108
+  type: 'test'
+  ...
+# Subtest: uses the stored id from sinceFile on the first request
+ok 246 - uses the stored id from sinceFile on the first request
+  ---
+  duration_ms: 15.21386
+  type: 'test'
+  ...
+# Subtest: without a sinceFile the first request starts from now (unix seconds)
+ok 247 - without a sinceFile the first request starts from now (unix seconds)
+  ---
+  duration_ms: 16.632558
+  type: 'test'
+  ...
+# Subtest: on 403 logs and retries no sooner than the delay, doubling it
+ok 248 - on 403 logs and retries no sooner than the delay, doubling it
+  ---
+  duration_ms: 171.10088
+  type: 'test'
+  ...
+# Subtest: a successful connection resets the delay
+ok 249 - a successful connection resets the delay
+  ---
+  duration_ms: 205.682982
+  type: 'test'
+  ...
+# Subtest: stop() closes the connection and stops reconnecting
+ok 250 - stop() closes the connection and stops reconnecting
+  ---
+  duration_ms: 126.054455
+  type: 'test'
+  ...
+# Subtest: a throwing onMessage does not kill the subscription
+ok 251 - a throwing onMessage does not kill the subscription
+  ---
+  duration_ms: 15.057873
+  type: 'test'
+  ...
+# Subtest: neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual
+ok 252 - neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual
+  ---
+  duration_ms: 891.736531
+  type: 'test'
+  ...
+# Subtest: MODELS is the neutral escalation ladder
+ok 253 - MODELS is the neutral escalation ladder
+  ---
+  duration_ms: 2.567536
+  type: 'test'
+  ...
+# Subtest: new and historical marks escalate one step per failed attempt, capped at advanced
+ok 254 - new and historical marks escalate one step per failed attempt, capped at advanced
+  ---
+  duration_ms: 1.041525
+  type: 'test'
+  ...
+# Subtest: unmarked auto and planner tasks default to standard and escalate only on retry
+ok 255 - unmarked auto and planner tasks default to standard and escalate only on retry
+  ---
+  duration_ms: 2.66881
+  type: 'test'
+  ...
+# Subtest: manual tasks do not select a model, even with a mark, default or retry
+ok 256 - manual tasks do not select a model, even with a mark, default or retry
+  ---
+  duration_ms: 0.397011
+  type: 'test'
+  ...
+# Subtest: new and old defaultModel apply to unmarked tasks; explicit mark wins
+ok 257 - new and old defaultModel apply to unmarked tasks; explicit mark wins
+  ---
+  duration_ms: 0.495398
+  type: 'test'
+  ...
+# Subtest: restart mid-attempt: persisted attempt makes the next run one step higher
+ok 258 - restart mid-attempt: persisted attempt makes the next run one step higher
+  ---
+  duration_ms: 0.415077
+  type: 'test'
+  ...
+# Subtest: codexModelFor reads mixed configs with the new key taking precedence in either direction
+ok 259 - codexModelFor reads mixed configs with the new key taking precedence in either direction
+  ---
+  duration_ms: 0.701751
+  type: 'test'
+  ...
+# Subtest: validateModelConfig accepts new, historical and mixed configs without rewriting them
+ok 260 - validateModelConfig accepts new, historical and mixed configs without rewriting them
+  ---
+  duration_ms: 1.065893
+  type: 'test'
+  ...
+# Subtest: validateModelConfig rejects unknown keys, empty models and invalid efforts
+ok 261 - validateModelConfig rejects unknown keys, empty models and invalid efforts
+  ---
+  duration_ms: 1.295574
+  type: 'test'
+  ...
+# Subtest: notify posts the message to <server>/<topic> with title, tags and priority as params
+ok 262 - notify posts the message to <server>/<topic> with title, tags and priority as params
+  ---
+  duration_ms: 57.026479
+  type: 'test'
+  ...
+# Subtest: notify without a topic does nothing
+ok 263 - notify without a topic does nothing
+  ---
+  duration_ms: 0.412998
+  type: 'test'
+  ...
+# Subtest: notify never throws when the server is unreachable
+ok 264 - notify never throws when the server is unreachable
+  ---
+  duration_ms: 1.713957
+  type: 'test'
+  ...
+# Subtest: stopMessage describes each stop status
+ok 265 - stopMessage describes each stop status
+  ---
+  duration_ms: 0.678921
+  type: 'test'
+  ...
+# Subtest: notify sends ntfyToken as a Bearer token
+ok 266 - notify sends ntfyToken as a Bearer token
+  ---
+  duration_ms: 26.828899
+  type: 'test'
+  ...
+# Subtest: notify with actions sends ntfy http buttons that post the command to <topic>-cmd
+ok 267 - notify with actions sends ntfy http buttons that post the command to <topic>-cmd
+  ---
+  duration_ms: 7.965321
+  type: 'test'
+  ...
+# Subtest: notify sends no actions without ntfyCommandToken or ntfyCommands
+ok 268 - notify sends no actions without ntfyCommandToken or ntfyCommands
+  ---
+  duration_ms: 14.613006
+  type: 'test'
+  ...
+# Subtest: buttonsFor gives each notification kind its buttons, never more than 3
+ok 269 - buttonsFor gives each notification kind its buttons, never more than 3
+  ---
+  duration_ms: 0.748091
+  type: 'test'
+  ...
+# Subtest: every button command is understood by parseCommand
+ok 270 - every button command is understood by parseCommand
+  ---
+  duration_ms: 0.773309
+  type: 'test'
+  ...
+# Subtest: notify adds click=<webPublicUrl> so a tap opens the panel, and nothing without it
+ok 271 - notify adds click=<webPublicUrl> so a tap opens the panel, and nothing without it
+  ---
+  duration_ms: 24.03057
+  type: 'test'
+  ...
+# Subtest: linksIn takes up to 3 distinct links from markdown and bare urls, without trailing punctuation
+ok 272 - linksIn takes up to 3 distinct links from markdown and bare urls, without trailing punctuation
+  ---
+  duration_ms: 0.84822
+  type: 'test'
+  ...
+# Subtest: waitingMessage lists the task links and keeps the plain line without them
+ok 273 - waitingMessage lists the task links and keeps the plain line without them
+  ---
+  duration_ms: 0.520233
+  type: 'test'
+  ...
+# Subtest: waitingMessage adds an «Открыть в пульте» view button with webPublicUrl, at most 3 buttons
+ok 274 - waitingMessage adds an «Открыть в пульте» view button with webPublicUrl, at most 3 buttons
+  ---
+  duration_ms: 0.291292
+  type: 'test'
+  ...
+# Subtest: notify renders a view action, works without command token, and caps buttons at 3 keeping the view
+ok 275 - notify renders a view action, works without command token, and caps buttons at 3 keeping the view
+  ---
+  duration_ms: 27.034132
+  type: 'test'
+  ...
+# Subtest: nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+ok 276 - nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+  ---
+  duration_ms: 5.313167
+  type: 'test'
+  ...
+# Subtest: nowView: legacy state without new fields and invalid heartbeat do not throw
+ok 277 - nowView: legacy state without new fields and invalid heartbeat do not throw
+  ---
+  duration_ms: 0.697643
+  type: 'test'
+  ...
+# Subtest: nowView: working text shows the level and recorded Codex settings, duration and output age
+ok 278 - nowView: working text shows the level and recorded Codex settings, duration and output age
+  ---
+  duration_ms: 0.714604
+  type: 'test'
+  ...
+# Subtest: nowView: a Codex model name can match a level or a historical mark
+ok 279 - nowView: a Codex model name can match a level or a historical mark
+  ---
+  duration_ms: 0.525643
+  type: 'test'
+  ...
+# Subtest: nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+ok 280 - nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+  ---
+  duration_ms: 0.741196
+  type: 'test'
+  ...
+# Subtest: nowView: sleeping names the active next task, skips waiting and finished plans
+ok 281 - nowView: sleeping names the active next task, skips waiting and finished plans
+  ---
+  duration_ms: 0.496096
+  type: 'test'
+  ...
+# Subtest: nowView: local time on another date includes literal Russian date
+ok 282 - nowView: local time on another date includes literal Russian date
+  ---
+  duration_ms: 0.537424
+  type: 'test'
+  ...
+# Subtest: nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+ok 283 - nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+  ---
+  duration_ms: 0.429462
+  type: 'test'
+  ...
+# Subtest: nowView: halted and paused ignore stale run, offer resume; auth shows reason
+ok 284 - nowView: halted and paused ignore stale run, offer resume; auth shows reason
+  ---
+  duration_ms: 0.947371
+  type: 'test'
+  ...
+# Subtest: nowView: done/idle empty queue and transition states never claim work
+ok 285 - nowView: done/idle empty queue and transition states never claim work
+  ---
+  duration_ms: 1.072857
+  type: 'test'
+  ...
+# Subtest: nowShort: all header variants
+ok 286 - nowShort: all header variants
+  ---
+  duration_ms: 1.175592
+  type: 'test'
+  ...
+# Subtest: nowView is pure: frozen inputs can be reused
+ok 287 - nowView is pure: frozen inputs can be reused
+  ---
+  duration_ms: 0.474538
+  type: 'test'
+  ...
+# Subtest: parses tasks with phases
+ok 288 - parses tasks with phases
+  ---
+  duration_ms: 4.609841
+  type: 'test'
+  ...
+# Subtest: nextTask returns first unfinished
+ok 289 - nextTask returns first unfinished
+  ---
+  duration_ms: 0.52733
+  type: 'test'
+  ...
+# Subtest: allDone true when every box checked
+ok 290 - allDone true when every box checked
+  ---
+  duration_ms: 0.489973
+  type: 'test'
+  ...
+# Subtest: checkboxes in fenced code blocks are ignored
+ok 291 - checkboxes in fenced code blocks are ignored
+  ---
+  duration_ms: 0.384223
+  type: 'test'
+  ...
+# Subtest: task without checkboxes counts as done
+ok 292 - task without checkboxes counts as done
+  ---
+  duration_ms: 0.220965
+  type: 'test'
+  ...
+# Subtest: tasks report their step counts
+ok 293 - tasks report their step counts
+  ---
+  duration_ms: 0.228715
+  type: 'test'
+  ...
+# Subtest: model mark in task heading
+ok 294 - model mark in task heading
+  ---
+  duration_ms: 0.893263
+  type: 'test'
+  ...
+# Subtest: model mark before [manual] is also parsed
+ok 295 - model mark before [manual] is also parsed
+  ---
+  duration_ms: 0.281454
+  type: 'test'
+  ...
+# Subtest: task kind: planner, user, auto
+ok 296 - task kind: planner, user, auto
+  ---
+  duration_ms: 0.615659
+  type: 'test'
+  ...
+# Subtest: kind marks in any order
+ok 297 - kind marks in any order
+  ---
+  duration_ms: 0.793767
+  type: 'test'
+  ...
+# Subtest: [planner] with restart of autopilot becomes user with a warning
+ok 298 - [planner] with restart of autopilot becomes user with a warning
+  ---
+  duration_ms: 1.248219
+  type: 'test'
+  ...
+# Subtest: kind marks inside backticks are plain text
+ok 299 - kind marks inside backticks are plain text
+  ---
+  duration_ms: 0.452959
+  type: 'test'
+  ...
+# Subtest: mixed old and new plan marks preserve titles, checked steps and source
+ok 300 - mixed old and new plan marks preserve titles, checked steps and source
+  ---
+  duration_ms: 0.491212
+  type: 'test'
+  ...
+# Subtest: listProjects без projects → один проект из старых полей
+ok 301 - listProjects без projects → один проект из старых полей
+  ---
+  duration_ms: 2.627579
+  type: 'test'
+  ...
+# Subtest: listProjects с projects → name по умолчанию из папки
+ok 302 - listProjects с projects → name по умолчанию из папки
+  ---
+  duration_ms: 0.606296
+  type: 'test'
+  ...
+# Subtest: progressPathFor: progressPath проекта или <план>.progress.md
+ok 303 - progressPathFor: progressPath проекта или <план>.progress.md
+  ---
+  duration_ms: 0.397748
+  type: 'test'
+  ...
+# Subtest: listPlans пропускает *.progress.md, progressPath, подпапки и не-.md; считает прогресс
+ok 304 - listPlans пропускает *.progress.md, progressPath, подпапки и не-.md; считает прогресс
+  ---
+  duration_ms: 7.298508
+  type: 'test'
+  ...
+# Subtest: listPlans: нет папки → пустой список
+ok 305 - listPlans: нет папки → пустой список
+  ---
+  duration_ms: 0.617657
+  type: 'test'
+  ...
+# Subtest: findPlan: найденный план и защита от чужих путей
+ok 306 - findPlan: найденный план и защита от чужих путей
+  ---
+  duration_ms: 7.759979
+  type: 'test'
+  ...
+# Subtest: effectiveConfig: без active.json — исходные пути, с ним — новые
+ok 307 - effectiveConfig: без active.json — исходные пути, с ним — новые
+  ---
+  duration_ms: 1.460229
+  type: 'test'
+  ...
+# Subtest: requestSwitch дважды → takeSwitch отдаёт второй, повторный → null
+ok 308 - requestSwitch дважды → takeSwitch отдаёт второй, повторный → null
+  ---
+  duration_ms: 1.235187
+  type: 'test'
+  ...
+# Subtest: applySwitch пишет active.json и сбрасывает состояние
+ok 309 - applySwitch пишет active.json и сбрасывает состояние
+  ---
+  duration_ms: 2.049419
+  type: 'test'
+  ...
+# Subtest: mentionContext: два проекта в одном сообщении → две строки
+ok 310 - mentionContext: два проекта в одном сообщении → две строки
+  ---
+  duration_ms: 1.85952
+  type: 'test'
+  ...
+# Subtest: mentionContext: одно имя дважды → одна строка; знаки препинания после имени
+ok 311 - mentionContext: одно имя дважды → одна строка; знаки препинания после имени
+  ---
+  duration_ms: 0.950241
+  type: 'test'
+  ...
+# Subtest: mentionContext: адрес почты, неизвестное имя, имя-префикс → null
+ok 312 - mentionContext: адрес почты, неизвестное имя, имя-префикс → null
+  ---
+  duration_ms: 0.336168
+  type: 'test'
+  ...
+# Subtest: mentionContext: регистр не важен
+ok 313 - mentionContext: регистр не важен
+  ---
+  duration_ms: 1.560389
+  type: 'test'
+  ...
+# Subtest: projectError: нет plansDir, нет projectDir, нет папки → текст; исправный → null
+ok 314 - projectError: нет plansDir, нет projectDir, нет папки → текст; исправный → null
+  ---
+  duration_ms: 0.747331
+  type: 'test'
+  ...
+# Subtest: битая запись в projects не ломает findPlan и mentionContext для остальных
+ok 315 - битая запись в projects не ломает findPlan и mentionContext для остальных
+  ---
+  duration_ms: 1.601751
+  type: 'test'
+  ...
+# Subtest: effectiveConfig: active.json без progressPath
+ok 316 - effectiveConfig: active.json без progressPath
+  ---
+  duration_ms: 2.074039
+  type: 'test'
+  ...
+# Subtest: projectByDir: запись без projectDir не роняет поиск (переключение плана в демоне)
+ok 317 - projectByDir: запись без projectDir не роняет поиск (переключение плана в демоне)
+  ---
+  duration_ms: 0.780371
+  type: 'test'
+  ...
+# Subtest: applySwitch с from хранит попытки по плану: возврат к плану не сбрасывает счётчики
+ok 318 - applySwitch с from хранит попытки по плану: возврат к плану не сбрасывает счётчики
+  ---
+  duration_ms: 5.006316
+  type: 'test'
+  ...
+# Subtest: applySwitch с maxAttempts: исчерпанный счётчик плана не возвращается, остальные — да
+ok 319 - applySwitch с maxAttempts: исчерпанный счётчик плана не возвращается, остальные — да
+  ---
+  duration_ms: 2.390992
+  type: 'test'
+  ...
+# Subtest: queueSwitch ставит план первым, только если очередь есть
+ok 320 - queueSwitch ставит план первым, только если очередь есть
+  ---
+  duration_ms: 1.88317
+  type: 'test'
+  ...
+# Subtest: loadQueue: no file → empty queue, no error
+ok 321 - loadQueue: no file → empty queue, no error
+  ---
+  duration_ms: 3.712496
+  type: 'test'
+  ...
+# Subtest: saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+ok 322 - saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+  ---
+  duration_ms: 1.63384
+  type: 'test'
+  ...
+# Subtest: saveQueue creates the state dir
+ok 323 - saveQueue creates the state dir
+  ---
+  duration_ms: 0.842484
+  type: 'test'
+  ...
+# Subtest: loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+ok 324 - loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+  ---
+  duration_ms: 1.679411
+  type: 'test'
+  ...
+# Subtest: loadQueue: drops malformed entries with an error, keeps valid ones
+ok 325 - loadQueue: drops malformed entries with an error, keeps valid ones
+  ---
+  duration_ms: 2.067647
+  type: 'test'
+  ...
+# Subtest: enqueue appends to the end with addedAt; same plan is not duplicated
+ok 326 - enqueue appends to the end with addedAt; same plan is not duplicated
+  ---
+  duration_ms: 4.36263
+  type: 'test'
+  ...
+# Subtest: enqueue front puts plan first, moving an existing entry and keeping its addedAt
+ok 327 - enqueue front puts plan first, moving an existing entry and keeping its addedAt
+  ---
+  duration_ms: 0.639014
+  type: 'test'
+  ...
+# Subtest: enqueue does not mutate the input
+ok 328 - enqueue does not mutate the input
+  ---
+  duration_ms: 0.419404
+  type: 'test'
+  ...
+# Subtest: removeAt and moveUp use 0-based indices; out of range → unchanged
+ok 329 - removeAt and moveUp use 0-based indices; out of range → unchanged
+  ---
+  duration_ms: 0.733029
+  type: 'test'
+  ...
+# Subtest: pickNext: empty queue → no target, nothing waiting
+ok 330 - pickNext: empty queue → no target, nothing waiting
+  ---
+  duration_ms: 0.858218
+  type: 'test'
+  ...
+# Subtest: pickNext: first plan with a runnable next task wins
+ok 331 - pickNext: first plan with a runnable next task wins
+  ---
+  duration_ms: 0.511475
+  type: 'test'
+  ...
+# Subtest: pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+ok 332 - pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+  ---
+  duration_ms: 0.225324
+  type: 'test'
+  ...
+# Subtest: pickNext: skips finished plans and lists them in doneTargets
+ok 333 - pickNext: skips finished plans and lists them in doneTargets
+  ---
+  duration_ms: 0.166411
+  type: 'test'
+  ...
+# Subtest: pickNext: reports every waiting plan, also those after the target
+ok 334 - pickNext: reports every waiting plan, also those after the target
+  ---
+  duration_ms: 0.226344
+  type: 'test'
+  ...
+# Subtest: pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+ok 335 - pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+  ---
+  duration_ms: 0.27994
+  type: 'test'
+  ...
+# Subtest: pickNext: all finished → no target, no waiting (caller reports done)
+ok 336 - pickNext: all finished → no target, no waiting (caller reports done)
+  ---
+  duration_ms: 0.310533
+  type: 'test'
+  ...
+# Subtest: pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+ok 337 - pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+  ---
+  duration_ms: 0.493384
+  type: 'test'
+  ...
+# Subtest: pickNext: returned target is the queue entry itself
+ok 338 - pickNext: returned target is the queue entry itself
+  ---
+  duration_ms: 0.176042
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: a plan above the current one that became runnable
+ok 339 - shouldPreempt: a plan above the current one that became runnable
+  ---
+  duration_ms: 0.327925
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: only plans above the current one count
+ok 340 - shouldPreempt: only plans above the current one count
+  ---
+  duration_ms: 0.158638
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: done or missing plans above are ignored
+ok 341 - shouldPreempt: done or missing plans above are ignored
+  ---
+  duration_ms: 0.198805
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: current plan not in the queue → null
+ok 342 - shouldPreempt: current plan not in the queue → null
+  ---
+  duration_ms: 0.134738
+  type: 'test'
+  ...
+# Subtest: enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+ok 343 - enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+  ---
+  duration_ms: 0.344398
+  type: 'test'
+  ...
+# Subtest: queue add stores absolute plan and progress paths relative to the project
+ok 344 - queue add stores absolute plan and progress paths relative to the project
+  ---
+  duration_ms: 186.514986
+  type: 'test'
+  ...
+# Subtest: enqueue rejects plans outside the project, including sibling prefixes
+ok 345 - enqueue rejects plans outside the project, including sibling prefixes
+  ---
+  duration_ms: 0.741839
+  type: 'test'
+  ...
+# Subtest: enqueue deduplicates absolute and relative paths in both orders without mutating input
+ok 346 - enqueue deduplicates absolute and relative paths in both orders without mutating input
+  ---
+  duration_ms: 0.268638
+  type: 'test'
+  ...
+# Subtest: loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+ok 347 - loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+  ---
+  duration_ms: 1.23255
+  type: 'test'
+  ...
+# Subtest: queue add rejects an outside path before checking existence and leaves the queue intact
+ok 348 - queue add rejects an outside path before checking existence and leaves the queue intact
+  ---
+  duration_ms: 311.35662
+  type: 'test'
+  ...
+# Subtest: buildPrompt substitutes placeholders
+ok 349 - buildPrompt substitutes placeholders
+  ---
+  duration_ms: 4.678031
+  type: 'test'
+  ...
+# Subtest: captures output and exit code
+ok 350 - captures output and exit code
+  ---
+  duration_ms: 64.010858
+  type: 'test'
+  ...
+# Subtest: model adds --model to claude arguments
+ok 351 - model adds --model to claude arguments
+  ---
+  duration_ms: 67.664002
+  type: 'test'
+  ...
+# Subtest: no model → no --model
+ok 352 - no model → no --model
+  ---
+  duration_ms: 62.952289
+  type: 'test'
+  ...
+# Subtest: timeout kills process
+ok 353 - timeout kills process
+  ---
+  duration_ms: 512.17024
+  type: 'test'
+  ...
+# Subtest: killOrphan kills leftover child
+ok 354 - killOrphan kills leftover child
+  ---
+  duration_ms: 510.550016
+  type: 'test'
+  ...
+# Subtest: killOrphan ignores a pid recorded in another boot
+ok 355 - killOrphan ignores a pid recorded in another boot
+  ---
+  duration_ms: 207.321298
+  type: 'test'
+  ...
+# Subtest: codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 356 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+  ---
+  duration_ms: 15.755498
+  type: 'test'
+  ...
+# Subtest: codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 357 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+  ---
+  duration_ms: 23.061259
+  type: 'test'
+  ...
+# Subtest: CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 358 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+  ---
+  duration_ms: 66.910298
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after ok
+ok 359 - claude: private TMPDIR is removed after ok
+  ---
+  duration_ms: 67.885672
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after error
+ok 360 - claude: private TMPDIR is removed after error
+  ---
+  duration_ms: 79.887873
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after signal
+ok 361 - claude: private TMPDIR is removed after signal
+  ---
+  duration_ms: 75.986982
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after timeout
+ok 362 - claude: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1010.910301
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after ok
+ok 363 - codex: private TMPDIR is removed after ok
+  ---
+  duration_ms: 72.563762
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after error
+ok 364 - codex: private TMPDIR is removed after error
+  ---
+  duration_ms: 59.39986
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after signal
+ok 365 - codex: private TMPDIR is removed after signal
+  ---
+  duration_ms: 57.813986
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after timeout
+ok 366 - codex: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1020.415556
+  type: 'test'
+  ...
+# Subtest: spawn failure also removes private TMPDIR
+ok 367 - spawn failure also removes private TMPDIR
+  ---
+  duration_ms: 18.898932
+  type: 'test'
+  ...
+# Subtest: pid record failure stops the spawned process and removes its TMPDIR
+ok 368 - pid record failure stops the spawned process and removes its TMPDIR
+  ---
+  duration_ms: 170.718935
+  type: 'test'
+  ...
+# Subtest: TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 369 - TMPDIR fixture leaves no artifacts when discovered by node --test
+  ---
+  duration_ms: 66.623086
+  type: 'test'
+  ...
+# Subtest: claude: timeout stops a stubborn descendant with closed output before returning
+ok 370 - claude: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1012.246148
+  type: 'test'
+  ...
+# Subtest: claude: group signal stops a stubborn descendant with closed output before returning
+ok 371 - claude: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 133.568852
+  type: 'test'
+  ...
+# Subtest: claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 372 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 145.49509
+  type: 'test'
+  ...
+# Subtest: codex: timeout stops a stubborn descendant with closed output before returning
+ok 373 - codex: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1011.981754
+  type: 'test'
+  ...
+# Subtest: codex: group signal stops a stubborn descendant with closed output before returning
+ok 374 - codex: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 138.25149
+  type: 'test'
+  ...
+# Subtest: codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 375 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 138.475916
+  type: 'test'
+  ...
+# Subtest: neutral levels keep Claude fallback arguments compatible
+ok 376 - neutral levels keep Claude fallback arguments compatible
+  ---
+  duration_ms: 177.716033
+  type: 'test'
+  ...
+# Subtest: Codex receives new-key model and effort for both new and old plan marks
+ok 377 - Codex receives new-key model and effort for both new and old plan marks
+  ---
+  duration_ms: 21.274125
+  type: 'test'
+  ...
+# Subtest: usageOf reads tokens and cost from the result JSON
+ok 378 - usageOf reads tokens and cost from the result JSON
+  ---
+  duration_ms: 3.535469
+  type: 'test'
+  ...
+# Subtest: usageOf without JSON → nulls
+ok 379 - usageOf without JSON → nulls
+  ---
+  duration_ms: 0.557842
+  type: 'test'
+  ...
+# Subtest: summarizeRuns groups by model and skips broken lines
+ok 380 - summarizeRuns groups by model and skips broken lines
+  ---
+  duration_ms: 0.96719
+  type: 'test'
+  ...
+# Subtest: appendRun writes one JSON line to runs.jsonl
+ok 381 - appendRun writes one JSON line to runs.jsonl
+  ---
+  duration_ms: 1.700694
+  type: 'test'
+  ...
+# Subtest: stats on an empty log → «Запусков пока нет»
+ok 382 - stats on an empty log → «Запусков пока нет»
+  ---
+  duration_ms: 99.894007
+  type: 'test'
+  ...
+# Subtest: stats reports an unreadable history without a CLI failure
+ok 383 - stats reports an unreadable history without a CLI failure
+  ---
+  duration_ms: 90.425058
+  type: 'test'
+  ...
+# Subtest: once writes a run line, also when the run fails; stats shows it
+ok 384 - once writes a run line, also when the run fails; stats shows it
+  ---
+  duration_ms: 444.030833
+  type: 'test'
+  ...
+# Subtest: summarizeRuns normalizes history and counts each attempt once
+ok 385 - summarizeRuns normalizes history and counts each attempt once
+  ---
+  duration_ms: 0.879486
+  type: 'test'
+  ...
+# Subtest: creates symlinks to SRC and leaves credentials alone
+ok 386 - creates symlinks to SRC and leaves credentials alone
+  ---
+  duration_ms: 18.936611
+  type: 'test'
+  ...
+# Subtest: does not touch an existing DST credentials file
+ok 387 - does not touch an existing DST credentials file
+  ---
+  duration_ms: 13.22082
+  type: 'test'
+  ...
+# Subtest: second run is safe and adds nothing
+ok 388 - second run is safe and adds nothing
+  ---
+  duration_ms: 25.87479
+  type: 'test'
+  ...
+# Subtest: existing non-symlink in DST is not overwritten: clear error
+ok 389 - existing non-symlink in DST is not overwritten: clear error
+  ---
+  duration_ms: 5.890141
+  type: 'test'
+  ...
+# Subtest: missing file → idle
+ok 390 - missing file → idle
+  ---
+  duration_ms: 3.008823
+  type: 'test'
+  ...
+# Subtest: state roundtrip leaves no temp files
+ok 391 - state roundtrip leaves no temp files
+  ---
+  duration_ms: 1.0351
+  type: 'test'
+  ...
+# Subtest: legacy state without heartbeat/run remains readable
+ok 392 - legacy state without heartbeat/run remains readable
+  ---
+  duration_ms: 0.592964
+  type: 'test'
+  ...
+# Subtest: heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+ok 393 - heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+  ---
+  duration_ms: 8.556385
+  type: 'test'
+  ...
+# Subtest: legacy model marks in state normalize on read without rewriting history or actual model
+ok 394 - legacy model marks in state normalize on read without rewriting history or actual model
+  ---
+  duration_ms: 1.693314
+  type: 'test'
+  ...
+# Subtest: tickStep ticks one step of a manual task, rest byte for byte
+ok 395 - tickStep ticks one step of a manual task, rest byte for byte
+  ---
+  duration_ms: 5.619285
+  type: 'test'
+  ...
+# Subtest: tickStep on the last step reports taskDone
+ok 396 - tickStep on the last step reports taskDone
+  ---
+  duration_ms: 0.740873
+  type: 'test'
+  ...
+# Subtest: tickStep refuses planner and auto tasks
+ok 397 - tickStep refuses planner and auto tasks
+  ---
+  duration_ms: 1.195602
+  type: 'test'
+  ...
+# Subtest: tickStep: unknown task and step
+ok 398 - tickStep: unknown task and step
+  ---
+  duration_ms: 0.417508
+  type: 'test'
+  ...
+# Subtest: tickStep: already ticked step
+ok 399 - tickStep: already ticked step
+  ---
+  duration_ms: 0.539392
+  type: 'test'
+  ...
+# Subtest: tickStep keeps CRLF line endings
+ok 400 - tickStep keeps CRLF line endings
+  ---
+  duration_ms: 0.400881
+  type: 'test'
+  ...
+# Subtest: tickStep numbers nested boxes like parsePlan and skips fenced ones
+ok 401 - tickStep numbers nested boxes like parsePlan and skips fenced ones
+  ---
+  duration_ms: 0.567624
+  type: 'test'
+  ...
+# Subtest: tickStep treats [planner] with autopilot restart as manual, like parsePlan
+ok 402 - tickStep treats [planner] with autopilot restart as manual, like parsePlan
+  ---
+  duration_ms: 0.314086
+  type: 'test'
+  ...
+# Subtest: planTitle strips implementation suffix and falls back to filename
+ok 403 - planTitle strips implementation suffix and falls back to filename
+  ---
+  duration_ms: 1.164656
+  type: 'test'
+  ...
+# Subtest: each daemon cycle writes heartbeat in every status
+ok 404 - each daemon cycle writes heartbeat in every status
+  ---
+  duration_ms: 942.286788
+  type: 'test'
+  ...
+# Subtest: waiting-user and sleeping keep heartbeating while waiting between cycles
+ok 405 - waiting-user and sleeping keep heartbeating while waiting between cycles
+  ---
+  duration_ms: 470.921503
+  type: 'test'
+  ...
+# Subtest: run describes actual executor/model and clears after success, error, timeout and setup rejection
+ok 406 - run describes actual executor/model and clears after success, error, timeout and setup rejection
+  ---
+  duration_ms: 1405.21363
+  type: 'test'
+  ...
+# Subtest: plan switch keeps heartbeat present before the first timer fires
+ok 407 - plan switch keeps heartbeat present before the first timer fires
+  ---
+  duration_ms: 173.327106
+  type: 'test'
+  ...
+# Subtest: signal to executor group clears run and private TMPDIR
+ok 408 - signal to executor group clears run and private TMPDIR
+  ---
+  duration_ms: 200.03424
+  type: 'test'
+  ...
+# Subtest: planTitle does not borrow the next line after an empty heading
+ok 409 - planTitle does not borrow the next line after an empty heading
+  ---
+  duration_ms: 0.685852
+  type: 'test'
+  ...
+# Subtest: 75%: removes old top-level entries, preserves exclusions, fresh files and sockets
+ok 410 - 75%: removes old top-level entries, preserves exclusions, fresh files and sockets
+  ---
+  duration_ms: 18.853281
+  type: 'test'
+  ...
+# Subtest: 60% and exactly 70%: no cleanup
+ok 411 - 60% and exactly 70%: no cleanup
+  ---
+  duration_ms: 1.368219
+  type: 'test'
+  ...
+# Subtest: chmod 000: inaccessible entry is skipped, cleanup continues
+ok 412 - chmod 000: inaccessible entry is skipped, cleanup continues
+  ---
+  duration_ms: 64.629582
+  type: 'test'
+  ...
+# Subtest: runTmpDir creates a private directory beneath base, sanitizing task ID
+ok 413 - runTmpDir creates a private directory beneath base, sanitizing task ID
+  ---
+  duration_ms: 3.930292
+  type: 'test'
+  ...
+# Subtest: removeStale removes only directories older than one day without following symlinks
+ok 414 - removeStale removes only directories older than one day without following symlinks
+  ---
+  duration_ms: 3.119878
+  type: 'test'
+  ...
+# Subtest: old parent containing fresh files, protected profiles or a socket is preserved
+ok 415 - old parent containing fresh files, protected profiles or a socket is preserved
+  ---
+  duration_ms: 5.452834
+  type: 'test'
+  ...
+# Subtest: statfs or directory read failure is nonfatal
+ok 416 - statfs or directory read failure is nonfatal
+  ---
+  duration_ms: 2.243292
+  type: 'test'
+  ...
+# Subtest: daemon removes stale run dirs at startup and cleans tmp before each attempt
+ok 417 - daemon removes stale run dirs at startup and cleans tmp before each attempt
+  ---
+  duration_ms: 272.439063
+  type: 'test'
+  ...
+# Subtest: 12-hour boundary survives filesystem sub-millisecond rounding
+ok 418 - 12-hour boundary survives filesystem sub-millisecond rounding
+  ---
+  duration_ms: 1.239131
+  type: 'test'
+  ...
+# Subtest: dryRun lists only eligible candidates without deleting or logging removals
+ok 419 - dryRun lists only eligible candidates without deleting or logging removals
+  ---
+  duration_ms: 4.194612
+  type: 'test'
+  ...
+# Subtest: tmpfiles preserves every protected prefix, including arbitrary .ICE names
+ok 420 - tmpfiles preserves every protected prefix, including arbitrary .ICE names
+  ---
+  duration_ms: 31.367043
+  type: 'test'
+  ...
+# Subtest: ok: three deltas then done, history and session saved
+ok 421 - ok: three deltas then done, history and session saved
+  ---
+  duration_ms: 83.435674
+  type: 'test'
+  ...
+# Subtest: separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+ok 422 - separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+  ---
+  duration_ms: 72.252022
+  type: 'test'
+  ...
+# Subtest: чат: ошибка до запуска Claude в истории
+ok 423 - чат: ошибка до запуска Claude в истории
+  ---
+  duration_ms: 3.076917
+  type: 'test'
+  ...
+# Subtest: history survives a new chat instance (read from history.jsonl)
+ok 424 - history survives a new chat instance (read from history.jsonl)
+  ---
+  duration_ms: 79.950843
+  type: 'test'
+  ...
+# Subtest: spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+ok 425 - spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+  ---
+  duration_ms: 68.196531
+  type: 'test'
+  ...
+# Subtest: second message resumes the saved session
+ok 426 - second message resumes the saved session
+  ---
+  duration_ms: 146.141915
+  type: 'test'
+  ...
+# Subtest: busy during slow answer; second send throws busy
+ok 427 - busy during slow answer; second send throws busy
+  ---
+  duration_ms: 966.283758
+  type: 'test'
+  ...
+# Subtest: answer is saved even if the listener throws (client gone)
+ok 428 - answer is saved even if the listener throws (client gone)
+  ---
+  duration_ms: 976.305596
+  type: 'test'
+  ...
+# Subtest: stop during slow kills the process and records "остановлено"
+ok 429 - stop during slow kills the process and records "остановлено"
+  ---
+  duration_ms: 415.393029
+  type: 'test'
+  ...
+# Subtest: badresume: error in history, session dropped, next send starts fresh
+ok 430 - badresume: error in history, session dropped, next send starts fresh
+  ---
+  duration_ms: 160.462083
+  type: 'test'
+  ...
+# Subtest: limit: error entry carries the limit text
+ok 431 - limit: error entry carries the limit text
+  ---
+  duration_ms: 71.347119
+  type: 'test'
+  ...
+# Subtest: missing binary: error entry, not busy, no crash
+ok 432 - missing binary: error entry, not busy, no crash
+  ---
+  duration_ms: 4.442272
+  type: 'test'
+  ...
+# Subtest: history is trimmed to the last 500 entries
+ok 433 - history is trimmed to the last 500 entries
+  ---
+  duration_ms: 70.846923
+  type: 'test'
+  ...
+# Subtest: reset clears history and session
+ok 434 - reset clears history and session
+  ---
+  duration_ms: 151.273206
+  type: 'test'
+  ...
+# Subtest: send: исключение до запуска снимает занятость
+ok 435 - send: исключение до запуска снимает занятость
+  ---
+  duration_ms: 1.85267
+  type: 'test'
+  ...
+# Subtest: stop: таймер SIGKILL снимается после выхода
+ok 436 - stop: таймер SIGKILL снимается после выхода
+  ---
+  duration_ms: 911.680523
+  type: 'test'
+  ...
+# Subtest: stop после готового result не выбрасывает ответ
+ok 437 - stop после готового result не выбрасывает ответ
+  ---
+  duration_ms: 377.476619
+  type: 'test'
+  ...
+# Subtest: прерванный ответ отмечается при создании чата
+ok 438 - прерванный ответ отмечается при создании чата
+  ---
+  duration_ms: 2.171324
+  type: 'test'
+  ...
+# Subtest: правила: в планах нет шага git push (planner-prompt и README)
+ok 439 - правила: в планах нет шага git push (planner-prompt и README)
+  ---
+  duration_ms: 1.507177
+  type: 'test'
+  ...
+# Subtest: правила: [planner]/[manual] и очередь (planner-prompt и README)
+ok 440 - правила: [planner]/[manual] и очередь (planner-prompt и README)
+  ---
+  duration_ms: 1.204828
+  type: 'test'
+  ...
+# Subtest: claude runs with the env of the current account, read at each send
+ok 441 - claude runs with the env of the current account, read at each send
+  ---
+  duration_ms: 127.926985
+  type: 'test'
+  ...
+# Subtest: fetchLimits: normal answer → percent and reset time of both windows
+ok 442 - fetchLimits: normal answer → percent and reset time of both windows
+  ---
+  duration_ms: 9.336764
+  type: 'test'
+  ...
+# Subtest: fetchLimits: 401 → error without the token
+ok 443 - fetchLimits: 401 → error without the token
+  ---
+  duration_ms: 1.870247
+  type: 'test'
+  ...
+# Subtest: fetchLimits: not JSON → error
+ok 444 - fetchLimits: not JSON → error
+  ---
+  duration_ms: 2.347694
+  type: 'test'
+  ...
+# Subtest: fetchLimits: other format → error
+ok 445 - fetchLimits: other format → error
+  ---
+  duration_ms: 2.073771
+  type: 'test'
+  ...
+# Subtest: fetchLimits: no credentials file → error, no request
+ok 446 - fetchLimits: no credentials file → error, no request
+  ---
+  duration_ms: 1.153965
+  type: 'test'
+  ...
+# Subtest: fetchLimits: network error mentioning the token → error without the token
+ok 447 - fetchLimits: network error mentioning the token → error without the token
+  ---
+  duration_ms: 1.058533
+  type: 'test'
+  ...
+# Subtest: /api/limits: cached for 60 s — two requests, one fetch
+ok 448 - /api/limits: cached for 60 s — two requests, one fetch
+  ---
+  duration_ms: 72.547081
+  type: 'test'
+  ...
+# Subtest: /api/limits: error → 200 { error }, other API still works
+ok 449 - /api/limits: error → 200 { error }, other API still works
+  ---
+  duration_ms: 30.889873
+  type: 'test'
+  ...
+# Subtest: /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row
+ok 450 - /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row
+  ---
+  duration_ms: 18.701293
+  type: 'test'
+  ...
+# Subtest: /api/limits: no state.json → the primary is active
+ok 451 - /api/limits: no state.json → the primary is active
+  ---
+  duration_ms: 11.470597
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: newest session, last event with rate_limits
+ok 452 - fetchCodexLimits: newest session, last event with rate_limits
+  ---
+  duration_ms: 3.472965
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: newest file without events → falls back to an older one
+ok 453 - fetchCodexLimits: newest file without events → falls back to an older one
+  ---
+  duration_ms: 2.060174
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: no directory / no events → «нет данных», no throw
+ok 454 - fetchCodexLimits: no directory / no events → «нет данных», no throw
+  ---
+  duration_ms: 1.451267
+  type: 'test'
+  ...
+# Subtest: /api/limits: codex account → its own row, marked as executor, no network call
+ok 455 - /api/limits: codex account → its own row, marked as executor, no network call
+  ---
+  duration_ms: 39.879614
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset -1 ms from now
+ok 456 - Claude windows: reset offset -1 ms from now
+  ---
+  duration_ms: 3.672744
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset -1 seconds from now
+ok 457 - Codex windows: reset offset -1 seconds from now
+  ---
+  duration_ms: 2.252396
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset 0 ms from now
+ok 458 - Claude windows: reset offset 0 ms from now
+  ---
+  duration_ms: 1.101519
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset 0 seconds from now
+ok 459 - Codex windows: reset offset 0 seconds from now
+  ---
+  duration_ms: 1.643813
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset 1 ms from now
+ok 460 - Claude windows: reset offset 1 ms from now
+  ---
+  duration_ms: 0.962835
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset 1 seconds from now
+ok 461 - Codex windows: reset offset 1 seconds from now
+  ---
+  duration_ms: 10.320195
+  type: 'test'
+  ...
+# Subtest: panel: reset window displays zero and «сброшен», unknown time stays distinct
+ok 462 - panel: reset window displays zero and «сброшен», unknown time stays distinct
+  ---
+  duration_ms: 8.648994
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC
+ok 463 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC
+  ---
+  duration_ms: 2.419265
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw
+ok 464 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw
+  ---
+  duration_ms: 2.134499
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: invalid reset in one window preserves the valid exhausted window
+ok 465 - fetchCodexLimits: invalid reset in one window preserves the valid exhausted window
+  ---
+  duration_ms: 1.803462
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows
+ok 466 - fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows
+  ---
+  duration_ms: 1.93095
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable
+ok 467 - fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable
+  ---
+  duration_ms: 1.417379
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable
+ok 468 - fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable
+  ---
+  duration_ms: 1.63087
+  type: 'test'
+  ...
+# Subtest: heading → h3
+ok 469 - heading → h3
+  ---
+  duration_ms: 2.923182
+  type: 'test'
+  ...
+# Subtest: bold, italic, inline code
+ok 470 - bold, italic, inline code
+  ---
+  duration_ms: 0.713629
+  type: 'test'
+  ...
+# Subtest: inline code is not further formatted
+ok 471 - inline code is not further formatted
+  ---
+  duration_ms: 0.752891
+  type: 'test'
+  ...
+# Subtest: unordered list
+ok 472 - unordered list
+  ---
+  duration_ms: 0.843509
+  type: 'test'
+  ...
+# Subtest: ordered list
+ok 473 - ordered list
+  ---
+  duration_ms: 0.319925
+  type: 'test'
+  ...
+# Subtest: checkbox items
+ok 474 - checkbox items
+  ---
+  duration_ms: 0.336547
+  type: 'test'
+  ...
+# Subtest: code block keeps indentation and escapes contents
+ok 475 - code block keeps indentation and escapes contents
+  ---
+  duration_ms: 0.525233
+  type: 'test'
+  ...
+# Subtest: code block is not formatted as markdown
+ok 476 - code block is not formatted as markdown
+  ---
+  duration_ms: 0.188601
+  type: 'test'
+  ...
+# Subtest: https link
+ok 477 - https link
+  ---
+  duration_ms: 0.622251
+  type: 'test'
+  ...
+# Subtest: paragraphs split by blank line, lines joined with <br>
+ok 478 - paragraphs split by blank line, lines joined with <br>
+  ---
+  duration_ms: 0.638856
+  type: 'test'
+  ...
+# Subtest: XSS: script tag stays text
+ok 479 - XSS: script tag stays text
+  ---
+  duration_ms: 0.529201
+  type: 'test'
+  ...
+# Subtest: XSS: img onerror stays text
+ok 480 - XSS: img onerror stays text
+  ---
+  duration_ms: 3.21301
+  type: 'test'
+  ...
+# Subtest: XSS: javascript: link is not a link
+ok 481 - XSS: javascript: link is not a link
+  ---
+  duration_ms: 0.365797
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in link url cannot break out of href
+ok 482 - XSS: quotes in link url cannot break out of href
+  ---
+  duration_ms: 0.532325
+  type: 'test'
+  ...
+# Subtest: XSS: html inside headings, lists and links stays text
+ok 483 - XSS: html inside headings, lists and links stays text
+  ---
+  duration_ms: 0.369175
+  type: 'test'
+  ...
+# Subtest: 200 KB renders under 200 ms
+ok 484 - 200 KB renders under 200 ms
+  ---
+  duration_ms: 186.471436
+  type: 'test'
+  ...
+# Subtest: pathological input renders fast
+ok 485 - pathological input renders fast
+  ---
+  duration_ms: 3.703345
+  type: 'test'
+  ...
+# Subtest: markdown: код внутри ссылки
+ok 486 - markdown: код внутри ссылки
+  ---
+  duration_ms: 0.636339
+  type: 'test'
+  ...
+# Subtest: suggestion: last line is cut, text trimmed
+ok 487 - suggestion: last line is cut, text trimmed
+  ---
+  duration_ms: 1.655515
+  type: 'test'
+  ...
+# Subtest: suggestion: line in the middle → no suggestion, line hidden, text kept
+ok 488 - suggestion: line in the middle → no suggestion, line hidden, text kept
+  ---
+  duration_ms: 0.396758
+  type: 'test'
+  ...
+# Subtest: suggestion: no line → null
+ok 489 - suggestion: no line → null
+  ---
+  duration_ms: 0.284701
+  type: 'test'
+  ...
+# Subtest: suggestion: empty → null
+ok 490 - suggestion: empty → null
+  ---
+  duration_ms: 0.208698
+  type: 'test'
+  ...
+# Subtest: suggestion: longer than 200 chars → null
+ok 491 - suggestion: longer than 200 chars → null
+  ---
+  duration_ms: 0.292562
+  type: 'test'
+  ...
+# Subtest: suggestion: service line never reaches rendered chat
+ok 492 - suggestion: service line never reaches rendered chat
+  ---
+  duration_ms: 0.493407
+  type: 'test'
+  ...
+# Subtest: suggestion: markup stays plain text
+ok 493 - suggestion: markup stays plain text
+  ---
+  duration_ms: 0.181095
+  type: 'test'
+  ...
+# Subtest: upload image → clickable thumbnail
+ok 494 - upload image → clickable thumbnail
+  ---
+  duration_ms: 0.258311
+  type: 'test'
+  ...
+# Subtest: upload link → link
+ok 495 - upload link → link
+  ---
+  duration_ms: 0.231848
+  type: 'test'
+  ...
+# Subtest: upload image: every supported extension
+ok 496 - upload image: every supported extension
+  ---
+  duration_ms: 0.501802
+  type: 'test'
+  ...
+# Subtest: XSS: image urls other than uploads are not rendered
+ok 497 - XSS: image urls other than uploads are not rendered
+  ---
+  duration_ms: 0.464421
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in image caption are escaped
+ok 498 - XSS: quotes in image caption are escaped
+  ---
+  duration_ms: 0.278684
+  type: 'test'
+  ...
+# Subtest: image caption carries no markup
+ok 499 - image caption carries no markup
+  ---
+  duration_ms: 0.213458
+  type: 'test'
+  ...
+# Subtest: bare http(s) urls become links
+ok 500 - bare http(s) urls become links
+  ---
+  duration_ms: 0.308287
+  type: 'test'
+  ...
+# Subtest: bare url: trailing punctuation stays outside the link
+ok 501 - bare url: trailing punctuation stays outside the link
+  ---
+  duration_ms: 0.218296
+  type: 'test'
+  ...
+# Subtest: bare url in bold or italic: the closing asterisks stay outside the link
+ok 502 - bare url in bold or italic: the closing asterisks stay outside the link
+  ---
+  duration_ms: 0.260101
+  type: 'test'
+  ...
+# Subtest: bare url does not break [text](url) links or images
+ok 503 - bare url does not break [text](url) links or images
+  ---
+  duration_ms: 0.429153
+  type: 'test'
+  ...
+# Subtest: XSS: bare urls with quotes, angle brackets and javascript: scheme
+ok 504 - XSS: bare urls with quotes, angle brackets and javascript: scheme
+  ---
+  duration_ms: 0.286742
+  type: 'test'
+  ...
+# Subtest: now panel: mobile states, titles, resume and visible-only polling
+ok 505 - now panel: mobile states, titles, resume and visible-only polling
+  ---
+  duration_ms: 4535.278876
+  type: 'test'
+  ...
+# Subtest: GET / serves index.html, GET /markdown.mjs serves the module
+ok 506 - GET / serves index.html, GET /markdown.mjs serves the module
+  ---
+  duration_ms: 69.090515
+  type: 'test'
+  ...
+# Subtest: chat: 202, SSE delivers deltas and done, history has the answer
+ok 507 - chat: 202, SSE delivers deltas and done, history has the answer
+  ---
+  duration_ms: 1091.511985
+  type: 'test'
+  ...
+# Subtest: chat: 400 for empty or too long text or bad json, 409 while busy
+ok 508 - chat: 400 for empty or too long text or bad json, 409 while busy
+  ---
+  duration_ms: 1003.000158
+  type: 'test'
+  ...
+# Subtest: client disconnecting mid-answer does not lose the answer
+ok 509 - client disconnecting mid-answer does not lose the answer
+  ---
+  duration_ms: 1100.099796
+  type: 'test'
+  ...
+# Subtest: reconnecting during an answer gets busy state and the text so far
+ok 510 - reconnecting during an answer gets busy state and the text so far
+  ---
+  duration_ms: 969.732552
+  type: 'test'
+  ...
+# Subtest: stop kills the answer; reset clears history
+ok 511 - stop kills the answer; reset clears history
+  ---
+  duration_ms: 175.484556
+  type: 'test'
+  ...
+# Subtest: GET /api/plan returns markdown and task counts
+ok 512 - GET /api/plan returns markdown and task counts
+  ---
+  duration_ms: 8.9091
+  type: 'test'
+  ...
+# Subtest: GET /api/projects: все проекты, активный со статусом и текущим планом
+ok 513 - GET /api/projects: все проекты, активный со статусом и текущим планом
+  ---
+  duration_ms: 10.245152
+  type: 'test'
+  ...
+# Subtest: /api/projects: битая запись
+ok 514 - /api/projects: битая запись
+  ---
+  duration_ms: 7.528076
+  type: 'test'
+  ...
+# Subtest: POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+ok 515 - POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+  ---
+  duration_ms: 119.484111
+  type: 'test'
+  ...
+# Subtest: POST /api/chat без упоминаний: промпт — ровно текст
+ok 516 - POST /api/chat без упоминаний: промпт — ровно текст
+  ---
+  duration_ms: 118.618051
+  type: 'test'
+  ...
+# Subtest: GET /api/projects без projects в конфиге → один активный проект
+ok 517 - GET /api/projects без projects в конфиге → один активный проект
+  ---
+  duration_ms: 5.400197
+  type: 'test'
+  ...
+# Subtest: GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+ok 518 - GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+  ---
+  duration_ms: 14.563785
+  type: 'test'
+  ...
+# Subtest: GET /api/status читает active.json
+ok 519 - GET /api/status читает active.json
+  ---
+  duration_ms: 10.087966
+  type: 'test'
+  ...
+# Subtest: POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+ok 520 - POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+  ---
+  duration_ms: 20.810396
+  type: 'test'
+  ...
+# Subtest: GET /api/status returns statusText and state
+ok 521 - GET /api/status returns statusText and state
+  ---
+  duration_ms: 4.982297
+  type: 'test'
+  ...
+# Subtest: POST /api/command publishes пауза/продолжить with the bearer token
+ok 522 - POST /api/command publishes пауза/продолжить with the bearer token
+  ---
+  duration_ms: 13.560203
+  type: 'test'
+  ...
+# Subtest: command: предупреждение при выключенных ntfyCommands
+ok 523 - command: предупреждение при выключенных ntfyCommands
+  ---
+  duration_ms: 6.684179
+  type: 'test'
+  ...
+# Subtest: history: не больше 1 МБ
+ok 524 - history: не больше 1 МБ
+  ---
+  duration_ms: 1775.233043
+  type: 'test'
+  ...
+# Subtest: POST /api/command reports failure when ntfy is not reachable
+ok 525 - POST /api/command reports failure when ntfy is not reachable
+  ---
+  duration_ms: 21.635976
+  type: 'test'
+  ...
+# Subtest: startup kills an orphaned answer process and is not busy
+ok 526 - startup kills an orphaned answer process and is not busy
+  ---
+  duration_ms: 228.978308
+  type: 'test'
+  ...
+# Subtest: the real panel page: three tabs, relative markdown.mjs, no absolute /api paths
+ok 527 - the real panel page: three tabs, relative markdown.mjs, no absolute /api paths
+  ---
+  duration_ms: 7.025591
+  type: 'test'
+  ...
+# Subtest: upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+ok 528 - upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+  ---
+  duration_ms: 67.366783
+  type: 'test'
+  ...
+# Subtest: upload: чужие пути и расширения в /uploads → 404
+ok 529 - upload: чужие пути и расширения в /uploads → 404
+  ---
+  duration_ms: 11.506138
+  type: 'test'
+  ...
+# Subtest: chat с картинкой без текста: путь в -p, images в истории; 6 картинок или чужой id → 400
+ok 530 - chat с картинкой без текста: путь в -p, images в истории; 6 картинок или чужой id → 400
+  ---
+  duration_ms: 151.396889
+  type: 'test'
+  ...
+# Subtest: chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+ok 531 - chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+  ---
+  duration_ms: 137.807637
+  type: 'test'
+  ...
+# Subtest: uploads: хранятся последние 200, reset очищает папку
+ok 532 - uploads: хранятся последние 200, reset очищает папку
+  ---
+  duration_ms: 97.67084
+  type: 'test'
+  ...
+# Subtest: a malformed request URL gets 400 and does not bring the server down
+ok 533 - a malformed request URL gets 400 and does not bring the server down
+  ---
+  duration_ms: 16.248888
+  type: 'test'
+  ...
+# Subtest: GET /api/plan: модель из пометки, в названии её нет
+ok 534 - GET /api/plan: модель из пометки, в названии её нет
+  ---
+  duration_ms: 16.272225
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: пусто без queue.json
+ok 535 - GET /api/queue: пусто без queue.json
+  ---
+  duration_ms: 19.585028
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+ok 536 - GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+  ---
+  duration_ms: 25.492204
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: битый queue.json — error, не падение
+ok 537 - GET /api/queue: битый queue.json — error, не падение
+  ---
+  duration_ms: 20.340586
+  type: 'test'
+  ...
+# Subtest: POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+ok 538 - POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+  ---
+  duration_ms: 53.141118
+  type: 'test'
+  ...
+# Subtest: POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+ok 539 - POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+  ---
+  duration_ms: 10.009432
+  type: 'test'
+  ...
+# Subtest: POST /api/switch при очереди ставит план первым
+ok 540 - POST /api/switch при очереди ставит план первым
+  ---
+  duration_ms: 8.564892
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+ok 541 - POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+  ---
+  duration_ms: 134.039524
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: отметка последнего шага последней задачи → planDone
+ok 542 - POST /api/tick: отметка последнего шага последней задачи → planDone
+  ---
+  duration_ms: 83.914858
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+ok 543 - POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+  ---
+  duration_ms: 103.173774
+  type: 'test'
+  ...
+# Отметка Task 3 в /var/tmp/autopilot-task5-test-tmp.aZhcwP/ap-web-Z8bc6R/gamma/plans/p.md не закоммичена: fatal: not a git repository (or any of the parent directories): .git
+# Subtest: POST /api/tick без git: commit: false, отметка на месте, сервер жив
+ok 544 - POST /api/tick без git: commit: false, отметка на месте, сервер жив
+  ---
+  duration_ms: 17.972751
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+ok 545 - POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+  ---
+  duration_ms: 79.93117
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+ok 546 - POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+  ---
+  duration_ms: 112.512399
+  type: 'test'
+  ...
+# Subtest: GET /api/now: legacy state gives down and the exact response shape
+ok 547 - GET /api/now: legacy state gives down and the exact response shape
+  ---
+  duration_ms: 6.230431
+  type: 'test'
+  ...
+# Subtest: GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+ok 548 - GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+  ---
+  duration_ms: 20.249656
+  type: 'test'
+  ...
+# Subtest: GET /api/now: active sleeping plan without queue.json and title fallback
+ok 549 - GET /api/now: active sleeping plan without queue.json and title fallback
+  ---
+  duration_ms: 8.802865
+  type: 'test'
+  ...
+# Subtest: GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+ok 550 - GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+  ---
+  duration_ms: 10.992998
+  type: 'test'
+  ...
+# Subtest: panel markup: now comes first, queue sections and API header
+ok 551 - panel markup: now comes first, queue sections and API header
+  ---
+  duration_ms: 2.02898
+  type: 'test'
+  ...
+# Subtest: panel APIs provide plan titles for queue and project cards
+ok 552 - panel APIs provide plan titles for queue and project cards
+  ---
+  duration_ms: 11.857342
+  type: 'test'
+  ...
+# Subtest: panel API tests leave shared plan fixtures unchanged
+ok 553 - panel API tests leave shared plan fixtures unchanged
+  ---
+  duration_ms: 2.33869
+  type: 'test'
+  ...
+# Subtest: POST /api/tick accepts a legacy absolute plan path from the queue
+ok 554 - POST /api/tick accepts a legacy absolute plan path from the queue
+  ---
+  duration_ms: 85.442831
+  type: 'test'
+  ...
+# Subtest: GET /api/status shows active Codex settings and mixed run statistics
+ok 555 - GET /api/status shows active Codex settings and mixed run statistics
+  ---
+  duration_ms: 7.707925
+  type: 'test'
+  ...
+# Subtest: GET /api/status keeps the status available if the run history cannot be read
+ok 556 - GET /api/status keeps the status available if the run history cannot be read
+  ---
+  duration_ms: 5.61044
+  type: 'test'
+  ...
+# Subtest: share-image: копирует картинку в загрузки и печатает Markdown-строку
+ok 557 - share-image: копирует картинку в загрузки и печатает Markdown-строку
+  ---
+  duration_ms: 133.712494
+  type: 'test'
+  ...
+# Subtest: share-image: .JPEG сохраняется как .jpg — такие пути понимает пульт
+ok 558 - share-image: .JPEG сохраняется как .jpg — такие пути понимает пульт
+  ---
+  duration_ms: 115.638086
+  type: 'test'
+  ...
+# Subtest: share-image: скобки и переводы строк в подписи не ломают Markdown
+ok 559 - share-image: скобки и переводы строк в подписи не ломают Markdown
+  ---
+  duration_ms: 127.452104
+  type: 'test'
+  ...
+# Subtest: share-image: не картинка, пустой и слишком большой файл — код 1 и сообщение
+ok 560 - share-image: не картинка, пустой и слишком большой файл — код 1 и сообщение
+  ---
+  duration_ms: 661.555351
+  type: 'test'
+  ...
+# Subtest: share-image: оставляет только 200 новейших загрузок, как /api/upload
+ok 561 - share-image: оставляет только 200 новейших загрузок, как /api/upload
+  ---
+  duration_ms: 155.97605
+  type: 'test'
+  ...
+# Subtest: правила: планировщик показывает картинки через share-image (planner-prompt и README)
+ok 562 - правила: планировщик показывает картинки через share-image (planner-prompt и README)
+  ---
+  duration_ms: 2.053113
+  type: 'test'
+  ...
+1..562
+# tests 576
+# suites 0
+# pass 576
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 126027.744834

@@ -1227,15 +1227,15 @@ const CODEX_PLAN = `## Этап 1. A
 - [ ] s
 `;
 
-test('codex: ordinary, [planner], ordinary → codex, claude, codex; log, runs.jsonl and stats name the executor', async () => {
+test('codex: ordinary, [planner], ordinary → codex, claude, codex; runs record executors and stats group by level', async () => {
   const c = setupCodex(CODEX_PLAN);
   await c.go(['run']);
   assert.equal(state(c.root).status, 'done');
   assert.deepEqual(c.accountRuns(), ['Task 1 codex', 'Task 2 -', 'Task 3 codex']);
   const log = c.log();
-  assert.match(log, /run Task 1 \(codex\/standard, попытка 1\): first\n/);
-  assert.match(log, /run Task 2 \(claude\/standard, попытка 1\): Выкладка\n/);
-  assert.match(log, /run Task 3 \(codex\/standard, попытка 1\): third\n/);
+  assert.match(log, /run Task 1 \(standard, попытка 1\): first\n/);
+  assert.match(log, /run Task 2 \(standard, попытка 1\): Выкладка\n/);
+  assert.match(log, /run Task 3 \(standard, попытка 1\): third\n/);
   assert.doesNotMatch(log, /Вернулся|продолжаю на|задачу делает/);
   assert.deepEqual(c.runsOf().map(r => [r.task, r.executor, r.model, r.result]), [
     ['Task 1', 'codex', 'standard', 'ok'], ['Task 2', 'claude', 'standard', 'ok'], ['Task 3', 'codex', 'standard', 'ok'],
@@ -1246,8 +1246,9 @@ test('codex: ordinary, [planner], ordinary → codex, claude, codex; log, runs.j
   assert.match(iter[0], /свежий ревьюер/);
   assert.match(iter[0], new RegExp(`CODEX_HOME=${c.codexHome} CLAUDE_CONFIG_DIR=-`));
   const { stdout } = await c.go(['stats']);
-  assert.match(stdout, /^claude\/standard \| 1 \| 1 /m);
-  assert.match(stdout, /^codex\/standard \| 2 \| 2 /m);
+  assert.deepEqual(stdout.trim().split('\n').slice(1).map(row => row.split(' | ').slice(0, 3)), [
+    ['standard', '3', '3'],
+  ]);
 });
 
 test('codex: a limit on the 1st task → the same task on Claude at once, attempt 1, one notification; reset passed → next task back on codex', async () => {
