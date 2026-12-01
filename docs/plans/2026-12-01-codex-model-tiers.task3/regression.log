@@ -1,0 +1,683 @@
+TAP version 13
+# Subtest: fresh state runs next task
+ok 1 - fresh state runs next task
+  ---
+  duration_ms: 2.545667
+  type: 'test'
+  ...
+# Subtest: limit sleeps until resetAt and does not count attempt
+ok 2 - limit sleeps until resetAt and does not count attempt
+  ---
+  duration_ms: 1.991778
+  type: 'test'
+  ...
+# Subtest: limit without resetAt sleeps retryMinutes
+ok 3 - limit without resetAt sleeps retryMinutes
+  ---
+  duration_ms: 0.298648
+  type: 'test'
+  ...
+# Subtest: third failure halts
+ok 4 - third failure halts
+  ---
+  duration_ms: 0.414401
+  type: 'test'
+  ...
+# Subtest: ok without ticked boxes counts as failure
+ok 5 - ok without ticked boxes counts as failure
+  ---
+  duration_ms: 0.203349
+  type: 'test'
+  ...
+# Subtest: failure waits retryMinutes before the next attempt
+ok 6 - failure waits retryMinutes before the next attempt
+  ---
+  duration_ms: 0.255377
+  type: 'test'
+  ...
+# Subtest: crash-time bump: state saved as running already holds the attempt
+ok 7 - crash-time bump: state saved as running already holds the attempt
+  ---
+  duration_ms: 0.249743
+  type: 'test'
+  ...
+# Subtest: markRunning saves the model of the run
+ok 8 - markRunning saves the model of the run
+  ---
+  duration_ms: 0.397819
+  type: 'test'
+  ...
+# Subtest: done task resets attempts
+ok 9 - done task resets attempts
+  ---
+  duration_ms: 0.517987
+  type: 'test'
+  ...
+# Subtest: auth stops with auth status
+ok 10 - auth stops with auth status
+  ---
+  duration_ms: 0.674745
+  type: 'test'
+  ...
+# Subtest: manual task stops with waiting-user
+ok 11 - manual task stops with waiting-user
+  ---
+  duration_ms: 0.397959
+  type: 'test'
+  ...
+# Subtest: pauseAfterPhase pauses after last task of phase
+ok 12 - pauseAfterPhase pauses after last task of phase
+  ---
+  duration_ms: 0.251055
+  type: 'test'
+  ...
+# Subtest: all done → stop done
+ok 13 - all done → stop done
+  ---
+  duration_ms: 0.215006
+  type: 'test'
+  ...
+# Subtest: resume after done re-runs when plan gained new task
+ok 14 - resume after done re-runs when plan gained new task
+  ---
+  duration_ms: 0.281289
+  type: 'test'
+  ...
+# Subtest: [planner] task runs like an ordinary one
+ok 15 - [planner] task runs like an ordinary one
+  ---
+  duration_ms: 0.370951
+  type: 'test'
+  ...
+# Subtest: a failure note from the run is kept and becomes the halted reason
+ok 16 - a failure note from the run is kept and becomes the halted reason
+  ---
+  duration_ms: 0.401342
+  type: 'test'
+  ...
+# Subtest: a finished task clears the failure note
+ok 17 - a finished task clears the failure note
+  ---
+  duration_ms: 0.161014
+  type: 'test'
+  ...
+# Subtest: resume forgets the failure note
+ok 18 - resume forgets the failure note
+  ---
+  duration_ms: 0.127142
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+ok 19 - accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+  ---
+  duration_ms: 0.818907
+  type: 'test'
+  ...
+# Subtest: accounts: limit without resetAt notes now + retryMinutes
+ok 20 - accounts: limit without resetAt notes now + retryMinutes
+  ---
+  duration_ms: 0.236904
+  type: 'test'
+  ...
+# Subtest: accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+ok 21 - accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+  ---
+  duration_ms: 1.946392
+  type: 'test'
+  ...
+# Subtest: accounts: a run on the account that is not a limit forgets its doubled mark
+ok 22 - accounts: a run on the account that is not a limit forgets its doubled mark
+  ---
+  duration_ms: 0.499187
+  type: 'test'
+  ...
+# Subtest: accounts: a limit with resetAt uses it and keeps no doubled mark
+ok 23 - accounts: a limit with resetAt uses it and keeps no doubled mark
+  ---
+  duration_ms: 0.202755
+  type: 'test'
+  ...
+# Subtest: accounts: one account — a limit sleeps as before, no new fields
+ok 24 - accounts: one account — a limit sleeps as before, no new fields
+  ---
+  duration_ms: 0.24226
+  type: 'test'
+  ...
+# Subtest: accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+ok 25 - accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+  ---
+  duration_ms: 0.449593
+  type: 'test'
+  ...
+# Subtest: accounts: the primary reset has passed → the next task goes back to the primary
+ok 26 - accounts: the primary reset has passed → the next task goes back to the primary
+  ---
+  duration_ms: 0.215371
+  type: 'test'
+  ...
+# Subtest: accounts: the primary still limited → stays on the spare, no switch
+ok 27 - accounts: the primary still limited → stays on the spare, no switch
+  ---
+  duration_ms: 0.188724
+  type: 'test'
+  ...
+# Subtest: accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+ok 28 - accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+  ---
+  duration_ms: 0.195535
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+ok 29 - accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+  ---
+  duration_ms: 0.347663
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the spare with the primary free → idle on the primary
+ok 30 - accounts: auth on the spare with the primary free → idle on the primary
+  ---
+  duration_ms: 0.180825
+  type: 'test'
+  ...
+# Subtest: accounts: auth on the primary stops with auth as before
+ok 31 - accounts: auth on the primary stops with auth as before
+  ---
+  duration_ms: 0.188764
+  type: 'test'
+  ...
+# Subtest: accounts: a spare marked auth is skipped after a primary limit → sleeping
+ok 32 - accounts: a spare marked auth is skipped after a primary limit → sleeping
+  ---
+  duration_ms: 0.18756
+  type: 'test'
+  ...
+# Subtest: accounts: resume clears the auth mark and keeps the limits
+ok 33 - accounts: resume clears the auth mark and keeps the limits
+  ---
+  duration_ms: 0.18327
+  type: 'test'
+  ...
+# Subtest: accounts: resume while sleeping on an auth mark drops the mark only
+ok 34 - accounts: resume while sleeping on an auth mark drops the mark only
+  ---
+  duration_ms: 0.126448
+  type: 'test'
+  ...
+# Subtest: codex: an ordinary task runs on codex, a [planner] task on claude
+ok 35 - codex: an ordinary task runs on codex, a [planner] task on claude
+  ---
+  duration_ms: 0.284243
+  type: 'test'
+  ...
+# Subtest: codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+ok 36 - codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+  ---
+  duration_ms: 0.478137
+  type: 'test'
+  ...
+# Subtest: codex: without executor preRun adds no taskAccount (state.json as before)
+ok 37 - codex: without executor preRun adds no taskAccount (state.json as before)
+  ---
+  duration_ms: 0.17062
+  type: 'test'
+  ...
+# Subtest: codex: a limit on codex → the same task on claude at once, the attempt not counted
+ok 38 - codex: a limit on codex → the same task on claude at once, the attempt not counted
+  ---
+  duration_ms: 0.355434
+  type: 'test'
+  ...
+# Subtest: codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+ok 39 - codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+  ---
+  duration_ms: 0.194158
+  type: 'test'
+  ...
+# Subtest: codex: everything limited → one sleep until the earliest reset
+ok 40 - codex: everything limited → one sleep until the earliest reset
+  ---
+  duration_ms: 0.265288
+  type: 'test'
+  ...
+# Subtest: codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+ok 41 - codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+  ---
+  duration_ms: 0.255582
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+ok 42 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+  ---
+  duration_ms: 1.838093
+  type: 'test'
+  ...
+# Subtest: codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+ok 43 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+  ---
+  duration_ms: 0.858696
+  type: 'test'
+  ...
+# Subtest: model escalation follows task failures, not limits or auth account switches
+ok 44 - model escalation follows task failures, not limits or auth account switches
+  ---
+  duration_ms: 0.76185
+  type: 'test'
+  ...
+# Subtest: neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual
+ok 45 - neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual
+  ---
+  duration_ms: 843.447903
+  type: 'test'
+  ...
+# Subtest: MODELS is the neutral escalation ladder
+ok 46 - MODELS is the neutral escalation ladder
+  ---
+  duration_ms: 2.080796
+  type: 'test'
+  ...
+# Subtest: new and historical marks escalate one step per failed attempt, capped at advanced
+ok 47 - new and historical marks escalate one step per failed attempt, capped at advanced
+  ---
+  duration_ms: 0.555407
+  type: 'test'
+  ...
+# Subtest: unmarked auto and planner tasks default to standard and escalate only on retry
+ok 48 - unmarked auto and planner tasks default to standard and escalate only on retry
+  ---
+  duration_ms: 2.031235
+  type: 'test'
+  ...
+# Subtest: manual tasks do not select a model, even with a mark, default or retry
+ok 49 - manual tasks do not select a model, even with a mark, default or retry
+  ---
+  duration_ms: 0.210022
+  type: 'test'
+  ...
+# Subtest: new and old defaultModel apply to unmarked tasks; explicit mark wins
+ok 50 - new and old defaultModel apply to unmarked tasks; explicit mark wins
+  ---
+  duration_ms: 0.497312
+  type: 'test'
+  ...
+# Subtest: restart mid-attempt: persisted attempt makes the next run one step higher
+ok 51 - restart mid-attempt: persisted attempt makes the next run one step higher
+  ---
+  duration_ms: 0.252497
+  type: 'test'
+  ...
+# Subtest: codexModelFor reads mixed configs with the new key taking precedence in either direction
+ok 52 - codexModelFor reads mixed configs with the new key taking precedence in either direction
+  ---
+  duration_ms: 0.684749
+  type: 'test'
+  ...
+# Subtest: validateModelConfig accepts new, historical and mixed configs without rewriting them
+ok 53 - validateModelConfig accepts new, historical and mixed configs without rewriting them
+  ---
+  duration_ms: 0.861931
+  type: 'test'
+  ...
+# Subtest: validateModelConfig rejects unknown keys, empty models and invalid efforts
+ok 54 - validateModelConfig rejects unknown keys, empty models and invalid efforts
+  ---
+  duration_ms: 1.144554
+  type: 'test'
+  ...
+# Subtest: usageOf reads tokens and cost from the result JSON
+ok 55 - usageOf reads tokens and cost from the result JSON
+  ---
+  duration_ms: 2.053669
+  type: 'test'
+  ...
+# Subtest: usageOf without JSON → nulls
+ok 56 - usageOf without JSON → nulls
+  ---
+  duration_ms: 0.401084
+  type: 'test'
+  ...
+# Subtest: summarizeRuns groups by model and skips broken lines
+ok 57 - summarizeRuns groups by model and skips broken lines
+  ---
+  duration_ms: 0.729659
+  type: 'test'
+  ...
+# Subtest: appendRun writes one JSON line to runs.jsonl
+ok 58 - appendRun writes one JSON line to runs.jsonl
+  ---
+  duration_ms: 1.070427
+  type: 'test'
+  ...
+# Subtest: stats on an empty log → «Запусков пока нет»
+ok 59 - stats on an empty log → «Запусков пока нет»
+  ---
+  duration_ms: 111.801083
+  type: 'test'
+  ...
+# Subtest: once writes a run line, also when the run fails; stats shows it
+ok 60 - once writes a run line, also when the run fails; stats shows it
+  ---
+  duration_ms: 458.51526
+  type: 'test'
+  ...
+# Subtest: summarizeRuns normalizes history and counts each attempt once
+ok 61 - summarizeRuns normalizes history and counts each attempt once
+  ---
+  duration_ms: 1.112843
+  type: 'test'
+  ...
+# Subtest: now panel: mobile states, titles, resume and visible-only polling
+ok 62 - now panel: mobile states, titles, resume and visible-only polling
+  ---
+  duration_ms: 3812.959823
+  type: 'test'
+  ...
+# Subtest: GET / serves index.html, GET /markdown.mjs serves the module
+ok 63 - GET / serves index.html, GET /markdown.mjs serves the module
+  ---
+  duration_ms: 65.296613
+  type: 'test'
+  ...
+# Subtest: chat: 202, SSE delivers deltas and done, history has the answer
+ok 64 - chat: 202, SSE delivers deltas and done, history has the answer
+  ---
+  duration_ms: 1089.27436
+  type: 'test'
+  ...
+# Subtest: chat: 400 for empty or too long text or bad json, 409 while busy
+ok 65 - chat: 400 for empty or too long text or bad json, 409 while busy
+  ---
+  duration_ms: 1002.221417
+  type: 'test'
+  ...
+# Subtest: client disconnecting mid-answer does not lose the answer
+ok 66 - client disconnecting mid-answer does not lose the answer
+  ---
+  duration_ms: 1105.118953
+  type: 'test'
+  ...
+# Subtest: reconnecting during an answer gets busy state and the text so far
+ok 67 - reconnecting during an answer gets busy state and the text so far
+  ---
+  duration_ms: 971.591786
+  type: 'test'
+  ...
+# Subtest: stop kills the answer; reset clears history
+ok 68 - stop kills the answer; reset clears history
+  ---
+  duration_ms: 131.154276
+  type: 'test'
+  ...
+# Subtest: GET /api/plan returns markdown and task counts
+ok 69 - GET /api/plan returns markdown and task counts
+  ---
+  duration_ms: 8.513103
+  type: 'test'
+  ...
+# Subtest: GET /api/projects: все проекты, активный со статусом и текущим планом
+ok 70 - GET /api/projects: все проекты, активный со статусом и текущим планом
+  ---
+  duration_ms: 9.801137
+  type: 'test'
+  ...
+# Subtest: /api/projects: битая запись
+ok 71 - /api/projects: битая запись
+  ---
+  duration_ms: 11.493791
+  type: 'test'
+  ...
+# Subtest: POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+ok 72 - POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+  ---
+  duration_ms: 120.911758
+  type: 'test'
+  ...
+# Subtest: POST /api/chat без упоминаний: промпт — ровно текст
+ok 73 - POST /api/chat без упоминаний: промпт — ровно текст
+  ---
+  duration_ms: 68.29778
+  type: 'test'
+  ...
+# Subtest: GET /api/projects без projects в конфиге → один активный проект
+ok 74 - GET /api/projects без projects в конфиге → один активный проект
+  ---
+  duration_ms: 6.647773
+  type: 'test'
+  ...
+# Subtest: GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+ok 75 - GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+  ---
+  duration_ms: 20.502016
+  type: 'test'
+  ...
+# Subtest: GET /api/status читает active.json
+ok 76 - GET /api/status читает active.json
+  ---
+  duration_ms: 8.904719
+  type: 'test'
+  ...
+# Subtest: POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+ok 77 - POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+  ---
+  duration_ms: 33.158437
+  type: 'test'
+  ...
+# Subtest: GET /api/status returns statusText and state
+ok 78 - GET /api/status returns statusText and state
+  ---
+  duration_ms: 5.846577
+  type: 'test'
+  ...
+# Subtest: POST /api/command publishes пауза/продолжить with the bearer token
+ok 79 - POST /api/command publishes пауза/продолжить with the bearer token
+  ---
+  duration_ms: 14.737735
+  type: 'test'
+  ...
+# Subtest: command: предупреждение при выключенных ntfyCommands
+ok 80 - command: предупреждение при выключенных ntfyCommands
+  ---
+  duration_ms: 8.536343
+  type: 'test'
+  ...
+# Subtest: history: не больше 1 МБ
+ok 81 - history: не больше 1 МБ
+  ---
+  duration_ms: 1909.418172
+  type: 'test'
+  ...
+# Subtest: POST /api/command reports failure when ntfy is not reachable
+ok 82 - POST /api/command reports failure when ntfy is not reachable
+  ---
+  duration_ms: 11.303042
+  type: 'test'
+  ...
+# Subtest: startup kills an orphaned answer process and is not busy
+ok 83 - startup kills an orphaned answer process and is not busy
+  ---
+  duration_ms: 228.591769
+  type: 'test'
+  ...
+# Subtest: the real panel page: three tabs, relative markdown.mjs, no absolute /api paths
+ok 84 - the real panel page: three tabs, relative markdown.mjs, no absolute /api paths
+  ---
+  duration_ms: 9.283844
+  type: 'test'
+  ...
+# Subtest: upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+ok 85 - upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+  ---
+  duration_ms: 59.846065
+  type: 'test'
+  ...
+# Subtest: upload: чужие пути и расширения в /uploads → 404
+ok 86 - upload: чужие пути и расширения в /uploads → 404
+  ---
+  duration_ms: 10.314335
+  type: 'test'
+  ...
+# Subtest: chat с картинкой без текста: путь в -p, images в истории; 6 картинок или чужой id → 400
+ok 87 - chat с картинкой без текста: путь в -p, images в истории; 6 картинок или чужой id → 400
+  ---
+  duration_ms: 149.625573
+  type: 'test'
+  ...
+# Subtest: chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+ok 88 - chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+  ---
+  duration_ms: 77.823552
+  type: 'test'
+  ...
+# Subtest: uploads: хранятся последние 200, reset очищает папку
+ok 89 - uploads: хранятся последние 200, reset очищает папку
+  ---
+  duration_ms: 30.622291
+  type: 'test'
+  ...
+# Subtest: a malformed request URL gets 400 and does not bring the server down
+ok 90 - a malformed request URL gets 400 and does not bring the server down
+  ---
+  duration_ms: 6.549833
+  type: 'test'
+  ...
+# Subtest: GET /api/plan: модель из пометки, в названии её нет
+ok 91 - GET /api/plan: модель из пометки, в названии её нет
+  ---
+  duration_ms: 8.995565
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: пусто без queue.json
+ok 92 - GET /api/queue: пусто без queue.json
+  ---
+  duration_ms: 14.324926
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+ok 93 - GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+  ---
+  duration_ms: 8.657827
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: битый queue.json — error, не падение
+ok 94 - GET /api/queue: битый queue.json — error, не падение
+  ---
+  duration_ms: 5.675308
+  type: 'test'
+  ...
+# Subtest: POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+ok 95 - POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+  ---
+  duration_ms: 17.901045
+  type: 'test'
+  ...
+# Subtest: POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+ok 96 - POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+  ---
+  duration_ms: 9.111091
+  type: 'test'
+  ...
+# Subtest: POST /api/switch при очереди ставит план первым
+ok 97 - POST /api/switch при очереди ставит план первым
+  ---
+  duration_ms: 9.880321
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+ok 98 - POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+  ---
+  duration_ms: 135.470465
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: отметка последнего шага последней задачи → planDone
+ok 99 - POST /api/tick: отметка последнего шага последней задачи → planDone
+  ---
+  duration_ms: 77.997901
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+ok 100 - POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+  ---
+  duration_ms: 89.498618
+  type: 'test'
+  ...
+# Отметка Task 3 в /var/tmp/autopilot/2026-12-01T19-55-02-070Z-Task_3/ap-web-PLOSBj/gamma/plans/p.md не закоммичена: fatal: not a git repository (or any of the parent directories): .git
+# Subtest: POST /api/tick без git: commit: false, отметка на месте, сервер жив
+ok 101 - POST /api/tick без git: commit: false, отметка на месте, сервер жив
+  ---
+  duration_ms: 17.628022
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+ok 102 - POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+  ---
+  duration_ms: 91.438648
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+ok 103 - POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+  ---
+  duration_ms: 125.257293
+  type: 'test'
+  ...
+# Subtest: GET /api/now: legacy state gives down and the exact response shape
+ok 104 - GET /api/now: legacy state gives down and the exact response shape
+  ---
+  duration_ms: 11.017359
+  type: 'test'
+  ...
+# Subtest: GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+ok 105 - GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+  ---
+  duration_ms: 15.61018
+  type: 'test'
+  ...
+# Subtest: GET /api/now: active sleeping plan without queue.json and title fallback
+ok 106 - GET /api/now: active sleeping plan without queue.json and title fallback
+  ---
+  duration_ms: 8.16341
+  type: 'test'
+  ...
+# Subtest: GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+ok 107 - GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+  ---
+  duration_ms: 13.603419
+  type: 'test'
+  ...
+# Subtest: panel markup: now comes first, queue sections and API header
+ok 108 - panel markup: now comes first, queue sections and API header
+  ---
+  duration_ms: 3.911776
+  type: 'test'
+  ...
+# Subtest: panel APIs provide plan titles for queue and project cards
+ok 109 - panel APIs provide plan titles for queue and project cards
+  ---
+  duration_ms: 8.272547
+  type: 'test'
+  ...
+# Subtest: panel API tests leave shared plan fixtures unchanged
+ok 110 - panel API tests leave shared plan fixtures unchanged
+  ---
+  duration_ms: 1.409784
+  type: 'test'
+  ...
+# Subtest: POST /api/tick accepts a legacy absolute plan path from the queue
+ok 111 - POST /api/tick accepts a legacy absolute plan path from the queue
+  ---
+  duration_ms: 74.614643
+  type: 'test'
+  ...
+# Subtest: GET /api/status shows active Codex settings and mixed run statistics
+ok 112 - GET /api/status shows active Codex settings and mixed run statistics
+  ---
+  duration_ms: 7.498568
+  type: 'test'
+  ...
+1..112
+# tests 112
+# suites 0
+# pass 112
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14857.685288
