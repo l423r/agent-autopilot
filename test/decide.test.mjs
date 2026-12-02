@@ -39,6 +39,7 @@ test('limit sleeps until resetAt and does not count attempt', () => {
   const s = applyResult(initialState(), task2, { kind: 'limit', resetAt: later }, plan, now, cfg);
   assert.equal(s.status, 'sleeping');
   assert.equal(s.nextAttemptAt, later.toISOString());
+  assert.equal(s.waitReason, 'limit');
   assert.equal(s.attempts['Task 2'], undefined);
   assert.deepEqual(decide(s, plan, now, cfg), { action: 'sleep', until: later });
   assert.equal(decide(s, plan, new Date(later.getTime() + 1000), cfg).action, 'run');
@@ -60,9 +61,16 @@ test('third failure halts', () => {
 });
 
 test('ok without ticked boxes counts as failure', () => {
-  const s = applyResult(initialState(), task2, { kind: 'ok' }, plan, now, cfg);
+  const started = new Date('2026-12-02T07:29:01.487Z');
+  const retryAt = new Date('2026-12-02T07:44:01.487Z');
+  const s = applyResult(initialState(), task2, { kind: 'ok' }, plan, started, cfg);
   assert.equal(s.attempts['Task 2'], 1);
   assert.equal(s.status, 'sleeping');
+  assert.equal(s.reason, 'Попытка не удалась (ok)');
+  assert.equal(s.nextAttemptAt, retryAt.toISOString());
+  assert.equal(s.waitReason, 'retry');
+  assert.deepEqual(decide(s, plan, started, cfg), { action: 'sleep', until: retryAt });
+  assert.equal(decide(s, plan, retryAt, cfg).action, 'run');
 });
 
 test('failure waits retryMinutes before the next attempt', () => {

@@ -805,12 +805,31 @@ test('GET /api/now: active sleeping plan without queue.json and title fallback',
   writeFileSync(join(cfg.stateDir, 'active.json'), JSON.stringify({ projectDir: root, planPath: 'second.md' }));
   const until = new Date();
   until.setHours(23, 59, 0, 0);
-  writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({ status: 'sleeping', heartbeatAt: new Date().toISOString(), nextAttemptAt: until.toISOString() }));
+  const configPath = join(root, 'config.json');
+  writeFileSync(configPath, JSON.stringify(cfg));
   await start();
-  assert.deepEqual(await json(await get('/api/now')), {
-    kind: 'limit', title: 'Ждёт лимит до 23:59, дальше продолжит сам',
-    details: ['Следующая: demo — Task 4: продолжить'], action: null, short: 'ждёт лимит до 23:59',
-  });
+  for (const [saved, kind, label] of [
+    [{ reason: 'Попытка не удалась (ok)' }, 'sleeping', 'Повтор после ошибки'],
+    [{ waitReason: 'retry' }, 'sleeping', 'Повтор после ошибки'],
+    [{ waitReason: 'limit' }, 'limit', 'Ждёт лимит'],
+    [{ reason: 'Лимит исчерпан' }, 'limit', 'Ждёт лимит'],
+    [{ reason: 'Неизвестная причина' }, 'sleeping', 'Ожидание'],
+    [{}, 'sleeping', 'Ожидание'],
+  ]) {
+    writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({
+      status: 'sleeping', heartbeatAt: new Date().toISOString(), nextAttemptAt: until.toISOString(), ...saved,
+    }));
+    const title = `${label} до 23:59, дальше продолжит сам`;
+    assert.deepEqual(await json(await get('/api/now')), {
+      kind, title, details: ['Следующая: demo — Task 4: продолжить'],
+      action: null, short: `${label.toLowerCase()} до 23:59`,
+    });
+    const cli = spawnSync(process.execPath, [fileURLToPath(new URL('../autopilot.mjs', import.meta.url)), 'status'], {
+      env: { ...process.env, AUTOPILOT_CONFIG: configPath }, encoding: 'utf8',
+    });
+    assert.equal(cli.status, 0, cli.stderr);
+    assert.equal(cli.stdout.split('\n')[0], title);
+  }
 });
 
 test('GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed', async () => {

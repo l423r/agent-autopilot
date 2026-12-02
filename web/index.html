@@ -26,7 +26,7 @@
     max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
-  .dot.working { background: var(--ok); } .dot.paused, .dot.limit, .dot.user { background: var(--warn); }
+  .dot.working { background: var(--ok); } .dot.paused, .dot.limit, .dot.sleeping, .dot.user { background: var(--warn); }
   .dot.stuck, .dot.down, .dot.auth { background: var(--bad); }
   .icon-btn { min-width: 44px; min-height: 44px; border: none; background: transparent; font-size: 22px; border-radius: 10px; }
   .icon-btn:active { background: var(--panel2); }
@@ -320,7 +320,7 @@ function renderNow(view) {
   $('dot').className = `dot ${view.kind}`;
   $('pill-text').textContent = view.short;
   $('pill').title = view.short;
-  $('now-icon').textContent = { working: '▶', limit: '⏳', user: '🙋', stuck: '⛔', paused: '⏸', idle: '💤', down: '❗', auth: '❗' }[view.kind] || '❗';
+  $('now-icon').textContent = { working: '▶', limit: '⏳', sleeping: '⏳', user: '🙋', stuck: '⛔', paused: '⏸', idle: '💤', down: '❗', auth: '❗' }[view.kind] || '❗';
   $('now-title').textContent = view.title;
   $('now-details').replaceChildren(...view.details.map(text => el('p', 'now-detail', text)));
   $('now-resume').classList.toggle('hidden', view.action !== 'resume');

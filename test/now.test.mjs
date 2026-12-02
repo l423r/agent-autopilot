@@ -55,7 +55,7 @@ test('nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exa
 });
 
 test('nowView: sleeping names the active next task, skips waiting and finished plans', () => {
-  assert.deepEqual(view({ status: 'sleeping', nextAttemptAt: new Date(2026, 10, 8, 13, 5).toISOString() },
+  assert.deepEqual(view({ status: 'sleeping', waitReason: 'limit', nextAttemptAt: new Date(2026, 10, 8, 13, 5).toISOString() },
     [waiting, { project: 'done', next: null }, active]), result('limit',
     'Ждёт лимит до 13:05, дальше продолжит сам', ['Следующая: alpha — Task 3: Понятный статус']));
 });
@@ -63,7 +63,7 @@ test('nowView: sleeping names the active next task, skips waiting and finished p
 test('nowView: local time on another date includes literal Russian date', () => {
   const yesterday = new Date(2026, 10, 7, 9, 4).toISOString();
   assert.equal(view({ heartbeatAt: yesterday }).title, 'Автопилот не отвечает с 7 нояб., 09:04');
-  assert.equal(view({ status: 'sleeping', nextAttemptAt: yesterday }).title, 'Ждёт лимит до 7 нояб., 09:04, дальше продолжит сам');
+  assert.equal(view({ status: 'sleeping', waitReason: 'limit', nextAttemptAt: yesterday }).title, 'Ждёт лимит до 7 нояб., 09:04, дальше продолжит сам');
 });
 
 test('nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans', () => {
@@ -89,7 +89,7 @@ test('nowView: done/idle empty queue and transition states never claim work', ()
 test('nowShort: all header variants', () => {
   const cases = [
     [{ status: 'running', run }, [], 'работает · alpha Task 3'],
-    [{ status: 'sleeping', nextAttemptAt: new Date(2026, 10, 8, 13, 5).toISOString() }, [active], 'ждёт лимит до 13:05'],
+    [{ status: 'sleeping', waitReason: 'limit', nextAttemptAt: new Date(2026, 10, 8, 13, 5).toISOString() }, [active], 'ждёт лимит до 13:05'],
     [{ status: 'waiting-user' }, [waiting], 'ждёт тебя (1)'],
     [{ status: 'halted' }, [active], 'остановился'],
     [{ status: 'paused' }, [], 'пауза'],
