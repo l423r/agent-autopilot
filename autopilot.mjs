@@ -147,8 +147,16 @@ async function step(cfg) {
     return 'stop';
   }
   if (d.action === 'sleep') {
-    // Every account limited while idle (e.g. after «продолжить»): saved, so status shows the sleep and its end.
-    if (state.status !== 'sleeping') saveState(cfg.stateDir, { ...state, status: 'sleeping', nextAttemptAt: d.until.toISOString(), reason: 'Лимит исчерпан', waitReason: 'limit', updatedAt: now.toISOString() });
+    const sleeping = state.status === 'sleeping';
+    const nextAttemptAt = d.until.toISOString();
+    // Account waits discovered after a saved wait expired used to recheck accounts on every wakeup.
+    if ((!sleeping || state.recheckAccounts || !(now < new Date(state.nextAttemptAt)))
+      && (!sleeping || state.nextAttemptAt !== nextAttemptAt || state.waitReason !== 'limit')) {
+      saveState(cfg.stateDir, {
+        ...state, status: 'sleeping', nextAttemptAt, reason: 'Лимит исчерпан',
+        waitReason: 'limit', recheckAccounts: sleeping, updatedAt: now.toISOString(),
+      });
+    }
     return { sleepUntil: d.until };
   }
 

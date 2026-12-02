@@ -808,13 +808,13 @@ test('GET /api/now: active sleeping plan without queue.json and title fallback',
   const configPath = join(root, 'config.json');
   writeFileSync(configPath, JSON.stringify(cfg));
   await start();
-  for (const [saved, kind, label] of [
-    [{ reason: 'Попытка не удалась (ok)' }, 'sleeping', 'Повтор после ошибки'],
-    [{ waitReason: 'retry' }, 'sleeping', 'Повтор после ошибки'],
-    [{ waitReason: 'limit' }, 'limit', 'Ждёт лимит'],
-    [{ reason: 'Лимит исчерпан' }, 'limit', 'Ждёт лимит'],
-    [{ reason: 'Неизвестная причина' }, 'sleeping', 'Ожидание'],
-    [{}, 'sleeping', 'Ожидание'],
+  for (const [saved, kind, label, waitReason] of [
+    [{ reason: 'Попытка не удалась (ok)' }, 'sleeping', 'Повтор после ошибки', 'retry'],
+    [{ waitReason: 'retry' }, 'sleeping', 'Повтор после ошибки', 'retry'],
+    [{ waitReason: 'limit' }, 'limit', 'Ждёт лимит', 'limit'],
+    [{ reason: 'Лимит исчерпан' }, 'limit', 'Ждёт лимит', 'limit'],
+    [{ reason: 'Неизвестная причина' }, 'sleeping', 'Ожидание', null],
+    [{}, 'sleeping', 'Ожидание', null],
   ]) {
     writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({
       status: 'sleeping', heartbeatAt: new Date().toISOString(), nextAttemptAt: until.toISOString(), ...saved,
@@ -829,6 +829,9 @@ test('GET /api/now: active sleeping plan without queue.json and title fallback',
     });
     assert.equal(cli.status, 0, cli.stderr);
     assert.equal(cli.stdout.split('\n')[0], title);
+    const [project] = await json(await get('/api/projects'));
+    assert.equal(project.status, 'sleeping');
+    assert.equal(project.waitReason, waitReason);
   }
 });
 

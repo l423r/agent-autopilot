@@ -1152,6 +1152,37 @@ test('accounts: idle with every account limited (after «продолжить»)
   assert.equal(existsSync(join(a.root, 'accounts.log')), false);
 });
 
+test('accounts: a retry keeps its deadline until it expires, then shows the limit reset', async () => {
+  const retryAt = new Date(Date.now() + 600_000).toISOString();
+  const resetAt = new Date(Date.now() + 3_600_000).toISOString();
+  const dirState = {
+    status: 'sleeping', currentTask: 'Task 2', attempts: { 'Task 2': 1 },
+    nextAttemptAt: retryAt, reason: 'Попытка не удалась (ok)',
+    accountAuth: ['основная'],
+    accountLimits: { 'запасная': resetAt },
+  };
+  const a = setupAccounts({ preState: dirState });
+  await a.execA(['once'], 'tick');
+  assert.equal(state(a.root).nextAttemptAt, retryAt);
+  assert.match((await a.execA(['status'])).stdout, /Повтор после ошибки до /);
+
+  writeFileSync(join(a.root, 'state', 'state.json'), JSON.stringify({
+    ...dirState, nextAttemptAt: new Date(Date.now() - 60_000).toISOString(),
+  }));
+  const { stdout } = await a.execA(['once'], 'tick');
+  assert.match(stdout, new RegExp(resetAt.replace('.', '\\.')));
+  const saved = state(a.root);
+  assert.equal(saved.nextAttemptAt, resetAt);
+  assert.equal(saved.waitReason, 'limit');
+  assert.deepEqual(saved.attempts, dirState.attempts);
+  assert.match((await a.execA(['status'])).stdout, /Ждёт лимит до /);
+  assert.equal(existsSync(join(a.root, 'accounts.log')), false);
+
+  await a.execA(['resume'], 'tick');
+  await a.execA(['once'], 'tick');
+  assert.deepEqual(a.accountRuns(), ['Task 2 -']);
+});
+
 test('accounts: without accounts a limit sleeps and state.json has no account fields (old state.json reads)', async () => {
   const a = setupAccounts({ accounts: false, preState: { status: 'idle', currentTask: null, attempts: {}, nextAttemptAt: null, reason: null } });
   await a.execA(['once'], 'account');

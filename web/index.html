@@ -925,7 +925,8 @@ function renderTasks(list, p, open, ctx) {
 }
 
 const PROJECT_STATUS = { running: 'работает', paused: 'пауза', 'waiting-user': 'ждёт тебя', done: 'готово', halted: 'застрял',
-  sleeping: 'лимит', idle: 'ожидает', auth: 'нужен вход' };
+  sleeping: 'ожидает', idle: 'ожидает', auth: 'нужен вход' };
+const PROJECT_WAIT = { retry: 'повтор после ошибки', limit: 'лимит' };
 const fileName = path => path.split('/').pop();
 const displayPlan = info => info.planTitle || fileName(info.planPath || info.plan).replace(/\.md$/i, '');
 const progressBar = (done, total, cls = 'bar') => {
@@ -988,7 +989,10 @@ function projectCard(project) {
   head.type = 'button';
   const row = el('div', 'row');
   row.append(el('span', 'pname', project.name));
-  if (project.active) row.append(el('span', 'badge', `в работе · ${PROJECT_STATUS[project.status] || project.status || 'нет данных'}`));
+  if (project.active) {
+    const wait = project.status === 'sleeping' ? PROJECT_WAIT[project.waitReason] : null;
+    row.append(el('span', 'badge', `в работе · ${wait || PROJECT_STATUS[project.status] || project.status || 'нет данных'}`));
+  }
   const current = project.plans.find(p => p.planPath === project.currentPlan);
   head.append(row, el('div', 'meta', current
     ? `${displayPlan(current)} — выполнено ${current.done} из ${current.total}`

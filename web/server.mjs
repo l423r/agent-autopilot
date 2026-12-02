@@ -16,7 +16,7 @@ import { loadState } from '../lib/state.mjs';
 import { listAccounts, accountEnv as accountEnv_ } from '../lib/accounts.mjs';
 import { statusText, nowContext } from '../lib/commands.mjs';
 import { readRunStats, statsText } from '../lib/runs.mjs';
-import { nowView, nowShort } from '../lib/now.mjs';
+import { nowView, nowShort, sleepingWaitReason } from '../lib/now.mjs';
 import { killOrphan } from '../lib/runner.mjs';
 import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, mentionContext, projectError } from '../lib/projects.mjs';
 import { loadQueue, saveQueue, removeAt, moveUp } from '../lib/queue.mjs';
@@ -83,7 +83,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       }
       const isActive = resolve(project.projectDir) === resolve(active.projectDir);
       const currentPlan = isActive ? active.planPath : (plans.find(p => !p.finished) ?? plans[0])?.planPath ?? null;
-      return { name: project.name, projectDir: project.projectDir, active: isActive, status: isActive ? state.status : null, currentPlan, plans };
+      return {
+        name: project.name, projectDir: project.projectDir, active: isActive,
+        status: isActive ? state.status : null, currentPlan, plans,
+        ...(isActive && state.status === 'sleeping' && { waitReason: sleepingWaitReason(state) }),
+      };
     });
   };
 
