@@ -32,3 +32,13 @@
 - Minor при 390 px из Task 2 подтверждены ревьюером. Шапка обрезает время повтора, общий стиль `.limit` увеличивает индикатор лимита. Полные подписи и время видны в карточке «Сейчас».
 - Полный `npm test` предусмотрен Task 4. Итоговый diff проверен через `git diff --cached --check`. В индекс включены только изменения Task 3.
 - 2026-12-02 08:57:52 CET Task 3: сделано — проведено независимое ревью, исправлены переход к ожиданию лимита и подпись проекта, целевые проверки зелёные.
+
+## Task 4
+
+- Первый `npm test` на чистом снимке `10b739a` вернул код 1, 575 из 577. Тест CLI ожидал подпись лимита для старого состояния. Тест `chmod 000` запускал дочерний процесс от UID 65534, которому был недоступен приватный родительский каталог исходного `TMPDIR`. [Лог](/var/tmp/retry-status-task4.bmUrm7/npm-test.log)
+- Ruling: Приведено ожидание теста CLI в соответствие с Task 1 и добавлен отдельный случай явного лимита. Для проверки прав задан временный каталог, доступный дочернему процессу. Код приложения не менялся.
+- RED — `TZ=UTC node --test --test-name-pattern='status CLI starts' test/cli.test.mjs` с уточнённым тестом на снимке `66339cf`, код 1. CLI показывал «Ждёт лимит» для старого состояния. [Лог](/var/tmp/retry-status-task4.bmUrm7/red.log)
+- Целевые проверки — `TZ=UTC node --test --test-name-pattern='status CLI starts|a retry keeps its deadline|chmod 000' test/cli.test.mjs test/tmpclean.test.mjs`, код 0, 3 из 3. [Лог](/var/tmp/retry-status-task4.bmUrm7/targeted.log)
+- Итоговый `npm test` на снимке `10b739a` с правкой теста CLI и `TMPDIR=/var/tmp/retry-status-task4.bmUrm7/tmp`, Node.js 22.23.3, npm 10.9.9. Ожидался код 0. Фактически код 0, 577 из 577. [Лог](/var/tmp/retry-status-task4.bmUrm7/npm-test-final.log), [код выхода](/var/tmp/retry-status-task4.bmUrm7/npm-test-final.exit)
+- PNG при 390 px повторно открыты через `view_image`. Карточка «Сейчас» показывает полные подписи и время 08:44 и 12:35. В компактной шапке время повтора обрезано, индикатор лимита увеличен. [Повтор](../screenshots/retry-status-retry-390.png), [лимит](../screenshots/retry-status-limit-390.png)
+- 2026-12-02 09:09:40 CET Task 4: сделано — полный npm test прошёл, результат и ссылки на PNG сохранены.

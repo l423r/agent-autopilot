@@ -1347,7 +1347,8 @@ test('status CLI starts with now title/details for waiting-user, sleeping, halte
   const project = root.split('/').at(-1);
   for (const [status, extra, expected] of [
     ['waiting-user', {}, `Ничего не делает: все планы в очереди ждут тебя (1)\n${project} — «Понятный план», Task 2: Проверить\n`],
-    ['sleeping', { nextAttemptAt: '2099-01-01T13:05:00Z' }, 'Ждёт лимит до 1 янв., 13:05, дальше продолжит сам\n'],
+    ['sleeping', { nextAttemptAt: '2099-01-01T13:05:00Z' }, 'Ожидание до 1 янв., 13:05, дальше продолжит сам\n'],
+    ['sleeping', { nextAttemptAt: '2099-01-01T13:05:00Z', waitReason: 'limit' }, 'Ждёт лимит до 1 янв., 13:05, дальше продолжит сам\n'],
     ['halted', { currentTask: 'Task 2', reason: 'ошибка' }, 'Остановился: ошибка\nЗадача Task 2 в «Понятный план»\n'],
     ['running', { heartbeatAt: undefined }, 'Автопилот не отвечает с —\nСлужба остановлена или зависла. Напиши планировщику «проверь автопилот».\n'],
   ]) {
