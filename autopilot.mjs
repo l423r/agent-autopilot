@@ -4,13 +4,15 @@ import { readFileSync, writeFileSync, appendFileSync, mkdirSync, rmSync, existsS
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { parsePlan, nextTask, allDone, taskBodies, planTitle } from './lib/plan.mjs';
+import { randomUUID } from 'node:crypto';
+import { parsePlan, nextTask, allDone, taskBodies, taskSteps, planTitle } from './lib/plan.mjs';
 import { classify, usageOf } from './lib/classify.mjs';
 import { decide, applyResult, resume, markRunning, preRun, STOPPED } from './lib/decide.mjs';
 import { pidRecord, livePid } from './lib/pidfile.mjs';
 import { loadState, saveState, heartbeat, recordOutput } from './lib/state.mjs';
 import { promptTemplate } from './lib/prompt.mjs';
 import { buildPrompt, runIteration, killOrphan } from './lib/runner.mjs';
+import { stepReportInstructions, trackSteps } from './lib/step-progress.mjs';
 import { notify, stopMessage, buttonsFor, waitingMessage, planDoneMessage, planMissingMessage, switchedMessage, codexLimitMessage, codexAuthMessage, codexBackMessage } from './lib/notify.mjs';
 import { parseCommand, applyCommand, statusText, nowContext } from './lib/commands.mjs';
 import { nowView } from './lib/now.mjs';
@@ -124,9 +126,11 @@ function logWarnings(cfg, plan) {
 async function step(cfg) {
   const now = new Date();
   const state = loadState(cfg.stateDir);
+  let markdown;
   let plan;
   try {
-    plan = readPlan(cfg);
+    markdown = readFileSync(resolve(cfg.projectDir, cfg.planPath), 'utf8');
+    plan = parsePlan(markdown);
   } catch (err) {
     // With a queue, followQueue has already dropped the missing plan and set waiting-user or done.
     if (!existsSync(queueFile(cfg))) throw err;
@@ -177,17 +181,22 @@ async function step(cfg) {
   const actualModel = codexSettings?.model ?? null;
   const effort = codexSettings?.effort ?? null;
   const label = modelLabel(model, actualModel, effort);
+  const runId = randomUUID();
+  const steps = taskSteps(markdown, d.task.id);
+  const stepProgress = trackSteps(steps);
   logEvent(cfg, `run ${d.task.id}${label ? ` (${label}, попытка ${attempt})` : ''}: ${d.task.title}`);
   saveState(cfg.stateDir, { ...markRunning(pre, d.task, now, model), run: {
+    id: runId, projectDir: cfg.projectDir,
     project: projectByDir(cfg, cfg.projectDir)?.name ?? basename(cfg.projectDir),
     planPath: cfg.planPath,
-    planTitle: planTitle(readFileSync(resolve(cfg.projectDir, cfg.planPath), 'utf8'), cfg.planPath),
+    planTitle: planTitle(markdown, cfg.planPath),
     taskId: d.task.id, taskTitle: d.task.title,
     done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length,
     executor: kind, model: kind === 'codex' ? actualModel : claudeModelFor(model),
     ...(effort && { effort }),
     attempt, maxAttempts: cfg.maxAttempts,
     startedAt: now.toISOString(), lastOutputAt: now.toISOString(),
+    ...(stepProgress.initial && { taskProgress: stepProgress.initial }),
   } });
   commands.busy = true;
   let raw;
@@ -201,10 +210,16 @@ async function step(cfg) {
       claudeBin: process.env.AUTOPILOT_CLAUDE ?? 'claude',
       codexBin: process.env.AUTOPILOT_CODEX ?? 'codex',
       timeoutMs: cfg.iterationTimeoutMinutes * 60_000,
-      prompt: buildPrompt(template, d.task, cfg),
+      prompt: buildPrompt(template, d.task, cfg) + stepReportInstructions(steps),
       model,
       env: accountProcessEnv(cfg, d.account),
       onOutput: () => recordOutput(cfg.stateDir),
+      onStepReport: event => {
+        const latest = loadState(cfg.stateDir);
+        if (latest.status !== 'running' || latest.run?.id !== runId) return;
+        const taskProgress = stepProgress.report(event, new Date().toISOString());
+        if (taskProgress) saveState(cfg.stateDir, { ...latest, run: { ...latest.run, taskProgress } });
+      },
     });
   } finally {
     saveState(cfg.stateDir, { ...loadState(cfg.stateDir), run: null });

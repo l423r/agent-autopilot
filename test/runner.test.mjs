@@ -37,6 +37,40 @@ test('captures output and exit code', async () => {
   assert.equal(existsSync(join(stateDir, 'child.pid')), false);
 });
 
+test('step report channel streams complete records for both executors independently of stdout', async () => {
+  for (const executor of ['claude', 'codex']) {
+    const { cfg, stateDir, logDir } = setup();
+    cfg.tmpBase = join(cfg.projectDir, 'tmp');
+    const binary = join(cfg.projectDir, 'executor.mjs');
+    const events = [];
+    writeFileSync(binary, `#!/usr/bin/env node
+import { appendFileSync, existsSync } from 'node:fs';
+const file = process.env.AUTOPILOT_STEP_REPORT;
+console.log('{"type":"start","step":9,"text":"stdout is not a report"}');
+if (!file) process.exit(0);
+appendFileSync(file, 'invalid JSON\\n{"type":"start","step":1,"text":"Проверяю');
+await new Promise(r => setTimeout(r, 650));
+appendFileSync(file, ' очередь"}\\n');
+const deadline = Date.now() + 2000;
+while (!existsSync(file + '.ack') && Date.now() < deadline) await new Promise(r => setTimeout(r, 20));
+if (!existsSync(file + '.ack')) process.exit(2);
+appendFileSync(file, '{"type":"done","step":1,"text":"Очередь видна"}\\n{"type":"start","step":2,"text":"truncated"}');
+`, { mode: 0o700 });
+    const result = await runIteration({
+      task, cfg, stateDir, logDir, executor, claudeBin: binary, codexBin: binary, timeoutMs: 5_000,
+      onStepReport: report => {
+        events.push(report);
+        writeFileSync(join(cfg.tmpBase, readdirSync(cfg.tmpBase)[0], 'steps.jsonl.ack'), '');
+      },
+    });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(events, [
+      { type: 'start', step: 1, text: 'Проверяю очередь' }, { type: 'done', step: 1, text: 'Очередь видна' },
+    ]);
+    assert.deepEqual(readdirSync(cfg.tmpBase), []);
+  }
+});
+
 test('model adds --model to claude arguments', async () => {
   const { cfg, stateDir, logDir } = setup();
   const r = await runIteration({ task, cfg, stateDir, logDir, claudeBin: fake, timeoutMs: 10_000, env: { FAKE_MODE: 'args' }, model: 'haiku' });

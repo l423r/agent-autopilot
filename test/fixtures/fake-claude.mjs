@@ -35,6 +35,27 @@ if (mode === 'ok') {
   console.log(`args: ${process.argv.slice(2).filter((a, i, all) => all[i - 1] !== '-p').join(' ')}`);
 } else if (mode === 'env') {
   console.log(`env: CODEX_HOME=${process.env.CODEX_HOME ?? '-'}`);
+} else if (mode.startsWith('report')) {
+  const { appendFileSync } = await import('node:fs');
+  const file = process.env.AUTOPILOT_STEP_REPORT;
+  const report = event => { if (file) appendFileSync(file, JSON.stringify(event) + '\n'); };
+  if (mode === 'report-single') report({ type: 'steps', steps: ['Тест', 'Правка', 'Повтор тестов'] });
+  report({ type: 'done', step: 2, text: 'Не начинал' });
+  report({ type: 'start', step: 99, text: 'Чужой номер' });
+  report({ type: 'start', step: 1, text: 'Проверяю очередь' });
+  report({ type: 'start', step: 1, text: 'Проверяю кнопку возврата' });
+  report({ type: 'start', step: 1, text: 'Проверяю очередь' });
+  report({ type: 'done', step: 1, text: 'Очередь видна\nсырой вывод' });
+  report({ type: 'done', step: 1, text: 'Очередь видна' });
+  report({ type: 'done', step: 1, text: 'Повтор' });
+  report({ type: 'start', step: 1, text: 'Просроченный отчёт' });
+  report({ type: 'start', step: 2, text: 'Запускаю тесты очереди' });
+  report({ type: 'start', step: 2, text: 'Запускаю тесты очереди' });
+  report({ type: 'steps', steps: ['Поздняя подмена', 'Не учитывать'] });
+  report({ type: 'done', step: 2, text: 'Тест очереди зелёный' });
+  report({ type: 'start', step: 3, text: 'Сверяю итог' });
+  report({ type: 'done', step: 3, text: 'Итог сверен' });
+  result(false, 'no final checkboxes ticked');
 } else if (mode === 'killparent') {
   process.kill(process.ppid, 'SIGKILL');
 } else if (mode === 'hang') {

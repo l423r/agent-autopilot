@@ -112,7 +112,7 @@ test('planTitle strips implementation suffix and falls back to filename', async 
 });
 
 // CLI integration uses isolated state/tmp directories and fake executors only.
-async function daemonCase(t, { status = 'idle', mode = 'ok', command = 'once', codex = false, setupFailure = false, switchPlan = false, groupSignal = false } = {}) {
+async function daemonCase(t, { status = 'idle', mode = 'ok', command = 'once', codex = false, setupFailure = false, switchPlan = false, groupSignal = false, retryWith } = {}) {
   const fs = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -125,6 +125,7 @@ async function daemonCase(t, { status = 'idle', mode = 'ok', command = 'once', c
   fs.mkdirSync(join(root, 'state'));
   fs.mkdirSync(join(root, 'tmp'));
   fs.writeFileSync(join(root, 'plan.md'), '# Пример X — план реализации\n### Task 1: готово\n- [x] s\n### Task 2: работа · model: sonnet\n- [ ] s\n'.replace('Task 2: работа', status === 'waiting-user' ? 'Task 2: [manual] работа' : 'Task 2: работа'));
+  if (mode === 'report-plan') fs.appendFileSync(join(root, 'plan.md'), '- [ ] вторая\n- [x] третья\n');
   fs.writeFileSync(join(root, 'state/state.json'), JSON.stringify({ status, attempts: {}, reason: 'test', nextAttemptAt: '2099-01-01T00:00:00Z' }));
   if (command === 'run' && status === 'waiting-user') fs.writeFileSync(join(root, 'state/queue.json'), JSON.stringify({ items: [] }));
   if (switchPlan) {
@@ -147,12 +148,21 @@ async function daemonCase(t, { status = 'idle', mode = 'ok', command = 'once', c
     const interval = globalThis.setInterval;
     let ticks = 0;
     globalThis.setInterval = (fn,ms,...args) => interval(() => { fn(...args); ${command === 'run' ? 'if (ms === 60000 && ++ticks === 4) process.kill(process.pid, "SIGTERM");' : ''} },ms === 60000 ? ${switchPlan ? 60000 : 30} : ms);`;
+  const run = fakeMode =>
+    promisify(execFile)(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(preload)}`, join(repo, 'autopilot.mjs'), command], {
+      timeout: 10_000, env: { ...process.env, AUTOPILOT_CONFIG: join(root, 'config.json'),
+        AUTOPILOT_CLAUDE: join(repo, 'test/fixtures/fake-claude.mjs'), AUTOPILOT_CODEX: join(repo, 'test/fixtures/fake-codex.sh'), FAKE_MODE: fakeMode },
+    });
   let error;
   try {
-    await promisify(execFile)(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(preload)}`, join(repo, 'autopilot.mjs'), command], {
-      timeout: 10_000, env: { ...process.env, AUTOPILOT_CONFIG: join(root, 'config.json'),
-        AUTOPILOT_CLAUDE: join(repo, 'test/fixtures/fake-claude.mjs'), AUTOPILOT_CODEX: join(repo, 'test/fixtures/fake-codex.sh'), FAKE_MODE: mode },
-    });
+    await run(mode);
+    if (retryWith) {
+      const statePath = join(root, 'state/state.json');
+      const saved = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.equal(saved.status, 'sleeping');
+      fs.writeFileSync(statePath, JSON.stringify({ ...saved, nextAttemptAt: new Date(0).toISOString() }));
+      await run(retryWith);
+    }
   } catch (err) { error = err; }
   const history = fs.existsSync(join(root, 'history')) ? fs.readFileSync(join(root, 'history'), 'utf8').trim().split('\n').map(JSON.parse) : [];
   const final = JSON.parse(fs.readFileSync(join(root, 'state/state.json'), 'utf8'));
@@ -184,7 +194,9 @@ test('run describes actual executor/model and clears after success, error, timeo
     const running = history.find(s => s.status === 'running' && s.run);
     assert.ok(running, JSON.stringify(options));
     const { run } = running;
+    assert.match(run.id, /^[\da-f-]{36}$/);
     assert.deepEqual(run, {
+      id: run.id, projectDir: root, taskProgress: { completed: 0, total: 1 },
       project: root.split('/').at(-1), planPath: 'plan.md', planTitle: 'Пример X', taskId: 'Task 2', taskTitle: 'работа',
       done: 1, total: 2, executor: options.codex ? 'codex' : 'claude', model: options.codex ? 'gpt-test' : 'sonnet',
       ...(options.codex && { effort: 'high' }),
@@ -206,6 +218,46 @@ test('plan switch keeps heartbeat present before the first timer fires', async t
   assert.equal(running.run.planPath, 'other.md');
   assert.ok(Number.isFinite(Date.parse(running.heartbeatAt)), 'heartbeat at launch after switch');
   assert.ok(Number.isFinite(Date.parse(final.heartbeatAt)), 'heartbeat after completion');
+});
+
+test('step reports count only the current attempt without accepting the task', async t => {
+  for (const [mode, initialTotal, initialCompleted, resultCount] of [['report-single', 1, 0, 3], ['report-plan', 3, 1, 2]]) {
+    const { root, history, final, error } = await daemonCase(t, { mode });
+    assert.equal(error, undefined);
+    const runs = history.filter(s => s.run).map(s => s.run);
+    assert.deepEqual(runs[0].taskProgress, { completed: initialCompleted, total: initialTotal });
+    const firstResult = runs.find(r => r.taskProgress?.recentResults?.length === 1).taskProgress;
+    assert.equal(firstResult.currentAction, 'Проверяю кнопку возврата', 'keep the last action, not an earlier duplicate');
+    const started = runs.find(r => r.taskProgress?.currentAction === 'Запускаю тесты очереди');
+    assert.equal(started?.taskProgress.completed, initialCompleted + 1);
+    assert.deepEqual(started.taskProgress.recentResults, [{ step: 1, text: 'Очередь видна' }]);
+    assert.ok(Date.parse(started.taskProgress.reportedAt) >= Date.parse(started.startedAt));
+    const reported = runs.at(-1).taskProgress;
+    assert.equal(reported.completed, 3);
+    assert.equal(reported.total, 3);
+    assert.equal(reported.recentResults.length, resultCount);
+    assert.equal(reported.recentResults[1].text, 'Тест очереди зелёный');
+    assert.equal(final.run, null);
+    assert.equal(final.status, 'sleeping', 'intermediate reports cannot close a task');
+    const { readFileSync } = await import('node:fs');
+    assert.match(readFileSync(`${root}/plan.md`, 'utf8'), /### Task 2:[^\n]*\n- \[ \] s/);
+  }
+});
+
+test('retry of the same task starts without the previous attempt’s steps, action or results', async t => {
+  const { history, final, error } = await daemonCase(t, { mode: 'report-single', retryWith: 'ok' });
+  assert.equal(error, undefined);
+  const runs = history.filter(s => s.run).map(s => s.run);
+  const [first, retry] = [...new Set(runs.map(r => r.id))];
+  assert.ok(first && retry);
+  assert.ok(runs.some(r => r.id === first && r.taskProgress.completed === 3));
+  const retried = runs.filter(r => r.id === retry);
+  for (const run of retried) {
+    assert.equal(run.attempt, 2);
+    assert.equal(run.taskId, 'Task 2');
+    assert.deepEqual(run.taskProgress, { completed: 0, total: 1 });
+  }
+  assert.equal(final.run, null);
 });
 
 test('signal to executor group clears run and private TMPDIR', async t => {

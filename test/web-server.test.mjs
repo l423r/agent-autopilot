@@ -777,6 +777,49 @@ test('GET /api/now: legacy state gives down and the exact response shape', async
   });
 });
 
+test('GET /api/now: task progress changes action before completion and stays with the active run', async () => {
+  mkdirSync(cfg.stateDir, { recursive: true });
+  const at = new Date().toISOString();
+  const run = {
+    id: 'attempt-a', projectDir: root, planPath: 'plan.md', taskId: 'Task 1', project: 'demo',
+    startedAt: at, lastOutputAt: at, maxAttempts: 3, attempt: 1,
+  };
+  const setState = (status, run) => writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({ status, run, heartbeatAt: at }));
+  await start();
+  setState('running', run);
+  assert.equal((await json(await get('/api/now'))).taskProgress, undefined, 'legacy run');
+  const progress = { completed: 1, total: 3, currentAction: 'Проверяю очередь на телефоне', reportedAt: at,
+    recentResults: [{ step: 1, text: 'Тест воспроизводит ошибку' }] };
+  setState('running', { ...run, taskProgress: progress });
+  assert.deepEqual((await json(await get('/api/now'))).taskProgress, progress);
+  progress.currentAction = 'Запускаю тесты очереди';
+  setState('running', { ...run, taskProgress: progress });
+  assert.deepEqual((await json(await get('/api/now'))).taskProgress, progress);
+  setState('running', { ...run, id: 'attempt-b', attempt: 2, taskProgress: { completed: 0, total: 3 } });
+  assert.deepEqual((await json(await get('/api/now'))).taskProgress, { completed: 0, total: 3 });
+  setState('paused', { ...run, taskProgress: progress });
+  assert.equal((await json(await get('/api/now'))).taskProgress, undefined);
+  setState('running', { ...run, taskProgress: progress });
+  writeFileSync(join(cfg.stateDir, 'active.json'), JSON.stringify({ projectDir: join(root, 'other'), planPath: 'plan.md' }));
+  assert.equal((await json(await get('/api/now'))).taskProgress, undefined, 'same task and plan names in a different project');
+});
+
+test('GET /api/now: manual task progress reads fresh plan checkboxes, not old reports', async () => {
+  mkdirSync(cfg.stateDir, { recursive: true });
+  writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({
+    status: 'waiting-user', heartbeatAt: new Date().toISOString(), run: { taskProgress: { completed: 5, total: 5, currentAction: 'old' } },
+  }));
+  const path = join(root, 'plan.md');
+  const plan = '### Task 4: [manual] Проверить\n- [x] первый\n- [ ] второй\n- [ ] третий\n';
+  writeFileSync(path, plan);
+  await start();
+  assert.deepEqual((await json(await get('/api/now'))).taskProgress, { completed: 1, total: 3 });
+  writeFileSync(path, plan.replace('[ ] второй', '[x] второй'));
+  assert.deepEqual((await json(await get('/api/now'))).taskProgress, { completed: 2, total: 3 });
+  writeFileSync(path, plan.replaceAll('[ ]', '[x]'));
+  assert.equal((await json(await get('/api/now'))).taskProgress, undefined);
+});
+
 test('GET /api/now: queue titles and active plan are read afresh, missing plans tolerated', async () => {
   mkdirSync(cfg.stateDir, { recursive: true });
   const target = { projectDir: root, planPath: 'manual.md' };
