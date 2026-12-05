@@ -6,7 +6,7 @@ import { parsePlan } from '../lib/plan.mjs';
 import { chromium } from 'playwright-core';
 
 // Serve only repository assets; all API calls are intercepted, no daemon or account needed.
-test('now panel: mobile states, titles, resume and visible-only polling', async () => {
+test('now panel: mobile states, titles, resume and visible-only polling', async t => {
   const server = createServer((req, res) => {
     const module = req.url === '/markdown.mjs';
     res.setHeader('Content-Type', module ? 'text/javascript' : 'text/html');
@@ -78,7 +78,7 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
         await page.waitForFunction(() => document.querySelector('#run-stats').textContent.includes('light | 2'));
         assert.equal(await page.locator('#dot').getAttribute('class'), `dot ${kind}`);
         assert.equal(await page.locator('#now-resume').isVisible(), kind === 'stuck');
-        assert.deepEqual(await page.locator('#now-details p').allTextContents(), view.details);
+        assert.deepEqual(await page.locator('#now-details .now-detail').allTextContents(), view.details);
         assert.equal(await page.locator('#next-queue .qrow').count(), kind === 'user' ? 0 : 1);
         if (kind !== 'user') assert.ok((await page.locator('#next-queue').textContent()).includes(title));
         assert.equal(await page.locator('#waiting .wplan').getAttribute('title'), 'manual-file.md');
@@ -136,6 +136,73 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
     assert.deepEqual(await page.locator('.task .meta').allTextContents(), [
       '0/1 шагов · light', '0/1 шагов · advanced', '0/1 шагов · вручную',
     ]);
+
+    await t.test('task progress is accessible and updates on the normal poll without reloading', async () => {
+      view = views.working;
+      await page.locator('[data-tab="status"]').click();
+      const card = page.locator('#now');
+      const bar = card.getByRole('progressbar', { name: 'Прогресс текущей задачи' });
+      const unknown = card.getByText('Ожидаем отчёт о шагах', { exact: true });
+      await unknown.waitFor({ timeout: 3000 });
+      assert.equal(await bar.count(), 0);
+
+      const documentToken = await page.evaluate(() => (window.__documentToken = Math.random()));
+      const poll = () => page.evaluate(() => { window.__polls.find(p => p.ms === 15000).callback(); });
+      const checkCount = async (completed, total, percent) => {
+        const label = `Выполнено ${completed} из ${total} шагов · ${percent}%`;
+        await card.getByText(label, { exact: true }).waitFor();
+        assert.equal(await bar.getAttribute('value'), String(percent));
+        assert.equal(await bar.getAttribute('max'), '100');
+        assert.equal(await bar.getAttribute('aria-valuetext'), label);
+      };
+      view = { ...view, taskProgress: { completed: 0, total: 5 } };
+      await poll();
+      await checkCount(0, 5, 0);
+      assert.equal(await unknown.isVisible(), false);
+
+      const currentAction = 'Проверяю очередь архива на телефоне';
+      const reportedAt = '2026-12-05T13:42:15.000Z';
+      const recentResults = [
+        { step: 1, text: 'Очередь открывается на телефоне' },
+        { step: 2, text: 'Кнопка «Назад» видна при ширине 390 px' },
+      ];
+      view = { ...view, taskProgress: { completed: 2, total: 5, currentAction, reportedAt, recentResults } };
+      await poll();
+      await checkCount(2, 5, 40);
+      const action = card.getByText(currentAction, { exact: true });
+      assert.equal(await action.isVisible(), true);
+      assert.equal(await card.locator('time').getAttribute('datetime'), reportedAt);
+      assert.match(await card.locator('time').textContent(), /13:42:15/);
+      const summary = card.getByText('Уже сделано', { exact: true });
+      const results = card.locator('details li');
+      assert.equal(await results.first().isVisible(), false);
+      await summary.focus();
+      await summary.press('Enter');
+      assert.equal(await results.first().isVisible(), true);
+      assert.deepEqual(await results.allTextContents(), recentResults.map(row => row.text));
+      const order = await card.evaluate((node, texts) => texts.map(text => node.innerText.indexOf(text)),
+        [views.working.details[0], currentAction, '13:42:15', 'Уже сделано', 'Выполнено 2 из 5 шагов · 40%', ...views.working.details.slice(1)]);
+      assert.ok(order.every((pos, i) => pos >= 0 && (i === 0 || pos > order[i - 1])), `unexpected card order: ${order}`);
+
+      view = { ...view, taskProgress: { ...view.taskProgress, completed: 5 } };
+      await poll();
+      await checkCount(5, 5, 100);
+      assert.equal(await results.first().isVisible(), true, 'poll does not collapse an open history');
+      assert.equal(await summary.evaluate(node => node === document.activeElement), true);
+
+      view = { ...views.user, taskProgress: { completed: 2, total: 3 } };
+      await poll();
+      await checkCount(2, 3, 67);
+      assert.equal(await summary.isVisible(), false);
+      assert.equal(await action.count(), 0);
+
+      view = { kind: 'idle', title: 'Нет активной задачи', details: [], action: null, short: 'ожидает' };
+      await poll();
+      await card.getByText(view.title, { exact: true }).waitFor();
+      assert.equal(await bar.count(), 0);
+      assert.equal(await unknown.isVisible(), false);
+      assert.equal(await page.evaluate(() => window.__documentToken), documentToken);
+    });
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

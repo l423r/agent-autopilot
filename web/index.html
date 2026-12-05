@@ -183,6 +183,17 @@
   .now h2 { font-size: 22px; line-height: 1.3; margin: 8px 0 12px; }
   .now .phase { margin: 0; }
   .now-detail { margin: 8px 0; }
+  .now-task-progress { margin: 10px 0; padding: 8px 0 8px 12px; border-left: 2px solid var(--accent2); }
+  .now-action { font-weight: 600; }
+  .now-report-time, .now-step-count { font-size: 13px; color: var(--muted); }
+  .now-results { margin: 6px 0; font-size: 14px; }
+  .now-results summary { cursor: pointer; min-height: 28px; }
+  .now-results ul { margin: 0 0 8px; padding-left: 20px; }
+  .now-step-bar { display: block; width: 100%; height: 8px; margin-top: 5px; appearance: none;
+    border: 0; border-radius: 6px; background: var(--line); color: var(--accent2); }
+  .now-step-bar::-webkit-progress-bar { background: var(--line); border-radius: 6px; }
+  .now-step-bar::-webkit-progress-value { background: var(--accent2); border-radius: 6px; }
+  .now-step-bar::-moz-progress-bar { background: var(--accent2); border-radius: 6px; }
   .now .btn { margin-top: 8px; }
 
   .status-text { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line);
@@ -252,7 +263,20 @@
       <div class="now" id="now" role="status" aria-live="polite">
         <div class="phase">Сейчас</div>
         <h2><span id="now-icon" aria-hidden="true"></span> <span id="now-title">Загружаю…</span></h2>
-        <div id="now-details"></div>
+        <div id="now-details">
+          <div id="now-task-title"></div>
+          <div class="now-task-progress hidden" id="now-task-progress">
+            <div class="now-action" id="now-action"></div>
+            <div class="now-report-time hidden" id="now-report-time">Последний отчёт в <time id="now-reported-at"></time></div>
+            <details class="now-results hidden" id="now-results">
+              <summary>Уже сделано</summary>
+              <ul id="now-result-list"></ul>
+            </details>
+            <div class="now-step-count" id="now-step-count"></div>
+            <progress class="now-step-bar hidden" id="now-step-bar" max="100" value="0" aria-label="Прогресс текущей задачи"></progress>
+          </div>
+          <div id="now-meta"></div>
+        </div>
         <button class="btn hidden" id="now-resume" type="button">Продолжить</button>
       </div>
       <div class="phase">Дальше по очереди</div>
@@ -316,13 +340,49 @@ function showTab(name) {
 for (const b of document.querySelectorAll('nav.tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
 
 /* ---------- Header status ---------- */
+const reportTime = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+function renderTaskProgress({ kind, taskProgress }) {
+  const progress = kind === 'working' || kind === 'user' ? taskProgress : null;
+  const { completed, total, currentAction, reportedAt, recentResults } = progress ?? {};
+  const known = Number.isInteger(total) && total > 0 && Number.isInteger(completed) && completed >= 0 && completed <= total;
+  $('now-task-progress').classList.toggle('hidden', kind !== 'working' && !progress);
+  $('now-action').textContent = currentAction ?? '';
+  const at = Date.parse(reportedAt);
+  const time = $('now-reported-at');
+  $('now-report-time').classList.toggle('hidden', !Number.isFinite(at));
+  if (Number.isFinite(at)) {
+    time.dateTime = reportedAt;
+    time.textContent = reportTime.format(at);
+  } else {
+    time.removeAttribute('datetime');
+    time.textContent = '';
+  }
+  const results = recentResults ?? [];
+  $('now-results').classList.toggle('hidden', !results.length);
+  if (!results.length) $('now-results').open = false;
+  $('now-result-list').replaceChildren(...results.map(result => el('li', '', result.text)));
+
+  const percent = known ? Math.round(completed / total * 100) : 0;
+  const label = known ? `Выполнено ${completed} из ${total} шагов · ${percent}%` : 'Ожидаем отчёт о шагах';
+  $('now-step-count').textContent = label;
+  const bar = $('now-step-bar');
+  bar.classList.toggle('hidden', !known);
+  bar.value = percent;
+  bar.setAttribute('aria-valuetext', label);
+}
+
 function renderNow(view) {
   $('dot').className = `dot ${view.kind}`;
   $('pill-text').textContent = view.short;
   $('pill').title = view.short;
   $('now-icon').textContent = { working: '▶', limit: '⏳', sleeping: '⏳', user: '🙋', stuck: '⛔', paused: '⏸', idle: '💤', down: '❗', auth: '❗' }[view.kind] || '❗';
   $('now-title').textContent = view.title;
-  $('now-details').replaceChildren(...view.details.map(text => el('p', 'now-detail', text)));
+  const details = view.details.map(text => el('p', 'now-detail', text));
+  const taskTitle = view.kind === 'working' ? details.splice(0, 1) : details;
+  $('now-task-title').replaceChildren(...taskTitle);
+  $('now-meta').replaceChildren(...(view.kind === 'working' ? details : []));
+  renderTaskProgress(view);
   $('now-resume').classList.toggle('hidden', view.action !== 'resume');
 }
 
