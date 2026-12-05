@@ -1,6 +1,8 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, existsSync, writeFileSync, rmSync } from 'node:fs';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -70,6 +72,70 @@ appendFileSync(file, '{"type":"done","step":1,"text":"Очередь видна"
     assert.deepEqual(readdirSync(cfg.tmpBase), []);
   }
 });
+
+test('step report reader keeps counting after 64 KiB and skips an oversized partial record', async () => {
+  const { cfg, stateDir, logDir } = setup();
+  cfg.tmpBase = join(cfg.projectDir, 'tmp');
+  const binary = join(cfg.projectDir, 'executor.mjs');
+  writeFileSync(binary, `#!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+const path = process.env.AUTOPILOT_STEP_REPORT;
+for (let step = 1; step <= 200; step++) {
+  for (const type of ['start', 'done']) {
+    appendFileSync(path, JSON.stringify({ type, step, text: 'Проверка '.repeat(16) }) + '\\n');
+  }
+}
+appendFileSync(path, ' '.repeat(100_000));
+appendFileSync(path, '{"type":"start","step":999,"text":"лишняя запись"}\\n');
+appendFileSync(path, '{"type":"done","step":201,"text":"Готово"}\\n');
+`, { mode: 0o700 });
+  const events = [];
+  const result = await runIteration({ task, cfg, stateDir, logDir, claudeBin: binary,
+    timeoutMs: 5_000, onStepReport: event => events.push(event) });
+  assert.equal(result.exitCode, 0);
+  assert.equal(events.length, 401);
+  assert.equal(events[399].text, 'Проверка '.repeat(16));
+  assert.deepEqual(events.at(-1), { type: 'done', step: 201, text: 'Готово' });
+});
+
+for (const failure of ['open', 'read', 'handler']) {
+  test(`optional step report failure (${failure}) preserves the executor result and cleanup`, async t => {
+    const { cfg, stateDir, logDir } = setup();
+    cfg.tmpBase = join(cfg.projectDir, 'tmp');
+    const binary = join(cfg.projectDir, 'executor.mjs');
+    writeFileSync(binary, `#!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+if (process.env.AUTOPILOT_STEP_REPORT) {
+  appendFileSync(process.env.AUTOPILOT_STEP_REPORT, '{}\\n{}\\n');
+  await new Promise(resolve => setTimeout(resolve, 600));
+}
+console.log('finished normally');
+`, { mode: 0o700 });
+    let calls = 0;
+    const fail = () => { calls++; throw new Error('injected report failure'); };
+    if (failure !== 'handler') {
+      const open = fs.openSync;
+      const read = fs.readSync;
+      let reportFd;
+      t.mock.method(fs, 'openSync', (path, ...args) => {
+        if (!String(path).endsWith('/steps.jsonl')) return open(path, ...args);
+        if (failure === 'open') return fail();
+        reportFd = open(path, ...args);
+        return reportFd;
+      });
+      t.mock.method(fs, 'readSync', (fd, ...args) => fd === reportFd ? fail() : read(fd, ...args));
+      syncBuiltinESMExports();
+      t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+    }
+    const result = await runIteration({ task, cfg, stateDir, logDir, claudeBin: binary,
+      timeoutMs: 5_000, onStepReport: failure === 'handler' ? fail : () => {} });
+    assert.equal(calls, 1);
+    assert.equal(result.exitCode, 0);
+    assert.match(result.output, /finished normally/);
+    assert.deepEqual(readdirSync(cfg.tmpBase), []);
+    assert.equal(existsSync(join(stateDir, 'child.pid')), false);
+  });
+}
 
 test('model adds --model to claude arguments', async () => {
   const { cfg, stateDir, logDir } = setup();

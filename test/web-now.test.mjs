@@ -203,6 +203,34 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
       assert.equal(await unknown.isVisible(), false);
       assert.equal(await page.evaluate(() => window.__documentToken), documentToken);
     });
+    await t.test('a delayed response or error cannot restore progress from the previous attempt', async () => {
+      const current = { ...views.working, taskProgress: { completed: 0, total: 5 } };
+      const previous = { ...views.working, taskProgress: { completed: 4, total: 5, currentAction: 'Старая попытка' } };
+      const snapshots = await page.evaluate(async ({ current, previous }) => {
+        const original = window.fetch;
+        const pending = [];
+        window.fetch = (url, opts) => url === 'api/now'
+          ? new Promise(resolve => pending.push(resolve)) : original(url, opts);
+        const snapshot = () => [document.querySelector('#now-title').textContent, document.querySelector('#now-step-count').textContent];
+        const nextTurn = () => new Promise(resolve => setTimeout(resolve, 0));
+        const snapshots = [];
+        try {
+          for (const ok of [true, false]) {
+            document.querySelector('#status-refresh').click();
+            document.querySelector('#status-refresh').click();
+            const [older, newer] = pending.splice(0, 2);
+            newer({ ok: true, json: async () => current });
+            await nextTurn();
+            snapshots.push(snapshot());
+            older({ ok, status: ok ? 200 : 503, json: async () => previous });
+            await nextTurn();
+            snapshots.push(snapshot());
+          }
+        } finally { window.fetch = original; }
+        return snapshots;
+      }, { current, previous });
+      for (const snapshot of snapshots) assert.deepEqual(snapshot, [current.title, 'Выполнено 0 из 5 шагов · 0%']);
+    });
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

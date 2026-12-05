@@ -500,13 +500,22 @@ async function queueAct(act, item, btn) {
   loadQueueView();
 }
 
+let nowRequest = 0;
+let lastNowRendered = 0;
+async function loadNow() {
+  const request = ++nowRequest;
+  let view;
+  try { view = await api('api/now'); }
+  catch (err) { view = { kind: 'down', short: 'не отвечает', title: 'Не удалось получить статус', details: [err.message], action: null }; }
+  if (request < lastNowRendered) return;
+  lastNowRendered = request;
+  renderNow(view);
+}
+
 async function loadStatus() {
   await Promise.all([
     loadQueueView(),
-    (async () => {
-      try { renderNow(await api('api/now')); }
-      catch (err) { renderNow({ kind: 'down', short: 'не отвечает', title: 'Не удалось получить статус', details: [err.message], action: null }); }
-    })(),
+    loadNow(),
     (async () => {
       try {
         const { text, stats } = await api('api/status');

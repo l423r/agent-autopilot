@@ -820,6 +820,24 @@ test('GET /api/now: manual task progress reads fresh plan checkboxes, not old re
   assert.equal((await json(await get('/api/now'))).taskProgress, undefined);
 });
 
+test('GET /api/now: manual progress belongs to the single displayed queue row', async () => {
+  mkdirSync(cfg.stateDir, { recursive: true });
+  writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({ status: 'waiting-user', heartbeatAt: new Date().toISOString() }));
+  writeFileSync(join(root, 'plan.md'), '### Task 1: [manual] Первый\n- [x] a\n- [ ] b\n');
+  writeFileSync(join(root, 'other.md'), '### Task 1: [manual] Второй\n- [ ] c\n');
+  await start();
+  for (const [plans, expected] of [
+    [['other.md'], { completed: 0, total: 1 }],
+    [['plan.md', 'other.md'], undefined],
+    [[], undefined],
+  ]) {
+    writeFileSync(queueFile(), JSON.stringify(plans.map(planPath => ({ projectDir: root, planPath }))));
+    const view = await json(await get('/api/now'));
+    assert.equal(view.details.length, plans.length);
+    assert.deepEqual(view.taskProgress, expected, JSON.stringify(plans));
+  }
+});
+
 test('GET /api/now: queue titles and active plan are read afresh, missing plans tolerated', async () => {
   mkdirSync(cfg.stateDir, { recursive: true });
   const target = { projectDir: root, planPath: 'manual.md' };
