@@ -168,6 +168,24 @@ test('fetchCodexLimits: newest session, last event with rate_limits', () => {
   });
 });
 
+test('fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration', () => {
+  const home = join(root, 'codex');
+  const at = new Date('2026-10-14T12:00:00Z');
+  const event = rl(18, 46);
+  const limits = event.payload.rate_limits;
+  const five = limits.primary;
+  limits.primary = limits.secondary;
+  limits.secondary = null;
+  session(home, '06', 'limits.jsonl', [event], 1000);
+  const week = { percent: 46, resetsAt: new Date(limits.primary.resets_at * 1000).toISOString() };
+  assert.deepEqual(fetchCodexLimits({ now: at, codexHome: home }), { fiveHour: null, week });
+  limits.secondary = five;
+  session(home, '06', 'limits.jsonl', [event], 1001);
+  assert.deepEqual(fetchCodexLimits({ now: at, codexHome: home }), {
+    fiveHour: { percent: 18, resetsAt: new Date(five.resets_at * 1000).toISOString() }, week,
+  });
+});
+
 test('fetchCodexLimits: newest file without events → falls back to an older one', () => {
   const home = join(root, 'codex');
   session(home, '05', 'rollout-old.jsonl', [rl(55, 66)], 1000);
