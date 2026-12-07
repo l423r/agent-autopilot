@@ -154,9 +154,11 @@ const resetFailure = JSON.stringify({ type: 'turn.failed', error: {
 const resetEvent = (primary, secondary) => ({ type: 'event_msg', payload: {
   type: 'token_count', rate_limits: { primary, secondary },
 } });
-const resetWindow = (used_percent, at = '2026-11-30T13:24:00.000Z') => ({
-  used_percent, window_minutes: 300, resets_at: Date.parse(at) / 1000,
+const resetWindow = (window_minutes, used_percent, at = '2026-11-30T13:24:00.000Z') => ({
+  used_percent, window_minutes, resets_at: Date.parse(at) / 1000,
 });
+const fiveHour = (used, at) => resetWindow(300, used, at);
+const weekly = (used, at) => resetWindow(10080, used, at);
 function resetSession(t, events) {
   const home = mkdtempSync(join(tmpdir(), 'ap-classify-reset-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
@@ -171,7 +173,7 @@ const classifyReset = (home, at = resetNow, output = resetFailure) => classify(
 
 for (const zone of ['UTC', 'Europe/Warsaw']) {
   test(`codex: session UTC reset overrides ambiguous 12:24 PM under TZ=${zone}`, t => {
-    const home = resetSession(t, [resetEvent(resetWindow(100), resetWindow(20))]);
+    const home = resetSession(t, [resetEvent(fiveHour(100), weekly(20))]);
     const previousTZ = process.env.TZ;
     try {
       process.env.TZ = zone;
@@ -184,13 +186,14 @@ for (const zone of ['UTC', 'Europe/Warsaw']) {
 }
 
 for (const [name, primary, secondary, expected] of [
-  ['both exhausted', resetWindow(100), resetWindow(100, '2026-12-03T10:00:00Z'), '2026-12-03T10:00:00.000Z'],
-  ['weekly only', resetWindow(10), resetWindow(100, '2026-12-03T10:00:00Z'), '2026-12-03T10:00:00.000Z'],
-  ['weekly window without primary', null, resetWindow(100, '2026-12-03T10:00:00Z'), '2026-12-03T10:00:00.000Z'],
-  ['past window and future window', resetWindow(100, '2026-11-30T11:00:00Z'), resetWindow(100), '2026-11-30T13:24:00.000Z'],
-  ['invalid reset alongside valid reset', resetWindow(100), { used_percent: 100, resets_at: 1e99 }, '2026-11-30T13:24:00.000Z'],
-  ['invalid utilization alongside valid reset', resetWindow(100), { used_percent: '100', resets_at: 1796300000 }, '2026-11-30T13:24:00.000Z'],
-  ['one second ahead', resetWindow(100, '2026-11-30T12:00:01Z'), resetWindow(0), '2026-11-30T12:00:01.000Z'],
+  ['both exhausted', fiveHour(100), weekly(100, '2026-12-03T10:00:00Z'), '2026-12-03T10:00:00.000Z'],
+  ['weekly only', fiveHour(10), weekly(100, '2026-12-03T10:00:00Z'), '2026-12-03T10:00:00.000Z'],
+  ['weekly as sole primary', weekly(100, '2026-12-03T10:00:00Z'), null, '2026-12-03T10:00:00.000Z'],
+  ['weekly window without primary', null, weekly(100, '2026-12-03T10:00:00Z'), '2026-12-03T10:00:00.000Z'],
+  ['past window and future window', fiveHour(100, '2026-11-30T11:00:00Z'), weekly(100), '2026-11-30T13:24:00.000Z'],
+  ['invalid reset alongside valid reset', fiveHour(100), { used_percent: 100, resets_at: 1e99 }, '2026-11-30T13:24:00.000Z'],
+  ['invalid utilization alongside valid reset', fiveHour(100), { used_percent: '100', resets_at: 1796300000 }, '2026-11-30T13:24:00.000Z'],
+  ['one second ahead', fiveHour(100, '2026-11-30T12:00:01Z'), weekly(0), '2026-11-30T12:00:01.000Z'],
 ]) {
   test(`codex: structured run events select the latest valid future reset: ${name}`, () => {
     const output = JSON.stringify(resetEvent(primary, secondary)) + '\n' + resetFailure;
@@ -199,27 +202,27 @@ for (const [name, primary, secondary, expected] of [
 }
 
 test('codex: last structured run snapshot supersedes older session telemetry', t => {
-  const home = resetSession(t, [resetEvent(resetWindow(100), resetWindow(100, '2026-12-03T10:00:00Z'))]);
-  const output = JSON.stringify(resetEvent(resetWindow(100), resetWindow(10))) + '\n'
-    + JSON.stringify(resetEvent(resetWindow(100, '2026-11-30T11:00:00Z'), resetWindow(10))) + '\n' + resetFailure;
+  const home = resetSession(t, [resetEvent(fiveHour(100), weekly(100, '2026-12-03T10:00:00Z'))]);
+  const output = JSON.stringify(resetEvent(fiveHour(100), weekly(10))) + '\n'
+    + JSON.stringify(resetEvent(fiveHour(100, '2026-11-30T11:00:00Z'), weekly(10))) + '\n' + resetFailure;
   assert.deepEqual(classifyReset(home, resetNow, output), { kind: 'limit' });
 });
 
 test('codex: session source belongs to the running account', t => {
-  const first = resetSession(t, [resetEvent(resetWindow(100), resetWindow(20))]);
-  const second = resetSession(t, [resetEvent(resetWindow(20), resetWindow(100, '2026-12-03T10:00:00Z'))]);
+  const first = resetSession(t, [resetEvent(fiveHour(100), weekly(20))]);
+  const second = resetSession(t, [resetEvent(fiveHour(20), weekly(100, '2026-12-03T10:00:00Z'))]);
   assert.equal(iso(classifyReset(first).resetAt), '2026-11-30T13:24:00.000Z');
   assert.equal(iso(classifyReset(second).resetAt), '2026-12-03T10:00:00.000Z');
 });
 
 test('codex: missing/invalid/past telemetry and refusal just after reset use a short retry', t => {
-  const home = resetSession(t, [resetEvent(resetWindow(100), resetWindow(20))]);
+  const home = resetSession(t, [resetEvent(fiveHour(100), weekly(20))]);
   assert.deepEqual(classifyReset(join(home, 'missing')), { kind: 'limit' });
   for (const at of ['2026-11-30T13:24:00Z', '2026-11-30T13:24:00.001Z']) {
     assert.deepEqual(classifyReset(home, new Date(at)), { kind: 'limit' });
   }
   for (const resets_at of [null, '1796045040', -1, 1e99]) {
-    const output = JSON.stringify(resetEvent({ used_percent: 100, resets_at }, resetWindow(0))) + '\n' + resetFailure;
+    const output = JSON.stringify(resetEvent({ used_percent: 100, resets_at }, weekly(0))) + '\n' + resetFailure;
     assert.deepEqual(classifyReset(home, resetNow, output), { kind: 'limit' });
   }
 });
@@ -247,7 +250,7 @@ for (const [invalidTime, resets_at] of [
         return classifyReset('/unused', resetNow, JSON.stringify(event) + '\n' + resetFailure);
       };
       assert.deepEqual(classifyWindows(null), { kind: 'limit' });
-      assert.deepEqual(classifyWindows(resetWindow(100)), {
+      assert.deepEqual(classifyWindows(weekly(100)), {
         kind: 'limit', resetAt: new Date('2026-11-30T13:24:00.000Z'),
       });
     });
