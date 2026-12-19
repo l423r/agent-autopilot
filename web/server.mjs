@@ -28,6 +28,7 @@ import { conflicts, heldResources, workerResources } from '../lib/worker-resourc
 import { planIdFor } from '../lib/plan-id.mjs';
 import { completeReport, openReportCycle } from '../lib/report-events.mjs';
 import { policyConfig, workerSettings } from '../lib/worker-budget.mjs';
+import { reportRoutes } from './reports.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -218,6 +219,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
   };
 
   const routes = {
+    ...reportRoutes(cfg, { readJson }),
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
     'GET /markdown.mjs': (req, res) => sendFile(res, join(HERE, 'markdown.mjs'), 'text/javascript; charset=utf-8'),
 

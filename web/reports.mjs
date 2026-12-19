@@ -1,0 +1,239 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { nextTask, parsePlan, planTitle } from '../lib/plan.mjs';
+import { canonicalPath, planIdFor } from '../lib/plan-id.mjs';
+import { effectiveConfig, findPlan, listProjects } from '../lib/projects.mjs';
+import { loadQueue } from '../lib/queue.mjs';
+import { loadState, loadWorkerState } from '../lib/state.mjs';
+import { deploymentsFor, readReportResults } from '../lib/report-data.mjs';
+import { importReport, listReports, projectReports, readReport, retryReport } from '../lib/report-events.mjs';
+import { journalPath, localPath, regularPath, reportImage, reportPdf } from './report-files.mjs';
+
+function fail(status, message = 'Не найдено') {
+  throw Object.assign(new Error(message), { status });
+}
+
+function date(value) {
+  if (value === null) return null;
+  if (!/^\d{4}-\d\d-\d\d$/.test(value) || !Number.isFinite(Date.parse(value)) ||
+      new Date(value).toISOString().slice(0, 10) !== value) fail(400, 'Неверная дата');
+  return value;
+}
+
+function select(reports, query) {
+  const from = date(query.get('from'));
+  const to = date(query.get('to'));
+  if (from && to && from > to) fail(400, 'Неверный период');
+  const plans = new Set(query.getAll('plan'));
+  const known = new Set(reports.map(r => r.planId));
+  for (const id of plans) if (!known.has(id)) fail(404);
+  return reports.filter(r => {
+    if (plans.size && !plans.has(r.planId)) return false;
+    const day = r.completedAt?.slice(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
+  }).sort((a, b) => Date.parse(b.completedAt ?? b.importedAt) - Date.parse(a.completedAt ?? a.importedAt));
+}
+
+function metadata({ id, planId, plan, cycle, startedAt, completedAt, importedAt, status, source }) {
+  return { id, planId, plan, cycle, startedAt, completedAt, importedAt, status, source };
+}
+
+// A later observation may change availability, but never changes the results or
+// recommendations recorded for the selected period. Only match the same release.
+function availability(project, reports, deployments) {
+  if (!deployments.length) return [];
+  const records = [];
+  const journals = new Map();
+  for (const report of reports) {
+    if (report.data) records.push(report.data);
+    const path = journalPath(project, report);
+    if (!path) continue;
+    if (!journals.has(path)) journals.set(path, new Set());
+    journals.get(path).add(report.planId);
+  }
+  for (const [path, ids] of journals) {
+    if (!regularPath(path)) continue;
+    try {
+      records.push(...readReportResults(readFileSync(path, 'utf8'), ids).results);
+    } catch { /* The stored evidence survives a missing journal. */ }
+  }
+  return deploymentsFor({ deployments }, records);
+}
+
+function card(project, reports, id) {
+  const report = reports.find(r => r.id === id);
+  if (!report) fail(404);
+  const { data } = report;
+  return { ...metadata(report), ...(data && { data: { ...data,
+    deployments: availability(project, reports, data.deployments) } }) };
+}
+
+function summarize(project, reports, selected) {
+  // History is still available in the list. Only the newest selected cycle
+  // contributes results for a reopened plan.
+  const latest = new Map();
+  for (const report of selected) {
+    if (!latest.has(report.planId) || latest.get(report.planId).cycle < report.cycle)
+      latest.set(report.planId, report);
+  }
+  const results = new Map();
+  const recommendations = new Map();
+  const deployments = [];
+  for (const report of latest.values()) {
+    const { id, planId, plan, data } = report;
+    const source = { id, planId, planPath: plan.planPath, title: plan.title };
+    if (!data) continue;
+    deployments.push(...data.deployments);
+    for (const { key, text } of data.result?.results ?? []) {
+      if (!results.has(key)) results.set(key, new Map());
+      const variants = results.get(key);
+      if (!variants.has(text)) variants.set(text, { text, sources: [] });
+      variants.get(text).sources.push(source);
+    }
+    for (const text of new Set(data.result?.nextSteps)) {
+      if (!recommendations.has(text)) recommendations.set(text, { text, sources: [] });
+      recommendations.get(text).sources.push(source);
+    }
+  }
+  return {
+    count: latest.size,
+    results: [...results].map(([key, variants]) => ({ key, conflict: variants.size > 1, variants: [...variants.values()] })),
+    recommendations: [...recommendations.values()],
+    deployments: availability(project, reports, deployments),
+  };
+}
+
+function currentWork(cfg, project) {
+  const workers = loadWorkerState(cfg.stateDir);
+  const current = { tasks: [], blocked: [], waiting: [] };
+  let plans;
+  if (workers) {
+    const active = new Map(Object.values(workers.runs).filter(r => !r.finishedAt).map(r => [r.planId, r]));
+    const ids = new Set([...workers.queue, workers.standalonePlanId, ...Object.keys(workers.blocks), ...active.keys()]);
+    plans = [...ids].filter(Boolean).map(id => ({ ...workers.plans[id], run: active.get(id) }));
+  } else {
+    const active = effectiveConfig(cfg);
+    const state = loadState(cfg.stateDir);
+    const { items, error } = loadQueue(cfg.stateDir, null);
+    if (error) current.blocked.push({ reason: 'Очередь не читается' });
+    if (!existsSync(join(cfg.stateDir, 'queue.json')) || ['running', 'sleeping'].includes(state.status)) items.push(active);
+    const activeId = planIdFor(active);
+    plans = items.map(p => planIdFor(p) === activeId ? { ...p, ...state } : p);
+  }
+  const seen = new Set();
+  for (const p of plans) {
+    if (resolve(p.projectDir) !== project.projectDir) continue;
+    const planId = planIdFor(p);
+    if (seen.has(planId)) continue;
+    seen.add(planId);
+    const row = { planId, planPath: p.planPath, status: p.status ?? 'idle' };
+    let next;
+    try {
+      const path = localPath(project.projectDir, p.planPath);
+      if (!regularPath(path)) throw new Error('План недоступен');
+      const markdown = readFileSync(path, 'utf8');
+      row.title = planTitle(markdown, p.planPath);
+      next = nextTask(parsePlan(markdown));
+    } catch {
+      current.blocked.push({ ...row, reason: 'План недоступен' });
+      continue;
+    }
+    if (p.status === 'running') {
+      current.tasks.push({ ...row, taskId: p.run?.taskId ?? p.currentTask, taskTitle: p.run?.taskTitle });
+      continue;
+    }
+    row.taskId = p.manualHold?.taskId ?? (p.question ? p.waitingTask : next?.id ?? p.currentTask);
+    row.taskTitle = next?.id === row.taskId ? next?.title : undefined;
+    if (p.manualHold || workers?.blocks[planId] || ['halted', 'auth', 'paused', 'sleeping'].includes(p.status) || p.paused)
+      current.blocked.push({ ...row, reason: p.reason || (p.paused ? 'Пауза' : 'Нужна проверка') });
+    else if (p.question || next?.kind === 'user') current.waiting.push({ ...row, question: p.question });
+    else if (next) current.tasks.push(row);
+  }
+  if (workers && (workers.block || workers.paused) && current.tasks.length)
+    current.blocked.push({ reason: workers.block || 'Пауза' });
+  return current;
+}
+
+function parameters(query, keys) {
+  const names = new Set(['project', ...keys]);
+  for (const key of query.keys()) {
+    if (!names.has(key) || (key !== 'plan' && query.getAll(key).length > 1)) fail(400, 'Неверные параметры');
+  }
+}
+
+function checkTarget(project, target) {
+  if (!regularPath(localPath(project.projectDir, target.planPath), true) ||
+      !regularPath(journalPath(project, target), true)) fail(404);
+}
+
+export function reportRoutes(cfg, { readJson }) {
+  const route = (keys, handler) => async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    const query = new URL(req.url, 'http://localhost').searchParams;
+    let body;
+    if (req.method === 'POST') {
+      if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
+        fail(415, 'Нужен запрос application/json');
+      body = await readJson(req);
+      if (query.size || !body || typeof body !== 'object' || Array.isArray(body) ||
+          Object.keys(body).some(k => k !== 'project' && !keys.includes(k))) fail(400, 'Неверный запрос');
+    } else parameters(query, keys);
+    const name = body ? body.project : query.get('project');
+    const projects = listProjects(cfg).filter(p => p.name === name);
+    if (projects.length !== 1 || !projects[0].projectDir) fail(404);
+    try {
+      const project = { ...projects[0], projectDir: resolve(projects[0].projectDir) };
+      if (canonicalPath(project.projectDir) !== project.projectDir) fail(404);
+      const value = handler({ project, query, body });
+      if (value.bytes) {
+        res.setHeader('Content-Type', value.type);
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        return res.end(value.bytes);
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify(value).replace(/[<>&]/g, c => '\\u00' + c.charCodeAt(0).toString(16)));
+    } catch (err) {
+      if (err.status) throw err;
+      fail(500, 'Отчёты временно недоступны');
+    }
+  };
+
+  const asset = (key, read) => route(['id', key], ({ project, query }) => {
+    const report = readReport(cfg, query.get('id'));
+    if (report?.projectDir !== project.projectDir || report.status !== 'ready') fail(404);
+    return read(project, report, query.get(key)) ?? fail(404);
+  });
+  const filters = ['from', 'to', 'plan'];
+  return {
+    'GET /api/reports': route(filters, ({ project, query }) => {
+      const reports = projectReports(cfg, project.projectDir);
+      return { items: select(reports, query).map(metadata) };
+    }),
+    'GET /api/reports/card': route(['id'], ({ project, query }) =>
+      card(project, projectReports(cfg, project.projectDir), query.get('id'))),
+    'GET /api/reports/summary': route(filters, ({ project, query }) => {
+      const reports = projectReports(cfg, project.projectDir);
+      return { ...summarize(project, reports, select(reports, query)), current: currentWork(cfg, project) };
+    }),
+    'GET /api/reports/image': asset('index', reportImage),
+    'GET /api/reports/pdf': asset('pdf', (_, report, id) => reportPdf(cfg, report, id)),
+    'POST /api/reports/import': route(['plan'], ({ project, body }) => {
+      const path = localPath(project.projectDir, body.plan);
+      if (!path || typeof project.plansDir !== 'string') fail(404);
+      const dir = resolve(project.projectDir, project.plansDir);
+      if (dirname(path) !== dir || !regularPath(path)) fail(404);
+      const found = findPlan(cfg, project.name, body.plan);
+      if (!found || found.plan.planPath !== body.plan) fail(404);
+      checkTarget(project, found.plan);
+      if (!found.plan.finished) fail(409, 'План ещё не выполнен');
+      return metadata(importReport(cfg, { projectDir: project.projectDir, ...found.plan }));
+    }),
+    'POST /api/reports/retry': route(['id'], ({ project, body }) => {
+      const event = listReports(cfg).find(r => r.projectDir === project.projectDir && r.id === body.id);
+      if (!event) fail(404);
+      checkTarget(project, event);
+      return metadata(retryReport(cfg, body.id));
+    }),
+  };
+}
