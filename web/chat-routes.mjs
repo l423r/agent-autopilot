@@ -11,6 +11,7 @@ import { createHostMonitor, workerSettings } from '../lib/worker-budget.mjs';
 import { availableAccounts } from '../lib/worker-quotas.mjs';
 import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migration.mjs';
+import { memoryRoutes } from './memory-routes.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
 
@@ -141,6 +142,27 @@ async function openRoutes(cfg, dir, {
   const monitor = setInterval(sample, 30_000);
   monitor.unref();
 
+  function checkResources(project, policy, workers, runs, replies) {
+    const resources = p => workerResources({ progressPath: '.', ...p }, policy);
+    const locks = project.projectDir && resources(project);
+    if (locks) {
+      const held = workers ? heldResources(workers, policy) : runs.map(r => resources({ ...effectiveConfig(cfg), ...r }));
+      if ([...held, ...replies.map(r => r.locks).filter(Boolean)].some(other => conflicts(locks, other)))
+        fail(409, 'Проект занят. Поставьте исполнителя на паузу и дождитесь завершения задачи.');
+    }
+    return locks;
+  }
+
+  function requireFreeRepository(project) {
+    const policy = currentPolicy();
+    const workers = loadWorkerState(cfg.stateDir);
+    const state = loadState(cfg.stateDir);
+    const replies = [...active.values()];
+    if (workers?.policyGuard || replies.some(r => !r.locks)
+      || (!workers && !state.run && state.status === 'running')) fail(409, 'Проект занят');
+    checkResources(project, policy, workers, [state.run].filter(Boolean), replies);
+  }
+
   function admit(chat) {
     const policy = currentPolicy();
     const workers = loadWorkerState(cfg.stateDir);
@@ -149,13 +171,7 @@ async function openRoutes(cfg, dir, {
     const runs = workers ? Object.values(workers.runs).filter(r => !r.finishedAt) : [state.run].filter(Boolean);
     const replies = [...active.values()];
     if (replies.some(r => r.projectId === chat.projectId)) fail(409, 'Планировщик ещё отвечает в этом проекте');
-    const resources = p => workerResources({ progressPath: '.', ...p }, policy);
-    const locks = chat.projectDir && resources(chat);
-    if (locks) {
-      const held = workers ? heldResources(workers, policy) : runs.map(r => resources({ ...effectiveConfig(cfg), ...r }));
-      if ([...held, ...replies.map(r => r.locks).filter(Boolean)].some(other => conflicts(locks, other)))
-        fail(409, 'Проект занят. Поставьте исполнителя на паузу и дождитесь завершения задачи.');
-    }
+    const locks = checkResources(chat, policy, workers, runs, replies);
     const { slots } = capacity(policy, workers);
     // Keep the existing general control channel available to pause the daemon.
     const reservations = locks || replies.length ? [...runs, ...replies] : [];
@@ -226,6 +242,7 @@ async function openRoutes(cfg, dir, {
   }
 
   const routes = {
+    ...memoryRoutes(cfg, { store, fields, requireFreeRepository, readBody, sendJson }),
     'GET /api/chats': (req, res) => {
       const { projectId: filter, chatId } = requestedAddress(req);
       if (chatId !== undefined) fail(404);

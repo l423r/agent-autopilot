@@ -150,7 +150,7 @@ function fileChat({
   };
 
   let runId;
-  function history(limit = HISTORY_LIMIT, requestId) {
+  function history(limit = HISTORY_LIMIT, requestId, messageId) {
     let text;
     try { text = readFileSync(historyFile, 'utf8'); }
     catch (err) { if (err.code === 'ENOENT') return []; throw err; }
@@ -163,7 +163,9 @@ function fileChat({
       try { entry = JSON.parse(lines[i]); }
       catch { continue; } // The old panel stays readable even if strict migration refused a bad line.
       if (requestId && (entry?.role !== 'user' || entry.requestId !== requestId)) continue;
-      if (typeof entry?.text === 'string') entries.push({ ...entry, id: entry.id ?? 'legacy-' + (i + 1) });
+      const id = entry?.id ?? 'legacy-' + (i + 1);
+      if (messageId !== undefined && messageId !== id) continue;
+      if (typeof entry?.text === 'string') entries.push({ ...entry, id });
     }
     return entries.reverse();
   }
@@ -310,6 +312,7 @@ function fileChat({
 
   return {
     busy: () => running, history: () => guard(history),
+    message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
     start, send: async (...args) => start(...args), stop, reset: () => guard(reset),
   };
