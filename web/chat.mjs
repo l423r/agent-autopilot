@@ -22,14 +22,14 @@ const INTERRUPTED = 'Ответ прерван перезапуском пуль
 
 // The caller explicitly migrates the web directory before switching to this store.
 // Resolve both IDs from the registry on every lookup, never use a supplied ID as a path.
-export function openChatStore({ cfg, dir, ...options }) {
+export function openChatStore({ cfg, dir, currentConfig = () => cfg, ...options }) {
   const root = join(dir, 'chats');
   const opened = new Map();
 
   function access(change) {
     return withStateLock(dir, () => {
       const topics = chatRegistry(root);
-      const projects = [{ ...GENERAL }, ...chatProjects(cfg, root)];
+      const projects = [{ ...GENERAL }, ...chatProjects(currentConfig(), root)];
       return change(projects, topics);
     });
   }
@@ -37,18 +37,23 @@ export function openChatStore({ cfg, dir, ...options }) {
   function inProject(projectId, change) {
     return access((projects, topics) => {
       const project = projects.find(p => p.projectId === projectId);
-      if (!project) throw new Error('Unknown project');
+      if (!project) throw Object.assign(new Error('Unknown project'), { status: 404 });
       return change(project, topics);
     });
   }
 
+  function newTopic(projectId, title) {
+    if (typeof title !== 'string' || !title.trim()) throw new Error('Invalid topic title');
+    const topic = { projectId, chatId: randomUUID(), title: title.trim() };
+    const path = join(root, topic.chatId);
+    mkdirSync(path, { mode: 0o700 });
+    mkdirSync(join(path, 'uploads'), { mode: 0o700 });
+    return topic;
+  }
+
   function createTopic(projectId, title) {
     return inProject(projectId, (_, topics) => {
-      if (typeof title !== 'string' || !title.trim()) throw new Error('Invalid topic title');
-      const topic = { projectId, chatId: randomUUID(), title: title.trim() };
-      const path = join(root, topic.chatId);
-      mkdirSync(path, { mode: 0o700 });
-      mkdirSync(join(path, 'uploads'), { mode: 0o700 });
+      const topic = newTopic(projectId, title);
       writeJsonAtomic(root, 'topics.json', [...topics, topic]);
       return topic;
     });
@@ -57,11 +62,11 @@ export function openChatStore({ cfg, dir, ...options }) {
   function open(projectId, chatId) {
     function inTopic(change) {
       return inProject(projectId, (project, topics) => {
-        const topic = topics.find(t => t.projectId === projectId && t.chatId === chatId);
-        if (!topic) throw new Error('Unknown chat');
+        const topic = topics.find(t => !t.trashedAt && t.projectId === projectId && t.chatId === chatId);
+        if (!topic) throw Object.assign(new Error('Unknown chat'), { status: 404 });
         const path = join(root, topic.chatId);
         checkChatFiles(path);
-        return change(project.projectDir, path);
+        return change(project.projectDir, path, topic, topics);
       });
     }
     return inTopic((projectDir, path) => {
@@ -72,16 +77,35 @@ export function openChatStore({ cfg, dir, ...options }) {
         if (current !== projectDir) throw new Error('Project binding changed');
         return change();
       });
-      const chat = fileChat({ ...options, cfg, dir: path, projectDir }, guard);
-      const handle = { ...chat, dir: path, projectDir, projectId, chatId };
+      const scope = JSON.stringify({ dir, projectId, chatId });
+      const accountEnv = () => ({ ...options.accountEnv?.(), AUTOPILOT_CHAT_SCOPE: scope });
+      const chat = fileChat({ ...options, cfg, dir: path, projectDir, accountEnv }, guard);
+
+      // Publish the tombstone and the empty successor together. No content is unlinked.
+      const reset = () => inTopic((current, path, topic, topics) => {
+        if (chat.busy() || current !== projectDir) throw new Error('busy');
+        requireIdle(path);
+        const replacement = newTopic(projectId, topic.title);
+        topic.trashedAt = new Date().toISOString();
+        topic.replacementId = replacement.chatId;
+        topics.splice(topics.indexOf(topic), 0, replacement);
+        writeJsonAtomic(root, 'topics.json', topics);
+        opened.delete(chatId);
+        return replacement;
+      });
+      const handle = { ...chat, reset, dir: path, projectDir, projectId, chatId };
       opened.set(chatId, handle);
       return handle;
     });
   }
 
+  const visible = (topics, projectId) => topics.filter(t => !t.trashedAt && t.projectId === projectId);
   return {
+    catalog: filter => access((projects, topics) => projects
+      .filter(p => filter === undefined || p.projectId === filter)
+      .map(({ projectId, name }) => ({ projectId, name, topics: visible(topics, projectId) }))),
     projects: () => access(projects => projects),
-    topics: projectId => inProject(projectId, (_, topics) => topics.filter(t => t.projectId === projectId)),
+    topics: projectId => inProject(projectId, (_, topics) => visible(topics, projectId)),
     createTopic, open,
   };
 }
@@ -126,18 +150,19 @@ function fileChat({
   };
 
   let runId;
-  function history() {
+  function history(limit = HISTORY_LIMIT, requestId) {
     let text;
     try { text = readFileSync(historyFile, 'utf8'); }
     catch (err) { if (err.code === 'ENOENT') return []; throw err; }
     // Line numbers never move in the append-only legacy prefix.
     const lines = text.split('\n');
     const entries = [];
-    for (let i = lines.length - 1; i >= 0 && entries.length < HISTORY_LIMIT; i--) {
+    for (let i = lines.length - 1; i >= 0 && entries.length < limit; i--) {
       if (!lines[i].trim()) continue;
       let entry;
       try { entry = JSON.parse(lines[i]); }
       catch { continue; } // The old panel stays readable even if strict migration refused a bad line.
+      if (requestId && (entry?.role !== 'user' || entry.requestId !== requestId)) continue;
       if (typeof entry?.text === 'string') entries.push({ ...entry, id: entry.id ?? 'legacy-' + (i + 1) });
     }
     return entries.reverse();
@@ -157,27 +182,23 @@ function fileChat({
   }
 
   // `extra` goes to the planner after the text but not into history; `images` (upload ids) go into history.
-  async function send(text, onEvent, { extra, images } = {}) {
+  function start(text, onEvent, { extra, images, requestId, id = randomUUID() } = {}) {
     if (running) throw new Error('busy');
     let pending;
     // Serialize the synchronous start through PID publication with migration and rollback.
     guard(() => {
       requireIdle(dir);
-      runId = randomUUID();
+      runId = id;
+      append('user', text, { ...(images?.length && { images }), ...(requestId && { requestId }) });
       running = true;
       stopped = false;
       pending = answer(text, onEvent, extra, images);
     });
-    try {
-      await pending;
-    } finally {
-      running = false;
-    }
+    return pending.finally(() => { running = false; });
   }
 
   async function answer(text, onEvent, extra, images) {
     const emit = event => { try { onEvent(event); } catch { /* listener gone; the answer is still saved */ } };
-    append('user', text, images?.length ? { images } : {});
 
     let systemPrompt;
     try {
@@ -287,7 +308,11 @@ function fileChat({
     rmSync(sessionFile, { force: true });
   }
 
-  return { busy: () => running, history: () => guard(history), send, stop, reset: () => guard(reset) };
+  return {
+    busy: () => running, history: () => guard(history),
+    request: id => guard(() => history(1, id)[0]),
+    start, send: async (...args) => start(...args), stop, reset: () => guard(reset),
+  };
 }
 
 function killGroup(kill, pid, signal) {

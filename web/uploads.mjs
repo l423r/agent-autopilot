@@ -1,25 +1,27 @@
-// Uploaded images (<stateDir>/web/uploads/<uuid>.<ext>), served by the panel at GET /uploads/<id>.
-import { mkdirSync, readdirSync, statSync, rmSync, writeFileSync } from 'node:fs';
+// Uploaded images belong to one chat. Only server-generated names may be served.
+import { lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 
 export const MAX_UPLOAD = 8 * 1024 * 1024;
-export const KEEP_UPLOADS = 200;
+export const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+export const UPLOAD_ID = /^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/;
 
-// Stores the image under a fresh id, keeps the KEEP_UPLOADS newest, returns the id.
-export function saveUpload(dir, ext, body) {
-  const id = `${randomUUID()}.${ext}`;
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, id), body);
-  pruneUploads(dir, KEEP_UPLOADS);
-  return id;
+export function uploadPath(dir, id) {
+  if (typeof id !== 'string' || !UPLOAD_ID.test(id)) return null;
+  if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return null;
+  const path = join(dir, id);
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+  return stat?.isFile() && stat.nlink === 1 ? path : null;
 }
 
-// Keeps the `keep` newest uploads.
-function pruneUploads(dir, keep) {
-  const files = readdirSync(dir).flatMap(name => {
-    try { return [{ name, mtime: statSync(join(dir, name)).mtimeMs }]; } catch { return []; }
-  });
-  files.sort((a, b) => b.mtime - a.mtime);
-  for (const { name } of files.slice(keep)) rmSync(join(dir, name), { force: true });
+// A file may still be linked from old messages, regardless of its age.
+export function saveUpload(dir, ext, body) {
+  if (!Object.values(IMAGE_TYPES).includes(ext) || !body.length || body.length > MAX_UPLOAD)
+    throw new Error('Invalid upload');
+  const id = randomUUID() + '.' + ext;
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (!lstatSync(dir).isDirectory()) throw new Error('Unsafe upload directory');
+  writeFileSync(join(dir, id), body, { flag: 'wx', mode: 0o600 });
+  return id;
 }

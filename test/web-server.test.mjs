@@ -438,6 +438,11 @@ test('the real panel page: three tabs, relative markdown.mjs, no absolute /api p
 
 // A tiny but real PNG header plus filler: the server checks the Content-Type, not the pixels.
 const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from('картинка')]);
+async function generalUploads() {
+  const { chatId } = await json(await get('/api/history'));
+  return join(cfg.stateDir, 'web', 'chats', chatId, 'uploads');
+}
+
 const upload = (body, type = 'image/png') => fetch(base + '/api/upload', { method: 'POST', headers: { 'Content-Type': type }, body });
 const rawGet = path => new Promise((ok, fail) => {
   const sock = connect(srv.port, '127.0.0.1', () => sock.write(`GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
@@ -477,21 +482,21 @@ test('upload: чужие пути и расширения в /uploads → 404', 
   ]) assert.equal((await get(path)).status, 404, path);
 });
 
-test('chat с картинкой без текста: путь в -p, images в истории; 6 картинок или чужой id → 400', async () => {
+test('chat с картинкой без текста: путь в -p, images в истории; 6 картинок → 400, чужой id → 404', async () => {
   const argvFile = join(root, 'argv.json');
   process.env.FAKE_ARGV = argvFile;
   await start();
   const ids = [];
   for (let i = 0; i < 6; i++) ids.push((await json(await upload(PNG))).id);
   assert.equal((await post('/api/chat', { images: ids })).status, 400);
-  assert.equal((await post('/api/chat', { images: [`${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}.png`] })).status, 400);
+  assert.equal((await post('/api/chat', { images: [`${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}.png`] })).status, 404);
   assert.equal((await post('/api/chat', { images: ['../state.json'] })).status, 400);
   assert.equal((await post('/api/chat', { images: 'x' })).status, 400);
   assert.equal((await post('/api/chat', { images: [] })).status, 400);
   assert.equal((await post('/api/chat', { images: [ids[0]] })).status, 202);
   await idle();
   const argv = JSON.parse(readFileSync(argvFile, 'utf8'));
-  assert.equal(argv[argv.indexOf('-p') + 1], `Вложения (открой инструментом Read):\n- ${join(cfg.stateDir, 'web', 'uploads', ids[0])}`);
+  assert.equal(argv[argv.indexOf('-p') + 1], `Вложения (открой инструментом Read):\n- ${join(await generalUploads(), ids[0])}`);
   const h = await json(await get('/api/history'));
   assert.equal(h.entries[0].role, 'user');
   assert.equal(h.entries[0].text, '');
@@ -508,19 +513,18 @@ test('chat: текст, @проект и картинки — всё в пром
   assert.equal((await post('/api/chat', { text: 'смотри @beta', images: [a, b] })).status, 202);
   await idle();
   const argv = JSON.parse(readFileSync(argvFile, 'utf8'));
-  const dir = join(cfg.stateDir, 'web', 'uploads');
+  const dir = await generalUploads();
   assert.equal(argv[argv.indexOf('-p') + 1], `смотри @beta\n\n[Проекты из сообщения]\n- @beta: projectDir=${join(FIX, 'beta')}, план=plans/other.md, прогресс=plans/other.progress.md, автопилот: не активен\n\nВложения (открой инструментом Read):\n- ${join(dir, a)}\n- ${join(dir, b)}`);
   const h = await json(await get('/api/history'));
   assert.equal(h.entries[0].text, 'смотри @beta');
   assert.deepEqual(h.entries[0].images, [a, b]);
 });
 
-test('uploads: хранятся последние 200, reset очищает папку', async () => {
+test('uploads: старые файлы сохраняются, reset закрывает доступ', async () => {
   await start();
-  const dir = join(cfg.stateDir, 'web', 'uploads');
+  const dir = await generalUploads();
   const first = (await json(await upload(PNG))).id;
   mkdirSync(dir, { recursive: true });
-  // Older files than the real upload, so pruning drops these and the first upload survives the cut.
   const old = new Date(Date.now() - 3600_000);
   for (let i = 0; i < 205; i++) {
     const f = join(dir, `${String(i).padStart(8, '0')}-0000-0000-0000-000000000000.png`);
@@ -528,10 +532,11 @@ test('uploads: хранятся последние 200, reset очищает п�
     utimesSync(f, old, old);
   }
   await upload(PNG);
-  assert.equal(readdirSync(dir).length, 200);
+  assert.equal(readdirSync(dir).length, 207);
   assert.ok(existsSync(join(dir, first)));
   assert.equal((await post('/api/reset')).status, 200);
-  assert.deepEqual(readdirSync(dir), []);
+  assert.equal(readdirSync(dir).length, 207);
+  assert.deepEqual(readdirSync(await generalUploads()), []);
   assert.equal((await get(`/uploads/${first}`)).status, 404);
 });
 

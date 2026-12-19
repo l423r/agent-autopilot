@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { once } from 'node:events';
-import { createServer } from 'node:net';
+import { caddy } from './fixtures/caddy.mjs';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -184,53 +182,6 @@ test('a live assignment keeps its own title until the run finishes, even after t
   assert.equal(current.tasks[0].taskTitle, 'Finish');
   assert.equal(current.tasks[0].taskId, 'Task 1');
 });
-
-async function caddy(t, { root, base }) {
-  const socket = createServer();
-  socket.listen(0, '127.0.0.1');
-  await once(socket, 'listening');
-  const origin = 'http://127.0.0.1:' + socket.address().port;
-  await new Promise(resolve => socket.close(resolve));
-  const password = randomUUID();
-  const hash = execFileSync('caddy', ['hash-password', '--plaintext', password], { encoding: 'utf8' }).trim();
-  const file = join(root, 'Caddyfile');
-  writeFileSync(file, `{
-  admin off
-  auto_https off
-}
-${origin} {
-  bind 127.0.0.1
-  handle /term* {
-    basicauth {
-      owner ${hash}
-    }
-    respond 204
-  }
-  handle {
-    respond 404
-  }
-}
-`);
-  execFileSync('bash', ['scripts/setup-web.sh'], {
-    env: { ...process.env, SETUP_WEB_CADDY_ONLY: '1', CADDYFILE: file },
-  });
-  const config = readFileSync(file, 'utf8');
-  assert.match(config, /reverse_proxy 127\.0\.0\.1:7690/);
-  writeFileSync(file, config.replace('127.0.0.1:7690', new URL(base).host));
-  const proxy = spawn('caddy', ['run', '--config', file, '--adapter', 'caddyfile'], {
-    env: { PATH: process.env.PATH, HOME: root, XDG_CONFIG_HOME: root, XDG_DATA_HOME: root },
-    stdio: 'ignore',
-  });
-  const closed = once(proxy, 'close');
-  t.after(async () => { proxy.kill(); await closed; });
-  const authorization = 'Basic ' + Buffer.from('owner:' + password).toString('base64');
-  for (let i = 0; i < 100; i++) {
-    const response = await fetch(origin + '/pult/').catch(() => null);
-    if (response?.status === 401) return { origin, authorization };
-    await new Promise(resolve => setTimeout(resolve, 25));
-  }
-  assert.fail('Caddy did not start');
-}
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n');

@@ -14,18 +14,19 @@ function present(path, directory = false) {
   const stat = lstatSync(path, { throwIfNoEntry: false });
   if (!stat) return false;
   if (directory ? !stat.isDirectory() : !stat.isFile() || stat.nlink !== 1)
-    throw new Error('Unsafe chat file or directory');
+    throw Object.assign(new Error('Unsafe chat file or directory'), { status: 404 });
   return true;
 }
 
 export function checkChatFiles(dir) {
+  present(dir, true);
   for (const name of [...legacyFiles, 'child.pid']) present(join(dir, name));
   present(join(dir, 'uploads'), true);
 }
 
 export function requireIdle(dir) {
   const path = join(dir, 'child.pid');
-  if (present(path) && pidInUse(readFileSync(path, 'utf8'))) throw new Error('Live chat PID');
+  if (present(path) && pidInUse(readFileSync(path, 'utf8'))) throw Object.assign(new Error('Live chat PID'), { status: 409 });
 }
 
 function names(dir) {
@@ -85,7 +86,9 @@ function validateLegacy(dir, files) {
 }
 
 export function chatRegistry(root) {
+  present(join(root, '..'), true);
   if (!present(root, true) || !present(join(root, 'topics.json'))) throw new Error('Missing chat registry');
+  present(join(root, 'projects.json'));
   const topics = JSON.parse(readFileSync(join(root, 'topics.json'), 'utf8'));
   if (!Array.isArray(topics) || !topics.length || new Set(topics.map(t => t.chatId)).size !== topics.length
     || topics.some(t => !/^[0-9a-f-]{36}$/.test(t.chatId) || typeof t.projectId !== 'string'
@@ -95,6 +98,7 @@ export function chatRegistry(root) {
 }
 
 function readReport(root) {
+  present(join(root, 'migration.json'));
   const report = JSON.parse(readFileSync(join(root, 'migration.json'), 'utf8'));
   if (report.version !== 1 || !chatRegistry(root).some(t =>
     t.projectId === GENERAL.projectId && t.chatId === report.chatId)) throw new Error('Invalid chat migration');

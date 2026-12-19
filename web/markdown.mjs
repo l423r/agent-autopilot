@@ -7,8 +7,8 @@ const escapeHtml = s => s.replace(/[&<>"']/g, c => ESC[c]);
 
 // Placeholder marker; stripped from the input so it can't be forged.
 const MARK = '\u0000';
-// A file published into <stateDir>/web/uploads (served at GET /uploads/<id>).
-const UPLOAD = 'uploads\\/[0-9a-f-]{36}\\.(?:jpg|png|webp|gif)';
+// Accept legacy links and exact project/topic addresses after HTML escaping.
+const UPLOAD = 'uploads\\/[0-9a-f-]{36}\\.(?:jpg|png|webp|gif)(?:\\?projectId=(?:general|[0-9a-f-]{36})&amp;chatId=[0-9a-f-]{36})?';
 
 function inline(raw) {
   const held = [];

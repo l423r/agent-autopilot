@@ -2,25 +2,23 @@
 // Browser control panel: static page, chat with the planner (answers stream over SSE), plan and status,
 // pause/resume through the ntfy command topic. Listens on 127.0.0.1 only; Caddy adds the password.
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createChat } from './chat.mjs';
+import { chatRoutes } from './chat-routes.mjs';
 import { fetchLimits, fetchCodexLimits } from './limits.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { codexHomeFor } from '../lib/codex-limits.mjs';
-import { MAX_UPLOAD, saveUpload } from './uploads.mjs';
 import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies, withoutWorkload } from '../lib/plan.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { loadState } from '../lib/state.mjs';
-import { listAccounts, accountEnv as accountEnv_ } from '../lib/accounts.mjs';
+import { listAccounts } from '../lib/accounts.mjs';
 import { statusText, nowContext, workerContext } from '../lib/commands.mjs';
 import { readRunStats, statsText } from '../lib/runs.mjs';
 import { nowView, nowShort, sleepingWaitReason } from '../lib/now.mjs';
-import { killOrphan } from '../lib/runner.mjs';
-import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, mentionContext, projectError } from '../lib/projects.mjs';
+import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, projectError } from '../lib/projects.mjs';
 import { loadQueue, saveQueue, removeAt, moveUp } from '../lib/queue.mjs';
 import { loadWorkerState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { controlWorkers } from '../lib/worker-controls.mjs';
@@ -32,13 +30,7 @@ import { reportRoutes } from './reports.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
-const MAX_TEXT = 20_000;
 const MAX_BODY = 256 * 1024;
-const MAX_HISTORY_BYTES = 1024 * 1024 - 1024; // the freshest entries that fit; leaves room for the envelope
-const HEARTBEAT_MS = 25_000;
-const MAX_IMAGES = 5;
-const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
-const UPLOAD_ID = /^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/;
 const LIMITS_CACHE_MS = 60_000;
 const COMMAND_WORDS = { pause: 'пауза', resume: 'продолжить' };
 const TICK_ERRORS = {
@@ -49,33 +41,26 @@ const TICK_ERRORS = {
 };
 const COMMANDS_OFF = 'У автопилота выключены команды (ntfyCommands) — команду никто не выполнит';
 
-export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
+export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatCapacity, claudeBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
   workerSettings(cfg);
-  const webDir = join(cfg.stateDir, 'web');
-  // A previous server may have died mid-answer: its claude child is an orphan, and busy is not persisted.
-  await killOrphan(webDir);
-  const uploadsDir = join(webDir, 'uploads');
   // The planner talks on the account the daemon currently uses; with several accounts the primary has no
   // CLAUDE_CONFIG_DIR (same rule as the daemon's claude runs).
-  const accountEnv = () => {
+  const chatAccount = () => {
     const accounts = listAccounts(cfg);
     const current = accounts.find(a => a.name === loadState(cfg.stateDir).account) ?? accounts[0];
-    return { CLAUDE_CONFIG_DIR: undefined, ...accountEnv_(current) };
+    return current;
   };
-  const chat = createChat({ cfg, dir: webDir, accountEnv, ...(claudeBin ? { claudeBin } : {}) });
-  const clients = new Set();
-  let pending = ''; // text of the answer in progress, for clients that (re)connect mid-answer
-
   const currentPolicy = () => {
     const policy = policyConfig(cfg, cfg.reloadWorkers);
     if (!policy) throw Object.assign(new Error('Настройки исполнителей недоступны'), { status: 503 });
     return policy;
   };
 
-  const broadcast = event => {
-    const frame = sseFrame(event);
-    for (const res of clients) res.write(frame);
-  };
+  const chats = await chatRoutes(cfg, {
+    currentPolicy, chatAccount, chatCapacity, claudeBin,
+    attachmentLabel: 'Вложения (открой инструментом Read):',
+    readJson, readBody, sendJson, sendFile,
+  });
 
   // The daemon may switch plans at any time: read active.json on every request.
   const readPlanText = (projectDir, planPath) => {
@@ -223,71 +208,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
     'GET /markdown.mjs': (req, res) => sendFile(res, join(HERE, 'markdown.mjs'), 'text/javascript; charset=utf-8'),
 
-    'GET /api/history': (req, res) => sendJson(res, 200, { busy: chat.busy(), entries: freshest(chat.history(), MAX_HISTORY_BYTES) }),
-
-    'POST /api/chat': async (req, res) => {
-      const body = await readJson(req);
-      if (loadWorkerState(cfg.stateDir)?.policyGuard)
-        return sendJson(res, 503, { error: 'Пульт обновляется. Повторите сообщение через несколько секунд.' });
-      const text = typeof body?.text === 'string' ? body.text.trim() : '';
-      const images = body?.images ?? [];
-      if (!Array.isArray(images) || images.length > MAX_IMAGES
-        || !images.every(id => typeof id === 'string' && UPLOAD_ID.test(id) && existsSync(join(uploadsDir, id)))) {
-        return sendJson(res, 400, { error: `Картинки: до ${MAX_IMAGES} загруженных` });
-      }
-      if ((!text && !images.length) || text.length > MAX_TEXT) return sendJson(res, 400, { error: `Нужен текст до ${MAX_TEXT} символов или картинка` });
-      if (chat.busy()) return sendJson(res, 409, { error: 'Планировщик ещё отвечает' });
-      pending = '';
-      const active = effectiveConfig(cfg);
-      const mentions = mentionContext(text, listProjects(active), { ...active, status: loadState(cfg.stateDir).status });
-      const attachments = images.length
-        ? ['Вложения (открой инструментом Read):', ...images.map(id => `- ${join(uploadsDir, id)}`)].join('\n')
-        : null;
-      const extra = [mentions, attachments].filter(Boolean).join('\n\n') || null;
-      const done = chat.send(text, event => {
-        if (event.type === 'delta') pending += event.text;
-        broadcast(event);
-      }, { extra, images });
-      broadcast({ type: 'busy', busy: true, text: '' });
-      done.catch(() => {}).finally(() => {
-        pending = '';
-        broadcast({ type: 'busy', busy: false, text: '' });
-      });
-      sendJson(res, 202, { ok: true });
-    },
-
-    'GET /api/events': (req, res) => {
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache',
-        'X-Accel-Buffering': 'no',
-      });
-      res.write(sseFrame({ type: 'busy', busy: chat.busy(), text: chat.busy() ? pending : '' }));
-      clients.add(res);
-      const beat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
-      beat.unref();
-      req.on('close', () => { clearInterval(beat); clients.delete(res); });
-    },
-
-    'POST /api/upload': async (req, res) => {
-      const ext = IMAGE_TYPES[(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()];
-      const body = await readBody(req, MAX_UPLOAD);
-      if (!ext) return sendJson(res, 400, { error: 'Только картинки: JPEG, PNG, WebP, GIF' });
-      if (!body) return sendJson(res, 413, { error: `Картинка больше ${MAX_UPLOAD / 1024 / 1024} МБ` });
-      if (!body.length) return sendJson(res, 400, { error: 'Пустой файл' });
-      sendJson(res, 200, { id: saveUpload(uploadsDir, ext, body) });
-    },
-
-    'POST /api/stop': (req, res) => { chat.stop(); sendJson(res, 200, { ok: true }); },
-
-    'POST /api/reset': (req, res) => {
-      if (chat.busy()) return sendJson(res, 409, { error: 'Сначала остановите ответ' });
-      chat.reset();
-      rmSync(uploadsDir, { recursive: true, force: true });
-      mkdirSync(uploadsDir, { recursive: true });
-      sendJson(res, 200, { ok: true });
-    },
-
+    ...chats.routes,
     'GET /api/limits': async (req, res) => sendJson(res, 200, await cachedLimits()),
     'GET /api/projects': (req, res) => sendJson(res, 200, projects()),
 
@@ -465,24 +386,17 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     },
   };
 
-  // Only server-made names: no path from the request reaches the disk.
-  const serveUpload = (req, res) => {
-    const id = new URL(req.url, 'http://x').pathname.slice('/uploads/'.length);
-    if (!UPLOAD_ID.test(id)) return sendJson(res, 404, { error: 'Не найдено' });
-    const ext = id.split('.').pop();
-    const type = Object.keys(IMAGE_TYPES).find(t => IMAGE_TYPES[t] === ext);
-    sendFile(res, join(uploadsDir, id), type, 'private, max-age=31536000, immutable');
-  };
-
   const server = createServer(async (req, res) => {
     let path;
     try { path = new URL(req.url, 'http://x').pathname; } catch { return sendJson(res, 400, { error: 'Неверный адрес' }); }
-    const route = req.method === 'GET' && path.startsWith('/uploads/') ? serveUpload : routes[`${req.method} ${path}`];
+    if (path !== req.url.split('?', 1)[0]) return sendJson(res, 404, { error: 'Не найдено' });
+    const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
     // Caddy preserves Host and supplies the public scheme on the loopback hop.
     const origin = req.headers.origin;
     const scheme = req.headers['x-forwarded-proto'] ?? 'http';
-    if (req.method === 'POST' && origin !== undefined && origin !== scheme + '://' + req.headers.host)
+    if (req.method === 'POST' && (req.headers['sec-fetch-site'] === 'cross-site'
+      || (origin !== undefined && origin !== scheme + '://' + req.headers.host)))
       return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
     try {
       await route(req, res);
@@ -495,33 +409,17 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
   await new Promise((ok, fail) => {
     server.once('error', fail);
     server.listen(port, '127.0.0.1', () => { server.off('error', fail); ok(); });
-  });
+  }).catch(error => { chats.close(); throw error; });
 
   return {
     port: server.address().port,
     close: () => new Promise(r => {
-      for (const res of clients) res.end();
-      clients.clear();
+      chats.close();
       server.close(() => r());
       server.closeAllConnections();
     }),
   };
 }
-
-// Whole entries from the end while their JSON fits in `limit` bytes.
-function freshest(entries, limit) {
-  let size = 0;
-  let i = entries.length;
-  while (i > 0) {
-    const bytes = Buffer.byteLength(JSON.stringify(entries[i - 1])) + 1;
-    if (size + bytes > limit) break;
-    size += bytes;
-    i--;
-  }
-  return entries.slice(i);
-}
-
-const sseFrame = ({ type, ...data }) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
 
 function sendJson(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -551,7 +449,6 @@ async function readBody(req, limit) {
 }
 
 async function readJson(req) {
-  if (req.headers['sec-fetch-site'] === 'cross-site') throw Object.assign(new Error('Недопустимый источник запроса'), { status: 403 });
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {

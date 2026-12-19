@@ -1,0 +1,301 @@
+import { randomUUID } from 'node:crypto';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { accountEnv } from '../lib/accounts.mjs';
+import { effectiveConfig, listProjects, mentionContext } from '../lib/projects.mjs';
+import { killOrphan } from '../lib/runner.mjs';
+import { withStateLock, writeAtomic } from '../lib/state-files.mjs';
+import { livePid, pidRecord } from '../lib/pidfile.mjs';
+import { loadState, loadWorkerState } from '../lib/state.mjs';
+import { createHostMonitor, workerSettings } from '../lib/worker-budget.mjs';
+import { availableAccounts } from '../lib/worker-quotas.mjs';
+import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
+import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migration.mjs';
+import { migrateChats, openChatStore } from './chat.mjs';
+import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
+
+const MAX_TEXT = 20_000;
+const MAX_IMAGES = 5;
+const MAX_HISTORY_BYTES = 1024 * 1024 - 1024;
+const HEARTBEAT_MS = 25_000;
+const address = ({ projectId, chatId }) => ({ projectId, chatId });
+const sseFrame = ({ type, ...data }) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
+const query = req => new URL(req.url, 'http://x').searchParams;
+
+function fail(status, message = 'Не найдено') {
+  throw Object.assign(new Error(message), { status });
+}
+
+// Whole entries from the end while their JSON fits on one page.
+function freshest(entries) {
+  let size = 0;
+  let i = entries.length;
+  while (i > 0) {
+    size += Buffer.byteLength(JSON.stringify(entries[i - 1])) + 1;
+    if (size > MAX_HISTORY_BYTES) break;
+    i--;
+  }
+  return entries.slice(i);
+}
+
+async function recover(path) {
+  checkChatFiles(path);
+  // Only a verified process identity authorizes a signal. A weak, live PID
+  // must still prevent a second writer.
+  if (livePid(join(path, 'child.pid'))) await killOrphan(path);
+  requireIdle(path);
+}
+
+function version(chat, entries = chat.history()) {
+  return entries.at(-1)?.id ?? chat.chatId;
+}
+
+function checkVersion(chat, expected) {
+  if (expected !== undefined && expected !== version(chat)) fail(409, 'Переписка изменилась');
+}
+
+function context(cfg, chat, text) {
+  if (chat.projectId !== GENERAL.projectId) {
+    return `Рабочий проект этой темы: ${chat.projectDir}. Если упомянут другой @проект, предложи перейти в него. Не загружай его данные. Перед изменением плана проверь паузу и отсутствие работающего исполнителя.`;
+  }
+  const active = effectiveConfig(cfg);
+  return mentionContext(text, listProjects(active), { ...active, status: loadState(cfg.stateDir).status });
+}
+
+// Claim the web state before orphan recovery. A second listener (even on
+// another port) must never signal a child of a running panel.
+export async function chatRoutes(cfg, options) {
+  const dir = join(cfg.stateDir, 'web');
+  checkChatFiles(dir);
+  const owner = join(dir, 'server.pid');
+  withStateLock(dir, () => {
+    if (livePid(owner)) throw new Error('Chat server already running');
+    writeAtomic(dir, 'server.pid', pidRecord(process.pid));
+  });
+  const release = () => {
+    if (livePid(owner) !== process.pid) return;
+    withStateLock(dir, () => rmSync(owner, { force: true }));
+  };
+  try {
+    const panel = await openRoutes(cfg, dir, options);
+    return { ...panel, close() { panel.close(); release(); } };
+  } catch (error) {
+    release();
+    throw error;
+  }
+}
+
+async function openRoutes(cfg, dir, {
+  currentPolicy, chatAccount, chatCapacity = createHostMonitor(), attachmentLabel, readJson, readBody, sendJson, sendFile, ...bins
+}) {
+  await recover(dir);
+  migrateChats(dir);
+  const root = join(dir, 'chats');
+  for (const topic of chatRegistry(root)) await recover(join(root, topic.chatId));
+  const store = openChatStore({ cfg, dir, ...bins, currentConfig: currentPolicy,
+    accountEnv: () => ({ CLAUDE_CONFIG_DIR: undefined, ...accountEnv(chatAccount()) }) });
+  const active = new Map();
+  const clients = new Map();
+
+  function fields(req, body = {}) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400, 'Неверный запрос');
+    const params = query(req);
+    return name => {
+      const values = params.getAll(name);
+      if (values.length > 1 || (values.length && body[name] !== undefined && body[name] !== values[0])) fail(404);
+      return values.length ? values[0] : body[name];
+    };
+  }
+
+  function requestedAddress(req, body) {
+    const field = fields(req, body);
+    return { projectId: field('projectId'), chatId: field('chatId') };
+  }
+
+  function resolveChat(req, body) {
+    let { projectId, chatId } = requestedAddress(req, body);
+    const legacy = projectId === undefined && chatId === undefined;
+    if (legacy) {
+      projectId = GENERAL.projectId;
+      chatId = store.topics(projectId)[0]?.chatId;
+    }
+    if (typeof projectId !== 'string' || typeof chatId !== 'string') fail(404);
+    return { chat: store.open(projectId, chatId), legacy };
+  }
+
+  function broadcast(chat, event) {
+    const frame = sseFrame({ ...address(chat), ...event });
+    for (const res of clients.get(chat.chatId) ?? []) res.write(frame);
+  }
+
+  // Warm up the same host measurements used by the dispatcher even while idle.
+  function capacity(policy, workers) {
+    const paths = [cfg.stateDir, ...new Set((policy.projects ?? [policy]).map(p => p.projectDir).filter(Boolean))];
+    return chatCapacity(paths, new Date(), workerSettings(policy, workers));
+  }
+  function sample() {
+    try { capacity(currentPolicy(), loadWorkerState(cfg.stateDir)); }
+    catch { /* Recheck policy synchronously at admission. */ }
+  }
+  sample();
+  const monitor = setInterval(sample, 30_000);
+  monitor.unref();
+
+  function admit(chat) {
+    const policy = currentPolicy();
+    const workers = loadWorkerState(cfg.stateDir);
+    if (workers?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
+    const state = loadState(cfg.stateDir);
+    const runs = workers ? Object.values(workers.runs).filter(r => !r.finishedAt) : [state.run].filter(Boolean);
+    const replies = [...active.values()];
+    if (replies.some(r => r.projectId === chat.projectId)) fail(409, 'Планировщик ещё отвечает в этом проекте');
+    const resources = p => workerResources({ progressPath: '.', ...p }, policy);
+    const locks = chat.projectDir && resources(chat);
+    if (locks) {
+      const held = workers ? heldResources(workers, policy) : runs.map(r => resources({ ...effectiveConfig(cfg), ...r }));
+      if ([...held, ...replies.map(r => r.locks).filter(Boolean)].some(other => conflicts(locks, other)))
+        fail(409, 'Проект занят. Поставьте исполнителя на паузу и дождитесь завершения задачи.');
+    }
+    const { slots } = capacity(policy, workers);
+    // Keep the existing general control channel available to pause the daemon.
+    const reservations = locks || replies.length ? [...runs, ...replies] : [];
+    if (!slots || reservations.length >= Math.min(slots, 2)) fail(409, 'Нет свободных ресурсов для ответа');
+    const account = chatAccount().name;
+    const available = availableAccounts(policy, state, reservations, new Date(), workerSettings(policy, workers));
+    if (!available('normal').some(a => a.name === account)) fail(409, 'Недостаточно квоты для ответа');
+    return { locks, account };
+  }
+
+  async function send(req, res) {
+    const body = await readJson(req);
+    const { chat, legacy } = resolveChat(req, body);
+    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    const images = body.images ?? [];
+    const requestId = fields(req, body)('requestId');
+    if (requestId !== undefined && (typeof requestId !== 'string' || !requestId.trim() || requestId.length > 128))
+      fail(400, 'Неверный идентификатор запроса');
+    if (!Array.isArray(images) || images.length > MAX_IMAGES
+      || !images.every(id => typeof id === 'string' && UPLOAD_ID.test(id))) fail(400, 'Картинки: до 5 загруженных');
+    if ((!text && !images.length) || text.length > MAX_TEXT) fail(400, 'Нужен текст до 20000 символов или картинка');
+    const accepted = runId => sendJson(res, 202, { ok: true, ...address(chat), runId });
+    const previous = requestId && chat.request(requestId);
+    if (previous) {
+      if (previous.text !== text || JSON.stringify(previous.images ?? []) !== JSON.stringify(images))
+        fail(409, 'Идентификатор уже использован для другого сообщения');
+      return accepted(previous.runId);
+    }
+    checkVersion(chat, fields(req, body)('version'));
+    const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
+    const reservation = admit(chat);
+    const attachments = paths.length
+      ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n')
+      : null;
+    const extra = [context(cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
+    const runId = randomUUID();
+    const run = { ...reservation, runId, legacy, projectId: chat.projectId, text: '' };
+    const done = chat.start(text, event => {
+      if (event.type === 'delta') run.text += event.text;
+      broadcast(chat, { runId, ...event });
+    }, { id: runId, requestId, extra, images });
+    active.set(chat.chatId, run);
+    broadcast(chat, { type: 'busy', busy: true, runId, text: '' });
+    done.catch(() => broadcast(chat, { type: 'error', runId, text: 'Не удалось сохранить ответ' })).finally(() => {
+      active.delete(chat.chatId);
+      broadcast(chat, { type: 'busy', busy: false, runId, text: '' });
+    });
+    accepted(runId);
+  }
+
+  function events(req, res) {
+    const { chat } = resolveChat(req);
+    const run = active.get(chat.chatId);
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
+    });
+    res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, text: run?.text ?? '' }));
+    const group = clients.get(chat.chatId) ?? new Set();
+    clients.set(chat.chatId, group);
+    group.add(res);
+    const beat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
+    beat.unref();
+    res.on('close', () => {
+      clearInterval(beat);
+      group.delete(res);
+      if (!group.size) clients.delete(chat.chatId);
+    });
+  }
+
+  const routes = {
+    'GET /api/chats': (req, res) => {
+      const { projectId: filter, chatId } = requestedAddress(req);
+      if (chatId !== undefined) fail(404);
+      const projects = store.catalog(filter);
+      if (!projects.length) fail(404);
+      sendJson(res, 200, { projects });
+    },
+    'POST /api/chats': async (req, res) => {
+      const body = await readJson(req);
+      const { projectId, chatId } = requestedAddress(req, body);
+      if (chatId !== undefined || !projectId) fail(404);
+      const { title } = body;
+      if (typeof title !== 'string' || !title.trim() || title.length > 200) fail(400, 'Укажите название темы');
+      sendJson(res, 201, store.createTopic(projectId, title));
+    },
+    'GET /api/history': (req, res) => {
+      const { chat } = resolveChat(req);
+      const entries = chat.history();
+      const run = active.get(chat.chatId);
+      sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId,
+        version: version(chat, entries), entries: freshest(entries) });
+    },
+    'POST /api/chat': send,
+    'GET /api/events': events,
+    'POST /api/upload': async (req, res) => {
+      const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      const body = await readBody(req, MAX_UPLOAD);
+      const { chat } = resolveChat(req);
+      checkVersion(chat, fields(req)('version'));
+      if (!Object.hasOwn(IMAGE_TYPES, type)) fail(400, 'Только картинки: JPEG, PNG, WebP, GIF');
+      if (!body) fail(413, 'Картинка больше 8 МБ');
+      if (!body.length) fail(400, 'Пустой файл');
+      sendJson(res, 200, { id: saveUpload(join(chat.dir, 'uploads'), IMAGE_TYPES[type], body) });
+    },
+    'POST /api/stop': async (req, res) => {
+      const body = await readJson(req);
+      const { chat, legacy } = resolveChat(req, body);
+      const run = active.get(chat.chatId);
+      const runId = fields(req, body)('runId');
+      if (!run || (runId !== run.runId && !(legacy && run.legacy && runId === undefined)))
+        fail(409, 'Этот запуск уже не активен');
+      checkVersion(chat, fields(req, body)('version'));
+      chat.stop();
+      sendJson(res, 200, { ok: true });
+    },
+    'POST /api/reset': async (req, res) => {
+      const body = await readJson(req);
+      const { chat } = resolveChat(req, body);
+      if (chat.busy()) fail(409, 'Сначала остановите ответ');
+      checkVersion(chat, fields(req, body)('version'));
+      const replacement = chat.reset();
+      for (const stream of clients.get(chat.chatId) ?? []) stream.end();
+      sendJson(res, 200, { ok: true, ...replacement });
+    },
+  };
+
+  function serveUpload(req, res) {
+    const { chat } = resolveChat(req);
+    const id = new URL(req.url, 'http://x').pathname.slice('/uploads/'.length);
+    const path = uploadPath(join(chat.dir, 'uploads'), id);
+    if (!path) fail(404);
+    const type = Object.keys(IMAGE_TYPES).find(t => IMAGE_TYPES[t] === id.split('.').pop());
+    sendFile(res, path, type, 'private, no-store');
+  }
+
+  function close() {
+    clearInterval(monitor);
+    for (const group of clients.values()) for (const res of group) res.end();
+    clients.clear();
+  }
+
+  return { routes, serveUpload, close };
+}
