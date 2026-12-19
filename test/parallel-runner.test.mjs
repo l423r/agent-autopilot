@@ -1,0 +1,509 @@
+import { createServer } from 'node:http';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { loadWorkerState, migrateWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { runIteration } from '../lib/runner.mjs';
+import { workerCommand } from '../lib/queue.mjs';
+import { requestSwitch } from '../lib/projects.mjs';
+import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
+
+const cli = fileURLToPath(new URL('../autopilot.mjs', import.meta.url));
+const read = path => readFileSync(path, 'utf8');
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+const plan = '### Task 1: Notes · model: light\n<!-- workload: light -->\n- [ ] text\n';
+
+const executor = `#!/bin/sh
+set -eu
+name=$(basename "$PWD")
+echo "$name" >> ../calls
+echo "output-$name"
+printf '{"type":"start","step":1,"text":"working-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
+echo "$$ $TMPDIR" > "../started-$name"
+if test -e "../orphan-$name"; then
+  sleep 30 &
+  echo "$!" > ../descendant
+  while test -e "../orphan-$name"; do sleep 0.02; done
+  exit 1
+fi
+while test -e "../hold-$name"; do sleep 0.02; done
+if test -e "../question-$name"; then
+  echo '{"type":"needs-decision","question":"Which file?"}' >> "$AUTOPILOT_STEP_REPORT"
+  exit 0
+fi
+if test -e "../solo-$name"; then
+  case "$*" in *needs-solo*) echo '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"; exit 0;; esac
+fi
+if test -e "../partial-$name"; then
+  echo partial > partial
+  git add partial
+  git commit -qm partial
+  exit 1
+fi
+if test -e "../dirty-$name"; then echo partial > partial; exit 1; fi
+sed -i 's/\\[ \\]/[x]/' plan.md
+git commit -qm done -- plan.md
+touch "../committed-$name"
+while test -e "../after-$name"; do sleep 0.02; done
+printf '{"type":"done","step":1,"text":"done-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
+`;
+
+function fixture(t, names, options = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'ap-dispatch-'));
+  const stateDir = join(root, 'state');
+  mkdirSync(stateDir);
+  const projects = names.map(name => {
+    const dir = join(root, name);
+    mkdirSync(dir);
+    git(dir, 'init', '-q', '-b', 'main');
+    git(dir, 'config', 'user.name', 'test');
+    git(dir, 'config', 'user.email', 'test@example.invalid');
+    writeFileSync(join(dir, 'plan.md'), plan);
+    git(dir, 'add', 'plan.md');
+    git(dir, 'commit', '-qm', 'init');
+    return { name, projectDir: dir, plansDir: '.', planPath: 'plan.md', progressPath: 'progress.md' };
+  });
+  const cfg = { ...projects[0], projects, stateDir, logDir: join(root, 'logs'), tmpBase: join(root, 'tmp'),
+    accounts: [{ name: 'local' }], workers: { count: 2, maxLoadPerCpu: 1000, projects: projects.map(p => p.projectDir) },
+    maxAttempts: 2, retryMinutes: 1, iterationTimeoutMinutes: 0.2, authPatterns: [], limitPatterns: [], ...options };
+  const path = name => join(root, name);
+  const put = (name, value = '') => writeFileSync(path(name), value, { mode: 0o700 });
+  put('config.json', JSON.stringify(cfg));
+  put('state/queue.json', JSON.stringify(projects));
+  put('fake', executor);
+  mkdirSync(path('bin'));
+  put('bin/git', `#!/bin/sh
+if test "$1" != push; then exec /usr/bin/git "$@"; fi
+name=$(basename "$PWD")
+echo "$name" >> ../sent
+while test -e "../sending-$name"; do sleep 0.02; done
+test ! -e "../fail-$name"
+`);
+  migrateWorkerState(cfg);
+  recordClaudeUsage(stateDir, { name: 'local', configDir: null }, { week: { percent: 11 } });
+  const processes = new Set();
+  t.after(async () => {
+    for (const p of processes) {
+      p.child.kill('SIGTERM');
+      await p.exit;
+    }
+    rmSync(root, { force: true, recursive: true });
+  });
+  // Prewarm the real admission monitor with controlled samples, without a 90s sleep.
+  put('host.mjs', `import fs from 'node:fs';
+    import { syncBuiltinESMExports } from 'node:module';
+    import { hostCapacity, workerSettings, workingPaths } from '${new URL('../lib/worker-budget.mjs', import.meta.url)}';
+    const cfg = JSON.parse(fs.readFileSync(process.env.AUTOPILOT_CONFIG));
+    const read = fs.readFileSync;
+    fs.readFileSync = (file, ...args) => file === '/proc/vmstat' ? 'pswpin 0\\npswpout 0'
+      : file === '/proc/meminfo' ? 'MemAvailable: 9999999' : read(file, ...args);
+    fs.statfsSync = () => ({ bavail: 10000000, bsize: 4096 });
+    syncBuiltinESMExports();
+    const now = Date.now();
+    for (const age of [92000, 62000, 32000])
+      hostCapacity(workingPaths(cfg, cfg.projects), new Date(now - age), workerSettings(cfg));`);
+  function start(mode = 'run') {
+    const child = spawn(process.execPath, ['--import', path('host.mjs'), cli, mode], { cwd: root, env: { ...process.env,
+      PATH: path('bin') + ':' + process.env.PATH, AUTOPILOT_CONFIG: path('config.json'), AUTOPILOT_CLAUDE: path('fake'), AUTOPILOT_CODEX: path('fake') } });
+    const p = { child, output: '' };
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { p.output += chunk; });
+    processes.add(p);
+    p.exit = new Promise(resolve => child.on('close', (code, signal) => {
+      processes.delete(p);
+      resolve(signal ?? code);
+    }));
+    p.success = async () => assert.equal(await p.exit, 0, p.output);
+    return p;
+  }
+  const state = () => loadWorkerState(stateDir);
+  const runs = () => Object.values(state().runs);
+  const wait = async predicate => {
+    const until = Date.now() + 5000;
+    while (!predicate()) {
+      if (Date.now() > until || !processes.size)
+        assert.fail('Did not reach ' + predicate + ' ' + [...processes].map(p => p.output).join(' '));
+      await sleep(20);
+    }
+  };
+  return { cfg, path, put, start, state, runs, wait, release: name => rmSync(path('hold-' + name)) };
+}
+
+test('once after import records one assignment, its Git revision, process, progress and result', async t => {
+  const f = fixture(t, ['a', 'b']);
+  const revision = git(f.path('a'), 'rev-parse', 'HEAD');
+  await f.start('once').success();
+  const s = f.state();
+  assert.equal(read(f.path('calls')), 'a\n');
+  assert.equal(Object.keys(s.runs).length, 1);
+  const [r] = Object.values(s.runs);
+  assert.equal(r.revision, revision);
+  assert.equal(r.commit, git(f.path('a'), 'rev-parse', 'HEAD'));
+  assert.equal(r.process.pid, r.process.pgid);
+  assert.equal(r.taskProgress.completed, 1);
+  assert.equal(r.result, 'ok');
+  assert.equal(r.pushStatus, 'skipped');
+  assert.equal(s.plans[r.planId].status, 'done');
+  assert.ok(r.finishedAt && r.heartbeatAt);
+  assert.equal(existsSync(r.tmpDir), false);
+  assert.match(read(r.reports.log), /output-a/);
+  assert.equal(JSON.parse(read(f.path('logs/runs.jsonl'))).runId, r.runId);
+});
+
+test('two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third', async t => {
+  const f = fixture(t, ['a', 'b', 'c']);
+  for (const name of ['a', 'b', 'c']) f.put('hold-' + name);
+  const p = f.start();
+  await f.wait(() => f.runs().filter(r => r.taskProgress.currentAction).length === 2);
+  const [a, b] = f.runs();
+  assert.notEqual(a.tmpDir, b.tmpDir);
+  assert.notEqual(a.process.pgid, b.process.pgid);
+  for (const r of [a, b]) {
+    assert.equal(r.taskProgress.currentAction, 'working-' + r.project);
+    assert.equal(read(f.path('started-' + r.project)).trim(), r.process.pid + ' ' + r.tmpDir);
+    assert.ok(existsSync(r.tmpDir));
+    assert.ok(r.heartbeatAt && !r.finishedAt);
+  }
+  requestSwitch(f.cfg.stateDir, f.cfg.projects[1]);
+  await f.wait(() => !existsSync(f.path('state/switch.json')));
+  const duplicate = f.start();
+  await duplicate.success();
+  assert.match(duplicate.output, /уже работает/);
+  assert.equal(existsSync(f.path('started-c')), false);
+  workerCommand(f.cfg, f.state().version, { type: 'pause', planId: a.planId });
+  f.release('a');
+  await f.wait(() => existsSync(f.path('started-c')));
+  assert.equal(f.state().plans[a.planId].paused, true);
+  assert.equal(f.state().runs[b.runId].finishedAt, null);
+  assert.ok(existsSync(b.tmpDir));
+  f.release('b');
+  f.release('c');
+  await p.success();
+  assert.equal(f.runs().length, 3);
+  assert.deepEqual(read(f.path('calls')).trim().split('\n').sort(), ['a', 'b', 'c']);
+  for (const r of f.runs()) {
+    assert.equal(read(r.reports.log), 'output-' + r.project + '\n');
+    assert.equal(r.taskProgress.recentResults[0].text, 'done-' + r.project);
+    assert.equal(existsSync(r.tmpDir), false);
+  }
+});
+
+test('one timeout preserves its later neighbour, output and TMPDIR', async t => {
+  const f = fixture(t, ['a', 'b'], { iterationTimeoutMinutes: 0.035, maxAttempts: 1 });
+  f.put('hold-a');
+  f.put('hold-b');
+  const planId = f.state().queue[1];
+  workerCommand(f.cfg, f.state().version, { type: 'pause', planId });
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('started-a')));
+  await sleep(700);
+  workerCommand(f.cfg, f.state().version, { type: 'resume', planId });
+  await f.wait(() => existsSync(f.path('started-b')));
+  assert.equal(f.runs()[0].finishedAt, null);
+  await f.wait(() => f.runs()[0].finishedAt);
+  const [a, b] = f.runs();
+  assert.equal(a.result, 'timeout');
+  assert.equal(b.finishedAt, null);
+  assert.ok(existsSync(b.tmpDir));
+  process.kill(b.process.pid, 0);
+  f.release('b');
+  await p.success();
+  assert.equal(f.state().plans[planId].status, 'done');
+  assert.equal(read(b.reports.log), 'output-b\n');
+});
+
+const active = pid => {
+  try { return !read('/proc/' + pid + '/stat').includes(') Z '); } catch { return false; }
+};
+
+for (const stage of ['before', 'after', 'sending']) {
+  test('SIGKILL ' + stage + ' commit: reconcile once, never replay a task or transfer', async t => {
+    const f = fixture(t, ['a'], { pushAfterTask: stage === 'sending' });
+    const file = { before: 'started-a', after: 'committed-a', sending: 'sent' }[stage];
+    f.put(({ before: 'hold', after: 'after', sending: 'sending' })[stage] + '-a');
+    const p = f.start();
+    await f.wait(() => existsSync(f.path(file)));
+    const [run] = f.runs();
+    assert.equal(run.finishedAt, null);
+    p.child.kill('SIGKILL');
+    assert.equal(await p.exit, 'SIGKILL');
+    await f.start('once').success();
+    await f.start('once').success();
+    const [r] = f.runs();
+    assert.ok(r.finishedAt);
+    assert.equal(active((r.pushProcess ?? r.process).pid), false);
+    assert.equal(existsSync(r.tmpDir), false);
+    assert.equal(read(f.path('calls')), 'a\n');
+    if (stage === 'after') {
+      assert.equal(f.state().plans[r.planId].status, 'done');
+      assert.equal(r.commit, git(f.path('a'), 'rev-parse', 'HEAD'));
+    } else {
+      assert.equal(f.state().blocks[r.planId], r.runId);
+      assert.match(f.state().plans[r.planId].reason, /сверк/);
+    }
+    if (stage === 'sending') assert.equal(read(f.path('sent')), 'a\n');
+  });
+}
+
+test('SIGTERM drains both groups and leaves neither task eligible for blind retry', async t => {
+  const f = fixture(t, ['a', 'b']);
+  f.put('hold-a');
+  f.put('hold-b');
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('started-a')) && existsSync(f.path('started-b')));
+  p.child.kill('SIGTERM');
+  await p.success();
+  for (const r of f.runs()) {
+    assert.equal(f.state().blocks[r.planId], r.runId);
+    assert.equal(active(r.process.pid), false);
+    assert.equal(existsSync(r.tmpDir), false);
+  }
+  await f.start('once').success();
+  assert.equal(f.runs().length, 2);
+});
+
+test('a stale identity cannot kill an unrelated PID or clean another temporary directory', async t => {
+  const f = fixture(t, ['a']);
+  f.put('hold-a');
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('started-a')));
+  p.child.kill('SIGKILL');
+  await p.exit;
+  const [r] = f.runs();
+  process.kill(-r.process.pid, 'SIGKILL');
+  const other = spawn('sleep', ['30'], { detached: true, stdio: 'ignore' });
+  t.after(() => other.kill());
+  mkdirSync(f.path('foreign'));
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+    const run = s.runs[r.runId];
+    run.tmpDir = f.path('foreign');
+    run.process = { ...r.process, pid: other.pid, pgid: other.pid, startTime: '1' };
+    return run;
+  });
+  await f.start('once').success();
+  assert.equal(f.state().blocks[r.planId], r.runId);
+  assert.ok(active(other.pid));
+  assert.ok(existsSync(f.path('foreign')));
+});
+
+test('an unfinished dirty tree blocks its shared resource, independent work continues', async t => {
+  const f = fixture(t, ['a', 'b', 'c']);
+  f.put('dirty-a');
+  for (const project of f.cfg.projects.slice(0, 2)) project.resources = ['shared'];
+  f.put('config.json', JSON.stringify(f.cfg));
+  await f.start().success();
+  assert.deepEqual(read(f.path('calls')).trim().split('\n').sort(), ['a', 'c']);
+  const [r] = f.runs();
+  assert.equal(f.state().blocks[r.planId], r.runId);
+});
+
+test('a slow failed transfer holds its resource until reconciliation without delaying a neighbour', async t => {
+  const f = fixture(t, ['a', 'b', 'c'], { pushAfterTask: true });
+  for (const project of f.cfg.projects.slice(0, 2)) project.resources = ['shared'];
+  f.put('config.json', JSON.stringify(f.cfg));
+  f.put('sending-a');
+  f.put('fail-a');
+  const p = f.start();
+  await f.wait(() => f.runs().some(r => r.project === 'c' && r.finishedAt));
+  assert.equal(existsSync(f.path('started-b')), false);
+  assert.equal(f.runs()[0].pushStatus, 'sending');
+  rmSync(f.path('sending-a'));
+  await p.success();
+  const [a, c] = f.runs();
+  assert.equal(a.pushStatus, 'failed');
+  assert.equal(c.pushStatus, 'sent');
+  assert.equal(f.state().blocks[a.planId], a.runId);
+  assert.equal(existsSync(f.path('started-b')), false);
+  assert.deepEqual(read(f.path('sent')).trim().split('\n').sort(), ['a', 'c']);
+});
+
+test('phone pause during two runs holds the third, notifications identify the correct plan and task', async t => {
+  let stream;
+  const messages = [];
+  const server = createServer(async (req, res) => {
+    if (req.method === 'GET') {
+      stream = res;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.flushHeaders();
+      return;
+    }
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    messages.push({ title: new URL(req.url, 'http://localhost').searchParams.get('title'), body });
+    res.end('{}');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const f = fixture(t, ['a', 'b', 'c'], { ntfyTopic: 'test', ntfyCommands: true, notifyEachTask: true,
+    ntfyServer: 'http://127.0.0.1:' + server.address().port });
+  f.put('hold-a');
+  f.put('hold-b');
+  const p = f.start();
+  await f.wait(() => stream && existsSync(f.path('started-b')));
+  const command = message => stream.write(JSON.stringify({ event: 'message', id: message, message }) + '\n');
+  command('pause');
+  await f.wait(() => f.state().paused);
+  f.release('a');
+  await f.wait(() => f.runs()[0].finishedAt);
+  assert.equal(existsSync(f.path('started-c')), false);
+  assert.equal(f.runs()[1].finishedAt, null);
+  command('resume');
+  await f.wait(() => existsSync(f.path('started-c')));
+  f.release('b');
+  await f.wait(() => messages.filter(m => m.title.includes('Task 1 готова')).length === 3);
+  for (const project of ['a', 'b', 'c']) {
+    assert.ok(messages.some(m => m.title.startsWith(project + ' · ') && m.title.includes('Task 1 готова')
+      && m.body.includes('plan.md')));
+  }
+  p.child.kill('SIGINT');
+  await p.success();
+});
+
+test('manual wait persists and rechecks, a decision parks only its own plan', async t => {
+  const f = fixture(t, ['a', 'b', 'c']);
+  const manual = plan.replace('Notes', '[manual] Notes');
+  f.put('a/plan.md', manual);
+  git(f.path('a'), 'commit', '-qam', 'manual');
+  f.put('question-b');
+  const p = f.start();
+  const [a, b, c] = f.state().queue;
+  await f.wait(() => f.state().plans[c].status === 'done');
+  assert.equal(f.state().plans[a].status, 'waiting-user');
+  assert.equal(f.state().plans[b].question, 'Which file?');
+  f.put('a/plan.md', manual.replace('[ ]', '[x]'));
+  await f.wait(() => f.state().plans[a].status === 'done');
+  rmSync(f.path('question-b'));
+  workerCommand(f.cfg, f.state().version, { type: 'answer', planId: b, taskId: 'Task 1' });
+  await p.success();
+  assert.deepEqual(f.runs().map(r => [r.project, r.attempt]), [['b', 1], ['c', 1], ['b', 1]]);
+});
+
+test('a light task can yield for a solo run without losing an attempt', async t => {
+  const f = fixture(t, ['a', 'b']);
+  f.put('hold-a');
+  f.put('solo-b');
+  const p = f.start();
+  await f.wait(() => f.runs()[1]?.finishedAt);
+  assert.equal(f.runs()[1].result, 'needs-solo');
+  f.release('a');
+  await p.success();
+  const [a, b, retry] = f.runs();
+  assert.equal(retry.workload, 'solo');
+  assert.equal(retry.attempt, b.attempt);
+  assert.ok(retry.startedAt >= a.finishedAt);
+});
+
+test('autopilot tasks hold both slots even from a linked worktree', async t => {
+  const f = fixture(t, ['a', 'b']);
+  git(f.path('a'), 'worktree', 'add', '-q', '-b', 'other', f.path('pilot'));
+  f.put('config.json', JSON.stringify({ ...f.cfg, autopilotDir: f.path('pilot') }));
+  f.put('hold-a');
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('started-a')));
+  assert.equal(f.runs()[0].workload, 'solo');
+  f.release('a');
+  await p.success();
+  const [a, b] = f.runs();
+  assert.ok(b.startedAt >= a.finishedAt);
+});
+
+test('cleanup never follows a replacement of the worker TMPDIR', async t => {
+  const f = fixture(t, ['a']);
+  f.put('hold-a');
+  const p = f.start('once');
+  await f.wait(() => existsSync(f.path('started-a')));
+  const [{ tmpDir }] = f.runs();
+  renameSync(tmpDir, f.path('original'));
+  mkdirSync(tmpDir);
+  writeFileSync(join(tmpDir, 'keep'), 'foreign');
+  f.release('a');
+  await p.success();
+  assert.ok(existsSync(join(tmpDir, 'keep')));
+});
+
+test('a failed task leaving a partial commit requires review even with clean status', async t => {
+  const f = fixture(t, ['a']);
+  f.put('partial-a');
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.equal(git(f.path('a'), 'status', '--porcelain'), '');
+  assert.equal(f.state().blocks[r.planId], r.runId);
+});
+
+test('existing unrelated local edits are preserved on successful completion', async t => {
+  const f = fixture(t, ['a']);
+  f.put('a/other', 'owner');
+  await f.start('once').success();
+  assert.equal(f.state().plans[f.state().queue[0]].status, 'done');
+  assert.equal(read(f.path('a/other')), 'owner');
+});
+
+test('a commit with a required but unconfirmed transfer remains blocked across config changes', async t => {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  f.put('after-a');
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('committed-a')));
+  p.child.kill('SIGKILL');
+  await p.exit;
+  f.put('config.json', JSON.stringify({ ...f.cfg, pushAfterTask: false }));
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.equal(f.state().blocks[r.planId], r.runId);
+  assert.equal(r.pushStatus, 'pending');
+  assert.equal(existsSync(f.path('sent')), false);
+});
+
+test('recovery stops an owned descendant when the group leader has already exited', async t => {
+  const f = fixture(t, ['a']);
+  f.put('orphan-a');
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('descendant')));
+  const pid = Number(read(f.path('descendant')));
+  t.after(() => { if (active(pid)) process.kill(pid, 'SIGKILL'); });
+  const [r] = f.runs();
+  p.child.kill('SIGKILL');
+  await p.exit;
+  rmSync(f.path('orphan-a'));
+  for (let n = 0; n < 100 && active(r.process.pid); n++) await sleep(20);
+  assert.ok(!active(r.process.pid) && active(pid));
+  await f.start('once').success();
+  assert.equal(active(pid), false);
+  assert.equal(f.state().blocks[r.planId], r.runId);
+});
+
+test('two legacy callers with the same timestamp and task keep independent logs and temporary files', async t => {
+  const f = fixture(t, ['a', 'b']);
+  t.mock.method(Date.prototype, 'toISOString', () => '2026-12-19T15:00:00.000Z');
+  const results = await Promise.allSettled(f.cfg.projects.map(async project => runIteration({
+    cfg: { ...f.cfg, ...project, autopilotDir: f.path('pilot') }, task: { id: 'Task 1' },
+    stateDir: f.path('state-' + project.name), logDir: f.cfg.logDir, timeoutMs: 5000,
+    onStepReport: () => {}, claudeBin: f.path('fake'),
+  })));
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
+    assert.equal(result.value.exitCode, 0);
+  }
+  assert.equal(readdirSync(f.cfg.logDir).filter(name => name.startsWith('iter-')).length, 2);
+  assert.deepEqual(readdirSync(f.cfg.tmpBase), []);
+});
+
+test('once refreshes an overdue heartbeat without taking a second assignment', async t => {
+  const f = fixture(t, ['a', 'b']);
+  f.put('hold-a');
+  const p = f.start('once');
+  await f.wait(() => existsSync(f.path('started-a')));
+  const [run] = f.runs();
+  const old = new Date(Date.now() - 180000).toISOString();
+  updateWorkerState(f.cfg.stateDir, null, 'heartbeat', s => {
+    s.heartbeatAt = s.runs[run.runId].heartbeatAt = old;
+  });
+  await f.wait(() => f.runs()[0].heartbeatAt !== old);
+  assert.notEqual(f.state().heartbeatAt, old);
+  f.release('a');
+  await p.success();
+  assert.equal(f.runs().length, 1);
+});

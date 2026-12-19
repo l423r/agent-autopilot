@@ -10,7 +10,8 @@ import { classify, usageOf } from './lib/classify.mjs';
 import { decide, applyResult, resume, markRunning, preRun, STOPPED } from './lib/decide.mjs';
 import { pidRecord, livePid } from './lib/pidfile.mjs';
 import { withStateLock, writeAtomic } from './lib/state-files.mjs';
-import { loadState, saveState, heartbeat, recordOutput, requireLegacyState } from './lib/state.mjs';
+import { loadState, saveState, heartbeat, recordOutput, loadWorkerState } from './lib/state.mjs';
+import { dispatchWorkers } from './lib/dispatcher.mjs';
 import { promptTemplate } from './lib/prompt.mjs';
 import { buildPrompt, runIteration, killOrphan } from './lib/runner.mjs';
 import { stepReportInstructions, trackSteps } from './lib/step-progress.mjs';
@@ -125,6 +126,18 @@ function logWarnings(cfg, plan) {
   }
 }
 
+function classifyRun(cfg, name, kind, raw, finishedAt) {
+  const account = listAccounts(cfg).find(a => a.name === name);
+  return classify(raw, finishedAt, cfg, kind, {
+    codexTelemetry: event => {
+      const source = { codexHome: codexHomeFor(account, cfg), telemetryDir: cfg.stateDir, now: finishedAt };
+      try { recordCodexLimits(event, source); }
+      catch { return lastCodexLimits([event], finishedAt) ?? fetchCodexLimits(source); }
+      return fetchCodexLimits(source);
+    },
+  });
+}
+
 // One decision + its action. Returns 'continue' | 'stop' | { sleepUntil: Date }.
 async function step(cfg) {
   const now = new Date();
@@ -229,15 +242,7 @@ async function step(cfg) {
     commands.busy = false;
   }
   const finishedAt = new Date();
-  const account = listAccounts(cfg).find(a => a.name === d.account);
-  const result = classify(raw, finishedAt, cfg, kind, {
-    codexTelemetry: event => {
-      const source = { codexHome: codexHomeFor(account, cfg), telemetryDir: cfg.stateDir, now: finishedAt };
-      try { recordCodexLimits(event, source); }
-      catch { return lastCodexLimits([event], finishedAt) ?? fetchCodexLimits(source); }
-      return fetchCodexLimits(source);
-    },
-  });
+  const result = classifyRun(cfg, d.account, kind, raw, finishedAt);
   const note = needHumanNote(progressBefore, readProgress(cfg), d.task);
   let planAfter;
   try {
@@ -300,7 +305,6 @@ async function step(cfg) {
 function acquireLock(cfg) {
   const lock = join(cfg.stateDir, 'daemon.lock');
   const holder = withStateLock(cfg.stateDir, () => {
-    requireLegacyState(cfg.stateDir);
     const pid = livePid(lock);
     if (!pid) writeAtomic(cfg.stateDir, 'daemon.lock', pidRecord(process.pid));
     return pid;
@@ -311,6 +315,7 @@ function acquireLock(cfg) {
   }
   const release = () => rmSync(lock, { force: true });
   process.on('exit', release);
+  if (loadWorkerState(cfg.stateDir)) return true;
   for (const sig of ['SIGINT', 'SIGTERM']) {
     process.on(sig, async () => {
       await killOrphan(cfg.stateDir);
@@ -552,6 +557,9 @@ async function waitUntil(cfg, until) {
 
 async function runLoop(cfg, once) {
   if (!acquireLock(cfg)) return;
+  if (loadWorkerState(cfg.stateDir)) {
+    return dispatchWorkers(cfg, once, { logEvent, send, accountProcessEnv, classifyRun, summary });
+  }
   await killOrphan(cfg.stateDir);
   saveState(cfg.stateDir, { ...loadState(cfg.stateDir), run: null });
   heartbeat(cfg.stateDir);
