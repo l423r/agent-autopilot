@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Autopilot CLI: run | once | status | resume | stats | queue
-import { readFileSync, writeFileSync, appendFileSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, appendFileSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +9,8 @@ import { parsePlan, nextTask, allDone, taskBodies, taskSteps, planTitle } from '
 import { classify, usageOf } from './lib/classify.mjs';
 import { decide, applyResult, resume, markRunning, preRun, STOPPED } from './lib/decide.mjs';
 import { pidRecord, livePid } from './lib/pidfile.mjs';
-import { loadState, saveState, heartbeat, recordOutput } from './lib/state.mjs';
+import { withStateLock, writeAtomic } from './lib/state-files.mjs';
+import { loadState, saveState, heartbeat, recordOutput, requireLegacyState } from './lib/state.mjs';
 import { promptTemplate } from './lib/prompt.mjs';
 import { buildPrompt, runIteration, killOrphan } from './lib/runner.mjs';
 import { stepReportInstructions, trackSteps } from './lib/step-progress.mjs';
@@ -38,9 +39,11 @@ const commands = { enabled: false, queue: [], busy: false, pauseAfterTask: false
 
 const pauseFile = cfg => join(cfg.stateDir, 'pause-after-task');
 function setPauseAfterTask(cfg, on) {
-  commands.pauseAfterTask = on;
-  if (on) writeFileSync(pauseFile(cfg), new Date().toISOString() + '\n');
-  else rmSync(pauseFile(cfg), { force: true });
+  withStateLock(cfg.stateDir, () => {
+    if (on) writeAtomic(cfg.stateDir, 'pause-after-task', new Date().toISOString() + '\n');
+    else rmSync(pauseFile(cfg), { force: true });
+    commands.pauseAfterTask = on;
+  });
 }
 
 function loadConfig() {
@@ -213,7 +216,7 @@ async function step(cfg) {
       prompt: buildPrompt(template, d.task, cfg) + stepReportInstructions(steps),
       model,
       env: accountProcessEnv(cfg, d.account),
-      onOutput: () => recordOutput(cfg.stateDir),
+      onOutput: () => recordOutput(cfg.stateDir, new Date(), runId),
       onStepReport: event => {
         const latest = loadState(cfg.stateDir);
         if (latest.status !== 'running' || latest.run?.id !== runId) return;
@@ -295,14 +298,17 @@ async function step(cfg) {
 }
 
 function acquireLock(cfg) {
-  mkdirSync(cfg.stateDir, { recursive: true });
   const lock = join(cfg.stateDir, 'daemon.lock');
-  const holder = livePid(lock);
+  const holder = withStateLock(cfg.stateDir, () => {
+    requireLegacyState(cfg.stateDir);
+    const pid = livePid(lock);
+    if (!pid) writeAtomic(cfg.stateDir, 'daemon.lock', pidRecord(process.pid));
+    return pid;
+  });
   if (holder && holder !== process.pid) {
     console.log(`Автопилот уже работает (pid ${holder})`);
     return false;
   }
-  writeFileSync(lock, pidRecord(process.pid));
   const release = () => rmSync(lock, { force: true });
   process.on('exit', release);
   for (const sig of ['SIGINT', 'SIGTERM']) {
@@ -349,13 +355,16 @@ async function onCommand(cfg, { message }) {
 async function drainCommands(cfg) {
   while (commands.queue.length) {
     const cmd = commands.queue.shift();
-    const s = loadState(cfg.stateDir);
-    const r = applyCommand(cmd, s, { busy: false, summary: summary(cfg) });
-    if (r.state) {
-      saveState(cfg.stateDir, { ...r.state, updatedAt: new Date().toISOString() });
-      logEvent(cfg, `${cmd} по команде (было: ${s.status})`);
-    }
-    setPauseAfterTask(cfg, false);
+    const r = withStateLock(cfg.stateDir, () => {
+      const s = loadState(cfg.stateDir);
+      const r = applyCommand(cmd, s, { busy: false, summary: summary(cfg) });
+      if (r.state) {
+        saveState(cfg.stateDir, { ...r.state, updatedAt: new Date().toISOString() });
+        logEvent(cfg, `${cmd} по команде (было: ${s.status})`);
+      }
+      setPauseAfterTask(cfg, false);
+      return r;
+    });
     await reply(cfg, r.reply);
   }
 }
@@ -413,7 +422,7 @@ async function switchTo(cfg, target, why) {
   await send(cfg, switchedMessage(planLabel(cfg, t), why));
 }
 
-async function followQueue(cfg) {
+function refreshQueue(cfg) {
   if (!existsSync(queueFile(cfg))) return;
   const q = loadQueue(cfg.stateDir);
   if (q.error) {
@@ -450,7 +459,14 @@ async function followQueue(cfg) {
     return { ...x, waitingUser: { task: task.id, since } };
   });
   // Saved before the notifications go out: an edit by the panel or the CLI during a slow send is not overwritten.
-  if (JSON.stringify(items) !== JSON.stringify(q.items)) saveQueue(cfg.stateDir, items);
+  if (JSON.stringify(items) !== JSON.stringify(q.items)) saveQueue(cfg.stateDir, items, q.version);
+  return { state, current, currentPlan, items, pick, fresh };
+}
+
+async function followQueue(cfg) {
+  const snapshot = withStateLock(cfg.stateDir, () => refreshQueue(cfg));
+  if (!snapshot) return;
+  const { state, current, currentPlan, items, pick, fresh } = snapshot;
   for (const t of pick.doneTargets) {
     logEvent(cfg, `План выполнен: ${planLabel(cfg, t)}`);
     await send(cfg, planDoneMessage(planLabel(cfg, t)));
@@ -671,13 +687,13 @@ function queueCommand(cfg, args) {
     const progressPath = progressPathFor(projectByDir(cfg, projectDir) ?? {}, planPath);
     const items = enqueue(q.items, { projectDir, planPath, progressPath });
     if (!existsSync(resolve(projectDir, planPath))) return fail(`нет плана: ${resolve(projectDir, planPath)}`);
-    saveQueue(cfg.stateDir, items);
+    saveQueue(cfg.stateDir, items, q.version);
     console.log(`Добавлено: ${planLabel(cfg, { projectDir, planPath })}`);
   } else if (sub === 'remove' || sub === 'up') {
     const n = Number(rest[0]);
     if (!Number.isInteger(n)) return fail(`Нужен номер записи: autopilot.mjs queue ${sub} <n>`);
     if (n < 1 || n > q.items.length) return fail(`нет записи ${n} (в очереди ${q.items.length})`);
-    saveQueue(cfg.stateDir, sub === 'remove' ? removeAt(q.items, n - 1) : moveUp(q.items, n - 1));
+    saveQueue(cfg.stateDir, sub === 'remove' ? removeAt(q.items, n - 1) : moveUp(q.items, n - 1), q.version);
     console.log(sub === 'remove' ? `Убрано: ${n}` : `Поднято: ${n}`);
   } else {
     fail('Использование: autopilot.mjs queue list | add <projectDir> <planPath> | remove <n> | up <n>');
@@ -691,9 +707,11 @@ function stats(cfg, args) {
 }
 
 function doResume(cfg) {
-  const s = loadState(cfg.stateDir);
-  saveState(cfg.stateDir, { ...resume(s), updatedAt: new Date().toISOString() });
-  logEvent(cfg, `resume (было: ${s.status})`);
+  withStateLock(cfg.stateDir, () => {
+    const s = loadState(cfg.stateDir);
+    saveState(cfg.stateDir, { ...resume(s), updatedAt: new Date().toISOString() });
+    logEvent(cfg, `resume (было: ${s.status})`);
+  });
   if (!process.env.AUTOPILOT_CONFIG) {
     const installed = spawnSync('systemctl', ['cat', SERVICE], { stdio: 'ignore' }).status === 0;
     if (installed) spawnSync('systemctl', ['start', SERVICE], { stdio: 'inherit' });
@@ -707,7 +725,7 @@ else if (cmd === 'once') await runLoop(cfg, true);
 else if (cmd === 'status') status(cfg);
 else if (cmd === 'resume') doResume(cfg);
 else if (cmd === 'stats') stats(cfg, process.argv.slice(3));
-else if (cmd === 'queue') queueCommand(cfg, process.argv.slice(3));
+else if (cmd === 'queue') withStateLock(cfg.stateDir, () => queueCommand(cfg, process.argv.slice(3)));
 else {
   console.log('Использование: autopilot.mjs run | once | status | resume | stats [--plan <файл плана>] | queue list|add|remove|up');
   process.exitCode = 2;

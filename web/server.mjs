@@ -12,6 +12,7 @@ import { fetchLimits, fetchCodexLimits } from './limits.mjs';
 import { codexHomeFor } from '../lib/codex-limits.mjs';
 import { MAX_UPLOAD, saveUpload } from './uploads.mjs';
 import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies } from '../lib/plan.mjs';
+import { withStateLock } from '../lib/state-files.mjs';
 import { loadState } from '../lib/state.mjs';
 import { listAccounts, accountEnv as accountEnv_ } from '../lib/accounts.mjs';
 import { statusText, nowContext } from '../lib/commands.mjs';
@@ -117,11 +118,13 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
   const queueEdit = async (req, res, edit) => {
     const body = await readJson(req);
     if (!Number.isInteger(body?.n) || body.n < 1) return sendJson(res, 400, { error: 'Нужен номер записи очереди' });
-    const { items, error } = loadQueue(cfg.stateDir);
-    if (error) return sendJson(res, 409, { error: 'Очередь не читается' });
-    if (body.n > items.length) return sendJson(res, 404, { error: 'Нет такой записи' });
-    saveQueue(cfg.stateDir, edit(items, body.n - 1));
-    sendJson(res, 200, queueView());
+    withStateLock(cfg.stateDir, () => {
+      const { items, error, version } = loadQueue(cfg.stateDir);
+      if (error) return sendJson(res, 409, { error: 'Очередь не читается' });
+      if (body.n > items.length) return sendJson(res, 404, { error: 'Нет такой записи' });
+      saveQueue(cfg.stateDir, edit(items, body.n - 1), version);
+      sendJson(res, 200, queueView());
+    });
   };
 
   // Ticks run one after another per plan file: two taps on the same step give one mark and one commit,
@@ -276,8 +279,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       if (!found) return sendJson(res, 404, { error: 'План не найден' });
       if (found.plan.finished) return sendJson(res, 409, { error: 'План уже выполнен' });
       const target = { projectDir: found.project.projectDir, planPath: found.plan.planPath, progressPath: found.plan.progressPath };
-      requestSwitch(cfg.stateDir, target);
-      queueSwitch(cfg.stateDir, target); // «Запустить» ставит план первым в очереди, если она есть
+      withStateLock(cfg.stateDir, () => {
+        requestSwitch(cfg.stateDir, target);
+        queueSwitch(cfg.stateDir, target);
+      });
       sendJson(res, 200, { ok: true, when: loadState(cfg.stateDir).status === 'running' ? 'after-task' : 'now' });
     },
 
