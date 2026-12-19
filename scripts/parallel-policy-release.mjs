@@ -79,12 +79,30 @@ const guard = 'paused';
 const idleQueue = s => (s.paused || (s.policyGuard && s.block === guard)) && Object.values(s.runs).every(r => r.finishedAt && r.pushStatus !== 'sending');
 
 function assertPreserved(before, after) {
-  for (const key of ['queue', 'workerCount', 'settings', 'accounts', 'runs', 'blocks', 'primaryPlanId'])
-    check(isDeepStrictEqual(before[key], after[key]), 'state-changed');
+  // Commands remain available during startup. Require the complete old log
+  // and a corresponding new event for each change to owner preferences.
+  for (const key of ['events', 'phoneCommands']) {
+    const saved = before[key] ?? [];
+    check(isDeepStrictEqual(saved, (after[key] ?? []).slice(0, saved.length)), 'command-lost');
+  }
+  const events = after.events.slice(before.events.length);
+  const changed = (type, id) => events.some(e => e.type === type && (id === undefined || e.planId === id));
+  const same = key => isDeepStrictEqual(before[key], after[key]);
+  check(after.version >= before.version && same('runs') && same('policyGuard') && same('block')
+    && same('policyPause') && (same('queue') || changed('queue'))
+    && (same('primaryPlanId') || changed('primary'))
+    && ((same('workerCount') && same('settings')) || changed('workers'))
+    && ((same('paused') && same('pauseAfterTask')) || changed('pause', null)), 'state-changed');
+  const { accountAuth, ...limits } = before.accounts;
+  const { accountAuth: nowAuth, ...nowLimits } = after.accounts;
+  check(isDeepStrictEqual(limits, nowLimits) && (isDeepStrictEqual(accountAuth, nowAuth)
+    || (!nowAuth && changed('pause', null))), 'accounts-changed');
   for (const [id, plan] of Object.entries(before.plans)) {
     const saved = after.plans[id];
-    check(saved && saved.paused === plan.paused && saved.priority === plan.priority
-      && isDeepStrictEqual(saved.attempts, plan.attempts), 'plan-changed');
+    check(saved && (saved.paused === plan.paused || changed('pause', id))
+      && (saved.priority === plan.priority || changed('queue', id))
+      && (isDeepStrictEqual(saved.attempts, plan.attempts) || changed('updated', id) || changed('updated', null))
+      && (after.blocks[id] === before.blocks[id] || changed('updated', id)), 'plan-changed');
   }
 }
 
@@ -188,28 +206,37 @@ export function release(dir, config, services) {
     };
     const verify = which => check(isDeepStrictEqual(sums(join(dir, which)), r.manifest[which]), 'package-mismatch');
     const checkConfig = () => check(hash(read(config)) === r.configHash, 'config-changed');
+    const ready = which => {
+      checkConfig();
+      verify(which);
+      const current = state();
+      check(current.policyGuard === id && current.block === guard && idleQueue(current), 'guard-lost');
+      if (r.restored) assertPreserved(loadWorkerState(join(dir, 'backup/state')), current);
+    };
     const rollback = async () => {
       try {
         checkConfig();
         check(idleQueue(state()) && state().policyGuard === id, 'rollback-not-drained');
         if (r.phase === 'stopping' && r.original) {
           // No override has been written. Never repeat a failed first stop.
-          const phase = await services.recoverOriginal(r.original, () => verify('previous'));
+          const phase = await services.recoverOriginal(r.original, () => ready('previous'));
           if (phase === 'rolled-back') verify('previous');
           checkConfig();
           if (phase) return finish(phase);
         }
         verify('previous');
-        if (r.phase === 'rollback' && await services.restored?.()) return finish('rolled-back');
+        if (r.phase === 'rollback' && await services.restored?.()) {
+          ready('previous');
+          return finish('rolled-back');
+        }
         save('rollback');
         check(await services.idle(true), 'chat-busy');
         await services.stop();
         const latest = state();
         check(idleQueue(latest), 'rollback-not-drained');
-        checkConfig();
-        await services.start('previous');
-        verify('previous');
-        checkConfig();
+        ready('previous');
+        await services.start('previous', () => ready('previous'));
+        ready('previous');
         assertPreserved(latest, state());
       } catch (error) {
         r.rollbackReason = /^[a-z-]+$/.test(error.message) ? error.message : 'check-failed';
@@ -245,11 +272,9 @@ export function release(dir, config, services) {
       await services.stop(r.original);
       r.restored = backup(dir, stateDir, config, r.configHash);
       save('switching');
-      verify('current');
-      await services.start('current');
-      verify('current');
-      assertPreserved(loadWorkerState(join(dir, 'backup/state')), state());
-      check(idleQueue(state()) && hash(read(config)) === r.configHash, 'startup-mismatch');
+      ready('current');
+      await services.start('current', () => ready('current'));
+      ready('current');
     } catch (error) {
       r.reason = /^[a-z-]+$/.test(error.message) ? error.message : 'check-failed';
       if (['stopping', 'switching'].includes(r.phase)) return rollback();
@@ -304,7 +329,7 @@ export function serviceAdapter(dir, config, units, control) {
   const running = async (version, unit) => {
     const id = await pid(unit);
     if (!id || (unit === daemon && lock() !== id)) return false;
-    return read('/proc/' + id + '/cmdline').split('\0')[1] === join(dir, version, entry(unit));
+    return !stopped('/proc/' + id) && read('/proc/' + id + '/cmdline').split('\0')[1] === join(dir, version, entry(unit));
   };
   function override(unit, version) {
     const folder = join(units, unit + '.d');
@@ -374,22 +399,28 @@ ExecStart=/usr/bin/node ${file}${unit === daemon ? ' run' : ''}
       if (!await running('previous', daemon) || !await running('previous', web)) return false;
       for (const unit of [web, daemon]) await settled(unit);
       await waitFor(healthy, 'health-failed');
-      return true;
+      return await running('previous', daemon) && await running('previous', web);
     },
     async recoverOriginal(pair, verifyPrevious) {
       for (const unit of [web, daemon]) await settled(unit);
       const old = await identity(daemon);
       const panel = await identity(web);
       if (!old && !panel) return null;
+      // After a reboot neither old PID can survive. Follow the normal
+      // guarded rollback, including chat and child checks, on the new boot.
+      if (pair[daemon].bootId !== processIdentity(process.pid).bootId) return null;
       check(isDeepStrictEqual(old, pair[daemon]) && old.pid === lock(), 'daemon-changed');
+      check(!stopped('/proc/' + old.pid), 'daemon-suspended');
       if (panel) check(isDeepStrictEqual(panel, pair[web]), 'panel-changed');
       else {
         check(!child(), 'chat-busy');
         // The checkout already contains the new policy. A plain restart
         // would silently mix it with the original in-memory dispatcher.
         verifyPrevious();
+        override(daemon, 'previous');
         override(web, 'previous');
         await control('daemon-reload');
+        verifyPrevious();
         await control('start', web);
       }
       await waitFor(healthy, 'health-failed');
@@ -398,7 +429,7 @@ ExecStart=/usr/bin/node ${file}${unit === daemon ? ' run' : ''}
         check(await property(unit, 'SubState') === 'running', 'service-unhealthy');
       }
       const currentWeb = await identity(web);
-      check(isDeepStrictEqual(await identity(daemon), old) && old.pid === lock()
+      check(isDeepStrictEqual(await identity(daemon), old) && old.pid === lock() && !stopped('/proc/' + old.pid)
         && (panel ? isDeepStrictEqual(currentWeb, panel) : currentWeb?.entry === join(dir, 'previous', entry(web))),
         'wrong-service-version');
       return panel ? 'refused' : 'rolled-back';
@@ -407,19 +438,29 @@ ExecStart=/usr/bin/node ${file}${unit === daemon ? ' run' : ''}
       idleHistory = history();
       if (child()) return false;
       if (!await pid(web)) return recovering;
-      return (await get('history')).busy === false;
+      try { return (await get('history')).busy === false; }
+      catch {
+        // Only this attempt's new panel started behind the durable chat
+        // gate. stop() still checks its parked threads, PID and history.
+        return recovering && !!state().policyGuard && await running('current', web);
+      }
     },
     async stop(original) {
       // Park both event loops before locking. Otherwise the daemon can
       // spawn a heartbeat flock helper that waits on our own lock.
       const suspended = new Map();
       const fd = openSync(stateDir, 'r');
+      const since = Math.floor(Date.now() / 1000) - 1;
       try {
         for (const unit of [web, daemon]) await suspend(unit, original, suspended);
         // Never wait on a lock held by a parked process.
         command('flock', ['-x', '-n', '3'], { stdio: ['ignore', 'pipe', 'pipe', fd] });
         check(idleQueue(state()) && !child(), 'not-drained');
         for (const [unit, proc] of suspended) await inspect(unit, proc);
+        // With no earlier message the listener defaults to its startup
+        // time. Bridge the first restart gap without replacing an owner ID.
+        if (state().policyGuard && !existsSync(join(stateDir, 'commands.since')))
+          writeAtomic(stateDir, 'commands.since', since + '\n');
         for (const [unit, proc] of suspended) {
           await inspect(unit, proc);
           await control('stop', unit);
@@ -431,13 +472,14 @@ ExecStart=/usr/bin/node ${file}${unit === daemon ? ' run' : ''}
         cleanup();
       }
     },
-    async start(version) {
+    async start(version, verify = () => {}) {
       check(!lock() && !await pid(daemon) && !await pid(web), 'daemon-active');
       check(idleQueue(state()), 'not-drained');
       for (const unit of [daemon, web]) override(unit, version);
       await control('daemon-reload');
       const heartbeat = state().heartbeatAt;
       for (const unit of [daemon, web]) {
+        verify();
         await control('start', unit);
         await waitFor(() => running(version, unit), 'wrong-service-version');
         if (unit === daemon) await waitFor(() => state().heartbeatAt !== heartbeat, 'heartbeat-timeout');
@@ -611,7 +653,7 @@ async function main(mode, flag, requested) {
         ['test/parallel-policy-release.test.mjs']]) {
         execFileSync(process.execPath, ['--test', ...args], { cwd: root, stdio: 'inherit',
           env: { ...process.env, TZ: 'UTC', TMPDIR: '/var/tmp', GIT_ALLOW_PROTOCOL: 'file',
-            POLICY_SCREENS: undefined, AUTOPILOT_CONFIG: undefined, AUTOPILOT_STEP_REPORT: undefined } });
+            POLICY_SCREENS: undefined, POLICY_TEMPORARY_SYSTEMD: undefined, AUTOPILOT_CONFIG: undefined, AUTOPILOT_STEP_REPORT: undefined } });
       }
       return { phase: 'rehearsed', version: hash(JSON.stringify(isolatedManifest().current)) };
     }

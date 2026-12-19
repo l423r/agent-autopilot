@@ -164,3 +164,43 @@ Ruling: `journalctl -u agent-autopilot-web --utc --since '2026-12-19 20:21:50' -
 В итоговых прогонах нет ошибок, отмен и пропусков. Независимое ревью, полный набор и новый манифест остаются в Task 7, испытание на временных службах systemd и рабочая передача — в Task 8.
 
 - 2026-12-19 21:46 CET Task 6: сделано — исправлены остановка и частичный откат, изолирована новая передача, прошли 91 целевой тест, 114 регрессий и репетиция.
+
+## Task 7. Независимое ревью и проверка исправленной передачи
+
+В `state-web/active.json` остался план отчётов с завершённой Task 2. В `node autopilot.mjs workers` и `state-web/workers/state.json` единственной активной была Task 7 этого плана. Проверены журнал Task 4–6, инструкция восстановления и коммит `291d36f`. Рабочие службы, конфиг, исходная квитанция и каналы владельца в проверке не участвовали. Интерфейс не менялся.
+
+### Ревью и исправления
+
+Независимый ревьюер `review` в отдельной сессии проверил изменение Task 6, включая гонки, версии, остановку и откат, права, паузы и сохранность команд. Шесть замечаний воспроизведены и исправлены. Дополнительные проверки охватили изменение пакета между остановкой и запуском, а также потерю подтверждённых команд.
+
+- При частичном откате обе службы закрепляются на проверенной прежней версии. Работающий исходный диспетчер остаётся на месте. После смены загрузки системы действует полный откат с проверкой чата и процессов. Чужой SIGSTOP сохраняется вместе с защитной паузой.
+- Если новый пульт перестал отвечать по HTTP, откат проверяет, что это процесс текущего пакета под запретом новых чатов. Остаются проверки дочерних процессов, истории и очереди. Исходный процесс без подтверждения свободного чата не останавливается.
+- Проверки конфига и пакета выполняются также непосредственно перед каждым запуском. Для сверки очереди учитываются новые события команд. Проверяются префиксы журнала и списка обработанных сообщений. Перед остановкой при отсутствии позиции слушателя сохраняется время для получения первой команды ntfy за время переключения.
+- Ни одна команда стенда не требует рабочего конфига или доступа к учёткам. Временные каталоги создаются в /var/tmp. Задачи и чат выполняют имитаторы. Тестовые уведомления ограничены loopback.
+
+### Команда для Task 8
+
+Только в Task 8 из корня проекта на том же сервере выполнить
+
+```bash
+systemctl --version &&
+systemctl is-active agent-autopilot agent-autopilot-web &&
+POLICY_TEMPORARY_SYSTEMD=1 GIT_ALLOW_PROTOCOL=file TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='^temporary systemd trial' test/parallel-policy-release.test.mjs &&
+systemctl is-active agent-autopilot agent-autopilot-web
+```
+
+Ожидаются два ответа `active` до и после, три успешных сценария с `manager=systemd` и три подтверждения `temporary units removed`. При ошибке также отдельно проверить обе исходные службы и остановиться до передачи. Для каждого сценария создаются два имени `policy-trial-<UUID>-{daemon,web}.service` под /run/systemd/system с временными настройками запуска, отдельным состоянием и портами. Стенд проверяет `applied` с новыми PID, `refused` с активным имитатором чата и прежними PID, затем `rolled-back` после намеренного сбоя на запущенной новой паре. Сверяются пути процессов, очередь, единственный запуск, пауза владельца и очистка. Штатный и аварийный сценарии используют один и тот же адаптер остановки. В Task 7 выполнены только имитация менеджера и локальная проверка определений через `systemd-analyze verify`. Версия установленного systemctl при подготовке — 257.9-1~deb13u1.
+
+### Проверки
+
+Для выборочных тестов использована команда `TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='<фильтр>' test/parallel-policy-release.test.mjs`. Коды завершения сохранены рядом с логами в одноимённых файлах `.exit`.
+
+- Фильтр `review:` сначала дал [4 ожидаемых отказа](../../logs/2026-12-19-parallel-policy-task7/red.log) на изменённом пакете, приоритетах и потерянной команде. Дополнительные тесты до исправления с фильтрами `review: partial|review: reboot` — [2 отказа](../../logs/2026-12-19-parallel-policy-task7/red-recovery.log), `review: guarded` — [1 отказ](../../logs/2026-12-19-parallel-policy-task7/red-api.log), `review: a daemon|review: recheck` — [2 отказа](../../logs/2026-12-19-parallel-policy-task7/red-stops.log), `review: first phone` — [1 отказ](../../logs/2026-12-19-parallel-policy-task7/red-phone.log). После исправлений `review:` — [10 из 10](../../logs/2026-12-19-parallel-policy-task7/green-review.log).
+- `^temporary systemd trial` — [нет стенда](../../logs/2026-12-19-parallel-policy-task7/red-trial.log), затем [3 из 3](../../logs/2026-12-19-parallel-policy-task7/trial1.log). `node --check scripts/fixtures/policy-systemd.mjs && TMPDIR=/var/tmp TZ=UTC node --test test/parallel-policy-release.test.mjs test/listen.test.mjs test/worker-state.test.mjs` — [79 из 79](../../logs/2026-12-19-parallel-policy-task7/target.log), [код 0](../../logs/2026-12-19-parallel-policy-task7/target.exit).
+- При проверке процессов обнаружен живущий до минуты после удаления стенда имитатор занятого чата. Фильтр `^temporary systemd trial: refused` подтвердил [живой PID](../../logs/2026-12-19-parallel-policy-task7/red-cleanup.log). Теперь стенд после проверки отказа завершает свой чат через API временного пульта и проверяет исчезновение дочернего процесса. Повтор `^temporary systemd trial` — [3 из 3](../../logs/2026-12-19-parallel-policy-task7/green-cleanup.log), [код 0](../../logs/2026-12-19-parallel-policy-task7/green-cleanup.exit). Оба ранних имитатора завершились.
+- Для полной команды установлен `GIT_ALLOW_PROTOCOL=file`. В начале PATH — [локальный имитатор Git](../../logs/2026-12-19-parallel-workers-task4/bin/git), команда отправки в тестах CLI заменена локальным чтением в учебный bare-репозиторий. Первый запуск полной команды [остановлен после 167 тестов](../../logs/2026-12-19-parallel-policy-task7/full.log), [код 1](../../logs/2026-12-19-parallel-policy-task7/full.exit). Во время прогона изменился тест очистки стенда, поэтому проверка начата заново.
+- На итоговых файлах `node --check scripts/parallel-policy-release.mjs && TMPDIR=/var/tmp TZ=UTC npm test && node scripts/parallel-policy-release.mjs rehearse --isolated` — [851 из 851 за 261,01 с, стенд 6 из 6, передача 46 из 46](../../logs/2026-12-19-parallel-policy-task7/final.log), [код 0](../../logs/2026-12-19-parallel-policy-task7/final.exit). Ошибок, отмен и пропусков 0. Итог репетиции `rehearsed`.
+- `node scripts/parallel-policy-release.mjs preflight --isolated > docs/plans/2026-12-19-parallel-policy-recovery.sha256.json` — [новый манифест](2026-12-19-parallel-policy-recovery.sha256.json). Повторная сборка и сравнение через `cmp` дали идентичный результат, [контрольная сумма](../../logs/2026-12-19-parallel-policy-task7/preflight.log), [код 0](../../logs/2026-12-19-parallel-policy-task7/preflight.exit).
+- Для `d=logs/2026-12-19-parallel-policy-task7` выполнены `node "$d/verify.mjs" && sha256sum --check "$d/verified.sha256" && sha256sum --check "$d/initial.sha256"` — [сверка манифеста, плана, 117 проверяемых и 18 ранее изменённых или неотслеживаемых файлов](../../logs/2026-12-19-parallel-policy-task7/verify.log), [код 0](../../logs/2026-12-19-parallel-policy-task7/verify.exit). На синтетических данных проверены переходы к Task 8 и Task 9. Текущий пакет из 44 файлов совпадает с версией репетиции `3354e97aa676e1549ab92ad80cc13b69441a67d9391d621f701659960b26ce79`. Пакет возврата из 42 файлов — `6fafc82fbfd34f53cf03840291b156873a75249f5a72b5a8aee5edc8701922a8`. Обе версии учитывают местные правки. Состав коммита, `git diff --check` и `git diff --cached --check` — [проверка](../../logs/2026-12-19-parallel-policy-task7/staged.log), [код](../../logs/2026-12-19-parallel-policy-task7/staged.exit).
+
+- 2026-12-19 22:06 CET Task 7: сделано — исправлены замечания независимого ревью, подготовлена репетиция systemd для Task 8, прошли 851 тест и изолированная репетиция, сохранён проверенный манифест.

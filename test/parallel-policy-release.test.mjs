@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { assignRun, loadWorkerState, migrateWorkerState, updateRun, updateWorkerState } from '../lib/worker-state.mjs';
-import { pidRecord } from '../lib/pidfile.mjs';
+import { livePid, pidRecord } from '../lib/pidfile.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 
 const script = fileURLToPath(new URL('../scripts/parallel-policy-release.mjs', import.meta.url));
@@ -241,10 +241,10 @@ async function systemFixture(t, paused = true) {
     assert.ok(drop.includes('AUTOPILOT_CONFIG=' + f.config));
     children.set(name, spawn(process.execPath, args, { cwd: f.cfg.projectDir,
       env: { PATH: process.env.PATH, AUTOPILOT_CONFIG: f.config, HOME: f.dir,
-        AUTOPILOT_CLAUDE: '/bin/false', AUTOPILOT_CODEX: '/bin/false' }, stdio: 'ignore' }));
+        AUTOPILOT_CLAUDE: hooks.fake ?? '/bin/false', AUTOPILOT_CODEX: hooks.fake ?? '/bin/false' }, stdio: 'ignore' }));
   };
   const services = serviceAdapter(f.dir, f.config, units, control);
-  return { ...f, services, children, stops, frozen, webPort, control, hooks };
+  return { ...f, services, children, stops, frozen, webPort, control, hooks, local };
 }
 
 for (const version of ['previous', 'current']) {
@@ -635,3 +635,263 @@ test('two competing submissions publish only one recovery ID', async t => {
   assert.deepEqual((await Promise.all([launch(), launch()])).sort(), [0, 2]);
   assert.notEqual(releaseStatus(legacy).id, id);
 });
+
+test('review: never execute a rollback package changed while stopping the new pair', async t => {
+  const f = await scenario(t);
+  f.request();
+  await f.step();
+  f.finish();
+  f.services.fail = 'current';
+  const stop = f.services.stop;
+  f.services.stop = async function () {
+    await stop.call(this);
+    if (f.calls.includes('current')) f.put(join(f.dir, 'previous/web/index.html'), 'changed');
+  };
+  assert.equal((await f.step()).phase, 'rollback-failed');
+  assert.deepEqual(f.calls, ['stop', 'current', 'stop']);
+  assert.ok(f.state().paused);
+});
+
+for (const version of ['current', 'previous']) {
+  test('review: a priority command during ' + version + ' startup stays effective without false failure', async t => {
+    const f = await scenario(t);
+    f.request();
+    await f.step();
+    f.finish();
+    if (version === 'previous') f.services.fail = 'current';
+    const start = f.services.start;
+    f.services.start = async function (which) {
+      await start.call(this, which);
+      if (version === which) {
+        workerCommand(f.cfg, f.state().version, { type: 'priority', planId: f.other, priority: 'urgent' });
+        workerCommand(f.cfg, f.state().version, { type: 'pause-all' });
+      }
+    };
+    assert.equal((await f.step()).phase, version === 'previous' ? 'rolled-back' : 'applied');
+    assert.equal(f.state().plans[f.other].priority, 'urgent');
+    assert.ok(f.state().paused && !f.state().policyGuard);
+  });
+}
+
+test('review: reject a lost command even if the latest snapshot has the same priorities', async t => {
+  const f = await scenario(t);
+  f.request();
+  await f.step();
+  f.finish();
+  workerCommand(f.cfg, f.state().version, { type: 'pause-all' }, { phoneId: 'owner' });
+  const start = f.services.start;
+  f.services.start = async function (which) {
+    await start.call(this, which);
+    if (which === 'current') updateWorkerState(f.cfg.stateDir, null, 'heartbeat', s => {
+      s.phoneCommands = [];
+    });
+  };
+  const result = await f.step();
+  assert.equal(result.phase, 'rollback-failed');
+  assert.ok(f.state().paused);
+});
+
+test('review: partial rollback pins both next starts without restarting the surviving daemon', async t => {
+  const f = await transfer(t);
+  const drop = unit => join(f.dir, 'units', unit + '.d/90-parallel-policy.conf');
+  for (const unit of [web, daemon]) rmSync(drop(unit));
+  f.hooks.stop = name => { if (name === daemon) throw new Error('test-stop'); };
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.equal(f.children.get(daemon), f.original.get(daemon));
+  for (const unit of [web, daemon]) {
+    assert.ok(existsSync(drop(unit)), 'missing previous override for ' + unit);
+    assert.match(read(drop(unit)), /\/previous\//);
+  }
+  f.hooks.stop = undefined;
+  workerCommand(f.cfg, f.state().version, { type: 'pause-all' });
+  assert.ok(await f.services.idle());
+  await f.services.stop();
+  for (const unit of [daemon, web]) await f.control('start', unit);
+  for (let i = 0; i < 100 && !await f.services.restored().catch(() => false); i++) await new Promise(resolve => setTimeout(resolve, 50));
+  assert.ok(await f.services.restored());
+});
+
+test('review: reboot in stopping recovers the previous package instead of trusting new PIDs', async t => {
+  const f = await transfer(t);
+  const path = join(f.dir, 'receipt.json');
+  const r = JSON.parse(read(path));
+  r.original = await f.services.original();
+  for (const proc of Object.values(r.original)) proc.bootId = '00000000-0000-0000-0000-000000000000';
+  r.phase = 'stopping';
+  f.put(path, JSON.stringify(r));
+  updateWorkerState(f.cfg.stateDir, null, 'block', s => {
+    s.block = 'paused';
+    s.policyGuard = r.id;
+  });
+  assert.ok(await f.services.idle());
+  await f.services.stop();
+  await f.services.start('current');
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.ok(!f.state().paused && !f.state().block);
+  assert.deepEqual(f.stops, [web, daemon, web, daemon]);
+  for (const child of f.children.values()) assert.match(child.spawnargs[1], /\/previous\//);
+});
+
+test('review: guarded current panel without a responding API can be rolled back', async t => {
+  const f = await transfer(t);
+  const start = f.services.start;
+  f.services.start = async version => {
+    await start(version);
+    if (version === 'current') throw new Error('health-failed');
+  };
+  const get = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (...args) => {
+    if (f.children.get(web)?.spawnargs[1].includes('/current/'))
+      return Promise.reject(new Error('offline'));
+    return get(...args);
+  });
+  const result = await f.step();
+  assert.equal(result.phase, 'rolled-back', result.rollbackReason);
+  assert.deepEqual(f.stops, [web, daemon, web, daemon]);
+  assert.ok(await f.services.idle());
+});
+
+test('review: a daemon parked by its owner is neither resumed nor reported as healthy', async t => {
+  const f = await transfer(t);
+  const old = f.original.get(daemon);
+  old.kill('SIGSTOP');
+  try {
+    assert.equal((await f.step()).phase, 'rollback-failed');
+    assert.match(read('/proc/' + old.pid + '/status'), /^State:\s+T/m);
+    assert.deepEqual(f.stops, []);
+    assert.ok(f.state().paused && !f.state().policyGuard);
+  } finally { old.kill('SIGCONT'); }
+});
+
+test('review: recheck the package before the second service starts', async t => {
+  const f = await transfer(t);
+  let starts = 0;
+  f.hooks.start = name => {
+    if (name === daemon && starts++ === 0)
+      f.put(join(f.dir, 'current/web/server.mjs'), 'process.exit(1)');
+  };
+  const result = await f.step();
+  assert.equal(result.phase, 'rolled-back');
+  assert.equal(result.reason, 'package-mismatch');
+  assert.deepEqual(f.stops, [web, daemon, daemon]);
+});
+
+test('review: first phone command during the stop is replayed across the listener gap', async t => {
+  const f = await transfer(t);
+  const since = join(f.cfg.stateDir, 'commands.since');
+  assert.ok(!existsSync(since));
+  let time;
+  f.hooks.stop = name => {
+    if (name !== daemon) return;
+    time = Math.floor(Date.now() / 1000);
+    f.local.removeAllListeners('request');
+    f.local.on('request', (req, res) => {
+      const cursor = new URL(req.url, 'http://localhost').searchParams.get('since');
+      if (cursor && Number(cursor) < time) res.write(JSON.stringify({
+        id: 'first', time, event: 'message', message: 'пауза',
+      }) + '\n');
+      res.end();
+    });
+  };
+  assert.equal((await f.step()).phase, 'applied');
+  for (let i = 0; i < 50 && !f.state().phoneCommands; i++)
+    await new Promise(resolve => setTimeout(resolve, 50));
+  assert.deepEqual(f.state().phoneCommands, ['first']);
+  assert.ok(f.state().paused);
+  assert.equal(read(since).trim(), 'first');
+});
+
+for (const expected of ['applied', 'refused', 'rolled-back']) {
+  test('temporary systemd trial: ' + expected, async t => {
+    const { release, serviceAdapter } = await import('../scripts/parallel-policy-release.mjs');
+    const f = await systemFixture(t, true);
+    const fixture = new URL('../scripts/fixtures/policy-systemd.mjs', import.meta.url);
+    assert.ok(existsSync(fixture), 'missing isolated unit fixture');
+    const { trialUnits } = await import(fixture);
+    const real = process.env.POLICY_TEMPORARY_SYSTEMD === '1';
+    if (real) assert.ok(process.execArgv.includes('--test-name-pattern=^temporary systemd trial'), 'explicit trial filter required');
+    const units = join(f.dir, 'units');
+    const fake = join(f.dir, 'fake-chat');
+    f.hooks.fake = fake;
+    writeFileSync(fake, '#!/bin/sh\nexec /bin/sleep 60\n', { mode: 0o700 });
+    const commands = [];
+    const api = 'http://127.0.0.1:' + f.webPort + '/api/';
+    const chatPid = join(f.cfg.stateDir, 'web/child.pid');
+    const pair = trialUnits(f.dir, fake, real ? undefined : {
+      folder: join(f.dir, 'mock-systemd'),
+      system(action, name, ...args) {
+        if (action === 'daemon-reload') return;
+        assert.match(name, /^policy-trial-[0-9a-f-]+-(web|daemon)\.service$/);
+        const logical = name.endsWith('-web.service') ? web : daemon;
+        if (action === 'start') {
+          const base = join(f.dir, 'mock-systemd', name);
+          assert.equal(read(base + '.d/90-parallel-policy.conf'), read(join(units, logical + '.d/90-parallel-policy.conf')));
+          execFileSync('systemd-analyze', ['verify', '--generators=no', '--man=no', base], { stdio: 'pipe' });
+          commands.push(read(base));
+        }
+        return f.control(action, logical, ...args);
+      },
+    });
+    try {
+      assert.throws(() => pair.control('stop', 'other.service'), /unknown/);
+      const services = serviceAdapter(f.dir, f.config, units, pair.control);
+      const worker = release(f.dir, f.config, services);
+      f.request();
+      assert.equal((await worker.step()).phase, 'waiting');
+      f.finish();
+      const before = f.state();
+      await services.start('previous');
+      const original = await services.original();
+      if (expected === 'refused') {
+        const response = await fetch(api + 'chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: 'trial' }), signal: AbortSignal.timeout(3000) });
+        assert.equal(response.status, 202);
+        assert.ok(livePid(chatPid));
+        assert.equal(await services.idle(), false);
+      }
+      if (expected === 'rolled-back') {
+        const start = services.start;
+        services.start = async (...args) => {
+          await start(...args);
+          if (args[0] === 'current') throw new Error('trial-activation-failure');
+        };
+      }
+      const result = await worker.step();
+      assert.equal(result.phase, expected, JSON.stringify([result.reason, result.rollbackReason]));
+      if (expected === 'rolled-back') assert.equal(result.reason, 'trial-activation-failure');
+      const after = await services.original();
+      if (expected === 'refused') {
+        assert.equal(result.reason, 'chat-busy');
+        assert.equal(await services.idle(), false);
+        assert.deepEqual(after, original);
+      } else {
+        for (const unit of [web, daemon]) {
+          assert.notEqual(after[unit].pid, original[unit].pid);
+          assert.ok(after[unit].entry.startsWith(join(f.dir, expected === 'applied' ? 'current' : 'previous') + '/'));
+        }
+        assert.ok(await services.idle());
+      }
+      assert.ok(f.state().paused && !f.state().policyGuard && !f.state().block);
+      assert.deepEqual(f.state().runs, before.runs);
+      assert.deepEqual(f.state().queue, before.queue);
+      if (!real) assert.ok(commands.every(unit => unit.includes('AUTOPILOT_CLAUDE=' + fake)));
+      t.diagnostic(JSON.stringify({ manager: real ? 'systemd' : 'mock', units: pair.names, phase: result.phase }));
+    } finally {
+      try {
+        // The chat runs in a detached process group. Let the test panel
+        // reap it before stopping the unit, including on assertion failure.
+        if (expected === 'refused' && livePid(chatPid)) {
+          const response = await fetch(api + 'stop', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: '{}', signal: AbortSignal.timeout(3000) });
+          assert.equal(response.status, 200);
+          for (let i = 0; i < 60 && existsSync(chatPid); i++) await new Promise(resolve => setTimeout(resolve, 50));
+          assert.ok(!existsSync(chatPid));
+        }
+      } finally { await pair.cleanup(); }
+    }
+    for (const path of pair.paths) assert.ok(!existsSync(path));
+    assert.equal(livePid(chatPid), null, 'trial chat still running');
+    assert.equal(f.children.size, 0);
+    t.diagnostic('temporary units removed');
+  });
+}
