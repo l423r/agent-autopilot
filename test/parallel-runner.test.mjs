@@ -631,3 +631,21 @@ test('exhausted quota holds the queue, return to one preserves commits, blocks a
   assert.equal(f.state().plans[c].status, 'done');
   assert.deepEqual(read(f.path('calls')).trim().split('\n').sort(), ['a', 'b', 'c']);
 });
+
+test('review: a commit deleting an open checkbox must not trigger a transfer or advance the plan', async t => {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  f.put('fake', '#!/bin/sh\nset -e\nsed -i "/^- /d" plan.md\ngit commit -qm partial -- plan.md\n');
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.equal(existsSync(f.path('sent')), false);
+  assert.equal(f.state().blocks[r.planId], r.runId);
+});
+
+test('review: a commit marking another task cannot skip that task on restart', async t => {
+  const f = fixture(t, ['a']);
+  f.put('a/plan.md', plan + plan.replace('Task 1', 'Task 2'));
+  git(f.path('a'), 'commit', '-qam', 'second task');
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.equal(f.state().blocks[r.planId], r.runId);
+});

@@ -1,3 +1,4 @@
+import { workerContext } from '../lib/commands.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, symlinkSync, mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -633,4 +634,66 @@ test('workers: changing the viewed plan cannot transfer a legacy hold or authori
   assert.equal(workers.pickWorker(checked, cfg, clock()).target.planId, b);
   const retry = workers.workerCommand(cfg, checked.version, { type: 'retry', planId: a, taskId: 'Task 1' });
   assert.equal(workers.pickWorker(retry, cfg, clock()).target.planId, a);
+});
+
+test('review: promotion and removal cannot resurrect an imported standalone plan', t => {
+  const { cfg, dir, projects } = schedule(t);
+  cfg.stateDir = join(dir, 'standalone');
+  const initial = migrateWorkerState(cfg);
+  queueSwitch(cfg.stateDir, projects[0]);
+  const s = workers.workerCommand(cfg, loadWorkerState(cfg.stateDir).version,
+    { type: 'remove', planId: initial.primaryPlanId });
+  assert.equal(workers.pickWorker(s, cfg, clock(), { host: () => ({ slots: 2 }) }).target, null);
+});
+
+test('review: legacy account wait also applies to the next project', t => {
+  const { cfg, dir, projects } = schedule(t);
+  cfg.stateDir = join(dir, 'sleep');
+  saveQueue(cfg.stateDir, projects);
+  const old = { status: 'sleeping', waitReason: 'limit', nextAttemptAt: clock(30).toISOString() };
+  writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify(old));
+  const s = migrateWorkerState(cfg);
+  assert.equal(workers.pickWorker(s, cfg, clock(), { host: () => ({ slots: 2 }) }).reason, 'accounts');
+  assert.equal(workers.pickWorker(s, cfg, clock(30), { host: () => ({ slots: 2 }) }).target?.planId, s.primaryPlanId);
+});
+
+test('review: an ambiguous task number never gets assigned', t => {
+  const { write, pick, ids } = schedule(t);
+  write(0, openTask.replace('Task 2', 'Task 1'));
+  assert.equal(pick().target?.planId, ids[1]);
+});
+
+test('review: phase pause has a direct resume action and no stale reason', t => {
+  const { ids: [a], cfg, edit, cmd } = schedule(t);
+  const s = edit(s => { Object.assign(s.plans[a], { status: 'paused', reason: 'Этап завершён' }); });
+  const view = workerContext(cfg, s);
+  assert.equal(view.plans.find(p => p.planId === a).paused, true);
+  assert.equal(cmd('resume', a).plans[a].reason, null);
+});
+
+test('review: old auth blocks the same account across the queue', t => {
+  const { cfg, dir, projects } = schedule(t);
+  cfg.stateDir = join(dir, 'auth');
+  saveQueue(cfg.stateDir, projects);
+  writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({ status: 'auth' }));
+  const s = migrateWorkerState(cfg);
+  assert.equal(workers.pickWorker(s, cfg, clock(), { host: () => ({ slots: 2 }) }).reason, 'accounts');
+});
+
+test('review: legacy queue missing the active plan keeps its unfinished work', t => {
+  const { cfg, dir, projects } = schedule(t);
+  cfg.stateDir = join(dir, 'old');
+  saveQueue(cfg.stateDir, projects.slice(1));
+  const s = migrateWorkerState(cfg);
+  assert.equal(s.queue.at(-1), s.primaryPlanId);
+});
+
+test('review: reassignment rejects changed task text even with the same id and state version', t => {
+  const { cfg, pick, load, write } = schedule(t);
+  const { planId, taskId } = pick().target;
+  const before = load();
+  write(0, openTask.replace('step', 'different scope'));
+  assert.throws(() => workers.assignNext(cfg, before.version, { planId, taskId, markdown: openTask,
+    revision: 'abc', tmpDir: cfg.stateDir }, clock(), { host: () => ({ slots: 2 }) }), /no longer next/);
+  assert.deepEqual(load(), before);
 });

@@ -22,9 +22,9 @@ import { nowView, nowShort, sleepingWaitReason } from '../lib/now.mjs';
 import { killOrphan } from '../lib/runner.mjs';
 import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, mentionContext, projectError } from '../lib/projects.mjs';
 import { loadQueue, saveQueue, removeAt, moveUp } from '../lib/queue.mjs';
-import { loadWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { loadWorkerState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { controlWorkers } from '../lib/worker-controls.mjs';
-import { conflicts, workerResources } from '../lib/worker-resources.mjs';
+import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { workerSettings } from '../lib/worker-budget.mjs';
 
@@ -187,12 +187,13 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     }) };
   };
 
-  const markManual = (path, body) => {
+  const markManual = (path, body, beforeWrite) => {
     const ticked = tickStep(readFileSync(path, 'utf8'), body.task, body.step);
     if (ticked.error) {
       const [code, error] = TICK_ERRORS[ticked.error];
       return [code, { error }];
     }
+    beforeWrite?.();
     const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
     writeFileSync(tmp, ticked.markdown);
     renameSync(tmp, path);
@@ -360,6 +361,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
         if (body.version !== snapshot.version) return sendJson(res, 409, { error: 'Состояние изменилось' });
         target = snapshot.plans[body.planId];
       } else {
+        if (body && Object.keys(body).some(key => !['project', 'plan', 'version', 'task', 'step'].includes(key)))
+          return sendJson(res, 400, { error: 'Неверный адрес ручного шага' });
         const found = findPlan(effectiveConfig(cfg), body?.project, body?.plan);
         if (!found) return sendJson(res, 404, { error: 'План не найден' });
         target = { projectDir: found.project.projectDir, ...found.plan };
@@ -374,17 +377,28 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
           const planId = planIdFor(target);
           const registered = state.plans[planId];
           const resources = workerResources(registered ?? target, cfg);
-          const held = Object.values(state.runs).filter(r => !r.finishedAt || state.blocks[r.planId] === r.runId);
-          if (state.block === 'legacy-interrupted') held.push(state.plans[state.events[0].planId]);
-          if (held.some(r => conflicts(resources, r.locks ?? workerResources(r, cfg))))
+          if (heldResources(state, cfg).some(locks => conflicts(resources, locks)))
             return [409, { error: 'Репозиторий занят или требует сверки' }];
-          const marked = markManual(path, body);
+          // The file and Git cannot be committed atomically. Persist the hold
+          // before the rename so a web process crash also requires review.
+          let pending;
+          const marked = markManual(path, body, () => {
+            if (!resources.git) return;
+            pending = updateWorkerState(cfg.stateDir, state.version, 'block', s => {
+              registerPlan(s, target).manualHold = { taskId: body.task, locks: resources };
+              return { planId, taskId: body.task };
+            });
+          });
           if (marked[0] !== 200) return marked;
           try {
             // Hold the same lock as assignment until the manual Git commit ends.
             execFileSync('git', tickCommitArgs(target, body.task), { encoding: 'utf8', timeout: 10_000, stdio: 'pipe' });
           } catch (err) { tickCommitError(err, path, body.task, marked[1]); }
-          if (registered) updateWorkerState(cfg.stateDir, state.version, 'updated', () => ({ planId, taskId: body.task }));
+          if (pending && !marked[1].commit) marked[1].review = true;
+          else if (pending || registered) updateWorkerState(cfg.stateDir, pending?.version ?? state.version, 'updated', s => {
+            delete s.plans[planId].manualHold;
+            return { planId, taskId: body.task };
+          });
           return marked;
         });
         if (imported) return imported;

@@ -318,3 +318,41 @@ test('overlapping writes from the same process cannot overwrite a newer version'
   }), /nested|version/i);
   assert.equal(state.loadWorkerState(dir).paused, false);
 });
+
+test('review: first CLI addition preserves the active standalone plan', async t => {
+  const { cfg, root, dir } = fixture(t);
+  state.migrateWorkerState(cfg);
+  await run(process.execPath, [cli, 'queue', 'add', root, 'b.md'],
+    { env: { ...process.env, AUTOPILOT_CONFIG: join(root, 'config.json') } });
+  assert.deepEqual(loadQueue(dir).items.map(p => p.planPath), ['b.md', 'a.md']);
+});
+
+test('review: CLI resume after login releases auth without clearing limits, attempts or project pauses', async t => {
+  const { cfg, root, dir } = fixture(t);
+  put(dir, 'state.json', { status: 'auth', attempts: { 'Task 1': 1 }, account: 'main',
+    accountAuth: ['spare'], accountLimits: { spare: until } });
+  const s = state.migrateWorkerState(cfg);
+  state.updateWorkerState(dir, s.version, 'pause', draft => { draft.plans[s.primaryPlanId].paused = true; });
+  await run(process.execPath, [cli, 'resume'], { env: { ...process.env, AUTOPILOT_CONFIG: join(root, 'config.json') } });
+  const next = state.loadWorkerState(dir);
+  const p = next.plans[s.primaryPlanId];
+  assert.equal(p.status, 'idle');
+  assert.equal(p.paused, true);
+  assert.equal(p.attempts['Task 1'], 1);
+  assert.deepEqual(next.accounts.accountAuth ?? [], []);
+  assert.equal(next.accounts.accountLimits.spare, until);
+});
+
+test('review: codexOnly import binds the legacy deadline to the actual executor', t => {
+  const { cfg, dir } = fixture(t);
+  Object.assign(cfg, { executor: 'codex', codexOnly: true, accounts: [{ name: 'local', kind: 'codex' }] });
+  put(dir, 'state.json', { status: 'sleeping', waitReason: 'limit', nextAttemptAt: until, account: 'local' });
+  assert.equal(state.migrateWorkerState(cfg).accounts.accountLimits?.local, until);
+});
+
+test('review: invalid legacy auth data must not be coerced into account names', t => {
+  const { cfg, dir } = fixture(t);
+  put(dir, 'state.json', { status: 'auth', accountAuth: 'bad' });
+  assert.throws(() => state.migrateWorkerState(cfg), { code: 'INVALID_LEGACY' });
+  assert.equal(state.loadWorkerState(dir), null);
+});

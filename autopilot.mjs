@@ -10,7 +10,7 @@ import { classify, usageOf } from './lib/classify.mjs';
 import { decide, applyResult, resume, markRunning, preRun, STOPPED } from './lib/decide.mjs';
 import { pidRecord, livePid } from './lib/pidfile.mjs';
 import { withStateLock, writeAtomic } from './lib/state-files.mjs';
-import { loadState, saveState, heartbeat, recordOutput, loadWorkerState } from './lib/state.mjs';
+import { loadState, saveState, heartbeat, recordOutput, loadWorkerState, updateWorkerState } from './lib/state.mjs';
 import { dispatchWorkers } from './lib/dispatcher.mjs';
 import { promptTemplate } from './lib/prompt.mjs';
 import { buildPrompt, runIteration, killOrphan } from './lib/runner.mjs';
@@ -728,7 +728,18 @@ function stats(cfg, args) {
 
 function doResume(cfg) {
   if (loadWorkerState(cfg.stateDir)) {
-    withStateLock(cfg.stateDir, () => controlWorkers(cfg, null, { globalType: 'resume-all' }));
+    // Explicit CLI resume also retries login, as in the original loop.
+    // The dashboard's resume-all only lifts a global pause.
+    updateWorkerState(cfg.stateDir, null, 'pause', s => {
+      s.paused = s.pauseAfterTask = false;
+      delete s.accounts.accountAuth;
+      for (const p of Object.values(s.plans)) {
+        if (p.status === 'auth') {
+          p.status = 'idle';
+          p.reason = null;
+        }
+      }
+    });
     return;
   }
   withStateLock(cfg.stateDir, () => {

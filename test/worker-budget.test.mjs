@@ -328,3 +328,34 @@ test('owner settings take effect in admission without rewriting the configuratio
   assert.equal(f.load().runs[first.runId].finishedAt, null);
   assert.deepEqual(f.cfg.workers, oldSettings);
 });
+
+test('review: saved dashboard settings cannot override a reduced configuration maximum', t => {
+  const f = fixture(t);
+  controlWorkers(f.cfg, { type: 'settings', version: f.load().version, settings: { parallelQuota: 25 } });
+  f.cfg.workers.count = 1;
+  f.start();
+  assert.equal(f.pick().reason, 'full');
+});
+
+test('review: enabling parallel work waits for a run started without the solo signal', t => {
+  const f = fixture(t);
+  f.cfg.workers.observe = true;
+  const first = f.start();
+  assert.equal(first.allowSolo, false);
+  assert.equal(f.pick().reason, 'observe');
+  controlWorkers(f.cfg, { type: 'settings', version: f.load().version, settings: { observe: false } });
+  assert.equal(f.pick().reason, 'solo');
+  f.write(0, light.replace('[ ]', '[x]'));
+  f.finish(first, { kind: 'ok' });
+  assert.equal(f.start().allowSolo, true);
+  assert.ok(f.pick().target);
+});
+
+test('review: settings above the configured maximum are rejected without a write', t => {
+  const f = fixture(t);
+  f.cfg.workers.count = 1;
+  const saved = f.load();
+  assert.throws(() => controlWorkers(f.cfg, { type: 'settings', version: saved.version, settings: { count: 2 } }),
+    { status: 400 });
+  assert.deepEqual(f.load(), saved);
+});

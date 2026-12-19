@@ -377,3 +377,43 @@ for (const width of [360, 390, 1280]) {
     }
   });
 }
+
+test('review: a failed manual commit holds the repository until addressed review', async t => {
+  const { cfg, initial, base, state } = await fixture(t);
+  const [planId] = initial.queue;
+  const dir = cfg.projectDir;
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args]);
+  writeFileSync(join(dir, 'plan.md'), '### Task 1: [manual] Проверка\n- [ ] Шаг\n### Task 2: Дальше\n- [ ] Шаг\n');
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'test');
+  git('config', 'user.email', 'test@example.invalid');
+  git('add', 'plan.md');
+  git('commit', '-qm', 'manual');
+  writeFileSync(join(dir, '.git/index.lock'), '');
+  const tick = () => fetch(base + '/api/tick', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ planId, version: state().version, task: 'Task 1', step: 1 }) });
+  assert.equal((await (await tick()).json()).commit, false);
+  const view = await (await fetch(base + '/api/workers')).json();
+  const plan = view.plans.find(p => p.planId === planId);
+  assert.equal(plan.review, true);
+  assert.equal(plan.taskId, 'Task 1');
+  assert.equal((await tick()).status, 409);
+  assert.equal((await post(base, { type: 'review', planId, taskId: 'Task 2', version: view.version })).status, 400);
+  rmSync(join(dir, '.git/index.lock'));
+  git('commit', '-qam', 'verified manual step');
+  assert.equal((await post(base, { type: 'review', planId, taskId: 'Task 1', version: view.version })).status, 200);
+  assert.equal(state().plans[planId].status, 'idle');
+});
+
+test('review: legacy manual tick rejects conflicting path fields before writing', async t => {
+  const { cfg, base, bytes } = await fixture(t);
+  const path = join(cfg.projectDir, 'plan.md');
+  const manual = '### Task 1: [manual] Проверка\n- [ ] Шаг\n';
+  writeFileSync(path, manual);
+  const before = bytes();
+  const response = await fetch(base + '/api/tick', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ project: 'alpha', plan: 'plan.md', task: 'Task 1', step: 1, projectDir: '/outside' }) });
+  assert.equal(response.status, 400);
+  assert.equal(readFileSync(path, 'utf8'), manual);
+  assert.equal(bytes(), before);
+});

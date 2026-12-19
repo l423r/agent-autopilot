@@ -461,7 +461,8 @@ async function tickStep(project, plan, task, step, address) {
   const r = await api('api/tick', { ...(address ?? { project, plan }), task, step });
   await loadQueueView();
   if (currentTab === 'plan') loadPlan();
-  if (r.planDone) tickNote('Отмечено. План выполнен — новых задач в нём нет', false);
+  if (r.review) tickNote('Отметка сохранена. Проверьте коммит и подтвердите сверку в статусе.');
+  else if (r.planDone) tickNote('Отмечено. План выполнен — новых задач в нём нет', false);
   else if (r.taskDone) tickNote('Отмечено, автопилот продолжит в течение минуты', false);
   return r;
 }
