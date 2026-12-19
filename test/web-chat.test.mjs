@@ -168,7 +168,7 @@ test('missing binary: error entry, not busy, no crash', async () => {
   assert.equal(chat.busy(), false);
 });
 
-test('history is trimmed to the last 500 entries', async () => {
+test('history returns the last 500 entries without rewriting the original records', async () => {
   const chat = make();
   const { mkdirSync } = await import('node:fs');
   mkdirSync(dir, { recursive: true });
@@ -179,7 +179,23 @@ test('history is trimmed to the last 500 entries', async () => {
   assert.equal(h.length, 500);
   assert.equal(h[0].text, 'm1');
   assert.equal(h.at(-1).role, 'assistant');
-  assert.equal(readFileSync(join(dir, 'history.jsonl'), 'utf8').trim().split('\n').length, 500);
+  const saved = readFileSync(join(dir, 'history.jsonl'), 'utf8');
+  assert.equal(saved.trim().split('\n').length, 501);
+  assert.ok(saved.startsWith(lines.join('\n') + '\n'));
+  assert.ok(h.every(e => e.id));
+  assert.equal(new Set(h.map(e => e.id)).size, 500);
+  assert.deepEqual(make().history(), h);
+  assert.ok(h.at(-1).runId);
+  assert.equal(h.at(-1).runId, h.at(-2).runId);
+});
+
+test('appending after a missing final newline keeps the last record intact', async () => {
+  const chat = make();
+  const original = JSON.stringify({ role: 'assistant', text: 'до перехода' });
+  writeFileSync(join(dir, 'history.jsonl'), original);
+  await sendCollect(chat, 'после');
+  assert.deepEqual(roles(chat), ['assistant', 'user', 'assistant']);
+  assert.ok(readFileSync(join(dir, 'history.jsonl'), 'utf8').startsWith(original + '\n'));
 });
 
 test('reset clears history and session', async () => {

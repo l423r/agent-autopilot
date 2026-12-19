@@ -1,10 +1,17 @@
 // Planner chat: each message is one `claude -p` that resumes the same planner session; the answer streams
 // to a listener and is written to history.jsonl when the process ends, whether or not anyone still listens.
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync,
+  readSync, rmSync, writeFileSync } from 'node:fs';
+import { chatProjects } from '../lib/projects.mjs';
+import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
+import { chatRegistry, GENERAL, requireIdle, checkChatFiles } from './chat-migration.mjs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pidRecord, livePid } from '../lib/pidfile.mjs';
+
+export { migrateChats, rollbackChats } from './chat-migration.mjs';
 
 const HISTORY_LIMIT = 500;
 const KILL_GRACE_MS = 10_000;
@@ -13,11 +20,99 @@ const PROMPT_FILE = fileURLToPath(new URL('./planner-prompt.md', import.meta.url
 
 const INTERRUPTED = 'Ответ прерван перезапуском пульта.';
 
-export function createChat({
-  cfg, dir, claudeBin = process.env.AUTOPILOT_CLAUDE ?? 'claude',
+// The caller explicitly migrates the web directory before switching to this store.
+// Resolve both IDs from the registry on every lookup, never use a supplied ID as a path.
+export function openChatStore({ cfg, dir, ...options }) {
+  const root = join(dir, 'chats');
+  const opened = new Map();
+
+  function access(change) {
+    return withStateLock(dir, () => {
+      const topics = chatRegistry(root);
+      const projects = [{ ...GENERAL }, ...chatProjects(cfg, root)];
+      return change(projects, topics);
+    });
+  }
+
+  function inProject(projectId, change) {
+    return access((projects, topics) => {
+      const project = projects.find(p => p.projectId === projectId);
+      if (!project) throw new Error('Unknown project');
+      return change(project, topics);
+    });
+  }
+
+  function createTopic(projectId, title) {
+    return inProject(projectId, (_, topics) => {
+      if (typeof title !== 'string' || !title.trim()) throw new Error('Invalid topic title');
+      const topic = { projectId, chatId: randomUUID(), title: title.trim() };
+      const path = join(root, topic.chatId);
+      mkdirSync(path, { mode: 0o700 });
+      mkdirSync(join(path, 'uploads'), { mode: 0o700 });
+      writeJsonAtomic(root, 'topics.json', [...topics, topic]);
+      return topic;
+    });
+  }
+
+  function open(projectId, chatId) {
+    function inTopic(change) {
+      return inProject(projectId, (project, topics) => {
+        const topic = topics.find(t => t.projectId === projectId && t.chatId === chatId);
+        if (!topic) throw new Error('Unknown chat');
+        const path = join(root, topic.chatId);
+        checkChatFiles(path);
+        return change(project.projectDir, path);
+      });
+    }
+    return inTopic((projectDir, path) => {
+      const cached = opened.get(chatId);
+      if (cached && cached.projectDir === projectDir) return cached;
+      requireIdle(path);
+      const guard = change => inTopic(current => {
+        if (current !== projectDir) throw new Error('Project binding changed');
+        return change();
+      });
+      const chat = fileChat({ ...options, cfg, dir: path, projectDir }, guard);
+      const handle = { ...chat, dir: path, projectDir, projectId, chatId };
+      opened.set(chatId, handle);
+      return handle;
+    });
+  }
+
+  return {
+    projects: () => access(projects => projects),
+    topics: projectId => inProject(projectId, (_, topics) => topics.filter(t => t.projectId === projectId)),
+    createTopic, open,
+  };
+}
+
+// Old JSONL files may have no final newline. Never join two records on append.
+function separator(path) {
+  let fd;
+  try { fd = openSync(path, 'r'); }
+  catch (err) { if (err.code === 'ENOENT') return ''; throw err; }
+  try {
+    const { size } = fstatSync(fd);
+    if (!size) return '';
+    const last = Buffer.alloc(1);
+    readSync(fd, last, 0, 1, size - 1);
+    return last[0] === 10 ? '' : '\n';
+  } finally { closeSync(fd); }
+}
+
+export function createChat(options) {
+  const { dir } = options;
+  const guard = change => withStateLock(dir, () => {
+    if (existsSync(join(dir, 'chats'))) throw new Error('Use openChatStore after migration');
+    return change();
+  });
+  return guard(() => fileChat(options, guard));
+}
+
+function fileChat({
+  cfg, dir, projectDir = '/root', claudeBin = process.env.AUTOPILOT_CLAUDE ?? 'claude',
   promptFile = PROMPT_FILE, accountEnv = () => ({}), killGraceMs = KILL_GRACE_MS, kill = process.kill.bind(process),
-}) {
-  mkdirSync(dir, { recursive: true });
+}, guard) {
   const historyFile = join(dir, 'history.jsonl');
   const sessionFile = join(dir, 'session.json');
   const pidFile = join(dir, 'child.pid');
@@ -30,24 +125,33 @@ export function createChat({
     try { return JSON.parse(readFileSync(sessionFile, 'utf8')).sessionId ?? null; } catch { return null; }
   };
 
+  let runId;
   function history() {
     let text;
-    try { text = readFileSync(historyFile, 'utf8'); } catch { return []; }
-    return text.split('\n').filter(Boolean).flatMap(line => {
-      try { return [JSON.parse(line)]; } catch { return []; }
-    });
+    try { text = readFileSync(historyFile, 'utf8'); }
+    catch (err) { if (err.code === 'ENOENT') return []; throw err; }
+    // Line numbers never move in the append-only legacy prefix.
+    const lines = text.split('\n');
+    const entries = [];
+    for (let i = lines.length - 1; i >= 0 && entries.length < HISTORY_LIMIT; i--) {
+      if (!lines[i].trim()) continue;
+      let entry;
+      try { entry = JSON.parse(lines[i]); }
+      catch { continue; } // The old panel stays readable even if strict migration refused a bad line.
+      if (typeof entry?.text === 'string') entries.push({ ...entry, id: entry.id ?? 'legacy-' + (i + 1) });
+    }
+    return entries.reverse();
   }
 
   function append(role, text, fields = {}) {
-    appendFileSync(historyFile, JSON.stringify({ role, text, ...fields, at: new Date().toISOString() }) + '\n');
-    const entries = history();
-    if (entries.length > HISTORY_LIMIT) {
-      writeFileSync(historyFile, entries.slice(-HISTORY_LIMIT).map(e => JSON.stringify(e)).join('\n') + '\n');
-    }
+    const entry = { id: randomUUID(), runId, role, text, ...fields, at: new Date().toISOString() };
+    appendFileSync(historyFile, separator(historyFile) + JSON.stringify(entry) + '\n', { mode: 0o600 });
   }
 
   // The previous server died mid-answer: its question is the last entry and nobody will answer it.
-  if (history().at(-1)?.role === 'user' && livePid(pidFile) === null) {
+  const last = history().at(-1);
+  if (last?.role === 'user' && livePid(pidFile) === null) {
+    runId = last.runId;
     rmSync(pidFile, { force: true });
     append('error', INTERRUPTED);
   }
@@ -55,10 +159,17 @@ export function createChat({
   // `extra` goes to the planner after the text but not into history; `images` (upload ids) go into history.
   async function send(text, onEvent, { extra, images } = {}) {
     if (running) throw new Error('busy');
-    running = true;
-    stopped = false;
+    let pending;
+    // Serialize the synchronous start through PID publication with migration and rollback.
+    guard(() => {
+      requireIdle(dir);
+      runId = randomUUID();
+      running = true;
+      stopped = false;
+      pending = answer(text, onEvent, extra, images);
+    });
     try {
-      await answer(text, onEvent, extra, images);
+      await pending;
     } finally {
       running = false;
     }
@@ -115,7 +226,7 @@ export function createChat({
 
     await new Promise(resolve => {
       child = spawn(claudeBin, args, {
-        cwd: '/root',
+        cwd: projectDir,
         env: { ...process.env, ...accountEnv() }, // the account is read per message: the daemon may have switched
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true, // own process group, so «Стоп» kills everything claude started
@@ -171,11 +282,12 @@ export function createChat({
 
   function reset() {
     if (running) throw new Error('busy');
+    requireIdle(dir);
     rmSync(historyFile, { force: true });
     rmSync(sessionFile, { force: true });
   }
 
-  return { busy: () => running, history, send, stop, reset };
+  return { busy: () => running, history: () => guard(history), send, stop, reset: () => guard(reset) };
 }
 
 function killGroup(kill, pid, signal) {

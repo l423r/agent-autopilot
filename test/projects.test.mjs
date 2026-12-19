@@ -1,11 +1,11 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  listProjects, progressPathFor, listPlans, findPlan, effectiveConfig, requestSwitch, takeSwitch, applySwitch,
+  chatProjects, listProjects, progressPathFor, listPlans, findPlan, effectiveConfig, requestSwitch, takeSwitch, applySwitch,
   mentionContext, projectError, projectByDir, queueSwitch,
 } from '../lib/projects.mjs';
 import { loadState, saveState } from '../lib/state.mjs';
@@ -226,4 +226,38 @@ test('queueSwitch ставит план первым, только если оч
   writeFileSync(join(dir, 'queue.json'), JSON.stringify([{ projectDir: ALPHA, planPath: 'plans/2026-02-b.md', addedAt: 'x' }]));
   queueSwitch(dir, b);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'queue.json'), 'utf8')).map(x => x.planPath), ['plans/other.md', 'plans/2026-02-b.md']);
+});
+
+test('chat projects use canonical directories and keep identity through a rename', () => {
+  const dir = tempDir('chat-registry-');
+  const alias = join(dir, 'alias');
+  symlinkSync(ALPHA, alias);
+  const cfg = cfgWithProjects(dir);
+  const [a, b] = chatProjects(cfg, dir);
+  assert.ok(a.projectId && b.projectId && a.projectId !== b.projectId);
+  cfg.projects[0] = { ...cfg.projects[0], projectDir: alias, name: 'Переименован' };
+  const [renamed] = chatProjects(cfg, dir);
+  assert.equal(renamed.projectId, a.projectId);
+  assert.equal(renamed.projectDir, realpathSync(ALPHA));
+  assert.equal(renamed.name, 'Переименован');
+  cfg.projects.push({ name: 'Двойник', projectDir: ALPHA });
+  assert.throws(() => chatProjects(cfg, dir), /duplicate/i);
+  assert.equal(chatProjects({ projectDir: ALPHA, planPath: 'plan.md' }, dir)[0].projectId, a.projectId);
+});
+
+test('a removed project stays detached even when its name or path is reused', () => {
+  const dir = tempDir('chat-detach-');
+  const cfg = { projects: [{ name: 'Фото', projectDir: ALPHA }] };
+  const [original] = chatProjects(cfg, dir);
+  assert.deepEqual(chatProjects({ projects: [] }, dir), []);
+  cfg.projects = [{ name: 'Другой', projectDir: ALPHA }, { name: 'Фото', projectDir: BETA }];
+  assert.ok(chatProjects(cfg, dir).every(p => p.projectId !== original.projectId));
+  cfg.projects[1].projectId = original.projectId;
+  assert.equal(chatProjects(cfg, dir)[1].projectId, original.projectId);
+  delete cfg.projects[1].projectId;
+  assert.equal(chatProjects(cfg, dir)[1].projectId, original.projectId);
+  cfg.projects[0].projectId = original.projectId;
+  assert.throws(() => chatProjects(cfg, dir), /duplicate/i);
+  cfg.projects[0].projectId = '../etc';
+  assert.throws(() => chatProjects(cfg, dir), /unknown/i);
 });
