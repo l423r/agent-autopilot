@@ -14,6 +14,7 @@ import { loadState, saveState, heartbeat, recordOutput, loadWorkerState, updateW
 import { dispatchWorkers } from './lib/dispatcher.mjs';
 import { promptTemplate } from './lib/prompt.mjs';
 import { planIdFor } from './lib/plan-id.mjs';
+import { claimNotice, completeReport, hasOpenReportCycle, openReportCycle, recordCompletion, recoverReports } from './lib/report-events.mjs';
 import { buildPrompt, runIteration, killOrphan } from './lib/runner.mjs';
 import { stepReportInstructions, trackSteps } from './lib/step-progress.mjs';
 import { notify, stopMessage, buttonsFor, waitingMessage, planDoneMessage, planMissingMessage, switchedMessage, codexLimitMessage, codexAuthMessage, codexBackMessage } from './lib/notify.mjs';
@@ -159,13 +160,19 @@ async function step(cfg) {
   }
   logWarnings(cfg, plan);
   const d = decide(state, plan, now, cfg);
+  if (!allDone(plan)) openReportCycle(cfg, cfg, now.toISOString());
 
   if (d.action === 'stop') {
-    if (state.status !== d.status || state.reason !== d.reason) {
+    const changed = state.status !== d.status;
+    const completing = d.status === 'done' && plan.tasks.length && allDone(plan) && (changed || hasOpenReportCycle(cfg, cfg));
+    if (changed || completing || state.reason !== d.reason) {
+      const report = completing ? completeReport(cfg, cfg) : null;
+      if (completing && !report) state.pendingReport = { target: currentTarget(cfg), completedAt: now.toISOString() };
       const waitingTask = d.status === 'waiting-user' ? waitingTaskOf(plan) : undefined;
       saveState(cfg.stateDir, { ...state, status: d.status, reason: d.reason, ...(waitingTask !== undefined && { waitingTask }), updatedAt: now.toISOString() });
       // A status set by applyResult (auth, paused) was already announced when it was saved.
-      if (state.status !== d.status) await send(cfg, { ...stopMessage(d.status, withProgress(cfg, d.reason)), actions: buttonsFor(d.status) });
+      if ((changed || completing) && (!report || claimNotice(cfg, report.id)))
+        await send(cfg, { ...stopMessage(d.status, withProgress(cfg, d.reason)), actions: buttonsFor(d.status), reportId: report?.id });
     }
     logEvent(cfg, `${d.status}: ${d.reason}`);
     return 'stop';
@@ -279,6 +286,7 @@ async function step(cfg) {
   } catch (err) {
     logEvent(cfg, `runs.jsonl не записан: ${err.message}`);
   }
+  if (finished && allDone(planAfter)) completeReport(cfg, cfg, { runId, completedAt: finishedAt.toISOString() });
   if (cfg.pushAfterTask && finished) pushProject(cfg, d.task);
   if (finished && cfg.notifyEachTask) {
     await send(cfg, { title: `${d.task.id} готова`, message: withProgress(cfg, `${d.task.title}${label ? ` · ${label}` : ''}`), tags: 'heavy_check_mark', priority: 2, actions: buttonsFor('task') });
@@ -452,8 +460,16 @@ function refreshQueue(cfg) {
   if (currentPlan && !allDone(currentPlan) && !items.some(x => sameTarget(x, current))) items = enqueue(items, current);
   if (!items.length) return;
 
-  const pick = pickNext(items, { readPlan: readTarget });
-  const gone = new Set([...pick.doneTargets, ...pick.missing.map(m => m.target)]);
+  const pick = pickNext(items, { readPlan: target => {
+    const plan = readTarget(target);
+    if (!allDone(plan)) openReportCycle(cfg, target);
+    return plan;
+  } });
+  const gone = new Set(pick.missing.map(m => m.target));
+  for (const target of pick.doneTargets) {
+    // Keep the queue entry as a recovery record if even the journal failed.
+    if (recordCompletion(cfg, target, { notice: 'plan' })) gone.add(target);
+  }
   const waiting = new Map(pick.waiting.map(w => [w.target, w.task]));
   const fresh = [];
   const since = new Date().toISOString();
@@ -472,14 +488,19 @@ function refreshQueue(cfg) {
   return { state, current, currentPlan, items, pick, fresh };
 }
 
+async function publishReports(cfg) {
+  for (const t of recoverReports(cfg)) {
+    if (!claimNotice(cfg, t.id)) continue;
+    logEvent(cfg, `План выполнен: ${planLabel(cfg, t)}`);
+    await send(cfg, { ...planDoneMessage(planLabel(cfg, t)), reportId: t.id });
+  }
+}
+
 async function followQueue(cfg) {
   const snapshot = withStateLock(cfg.stateDir, () => refreshQueue(cfg));
+  await publishReports(cfg);
   if (!snapshot) return;
   const { state, current, currentPlan, items, pick, fresh } = snapshot;
-  for (const t of pick.doneTargets) {
-    logEvent(cfg, `План выполнен: ${planLabel(cfg, t)}`);
-    await send(cfg, planDoneMessage(planLabel(cfg, t)));
-  }
   for (const { target: t, error } of pick.missing) {
     logEvent(cfg, `План убран из очереди: ${planLabel(cfg, t)} — ${error}`);
     await send(cfg, planMissingMessage(planLabel(cfg, t), error));
@@ -565,7 +586,13 @@ async function runLoop(cfg, once) {
     return dispatchWorkers(cfg, once, { logEvent, send, accountProcessEnv, classifyRun, summary });
   }
   await killOrphan(cfg.stateDir);
-  saveState(cfg.stateDir, { ...loadState(cfg.stateDir), run: null });
+  const saved = loadState(cfg.stateDir);
+  // A standalone plan has no queue entry to replay if the journal itself failed.
+  if (saved.pendingReport) {
+    const { target, completedAt } = saved.pendingReport;
+    if (completeReport(cfg, target, { completedAt, notice: 'claimed' })) delete saved.pendingReport;
+  }
+  saveState(cfg.stateDir, { ...saved, run: null });
   heartbeat(cfg.stateDir);
   const heartbeatTimer = setInterval(() => heartbeat(cfg.stateDir), 60_000);
   try {

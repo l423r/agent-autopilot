@@ -157,6 +157,11 @@ test('once after import records one assignment, its Git revision, process, progr
   assert.equal(logged.runId, r.runId);
   assert.equal(logged.planId, r.planId);
   assert.equal(logged.startedAt, r.startedAt);
+  const reports = readdirSync(f.path('state/reports')).filter(name => name.endsWith('.json'));
+  assert.equal(reports.length, 1);
+  const report = JSON.parse(read(f.path('state/reports/' + reports[0])));
+  assert.equal(report.planId, r.planId);
+  assert.equal(report.data.runs.attempts, 1);
 });
 
 test('two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third', async t => {
@@ -189,6 +194,9 @@ test('two Task 1 processes meet at a barrier, a switch and another daemon cannot
   f.release('c');
   await p.success();
   assert.equal(f.runs().length, 3);
+  const reports = readdirSync(f.path('state/reports')).map(name => JSON.parse(read(f.path('state/reports/' + name))));
+  assert.deepEqual(reports.map(r => r.runId).sort(), f.runs().map(r => r.runId).sort());
+  assert.ok(reports.every(r => r.data.runs.attempts === 1));
   assert.deepEqual(read(f.path('calls')).trim().split('\n').sort(), ['a', 'b', 'c']);
   for (const r of f.runs()) {
     assert.equal(read(r.reports.log), 'output-' + r.project + '\n');
@@ -344,12 +352,13 @@ test('phone pause during two runs holds the third, notifications identify the co
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const f = fixture(t, ['a', 'b', 'c'], { ntfyTopic: 'test', ntfyCommands: true, ntfyCommandToken: 'test-only', notifyEachTask: true,
-    ntfyServer: 'http://127.0.0.1:' + server.address().port });
+    webPublicUrl: 'https://example.invalid/pult/', ntfyServer: 'http://127.0.0.1:' + server.address().port });
   f.put('hold-a');
   f.put('hold-b');
   f.put('hold-c');
   const p = f.start();
-  await f.wait(() => stream && existsSync(f.path('started-b')));
+  // Both initial progress events advance the version used by addressed commands.
+  await f.wait(() => stream && f.runs().filter(r => r.taskProgress.currentAction).length === 2);
   const command = (message, id = message) => stream.write(JSON.stringify({ event: 'message', id, message }) + '\n');
   const snapshot = f.state();
   const [a, , c] = snapshot.queue;
@@ -395,6 +404,14 @@ test('phone pause during two runs holds the third, notifications identify the co
   assert.equal(f.state().paused, false);
   restarted.child.kill('SIGINT');
   await restarted.success();
+  const notices = messages.filter(m => m.params.get('title').includes('План выполнен'));
+  assert.equal(notices.length, 3);
+  for (const name of readdirSync(f.path('state/reports'))) {
+    const report = JSON.parse(read(f.path('state/reports/' + name)));
+    const project = f.state().runs[report.runId].project;
+    const notice = notices.find(m => m.params.get('title').startsWith(project + ' · '));
+    assert.equal(notice.params.get('click'), f.cfg.webPublicUrl + '#report=' + report.id);
+  }
 });
 
 test('manual wait persists and rechecks, a decision parks only its own plan', async t => {

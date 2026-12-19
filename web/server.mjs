@@ -26,6 +26,7 @@ import { loadWorkerState, registerPlan, updateWorkerState } from '../lib/worker-
 import { controlWorkers } from '../lib/worker-controls.mjs';
 import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
+import { completeReport, openReportCycle } from '../lib/report-events.mjs';
 import { workerSettings } from '../lib/worker-budget.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -383,6 +384,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
           // before the rename so a web process crash also requires review.
           let pending;
           const marked = markManual(path, body, () => {
+            openReportCycle(cfg, registered ?? target);
             if (!resources.git) return;
             pending = updateWorkerState(cfg.stateDir, state.version, 'block', s => {
               registerPlan(s, target).manualHold = { taskId: body.task, locks: resources };
@@ -399,11 +401,14 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
             delete s.plans[planId].manualHold;
             return { planId, taskId: body.task };
           });
+          if (marked[1].planDone && !marked[1].review) completeReport(cfg, registered ?? target, { notice: 'plan' });
           return marked;
         });
         if (imported) return imported;
-        const marked = markManual(path, body);
+        const marked = withStateLock(cfg.stateDir, () =>
+          markManual(path, body, () => openReportCycle(cfg, target)));
         if (marked[0] === 200) {
+          if (marked[1].planDone) completeReport(cfg, target, { notice: 'plan' });
           try { await run('git', tickCommitArgs(target, body.task)); }
           catch (err) { tickCommitError(err, path, body.task, marked[1]); }
         }
