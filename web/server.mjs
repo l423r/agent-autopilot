@@ -27,7 +27,7 @@ import { controlWorkers } from '../lib/worker-controls.mjs';
 import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { completeReport, openReportCycle } from '../lib/report-events.mjs';
-import { workerSettings } from '../lib/worker-budget.mjs';
+import { policyConfig, workerSettings } from '../lib/worker-budget.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -64,6 +64,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
   const chat = createChat({ cfg, dir: webDir, accountEnv, ...(claudeBin ? { claudeBin } : {}) });
   const clients = new Set();
   let pending = ''; // text of the answer in progress, for clients that (re)connect mid-answer
+
+  const currentPolicy = () => {
+    const policy = policyConfig(cfg, cfg.reloadWorkers);
+    if (!policy) throw Object.assign(new Error('Настройки исполнителей недоступны'), { status: 503 });
+    return policy;
+  };
 
   const broadcast = event => {
     const frame = sseFrame(event);
@@ -303,7 +309,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     'GET /api/now': (req, res) => {
       const context = nowContext(cfg, loadState(cfg.stateDir));
       const current = nowView(context);
-      const workers = workerContext(cfg);
+      const workers = workerContext(currentPolicy());
       sendJson(res, 200, { ...current, short: nowShort(current, context.state), ...(workers && { workers }) });
     },
 
@@ -313,7 +319,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       try { plan = parsePlan(readPlanText().markdown); } catch { plan = { tasks: [] }; }
       const context = nowContext(cfg, state);
       const stats = statsText(readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs')));
-      const workers = workerContext(cfg);
+      const workers = workerContext(currentPolicy());
       if (workers && state.run) {
         const { profile, reports, tmpDir, locks, process, pushProcess, ...visible } = state.run;
         state.run = visible;
@@ -321,11 +327,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats, ...(workers && { workers }) });
     },
 
-    'GET /api/workers': (req, res) => sendJson(res, 200, workerContext(cfg)),
+    'GET /api/workers': (req, res) => sendJson(res, 200, workerContext(currentPolicy())),
     'POST /api/workers/command': async (req, res) => {
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
         return sendJson(res, 415, { error: 'Нужен запрос application/json' });
-      sendJson(res, 200, controlWorkers(cfg, await readJson(req)));
+      const command = await readJson(req);
+      sendJson(res, 200, controlWorkers(command?.type === 'settings' ? currentPolicy() : cfg, command));
     },
     'GET /api/queue': (req, res) => sendJson(res, 200, queueView()),
     'POST /api/queue/up': (req, res) => queueEdit(req, res, moveUp, 'up'),
@@ -564,6 +571,6 @@ export function loadConfig() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const cfg = loadConfig();
-  const { port } = await startServer(cfg);
+  const { port } = await startServer({ ...cfg, reloadWorkers: loadConfig });
   console.log(`Пульт слушает http://127.0.0.1:${port}/`);
 }

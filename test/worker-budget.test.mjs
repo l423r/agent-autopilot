@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { createHostMonitor, sampleHost, workerSettings } from '../lib/worker-budget.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -358,4 +360,109 @@ test('review: settings above the configured maximum are rejected without a write
   assert.throws(() => controlWorkers(f.cfg, { type: 'settings', version: saved.version, settings: { count: 2 } }),
     { status: 400 });
   assert.deepEqual(f.load(), saved);
+});
+
+
+test('vmstat sample includes both counters and the actual page size', () => {
+  const values = sampleHost([tmpdir()]);
+  assert.equal(values.pageBytes, Number(execFileSync('getconf', ['PAGESIZE'])));
+  for (const n of [values.pswpin, values.pswpout]) assert.ok(Number.isSafeInteger(n) && n >= 0);
+});
+
+function lightMonitor() {
+  const values = { memoryMiB: 1024, disksGiB: [8], load1: 0, cpus: 2, pswpin: 10, pswpout: 50, pageBytes: 4096 };
+  let host = createHostMonitor(() => values);
+  const settings = workerSettings({});
+  const poll = (seconds, path = '/a') => {
+    const capacity = host([path], at(seconds), settings);
+    const limit = capacity.light ?? capacity;
+    return limit.reason ?? limit.slots;
+  };
+  return { values, poll, settings, restart() { host = createHostMonitor(() => values); } };
+}
+
+test('swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff', () => {
+  const { poll, values } = lightMonitor();
+  assert.equal(poll(0), 'swap');
+  assert.equal(poll(54), 'swap');
+  values.pswpin += 11;
+  assert.equal(poll(60), 'sampling');
+  values.pswpin += 245;
+  assert.equal(poll(89.999), 'sampling');
+  assert.equal(poll(90), 2);
+  // At 117s the cutoff is 57s. Include all pages observed between 54s and 60s.
+  values.pswpin++;
+  assert.equal(poll(117), 'swap');
+  assert.deepEqual([176.999, 177, 206.999, 207].map(sec => poll(sec)), ['swap', 'sampling', 'sampling', 2]);
+  values.pswpout++;
+  assert.equal(poll(207), 'swap');
+  assert.equal(poll(267), 'sampling');
+  assert.equal(poll(297), 2);
+});
+
+test('swap window expires entire intervals and uses non-4K pages', () => {
+  const { values, poll } = lightMonitor();
+  values.pageBytes = 65536;
+  poll(0);
+  values.pswpin += 16;
+  poll(30);
+  poll(60);
+  values.pswpin += 16;
+  assert.equal(poll(90), 2);
+  values.pswpin++;
+  assert.equal(poll(91), 'swap');
+});
+
+test('light monitor needs a full new window after invalid samples, discontinuities and restart', () => {
+  for (const change of ['restart', 'gap', 'backwards', 'scope', 'pageBytes', 'reset', 'pswpin', 'pswpout',
+    'negative', 'fractional', 'unsafe', 'page loss', 'disk loss', 'memory loss', 'cpu loss']) {
+    const { values, poll, restart } = lightMonitor();
+    poll(0);
+    poll(60);
+    assert.equal(poll(90), 2, change);
+    let time = 91, path = '/a';
+    const original = { ...values };
+    switch (change) {
+      case 'restart': restart(); break;
+      case 'gap': time = 150.001; break;
+      case 'backwards': time = 89; break;
+      case 'scope': path = '/b'; break;
+      case 'pageBytes': values.pageBytes *= 2; break;
+      case 'reset': values.pswpout--; values.pswpin++; break;
+      default:
+        Object.assign(values, {
+          pswpin: { pswpin: NaN }, pswpout: { pswpout: null }, negative: { pswpin: -1 },
+          fractional: { pswpin: 0.1 }, unsafe: { pswpin: 2 ** 53 }, 'page loss': { pageBytes: 0 },
+          'disk loss': { disksGiB: [] }, 'memory loss': { memoryMiB: null }, 'cpu loss': { load1: NaN },
+        }[change]);
+        assert.equal(poll(time), 'metrics', change);
+        Object.assign(values, original);
+        time++;
+    }
+    const results = [0, 59, 60, 89, 90].map(offset => poll(time + offset, path));
+    assert.deepEqual(results, ['swap', 'swap', 'sampling', 'sampling', 2], change);
+  }
+});
+
+test('light monitor keeps implicit memory separate from saved settings and owner limits', t => {
+  const f = fixture(t);
+  const set = settings => controlWorkers(f.cfg, { type: 'settings', version: f.load().version, settings });
+  set({ parallelQuota: 25 });
+  const limits = () => workerSettings(f.cfg, f.load());
+  assert.equal(limits().lightMemoryMiB, 1024);
+  assert.throws(() => set({ lightMemoryMiB: 1 }), { status: 400 });
+  set({ minMemoryMiB: 1152 });
+  assert.equal(limits().lightMemoryMiB, 1152);
+  assert.equal(limits().minMemoryMiB, 1536);
+  f.cfg.workers.minMemoryMiB = 1800;
+  f.cfg.workers.criticalMemoryMiB = 1200;
+  assert.equal(limits().lightMemoryMiB, 1800);
+  assert.equal(limits().minMemoryMiB, 1800);
+  assert.equal(limits().criticalMemoryMiB, 1200);
+  for (const lightPairs of [null, 1, 'true']) {
+    assert.throws(() => workerSettings({ workers: { lightPairs } }), /workers/);
+  }
+  f.cfg.workers.lightPairs = false;
+  assert.equal(limits().lightMemoryMiB, null);
+  assert.throws(() => set({ lightPairs: true }), { status: 400 });
 });

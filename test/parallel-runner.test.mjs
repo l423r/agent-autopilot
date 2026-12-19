@@ -11,6 +11,7 @@ import { loadWorkerState, migrateWorkerState, registerPlan, updateWorkerState } 
 import { runIteration } from '../lib/runner.mjs';
 import { assignNext, pickWorker, workerCommand } from '../lib/queue.mjs';
 import { taskScope } from '../lib/plan.mjs';
+import { workerContext } from '../lib/commands.mjs';
 import { createHostMonitor } from '../lib/worker-budget.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { requestSwitch } from '../lib/projects.mjs';
@@ -58,7 +59,7 @@ while test -e "../after-$name"; do sleep 0.02; done
 printf '{"type":"done","step":1,"text":"done-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
 `;
 
-function fixture(t, names, options = {}) {
+function fixture(t, names, options = {}, memoryKiB = 9999999) {
   const root = mkdtempSync(join(tmpdir(), 'ap-dispatch-'));
   const stateDir = join(root, 'state');
   mkdirSync(stateDir);
@@ -105,13 +106,15 @@ test ! -e "../fail-$name"
     import { hostCapacity, workerSettings, workingPaths } from '${new URL('../lib/worker-budget.mjs', import.meta.url)}';
     const cfg = JSON.parse(fs.readFileSync(process.env.AUTOPILOT_CONFIG));
     const read = fs.readFileSync;
-    fs.readFileSync = (file, ...args) => file === '/proc/vmstat' ? 'pswpin 0\\npswpout 0'
-      : file === '/proc/meminfo' ? 'MemAvailable: 9999999' : read(file, ...args);
+    let pages = 0;
+    fs.readFileSync = (file, ...args) => file === '/proc/vmstat' ? 'pswpin ' + pages + '\\npswpout 0'
+      : file === '/proc/meminfo' ? 'MemAvailable: ${memoryKiB}' : read(file, ...args);
     fs.statfsSync = () => ({ bavail: 10000000, bsize: 4096 });
     syncBuiltinESMExports();
     const now = Date.now();
-    for (const age of [92000, 62000, 32000])
-      hostCapacity(workingPaths(cfg, cfg.projects), new Date(now - age), workerSettings(cfg));`);
+    for (const age of [92000, 62000, 32000, 6000])
+      hostCapacity(workingPaths(cfg, cfg.projects), new Date(now - age), workerSettings(cfg));
+    pages = ${memoryKiB === 1024 * 1024 ? 11 : 0};`);
   function start(mode = 'run') {
     const child = spawn(process.execPath, ['--import', path('host.mjs'), cli, mode], { cwd: root, env: { ...process.env,
       INHERITED_TEST_ONLY: 'discard', PATH: path('bin') + ':' + process.env.PATH, AUTOPILOT_CONFIG: path('config.json'), AUTOPILOT_CLAUDE: path('fake'), AUTOPILOT_CODEX: path('fake') } });
@@ -1099,7 +1102,7 @@ test('policy trial: swap, recovery, low memory, solo exclusions and drain', t =>
     [91, 1, 4000, 'swap'], [150, 1, 4000, 'swap'], [151, 1, 4000, 'sampling'],
     [181, 1, 4000, 'panel'], [182, 1, 1100, 'memory'], [183, 1, 500, 'critical-memory'],
   ]) {
-    sample = { swap, memoryMiB };
+    sample = { pswpin: swap, pswpout: 0, pageBytes: 4096, memoryMiB };
     const choice = pickWorker(state, f.cfg, new Date(+now + seconds * 1000), { host });
     const result = choice.target?.profile.kind ?? choice.reason;
     assert.equal(result, expected);
@@ -1153,4 +1156,84 @@ async function policyScreens(f, snapshot) {
     await browser?.close();
     srv.close();
   }
+}
+
+for (const names of [['analysis', 'tests'], ['tests', 'analysis']]) {
+  test('policy trial: light processes overlap at 1024 MiB after a small read, first ' + names[0], async t => {
+    const f = fixture(t, names, {}, 1024 * 1024);
+    f.put('tests/plan.md', plan + '- [ ] node --test focus.test.mjs\n');
+    git(f.path('tests'), 'commit', '-qm', 'focused', '--', 'plan.md');
+    for (const name of names) f.put('hold-' + name);
+    const p = f.start();
+    await f.wait(() => names.every(name => existsSync(f.path('started-' + name))));
+    assert.deepEqual(f.runs().map(r => r.profile.kind), names);
+    assert.ok(f.runs().every(r => !r.finishedAt && r.workload === 'light'));
+    for (const name of names) f.release(name);
+    await p.success();
+    const [a, b] = f.runs();
+    const overlap = Math.min(Date.parse(a.finishedAt), Date.parse(b.finishedAt)) - Date.parse(b.startedAt);
+    assert.ok(overlap > 0);
+    assert.deepEqual([a.result, b.result], ['ok', 'ok']);
+    console.log({ names, memoryMiB: 1024, readPages: 11, overlap });
+  });
+}
+
+test('policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues', async t => {
+  const f = fixture(t, ['a', 'b'], {}, 1023 * 1024);
+  f.put('hold-a');
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('started-a')) && f.state().waitReason === 'memory');
+  const view = workerContext(f.cfg, f.state());
+  assert.equal(view.active.length, 1);
+  assert.equal(view.reason, 'memory');
+  assert.match(view.reasonLabel, /памяти/);
+  assert.equal(view.settings.lightMemoryMiB, 1024);
+  assert.equal(view.settings.minMemoryMiB, 1536);
+  f.release('a');
+  await p.success();
+  assert.deepEqual(f.runs().map(r => r.result), ['ok', 'ok']);
+});
+
+test('panel isolation checks local changes to read-only test inputs before preparing a worktree', async t => {
+  const f = panelFixture(t);
+  const input = 'test/web-server.test.mjs';
+  mkdirSync(f.path('panel/test'));
+  f.put('panel/' + input, "import { chromium } from 'playwright-core';\n");
+  f.g('add', input);
+  f.g('commit', '-qm', 'browser input', '--', input);
+  f.cfg.limitedDevelopment[0].checks.push('node --test ' + input);
+  f.put('config.json', JSON.stringify(f.cfg));
+  f.put('panel/' + input, '// local edit\n');
+  const choice = pickWorker(f.state(), f.cfg, new Date(), { host: () => ({ slots: 2 }) });
+  assert.equal(choice.target.profile.reason, 'panel-dirty');
+  f.put('fake', executor);
+  await f.start('once').success();
+  assert.equal(f.runs()[0].workload, 'solo');
+  assert.equal(read(f.path('panel/' + input)), '// local edit\n');
+  assert.equal(f.g('worktree', 'list', '--porcelain').match(/^worktree /gm).length, 1);
+});
+
+for (const change of ['next task', 'journal', 'append']) {
+  test('review: development commit protects plan and journal, ' + change, async t => {
+    const f = fixture(t, ['a'], { pushAfterTask: true });
+    approve(f, 'a', 'src/main.mjs');
+    f.put('a/plan.md', read(f.path('a/plan.md')) + '### Task 2: Next\n- [ ] Later\n');
+    f.cfg.limitedDevelopment[0].taskHash = taskScope(read(f.path('a/plan.md')), 'Task 1').hash;
+    f.put('config.json', JSON.stringify(f.cfg));
+    f.put('a/progress.md', 'previous\n');
+    git(f.path('a'), 'add', 'plan.md', 'progress.md');
+    git(f.path('a'), 'commit', '-qm', 'more work');
+    f.put('fake', `#!/bin/sh
+set -eu
+sed -i '2s/\\[ \\]/[x]/' plan.md
+${change === 'next task' ? "sed -i 's/Later/Other/' plan.md" : ''}
+echo entry ${change === 'journal' ? '>' : '>>'} progress.md
+git commit -qm done -- plan.md progress.md
+`);
+    await f.start('once').success();
+    const [run] = f.runs();
+    assert.equal(run.profile.kind, 'development');
+    assert.equal(existsSync(f.path('sent')), change === 'append');
+    assert.equal(f.state().blocks[run.planId], change === 'append' ? undefined : run.runId);
+  });
 }

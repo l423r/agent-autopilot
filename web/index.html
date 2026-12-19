@@ -598,6 +598,7 @@ function workerButton(text, action) {
 async function workerAction(body, button, version = workerView?.version) {
   if (workerActionPending || !version) return;
   workerActionPending = true;
+  let closeSettings = false;
   button.disabled = true;
   const note = $('workers-note');
   note.className = 'note';
@@ -608,16 +609,21 @@ async function workerAction(body, button, version = workerView?.version) {
     note.textContent = result.when === 'after-task'
       ? body.type === 'start' ? 'План поставлен первым на ближайший допустимый запуск' : 'Остановится после задачи'
       : 'Команда принята';
-    if (body.type === 'settings') $('workers-settings').open = false;
+    closeSettings = body.type === 'settings';
   } catch (err) {
     note.className = 'note bad';
     note.textContent = err.message;
-    if (body.type === 'settings' && err.status === 409) $('workers-settings').open = false;
+    closeSettings = body.type === 'settings' && err.status === 409;
   } finally {
     workerActionPending = false;
-    button.disabled = false;
+    if (!closeSettings) button.disabled = false;
     workerSignature = null;
     await loadStatus();
+    // Reopen only on refreshed data, with no stale inputs before toggle.
+    if (closeSettings && button.isConnected) {
+      $('workers-settings').open = false;
+      $('workers-settings-form').replaceChildren();
+    }
   }
 }
 
@@ -785,8 +791,10 @@ $('workers-settings').addEventListener('toggle', event => {
     input.type = 'number';
     input.step = key === 'count' ? '1' : 'any';
     input.required = true;
-    input.value = settings[key];
-    const label = el('label', '', text);
+    const lightFloor = key === 'minMemoryMiB' && settings.lightMemoryMiB != null;
+    input.defaultValue = lightFloor ? settings.lightMemoryMiB : settings[key];
+    const label = el('label', '', lightFloor
+      ? 'Память для лёгкой пары, МиБ (для разработки от ' + settings.minMemoryMiB + ')' : text);
     label.append(input);
     form.append(label);
   }
@@ -819,7 +827,11 @@ $('workers-settings-form').addEventListener('submit', event => {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
   const settings = { observe: data.has('observe'), projects: data.getAll('projects') };
-  for (const key of Object.keys(workerSettingLabels)) settings[key] = Number(data.get(key));
+  for (const key of Object.keys(workerSettingLabels)) {
+    // An unchanged general default must not become an explicit light-pair floor.
+    if (key === 'minMemoryMiB' && data.get(key) === event.currentTarget.elements[key].defaultValue) continue;
+    settings[key] = Number(data.get(key));
+  }
   workerAction({ type: 'settings', settings }, event.submitter, settingsVersion);
 });
 

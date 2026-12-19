@@ -395,3 +395,157 @@ test('an aged solo task drains even when its resource is held by the live neighb
   f.edit(s => { s.plans[f.b.planId].waitingSince = new Date(Date.now() - 3700000).toISOString(); });
   assert.equal(f.pick().reason, 'solo');
 });
+
+function measuredQueue(t, texts, memoryMiB = 1024) {
+  const f = schedule(t, texts, { extra: true });
+  const sample = { memoryMiB, load1: 0, cpus: 2, swap: 0, pswpin: 0, pswpout: 0, pageBytes: 4096 };
+  const host = budget.createHostMonitor(paths => ({ ...sample, disksGiB: paths.map(() => sample.disk ?? 8) }));
+  let time = 0;
+  f.inputs.host = (paths, now, settings) => host(paths, new Date(time * 1000), settings);
+  const poll = seconds => { time = seconds; return f.pick(); };
+  return { ...f, sample, poll };
+}
+
+for (const [first, second] of [[analysis, analysis], [analysis, smallTests], [smallTests, analysis],
+  [analysis, development], [development, analysis], [smallTests, smallTests]]) {
+  const kinds = [first, second].map(text => text === analysis ? 'analysis' : text === smallTests ? 'tests' : 'development');
+  test('light memory floor and locked assignment: ' + kinds.join(' + '), t => {
+    const { start, poll, sample, state, cfg } = measuredQueue(t, [first, second]);
+    const run = start();
+    assert.equal(run.profile.kind, kinds[0]);
+    assert.equal(budget.workerSettings(cfg).minMemoryMiB, 1536);
+    for (const sec of [0, 30, 60, 89]) assert.equal(poll(sec).target, null);
+    const ready = poll(90);
+    if (!kinds.includes('analysis')) return assert.equal(ready.target, null);
+    if (kinds.includes('development')) {
+      assert.equal(ready.reason, 'memory');
+      sample.memoryMiB = 1535;
+      assert.equal(poll(91).reason, 'memory');
+      sample.memoryMiB++;
+      assert.equal(poll(92).reason, 'sampling');
+      assert.equal(start(poll(122).target).profile.kind, kinds[1]);
+      return;
+    }
+    assert.equal(ready.target?.profile.kind, kinds[1], ready.reason);
+    sample.memoryMiB = 1023;
+    assert.throws(() => start(ready.target), /no longer next/);
+    assert.equal(poll(91).reason, 'memory');
+    sample.memoryMiB++;
+    assert.equal(poll(92).reason, 'sampling');
+    assert.deepEqual(state().runs[run.runId], run);
+    assert.equal(start(poll(122).target).workload, 'light');
+  });
+}
+
+test('light memory respects explicit config and dashboard floors and critical boundaries', t => {
+  const { cfg, poll, sample, start, edit } = measuredQueue(t, [analysis, analysis], 511);
+  assert.equal(poll(0).reason, 'critical-memory');
+  sample.memoryMiB++;
+  start();
+  assert.equal(poll(0).reason, 'memory');
+  sample.memoryMiB = 1200;
+  cfg.workers.minMemoryMiB = 1536;
+  for (const sec of [1, 61, 91]) assert.equal(poll(sec).reason, 'memory');
+  edit(s => { s.settings = { minMemoryMiB: 1152 }; });
+  for (const sec of [92, 152, 182]) assert.equal(poll(sec).reason, 'memory');
+  delete cfg.workers.minMemoryMiB;
+  sample.memoryMiB = 1151;
+  for (const sec of [183, 243, 273]) assert.equal(poll(sec).reason, 'memory');
+  sample.memoryMiB++;
+  assert.equal(poll(274).reason, 'sampling');
+  assert.ok(poll(304).target);
+});
+
+test('swap window separates light and strict candidates, repeats under lock and can be disabled', t => {
+  const { start, sample, poll, write, cfg, state, grant, b } = measuredQueue(t, [analysis, analysis], 1536);
+  const running = start();
+  poll(60);
+  sample.pswpin += 11;
+  const light = poll(90);
+  assert.ok(light.target);
+  write(1, development);
+  cfg.limitedDevelopment = [grant(b)];
+  assert.equal(poll(90).reason, 'swap');
+  assert.throws(() => start(light.target), /no longer next/);
+  cfg.limitedDevelopment = [];
+  write(1, smallTests);
+  const tests = poll(90).target;
+  assert.equal(tests?.profile.kind, 'tests');
+  sample.pswpout++;
+  assert.throws(() => start(tests), /no longer next/);
+  assert.equal(poll(90).reason, 'swap');
+  assert.deepEqual(state().runs[running.runId], running);
+  cfg.workers.lightPairs = false;
+  poll(91);
+  poll(151);
+  sample.pswpin++;
+  assert.equal(poll(181).reason, 'swap');
+  sample.memoryMiB = 1535;
+  assert.equal(poll(241).reason, 'memory');
+  sample.memoryMiB++;
+  assert.equal(poll(242).reason, 'sampling');
+  assert.ok(poll(272).target);
+});
+
+test('light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload', t => {
+  const { start, poll, sample, inputs, edit, write, state, a, b } = measuredQueue(t, [analysis, smallTests]);
+  a.resources = ['shared'];
+  const first = start();
+  poll(54);
+  sample.pswpin = 11;
+  assert.equal(poll(60).reason, 'sampling');
+  assert.ok(poll(90).target);
+  const usage = inputs.usage;
+  inputs.usage = () => ({ ...usage(), week: { percent: 81 } });
+  assert.equal(poll(90).reason, 'accounts');
+  inputs.usage = usage;
+  edit(s => { s.paused = true; });
+  assert.equal(poll(90).reason, 'paused');
+  edit(s => { s.paused = false; });
+  b.resources = ['shared'];
+  assert.equal(poll(90).reason, 'conflict');
+  delete b.resources;
+  write(1, development);
+  assert.equal(poll(90).reason, 'solo');
+  write(1, smallTests);
+  edit(s => { delete s.runs[first.runId].workload; });
+  assert.equal(poll(90).target, null);
+  edit(s => { s.runs[first.runId].workload = 'light'; });
+  sample.load1 = 1.5;
+  assert.equal(poll(91).reason, 'cpu');
+  sample.load1 = 0;
+  sample.disk = 7.99;
+  assert.equal(poll(92).reason, 'disk');
+  sample.disk = 1.99;
+  assert.equal(poll(93).reason, 'critical-disk');
+  sample.disk = 8;
+  assert.equal(poll(94).reason, 'swap');
+  poll(154);
+  assert.ok(poll(184).target);
+  assert.deepEqual(state().runs[first.runId], first);
+});
+
+test('review: ambiguous source edits and builds cannot pass as light analysis', t => {
+  const { cfg, a, profile, grant } = fixture(t);
+  for (const step of ['Починить src/app.mjs', 'Измени src/app.mjs', 'Заменить API в src/main.go',
+    'Исправь обработчик', 'Поменять src/main.rs', 'src/main.py — ускорить разбор', 'npm run build',
+    'pnpm build', 'yarn run build:prod', 'go build ./...', 'cargo build', 'cargo test', 'bun test', 'Добавить флаг в config.yaml']) {
+    const text = analysis + '\n- [ ] ' + step;
+    delete cfg.limitedDevelopment;
+    assert.equal(profile(a, text).kind, 'solo', step);
+    if (!step.includes('src/app.mjs') && /build|src\//.test(step)) {
+      cfg.limitedDevelopment = [grant(a, text)];
+      assert.equal(profile(a, text).kind, 'solo', step);
+    }
+  }
+  delete cfg.limitedDevelopment;
+  assert.equal(profile(a, analysis + '\n- [ ] Сопоставить src/main.go и src/tree.py').kind, 'analysis');
+  assert.equal(profile(a, analysis + '\n- [ ] node --check src/app.mjs').kind, 'tests');
+});
+
+test('review: development requires Git to verify the approved commit', t => {
+  const { cfg, a, grant, profile } = fixture(t);
+  cfg.limitedDevelopment = [grant(a)];
+  rmSync(join(a.projectDir, '.git'), { recursive: true });
+  assert.equal(profile(a, development).kind, 'solo');
+});

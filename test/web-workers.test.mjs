@@ -13,7 +13,7 @@ import { workerContext } from '../lib/commands.mjs';
 import { workerSummary } from '../lib/now.mjs';
 import { startServer } from '../web/server.mjs';
 
-async function fixture(t) {
+async function fixture(t, reloadWorkers) {
   const root = mkdtempSync(join(tmpdir(), 'ap-workers-web-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const projects = ['alpha', 'beta', 'gamma'].map(name => {
@@ -25,7 +25,7 @@ async function fixture(t) {
   const cfg = {
     projectDir: projects[0].projectDir, planPath: 'plan.md', progressPath: 'plan.progress.md',
     autopilotDir: root, stateDir: join(root, 'state'), logDir: join(root, 'logs'),
-    projects, maxAttempts: 3, workers: { count: 2 },
+    projects, maxAttempts: 3, workers: { count: 2 }, reloadWorkers,
   };
   mkdirSync(cfg.stateDir);
   writeFileSync(join(cfg.stateDir, 'queue.json'), JSON.stringify(projects.map(p => ({ ...p, planPath: 'plan.md' }))));
@@ -473,4 +473,46 @@ test('idle reasons are readable in CLI and status without disclosing private pro
       assert.doesNotMatch(JSON.stringify(data), /secret-grant|secret-temp|secret-report/);
     }
   }
+});
+
+test('dashboard saves quota without pinning the light memory floor to the general default', async t => {
+  const { cfg, base, state } = await fixture(t);
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium',
+    args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(base);
+  await page.click('[data-tab=status]');
+  for (const [field, value, floor] of [['parallelQuota', 27, 1024], ['minMemoryMiB', 1280, 1280],
+    ['parallelQuota', 28, 1280], ['minMemoryMiB', 1536, 1536]]) {
+    await page.click('#workers-settings summary');
+    await page.fill('#workers-settings input[name=' + field + ']', String(value));
+    const accepted = page.waitForResponse(r => r.url() === base + '/api/workers/command');
+    await page.click('#workers-settings button');
+    assert.equal((await accepted).status(), 200);
+    await page.locator('#workers-settings[open]').waitFor({ state: 'detached' });
+    // A fast reopen must not let us type into the previous form before
+    // the queued toggle event replaces its inputs.
+    assert.equal(await page.locator('#workers-settings-form input').count(), 0);
+    assert.equal(state().settings[field], value);
+    assert.equal(workerContext(cfg).settings.lightMemoryMiB, floor);
+  }
+});
+
+test('dashboard reloads the same owner thresholds as the dispatcher without changing state directory', async t => {
+  let current;
+  const { base, cfg, initial } = await fixture(t, () => current);
+  current = { ...cfg, workers: { ...cfg.workers, lightPairs: false } };
+  for (const endpoint of ['workers', 'now', 'status']) {
+    const data = await (await fetch(base + '/api/' + endpoint)).json();
+    assert.equal((data.workers ?? data).settings.lightMemoryMiB, null);
+  }
+  current.workers = { count: 1, minMemoryMiB: 1780 };
+  assert.equal((await (await fetch(base + '/api/workers')).json()).settings.lightMemoryMiB, 1780);
+  assert.equal((await post(base, { type: 'settings', version: initial.version, settings: { count: 2 } })).status, 400);
+  current.stateDir = '/private/another-state';
+  const unavailable = await fetch(base + '/api/workers');
+  assert.equal(unavailable.status, 503);
+  assert.doesNotMatch(await unavailable.text(), /private/);
 });
