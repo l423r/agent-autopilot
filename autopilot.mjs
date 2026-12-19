@@ -13,6 +13,7 @@ import { withStateLock, writeAtomic } from './lib/state-files.mjs';
 import { loadState, saveState, heartbeat, recordOutput, loadWorkerState, updateWorkerState } from './lib/state.mjs';
 import { dispatchWorkers } from './lib/dispatcher.mjs';
 import { promptTemplate } from './lib/prompt.mjs';
+import { planIdFor } from './lib/plan-id.mjs';
 import { buildPrompt, runIteration, killOrphan } from './lib/runner.mjs';
 import { stepReportInstructions, trackSteps } from './lib/step-progress.mjs';
 import { notify, stopMessage, buttonsFor, waitingMessage, planDoneMessage, planMissingMessage, switchedMessage, codexLimitMessage, codexAuthMessage, codexBackMessage } from './lib/notify.mjs';
@@ -221,7 +222,7 @@ async function step(cfg) {
   let raw;
   const progressBefore = readProgress(cfg);
   try {
-    const template = promptTemplate(d.task, kind);
+    const template = promptTemplate(d.task, kind, cfg, markdown);
     cleanTmp({ dir: cfg.tmpDir ?? '/tmp', log: message => logEvent(cfg, message) });
     raw = await runIteration({
       task: d.task, cfg, stateDir: cfg.stateDir, logDir: cfg.logDir,
@@ -266,7 +267,7 @@ async function step(cfg) {
   const finished = planAfter.tasks.find(t => t.id === d.task.id)?.done;
   try {
     appendRun(cfg.logDir, {
-      at: finishedAt.toISOString(),
+      at: finishedAt.toISOString(), startedAt: now.toISOString(), runId, planId: planIdFor(cfg),
       project: projectByDir(cfg, cfg.projectDir)?.name ?? basename(cfg.projectDir),
       plan: basename(cfg.planPath),
       task: d.task.id, title: d.task.title, ...(executor && { executor }), model, attempt,

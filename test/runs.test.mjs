@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { usageOf } from '../lib/classify.mjs';
+import { planIdFor } from '../lib/plan-id.mjs';
 import { appendRun, summarizeRuns } from '../lib/runs.mjs';
 
 const run = promisify(execFile);
@@ -106,6 +107,10 @@ test('once writes a run line, also when the run fails; stats shows it', async ()
   assert.equal(runs[0].tokens, null);
   assert.equal(runs[0].costUsd, null);
   assert.equal(runs[0].plan, 'plan.md');
+  assert.equal(runs[0].planId, planIdFor({ projectDir: root, planPath: 'plan.md' }));
+  assert.ok(Date.parse(runs[0].startedAt) <= Date.parse(runs[0].at));
+  assert.ok(runs[0].runId);
+  assert.notEqual(runs[0].runId, runs[1].runId);
   assert.equal(typeof runs[0].durationSec, 'number');
   assert.equal(runs[1].model, 'standard');
   assert.equal(runs[1].attempt, 2);

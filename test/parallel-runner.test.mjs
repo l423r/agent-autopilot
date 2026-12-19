@@ -153,7 +153,10 @@ test('once after import records one assignment, its Git revision, process, progr
   assert.ok(r.finishedAt && r.heartbeatAt);
   assert.equal(existsSync(r.tmpDir), false);
   assert.match(read(r.reports.log), /output-a/);
-  assert.equal(JSON.parse(read(f.path('logs/runs.jsonl'))).runId, r.runId);
+  const logged = JSON.parse(read(f.path('logs/runs.jsonl')));
+  assert.equal(logged.runId, r.runId);
+  assert.equal(logged.planId, r.planId);
+  assert.equal(logged.startedAt, r.startedAt);
 });
 
 test('two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third', async t => {
