@@ -500,22 +500,22 @@ test('existing unrelated local edits are preserved on successful completion', as
   assert.equal(read(f.path('a/other')), 'owner');
 });
 
-// Task 1 baseline: the original dirty digest blocks even the preserved edit.
-// Task 2 should move only that case to the successful transfer expectation.
+// This matches the solo tasks that edit files with pre-existing local changes.
 for (const [scenario, blocked] of [
-  ['preserved', true],
+  ['preserved', false],
   ['damaged', true],
   ['unrelated', false],
 ]) {
   test('partial commit with an owner edit: ' + scenario, async t => {
     const f = fixture(t, ['a'], { pushAfterTask: true });
     const dir = f.path('a');
+    f.put('a/plan.md', plan.replace('<!-- workload: light -->', ''));
     const origin = f.path('origin.git');
     const base = 'original\none\ntwo\nthree\nfour\nfive\nsix\nseven\nbefore\n';
     const ownerFile = scenario === 'unrelated' ? 'other' : 'shared';
     writeFileSync(f.path('a/shared'), base);
     writeFileSync(f.path('a/other'), base);
-    git(dir, 'add', 'shared', 'other');
+    git(dir, 'add', 'shared', 'other', 'plan.md');
     git(dir, 'commit', '-qm', 'base');
     git(dir, 'clone', '-q', '--bare', '.', origin);
     git(dir, 'remote', 'add', 'origin', origin);
@@ -1314,5 +1314,109 @@ git commit -qm done -- plan.md progress.md
     assert.equal(run.profile.kind, 'development');
     assert.equal(existsSync(f.path('sent')), change === 'append');
     assert.equal(f.state().blocks[run.planId], change === 'append' ? undefined : run.runId);
+  });
+}
+
+test('two consecutive partial commits preserve owner bytes and release the repository', async t => {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const dir = f.path('a');
+  git(dir, 'config', 'push.default', 'current');
+  const base = 'original\na\nb\nc\nd\ne\nf\ng\nlast\n';
+  writeFileSync(f.path('a/shared'), base);
+  f.put('a/plan.md', (plan + plan.replace('Task 1', 'Task 2')).replaceAll('<!-- workload: light -->', ''));
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-qm', 'base');
+  git(dir, 'clone', '-q', '--bare', '.', '../origin.git');
+  git(dir, 'remote', 'add', 'origin', '../origin.git');
+  f.put('a/shared', base.replace('original', 'owner'));
+  f.put('bin/git', '#!/bin/sh\nexec /usr/bin/git "$@"\n');
+  f.put('fake', `#!/bin/sh
+set -eu
+sed -i '0,/\\[ \\]/s//[x]/' plan.md
+sed -i 's/^last/last!/' shared
+blob=$(git show HEAD:shared | sed 's/^last/last!/' | git hash-object -w --stdin)
+git update-index --cacheinfo "100644,$blob,shared"
+git add plan.md
+git commit -qm done
+`);
+  for (const suffix of ['!', '!!']) {
+    await f.start('once').success();
+    const r = f.runs().at(-1);
+    assert.equal(r.pushStatus, 'sent');
+    assert.equal(git(dir, 'ls-remote', 'origin', 'refs/heads/main').split(/\s/)[0], r.commit);
+    assert.equal(git(dir, 'show', 'HEAD:shared'), base.trim() + suffix);
+    assert.equal(read(f.path('a/shared')), base.trim().replace('original', 'owner') + suffix + '\n');
+    assert.equal(git(dir, 'diff', '--cached'), '');
+    assert.deepEqual(f.state().blocks, {});
+    assert.equal((await reconcile(f.cfg, { ...r, reports: { ...r.reports, ownerV1: undefined } }, false)).uncertain, true);
+    assert.equal((await reconcile(f.cfg, { ...r, pushStatus: 'pending' }, true)).uncertain, true);
+  }
+});
+
+for (const [scenario, action] of Object.entries({
+  captured: 'git add shared',
+  staged: 'git add shared; git commit -qm partial; echo staged >> shared; git add shared',
+  transient: 'git add shared; git commit -qm capture; git restore --source HEAD^ --staged shared; git commit -qm undo',
+  untracked: 'touch unrelated',
+  binary: 'printf "\\000" >> shared',
+  symlink: 'mv shared saved; ln -s saved shared',
+  rename: 'git mv shared moved',
+  deleted: 'git rm -f shared',
+  mode: 'chmod +x shared',
+})) test('owner proof rejects ' + scenario, async t => {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const dir = f.path('a');
+  f.put('a/plan.md', plan.replace('<!-- workload: light -->', ''));
+  writeFileSync(f.path('a/shared'), 'first\na\nb\nc\nd\ne\nf\nlast\n');
+  git(dir, 'add', 'shared', 'plan.md');
+  git(dir, 'commit', '-qm', 'base');
+  f.put('a/shared', read(f.path('a/shared')).replace('first', 'owner'));
+  f.put('fake', `#!/bin/sh
+set -eu
+sed -i 's/\\[ \\]/[x]/' plan.md
+sed -i 's/^last$/done/' shared
+blob=$(git show HEAD:shared | sed 's/^last$/done/' | git hash-object -w --stdin)
+git update-index --cacheinfo "100644,$blob,shared"
+${action}
+git add plan.md
+git commit -qm task
+`);
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.equal(r.result, 'ok');
+  assert.equal(f.state().blocks[r.planId], r.runId);
+  assert.equal(existsSync(f.path('sent')), false);
+});
+
+for (const scenario of ['same-stat capture', 'ambiguous context']) {
+  test('owner proof rejects '+scenario, async t => {
+    const f = fixture(t, ['a'], { pushAfterTask: true });
+    const dir = f.path('a');
+    const block = 'a\nb\nc\nline\nd\ne\nf\n';
+    const original = block.repeat(2);
+    f.put('a/plan.md', plan.replace('<!-- workload: light -->', ''));
+    writeFileSync(f.path('a/shared'), original);
+    git(dir,'add','shared','plan.md');
+    git(dir,'commit','-qm','base');
+    f.put('a/shared',original.replace('line','owner'));
+    const edit = scenario === 'same-stat capture' ? `
+git add shared
+git commit -qm capture
+git restore --source HEAD^ --staged shared` : `
+sed -i '11d' shared
+blob=$(git show HEAD:shared | sed '4d' | git hash-object -w --stdin)
+git update-index --cacheinfo "100644,$blob,shared"`;
+    f.put('fake', `#!/bin/sh
+set -eu
+${edit}
+sed -i 's/\\[ \\]/[x]/' plan.md
+git add plan.md
+git commit -qm task
+`);
+    await f.start('once').success();
+    const [r] = f.runs();
+    assert.equal(r.result, 'ok');
+    assert.equal(f.state().blocks[r.planId], r.runId);
+    assert.equal(existsSync(f.path('sent')), false);
   });
 }
