@@ -16,6 +16,7 @@ import { createHostMonitor } from '../lib/worker-budget.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { requestSwitch } from '../lib/projects.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
+import { inspectTree, reconcile } from '../lib/worker-git.mjs';
 
 const cli = fileURLToPath(new URL('../autopilot.mjs', import.meta.url));
 const read = path => readFileSync(path, 'utf8');
@@ -498,6 +499,84 @@ test('existing unrelated local edits are preserved on successful completion', as
   assert.equal(f.state().plans[f.state().queue[0]].status, 'done');
   assert.equal(read(f.path('a/other')), 'owner');
 });
+
+// Task 1 baseline: the original dirty digest blocks even the preserved edit.
+// Task 2 should move only that case to the successful transfer expectation.
+for (const [scenario, blocked] of [
+  ['preserved', true],
+  ['damaged', true],
+  ['unrelated', false],
+]) {
+  test('partial commit with an owner edit: ' + scenario, async t => {
+    const f = fixture(t, ['a'], { pushAfterTask: true });
+    const dir = f.path('a');
+    const origin = f.path('origin.git');
+    const base = 'original\none\ntwo\nthree\nfour\nfive\nsix\nseven\nbefore\n';
+    const ownerFile = scenario === 'unrelated' ? 'other' : 'shared';
+    writeFileSync(f.path('a/shared'), base);
+    writeFileSync(f.path('a/other'), base);
+    git(dir, 'add', 'shared', 'other');
+    git(dir, 'commit', '-qm', 'base');
+    git(dir, 'clone', '-q', '--bare', '.', origin);
+    git(dir, 'remote', 'add', 'origin', origin);
+    const revision = git(dir, 'rev-parse', 'HEAD');
+    f.put('a/' + ownerFile, base.replace('original', 'owner'));
+
+    // Record the dispatcher's transfer and let only the local bare repo read main.
+    f.put('bin/git', `#!/bin/sh
+if test "$1" != push; then exec /usr/bin/git "$@"; fi
+echo sent >> ../sent
+exec /usr/bin/git -C ../origin.git fetch -q ../a refs/heads/main:refs/heads/main
+`);
+    // Stage the task line from HEAD, keeping the owner's edit out of the index.
+    f.put('fake', `#!/bin/sh
+set -eu
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo done > progress.md
+sed -i 's/^before$/after/' shared
+blob=$(git show HEAD:shared | sed 's/^before$/after/' | git hash-object -w --stdin)
+git update-index --cacheinfo "100644,$blob,shared"
+git add plan.md progress.md
+git commit -qm done
+${scenario === 'damaged' ? "sed -i 's/^owner$/wrong/' shared" : ''}
+`);
+    await f.start('once').success();
+    const [r] = f.runs();
+    const state = f.state();
+    const head = git(dir, 'rev-parse', 'HEAD');
+    const committed = base.replace('before', 'after');
+    assert.equal(r.result, 'ok');
+    assert.equal(r.revision, revision);
+    assert.equal(r.commit, head);
+    assert.equal(git(dir, 'rev-parse', 'HEAD^'), revision);
+    assert.equal(git(dir, 'diff', '--name-only', revision, head), 'plan.md\nprogress.md\nshared');
+    assert.equal(execFileSync('git', ['show', 'HEAD:shared'], { cwd: dir, encoding: 'utf8' }), committed);
+    assert.equal(git(dir, 'diff', '--cached'), '');
+    assert.equal(git(dir, 'status', '--porcelain'), 'M ' + ownerFile);
+    const expected = ownerFile === 'shared' ? committed : base;
+    assert.equal(read(f.path('a/' + ownerFile)), expected.replace('original', scenario === 'damaged' ? 'wrong' : 'owner'));
+
+    const tree = await inspectTree(r, r.locks);
+    const result = await reconcile(f.cfg, r, false, r.result);
+    assert.equal(result.done, true);
+    const outcome = {
+      dirtyChanged: tree.dirty !== r.reports.dirty, uncertain: !!result.uncertain,
+      blocked: state.blocks[r.planId] === r.runId, pushStatus: r.pushStatus, pushProcess: !!r.pushProcess,
+      calls: existsSync(f.path('sent')) ? read(f.path('sent')) : '', origin: git(origin, 'rev-parse', 'main'),
+    };
+    t.diagnostic(JSON.stringify(outcome));
+    if (blocked) {
+      assert.equal(state.plans[r.planId].status, 'halted');
+      assert.deepEqual(outcome, { dirtyChanged: true, uncertain: true, blocked: true,
+        pushStatus: 'pending', pushProcess: false, calls: '', origin: revision });
+    } else {
+      assert.equal(state.blocks[r.planId], undefined);
+      assert.equal(state.plans[r.planId].status, 'done');
+      assert.deepEqual(outcome, { dirtyChanged: scenario === 'preserved', uncertain: false, blocked: false,
+        pushStatus: 'sent', pushProcess: true, calls: 'sent\n', origin: head });
+    }
+  });
+}
 
 test('a commit with a required but unconfirmed transfer remains blocked across config changes', async t => {
   const f = fixture(t, ['a'], { pushAfterTask: true });
