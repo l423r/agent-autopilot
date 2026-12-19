@@ -7,10 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { loadWorkerState, migrateWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { loadWorkerState, migrateWorkerState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { runIteration } from '../lib/runner.mjs';
-import { workerCommand } from '../lib/queue.mjs';
+import { assignNext, pickWorker, workerCommand } from '../lib/queue.mjs';
 import { taskScope } from '../lib/plan.mjs';
+import { createHostMonitor } from '../lib/worker-budget.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { requestSwitch } from '../lib/projects.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
@@ -984,3 +985,172 @@ test('panel keeps its bounded prompt even when the owner enables just one slot',
   assert.match(read(f.path('evidence/prompt')), /needs-solo/);
   assert.equal(f.state().plans[f.state().queue[0]].status, 'done');
 });
+
+function policyQueue(t, names) {
+  const f = panelFixture(t, names);
+  const reports = read(new URL('../docs/plans/2026-12-19-reports.md', import.meta.url))
+    .replace(/\[x\]/gi, '[ ]').replace(/^[\s\S]*?(?=^### Task 3:)/m, prefix => prefix.replaceAll('[ ]', '[x]'));
+  const analysis = `# Анализ снимка
+Только текст и локальные проверки, без сборок, браузера, сети и изменения исходников.
+### Task 1: Карта
+- [x] Состав
+### Task 2: Сценарий
+- [x] Клиент
+### Task 3: Сравнение
+- [x] Различия
+### Task 4: Проверить результат анализа · model: standard
+<!-- workload: light -->
+- [ ] Сверить ссылки в документации и подготовить summary.md. Проверить git diff --check.
+### Task 5: Ревью
+<!-- workload: light -->
+- [ ] Сверить выводы.
+`;
+  f.put('analysis/plan.md', analysis);
+  git(f.path('analysis'), 'commit', '-qm', 'analysis', '--', 'plan.md');
+  f.put('panel/plan.md', reports);
+  mkdirSync(f.path('panel/test'));
+  f.put('panel/test/web-server.test.mjs', "import '../web/server.mjs';");
+  f.g('add', 'test');
+  f.g('commit', '-qm', 'reports', '--', 'plan.md', 'test');
+  const rule = f.cfg.limitedDevelopment[0];
+  Object.assign(rule, { taskId: 'Task 3', taskHash: taskScope(reports, 'Task 3').hash,
+    paths: ['web/server.mjs', 'test/web-reports.test.mjs'],
+    checks: ['node --test test/web-reports.test.mjs test/web-server.test.mjs', 'caddy:isolated'] });
+  f.put('config.json', JSON.stringify(f.cfg));
+  f.put('proxy', read(new URL('../scripts/fixtures/policy-proxy.mjs', import.meta.url)));
+  f.put('fake', `#!/bin/sh
+set -eu
+base="${f.path('')}"
+name=analysis
+if test -f web/server.mjs; then name=panel; fi
+date +%s%3N > "$base/start-$name"
+while ! test -f "$base/continue"; do sleep 0.02; done
+if test "$name" = panel; then
+  test "$PORT" = 0
+  echo "export const summary = 'fixture';" > web/server.mjs
+  cp "$base/proxy" test/web-reports.test.mjs
+  TZ=UTC node --test test/web-reports.test.mjs test/web-server.test.mjs
+  sed -i '/^### Task 3:/,/^### Task 4:/s/\\[ \\]/[x]/' plan.md
+  git add web/server.mjs test/web-reports.test.mjs
+else
+  echo summary > summary.md
+  git add summary.md
+  sed -i '/^### Task 4:/,/^### Task 5:/s/\\[ \\]/[x]/' plan.md
+  git diff --check
+fi
+echo done >> progress.md
+git add plan.md progress.md
+git commit -qm completed
+date +%s%3N > "$base/end-$name"
+`);
+  return f;
+}
+
+for (const names of [['analysis', 'panel'], ['panel', 'analysis']]) {
+  test('policy trial: concurrent executors, first ' + names[0], async t => {
+    const f = policyQueue(t, names);
+    const started = Date.now();
+    const p = f.start();
+    let peakKiB = 0;
+    const sampler = setInterval(() => { peakKiB = Math.max(peakKiB, treeRSS(p.child.pid)); }, 10);
+    t.after(() => clearInterval(sampler));
+    await f.wait(() => f.runs().length > 0);
+    assert.equal(f.runs()[0].profile.kind, names[0]);
+    await f.wait(() => names.every(name => existsSync(f.path('start-' + name))));
+    assert.deepEqual(f.runs().map(r => r.profile.kind), names);
+    assert.notEqual(f.runs().find(r => r.profile.kind === 'panel').profile.worktree, f.root);
+    const snapshot = withStateLock(f.cfg.stateDir, () => {
+      const current = f.state();
+      workerCommand(f.cfg, current.version, { type: 'pause-all' });
+      return current;
+    });
+    f.put('continue');
+    await p.success();
+    clearInterval(sampler);
+    assert.deepEqual(f.state().blocks, {});
+    assert.equal(f.runs().length, 2);
+    const times = names.map(name => ['start-', 'end-'].map(prefix => +read(f.path(prefix + name)) - started));
+    const overlap = Math.min(...times.map(x => x[1])) - Math.max(...times.map(x => x[0]));
+    assert.ok(overlap > 0 && peakKiB > 0);
+    for (const r of f.runs()) {
+      assert.equal(r.commit, git(r.projectDir, 'rev-parse', 'HEAD'));
+      assert.equal(r.taskId, r.profile.kind === 'panel' ? 'Task 3' : 'Task 4');
+    }
+    assert.equal(f.g('show', ':other'), 'staged');
+    assert.equal(read(f.path('panel/other')), 'unstaged\n');
+    assert.match(read(f.path('panel/test/web-reports.test.mjs')), /caddy/);
+    console.log({ names, ms: Date.now() - started, peakKiB, times, overlap });
+    if (names[0] === 'analysis' && process.env.POLICY_SCREENS) await policyScreens(f, snapshot);
+  });
+}
+
+test('policy trial: swap, recovery, low memory, solo exclusions and drain', t => {
+  const f = policyQueue(t, ['analysis', 'panel']);
+  const now = new Date();
+  const [analysis, panel] = f.state().queue;
+  const healthy = { host: () => ({ slots: 2 }) };
+  const state = assignNext(f.cfg, f.state().version, {
+    planId: analysis, taskId: 'Task 4', revision: 'fixture', tmpDir: f.path('tmp'),
+  }, now, healthy);
+  let sample;
+  const host = createHostMonitor(paths => ({ ...sample, load1: 0, cpus: 2, disksGiB: paths.map(() => 20) }));
+  for (const [seconds, swap, memoryMiB, expected] of [
+    [0, 0, 4000, 'swap'], [60, 0, 4000, 'sampling'], [90, 0, 4000, 'panel'],
+    [91, 1, 4000, 'swap'], [150, 1, 4000, 'swap'], [151, 1, 4000, 'sampling'],
+    [181, 1, 4000, 'panel'], [182, 1, 1100, 'memory'], [183, 1, 500, 'critical-memory'],
+  ]) {
+    sample = { swap, memoryMiB };
+    const choice = pickWorker(state, f.cfg, new Date(+now + seconds * 1000), { host });
+    const result = choice.target?.profile.kind ?? choice.reason;
+    assert.equal(result, expected);
+    console.log({ seconds, swap, memoryMiB, result });
+  }
+  const pick = () => pickWorker(state, f.cfg, now, healthy);
+  f.put('panel/web/server.mjs', 'local edit');
+  assert.equal(pick().reason, 'panel-dirty');
+  f.put('panel/web/server.mjs', 'original\n');
+  const reports = read(f.path('panel/plan.md'));
+  for (const task of [4, 5]) {
+    const start = reports.indexOf('### Task ' + task + ':');
+    f.put('panel/plan.md', reports.slice(0, start).replaceAll('[ ]', '[x]') + reports.slice(start));
+    assert.equal(pick().reason, 'solo');
+  }
+  f.put('panel/plan.md', reports);
+  const policy = read(new URL('../docs/plans/2026-12-19-parallel-policy.md', import.meta.url));
+  f.put('panel/policy.md', policy.replace(/(### Task 3:[\s\S]*?)\[x\]/, '$1[ ]'));
+  const other = registerPlan(state, { projectDir: f.root, planPath: 'policy.md', progressPath: 'policy.progress.md' });
+  state.queue.push(other.planId);
+  assert.equal(pick().target.planId, panel);
+  other.waitingSince = new Date(+now - 3600_001).toISOString();
+  assert.equal(pick().reason, 'solo');
+  assert.equal(Object.values(state.runs)[0].finishedAt, null);
+  state.runs = {};
+  state.plans[analysis].status = 'idle';
+  assert.equal(pick().target.planId, other.planId);
+  assert.equal(pick().target.profile.kind, 'solo');
+  console.log('local edit: panel-dirty, reports 4/5: solo, policy at 3600001 ms: solo first');
+});
+
+async function policyScreens(f, snapshot) {
+  const { chromium } = await import('playwright-core');
+  const { startServer } = await import('../web/server.mjs');
+  f.put('state/workers/state.json', JSON.stringify(snapshot));
+  const srv = await startServer(f.cfg, { port: 0, limitsFetch: async () => ({}) });
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+    for (const width of [390, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 1000 }, isMobile: width === 390 });
+      await page.goto('http://127.0.0.1:' + srv.port);
+      await page.click('[data-tab=status]');
+      await page.getByText('Работает 2 из 2', { exact: true }).waitFor({ timeout: 5000 });
+      assert.equal(await page.locator('#workers-active article').count(), 2);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.screenshot({ path: join(process.env.POLICY_SCREENS, 'status-' + width + '.png') });
+      await page.close();
+    }
+  } finally {
+    await browser?.close();
+    srv.close();
+  }
+}
