@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pidRecord } from '../lib/pidfile.mjs';
+import { migrateWorkerState } from '../lib/worker-state.mjs';
 import { requestSwitch, planKey } from '../lib/projects.mjs';
 
 const run = promisify(execFile);
@@ -1360,4 +1361,19 @@ test('status CLI starts with now title/details for waiting-user, sleeping, halte
     assert.match(stdout, /Статус:/);
     assert.match(stdout, /Прогресс:/);
   }
+});
+
+test('workers CLI lists stable targets and applies an addressed command once', async () => {
+  const { root, cfg } = setup();
+  const snapshot = migrateWorkerState(cfg);
+  const { stdout } = await exec(root, ['workers']);
+  const list = JSON.parse(stdout);
+  assert.equal(list.version, snapshot.version);
+  assert.equal(list.plans[0].planId, snapshot.primaryPlanId);
+  const command = JSON.stringify({ type: 'pause', version: list.version, planId: list.plans[0].planId });
+  assert.equal(JSON.parse((await exec(root, ['workers', 'command', command])).stdout).when, 'now');
+  await assert.rejects(exec(root, ['workers', 'command', command]), { code: 2 });
+  const result = JSON.parse((await exec(root, ['workers'])).stdout);
+  assert.equal(result.plans[0].paused, true);
+  assert.equal(result.version, snapshot.version + 1);
 });

@@ -16,12 +16,14 @@ import { promptTemplate } from './lib/prompt.mjs';
 import { buildPrompt, runIteration, killOrphan } from './lib/runner.mjs';
 import { stepReportInstructions, trackSteps } from './lib/step-progress.mjs';
 import { notify, stopMessage, buttonsFor, waitingMessage, planDoneMessage, planMissingMessage, switchedMessage, codexLimitMessage, codexAuthMessage, codexBackMessage } from './lib/notify.mjs';
-import { parseCommand, applyCommand, statusText, nowContext } from './lib/commands.mjs';
-import { nowView } from './lib/now.mjs';
+import { parseCommand, applyCommand, statusText, nowContext, workerContext } from './lib/commands.mjs';
+import { controlWorkers } from './lib/worker-controls.mjs';
+import { workerSettings } from './lib/worker-budget.mjs';
+import { nowView, workerSummary } from './lib/now.mjs';
 import { subscribeCommands } from './lib/listen.mjs';
 import { modelFor, codexModelFor, claudeModelFor, validateModelConfig, modelLabel } from './lib/models.mjs';
 import { appendRun, readRunStats, statsText } from './lib/runs.mjs';
-import { effectiveConfig, takeSwitch, applySwitch, queueSwitch, progressPathFor, projectByDir } from './lib/projects.mjs';
+import { effectiveConfig, takeSwitch, applySwitch, queueSwitch, progressPathFor, projectByDir, findPlan } from './lib/projects.mjs';
 import { loadQueue, saveQueue, enqueue, removeAt, moveUp, pickNext, shouldPreempt, samePlan } from './lib/queue.mjs';
 import { listAccounts, accountEnv } from './lib/accounts.mjs';
 import { fetchCodexLimits, codexHomeFor, recordCodexLimits, lastCodexLimits } from './lib/codex-limits.mjs';
@@ -54,6 +56,7 @@ function loadConfig() {
   cfg.stateDir ??= join(cfg.autopilotDir, 'state');
   cfg.logDir ??= join(cfg.autopilotDir, 'logs');
   validateModelConfig(cfg);
+  workerSettings(cfg);
   listAccounts(cfg);
   return effectiveConfig(cfg);
 }
@@ -330,7 +333,7 @@ function summary(cfg) {
   const s = loadState(cfg.stateDir);
   try {
     const context = nowContext(cfg, s);
-    return statusText(context.state, readPlan(cfg), context);
+    return [...workerSummary(workerContext(cfg)), statusText(context.state, readPlan(cfg), context)].join('\n');
   } catch (err) {
     return `Статус: ${s.status}\nПлан не читается: ${err.message}`;
   }
@@ -620,6 +623,7 @@ function status(cfg) {
     apk = lines.at(-1)?.trim() ?? null;
   } catch { /* no progress file yet */ }
   console.log([
+    ...workerSummary(workerContext(cfg)),
     current.title, ...current.details,
     `Статус: ${s.status}`,
     `Прогресс: ${done}/${plan.tasks.length} задач`,
@@ -697,12 +701,15 @@ function queueCommand(cfg, args) {
     if (rest.length < 2) return fail('Использование: autopilot.mjs queue add <projectDir> <planPath>');
     const projectDir = resolve(rest[0]);
     const planPath = rest[1];
-    const progressPath = progressPathFor(projectByDir(cfg, projectDir) ?? {}, planPath);
+    const project = projectByDir(cfg, projectDir);
+    if (q.version && !findPlan(cfg, project?.name, planPath)) return fail('План не зарегистрирован');
+    const progressPath = progressPathFor(project ?? {}, planPath);
     const items = enqueue(q.items, { projectDir, planPath, progressPath });
     if (!existsSync(resolve(projectDir, planPath))) return fail(`нет плана: ${resolve(projectDir, planPath)}`);
     saveQueue(cfg.stateDir, items, q.version);
     console.log(`Добавлено: ${planLabel(cfg, { projectDir, planPath })}`);
   } else if (sub === 'remove' || sub === 'up') {
+    if (q.version) return fail('В импортированной очереди укажите planId и version через workers command');
     const n = Number(rest[0]);
     if (!Number.isInteger(n)) return fail(`Нужен номер записи: autopilot.mjs queue ${sub} <n>`);
     if (n < 1 || n > q.items.length) return fail(`нет записи ${n} (в очереди ${q.items.length})`);
@@ -720,6 +727,10 @@ function stats(cfg, args) {
 }
 
 function doResume(cfg) {
+  if (loadWorkerState(cfg.stateDir)) {
+    withStateLock(cfg.stateDir, () => controlWorkers(cfg, null, { globalType: 'resume-all' }));
+    return;
+  }
   withStateLock(cfg.stateDir, () => {
     const s = loadState(cfg.stateDir);
     saveState(cfg.stateDir, { ...resume(s), updatedAt: new Date().toISOString() });
@@ -731,15 +742,35 @@ function doResume(cfg) {
   }
 }
 
+function workersCommand(cfg, args) {
+  const [verb, json] = args;
+  try {
+    if (!args.length || (args.length === 1 && verb === 'list')) {
+      const view = workerContext(cfg);
+      if (!view) throw new Error('Состояние исполнителей ещё не импортировано');
+      console.log(JSON.stringify(view, null, 2));
+    } else if (verb === 'command' && args.length === 2) {
+      let body;
+      try { body = JSON.parse(json); }
+      catch { throw new Error('Неверный JSON команды'); }
+      console.log(JSON.stringify(controlWorkers(cfg, body)));
+    } else throw new Error("Использование: autopilot.mjs workers [list | command '<JSON>']");
+  } catch (err) {
+    console.error(err.message);
+    process.exitCode = 2;
+  }
+}
+
 const cmd = process.argv[2];
 const cfg = loadConfig();
 if (cmd === 'run') await runLoop(cfg, false);
 else if (cmd === 'once') await runLoop(cfg, true);
 else if (cmd === 'status') status(cfg);
 else if (cmd === 'resume') doResume(cfg);
+else if (cmd === 'workers') workersCommand(cfg, process.argv.slice(3));
 else if (cmd === 'stats') stats(cfg, process.argv.slice(3));
 else if (cmd === 'queue') withStateLock(cfg.stateDir, () => queueCommand(cfg, process.argv.slice(3)));
 else {
-  console.log('Использование: autopilot.mjs run | once | status | resume | stats [--plan <файл плана>] | queue list|add|remove|up');
+  console.log('Использование: autopilot.mjs run | once | status | resume | stats [--plan <файл плана>] | queue list|add|remove|up | workers [list|command]');
   process.exitCode = 2;
 }

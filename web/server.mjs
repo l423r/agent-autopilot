@@ -3,7 +3,7 @@
 // pause/resume through the ntfy command topic. Listens on 127.0.0.1 only; Caddy adds the password.
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync, existsSync } from 'node:fs';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,12 +16,17 @@ import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodie
 import { withStateLock } from '../lib/state-files.mjs';
 import { loadState } from '../lib/state.mjs';
 import { listAccounts, accountEnv as accountEnv_ } from '../lib/accounts.mjs';
-import { statusText, nowContext } from '../lib/commands.mjs';
+import { statusText, nowContext, workerContext } from '../lib/commands.mjs';
 import { readRunStats, statsText } from '../lib/runs.mjs';
 import { nowView, nowShort, sleepingWaitReason } from '../lib/now.mjs';
 import { killOrphan } from '../lib/runner.mjs';
 import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, mentionContext, projectError } from '../lib/projects.mjs';
 import { loadQueue, saveQueue, removeAt, moveUp } from '../lib/queue.mjs';
+import { loadWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { controlWorkers } from '../lib/worker-controls.mjs';
+import { conflicts, workerResources } from '../lib/worker-resources.mjs';
+import { planIdFor } from '../lib/plan-id.mjs';
+import { workerSettings } from '../lib/worker-budget.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -43,6 +48,7 @@ const TICK_ERRORS = {
 const COMMANDS_OFF = 'У автопилота выключены команды (ntfyCommands) — команду никто не выполнит';
 
 export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
+  workerSettings(cfg);
   const webDir = join(cfg.stateDir, 'web');
   // A previous server may have died mid-answer: its claude child is an orphan, and busy is not persisted.
   await killOrphan(webDir);
@@ -95,9 +101,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
 
   // Queue rows for the panel: progress per plan and, for a plan stopped on a [manual] task, its step text.
   const queueView = () => {
-    const { items, error } = loadQueue(cfg.stateDir);
+    const snapshot = loadWorkerState(cfg.stateDir);
+    const { items, error } = loadQueue(cfg.stateDir, snapshot);
     const rows = items.map((target, i) => {
       const row = { n: i + 1, project: projectByDir(effectiveConfig(cfg), target.projectDir)?.name ?? basename(target.projectDir), plan: target.planPath, planTitle: planTitle('', target.planPath), waiting: null };
+      if (snapshot) row.planId = snapshot.queue[i];
       try {
         const markdown = readFileSync(resolve(target.projectDir, target.planPath), 'utf8');
         const plan = parsePlan(markdown);
@@ -112,19 +120,26 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       }
       return row;
     });
-    return { items: rows, waiting: rows.filter(r => r.waiting), ...(error ? { error } : {}) };
+    return { items: rows, waiting: rows.filter(r => r.waiting), ...(snapshot && { version: snapshot.version }), ...(error ? { error } : {}) };
   };
 
-  // Changes of queue.json go through here: n is the 1-based number shown in the panel.
-  const queueEdit = async (req, res, edit) => {
+  // The legacy index is resolved only while the state is still in legacy mode.
+  const queueEdit = async (req, res, edit, type) => {
     const body = await readJson(req);
-    if (!Number.isInteger(body?.n) || body.n < 1) return sendJson(res, 400, { error: 'Нужен номер записи очереди' });
-    withStateLock(cfg.stateDir, () => {
-      const { items, error, version } = loadQueue(cfg.stateDir);
+    return withStateLock(cfg.stateDir, () => {
+      const snapshot = loadWorkerState(cfg.stateDir);
+      if (snapshot) {
+        if (!body || Object.keys(body).some(key => !['planId', 'version'].includes(key)))
+          return sendJson(res, 400, { error: 'Нужны идентификатор плана и версия очереди' });
+        controlWorkers(cfg, { type, version: body?.version, planId: body?.planId });
+        return sendJson(res, 200, queueView());
+      }
+      if (!Number.isInteger(body?.n) || body.n < 1) return sendJson(res, 400, { error: 'Нужен номер записи очереди' });
+      const { items, error, version } = loadQueue(cfg.stateDir, snapshot);
       if (error) return sendJson(res, 409, { error: 'Очередь не читается' });
       if (body.n > items.length) return sendJson(res, 404, { error: 'Нет такой записи' });
       saveQueue(cfg.stateDir, edit(items, body.n - 1), version);
-      sendJson(res, 200, queueView());
+      return sendJson(res, 200, queueView());
     });
   };
 
@@ -170,6 +185,28 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
         codexHome: codexHomeFor(account, effectiveConfig(cfg)), telemetryDir: cfg.stateDir,
       }) } : row;
     }) };
+  };
+
+  const markManual = (path, body) => {
+    const ticked = tickStep(readFileSync(path, 'utf8'), body.task, body.step);
+    if (ticked.error) {
+      const [code, error] = TICK_ERRORS[ticked.error];
+      return [code, { error }];
+    }
+    const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
+    writeFileSync(tmp, ticked.markdown);
+    renameSync(tmp, path);
+    return [200, { ok: true, taskDone: ticked.taskDone, planDone: allDone(parsePlan(ticked.markdown)), commit: true }];
+  };
+
+  const tickCommitArgs = (target, task) => [
+    '-C', target.projectDir, 'commit', '-q', '-m', `docs: ${task} отмечена в пульте`, '--', target.planPath,
+  ];
+
+  const tickCommitError = (err, path, task, result) => {
+    const error = (err.stderr || err.message).trim();
+    console.error(`Отметка ${task} в ${path} не закоммичена: ${error}`);
+    Object.assign(result, { commit: false, error });
   };
 
   const routes = {
@@ -245,7 +282,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     'GET /api/plan': (req, res) => {
       const query = new URL(req.url, 'http://x').searchParams;
       let target = [];
-      if (query.has('project') || query.has('plan')) {
+      if (query.has('planId')) {
+        const plans = loadWorkerState(cfg.stateDir)?.plans;
+        const id = query.get('planId');
+        if (!plans || !Object.hasOwn(plans, id)) return sendJson(res, 404, { error: 'План не найден' });
+        target = [plans[id].projectDir, plans[id].planPath];
+      } else if (query.has('project') || query.has('plan')) {
         // Only plans listed for a known project: no path from the request reaches the disk.
         const found = findPlan(effectiveConfig(cfg), query.get('project'), query.get('plan'));
         if (!found) return sendJson(res, 404, { error: 'План не найден' });
@@ -259,7 +301,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     'GET /api/now': (req, res) => {
       const context = nowContext(cfg, loadState(cfg.stateDir));
       const current = nowView(context);
-      sendJson(res, 200, { ...current, short: nowShort(current, context.state) });
+      const workers = workerContext(cfg);
+      sendJson(res, 200, { ...current, short: nowShort(current, context.state), ...(workers && { workers }) });
     },
 
     'GET /api/status': (req, res) => {
@@ -268,61 +311,104 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       try { plan = parsePlan(readPlanText().markdown); } catch { plan = { tasks: [] }; }
       const context = nowContext(cfg, state);
       const stats = statsText(readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs')));
-      sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats });
+      const workers = workerContext(cfg);
+      sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats, ...(workers && { workers }) });
     },
 
+    'GET /api/workers': (req, res) => sendJson(res, 200, workerContext(cfg)),
+    'POST /api/workers/command': async (req, res) => {
+      if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
+        return sendJson(res, 415, { error: 'Нужен запрос application/json' });
+      sendJson(res, 200, controlWorkers(cfg, await readJson(req)));
+    },
     'GET /api/queue': (req, res) => sendJson(res, 200, queueView()),
-    'POST /api/queue/up': (req, res) => queueEdit(req, res, moveUp),
-    'POST /api/queue/remove': (req, res) => queueEdit(req, res, removeAt),
+    'POST /api/queue/up': (req, res) => queueEdit(req, res, moveUp, 'up'),
+    'POST /api/queue/remove': (req, res) => queueEdit(req, res, removeAt, 'remove'),
 
     'POST /api/switch': async (req, res) => {
       const body = await readJson(req);
+      if (body && Object.keys(body).some(key => !['project', 'plan', 'version'].includes(key)))
+        return sendJson(res, 400, { error: 'Неверный запрос переключения' });
       const found = findPlan(effectiveConfig(cfg), body?.project, body?.plan);
       if (!found) return sendJson(res, 404, { error: 'План не найден' });
       if (found.plan.finished) return sendJson(res, 409, { error: 'План уже выполнен' });
       const target = { projectDir: found.project.projectDir, planPath: found.plan.planPath, progressPath: found.plan.progressPath };
       withStateLock(cfg.stateDir, () => {
+        const snapshot = loadWorkerState(cfg.stateDir);
+        if (snapshot) {
+          if ('version' in body && body.version !== snapshot.version) return sendJson(res, 409, { error: 'Состояние изменилось' });
+          queueSwitch(cfg.stateDir, target, snapshot.version);
+          const active = Object.values(snapshot.runs).some(r => !r.finishedAt);
+          return sendJson(res, 200, { ok: true, when: active ? 'after-task' : 'now', queued: true });
+        }
+        if ('version' in body) return sendJson(res, 409, { error: 'Состояние изменилось' });
         requestSwitch(cfg.stateDir, target);
         queueSwitch(cfg.stateDir, target);
+        return sendJson(res, 200, { ok: true, when: loadState(cfg.stateDir).status === 'running' ? 'after-task' : 'now' });
       });
-      sendJson(res, 200, { ok: true, when: loadState(cfg.stateDir).status === 'running' ? 'after-task' : 'now' });
     },
 
     'POST /api/tick': async (req, res) => {
       const body = await readJson(req);
-      // Only plans listed for a known project: no path from the request reaches the disk.
-      const found = findPlan(effectiveConfig(cfg), body?.project, body?.plan);
-      if (!found) return sendJson(res, 404, { error: 'План не найден' });
+      const snapshot = loadWorkerState(cfg.stateDir);
+      let target;
+      if (body && 'planId' in Object(body)) {
+        if (!snapshot || typeof body.planId !== 'string' || !Object.hasOwn(snapshot.plans, body.planId))
+          return sendJson(res, 404, { error: 'План не найден' });
+        if (Object.keys(body).some(key => !['planId', 'version', 'task', 'step'].includes(key)))
+          return sendJson(res, 400, { error: 'Неверный адрес ручного шага' });
+        if (body.version !== snapshot.version) return sendJson(res, 409, { error: 'Состояние изменилось' });
+        target = snapshot.plans[body.planId];
+      } else {
+        const found = findPlan(effectiveConfig(cfg), body?.project, body?.plan);
+        if (!found) return sendJson(res, 404, { error: 'План не найден' });
+        target = { projectDir: found.project.projectDir, ...found.plan };
+      }
       if (typeof body.task !== 'string') return sendJson(res, 400, { error: 'Нужна задача' });
-      const { projectDir } = found.project;
-      const { planPath } = found.plan;
-      const path = resolve(projectDir, planPath);
+      const path = resolve(target.projectDir, target.planPath);
       const [status, result] = await serialized(path, async () => {
-        const ticked = tickStep(readFileSync(path, 'utf8'), body.task, body.step);
-        if (ticked.error) {
-          const [code, error] = TICK_ERRORS[ticked.error];
-          return [code, { error }];
+        const imported = withStateLock(cfg.stateDir, () => {
+          const state = loadWorkerState(cfg.stateDir);
+          if (!state) return 'version' in body ? [409, { error: 'Состояние изменилось' }] : null;
+          if ('version' in body && body.version !== state.version) return [409, { error: 'Состояние изменилось' }];
+          const planId = planIdFor(target);
+          const registered = state.plans[planId];
+          const resources = workerResources(registered ?? target, cfg);
+          const held = Object.values(state.runs).filter(r => !r.finishedAt || state.blocks[r.planId] === r.runId);
+          if (state.block === 'legacy-interrupted') held.push(state.plans[state.events[0].planId]);
+          if (held.some(r => conflicts(resources, r.locks ?? workerResources(r, cfg))))
+            return [409, { error: 'Репозиторий занят или требует сверки' }];
+          const marked = markManual(path, body);
+          if (marked[0] !== 200) return marked;
+          try {
+            // Hold the same lock as assignment until the manual Git commit ends.
+            execFileSync('git', tickCommitArgs(target, body.task), { encoding: 'utf8', timeout: 10_000, stdio: 'pipe' });
+          } catch (err) { tickCommitError(err, path, body.task, marked[1]); }
+          if (registered) updateWorkerState(cfg.stateDir, state.version, 'updated', () => ({ planId, taskId: body.task }));
+          return marked;
+        });
+        if (imported) return imported;
+        const marked = markManual(path, body);
+        if (marked[0] === 200) {
+          try { await run('git', tickCommitArgs(target, body.task)); }
+          catch (err) { tickCommitError(err, path, body.task, marked[1]); }
         }
-        const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
-        writeFileSync(tmp, ticked.markdown);
-        renameSync(tmp, path);
-        // Последняя задача плана: продолжать автопилоту нечего — пульт так и пишет.
-        const planDone = allDone(parsePlan(ticked.markdown));
-        try {
-          await run('git', ['-C', projectDir, 'commit', '-q', '-m', `docs: ${body.task} отмечена в пульте`, '--', planPath]);
-          return [200, { ok: true, taskDone: ticked.taskDone, planDone, commit: true }];
-        } catch (err) {
-          // The mark stays on disk: the daemon reads the file, not git.
-          const error = (err.stderr || err.message).trim();
-          console.error(`Отметка ${body.task} в ${path} не закоммичена: ${error}`);
-          return [200, { ok: true, taskDone: ticked.taskDone, planDone, commit: false, error }];
-        }
+        return marked;
       });
       sendJson(res, status, result);
     },
 
     'POST /api/command': async (req, res) => {
       const body = await readJson(req);
+      if (loadWorkerState(cfg.stateDir)) {
+        if (typeof body?.cmd !== 'string' || !Object.hasOwn(COMMAND_WORDS, body.cmd) || Object.keys(body).some(key => !['cmd', 'version'].includes(key)))
+          return sendJson(res, 400, { error: 'Команда: pause или resume' });
+        const type = body.cmd + '-all';
+        const result = 'version' in body ? controlWorkers(cfg, { type, version: body.version })
+          : withStateLock(cfg.stateDir, () => controlWorkers(cfg, null, { globalType: type }));
+        return sendJson(res, 200, result);
+      }
+      if (body && 'version' in Object(body)) return sendJson(res, 409, { error: 'Состояние изменилось' });
       const word = Object.hasOwn(COMMAND_WORDS, body?.cmd ?? '') ? COMMAND_WORDS[body.cmd] : null;
       if (!word) return sendJson(res, 400, { ok: false, error: 'Команда: pause или resume' });
       if (!cfg.ntfyTopic || !cfg.ntfyCommandToken) {
@@ -426,6 +512,7 @@ async function readBody(req, limit) {
 }
 
 async function readJson(req) {
+  if (req.headers['sec-fetch-site'] === 'cross-site') throw Object.assign(new Error('Недопустимый источник запроса'), { status: 403 });
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {

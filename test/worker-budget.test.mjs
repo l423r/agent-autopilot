@@ -8,6 +8,7 @@ import { assignNext, finishWorkerRun, pickWorker, saveQueue } from '../lib/queue
 import { migrateWorkerState, loadWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
 import { runIteration } from '../lib/runner.mjs';
 import { classify } from '../lib/classify.mjs';
+import { controlWorkers } from '../lib/worker-controls.mjs';
 
 const now = new Date('2026-12-19T13:00:00Z');
 const at = seconds => new Date(+now + seconds * 1000);
@@ -311,4 +312,19 @@ test('a late or invalid host sample cannot keep a previous authorization', async
 test('heavy shell commands in Markdown cannot override the solo requirement', () => {
   for (const step of ['`node --test`', 'Запустить все тесты', 'Запустить `npm run test:full`', 'Прогнать весь набор тестов'])
     assert.equal(parsePlan(light.replace('Текст', step)).tasks[0].workload, 'solo', step);
+});
+
+test('owner settings take effect in admission without rewriting the configuration file', t => {
+  const f = fixture(t);
+  const oldSettings = structuredClone(f.cfg.workers);
+  const set = settings => controlWorkers(f.cfg, { type: 'settings', version: f.load().version, settings });
+  set({ count: 2, minQuota: 90, parallelQuota: 95 });
+  assert.equal(f.pick().reason, 'accounts');
+  set({ minQuota: 5, parallelQuota: 20, observe: true });
+  const first = f.start();
+  assert.equal(f.pick().reason, 'observe');
+  set({ count: 1, observe: false });
+  assert.equal(f.pick().reason, 'full');
+  assert.equal(f.load().runs[first.runId].finishedAt, null);
+  assert.deepEqual(f.cfg.workers, oldSettings);
 });

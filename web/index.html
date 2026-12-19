@@ -154,6 +154,18 @@
   .qrow .qname { font-weight: 600; }
   .qrow .meta { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
   .qrow .btn { min-height: 44px; min-width: 44px; padding: 0 12px; }
+  .worker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+  .worker-card { min-width: 0; margin-bottom: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+  .worker-name { margin: 0 0 6px; font-size: 16px; }
+  .worker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .worker-actions .btn, .worker-actions select { min-height: 44px; }
+  .worker-settings { margin: 12px 0 18px; }
+  .worker-settings form { display: grid; gap: 8px; margin-top: 8px; }
+  .worker-settings label { display: flex; justify-content: space-between; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+  .worker-settings input[type=number] { width: 7em; max-width: 35%; }
+  .worker-settings input, .worker-settings select, .worker-actions select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+  .worker-settings fieldset { display: grid; gap: 8px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
+
   .waiting { background: var(--panel); border: 1px solid var(--warn); border-radius: 12px; padding: 14px; margin: 0 0 16px; }
   .waiting .wname { font-weight: 600; color: var(--warn); margin-bottom: 8px; }
   .waiting li { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -238,6 +250,7 @@
         <button class="btn ghost" id="plan-refresh" type="button">Обновить</button>
       </div>
       <div class="note hidden" id="switch-note"></div>
+      <div class="worker-card hidden" id="worker-plan"></div>
       <div class="queue-box hidden" id="queue-box">
         <div class="phase">Очередь</div>
         <ul class="queue" id="queue"></ul>
@@ -278,8 +291,28 @@
         </div>
         <button class="btn hidden" id="now-resume" type="button">Продолжить</button>
       </div>
-      <div class="phase">Дальше по очереди</div>
-      <ul class="queue" id="next-queue"></ul>
+
+      <div id="workers-panel" class="hidden">
+        <h2 id="workers-title"></h2>
+        <div class="meta" id="workers-reason"></div>
+        <div class="worker-actions">
+          <button type="button" class="btn" id="workers-pause">Пауза всех</button>
+          <button type="button" class="btn ghost" id="workers-resume">Продолжить все</button>
+        </div>
+        <p class="note" role="status" id="workers-note"></p>
+        <div class="worker-grid" id="workers-active"></div>
+        <div id="workers-questions"></div>
+        <details class="worker-settings" id="workers-settings">
+          <summary>Допуск исполнителей</summary>
+          <form id="workers-settings-form"></form>
+        </details>
+        <h2>Очередь исполнителей</h2>
+        <div id="workers-queue"></div>
+      </div>
+      <div id="legacy-next">
+        <div class="phase">Дальше по очереди</div>
+        <ul class="queue" id="next-queue"></ul>
+      </div>
       <div class="waiting hidden" id="waiting">
         <div class="wname">Ждут тебя</div>
         <ul id="waiting-list"></ul>
@@ -382,7 +415,7 @@ function renderNow(view) {
   $('now-task-title').replaceChildren(...taskTitle);
   $('now-meta').replaceChildren(...(view.kind === 'working' ? details : []));
   renderTaskProgress(view);
-  $('now-resume').classList.toggle('hidden', view.action !== 'resume');
+  $('now-resume').classList.toggle('hidden', Boolean(view.workers) || view.action !== 'resume');
 }
 
 // Makes the unchecked step boxes of a rendered [manual] task tickable. Boxes are matched to steps by
@@ -413,8 +446,8 @@ function tickNote(text, bad = true) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.add('hidden'), 6000);
 }
-async function tickStep(project, plan, task, step) {
-  const r = await api('api/tick', { project, plan, task, step });
+async function tickStep(project, plan, task, step, address) {
+  const r = await api('api/tick', { ...(address ?? { project, plan }), task, step });
   await loadQueueView();
   if (currentTab === 'plan') loadPlan();
   if (r.planDone) tickNote('Отмечено. План выполнен — новых задач в нём нет', false);
@@ -435,6 +468,7 @@ async function loadQueueView() {
   const list = $('queue');
   list.replaceChildren();
   q.items.forEach(item => {
+    if (item.planId) item.version = q.version;
     const li = el('li', 'qrow');
     const info = el('div', 'qinfo');
     const name = el('div', 'qname', `${item.n}. ${item.project} / ${displayPlan(item)}`);
@@ -474,7 +508,7 @@ async function loadQueueView() {
     const li = el('li');
     const text = el('div', 'wtext md');
     text.innerHTML = renderMarkdown(w.waiting.body || '(нет текста)');
-    enableTicks(text, w.waiting.steps.length, n => tickStep(w.project, w.plan, w.waiting.id, n));
+    enableTicks(text, w.waiting.steps.length, n => tickStep(w.project, w.plan, w.waiting.id, n, w.planId ? { planId: w.planId, version: q.version } : undefined));
     const remarks = el('button', 'btn ghost', 'Есть замечания');
     remarks.type = 'button';
     remarks.addEventListener('click', () => remarksDraft(w.project, w.waiting.id, w.waiting.title));
@@ -490,7 +524,7 @@ async function queueAct(act, item, btn) {
   if (act === 'remove' && !confirm(`Убрать ${item.project} / ${fileName(item.plan)} из очереди?`)) return;
   btn.disabled = true;
   try {
-    await api(`api/queue/${act}`, { n: item.n });
+    await api(`api/queue/${act}`, item.planId ? { planId: item.planId, version: item.version } : { n: item.n });
   } catch (err) {
     const note = $('queue-note');
     note.className = 'note bad';
@@ -509,6 +543,7 @@ async function loadNow() {
   if (request < lastNowRendered) return;
   lastNowRendered = request;
   renderNow(view);
+  renderWorkers(view.workers);
 }
 
 async function loadStatus() {
@@ -527,6 +562,236 @@ async function loadStatus() {
     })(),
   ]);
 }
+
+/* ---------- Worker controls ---------- */
+let workerView;
+let workerSignature;
+let workerActionPending = false;
+let settingsVersion;
+
+const workerPriorities = { urgent: 'Срочный', normal: 'Обычный', background: 'Фоновый' };
+const workerStates = { 'waiting-user': 'Ждёт решения', halted: 'Остановлен', auth: 'Нужен вход',
+  sleeping: 'Ожидает повтора', done: 'Выполнен', paused: 'На паузе' };
+
+function workerButton(text, action) {
+  const button = el('button', 'btn ghost', text);
+  button.type = 'button';
+  button.addEventListener('click', () => action(button));
+  return button;
+}
+
+async function workerAction(body, button, version = workerView?.version) {
+  if (workerActionPending || !version) return;
+  workerActionPending = true;
+  button.disabled = true;
+  const note = $('workers-note');
+  note.className = 'note';
+  note.textContent = 'Применяю…';
+  try {
+    const result = await api('api/workers/command', { version, ...body });
+    note.className = 'note ok';
+    note.textContent = result.when === 'after-task'
+      ? body.type === 'start' ? 'План поставлен первым на ближайший допустимый запуск' : 'Остановится после задачи'
+      : 'Команда принята';
+    if (body.type === 'settings') $('workers-settings').open = false;
+  } catch (err) {
+    note.className = 'note bad';
+    note.textContent = err.message;
+    if (body.type === 'settings' && err.status === 409) $('workers-settings').open = false;
+  } finally {
+    workerActionPending = false;
+    button.disabled = false;
+    workerSignature = null;
+    await loadStatus();
+  }
+}
+
+async function openWorkerPlan(plan) {
+  const panel = $('worker-plan');
+  panel.classList.remove('hidden');
+  panel.dataset.planId = plan.planId;
+  const title = el('h2', 'worker-name', `${plan.project} / ${plan.planTitle}`);
+  title.tabIndex = -1;
+  const close = workerButton('К списку проектов', () => {
+    panel.classList.add('hidden');
+    delete panel.dataset.planId;
+    $('plan-refresh').focus();
+  });
+  const tasks = el('ul', 'tasks', 'Загружаю…');
+  panel.replaceChildren(title, close, tasks);
+  showTab('plan');
+  title.focus();
+  try {
+    const data = await api(`api/plan?planId=${encodeURIComponent(plan.planId)}`);
+    if (panel.dataset.planId !== plan.planId) return;
+    renderTasks(tasks, data, new Set([plan.taskId]), { project: plan.project, plan: plan.planPath,
+      address: () => ({ planId: plan.planId, version: workerView?.version }) });
+  } catch (err) { tasks.replaceChildren(el('li', 'note bad', err.message)); }
+}
+
+const activePlan = id => workerView?.active.some(run => run.planId === id);
+
+function workerCard(plan, run, index, length) {
+  const card = el('article', 'worker-card');
+  card.append(el('h3', 'worker-name', `${plan.project} / ${plan.planTitle}`));
+  const actions = el('div', 'worker-actions');
+  const command = (type, options = {}) => button => workerAction({ type, planId: plan.planId, ...options }, button);
+  const taskCommand = type => command(type, { taskId: plan.taskId });
+  actions.append(workerButton('Открыть план', () => openWorkerPlan(plan)));
+  if (run) {
+    card.append(el('p', '', `${run.taskId} · ${run.taskTitle}`));
+    const activity = Date.parse(run.lastOutputAt);
+    card.append(el('p', 'meta', `${run.model || 'Модель уточняется'} · ${run.elapsedMinutes} мин в работе`),
+      el('p', 'meta', Number.isFinite(activity) ? `Последняя активность в ${reportTime.format(activity)}` : 'Ожидает первого вывода'));
+    const step = run.taskProgress;
+    if (step?.total) card.append(el('p', 'meta', step.activeStep
+      ? `Шаг ${step.activeStep} из ${step.total}${step.currentAction ? ` · ${step.currentAction}` : ''}`
+      : `Готово ${step.completed} из ${step.total} шагов`));
+  } else {
+    if (activePlan(plan.planId)) card.append(el('p', 'meta', 'В работе'));
+    else if (plan.next) card.append(el('p', 'meta', `${plan.next.id} · ${plan.next.title}`));
+    const state = plan.reason ?? workerStates[plan.status];
+    if (state) card.append(el('p', 'meta', state));
+    if (plan.nextAttemptAt) card.append(el('p', 'meta', `Следующая попытка в ${reportTime.format(new Date(plan.nextAttemptAt))}`));
+  }
+  if (plan.paused) card.append(el('p', 'meta', run ? 'Остановится после задачи' : 'Проект на паузе'));
+  if (!run && workerView.startNext === plan.planId) card.append(el('p', 'meta', 'Запустится на ближайшей доступной границе'));
+  if (run || !activePlan(plan.planId))
+    actions.append(workerButton(plan.paused ? 'Продолжить проект' : 'Пауза проекта', command(plan.paused ? 'resume' : 'pause')));
+  if (plan.question) actions.append(workerButton('К вопросу', () => {
+    const question = $(`worker-question-${plan.planId}`);
+    question?.focus();
+    question?.scrollIntoView({ block: 'center' });
+  }));
+  if (plan.retry) actions.append(workerButton('Повторить', taskCommand('retry')));
+  if (plan.review) actions.append(workerButton('Сверка завершена', button => {
+    if (confirm('Подтвердить сверку изменений и отправки?')) taskCommand('review')(button);
+  }));
+  if (!run) {
+    const priority = el('select', '');
+    priority.setAttribute('aria-label', `Приоритет · ${plan.project} / ${plan.planTitle}`);
+    for (const [value, text] of Object.entries(workerPriorities)) {
+      const option = el('option', '', text);
+      option.value = value;
+      priority.append(option);
+    }
+    priority.value = plan.priority;
+    priority.addEventListener('change', () => command('priority', { priority: priority.value })(priority));
+    actions.append(priority);
+    if (index != null && index > 0) actions.append(workerButton('Выше', command('up')));
+    if (index != null && index < length - 1) actions.append(workerButton('Ниже', command('down')));
+    if (plan.next && plan.status !== 'running') actions.append(workerButton('Запустить', command('start')));
+    if (workerView.primaryPlanId !== plan.planId) actions.append(workerButton('Сделать основным', command('primary')));
+  }
+  card.append(actions);
+  return card;
+}
+
+function renderWorkers(view) {
+  $('workers-panel').classList.toggle('hidden', !view);
+  for (const id of ['now', 'legacy-next', 'pause-btn', 'resume-btn']) $(id).classList.toggle('hidden', Boolean(view));
+  if (!view) {
+    workerView = null;
+    workerSignature = null;
+    return;
+  }
+  const { version, ...visible } = view;
+  const pill = view.active.length ? `работает · ${view.active.length} из ${view.count}`
+    : view.paused ? 'пауза' : view.reasonLabel || 'ожидает';
+  $('dot').className = `dot ${view.active.length ? 'working' : view.paused ? 'paused' : view.reason === 'down' ? 'down' : 'idle'}`;
+  $('pill-text').textContent = pill;
+  $('pill').title = pill;
+  const signature = JSON.stringify(visible);
+  if (signature === workerSignature) {
+    workerView = view;
+    return;
+  }
+  const focus = document.activeElement;
+  if (workerSignature && ['workers-active', 'workers-questions', 'workers-queue'].some(id => $(id).contains(focus))) return;
+  workerSignature = signature;
+  workerView = view;
+  const plans = new Map(view.plans.map(plan => [plan.planId, plan]));
+  $('workers-title').textContent = `Работает ${view.active.length} из ${view.count}`;
+  $('workers-reason').textContent = view.active.length < view.count || view.paused ? view.reasonLabel ?? '' : '';
+  $('workers-pause').disabled = view.paused;
+  $('workers-resume').disabled = !view.paused;
+  $('workers-active').replaceChildren(...view.active.map(run => workerCard(plans.get(run.planId), run)));
+  const extra = view.plans.filter(p => !p.queued && !activePlan(p.planId)
+    && (p.question || p.retry || p.review || p.planId === view.standalonePlanId));
+  $('workers-queue').replaceChildren(
+    ...view.queue.map((id, i) => workerCard(plans.get(id), null, i, view.queue.length)),
+    ...extra.map(plan => workerCard(plan, null)));
+  const queue = view.queue.length + extra.length;
+  if (!queue.length) $('workers-queue').append(el('p', 'meta', 'Нет планов'));
+  $('workers-questions').replaceChildren(...view.plans.filter(p => p.question).map(p => {
+    const card = el('article', 'worker-card');
+    card.tabIndex = -1;
+    card.id = `worker-question-${p.planId}`;
+    card.append(el('h3', 'worker-name', `Нужно решение · ${p.project} / ${p.planTitle}`),
+      el('p', '', p.question),
+      workerButton('Решение принято', button => workerAction({ type: 'answer', planId: p.planId, taskId: p.taskId }, button)));
+    return card;
+  }));
+}
+
+const workerSettingLabels = {
+  count: 'Число мест', criticalMemoryMiB: 'Критический остаток памяти, МиБ', minMemoryMiB: 'Память для второго места, МиБ',
+  criticalDiskGiB: 'Критический остаток на диске, ГиБ', minDiskGiB: 'Диск для второго места, ГиБ',
+  maxLoadPerCpu: 'Нагрузка на одно ядро', minQuota: 'Минимальный остаток для обычных задач, %',
+  parallelQuota: 'Остаток для второго места, %',
+};
+
+$('workers-pause').addEventListener('click', event => workerAction({ type: 'pause-all' }, event.currentTarget));
+$('workers-resume').addEventListener('click', event => workerAction({ type: 'resume-all' }, event.currentTarget));
+$('workers-settings').addEventListener('toggle', event => {
+  if (!event.currentTarget.open || !workerView) return;
+  const form = $('workers-settings-form');
+  const { version, settings, plans } = workerView;
+  settingsVersion = version;
+  form.replaceChildren();
+  for (const [key, text] of Object.entries(workerSettingLabels)) {
+    const input = el('input', '');
+    input.name = key;
+    input.type = 'number';
+    input.step = key === 'count' ? '1' : 'any';
+    input.required = true;
+    input.value = settings[key];
+    const label = el('label', '', text);
+    label.append(input);
+    form.append(label);
+  }
+  const observe = el('input', '');
+  observe.type = 'checkbox';
+  observe.name = 'observe';
+  observe.checked = settings.observe;
+  const label = el('label', '', 'Только наблюдать за вторым местом');
+  label.append(observe);
+  form.append(label);
+  const projects = el('fieldset', '');
+  projects.append(el('legend', '', 'Проекты для лёгких параллельных задач'));
+  const roots = new Map(plans.map(p => [p.projectDir, p.project]));
+  for (const root of settings.projects) if (!roots.has(root)) roots.set(root, root);
+  for (const [path, name] of roots) {
+    const input = el('input', '');
+    input.type = 'checkbox';
+    input.name = 'projects';
+    input.value = path;
+    input.checked = settings.projects.includes(path);
+    const option = el('label', '', name);
+    option.append(input);
+    projects.append(option);
+  }
+  const submit = el('button', 'btn', 'Сохранить настройки');
+  submit.type = 'submit';
+  form.append(projects, submit);
+});
+$('workers-settings-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const settings = { observe: data.has('observe'), projects: data.getAll('projects') };
+  for (const key of Object.keys(workerSettingLabels)) settings[key] = Number(data.get(key));
+  workerAction({ type: 'settings', settings }, event.submitter, settingsVersion);
+});
 
 /* ---------- Chat ---------- */
 const msgs = $('msgs');
@@ -981,7 +1246,7 @@ function renderTasks(list, p, open, ctx) {
       const opening = body.classList.contains('hidden');
       if (opening && !body.childElementCount) {
         body.innerHTML = renderMarkdown(bodies.get(t.id) || '(нет текста)');
-        if (t.manual && ctx) enableTicks(body, t.boxes, n => tickStep(ctx.project, ctx.plan, t.id, n));
+        if (t.manual && ctx) enableTicks(body, t.boxes, n => tickStep(ctx.project, ctx.plan, t.id, n, ctx.address?.()));
       }
       body.classList.toggle('hidden', !opening);
       li.classList.toggle('open', opening);
@@ -1115,9 +1380,10 @@ async function switchTo(project, info, btn) {
   note.textContent = 'Отправляю…';
   btn.disabled = true;
   try {
-    const r = await api('api/switch', { project: project.name, plan: info.planPath });
+    const r = await api('api/switch', { project: project.name, plan: info.planPath, ...(workerView && { version: workerView.version }) });
     note.className = 'note ok';
-    note.textContent = r.when === 'now' ? `✓ Переключено: ${target}` : `✓ Переключится после текущей задачи: ${target}`;
+    note.textContent = r.queued ? `✓ План поставлен первым на ближайший допустимый запуск: ${target}`
+      : r.when === 'now' ? `✓ Переключено: ${target}` : `✓ Переключится после текущей задачи: ${target}`;
     setTimeout(() => { loadPlan(); loadStatus(); }, 3000);
   } catch (err) {
     note.className = 'note bad';

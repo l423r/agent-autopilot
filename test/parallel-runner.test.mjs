@@ -333,18 +333,31 @@ test('phone pause during two runs holds the third, notifications identify the co
     }
     let body = '';
     for await (const chunk of req) body += chunk;
-    messages.push({ title: new URL(req.url, 'http://localhost').searchParams.get('title'), body });
+    messages.push({ params: new URL(req.url, 'http://localhost').searchParams, body });
     res.end('{}');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const f = fixture(t, ['a', 'b', 'c'], { ntfyTopic: 'test', ntfyCommands: true, notifyEachTask: true,
+  const f = fixture(t, ['a', 'b', 'c'], { ntfyTopic: 'test', ntfyCommands: true, ntfyCommandToken: 'test-only', notifyEachTask: true,
     ntfyServer: 'http://127.0.0.1:' + server.address().port });
   f.put('hold-a');
   f.put('hold-b');
+  f.put('hold-c');
   const p = f.start();
   await f.wait(() => stream && existsSync(f.path('started-b')));
-  const command = message => stream.write(JSON.stringify({ event: 'message', id: message, message }) + '\n');
+  const command = (message, id = message) => stream.write(JSON.stringify({ event: 'message', id, message }) + '\n');
+  const snapshot = f.state();
+  const [a, , c] = snapshot.queue;
+  const addressed = (type, planId, id) => command('worker ' + JSON.stringify({
+    type, planId, version: f.state().version,
+  }), id);
+  addressed('priority', a, 'disallowed');
+  await f.wait(() => messages.some(m => m.body.includes('отклонена')));
+  assert.equal(f.state().plans[a].priority, 'normal');
+  addressed('pause', c, 'park-c');
+  await f.wait(() => f.state().plans[c].paused);
+  addressed('resume', c, 'wake-c');
+  await f.wait(() => !f.state().plans[c].paused);
   command('pause');
   await f.wait(() => f.state().paused);
   f.release('a');
@@ -353,14 +366,30 @@ test('phone pause during two runs holds the third, notifications identify the co
   assert.equal(f.runs()[1].finishedAt, null);
   command('resume');
   await f.wait(() => existsSync(f.path('started-c')));
+  command('pause'); // Replay the earlier global pause after another accepted message.
+  command('status');
+  await f.wait(() => messages.some(m => m.body.includes('Работает 2 из 2')));
+  assert.equal(f.state().paused, false);
   f.release('b');
-  await f.wait(() => messages.filter(m => m.title.includes('Task 1 готова')).length === 3);
+  f.release('c');
+  await f.wait(() => messages.filter(m => m.params.get('title').includes('Task 1 готова')).length === 3);
   for (const project of ['a', 'b', 'c']) {
-    assert.ok(messages.some(m => m.title.startsWith(project + ' · ') && m.title.includes('Task 1 готова')
+    assert.ok(messages.some(m => m.params.get('title').startsWith(project + ' · ') && m.params.get('title').includes('Task 1 готова')
       && m.body.includes('plan.md')));
   }
+  assert.ok(messages.every(m => !m.params.get('actions')?.includes('test-only')));
   p.child.kill('SIGINT');
   await p.success();
+  assert.ok(f.state().phoneCommands.includes('pause'));
+  stream = null;
+  const restarted = f.start();
+  await f.wait(() => stream);
+  command('pause');
+  command('status', 'status-after-restart');
+  await f.wait(() => messages.some(m => m.body.includes('Работает 0 из 2')));
+  assert.equal(f.state().paused, false);
+  restarted.child.kill('SIGINT');
+  await restarted.success();
 });
 
 test('manual wait persists and rechecks, a decision parks only its own plan', async t => {
