@@ -583,7 +583,7 @@ async function waitUntil(cfg, until) {
 async function runLoop(cfg, once) {
   if (!acquireLock(cfg)) return;
   if (loadWorkerState(cfg.stateDir)) {
-    return dispatchWorkers(cfg, once, { logEvent, send, accountProcessEnv, classifyRun, summary });
+    return dispatchWorkers(cfg, once, { loadConfig, logEvent, send, accountProcessEnv, classifyRun, summary });
   }
   await killOrphan(cfg.stateDir);
   const saved = loadState(cfg.stateDir);

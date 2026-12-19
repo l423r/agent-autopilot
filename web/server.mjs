@@ -314,6 +314,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       const context = nowContext(cfg, state);
       const stats = statsText(readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs')));
       const workers = workerContext(cfg);
+      if (workers && state.run) {
+        const { profile, reports, tmpDir, locks, process, pushProcess, ...visible } = state.run;
+        state.run = visible;
+      }
       sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats, ...(workers && { workers }) });
     },
 
@@ -464,6 +468,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
     try { path = new URL(req.url, 'http://x').pathname; } catch { return sendJson(res, 400, { error: 'Неверный адрес' }); }
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
+    // Caddy preserves Host and supplies the public scheme on the loopback hop.
+    const origin = req.headers.origin;
+    const scheme = req.headers['x-forwarded-proto'] ?? 'http';
+    if (req.method === 'POST' && origin !== undefined && origin !== scheme + '://' + req.headers.host)
+      return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
     try {
       await route(req, res);
     } catch (err) {

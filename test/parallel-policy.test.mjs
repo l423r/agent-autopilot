@@ -8,6 +8,8 @@ import * as plan from '../lib/plan.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { workerResources } from '../lib/worker-resources.mjs';
 import * as budget from '../lib/worker-budget.mjs';
+import { assignNext, finishWorkerRun, pickWorker, saveQueue } from '../lib/queue.mjs';
+import { loadWorkerState, migrateWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
 
 const marker = '<!-- workload: light -->';
 const analysis = '### Task 1: Обзор\n' + marker + '\n- [ ] Сверить ссылки в README.md';
@@ -292,4 +294,104 @@ test('a focused name and owner grant cannot override browser use in a test file'
   assert.equal(profile(a, smallTests).kind, 'solo');
   cfg.limitedDevelopment = [grant(a, text, { checks: [command] })];
   assert.equal(profile(a, text).kind, 'solo');
+});
+
+function schedule(t, texts, { extra = false } = {}) {
+  const f = fixture(t);
+  const { cfg, dir, grant } = f;
+  const projects = cfg.projects.slice(0, texts.length);
+  if (extra) cfg.autopilotDir = join(dir, 'other');
+  Object.assign(cfg, projects[0], { stateDir: join(dir, 'state'), maxAttempts: 3, retryMinutes: 1,
+    limitedDevelopment: [] });
+  const write = (i, text) => writeFileSync(join(projects[i].projectDir, 'plan.md'), text);
+  texts.forEach((text, i) => {
+    write(i, text);
+    if (text === development) cfg.limitedDevelopment.push(grant(projects[i]));
+  });
+  const now = new Date();
+  const inputs = { host: () => healthy, usage: () => ({ observedAt: +now, week: { percent: 5 } }) };
+  saveQueue(cfg.stateDir, projects);
+  migrateWorkerState(cfg);
+  const state = () => loadWorkerState(cfg.stateDir);
+  const edit = change => updateWorkerState(cfg.stateDir, null, 'updated', change);
+  const pick = () => pickWorker(state(), cfg, now, inputs);
+  function start({ planId, taskId } = pick().target) {
+    const s = assignNext(cfg, state().version, { planId, taskId, revision: 'abc', tmpDir: join(dir, planId) }, now, inputs);
+    return s.runs[s.events.at(-1).runId];
+  }
+  return { ...f, state, edit, inputs, write, pick, start };
+}
+
+for (const texts of [[development, analysis], [analysis, development]]) {
+  test('assignment rechecks grant, plan, locks and host under lock, first ' + (texts[0] === analysis ? 'analysis' : 'development'), t => {
+    const { cfg, a, b, state, pick, inputs, write, start } = schedule(t, texts);
+    const first = start();
+    const second = pick().target;
+    assert.equal(second?.planId, b.planId);
+    const unchanged = state();
+    inputs.host = () => ({ slots: 1, reason: 'swap' });
+    assert.throws(() => start(second), /no longer next/);
+    inputs.host = () => healthy;
+    const grant = cfg.limitedDevelopment.pop();
+    assert.throws(() => start(second), /no longer next/);
+    cfg.limitedDevelopment.push(grant);
+    write(0, 'Новое правило\n' + texts[0]);
+    assert.throws(() => start(second), /no longer next/);
+    write(0, texts[0]);
+    a.resources = b.resources = ['shared'];
+    assert.throws(() => start(second), /no longer next/);
+    delete a.resources;
+    delete b.resources;
+    assert.deepEqual(state(), unchanged);
+    const next = start(second);
+    for (const [i, run] of [first, next].entries()) {
+      assert.equal(run.profile.kind, texts[i] === analysis ? 'analysis' : 'development');
+      assert.equal(run.allowSolo, true);
+    }
+  });
+}
+
+test('assignment needs extra memory for development, legacy live profiles drain, ports persist', t => {
+  const { start, pick, inputs, edit } = schedule(t, [development, development]);
+  const first = start();
+  inputs.host = () => ({ slots: 2 });
+  assert.equal(pick().reason, 'development-memory');
+  inputs.host = () => healthy;
+  assert.ok(pick().target);
+  edit(s => { delete s.runs[first.runId].profile; });
+  assert.equal(pick().target, null);
+  const f = schedule(t, [analysis + '\nlocalhost:8801', analysis]);
+  f.b.resources = ['port:8801'];
+  assert.ok(f.start().locks.resources.includes('port:8801'));
+  assert.equal(f.pick().reason, 'conflict');
+});
+
+test('assignment can pass an incompatible pair but drains for a long-waiting solo task', t => {
+  const { start, a, b, panel, edit, pick, write, cfg } = schedule(t, [smallTests, development, analysis], { extra: true });
+  const first = start();
+  assert.equal(pick().target?.planId, panel.planId);
+  write(1, '### Task 1: Release\n- [ ] Docker');
+  edit(s => {
+    s.plans[b.planId].waitingSince = new Date(Date.now() - 3700000).toISOString();
+    s.plans[panel.planId].priority = 'urgent';
+  });
+  assert.equal(pick().reason, 'solo');
+  finishWorkerRun(cfg, first.runId, { kind: 'limit' });
+  assert.equal(first.planId, a.planId);
+  edit(s => { s.accounts.accountLimits = {}; });
+  assert.equal(start().planId, b.planId);
+});
+
+test('assignment never pairs two focused test runs', t => {
+  const f = schedule(t, [smallTests, smallTests]);
+  f.start();
+  assert.equal(f.pick().reason, 'incompatible');
+});
+
+test('an aged solo task drains even when its resource is held by the live neighbour', t => {
+  const f = schedule(t, [analysis, '### Task 1: Release\n- [ ] Docker', analysis], { extra: true });
+  f.a.resources = f.b.resources = ['shared'];
+  f.start();
+  f.edit(s => { s.plans[f.b.planId].waitingSince = new Date(Date.now() - 3700000).toISOString(); });
+  assert.equal(f.pick().reason, 'solo');
 });

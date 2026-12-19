@@ -8,6 +8,9 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { chromium } from 'playwright-core';
 import { migrateWorkerState, assignRun, updateRun, updateWorkerState, loadWorkerState } from '../lib/worker-state.mjs';
+import { controlWorkers } from '../lib/worker-controls.mjs';
+import { workerContext } from '../lib/commands.mjs';
+import { workerSummary } from '../lib/now.mjs';
 import { startServer } from '../web/server.mjs';
 
 async function fixture(t) {
@@ -220,10 +223,19 @@ http://127.0.0.1:${port} {
   assert.equal((await fetch(path, { method: 'POST', headers: { ...headers, authorization, 'Sec-Fetch-Site': 'cross-site' }, body })).status, 403);
   assert.equal((await fetch(path, { method: 'POST', headers: { authorization, 'Content-Type': 'text/plain' }, body })).status, 415);
   assert.equal(bytes(), before);
+  const write = (value, origin) => fetch(path, { method: 'POST',
+    headers: { ...headers, authorization, Origin: origin }, body: JSON.stringify(value) });
+  const owner = new URL(entrance).origin;
+  assert.equal((await fetch(entrance + '/api/status', { headers: { authorization } })).status, 200);
+  assert.equal((await write(JSON.parse(body), 'https://other.invalid')).status, 403);
+  assert.equal((await write({ ...JSON.parse(body), planId: 'unknown' }, owner)).status, 404);
+  assert.equal((await write({ ...JSON.parse(body), version: initial.version + 1 }, owner)).status, 409);
+  assert.equal(bytes(), before);
   const workers = await fetch(entrance + '/api/workers', { headers: { authorization } });
   assert.equal(workers.status, 200);
   assert.equal((await workers.json()).version, initial.version);
-  assert.equal((await fetch(path, { method: 'POST', headers: { ...headers, authorization }, body })).status, 200);
+  assert.equal((await write(JSON.parse(body), owner)).status, 200);
+  assert.equal((await write(JSON.parse(body), owner)).status, 409);
   assert.equal(state().plans[initial.queue[1]].paused, true);
   assert.equal(state().plans[initial.queue[0]].paused, false);
 });
@@ -416,4 +428,49 @@ test('review: legacy manual tick rejects conflicting path fields before writing'
   assert.equal(response.status, 400);
   assert.equal(readFileSync(path, 'utf8'), manual);
   assert.equal(bytes(), before);
+});
+
+test('owner policy cannot be widened through the dashboard, saved settings or phone', async t => {
+  const { cfg, initial, bytes, base } = await fixture(t);
+  cfg.workers.projects = [cfg.projectDir];
+  cfg.limitedDevelopment = [{ taskHash: 'secret-grant' }];
+  const other = cfg.projects[1].projectDir;
+  const before = bytes();
+  for (const settings of [{ limitedDevelopment: [] }, { projects: [cfg.projectDir, other] }]) {
+    const command = { type: 'settings', version: initial.version, settings };
+    assert.throws(() => controlWorkers(cfg, command, { phoneId: 'owner-test' }), { status: 400 });
+    assert.equal((await post(base, command)).status, 400);
+    assert.equal(bytes(), before);
+  }
+  updateWorkerState(cfg.stateDir, null, 'workers', s => { s.settings = { projects: [other] }; });
+  assert.deepEqual(workerContext(cfg).settings.projects, []);
+});
+
+test('idle reasons are readable in CLI and status without disclosing private profile or paths', async t => {
+  const { cfg, base, initial } = await fixture(t);
+  cfg.limitedDevelopment = [{ taskHash: 'secret-grant' }];
+  const s = assignRun(cfg.stateDir, initial.version, {
+    planId: initial.primaryPlanId, taskId: 'Task 1', revision: 'head', tmpDir: '/secret-temp',
+    reports: { log: '/secret-report' },
+  });
+  const [run] = Object.values(s.runs);
+  for (const [reason, match] of [
+    ['incompatible', /совместимой пары/i], ['conflict', /общий ресурс/i],
+    ['panel-dirty', /локальные изменения/i], ['isolation', /изолир/i],
+    ['development-memory', /памяти.*разработ/i], ['config', /конфигурац/i],
+  ]) {
+    updateWorkerState(cfg.stateDir, null, 'heartbeat', state => {
+      state.runs[run.runId].profile = { kind: 'solo', reason: 'secret-grant' };
+      state.waitReason = reason;
+      state.heartbeatAt = new Date().toISOString();
+    });
+    assert.match(workerSummary(workerContext(cfg)).join('\n'), match);
+    for (const route of ['/api/now', '/api/workers', '/api/status']) {
+      const response = await fetch(base + route);
+      assert.equal(response.status, 200);
+      const data = await response.json();
+      assert.match((data.workers ?? data).reasonLabel, match);
+      assert.doesNotMatch(JSON.stringify(data), /secret-grant|secret-temp|secret-report/);
+    }
+  }
 });

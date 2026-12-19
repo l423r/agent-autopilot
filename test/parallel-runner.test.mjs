@@ -10,6 +10,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { loadWorkerState, migrateWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
 import { runIteration } from '../lib/runner.mjs';
 import { workerCommand } from '../lib/queue.mjs';
+import { taskScope } from '../lib/plan.mjs';
+import { withStateLock } from '../lib/state-files.mjs';
 import { requestSwitch } from '../lib/projects.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 
@@ -111,7 +113,7 @@ test ! -e "../fail-$name"
       hostCapacity(workingPaths(cfg, cfg.projects), new Date(now - age), workerSettings(cfg));`);
   function start(mode = 'run') {
     const child = spawn(process.execPath, ['--import', path('host.mjs'), cli, mode], { cwd: root, env: { ...process.env,
-      PATH: path('bin') + ':' + process.env.PATH, AUTOPILOT_CONFIG: path('config.json'), AUTOPILOT_CLAUDE: path('fake'), AUTOPILOT_CODEX: path('fake') } });
+      INHERITED_TEST_ONLY: 'discard', PATH: path('bin') + ':' + process.env.PATH, AUTOPILOT_CONFIG: path('config.json'), AUTOPILOT_CLAUDE: path('fake'), AUTOPILOT_CODEX: path('fake') } });
     const p = { child, output: '' };
     for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { p.output += chunk; });
     processes.add(p);
@@ -668,4 +670,317 @@ test('review: a commit marking another task cannot skip that task on restart', a
   await f.start('once').success();
   const [r] = f.runs();
   assert.equal(f.state().blocks[r.planId], r.runId);
+});
+
+function approve(f, name, file) {
+  const p = f.cfg.projects.find(p => p.name === name);
+  const markdown = '### Task 1: Change\n- [ ] Edit ' + file + '\n';
+  f.put(name + '/plan.md', markdown);
+  git(p.projectDir, 'commit', '-qm', 'plan', '--', 'plan.md');
+  const rule = { projectDir: p.projectDir, planId: f.state().queue[f.cfg.projects.indexOf(p)],
+    taskId: 'Task 1', taskHash: taskScope(markdown, 'Task 1').hash,
+    paths: [file], checks: ['node --check ' + file] };
+  f.cfg.limitedDevelopment = [rule];
+  f.put('config.json', JSON.stringify(f.cfg));
+  return rule;
+}
+
+test('limited assignment prompt bounds checks and yields before heavy work without penalty', async t => {
+  const f = fixture(t, ['a']);
+  approve(f, 'a', 'src/main.mjs');
+  f.put('fake', executor.replace('echo "$name"', 'printf "%s" "$*" > ../prompt; echo "$name"'));
+  f.put('solo-a');
+  await f.start('once').success();
+  assert.match(read(f.path('prompt')), /node --check src\/main.mjs/);
+  const [first] = f.runs();
+  assert.equal(first.result, 'needs-solo');
+  assert.deepEqual(f.state().plans[first.planId].attempts, {});
+  await f.start('once').success();
+  assert.equal(f.runs()[1].attempt, 1);
+  assert.equal(f.runs()[1].workload, 'solo');
+});
+
+test('limited assignment stops admitting neighbours after local config revocation', async t => {
+  const f = fixture(t, ['a', 'b']);
+  approve(f, 'a', 'src/main.mjs');
+  const b = f.state().queue[1];
+  workerCommand(f.cfg, f.state().version, { type: 'pause', planId: b });
+  f.put('hold-a');
+  const p = f.start();
+  await f.wait(() => existsSync(f.path('started-a')));
+  assert.equal(f.runs()[0].profile.kind, 'development');
+  f.put('config.json', JSON.stringify({ ...f.cfg, limitedDevelopment: [] }));
+  withStateLock(f.cfg.stateDir, () => workerCommand(f.cfg, f.state().version, { type: 'resume', planId: b }));
+  await f.wait(() => f.state().waitReason === 'solo' || f.runs().length > 1);
+  assert.equal(f.runs().length, 1);
+  f.release('a');
+  await p.success();
+  assert.equal(f.runs().length, 2);
+});
+
+test('limited assignment with an unapproved commit requires review before transfer', async t => {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  approve(f, 'a', 'src/main.mjs');
+  f.put('fake', executor.replace('git commit -qm done -- plan.md', 'touch other; git add other plan.md; git commit -qm done'));
+  await f.start('once').success();
+  assert.equal(f.state().blocks[f.state().queue[0]], f.runs()[0].runId);
+  assert.equal(existsSync(f.path('sent')), false);
+});
+
+function panelFixture(t, names = ['panel'], options) {
+  const f = fixture(t, names, options);
+  const root = f.path('panel');
+  const g = (...args) => git(root, ...args);
+  f.cfg.autopilotDir = root;
+  mkdirSync(f.path('panel/web'));
+  f.put('panel/web/server.mjs', 'original\n');
+  f.put('panel/other', 'before\n');
+  g('add', 'web', 'other');
+  g('commit', '-qm', 'website');
+  approve(f, 'panel', 'web/server.mjs');
+  f.put('panel/other', 'staged\n');
+  g('add', 'other');
+  f.put('panel/other', 'unstaged\n');
+  const base = g('rev-parse', 'HEAD');
+  const scratch = f.path('evidence');
+  mkdirSync(scratch);
+  f.put('fake', executor.replace('name=$(basename "$PWD")', `if test -f web/server.mjs; then
+  evidence=${scratch}
+  pwd > "$evidence/cwd"
+  printf '%s\\n' "$HOME" "\${XDG_DATA_HOME-}" "$AUTOPILOT_CONFIG" "\${PORT-}" "\${WEB_PORT-}" "\${INHERITED_TEST_ONLY-}" > "$evidence/env"
+  if test -f "$AUTOPILOT_CONFIG"; then cp "$AUTOPILOT_CONFIG" "$evidence/config"; fi
+  printf '%s' "$*" > "$evidence/prompt"
+  echo changed > web/server.mjs
+  echo progress >> progress.md
+  touch "$evidence/started"
+  while test -e "$evidence/hold"; do sleep 0.02; done
+  if test -e "$evidence/extra"; then echo extra > hidden; git add hidden; fi
+  if test -e "$evidence/solo"; then
+    echo '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"
+  else
+    sed -i 's/\\[ \\]/[x]/' plan.md
+  fi
+  git add plan.md progress.md web/server.mjs
+  git commit -qm result
+  touch "$evidence/committed"
+  while test -e "$evidence/after"; do sleep 0.02; done
+  exit 0
+fi
+name=$(basename "$PWD")`));
+  return { ...f, root, g, base, cwd: () => read(join(scratch, 'cwd')).trim(),
+    hold: () => f.put('evidence/hold'), releasePanel: () => rmSync(join(scratch, 'hold')),
+    started: () => existsSync(join(scratch, 'started')) };
+}
+
+test('panel isolation keeps the live checkout untouched until verified and preserves staged hunks', async t => {
+  const f = panelFixture(t);
+  f.hold();
+  const p = f.start('once');
+  await f.wait(f.started).catch(err => assert.fail([err.message, p.output, ...f.runs().map(r => read(r.reports.log))].join("\n")));
+  const [r] = f.runs();
+  assert.notEqual(f.cwd(), f.root);
+  assert.equal(f.cwd(), r.profile.worktree);
+  assert.equal(r.profile.kind, 'panel');
+  assert.equal(read(f.path('panel/web/server.mjs')), 'original\n');
+  const [home, xdg, config, port, webPort, inherited] = read(f.path('evidence/env')).split('\n');
+  for (const path of [home, xdg, config]) assert.ok(path.startsWith(r.tmpDir + '/'), path);
+  assert.deepEqual([port, webPort, inherited], ['0', '0', '']);
+  const isolated = JSON.parse(read(f.path('evidence/config')));
+  assert.ok(isolated.stateDir.startsWith(r.tmpDir + '/'));
+  assert.equal(isolated.projectDir, f.cwd());
+  assert.equal(isolated.webPort, 0);
+  assert.equal(isolated.pushAfterTask, false);
+  assert.equal(isolated.accounts, undefined);
+  assert.match(read(f.path('evidence/prompt')), /127\.0\.0\.1/);
+  f.releasePanel();
+  await p.success();
+  const [finished] = f.runs();
+  assert.equal(f.state().plans[r.planId].status, 'done');
+  assert.equal(f.g('rev-parse', 'HEAD'), finished.commit);
+  assert.equal(f.g('show', 'HEAD:web/server.mjs'), 'changed');
+  assert.equal(f.g('show', 'HEAD:progress.md'), 'progress');
+  assert.equal(f.g('show', 'HEAD:other'), 'before');
+  assert.equal(f.g('show', ':other'), 'staged');
+  assert.equal(read(f.path('panel/other')), 'unstaged\n');
+  assert.equal(existsSync(f.cwd()), false);
+  assert.equal(f.g('worktree', 'list', '--porcelain').match(/^worktree /gm).length, 1);
+});
+
+for (const conflict of ['extra', 'foreign', 'head', 'revoked', 'merge']) {
+  test('panel isolation preserves work on conflict with ' + conflict + ' and never sends', async t => {
+    const f = panelFixture(t, ['panel'], { pushAfterTask: true });
+    f.hold();
+    const p = f.start('once');
+    await f.wait(f.started).catch(err => assert.fail([err.message, p.output, ...f.runs().map(r => read(r.reports.log))].join("\n")));
+    if (conflict === 'merge') f.put('panel/.git/MERGE_HEAD', f.base + '\n');
+    if (conflict === 'extra') f.put('evidence/extra');
+    if (conflict === 'head') f.g('commit', '--allow-empty', '--only', '-qm', 'new HEAD');
+    if (conflict === 'foreign') f.put('panel/web/server.mjs', 'foreign\n');
+    if (conflict === 'revoked') f.put('config.json', JSON.stringify({ ...f.cfg, limitedDevelopment: [] }));
+    const expected = f.g('rev-parse', 'HEAD');
+    f.releasePanel();
+    await p.success();
+    await f.start('once').success();
+    const [r] = f.runs();
+    assert.equal(f.state().blocks[r.planId], r.runId);
+    assert.equal(f.runs().length, 1);
+    assert.equal(f.g('rev-parse', 'HEAD'), expected);
+    assert.equal(read(f.path('panel/web/server.mjs')), conflict === 'foreign' ? 'foreign\n' : 'original\n');
+    assert.equal(read(join(f.cwd(), 'web/server.mjs')), 'changed\n');
+    assert.equal(f.g('show', ':other'), 'staged');
+    assert.equal(existsSync(f.path('sent')), false);
+  });
+}
+
+test('panel isolation falls back to solo on an already changed destination', async t => {
+  const f = panelFixture(t);
+  f.put('panel/web/server.mjs', 'local\n');
+  f.put('fake', executor);
+  const p = f.start('once');
+  await p.success();
+  assert.match(p.output, /локальные изменения/i);
+  const [r] = f.runs();
+  assert.equal(r.workload, 'solo');
+  assert.equal(r.profile.reason, 'panel-dirty');
+  assert.equal(read(f.path('panel/web/server.mjs')), 'local\n');
+  assert.equal(f.state().plans[r.planId].status, 'done');
+});
+
+test('panel isolation cannot overwrite a change hidden by assume-unchanged', async t => {
+  const f = panelFixture(t);
+  f.g('update-index', '--assume-unchanged', 'web/server.mjs');
+  f.put('panel/web/server.mjs', 'private\n');
+  f.put('fake', executor);
+  await f.start('once').success();
+  assert.equal(f.runs()[0].profile.reason, 'panel-dirty');
+  assert.equal(read(f.path('panel/web/server.mjs')), 'private\n');
+});
+
+test('panel isolation refuses swapped checkboxes belonging to a different task', async t => {
+  const f = panelFixture(t);
+  const markdown = read(f.path('panel/plan.md')) + '### Task 2: Next\n- [x] first\n- [ ] second\n';
+  f.put('panel/plan.md', markdown);
+  f.g('commit', '-qm', 'more work', '--', 'plan.md');
+  f.cfg.limitedDevelopment[0].taskHash = taskScope(markdown, 'Task 1').hash;
+  f.put('config.json', JSON.stringify(f.cfg));
+  f.put('fake', read(f.path('fake')).replace('  git add plan.md', "  sed -i 's/\\[x\\] first/[ ] first/;s/\\[x\\] second/[x] second/' plan.md\n  git add plan.md"));
+  await f.start('once').success();
+  assert.equal(f.state().blocks[f.state().queue[0]], f.runs()[0].runId);
+  assert.equal(f.runs()[0].profile.kind, 'panel');
+  assert.equal(read(f.path('panel/plan.md')), markdown);
+});
+
+test('panel isolation falls back once when Git cannot create a worktree', async t => {
+  const f = panelFixture(t);
+  f.put('fake', executor);
+  f.put('bin/git', '#!/bin/sh\ncase "$*" in *"worktree add"*) exit 1;; esac\nexec /usr/bin/git "$@"\n');
+  await f.start('once').success();
+  assert.equal(f.runs().length, 1);
+  assert.equal(f.runs()[0].profile.reason, 'isolation');
+  assert.equal(f.runs()[0].workload, 'solo');
+});
+
+for (const names of [['panel', 'a'], ['a', 'panel']]) {
+  test('panel recovery: simultaneous completion and owner pause, first ' + names[0], async t => {
+    const f = panelFixture(t, names, { pushAfterTask: true });
+    f.hold();
+    f.put('hold-a');
+    const p = f.start();
+    await f.wait(() => f.started() && existsSync(f.path('started-a')));
+    const runs = f.runs();
+    assert.deepEqual(runs.map(r => r.project), names);
+    assert.ok(runs.every(r => !r.finishedAt));
+    const panel = runs.find(r => r.project === 'panel');
+    assert.equal(panel.profile.kind, 'panel');
+    withStateLock(f.cfg.stateDir, () => workerCommand(f.cfg, f.state().version, { type: 'pause', planId: panel.planId }));
+    f.releasePanel();
+    f.release('a');
+    await p.success();
+    await f.start('once').success();
+    assert.equal(f.state().plans[panel.planId].paused, true);
+    assert.equal(f.runs().length, 2);
+    assert.ok(f.runs().every(r => r.finishedAt && r.pushStatus === 'sent'));
+    assert.deepEqual(read(f.path('sent')).trim().split('\n').sort(), ['a', 'panel']);
+    assert.equal(f.g('show', ':other'), 'staged');
+    assert.equal(f.g('show', 'HEAD:web/server.mjs'), 'changed');
+  });
+}
+
+for (const stage of ['before', 'after', 'sending']) {
+  test('panel recovery: crash ' + stage + ' commit or transfer, no second assignment', async t => {
+    const f = panelFixture(t, ['panel'], { pushAfterTask: stage === 'sending' });
+    if (stage === 'before') f.hold();
+    if (stage === 'after') f.put('evidence/after');
+    if (stage === 'sending') f.put('sending-panel');
+    const p = f.start();
+    await f.wait(() => existsSync(f.path({ before: 'evidence/started', after: 'evidence/committed', sending: 'sent' }[stage])));
+    p.child.kill('SIGKILL');
+    assert.equal(await p.exit, 'SIGKILL');
+    await f.start('once').success();
+    await f.start('once').success();
+    assert.equal(f.runs().length, 1);
+    const [r] = f.runs();
+    assert.equal(r.result, 'interrupted');
+    assert.equal(f.g('show', ':other'), 'staged');
+    if (stage === 'after') {
+      assert.equal(f.state().plans[r.planId].status, 'done');
+      assert.equal(f.g('rev-parse', 'HEAD'), r.commit);
+      assert.equal(existsSync(f.cwd()), false);
+    } else {
+      assert.equal(f.state().blocks[r.planId], r.runId);
+      assert.equal(read(join(f.cwd(), 'web/server.mjs')), 'changed\n');
+    }
+    if (stage === 'before') assert.equal(f.g('rev-parse', 'HEAD'), f.base);
+    if (stage === 'sending') assert.equal(read(f.path('sent')), 'panel\n');
+  });
+}
+
+test('panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty', async t => {
+  const f = panelFixture(t, ['a', 'panel']);
+  f.put('hold-a');
+  f.put('evidence/solo');
+  const p = f.start();
+  await f.wait(() => f.runs()[1]?.finishedAt);
+  const [, panel] = f.runs();
+  assert.equal(panel.result, 'needs-solo');
+  assert.equal(f.g('show', 'HEAD:web/server.mjs'), 'changed');
+  assert.deepEqual(f.state().plans[panel.planId].attempts, {});
+  assert.equal(f.runs().length, 2);
+  f.put('fake', executor);
+  f.release('a');
+  await p.success();
+  const [a, , retry] = f.runs();
+  assert.equal(retry.workload, 'solo');
+  assert.equal(retry.attempt, 1);
+  assert.ok(retry.startedAt >= a.finishedAt);
+  assert.equal(f.state().plans[panel.planId].status, 'done');
+  assert.equal(f.g('show', ':other'), 'staged');
+});
+
+test('panel refuses a dirty initial checkout before the executor starts', async t => {
+  const f = panelFixture(t);
+  f.put('fake', executor);
+  f.put('bin/git', `#!/bin/bash
+case "$*" in
+  *"worktree add"*)
+    /usr/bin/git "$@" || exit 1
+    touch "\${@: -2:1}/unexpected"
+    exit 0;;
+esac
+exec /usr/bin/git "$@"
+`);
+  await f.start('once').success();
+  assert.equal(f.runs().length, 1);
+  assert.equal(f.runs()[0].profile.reason, 'isolation');
+  assert.equal(read(f.path('calls')), 'panel\n');
+});
+
+test('panel keeps its bounded prompt even when the owner enables just one slot', async t => {
+  const f = panelFixture(t);
+  f.cfg.workers.count = 1;
+  f.put('config.json', JSON.stringify(f.cfg));
+  await f.start('once').success();
+  assert.match(read(f.path('evidence/prompt')), /node --check web\/server.mjs/);
+  assert.match(read(f.path('evidence/prompt')), /needs-solo/);
+  assert.equal(f.state().plans[f.state().queue[0]].status, 'done');
 });

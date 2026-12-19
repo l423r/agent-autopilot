@@ -356,3 +356,20 @@ test('review: invalid legacy auth data must not be coerced into account names', 
   assert.throws(() => state.migrateWorkerState(cfg), { code: 'INVALID_LEGACY' });
   assert.equal(state.loadWorkerState(dir), null);
 });
+
+for (const currentTask of [null, '', undefined]) {
+  test('legacy completed plan with no next task and currentTask=' + JSON.stringify(currentTask) + ' has usable status', async t => {
+    const { cfg, dir, root } = fixture(t);
+    put(root, 'a.md', manual.replace('[ ]', '[x]'));
+    put(dir, 'state.json', { status: 'idle', currentTask, attempts: {} });
+    const imported = state.migrateWorkerState(cfg);
+    const env = { ...process.env, AUTOPILOT_CONFIG: join(root, 'config.json') };
+    const { stdout } = await run(process.execPath, [cli, 'workers'], { env });
+    const [plan] = JSON.parse(stdout).plans;
+    assert.equal(plan.next, null);
+    assert.equal(plan.retry, false);
+    assert.match((await run(process.execPath, [cli, 'status'], { env })).stdout, /Прогресс: 1\/1/);
+    assert.deepEqual(state.loadWorkerState(dir), imported);
+    assert.deepEqual(JSON.parse(read(join(dir, 'workers/legacy.json')))['state.json'], read(join(dir, 'state.json')));
+  });
+}
