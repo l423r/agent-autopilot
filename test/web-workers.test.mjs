@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { chromium } from 'playwright-core';
 import { migrateWorkerState, assignRun, updateRun, updateWorkerState, loadWorkerState } from '../lib/worker-state.mjs';
 import { startServer } from '../web/server.mjs';
 
@@ -26,7 +27,9 @@ async function fixture(t) {
   mkdirSync(cfg.stateDir);
   writeFileSync(join(cfg.stateDir, 'queue.json'), JSON.stringify(projects.map(p => ({ ...p, planPath: 'plan.md' }))));
   const initial = migrateWorkerState(cfg);
-  const srv = await startServer(cfg, { port: 0 });
+  const claudeBin = join(root, 'chat-fixture');
+  writeFileSync(claudeBin, '#!/bin/sh\nexec sleep 30\n', { mode: 0o700 });
+  const srv = await startServer(cfg, { port: 0, claudeBin, limitsFetch: async () => ({}) });
   t.after(() => srv.close());
   const base = `http://127.0.0.1:${srv.port}`;
   return { cfg, initial, base, state: () => loadWorkerState(cfg.stateDir),
@@ -224,3 +227,153 @@ http://127.0.0.1:${port} {
   assert.equal(state().plans[initial.queue[1]].paused, true);
   assert.equal(state().plans[initial.queue[0]].paused, false);
 });
+
+async function checkScreen(page, width, phase) {
+  const layout = await page.evaluate(() => {
+    const nodes = document.querySelectorAll('html, body, header, #tab-status .scroll, #workers-panel, #workers-panel *');
+    const visible = [...nodes].filter(node => node.clientWidth > 0);
+    const overflow = visible.filter(node => node.scrollWidth > node.clientWidth + 1 ||
+      node.getBoundingClientRect().right > innerWidth + 1 || node.getBoundingClientRect().left < -1);
+    const small = visible.filter(node => node.matches('button, select') &&
+      (node.offsetHeight < 44 || node.offsetWidth < 44));
+    return { overflow: overflow.map(node => node.id || node.className || node.tagName),
+      small: small.map(node => node.textContent) };
+  });
+  assert.deepEqual(layout, { overflow: [], small: [] }, phase + ' at ' + width);
+  const dir = process.env.WORKER_SCREENSHOTS;
+  if (dir) await page.screenshot({ path: join(dir, width + '-' + phase + '.png') });
+}
+
+for (const width of [360, 390, 1280]) {
+  test('worker dashboard: live updates, addressed taps, outage and chat at ' + width, async t => {
+    const { cfg, initial, base, state } = await fixture(t);
+    const [alpha, beta, gamma] = initial.queue;
+    const longTitle = 'Документы для проверки ' + 'Согласование'.repeat(6);
+    writeFileSync(join(cfg.projects[2].projectDir, 'plan.md'),
+      '# ' + longTitle + '\n\n### Task 1: Подготовить ' + 'Приложение'.repeat(6) + '\n- [ ] Шаг\n');
+    for (const planId of [alpha, beta]) {
+      assignRun(cfg.stateDir, state().version, {
+        planId, taskId: 'Task 1', revision: 'head', tmpDir: '/unused', model: 'sonnet',
+        taskTitle: planId === alpha ? 'Проверить документы' : 'Сверить список изменений',
+        taskProgress: { activeStep: 1, total: 3 },
+      });
+    }
+    updateWorkerState(cfg.stateDir, null, 'updated', s => {
+      s.heartbeatAt = new Date().toISOString();
+    });
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium',
+      args: ['--no-sandbox'] });
+    try {
+      const page = await browser.newPage({ viewport: { width, height: width === 1280 ? 900 : 844 },
+        hasTouch: true, isMobile: width < 1280 });
+      page.setDefaultTimeout(5000);
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      const active = name => page.locator('#workers-active article').filter({ hasText: name });
+      const queued = name => page.locator('#workers-queue article').filter({ hasText: name });
+      const button = (parent, name) => parent.getByRole('button', { name, exact: true });
+      const refresh = () => page.dispatchEvent('#status-refresh', 'click');
+      const top = () => page.locator('#tab-status .scroll').evaluate(node => { node.scrollTop = 0; });
+      const screen = phase => checkScreen(page, width, phase);
+      await page.goto(base);
+      await page.fill('#input', 'Локальная проверка чата');
+      await page.tap('#send-btn');
+      await page.locator('#stop-btn').waitFor();
+      await page.waitForFunction(() => !document.querySelector('#input').value);
+      await page.fill('#input', 'Черновик');
+      await page.tap('[data-tab=status]');
+      await page.getByText('Работает 2 из 2', { exact: true }).waitFor();
+      assert.equal(await page.locator('#workers-active article').count(), 2);
+      for (const name of ['alpha', 'beta']) assert.match(await active(name).innerText(), /Task 1[\s\S]*Шаг 1 из 3/);
+      assert.equal(await page.locator('#workers-queue article').count(), 3);
+      assert.doesNotMatch(await page.innerText('#workers-queue'), /Нет планов/);
+      await screen('active');
+      await button(active('beta'), 'Пауза проекта').tap();
+      await button(active('beta'), 'Продолжить проект').waitFor();
+      assert.equal(await page.innerText('#workers-note'), 'Остановится после задачи');
+      assert.match(await queued('beta').innerText(), /Остановится после задачи/);
+      assert.equal(state().plans[alpha].paused, false);
+      assert.equal(state().plans[beta].paused, true);
+      await page.tap('#workers-pause');
+      await page.locator('#workers-reason', { hasText: 'на паузе' }).waitFor();
+      assert.ok(state().paused);
+      await top();
+      const resume = await button(active('beta'), 'Продолжить проект').boundingBox();
+      assert.ok(resume.y + resume.height <= (await page.locator('nav.tabs').boundingBox()).y,
+        'both projects must be controllable above the tab bar');
+      await screen('paused');
+      await page.tap('#workers-resume');
+      await page.locator('#workers-pause:enabled').waitFor();
+      assert.equal(state().paused, false);
+      assert.ok(state().plans[beta].paused);
+      await button(active('beta'), 'Продолжить проект').tap();
+      await button(active('beta'), 'Пауза проекта').waitFor();
+
+      const priority = page.getByRole('combobox', { name: /gamma/ });
+      await priority.evaluate(node => node.scrollIntoView({ block: 'center' }));
+      await priority.focus();
+      const before = await priority.boundingBox();
+      updateWorkerState(cfg.stateDir, null, 'updated', s => {
+        Object.values(s.runs).find(run => run.planId === beta).finishedAt = new Date().toISOString();
+        Object.assign(s.plans[beta], { status: 'halted', reason: 'Ошибка проверки документов' });
+        s.waitReason = 'accounts';
+      });
+      await refresh();
+      await page.locator('#pill-text', { hasText: '1 из 2' }).waitFor();
+      assert.equal(await page.innerText('#workers-title'), 'Работает 1 из 2');
+      assert.match(await page.innerText('#workers-reason'), /квоты/);
+      assert.ok(await priority.evaluate(node => node === document.activeElement));
+      assert.ok(Math.abs((await priority.boundingBox()).y - before.y) <= 1, 'keep focused control in place');
+      assert.ok((await queued('gamma').innerText()).includes(longTitle));
+      assert.match(await queued('beta').innerText(), /Ошибка проверки документов/);
+      await queued('beta').evaluate(node => node.scrollIntoView({ block: 'start' }));
+      await screen('error');
+      const accepted = page.waitForResponse(response => response.url() === base + '/api/workers/command');
+      await priority.selectOption('urgent');
+      assert.equal((await accepted).status(), 200);
+      await page.waitForFunction(() => document.querySelector('#workers-note').textContent === 'Команда принята');
+      assert.equal(state().plans[gamma].priority, 'urgent');
+      assert.equal(state().plans[beta].priority, 'normal');
+      await top();
+      await screen('idle');
+      await button(queued('beta'), 'Повторить').tap();
+      await button(queued('beta'), 'Повторить').waitFor({ state: 'detached' });
+      assert.equal(state().plans[beta].status, 'idle');
+      assert.equal(state().plans[alpha].status, 'running');
+      assert.equal(state().plans[alpha].attempts['Task 1'], 1);
+      await button(active('alpha'), 'Открыть план').tap();
+      await page.locator('#worker-plan .tasks li').first().waitFor();
+      assert.equal(await page.getAttribute('#worker-plan', 'data-plan-id'), alpha);
+      assert.ok(await page.locator('#worker-plan h2').evaluate(node => node === document.activeElement));
+
+      await page.tap('[data-tab=chat]');
+      assert.equal(await page.inputValue('#input'), 'Черновик');
+      assert.match(await page.innerText('#msgs'), /Локальная проверка чата/);
+      const version = state().version;
+      await page.tap('#stop-btn');
+      await page.locator('#send-btn').waitFor();
+      await page.locator('#msgs .error', { hasText: 'Остановлено кнопкой' }).waitFor();
+      assert.equal(state().version, version);
+      await page.tap('[data-tab=status]');
+      await top();
+      await page.context().setOffline(true);
+      await refresh();
+      await page.locator('#dot.down').waitFor();
+      assert.equal(await page.isVisible('#pause-btn'), false, 'do not switch to legacy controls while offline');
+      assert.ok(await page.isVisible('#workers-offline'));
+      assert.ok(await page.locator('#workers-panel').evaluate(panel => panel.inert));
+      await screen('offline');
+      await page.context().setOffline(false);
+      await refresh();
+      await page.locator('#dot.working').waitFor();
+      assert.equal(await page.locator('#workers-panel').evaluate(panel => panel.inert), false);
+      await page.tap('[data-tab=chat]');
+      assert.equal(await page.inputValue('#input'), 'Черновик');
+      assert.match(await page.innerText('#msgs'), /Локальная проверка чата/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await fetch(base + '/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    }
+  });
+}

@@ -156,6 +156,16 @@
   .qrow .btn { min-height: 44px; min-width: 44px; padding: 0 12px; }
   .worker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
   .worker-card { min-width: 0; margin-bottom: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+  .worker-card p { margin: 6px 0; }
+  .worker-card .meta { font-size: 14px; color: var(--muted); }
+  .worker-card .worker-error { color: var(--bad); }
+  #workers-title { margin: 8px 0 12px; }
+  #workers-note { margin: 8px 0; }
+  #workers-panel[inert] .worker-actions { opacity: .5; }
+  #workers-panel[inert] #workers-note { visibility: hidden; }
+  @media (max-width: 420px) {
+    .worker-actions .btn { padding: 0 8px; }
+  }
   .worker-name { margin: 0 0 6px; font-size: 16px; }
   .worker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
   .worker-actions .btn, .worker-actions select { min-height: 44px; }
@@ -292,6 +302,7 @@
         <button class="btn hidden" id="now-resume" type="button">Продолжить</button>
       </div>
 
+      <p class="note bad hidden" role="alert" id="workers-offline">Нет связи с пультом. Показаны последние данные. Управление временно недоступно.</p>
       <div id="workers-panel" class="hidden">
         <h2 id="workers-title"></h2>
         <div class="meta" id="workers-reason"></div>
@@ -537,13 +548,16 @@ let nowRequest = 0;
 let lastNowRendered = 0;
 async function loadNow() {
   const request = ++nowRequest;
-  let view;
+  let view, failed = false;
   try { view = await api('api/now'); }
-  catch (err) { view = { kind: 'down', short: 'не отвечает', title: 'Не удалось получить статус', details: [err.message], action: null }; }
+  catch (err) { failed = true; view = { kind: 'down', short: 'не отвечает', title: 'Не удалось получить статус', details: [err.message], action: null }; }
   if (request < lastNowRendered) return;
   lastNowRendered = request;
   renderNow(view);
-  renderWorkers(view.workers);
+  const offline = failed && Boolean(workerView);
+  $('workers-offline').classList.toggle('hidden', !offline);
+  $('workers-panel').inert = offline;
+  if (!offline) renderWorkers(view.workers);
 }
 
 async function loadStatus() {
@@ -633,6 +647,7 @@ const activePlan = id => workerView?.active.some(run => run.planId === id);
 
 function workerCard(plan, run, index, length) {
   const card = el('article', 'worker-card');
+  card.dataset.planId = plan.planId;
   card.append(el('h3', 'worker-name', `${plan.project} / ${plan.planTitle}`));
   const actions = el('div', 'worker-actions');
   const command = (type, options = {}) => button => workerAction({ type, planId: plan.planId, ...options }, button);
@@ -651,10 +666,10 @@ function workerCard(plan, run, index, length) {
     if (activePlan(plan.planId)) card.append(el('p', 'meta', 'В работе'));
     else if (plan.next) card.append(el('p', 'meta', `${plan.next.id} · ${plan.next.title}`));
     const state = plan.reason ?? workerStates[plan.status];
-    if (state) card.append(el('p', 'meta', state));
+    if (state) card.append(el('p', plan.status === 'halted' ? 'worker-error' : 'meta', state));
     if (plan.nextAttemptAt) card.append(el('p', 'meta', `Следующая попытка в ${reportTime.format(new Date(plan.nextAttemptAt))}`));
   }
-  if (plan.paused) card.append(el('p', 'meta', run ? 'Остановится после задачи' : 'Проект на паузе'));
+  if (plan.paused) card.append(el('p', 'meta', activePlan(plan.planId) ? 'Остановится после задачи' : 'Проект на паузе'));
   if (!run && workerView.startNext === plan.planId) card.append(el('p', 'meta', 'Запустится на ближайшей доступной границе'));
   if (run || !activePlan(plan.planId))
     actions.append(workerButton(plan.paused ? 'Продолжить проект' : 'Пауза проекта', command(plan.paused ? 'resume' : 'pause')));
@@ -707,7 +722,9 @@ function renderWorkers(view) {
     return;
   }
   const focus = document.activeElement;
-  if (workerSignature && ['workers-active', 'workers-questions', 'workers-queue'].some(id => $(id).contains(focus))) return;
+  const card = focus.closest('#workers-panel article');
+  const group = card?.parentElement;
+  const top = card && focus.getBoundingClientRect().top;
   workerSignature = signature;
   workerView = view;
   const plans = new Map(view.plans.map(plan => [plan.planId, plan]));
@@ -721,17 +738,29 @@ function renderWorkers(view) {
   $('workers-queue').replaceChildren(
     ...view.queue.map((id, i) => workerCard(plans.get(id), null, i, view.queue.length)),
     ...extra.map(plan => workerCard(plan, null)));
-  const queue = view.queue.length + extra.length;
-  if (!queue.length) $('workers-queue').append(el('p', 'meta', 'Нет планов'));
+  const queueSize = view.queue.length + extra.length;
+  if (!queueSize) $('workers-queue').append(el('p', 'meta', 'Нет планов'));
   $('workers-questions').replaceChildren(...view.plans.filter(p => p.question).map(p => {
     const card = el('article', 'worker-card');
     card.tabIndex = -1;
+    card.dataset.planId = p.planId;
     card.id = `worker-question-${p.planId}`;
     card.append(el('h3', 'worker-name', `Нужно решение · ${p.project} / ${p.planTitle}`),
       el('p', '', p.question),
       workerButton('Решение принято', button => workerAction({ type: 'answer', planId: p.planId, taskId: p.taskId }, button)));
     return card;
   }));
+
+  // Polling must not freeze the dashboard or move focus to a different project.
+  if (card) {
+    const next = [...group.children].find(node => node.dataset.planId === card.dataset.planId);
+    const target = focus === card ? next : [...(next?.querySelectorAll('button, select') ?? [])]
+      .find(node => node.tagName === focus.tagName && node.textContent === focus.textContent);
+    if (target) {
+      target.focus({ preventScroll: true });
+      group.closest('.scroll').scrollTop += target.getBoundingClientRect().top - top;
+    }
+  }
 }
 
 const workerSettingLabels = {

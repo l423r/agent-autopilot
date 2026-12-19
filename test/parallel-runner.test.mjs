@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,7 @@ if test -e "../orphan-$name"; then
   exit 1
 fi
 while test -e "../hold-$name"; do sleep 0.02; done
+if test -e ../measure; then sleep 0.25; fi
 if test -e "../question-$name"; then
   echo '{"type":"needs-decision","question":"Which file?"}' >> "$AUTOPILOT_STEP_REPORT"
   exit 0
@@ -45,6 +46,7 @@ if test -e "../partial-$name"; then
   git commit -qm partial
   exit 1
 fi
+if test -e "../crash-$name"; then echo partial > partial; kill -KILL "$$"; fi
 if test -e "../dirty-$name"; then echo partial > partial; exit 1; fi
 sed -i 's/\\[ \\]/[x]/' plan.md
 git commit -qm done -- plan.md
@@ -68,7 +70,7 @@ function fixture(t, names, options = {}) {
     git(dir, 'commit', '-qm', 'init');
     return { name, projectDir: dir, plansDir: '.', planPath: 'plan.md', progressPath: 'progress.md' };
   });
-  const cfg = { ...projects[0], projects, stateDir, logDir: join(root, 'logs'), tmpBase: join(root, 'tmp'),
+  const cfg = { ...projects[0], projects, stateDir, logDir: join(root, 'logs'), tmpBase: join(root, 'tmp'), tmpDir: join(root, 'tmp'),
     accounts: [{ name: 'local' }], workers: { count: 2, maxLoadPerCpu: 1000, projects: projects.map(p => p.projectDir) },
     maxAttempts: 2, retryMinutes: 1, iterationTimeoutMinutes: 0.2, authPatterns: [], limitPatterns: [], ...options };
   const path = name => join(root, name);
@@ -84,7 +86,7 @@ echo "$name" >> ../sent
 while test -e "../sending-$name"; do sleep 0.02; done
 test ! -e "../fail-$name"
 `);
-  migrateWorkerState(cfg);
+  if (cfg.workers) migrateWorkerState(cfg);
   recordClaudeUsage(stateDir, { name: 'local', configDir: null }, { week: { percent: 11 } });
   const processes = new Set();
   t.after(async () => {
@@ -535,4 +537,97 @@ test('once refreshes an overdue heartbeat without taking a second assignment', a
   f.release('a');
   await p.success();
   assert.equal(f.runs().length, 1);
+});
+
+// Linux, like the process ownership checks. Sample only this CLI and its descendants.
+function treeRSS(pid) {
+  const proc = '/proc/' + pid;
+  try {
+    const rss = Number(read(proc + '/status').match(/^VmRSS:\s+(\d+)/m)?.[1] ?? 0);
+    const children = read(proc + '/task/' + pid + '/children').match(/\d+/g) ?? [];
+    return children.reduce((sum, child) => sum + treeRSS(child), rss);
+  } catch (error) {
+    if (['ENOENT', 'ESRCH'].includes(error.code)) return 0;
+    throw error;
+  }
+}
+
+for (const mode of ['legacy', 1, 2]) {
+  test('isolated queue: each Task 1 commits exactly once, mode ' + mode, async t => {
+    const names = ['a', 'b', 'c'];
+    const f = fixture(t, names, mode === 'legacy' ? { workers: undefined } : {});
+    if (mode === 'legacy') assert.equal(f.state(), null);
+    else {
+      workerCommand(f.cfg, f.state().version, { type: 'settings', settings: { count: mode } });
+      workerCommand(f.cfg, f.state().version, { type: 'priority', planId: f.state().queue[2], priority: 'urgent' });
+    }
+    f.put('measure');
+    if (mode === 2) f.put('hold-c');
+    const start = Date.now();
+    const p = f.start();
+    let peakKiB = 0;
+    const sampler = setInterval(() => { peakKiB = Math.max(peakKiB, treeRSS(p.child.pid)); }, 10);
+    try {
+      if (mode === 2) {
+        await f.wait(() => existsSync(f.path('started-a')) && existsSync(f.path('started-c')));
+        f.release('c');
+      }
+      await p.success();
+    } finally { clearInterval(sampler); }
+    const elapsedMs = Date.now() - start;
+    const calls = read(f.path('calls')).trim().split('\n');
+    const timeline = calls.map(name => ({
+      name, waitMs: Math.round(statSync(f.path('started-' + name)).mtimeMs - start),
+      committedMs: Math.round(statSync(f.path('committed-' + name)).mtimeMs - start),
+    }));
+    t.diagnostic(JSON.stringify({ mode, elapsedMs, peakKiB, launches: calls.length, timeline }));
+    assert.ok(peakKiB > 0);
+    assert.deepEqual([...calls].sort(), names);
+    if (mode === 'legacy') {
+      assert.deepEqual(calls, names);
+      assert.equal(f.state(), null);
+      assert.equal(JSON.parse(read(f.path('state/state.json'))).status, 'done');
+    } else {
+      assert.deepEqual(f.runs().map(r => r.project), ['c', 'a', 'b']);
+      assert.ok(f.runs().every(r => r.taskId === 'Task 1' && r.result === 'ok'));
+    }
+    const [first, second, third] = timeline;
+    assert.equal(second.waitMs < first.committedMs, mode === 2);
+    assert.ok(third.waitMs >= Math.min(first.committedMs, second.committedMs));
+    if (mode !== 2) assert.ok(third.waitMs >= second.committedMs);
+    for (const name of names) {
+      assert.equal(read(f.path(name + '/plan.md')), plan.replace('[ ]', '[x]'));
+      assert.equal(git(f.path(name), 'log', '--format=%s'), 'done\ninit');
+    }
+  });
+}
+
+test('exhausted quota holds the queue, return to one preserves commits, blocks and pending work', async t => {
+  const f = fixture(t, ['a', 'b', 'c']);
+  const [a, b, c] = f.state().queue;
+  const usage = percent => recordClaudeUsage(f.cfg.stateDir, { name: 'local', configDir: null },
+    { week: { percent, resetsAt: new Date(Date.now() + 60000).toISOString() } });
+  usage(100);
+  await f.start('once').success();
+  assert.equal(f.state().waitReason, 'accounts');
+  assert.equal(existsSync(f.path('calls')), false);
+  assert.deepEqual(f.runs(), []);
+  usage(11);
+  f.put('crash-b');
+  workerCommand(f.cfg, f.state().version, { type: 'pause', planId: c });
+  await f.start().success();
+  assert.equal(f.state().plans[a].status, 'done');
+  const block = f.state().blocks[b];
+  assert.ok(block);
+  const commit = git(f.path('a'), 'rev-parse', 'HEAD');
+  workerCommand(f.cfg, f.state().version, { type: 'settings', settings: { count: 1 } });
+  workerCommand(f.cfg, f.state().version, { type: 'resume', planId: c });
+  await f.start().success();
+  assert.equal(f.state().workerCount, 1);
+  assert.equal(f.state().blocks[b], block);
+  assert.equal(read(f.path('b/partial')), 'partial\n');
+  assert.equal(git(f.path('a'), 'rev-parse', 'HEAD'), commit);
+  assert.match(read(f.path('a/plan.md')), /\[x\]/);
+  assert.equal(f.state().plans[c].status, 'done');
+  assert.deepEqual(read(f.path('calls')).trim().split('\n').sort(), ['a', 'b', 'c']);
 });
