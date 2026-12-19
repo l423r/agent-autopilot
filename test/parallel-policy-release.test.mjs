@@ -7,9 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { assignRun, loadWorkerState, migrateWorkerState, updateRun, updateWorkerState } from '../lib/worker-state.mjs';
+import { pidRecord } from '../lib/pidfile.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 
 const script = fileURLToPath(new URL('../scripts/parallel-policy-release.mjs', import.meta.url));
+const planPath = 'docs/plans/2026-12-19-parallel-policy.md';
+const plan = '### Task 7: Review\n- [x] Tested\n### Task 8: [planner] Передать\n- [ ] Передать\n'
+  + '### Task 9: [planner] Проверить\n- [ ] Проверить\n';
 const read = file => readFileSync(file, 'utf8');
 
 test('isolated preflight fingerprints both runtime packages including the external worker', () => {
@@ -38,15 +42,16 @@ async function scenario(t, paused = false) {
   const projectDir = join(root, 'project');
   for (const path of [dir, stateDir, projectDir]) mkdirSync(path, { mode: 0o700 });
   const put = (path, text) => writeFileSync(path, text, { mode: 0o600 });
-  const cfg = { projectDir, planPath: 'plan.md', progressPath: 'progress.md', stateDir, autopilotDir: projectDir,
+  const cfg = { projectDir, planPath, progressPath: 'progress.md', stateDir, autopilotDir: projectDir,
     logDir: join(root, 'logs'), workers: { count: 2, minMemoryMiB: 2000 }, maxAttempts: 3, pushAfterTask: true };
   put(config, JSON.stringify(cfg));
-  put(join(projectDir, 'plan.md'), '### Task 5: [planner] Передача\n- [ ] Передать\n');
+  mkdirSync(join(projectDir, 'docs/plans'), { recursive: true });
+  put(join(projectDir, planPath), plan);
   put(join(projectDir, 'other.md'), '### Task 1: Пауза\n- [ ] Шаг\n');
   put(join(stateDir, 'queue.json'), JSON.stringify([cfg, { ...cfg, planPath: 'other.md' }]));
   const initial = migrateWorkerState(cfg);
   const [planId, other] = initial.queue;
-  const assigned = assignRun(stateDir, initial.version, { planId, taskId: 'Task 5', revision: 'start', tmpDir: root });
+  const assigned = assignRun(stateDir, initial.version, { planId, taskId: 'Task 8', revision: 'start', tmpDir: root });
   const runId = assigned.events.at(-1).runId;
   const state = () => loadWorkerState(stateDir);
   updateWorkerState(stateDir, null, 'updated', s => {
@@ -94,7 +99,7 @@ async function scenario(t, paused = false) {
   return { request, step, state, services, finish, dir, config, cfg, calls, runId, other, put };
 }
 
-test('repeated handoff waits for finish, send and chat, restores a private backup, starts once', async t => {
+test('repeated handoff waits for finish and send, restores a private backup, starts once', async t => {
   const f = await scenario(t);
   const { id } = f.request();
   assert.equal(f.request().id, id);
@@ -103,10 +108,6 @@ test('repeated handoff waits for finish, send and chat, restores a private backu
   updateRun(f.cfg.stateDir, f.runId, { pushStatus: 'sending' });
   assert.equal((await f.step()).phase, 'waiting');
   f.finish();
-  f.services.busy = true;
-  assert.equal((await f.step()).phase, 'chat');
-  assert.deepEqual(f.calls, []);
-  f.services.busy = false;
   const receipt = await f.step();
   assert.equal(receipt.phase, 'applied');
   assert.equal((await f.step()).id, id);
@@ -184,10 +185,10 @@ for (const reason of ['send', 'package', 'config']) {
   });
 }
 
-test('both packages run behind the service adapter on loopback with exactly one daemon lock', async t => {
+async function systemFixture(t, paused = true) {
   const { serviceAdapter } = await import('../scripts/parallel-policy-release.mjs');
   assert.equal(typeof serviceAdapter, 'function', 'missing external service adapter');
-  const f = await scenario(t, true);
+  const f = await scenario(t, paused);
   const local = createServer((req, res) => res.end());
   local.listen(0, '127.0.0.1');
   await once(local, 'listening');
@@ -198,13 +199,13 @@ test('both packages run behind the service adapter on loopback with exactly one 
   await new Promise(resolve => probe.close(resolve));
   f.put(f.config, JSON.stringify({ ...f.cfg, webPort, ntfyCommands: true, ntfyTopic: 'trial',
     ntfyServer: 'http://127.0.0.1:' + local.address().port, pushAfterTask: false }));
-  f.finish();
   const children = new Map();
   const stop = async name => {
     const child = children.get(name);
     if (!child) return;
     if (child.exitCode === null && !child.signalCode) {
       child.kill();
+      child.kill('SIGCONT');
       await once(child, 'close');
     }
     children.delete(name);
@@ -214,12 +215,27 @@ test('both packages run behind the service adapter on loopback with exactly one 
     local.close();
   });
   const units = join(f.dir, 'units');
+  const frozen = new Set();
+  const stops = [];
+  const hooks = {};
   const control = async (action, name, key) => {
-    if (action === 'daemon-reload' || action === 'freeze' || action === 'thaw') return;
-    if (action === 'stop') return stop(name);
+    if (action === 'daemon-reload') return;
+    if (action === 'show' && key === '-pSubState') return children.has(name) ? 'running' : 'dead';
+    if (action === 'show' && key === '-pJob') return '';
+    if (action === 'show' && key === '-pActiveState') return children.has(name) ? 'active' : 'inactive';
+    if (action === 'freeze') return frozen.add(name);
+    if (action === 'thaw') return frozen.delete(name);
+    if (action === 'show' && key === '-pFreezerState') return frozen.has(name) ? 'frozen' : 'running';
+    if (action === 'stop') {
+      stops.push(name);
+      if (frozen.has(name)) throw new Error('Cannot stop frozen unit ' + name);
+      hooks.stop?.(name);
+      return stop(name);
+    }
     if (action === 'show' && key === '-pMainPID') return String(children.get(name)?.pid ?? 0);
     assert.equal(action, 'start');
     assert.ok(!children.has(name));
+    hooks.start?.(name);
     const drop = read(join(units, name + '.d/90-parallel-policy.conf'));
     const args = drop.match(/^ExecStart=\/usr\/bin\/node (.+)$/m)[1].split(' ');
     assert.ok(drop.includes('AUTOPILOT_CONFIG=' + f.config));
@@ -228,6 +244,26 @@ test('both packages run behind the service adapter on loopback with exactly one 
         AUTOPILOT_CLAUDE: '/bin/false', AUTOPILOT_CODEX: '/bin/false' }, stdio: 'ignore' }));
   };
   const services = serviceAdapter(f.dir, f.config, units, control);
+  return { ...f, services, children, stops, frozen, webPort, control, hooks };
+}
+
+for (const version of ['previous', 'current']) {
+  test('systemd refuses frozen stop during ' + (version === 'previous' ? 'switch' : 'rollback'), async t => {
+    const f = await systemFixture(t);
+    f.finish();
+    await f.services.start(version);
+    assert.ok(await f.services.idle(version === 'current'));
+    await f.services.stop();
+    assert.equal(f.children.size, 0);
+    assert.equal(f.frozen.size, 0);
+    assert.equal(f.stops.length, 2);
+  });
+}
+
+test('both packages run behind the service adapter on loopback with exactly one daemon lock', async t => {
+  const f = await systemFixture(t);
+  const { services, children } = f;
+  f.finish();
   for (const version of ['current', 'previous']) {
     await services.start(version);
     assert.equal(children.size, 2);
@@ -247,16 +283,25 @@ test('only the reviewed package and the active planner handoff can request switc
   const manifest = { current: { 'lib/queue.mjs': 'test' }, previous: {} };
   const state = f.state();
   const run = state.runs[f.runId];
-  const plan = '### Task 4: Review\n- [x] Tested\n### Task 5: [planner] Передать\n- [ ] Передать\n';
   const inspect = (saved = manifest, text = plan) =>
     approvedRun(state, f.cfg.projectDir, f.cfg.planPath, text, saved, manifest);
   assert.equal(inspect(), run.runId);
   assert.throws(() => inspect({}), /unverified-package/);
   assert.throws(() => inspect(manifest, plan.replace('[x]', '[ ]')), /wrong-task/);
   assert.throws(() => inspect(manifest, plan.replace('[planner]', '')), /wrong-task/);
-  run.taskId = 'Task 6';
-  assert.throws(() => inspect(), /wrong-run/);
+  assert.throws(() => inspect(manifest, plan.replace('Task 9', 'Task 10')), /wrong-task/);
+  assert.throws(() => approvedRun(state, f.cfg.projectDir, 'other.md', plan, manifest, manifest), /wrong-/);
+  const old = plan.replace('Task 7', 'Task 4').replace('Task 8', 'Task 5').replace('Task 9', 'Task 6');
   run.taskId = 'Task 5';
+  assert.throws(() => inspect(manifest, old), /wrong-task/);
+  assert.throws(() => inspect(), /wrong-run/);
+  run.taskId = 'Task 8';
+  state.runs.second = { ...run };
+  assert.throws(() => inspect(), /wrong-run/);
+  delete state.runs.second;
+  state.paused = true;
+  assert.throws(() => inspect(), /pause/);
+  state.paused = false;
   run.finishedAt = new Date().toISOString();
   assert.throws(() => inspect(), /wrong-run/);
 });
@@ -308,4 +353,285 @@ test('startup verifies the activated package again before releasing the pause', 
   assert.equal((await f.step()).phase, 'rolled-back');
   assert.equal(f.state().paused, false);
   assert.deepEqual(f.calls, ['stop', 'current', 'stop', 'previous']);
+});
+
+const web = 'agent-autopilot-web.service';
+const daemon = 'agent-autopilot.service';
+
+async function transfer(t) {
+  const { release } = await import('../scripts/parallel-policy-release.mjs');
+  const f = await systemFixture(t, false);
+  const { id } = f.request();
+  const step = () => release(f.dir, f.config, f.services).step();
+  await step();
+  f.finish();
+  await f.services.start('previous');
+  const original = new Map(f.children);
+  return { ...f, id, step, original };
+}
+
+test('busy panel refuses a handoff without waiting indefinitely or stopping a service', async t => {
+  const f = await transfer(t);
+  f.put(join(f.cfg.stateDir, 'web/child.pid'), pidRecord(process.pid));
+  assert.equal((await f.step()).phase, 'refused');
+  assert.deepEqual(f.stops, []);
+  assert.equal(f.state().paused, false);
+});
+
+for (const fail of [web, daemon]) {
+  test('failed stop of ' + fail + ' leaves original daemon and recovers only missing services', async t => {
+    const f = await transfer(t);
+    f.hooks.stop = name => { if (name === fail) throw new Error('test-stop'); };
+    const phase = fail === web ? 'refused' : 'rolled-back';
+    assert.equal((await f.step()).phase, phase);
+    assert.equal((await f.step()).phase, phase);
+    assert.deepEqual(f.stops, fail === web ? [web] : [web, daemon]);
+    assert.equal(f.children.get(daemon), f.original.get(daemon));
+    if (fail === web) assert.equal(f.children.get(web), f.original.get(web));
+    assert.ok(await f.services.idle());
+    assert.equal(f.state().paused, false);
+    assert.ok(!f.state().block);
+  });
+}
+
+test('unconfirmed first stop never retries or claims rollback when config changed', async t => {
+  const f = await transfer(t);
+  f.hooks.stop = () => {
+    f.put(f.config, read(f.config) + '\n');
+    throw new Error('timeout');
+  };
+  assert.equal((await f.step()).phase, 'rollback-failed');
+  assert.deepEqual(f.stops, [web]);
+  assert.ok(f.state().paused);
+  assert.ok(!f.state().block);
+  assert.ok(await f.services.idle());
+});
+
+test('late chat before stop is preserved even before its child PID is written', async t => {
+  const f = await transfer(t);
+  const idle = f.services.idle;
+  f.services.idle = async (...args) => {
+    const free = await idle(...args);
+    f.put(join(f.cfg.stateDir, 'web/history.jsonl'), '{"role":"user","text":"late"}\n');
+    return free;
+  };
+  assert.equal((await f.step()).phase, 'refused');
+  assert.deepEqual(f.stops, []);
+  assert.ok(await idle());
+});
+
+test('guard blocks new chat and assignment through startup, then admits chat again', async t => {
+  const f = await transfer(t);
+  const chat = () => fetch('http://127.0.0.1:' + f.webPort + '/api/chat', {
+    method: 'POST', body: JSON.stringify({ text: 'test' }), headers: { 'Content-Type': 'application/json' },
+  });
+  const start = f.services.start;
+  const responses = [];
+  f.services.start = async version => {
+    await start(version);
+    if (version !== 'current') return;
+    responses.push((await chat()).status);
+    workerCommand(f.cfg, f.state().version, { type: 'resume-all' });
+    const s = f.state();
+    assert.throws(() => assignRun(f.cfg.stateDir, s.version, { planId: s.queue[0],
+      taskId: 'Task 9', revision: 'new', tmpDir: f.dir }));
+  };
+  assert.equal((await f.step()).phase, 'applied');
+  assert.deepEqual(responses, [503]);
+  assert.equal(Object.keys(f.state().runs).length, 1);
+  assert.ok(!f.state().block);
+  assert.equal(f.state().paused, false);
+  assert.equal((await chat()).status, 202);
+});
+
+test('timeout waiting for a confirmed drain frees only the technical pause', async t => {
+  const f = await scenario(t);
+  f.request();
+  await f.step();
+  f.finish();
+  updateWorkerState(f.cfg.stateDir, null, 'heartbeat', s => {
+    s.waitReason = 'solo';
+    s.runs[f.runId].finishedAt = '2000-01-01T00:00:00Z';
+  });
+  assert.equal((await f.step()).phase, 'refused');
+  assert.equal(f.state().paused, false);
+  assert.deepEqual(f.calls, []);
+});
+
+test('restart before first stop resumes only the suspended original, verifies it and refuses', async t => {
+  const f = await transfer(t);
+  let snapshot;
+  f.hooks.stop = name => {
+    const pid = f.children.get(name).pid;
+    assert.match(read('/proc/' + pid + '/status'), /^State:\s+T/m);
+    assert.throws(() => execFileSync('flock', ['-n', f.cfg.stateDir, 'true']));
+    snapshot = ['suspended.json', 'receipt.json', '../state/workers/state.json'].map(path =>
+      [join(f.dir, path), read(join(f.dir, path))]);
+    throw new Error('test-stop');
+  };
+  const stopped = await f.step();
+  assert.equal(stopped.phase, 'refused');
+  assert.ok(snapshot, stopped.reason);
+  for (const [path, data] of snapshot) f.put(path, data);
+  f.children.get(web).kill('SIGSTOP');
+  assert.equal((await f.step()).phase, 'refused');
+  assert.deepEqual(f.stops, [web]);
+  assert.ok(await f.services.idle());
+  assert.equal(existsSync(join(f.dir, 'suspended.json')), false);
+  assert.ok(!f.state().block && !f.state().paused);
+});
+
+test('later owner pause and priority survive a partial launch and verified rollback', async t => {
+  const f = await transfer(t);
+  let attempts = 0;
+  f.hooks.start = name => {
+    if (name !== web || ++attempts > 1) return;
+    workerCommand(f.cfg, f.state().version, { type: 'pause-all' });
+    workerCommand(f.cfg, f.state().version, { type: 'priority', planId: f.other, priority: 'urgent' });
+    throw new Error('launch-failed');
+  };
+  const result = await f.step();
+  assert.equal(result.phase, 'rolled-back');
+  assert.deepEqual(f.stops, [web, daemon, daemon]);
+  assert.equal(f.state().plans[f.other].priority, 'urgent');
+  assert.ok(f.state().paused && !f.state().block);
+  assert.ok(await f.services.idle());
+  assert.equal(f.children.size, 2);
+});
+
+test('restart after rollback launch verifies the existing pair without a second launch', async t => {
+  const f = await transfer(t);
+  const start = f.services.start;
+  let crash;
+  f.services.start = async version => {
+    await start(version);
+    if (version === 'current') throw new Error('activation-failed');
+    crash = [join(f.dir, 'receipt.json'), join(f.cfg.stateDir, 'workers/state.json')].map(path => [path, read(path)]);
+  };
+  assert.equal((await f.step()).phase, 'rolled-back');
+  const pids = [...f.children.values()].map(child => child.pid);
+  for (const [path, data] of crash) f.put(path, data);
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.deepEqual([...f.children.values()].map(child => child.pid), pids);
+  assert.deepEqual(f.stops, [web, daemon, web, daemon]);
+});
+
+test('a late child blocks stop and keeps its PID file', async t => {
+  const f = await transfer(t);
+  const stop = f.services.stop;
+  const path = join(f.cfg.stateDir, 'web/child.pid');
+  f.services.stop = async (...args) => {
+    f.put(path, pidRecord(process.pid));
+    await stop(...args);
+  };
+  assert.equal((await f.step()).phase, 'refused');
+  assert.deepEqual(f.stops, []);
+  assert.equal(read(path), pidRecord(process.pid));
+});
+
+test('worker does not resume a unit frozen by another operator', async t => {
+  const f = await transfer(t);
+  f.frozen.add(web);
+  assert.equal((await f.step()).phase, 'rollback-failed');
+  assert.deepEqual([...f.frozen], [web]);
+  assert.deepEqual(f.stops, []);
+  assert.ok(f.state().paused);
+});
+
+test('recovery requires Task 8 commit, upstream, reviewed hashes and Task 9 next', async t => {
+  const { confirmRun } = await import('../scripts/parallel-policy-release.mjs');
+  const f = await scenario(t);
+  f.finish();
+  const run = f.state().runs[f.runId];
+  const manifest = { current: { 'lib/queue.mjs': 'test' }, previous: {} };
+  const reviewed = plan.replace('[ ] Передать', '[x] Передать');
+  const refs = {
+    HEAD: run.commit, '@{upstream}': run.commit, 'HEAD^': run.revision, ['HEAD:' + planPath]: reviewed,
+    'HEAD:docs/plans/2026-12-19-parallel-policy-recovery.sha256.json': JSON.stringify(manifest),
+  };
+  const confirm = () => confirmRun(run, f.cfg.projectDir, manifest, (command, key) => refs[key]);
+  confirm();
+  for (const key of Object.keys(refs)) {
+    const saved = refs[key];
+    refs[key] = key.endsWith('.md') ? plan : '{}';
+    assert.throws(confirm, /unconfirmed-commit/);
+    refs[key] = saved;
+  }
+});
+
+test('one recovery directory and worker, legacy receipt stays readable and cannot be replayed', async t => {
+  const { createAttempt, releaseStatus, workerUnit, packages } = await import('../scripts/parallel-policy-release.mjs');
+  const f = await scenario(t);
+  const legacy = join(f.dir, 'legacy');
+  mkdirSync(legacy);
+  const id = 'b7769051-d438-4adc-b689-e8b58c2c6298';
+  const manifest = packages(join(f.dir, 'source'));
+  const old = JSON.stringify({ id, manifest, phase: 'rollback-failed' });
+  f.put(join(legacy, 'receipt.json'), old);
+  const create = () => createAttempt(legacy, f.config, f.runId, manifest);
+  assert.equal(releaseStatus(legacy).id, id);
+  assert.throws(create, /previous-unfinished/);
+  f.put(join(legacy, 'finished'), 'rollback-failed\n');
+  const attempt = create();
+  assert.notEqual(attempt.id, id);
+  assert.equal(attempt.dir, legacy + '-recovery/' + attempt.id);
+  assert.ok(workerUnit(attempt.id).includes(attempt.id));
+  assert.equal(releaseStatus(legacy).id, attempt.id);
+  assert.equal(releaseStatus(legacy, attempt.id).phase, 'requested');
+  assert.equal(releaseStatus(legacy, id).phase, 'rollback-failed');
+  assert.throws(() => releaseStatus(legacy, '../legacy'), /unknown-receipt/);
+  assert.throws(create, /already-requested/);
+  f.put(join(attempt.dir, 'finished'), 'refused\n');
+  assert.throws(create, /already-requested/);
+  assert.equal(read(join(legacy, 'receipt.json')), old);
+  assert.equal(read(join(legacy, 'finished')), 'rollback-failed\n');
+});
+
+test('partial rollback pins web to the reviewed previous package even without an existing override', async t => {
+  const f = await transfer(t);
+  const path = join(f.dir, 'units', web + '.d/90-parallel-policy.conf');
+  rmSync(path);
+  f.hooks.stop = name => { if (name === daemon) throw new Error('test-stop'); };
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.match(read(path), /\/previous\/web\/server\.mjs/);
+  assert.equal(f.children.get(daemon), f.original.get(daemon));
+});
+
+test('partial rollback never launches a changed previous package', async t => {
+  const f = await transfer(t);
+  f.hooks.stop = name => {
+    if (name !== daemon) return;
+    f.put(join(f.dir, 'previous/web/server.mjs'), 'changed');
+    throw new Error('test-stop');
+  };
+  assert.equal((await f.step()).phase, 'rollback-failed');
+  assert.ok(f.state().paused && !f.state().block);
+  assert.equal(f.children.get(daemon), f.original.get(daemon));
+  assert.equal(f.children.has(web), false);
+});
+
+test('two competing submissions publish only one recovery ID', async t => {
+  const { packages, releaseStatus } = await import('../scripts/parallel-policy-release.mjs');
+  const f = await scenario(t);
+  const legacy = join(f.dir, 'legacy');
+  mkdirSync(legacy);
+  const id = 'b7769051-d438-4adc-b689-e8b58c2c6298';
+  f.put(join(legacy, 'receipt.json'), JSON.stringify({ id, phase: 'rollback-failed' }));
+  f.put(join(legacy, 'finished'), 'rollback-failed\n');
+  const file = join(f.dir, 'args.json');
+  f.put(file, JSON.stringify([legacy, f.config, f.runId, packages(join(f.dir, 'source'))]));
+  const launch = async () => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', `
+      import { readFileSync } from 'node:fs';
+      const { createAttempt } = await import(process.argv[2]);
+      try { createAttempt(...JSON.parse(readFileSync(process.argv[1]))); }
+      catch (error) {
+        if (error.message !== 'already-requested') throw error;
+        process.exitCode = 2;
+      }
+    `, file, script], { stdio: 'inherit' });
+    return (await once(child, 'close'))[0];
+  };
+  assert.deepEqual((await Promise.all([launch(), launch()])).sort(), [0, 2]);
+  assert.notEqual(releaseStatus(legacy).id, id);
 });

@@ -225,6 +225,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
 
     'POST /api/chat': async (req, res) => {
       const body = await readJson(req);
+      if (loadWorkerState(cfg.stateDir)?.policyGuard)
+        return sendJson(res, 503, { error: 'Пульт обновляется. Повторите сообщение через несколько секунд.' });
       const text = typeof body?.text === 'string' ? body.text.trim() : '';
       const images = body?.images ?? [];
       if (!Array.isArray(images) || images.length > MAX_IMAGES
