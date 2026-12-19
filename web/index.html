@@ -147,6 +147,37 @@
   .bar.small { height: 6px; }
   .phase { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 14px 2px 2px; }
 
+  /* Reports */
+  .report-wrap { width: 100%; max-width: 860px; margin: 0 auto; overflow-wrap: anywhere; }
+  .report-wrap h2 { font-size: 22px; line-height: 1.25; margin: 0 0 10px; }
+  .report-wrap h3 { font-size: 17px; margin: 0 0 8px; }
+  .report-wrap p { margin: 6px 0; }
+  .report-wrap ul { padding-inline-start: 20px; margin: 8px 0; }
+  .report-wrap li + li { margin-top: 6px; }
+  .report-wrap .meta { font-size: 14px; color: var(--muted); }
+  .report-wrap .bad { color: var(--bad); }
+  .report-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px; margin-bottom: 12px; }
+  .report-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    gap: 8px; }
+  .report-wrap label { display: grid; gap: 4px; min-width: 0; font-size: 14px; color: var(--muted); }
+  .report-wrap select { width: 100%; min-height: 44px; padding: 6px 8px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  .report-wrap summary { display: list-item; padding: 10px 0; min-height: 44px; cursor: pointer; font-weight: 600; }
+  .report-wrap details + details { border-top: 1px solid var(--line); }
+  #report-plan-options { max-height: 210px; overflow-y: auto; }
+  #report-plan-options label { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); }
+  #report-plan-options input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+  #report-list ul[aria-label] { list-style: none; padding: 0; margin: 0; }
+  #report-list li.report-entry { padding: 4px 0; border-top: 1px solid var(--line); }
+  .report-wrap a { color: var(--accent2); }
+  .report-link { display: block; min-height: 44px; padding: 10px 0; }
+  .report-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .report-image { display: block; width: 100%; height: 180px; object-fit: contain; background: var(--bg);
+    border-radius: 8px; margin: 4px 0; }
+  #report-plan-return { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #report-import button { margin-top: 8px; }
+
   /* Queue and «Ждёт вас» */
   .queue, .waiting ul { list-style: none; margin: 0 0 12px; padding: 0; }
   .qrow { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
@@ -254,6 +285,7 @@
   </section>
 
   <section id="tab-plan">
+    <div id="report-plan-return" class="hidden"><button class="btn ghost" type="button">К отчёту</button></div>
     <div class="scroll">
       <div class="plan-head">
         <div class="name">Проекты</div>
@@ -267,6 +299,50 @@
         <div class="note hidden" id="queue-note"></div>
       </div>
       <ul class="projects" id="projects"></ul>
+    </div>
+  </section>
+
+  <section id="tab-reports" aria-label="Отчёты">
+    <div class="scroll">
+      <div class="report-wrap">
+        <div id="report-overview">
+          <h2>Отчёты</h2>
+          <div class="report-panel hidden" id="report-filters">
+            <div class="report-filters">
+              <label><span id="report-project-label">Проект</span><select id="report-project" aria-labelledby="report-project-label"></select></label>
+              <label><span id="report-period-label">Период</span><select id="report-period" aria-labelledby="report-period-label">
+                <option value="week">За неделю</option>
+                <option value="month">За месяц</option>
+                <option value="all">Всё время</option>
+              </select></label>
+            </div>
+            <details id="report-plan-filter">
+              <summary>Выбрать планы</summary>
+              <div id="report-plan-options"></div>
+            </details>
+          </div>
+          <div id="report-overview-message" aria-live="polite"></div>
+          <div id="report-overview-content" class="hidden">
+            <div id="report-summary" class="report-panel"></div>
+            <div id="report-list" class="report-panel"></div>
+            <div id="report-current" class="report-panel"></div>
+            <details id="report-import" class="report-panel hidden">
+              <summary>Собрать отчёт по завершённому плану</summary>
+              <label><span id="report-import-label">Завершённый план</span>
+                <select id="report-import-plan" aria-labelledby="report-import-label"></select></label>
+              <button id="report-import-submit" class="btn ghost" type="button">Собрать отчёт</button>
+              <p id="report-import-message" class="meta" aria-live="polite"></p>
+            </details>
+          </div>
+        </div>
+        <div id="report-card" class="hidden">
+          <div class="report-toolbar">
+            <button id="report-back" class="btn ghost" type="button">К фильтрам</button>
+            <button id="report-show-plan" class="btn ghost hidden" type="button">К плану</button>
+          </div>
+          <article class="report-panel" id="report-card-content"></article>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -342,8 +418,9 @@
 </main>
 
 <nav class="tabs">
-  <button data-tab="chat" class="active"><span class="ico">💬</span>Чат</button>
+  <button data-tab="chat" class="active" aria-current="page"><span class="ico">💬</span>Чат</button>
   <button data-tab="plan"><span class="ico">📋</span>План</button>
+  <button data-tab="reports"><span class="ico" aria-hidden="true">📊</span>Отчёты</button>
   <button data-tab="status"><span class="ico">⚙️</span>Статус</button>
 </nav>
 
@@ -372,11 +449,18 @@ async function api(path, body) {
 
 /* ---------- Tabs ---------- */
 let currentTab = 'chat';
-function showTab(name) {
+function showTab(name, { fromReport = false } = {}) {
+  if (currentTab === 'reports' && name !== 'reports') leaveReports();
   currentTab = name;
-  for (const b of document.querySelectorAll('nav.tabs button')) b.classList.toggle('active', b.dataset.tab === name);
+  for (const b of document.querySelectorAll('nav.tabs button')) {
+    b.classList.toggle('active', b.dataset.tab === name);
+    if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('active', s.id === `tab-${name}`);
-  if (name === 'plan') loadPlan();
+  $('report-plan-return').classList.toggle('hidden', !fromReport);
+  if (name === 'plan') return loadPlan();
+  if (name === 'reports') return openReports();
   if (name === 'status') loadStatus();
   if (name === 'limits') loadLimits();
 }
@@ -1464,6 +1548,466 @@ $('now-resume').addEventListener('click', () => command('resume', 'Продол�
 $('resume-btn').addEventListener('click', () => command('resume', 'Продолжить'));
 $('status-refresh').addEventListener('click', loadStatus);
 
+/* ---------- Reports ---------- */
+const reportsRoot = $('tab-reports');
+const overview = $('report-overview');
+const reportCard = $('report-card');
+const reportScroll = reportsRoot.querySelector('.scroll');
+const reportProject = $('report-project');
+const reportPeriod = $('report-period');
+const reportChoice = new Map(); // Each project keeps its own period and selected plans.
+const reportProjectKey = 'pult.reportProject';
+let reportProjects = [];
+let reportProjectName;
+try { reportProjectName = localStorage.getItem(reportProjectKey); } catch {}
+let reportRequest = 0;
+let reportPoll;
+let openReport;
+let listScroll = 0;
+let reportOverviewLoading;
+let reportCatalogStamp;
+let reportOverviewStamp;
+
+const reportDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeZone: 'UTC' });
+const reportNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });
+const reportStatus = { pending: 'Готовится', ready: 'Готов', error: 'Ошибка сборки' };
+const deploymentStatus = {
+  confirmed: 'Подтверждена', 'rolled-back': 'Откачена', failed: 'Ошибка выкладки', unconfirmed: 'Нет подтверждения',
+};
+const checkStatus = { passed: 'Пройдено', failed: 'Ошибка', skipped: 'Пропущено' };
+const reportIdFromHash = () => new URLSearchParams(location.hash.slice(1)).get('report');
+const reportHash = id => '#report=' + encodeURIComponent(id);
+const reportPath = (route, query) => 'api/reports' + route + '?' + new URLSearchParams(query);
+const reportCardPath = (project, id) => reportPath('/card', { project, id });
+
+function leaveReports() {
+  clearTimeout(reportPoll);
+  ++reportRequest;
+}
+
+function rememberReportProject(name) {
+  reportProjectName = name;
+  try { localStorage.setItem(reportProjectKey, name); } catch {}
+}
+
+function reportFiltersFor(project) {
+  if (!reportChoice.has(project)) reportChoice.set(project, { period: 'all', plans: new Set() });
+  return reportChoice.get(project);
+}
+
+function reportListQuery(project, { period, plans }) {
+  const query = new URLSearchParams({ project });
+  if (period !== 'all') {
+    const end = new Date();
+    const start = new Date(end);
+    start.setUTCDate(end.getUTCDate() - (period === 'week' ? 6 : 29));
+    query.set('from', start.toISOString().slice(0, 10));
+    query.set('to', end.toISOString().slice(0, 10));
+  }
+  for (const id of plans) query.append('plan', id);
+  return query;
+}
+
+function reportButton(text, action) {
+  const button = el('button', 'btn ghost', text);
+  button.type = 'button';
+  button.addEventListener('click', action);
+  return button;
+}
+
+function reportLink(id, title, cls = 'report-link') {
+  const link = el('a', cls, title);
+  link.href = reportHash(id);
+  return link;
+}
+
+function reportEvidence(href, title = href) {
+  if (!/^https?:\/\//i.test(href)) return el('span', '', title === href ? href : title + ' · ' + href);
+  const a = el('a', '', title);
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+
+function reportItems(items, render = text => el('span', '', text)) {
+  const list = el('ul');
+  for (const item of items) {
+    const li = el('li');
+    li.append(render(item));
+    list.append(li);
+  }
+  return list;
+}
+
+function reportDetails(title, ...children) {
+  const details = el('details');
+  details.append(el('summary', '', title), ...children);
+  return details;
+}
+
+function deploymentList(deployments) {
+  if (!deployments.length) return el('p', 'meta', 'Выкладка не подтверждена.');
+  return reportItems(deployments, item => {
+    const div = el('div');
+    div.append(el('span', '', [item.environment, item.version, deploymentStatus[item.status]].join(' · ')),
+      el('div', 'meta', reportDate.format(new Date(item.at))));
+    if (item.evidence.length) div.append(reportItems(item.evidence, href => reportEvidence(href)));
+    return div;
+  });
+}
+
+function renderReportSummary(summary) {
+  const node = $('report-summary');
+  node.replaceChildren(el('h3', '', 'Сводка за период'));
+  if (!summary.results.length) node.append(el('p', 'meta', 'Подтверждённых результатов за период нет.'));
+  const withSources = ({ text, sources }) => {
+    const item = el('div', '', text);
+    item.append(reportItems(sources, source => reportLink(source.id, source.title, '')));
+    return item;
+  };
+  if (summary.results.length) node.append(reportItems(summary.results, result => {
+    const item = el('div');
+    if (result.conflict) item.append(el('p', 'bad', 'Расхождение в отчётах'));
+    item.append(...result.variants.map(withSources));
+    return item;
+  }));
+  node.append(el('h3', '', 'Доступность'), deploymentList(summary.deployments));
+  if (summary.recommendations.length) node.append(
+    el('h3', '', 'Рекомендации за период'), reportItems(summary.recommendations, withSources));
+}
+
+function renderCurrentWork(current) {
+  const node = $('report-current');
+  node.replaceChildren(el('h3', '', 'Текущая работа'));
+  const groups = [['Текущие задачи', current.tasks], ['Блокировки', current.blocked], ['Ждут вас', current.waiting]];
+  for (const [label, rows] of groups) {
+    if (!rows.length) continue;
+    node.append(el('p', 'meta', label), reportItems(rows.map(row =>
+      [row.title ?? row.planPath, row.taskTitle ?? row.taskId, row.question ?? row.reason].filter(Boolean).join(' · '))));
+  }
+  if (groups.every(([, rows]) => !rows.length)) node.append(el('p', 'meta', 'Нет текущих задач и блокировок.'));
+}
+
+function renderReportList(items) {
+  const list = $('report-list');
+  list.replaceChildren(el('h3', '', 'Последние завершения'));
+  if (!items.length) return list.append(el('p', 'meta', 'За выбранный период отчётов нет.'));
+  const rows = el('ul');
+  rows.setAttribute('aria-label', 'Последние завершения');
+  for (const item of items) {
+    const row = el('li', 'report-entry');
+    const link = reportLink(item.id, item.plan.title);
+    const date = item.completedAt ? reportDate.format(new Date(item.completedAt)) : 'Дата завершения неизвестна';
+    link.append(el('div', 'meta', `${date} · ${reportStatus[item.status]}`));
+    link.setAttribute('aria-label', item.plan.title);
+    row.append(link);
+    rows.append(row);
+  }
+  list.append(rows);
+}
+
+function renderReportChoices(project, all, filters) {
+  const plans = new Map();
+  for (const report of all) if (!plans.has(report.planId)) plans.set(report.planId, report.plan.title);
+  const completed = new Set(all.map(report => report.plan.planPath));
+  const candidates = project.plans.filter(plan => plan.finished && !completed.has(plan.planPath));
+  const stamp = JSON.stringify([project.name, [...plans], candidates]);
+  $('report-plan-filter').classList.toggle('hidden', !plans.size);
+  if (stamp === reportCatalogStamp) return;
+  reportCatalogStamp = stamp;
+  const options = $('report-plan-options');
+  options.replaceChildren();
+  for (const [id, title] of plans) {
+    const label = el('label');
+    const check = el('input');
+    check.type = 'checkbox';
+    check.checked = filters.plans.has(id);
+    check.addEventListener('change', () => {
+      if (check.checked) filters.plans.add(id);
+      else filters.plans.delete(id);
+      loadReportOverview();
+    });
+    label.append(check, el('span', '', title));
+    options.append(label);
+  }
+  const select = $('report-import-plan');
+  select.replaceChildren(...candidates.map(plan => new Option(displayPlan(plan), plan.planPath)));
+  $('report-import-message').textContent = '';
+  $('report-import').classList.toggle('hidden', !candidates.length);
+}
+
+async function loadReportOverview({ resetChoices = false, quiet = false } = {}) {
+  const message = $('report-overview-message');
+  const content = $('report-overview-content');
+  if (quiet && (reportOverviewLoading === reportRequest || content.classList.contains('hidden') ||
+    $('report-import-submit').disabled)) return;
+  const request = ++reportRequest;
+  const project = reportProjects.find(p => p.name === reportProjectName);
+  if (!quiet) message.replaceChildren();
+  $('report-filters').classList.toggle('hidden', !project);
+  if (!project) {
+    content.classList.add('hidden');
+    message.append(el('p', 'report-panel meta', 'Нет доступных проектов.'));
+    return;
+  }
+  const filters = reportFiltersFor(project.name);
+  reportPeriod.value = filters.period;
+  if (resetChoices && !quiet) {
+    content.classList.add('hidden');
+    reportPeriod.disabled = true;
+    $('report-plan-filter').classList.add('hidden');
+    message.append(el('p', 'report-panel meta', 'Загружаю отчёты…'));
+  }
+  reportOverviewLoading = request;
+  try {
+    let all;
+    if (resetChoices) {
+      ({ items: all } = await api(reportPath('', { project: project.name })));
+      if (request !== reportRequest) return;
+      const ids = new Set(all.map(item => item.planId));
+      for (const id of filters.plans) if (!ids.has(id)) filters.plans.delete(id);
+      renderReportChoices(project, all, filters);
+      reportPeriod.disabled = false;
+    }
+    const query = reportListQuery(project.name, filters);
+    const [list, summary] = await Promise.all([
+      all && query.size === 1 ? { items: all } : api(reportPath('', query)),
+      api(reportPath('/summary', query)),
+    ]);
+    if (request !== reportRequest) return;
+    const stamp = JSON.stringify([project.name, list.items, summary]);
+    if (stamp !== reportOverviewStamp) {
+      reportOverviewStamp = stamp;
+      renderReportSummary(summary);
+      renderReportList(list.items);
+      renderCurrentWork(summary.current);
+    }
+    message.replaceChildren();
+    content.classList.remove('hidden');
+    if (resetChoices && !quiet) reportScroll.scrollTop = listScroll;
+  } catch (err) {
+    if (request !== reportRequest || quiet) return;
+    message.replaceChildren(el('p', 'bad', `Не удалось загрузить отчёты. ${err.message}`),
+      reportButton('Повторить загрузку', () => loadReportOverview({ resetChoices: true })));
+  } finally {
+    if (reportOverviewLoading === request) reportOverviewLoading = null;
+  }
+}
+
+function reportMetric(label, value, unit, missing) {
+  const amount = Number.isFinite(value) ? reportNumber.format(value) + unit : 'нет данных';
+  return label + ' — ' + amount + (missing ? ` · пропусков: ${missing}` : '');
+}
+
+function reportStats(runs) {
+  const stats = reportItems([
+    reportMetric('Попытки', runs.attempts, ''),
+    reportMetric('Неудачные попытки', runs.failedAttempts, ''),
+    reportMetric('Время от начала до конца', runs.elapsedSec, ' с'),
+    reportMetric('Сумма длительностей запусков', runs.durationSec?.total, ' с', runs.durationSec?.missing),
+    reportMetric('От первого до последнего запуска', runs.runSpanSec, ' с', runs.missingIntervals),
+    reportMetric('Активное время запусков без пересечений', runs.activeSec, ' с', runs.missingIntervals),
+    reportMetric('Стоимость запусков', runs.costUsd?.total, ' USD', runs.costUsd?.missing),
+    reportMetric('Токены ответа', runs.tokensOut?.total, '', runs.tokensOut?.missing),
+  ]);
+  if (runs.status !== 'read' || runs.skipped || runs.unattributed) stats.append(el('li', 'meta',
+    ['Журнал запусков: ' + ({ read: 'прочитан', missing: 'нет файла', unavailable: 'недоступен' }[runs.status] ?? 'нет данных'),
+      runs.skipped && `пропущено строк: ${runs.skipped}`, runs.unattributed && `без привязки: ${runs.unattributed}`].filter(Boolean).join(' · ')));
+  return stats;
+}
+
+function renderReportCard(project, card) {
+  openReport = { project, card };
+  $('report-show-plan').classList.toggle('hidden', !reportProjects.find(p => p.name === project)
+    ?.plans.some(plan => plan.planPath === card.plan.planPath));
+  const node = $('report-card-content');
+  const date = card.completedAt ? reportDate.format(new Date(card.completedAt)) : 'Дата завершения неизвестна';
+  node.replaceChildren(el('p', 'meta', project + ' · ' + date), el('h2', '', card.plan.title));
+  if (card.status === 'pending') {
+    const pending = el('p', '', 'Отчёт готовится');
+    pending.setAttribute('role', 'status');
+    node.append(pending);
+    return;
+  }
+  if (card.status === 'error') {
+    node.append(el('p', 'bad', 'Не удалось собрать отчёт'),
+      reportButton('Повторить сборку', (event) => changeReport('retry', { project, id: card.id }, event.currentTarget)),
+      el('p', 'meta'));
+    node.lastElementChild.setAttribute('aria-live', 'polite');
+    return;
+  }
+  const { result, deployments, runs, journal } = card.data;
+  if (result?.results.length) node.append(reportItems(result.results.map(item => item.text)));
+  else node.append(el('p', 'meta', 'Подтверждённых результатов пока нет.'));
+  node.append(el('h3', '', 'Где попробовать'), deploymentList(deployments));
+  node.append(el('h3', '', 'Что дальше'), result?.nextSteps.length
+    ? reportItems(result.nextSteps) : el('p', 'meta', 'Следующие действия не указаны.'));
+  const checks = result ? [
+    ...result.checks.map(check => `${checkStatus[check.status]} · ${check.text}`), ...result.findings,
+  ] : [];
+  const checksDetails = reportDetails('Проверки и замечания',
+    checks.length ? reportItems(checks) : el('p', 'meta', 'Подтверждения проверок и замечаний отсутствуют.'));
+  if (journal.invalid) checksDetails.append(el('p', 'meta', `Некорректных записей в журнале: ${journal.invalid}`));
+  node.append(checksDetails);
+  if (result?.links.length) {
+    const links = result.links.map((link, index) => ({ ...link, index }));
+    node.append(reportDetails('Снимки и ссылки', reportItems(links, ({ href, text, index }) => {
+      if (/^https?:\/\//i.test(href) || !/\.(?:png|jpe?g|webp)$/i.test(href)) return reportEvidence(href, text);
+      const frame = el('div');
+      const image = el('img', 'report-image');
+      image.alt = text;
+      image.loading = 'lazy';
+      image.src = reportPath('/image', { project, id: card.id, index });
+      image.addEventListener('error', () => frame.replaceChildren(el('p', 'meta', text + ' · снимок недоступен')));
+      const a = el('a', '', text);
+      a.href = image.src;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      frame.append(a, image);
+      return frame;
+    })));
+  }
+  node.append(reportDetails('Статистика запусков', reportStats(runs)));
+}
+
+function reportCardMessage(text, retry = false) {
+  const body = $('report-card-content');
+  const status = el('p', 'meta', text);
+  status.setAttribute('role', 'status');
+  body.replaceChildren(status);
+  if (retry) body.append(reportButton('Повторить загрузку', openReports));
+}
+
+async function findReport(id, request) {
+  const projects = [
+    ...reportProjects.filter(p => p.name === reportProjectName),
+    ...reportProjects.filter(p => p.name !== reportProjectName),
+  ];
+  let error;
+  for (const { name } of projects) {
+    if (request !== reportRequest) return null;
+    try { return { project: name, card: await api(reportCardPath(name, id)) }; }
+    catch (err) { if (err.status !== 404) error = err; }
+  }
+  if (error) throw error;
+  return null;
+}
+
+function pollReport(project, id, request) {
+  reportPoll = setTimeout(async () => {
+    if (request !== reportRequest || document.visibilityState === 'hidden') return;
+    try {
+      const card = await api(reportCardPath(project, id));
+      if (request !== reportRequest) return;
+      if (card.status === 'pending') pollReport(project, id, request);
+      else renderReportCard(project, card);
+    } catch (err) {
+      if (request === reportRequest) reportCardMessage(`Не удалось обновить отчёт. ${err.message}`, true);
+    }
+  }, 2000);
+}
+
+async function openReports() {
+  leaveReports();
+  const request = reportRequest;
+  const id = reportIdFromHash();
+  const showingList = !overview.classList.contains('hidden');
+  if (id !== null && showingList) listScroll = reportScroll.scrollTop;
+  overview.classList.toggle('hidden', id !== null);
+  reportCard.classList.toggle('hidden', id === null);
+  openReport = null;
+  $('report-show-plan').classList.add('hidden');
+  if (id !== null) {
+    reportScroll.scrollTop = 0;
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return reportCardMessage('Отчёт не найден.');
+    reportCardMessage('Открываю отчёт…');
+  } else {
+    $('report-overview-message').replaceChildren(el('p', 'report-panel meta', 'Загружаю отчёты…'));
+    $('report-overview-content').classList.add('hidden');
+  }
+  try {
+    const projects = await api('api/projects');
+    if (request !== reportRequest) return;
+    reportProjects = projects.filter(project => !project.error);
+    if (id !== null) {
+      const found = await findReport(id, request);
+      if (request !== reportRequest) return;
+      if (!found) return reportCardMessage('Отчёт не найден.');
+      if (reportProjectName !== found.project) listScroll = 0;
+      rememberReportProject(found.project);
+      renderReportCard(found.project, found.card);
+      if (found.card.status === 'pending') pollReport(found.project, id, request);
+      return;
+    }
+    if (!reportProjects.some(project => project.name === reportProjectName))
+      reportProjectName = (reportProjects.find(project => project.active) ?? reportProjects[0])?.name;
+    reportProject.replaceChildren(...reportProjects.map(project => new Option(project.name, project.name)));
+    reportProject.value = reportProjectName ?? '';
+    loadReportOverview({ resetChoices: true });
+  } catch (err) {
+    if (request !== reportRequest) return;
+    const message = `Не удалось загрузить отчёты. ${err.message}`;
+    if (id !== null) reportCardMessage(message, true);
+    else $('report-overview-message').replaceChildren(el('p', 'bad', message),
+      reportButton('Повторить загрузку', openReports));
+  }
+}
+
+async function changeReport(action, body, button) {
+  const request = reportRequest;
+  const message = button.nextElementSibling;
+  button.disabled = true;
+  message.textContent = 'Собираю отчёт…';
+  try {
+    const card = await api('api/reports/' + action, body);
+    if (request !== reportRequest) return;
+    if (action === 'retry') {
+      if (card.status === 'error') message.textContent = 'Повторная сборка не удалась.';
+      else openReports();
+    } else location.hash = reportHash(card.id);
+  } catch (err) {
+    if (request === reportRequest) message.textContent = err.message;
+  } finally { button.disabled = false; }
+}
+
+reportProject.addEventListener('change', () => {
+  rememberReportProject(reportProject.value);
+  listScroll = 0;
+  loadReportOverview({ resetChoices: true });
+});
+reportPeriod.addEventListener('change', () => {
+  reportFiltersFor(reportProjectName).period = reportPeriod.value;
+  loadReportOverview();
+});
+$('report-import-submit').addEventListener('click', event => {
+  changeReport('import', { project: reportProjectName, plan: $('report-import-plan').value }, event.currentTarget);
+});
+$('report-back').addEventListener('click', () => {
+  history.pushState(null, '', location.pathname + location.search);
+  openReports();
+});
+$('report-show-plan').addEventListener('click', async () => {
+  if (!openReport) return;
+  const { project, card } = openReport;
+  const key = `${project}\n${card.plan.planPath}`;
+  openProjects.add(project);
+  openPlans.add(key);
+  await showTab('plan', { fromReport: true });
+  if (currentTab !== 'plan' || $('report-plan-return').classList.contains('hidden')) return;
+  const tasks = [...$('projects').querySelectorAll('ul.tasks[data-key]')].find(list => list.dataset.key === key);
+  tasks?.closest('.plan').querySelector('.plan-toggle').focus();
+});
+$('report-plan-return').firstElementChild.addEventListener('click', () => showTab('reports'));
+window.addEventListener('hashchange', () => {
+  if (reportIdFromHash() !== null || currentTab === 'reports') showTab('reports');
+});
+
+function refreshReportOverview() {
+  if (currentTab === 'reports' && !overview.classList.contains('hidden'))
+    loadReportOverview({ resetChoices: true, quiet: true });
+}
+
 /* ---------- Lifecycle ---------- */
 // A phone may freeze the page in the background: on return, reload history and reopen the stream.
 document.addEventListener('visibilitychange', () => {
@@ -1472,13 +2016,21 @@ document.addEventListener('visibilitychange', () => {
   connect();
   loadStatus();
   if (currentTab === 'plan') loadPlan();
+  if (currentTab === 'reports' && openReport?.card.status === 'pending') openReports();
+  refreshReportOverview();
 });
-setInterval(() => { if (document.visibilityState === 'visible') loadStatus(); }, 15_000);
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    loadStatus();
+    refreshReportOverview();
+  }
+}, 15_000);
 
 loadHistory();
 connect();
 loadStatus();
 updateSend();
+if (reportIdFromHash() !== null) showTab('reports');
 </script>
 </body>
 </html>
