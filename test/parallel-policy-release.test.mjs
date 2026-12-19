@@ -1,7 +1,7 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
@@ -10,7 +10,17 @@ import { assignRun, loadWorkerState, migrateWorkerState, updateRun, updateWorker
 import { livePid, pidRecord } from '../lib/pidfile.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 
-const script = fileURLToPath(new URL('../scripts/parallel-policy-release.mjs', import.meta.url));
+// The one-shot release reverses its policy patch against the reviewed source.
+// Later edits to the same hunks must still make a live preflight refuse.
+const source = fileURLToPath(new URL('../', import.meta.url));
+const snapshot = mkdtempSync('/var/tmp/parallel-source-');
+after(() => rmSync(snapshot, { recursive: true, force: true }));
+execFileSync('git', ['clone', '--quiet', '--shared', '--no-checkout', source, snapshot]);
+execFileSync('git', ['checkout', 'd1f23941ec2beedf775c4f60d0dcf04cdf4c7a49', '--',
+  'lib', 'web', 'scripts/parallel-policy-release.mjs', 'autopilot.mjs',
+  'planner-task-prompt.md', 'prompt-codex.md', 'prompt.md'], { cwd: snapshot });
+const script = join(snapshot, 'scripts/parallel-policy-release.mjs');
+copyFileSync(join(source, 'scripts/parallel-policy-release.mjs'), script);
 const planPath = 'docs/plans/2026-12-19-parallel-policy.md';
 const plan = '### Task 7: Review\n- [x] Tested\n### Task 8: [planner] Передать\n- [ ] Передать\n'
   + '### Task 9: [planner] Проверить\n- [ ] Проверить\n';
@@ -32,7 +42,7 @@ test('isolated preflight fingerprints both runtime packages including the extern
 });
 
 async function scenario(t, paused = false) {
-  const api = await import('../scripts/parallel-policy-release.mjs');
+  const api = await import(script);
   assert.equal(typeof api.release, 'function', 'missing external worker and durable receipt');
   const root = mkdtempSync('/var/tmp/parallel-transfer-');
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -186,7 +196,7 @@ for (const reason of ['send', 'package', 'config']) {
 }
 
 async function systemFixture(t, paused = true) {
-  const { serviceAdapter } = await import('../scripts/parallel-policy-release.mjs');
+  const { serviceAdapter } = await import(script);
   assert.equal(typeof serviceAdapter, 'function', 'missing external service adapter');
   const f = await scenario(t, paused);
   const local = createServer((req, res) => res.end());
@@ -277,7 +287,7 @@ test('both packages run behind the service adapter on loopback with exactly one 
 });
 
 test('only the reviewed package and the active planner handoff can request switching', async t => {
-  const { approvedRun } = await import('../scripts/parallel-policy-release.mjs');
+  const { approvedRun } = await import(script);
   assert.equal(typeof approvedRun, 'function', 'missing review gate');
   const f = await scenario(t);
   const manifest = { current: { 'lib/queue.mjs': 'test' }, previous: {} };
@@ -359,7 +369,7 @@ const web = 'agent-autopilot-web.service';
 const daemon = 'agent-autopilot.service';
 
 async function transfer(t) {
-  const { release } = await import('../scripts/parallel-policy-release.mjs');
+  const { release } = await import(script);
   const f = await systemFixture(t, false);
   const { id } = f.request();
   const step = () => release(f.dir, f.config, f.services).step();
@@ -539,7 +549,7 @@ test('worker does not resume a unit frozen by another operator', async t => {
 });
 
 test('recovery requires Task 8 commit, upstream, reviewed hashes and Task 9 next', async t => {
-  const { confirmRun } = await import('../scripts/parallel-policy-release.mjs');
+  const { confirmRun } = await import(script);
   const f = await scenario(t);
   f.finish();
   const run = f.state().runs[f.runId];
@@ -560,7 +570,7 @@ test('recovery requires Task 8 commit, upstream, reviewed hashes and Task 9 next
 });
 
 test('one recovery directory and worker, legacy receipt stays readable and cannot be replayed', async t => {
-  const { createAttempt, releaseStatus, workerUnit, packages } = await import('../scripts/parallel-policy-release.mjs');
+  const { createAttempt, releaseStatus, workerUnit, packages } = await import(script);
   const f = await scenario(t);
   const legacy = join(f.dir, 'legacy');
   mkdirSync(legacy);
@@ -611,7 +621,7 @@ test('partial rollback never launches a changed previous package', async t => {
 });
 
 test('two competing submissions publish only one recovery ID', async t => {
-  const { packages, releaseStatus } = await import('../scripts/parallel-policy-release.mjs');
+  const { packages, releaseStatus } = await import(script);
   const f = await scenario(t);
   const legacy = join(f.dir, 'legacy');
   mkdirSync(legacy);
@@ -803,7 +813,7 @@ test('review: first phone command during the stop is replayed across the listene
 
 for (const expected of ['applied', 'refused', 'rolled-back']) {
   test('temporary systemd trial: ' + expected, async t => {
-    const { release, serviceAdapter } = await import('../scripts/parallel-policy-release.mjs');
+    const { release, serviceAdapter } = await import(script);
     const f = await systemFixture(t, true);
     const fixture = new URL('../scripts/fixtures/policy-systemd.mjs', import.meta.url);
     assert.ok(existsSync(fixture), 'missing isolated unit fixture');
