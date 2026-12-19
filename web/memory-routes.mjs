@@ -1,23 +1,11 @@
-import { join } from 'node:path';
 import { localPath } from './report-files.mjs';
-import { digest, fail, MAX_MEMORY_BYTES, memoryStore, readLocalFile } from '../lib/memory-store.mjs';
-import { gitDocument, publishRule } from '../lib/memory-git.mjs';
+import { fail, MAX_MEMORY_BYTES, normalized } from '../lib/memory-store.mjs';
+import { publishRule } from '../lib/memory-git.mjs';
+import { importMemory } from '../lib/memory-import.mjs';
+import { projectMemory } from '../lib/memory-sources.mjs';
 
 function message(store, source) {
   return store.open(source.projectId, source.chatId).message(source.messageId);
-}
-
-function resolveSource(store, project, source) {
-  try {
-    if (source.kind === 'message') {
-      const entry = message(store, source);
-      if (entry) return { available: true, version: digest(JSON.stringify(entry)) };
-    } else {
-      const bytes = readLocalFile(join(project.projectDir, source.path), 4 * 1024 * 1024);
-      if (bytes) return { available: true, version: digest(bytes) };
-    }
-  } catch { /* Reset, deletion or a substituted file must not hide the card. */ }
-  return { available: false };
 }
 
 async function parse(req, readBody, limit) {
@@ -41,14 +29,13 @@ export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBo
       if (!project?.projectDir || !['global', 'project'].includes(scope)) fail(404);
       if (chatId !== undefined && !store.topics(projectId).some(t => t.chatId === chatId)) fail(404);
       if (body.source?.kind === 'document' && !localPath(project.projectDir, body.source.path)) fail(404);
-      const db = memoryStore(cfg.stateDir, scope === 'global' ? 'global' : projectId, {
-        sourceState: source => resolveSource(store, project, source),
-        gitState: git => gitDocument(project.projectDir, git.path),
+      const db = projectMemory(cfg, scope === 'global' ? { projectId: 'global' } : project, {
+        message: source => message(store, source),
         publish: (card, data, commit) => {
           if (card.source.kind === 'message') {
             const original = message(store, card.source)?.text;
-            const normalize = s => s.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
-            if (!original || normalize(card.text).includes(normalize(original)))
+            const wording = original?.replace(/^запомни[,:]?\s+/iu, '');
+            if (!wording || normalized(card.text).includes(normalized(wording)))
               fail(400, 'Сформулируйте правило отдельно от исходного сообщения');
           }
           requireFreeRepository(project);
@@ -60,10 +47,14 @@ export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBo
       for (const key of ['projectId', 'chatId', 'scope']) delete body[key];
       if (version !== undefined) body.version = version;
       if (id !== undefined) body.id = id;
-      sendJson(res, 200, handle(db, body, field));
+      sendJson(res, 200, handle(db, body, field, project));
     };
   }
+  const importer = apply => route((db, body, _, project) =>
+    importMemory(db, project, source => message(store, source), body, apply));
   return {
+    'POST /api/memory/import/preview': importer(false),
+    'POST /api/memory/import/apply': importer(true),
     'GET /api/memory': route((db, _, field) => {
       const pinned = field('pinned');
       if (![undefined, 'true', 'false'].includes(pinned)) fail(400, 'Неверный фильтр');

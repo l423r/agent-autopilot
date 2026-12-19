@@ -95,6 +95,9 @@ async function openRoutes(cfg, dir, {
   for (const topic of chatRegistry(root)) await recover(join(root, topic.chatId));
   const store = openChatStore({ cfg, dir, ...bins, currentConfig: currentPolicy,
     accountEnv: () => ({ CLAUDE_CONFIG_DIR: undefined, ...accountEnv(chatAccount()) }) });
+  // Register configured projects before the first browser request. Workers
+  // only read these bindings, even when running with a single target.
+  store.projects();
   const active = new Map();
   const clients = new Map();
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Autopilot CLI: run | once | status | resume | stats | queue
+import { collectProposals } from './lib/memory-import.mjs';
 import { readFileSync, appendFileSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -286,6 +287,7 @@ async function step(cfg) {
   } catch (err) {
     logEvent(cfg, `runs.jsonl не записан: ${err.message}`);
   }
+  if (finished) collectProposals(cfg, cfg);
   if (finished && allDone(planAfter)) completeReport(cfg, cfg, { runId, completedAt: finishedAt.toISOString() });
   if (cfg.pushAfterTask && finished) pushProject(cfg, d.task);
   if (finished && cfg.notifyEachTask) {
