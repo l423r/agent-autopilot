@@ -47,7 +47,12 @@ test('real limits card in Europe/Warsaw: reset boundary and partial telemetry', 
     if (path === '/api/now') data = { kind: 'working', title: 'Изолированная проверка', details: [], short: 'проверка' };
     return route.fulfill({ json: data });
   });
-  for (const phase of ['waiting', 'reset', 'weekly-only', 'invalid-primary', 'primary-only', 'no-windows']) {
+  for (const phase of ['weekly-primary', 'waiting', 'reset', 'weekly-only', 'invalid-primary', 'primary-only', 'no-windows']) {
+    if (phase === 'weekly-primary' || phase === 'waiting') {
+      const event = structuredClone(fixture.event);
+      if (phase === 'weekly-primary') event.payload.rate_limits = { primary: { window_minutes: 10080, used_percent: 11 } };
+      writeFileSync(join(root, 'sessions', 'fixture.jsonl'), JSON.stringify(event));
+    }
     if (['weekly-only', 'invalid-primary', 'primary-only', 'no-windows'].includes(phase)) {
       now = new Date(fixture.now);
       const event = structuredClone(fixture.event);
@@ -63,12 +68,23 @@ test('real limits card in Europe/Warsaw: reset boundary and partial telemetry', 
     await page.evaluate(() => document.getElementById('limits-btn').click());
     await page.locator('#limits .limit').first().waitFor();
     const text = await page.locator('#limits .limit').first().innerText();
-    if (phase === 'reset') assert.match(text, /0%[\s\S]*сброшен/);
+    if (phase === 'weekly-primary') {
+      assert.match(text, /За неделю использовано 11%, осталось 89%/);
+      assert.equal(await page.locator('#limits .limit').count(), 1);
+      assert.doesNotMatch(await page.locator('#limits').innerText(), /5 ч/);
+      const lines = await page.locator('#limits .lname').evaluate(label => {
+        const range = document.createRange();
+        range.setStart(label.firstChild, label.textContent.indexOf('осталось'));
+        range.setEnd(label.firstChild, label.textContent.length);
+        return range.getClientRects().length;
+      });
+      assert.equal(lines, 1, 'keep the remaining percentage with its label');
+    } else if (phase === 'reset') assert.match(text, /0%[\s\S]*сброшен/);
     else if (phase === 'no-windows') assert.match(text, /Нет данных о лимитах/);
     else {
       assert.match(text, /100%[\s\S]*14:24/);
       if (phase !== 'waiting') {
-        assert.match(text, phase === 'primary-only' ? /5 часов/ : /Неделя/);
+        assert.match(text, phase === 'primary-only' ? /5 часов/ : /За неделю/);
         assert.equal(await page.locator('#limits .limit').count(), 1);
         assert.doesNotMatch(await page.locator('#limits').innerText(), /Нет данных|Неизвестный ответ/);
       }

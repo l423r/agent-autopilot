@@ -621,7 +621,7 @@ function status(cfg) {
     `Причина: ${s.reason ?? '—'}`,
     apk ? `Последний ${apk}` : 'APK: ещё не собирался',
     ...accountLines(cfg, s),
-    ...executorLines(cfg),
+    ...executorLines(cfg, s),
     ...queueBlocks(cfg),
   ].join('\n'));
 }
@@ -635,13 +635,18 @@ function accountLines(cfg, s) {
   return [`Учётка: ${s.account ?? accounts[0].name}`, ...limits.map(([name, t]) => `Лимит: ${name} до ${shortTime(t)}`)];
 }
 
-// «Исполнитель: codex (5 ч: N %, неделя: M %)» from Codex's own session logs; nothing unless executor is codex.
-function executorLines(cfg) {
+function executorLines(cfg, state) {
   if (cfg.executor !== 'codex') return [];
-  const codex = listAccounts(cfg).find(a => a.kind === 'codex');
-  const l = fetchCodexLimits({ codexHome: codexHomeFor(codex, cfg), telemetryDir: cfg.stateDir });
-  const percent = window => window ? `${Math.round(window.percent)} %` : 'нет данных';
-  return [`Исполнитель: codex (${l.error || (!l.fiveHour && !l.week) ? 'нет данных о лимитах' : `5 ч: ${percent(l.fiveHour)}, неделя: ${percent(l.week)}`})`];
+  const accounts = listAccounts(cfg).filter(a => a.kind === 'codex');
+  const codex = accounts.find(a => a.name === state.account) ?? accounts[0];
+  const limits = codex && fetchCodexLimits({ codexHome: codexHomeFor(codex, cfg), telemetryDir: cfg.stateDir });
+  const lines = [];
+  for (const [name, window] of [['5 часов', limits?.fiveHour], ['неделю', limits?.week]]) {
+    if (!window) continue;
+    const used = Math.round(Math.max(0, Math.min(100, window.percent)));
+    lines.push(`За ${name} использовано ${used}%, осталось ${100 - used}%`);
+  }
+  return lines.length ? ['Исполнитель: codex', ...lines] : ['Исполнитель: codex (нет данных о лимитах)'];
 }
 
 // --- `queue list|add|remove|up` and the queue blocks of `status` ---

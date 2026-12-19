@@ -96,7 +96,9 @@ test('status: executor codex → limits line from the sessions log; no data → 
     primary: { used_percent: 12.4, window_minutes: 300, resets_at: at }, secondary: { used_percent: 40, window_minutes: 10080, resets_at: at + 1000 } } } }) + '\n');
   const withCodex = { ...cfg, executor: 'codex', accounts: [{ name: 'основная' }, { name: 'codex', kind: 'codex', codexHome: home }] };
   writeFileSync(join(root, 'config.json'), JSON.stringify(withCodex));
-  assert.match((await exec(root, ['status'])).stdout, /Исполнитель: codex \(5 ч: 12 %, неделя: 40 %\)/);
+  const status = (await exec(root, ['status'])).stdout;
+  assert.match(status, /За 5 часов использовано 12%, осталось 88%/);
+  assert.match(status, /За неделю использовано 40%, осталось 60%/);
   writeFileSync(join(root, 'config.json'), JSON.stringify({ ...withCodex, accounts: [{ name: 'основная' }, { name: 'codex', kind: 'codex', codexHome: join(root, 'none') }] }));
   assert.match((await exec(root, ['status'])).stdout, /Исполнитель: codex \(нет данных о лимитах\)/);
 });

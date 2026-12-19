@@ -56,7 +56,7 @@ process.exitCode = 1;
 `, { mode: 0o755 });
     let server;
     if (hasRunEvent || mode === 'relative config') {
-      server = await startServer(cfg, { port: 0 });
+      server = await startServer(cfg, { port: 0, limitsFetch: () => ({ error: 'fixture' }) });
       t.after(() => server.close());
       const before = await (await fetch(`http://127.0.0.1:${server.port}/api/limits`)).json();
       assert.equal(before.accounts.find(a => a.name === 'active').fiveHour?.resetsAt,

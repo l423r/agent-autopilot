@@ -269,7 +269,7 @@ test('queue add rejects an outside path before checking existence and leaves the
 
 // The scheduler uses an imported snapshot, real plan files and a controlled clock.
 const clock = (minutes = 0) => new Date(Date.UTC(2026, 11, 19, 12, minutes));
-const openTask = '### Task 1: change · model: light\n- [ ] step\n### Task 2: next\n- [ ] step\n';
+const openTask = '### Task 1: change · model: light\n<!-- workload: light -->\n- [ ] step\n### Task 2: next\n<!-- workload: light -->\n- [ ] step\n';
 const question = 'Где взять исходный файл?';
 
 function schedule(t, setup = () => {}) {
@@ -283,14 +283,19 @@ function schedule(t, setup = () => {}) {
   projects.forEach((p, i) => { mkdirSync(p.projectDir); write(i, openTask); });
   const cfg = { ...projects[0], projects, stateDir: dir, maxAttempts: 3, retryMinutes: 15, ntfyTopic: '' };
   setup(projects, cfg);
+  cfg.workers = { projects: projects.map(p => p.projectDir) };
+  const inputs = {
+    host: () => ({ slots: 2 }),
+    usage: (account, cfg, now) => ({ observedAt: +now, week: { percent: 11 } }),
+  };
   saveQueue(dir, projects);
   const s = migrateWorkerState(cfg);
   setWorkerCount(dir, s.version, 2);
   const load = () => loadWorkerState(dir);
-  const pick = (minute = 0) => workers.pickWorker(load(), cfg, clock(minute));
+  const pick = (minute = 0) => workers.pickWorker(load(), cfg, clock(minute), inputs);
   const start = (minute = 0, target = pick(minute).target, version = load().version) => {
     const after = workers.assignNext(cfg, version, { planId: target.planId, taskId: target.taskId,
-      revision: 'abc', tmpDir: join(root, 'tmp-' + version) }, clock(minute));
+      revision: 'abc', tmpDir: join(root, 'tmp-' + version) }, clock(minute), inputs);
     return after.runs[after.events.at(-1).runId];
   };
   const finish = (run, result, minute = 0) => workers.finishWorkerRun(cfg, run.runId, result, clock(minute));
@@ -336,7 +341,7 @@ test('workers: priority follows manual order, three urgent assignments yield to 
   });
   assert.equal(pick().target.planId, b);
   edit(s => { s.plans[a].priority = 'urgent'; });
-  const tasks = Array.from({ length: 4 }, (_, i) => '### Task ' + (i + 1) + ': urgent\n- [ ] go\n');
+  const tasks = Array.from({ length: 4 }, (_, i) => '### Task ' + (i + 1) + ': urgent\n<!-- workload: light -->\n- [ ] go\n');
   write(0, tasks.join(''));
   for (let i = 0; i < 3; i++) {
     assert.equal(pick(i).target.planId, a);
@@ -408,7 +413,7 @@ test('workers: retry is deferred per plan, log prose is inert, only the exhauste
 for (const kind of ['auth', 'limit']) {
   test('workers: ' + kind + ' affects the assigned account without changing attempt or model', t => {
     const { cfg, ids: [a], pick, start, finish } = schedule(t);
-    cfg.accounts = [{ name: 'one' }, { name: 'two' }];
+    cfg.accounts = [{ name: 'one' }, { name: 'two', configDir: join(cfg.stateDir, 'two') }];
     finish(start(), { kind: 'error' });
     const retry = start(15);
     assert.equal(retry.account, 'one');

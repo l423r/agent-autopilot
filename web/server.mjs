@@ -9,9 +9,10 @@ import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createChat } from './chat.mjs';
 import { fetchLimits, fetchCodexLimits } from './limits.mjs';
+import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { codexHomeFor } from '../lib/codex-limits.mjs';
 import { MAX_UPLOAD, saveUpload } from './uploads.mjs';
-import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies } from '../lib/plan.mjs';
+import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies, withoutWorkload } from '../lib/plan.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { loadState } from '../lib/state.mjs';
 import { listAccounts, accountEnv as accountEnv_ } from '../lib/accounts.mjs';
@@ -150,6 +151,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       const credentialsFile = a.configDir ? join(a.configDir, '.credentials.json') : undefined;
       const result = await Promise.resolve().then(() => limitsFetch({ name: a.name, configDir: a.configDir, credentialsFile }))
         .catch(() => ({ error: 'Не удалось получить лимиты' }));
+      try { recordClaudeUsage(cfg.stateDir, a, result); } catch { /* read-only state: cache expires normally */ }
       return { name: a.name, active: a === current, ...result };
     }));
     return { accounts: rows };
@@ -251,7 +253,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, claudeBin, 
       }
       const { path, markdown } = readPlanText(...target);
       const { tasks } = parsePlan(markdown);
-      sendJson(res, 200, { path, markdown, tasks, done: tasks.filter(t => t.done).length, total: tasks.length });
+      sendJson(res, 200, { path, markdown: withoutWorkload(markdown), tasks, done: tasks.filter(t => t.done).length, total: tasks.length });
     },
 
     'GET /api/now': (req, res) => {

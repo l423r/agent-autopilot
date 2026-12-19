@@ -246,7 +246,7 @@ test('panel: reset window displays zero and «сброшен», unknown time sta
   const el = (tag, cls, text = '') => ({ cls, text, children: [], append(...nodes) { this.children.push(...nodes); } });
   const render = w => runInNewContext(source + '; limitBlock("5 ч", w)', { el, progressBar: () => el('div', 'bar'), w });
   const reset = render({ percent: 0, resetsAt: null, reset: true });
-  assert.equal(reset.children[0].children[1].text, '0%');
+  assert.equal(reset.children[0].children[0].text, 'За 5 ч использовано 0%, осталось 100%');
   assert.equal(reset.children[2].text, 'сброшен');
   assert.equal(render({ percent: 10, resetsAt: null }).children[2].text, 'время сброса неизвестно');
 });

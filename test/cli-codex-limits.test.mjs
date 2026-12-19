@@ -84,5 +84,14 @@ test('status: an incomplete Codex snapshot shows its available window', async t 
   const { stdout } = await run(process.execPath, [cli, 'status'], { timeout: 15_000,
     env: { ...process.env, AUTOPILOT_CONFIG: configFile },
   });
-  assert.match(stdout, /Исполнитель: codex \(5 ч: 100 %, неделя: нет данных\)/);
+  assert.match(stdout, /За 5 часов использовано 100%, осталось 0%/);
+  assert.doesNotMatch(stdout, /недел/);
+  writeFileSync(join(root, 'sessions', 'test.jsonl'), JSON.stringify({ type: 'token_count', rate_limits: {
+    primary: { window_minutes: 10080, used_percent: 11 },
+  } }));
+  const weekly = await run(process.execPath, [cli, 'status'], { timeout: 15_000,
+    env: { ...process.env, AUTOPILOT_CONFIG: configFile },
+  });
+  assert.match(weekly.stdout, /За неделю использовано 11%, осталось 89%/);
+  assert.doesNotMatch(weekly.stdout, /5 ч/);
 });

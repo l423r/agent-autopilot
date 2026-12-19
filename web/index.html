@@ -173,8 +173,7 @@
   /* Limits */
   .limit { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .limit .row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-  .limit .lname { flex: 1; font-weight: 600; }
-  .limit .percent { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .limit .lname { flex: 1; font-weight: 600; text-wrap: pretty; }
   .limit .meta { font-size: 14px; color: var(--muted); margin-top: 8px; }
   .bar.warn > div { background: var(--warn); } .bar.bad > div { background: var(--bad); }
 
@@ -909,7 +908,8 @@ function limitBlock(name, w) {
   const block = el('div', 'limit');
   const row = el('div', 'row');
   const percent = Math.max(0, Math.min(100, w.percent));
-  row.append(el('span', 'lname', name), el('span', 'percent', `${Math.round(w.percent)}%`));
+  const used = Math.round(percent);
+  row.append(el('span', 'lname', `За ${name} использовано ${used}%, осталось ${100 - used}%`));
   const bar = progressBar(percent, 100, `bar${percent >= 90 ? ' bad' : percent >= 70 ? ' warn' : ''}`);
   block.append(row, bar, el('div', 'meta', w.reset ? 'сброшен' : resetText(w.resetsAt)));
   return block;
@@ -935,7 +935,7 @@ async function loadLimits() {
       blocks.push(block);
     } else {
       if (a.fiveHour) blocks.push(limitBlock('5 часов', a.fiveHour));
-      if (a.week) blocks.push(limitBlock('Неделя', a.week));
+      if (a.week) blocks.push(limitBlock('неделю', a.week));
     }
   }
   box.replaceChildren(...blocks);
