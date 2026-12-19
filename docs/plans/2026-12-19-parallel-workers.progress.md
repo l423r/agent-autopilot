@@ -139,3 +139,15 @@ CLI `node autopilot.mjs workers` показывает версию и идент
 - `git diff --check` и `git diff --cached --check` прошли. В README, CLI и сервере подготовлены только собственные фрагменты. Остальные изменения владельца и локальные файлы не включены.
 
 - 2026-12-19 16:33 CET Task 7: сделано — проведено независимое ревью, исправлены ошибки очереди, допуска и восстановления, обновлён откат, просмотрены 30 PNG, итоговый прогон прошёл 710 из 710.
+
+## Task 8. Финальный артефакт
+
+Активный план и журнал совпали с `state-web/active.json`. Подготовлен [итоговый отчёт](../parallel-workers-result.md) с измерениями, матрицей доступа, командами стенда, переходом и восстановлением. Три PNG из итоговой серии Task 7 открыты через `view_image` и приложены к отчёту. Службы и рабочий режим оставлены в исходном состоянии. Изменения владельца сохранены.
+
+- `python3 logs/2026-12-19-parallel-workers-task8/check-report.py` — [ожидаемое падение при отсутствии отчёта](../../logs/2026-12-19-parallel-workers-task8/red.log), затем [проверены таблица по исходным измерениям, итоговый TAP, локальные ссылки, PNG и синтаксис Bash](../../logs/2026-12-19-parallel-workers-task8/green.log), [код 0](../../logs/2026-12-19-parallel-workers-task8/green.exit).
+- `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test test/parallel-runner.test.mjs test/worker-budget.test.mjs test/worker-state.test.mjs test/web-workers.test.mjs` с локальным имитатором Git в начале `PATH` — [86 из 86 за 42,46 с](../../logs/2026-12-19-parallel-workers-task8/trial.log), [код 0](../../logs/2026-12-19-parallel-workers-task8/trial.exit), ошибок, отмен и пропусков нет.
+- `python3 logs/2026-12-19-parallel-workers-task8/check-transition.py` — [команды из отчёта импортируют учебное состояние и переводят диспетчер с одного места на два и обратно, оба плана сохранены](../../logs/2026-12-19-parallel-workers-task8/transition.log), [код 0](../../logs/2026-12-19-parallel-workers-task8/transition.exit).
+- `node /root/agent-autopilot/web/share-image.mjs /root/agent-autopilot/docs/assets/parallel-workers/390-active.png "Пульт на 390 px, два активных исполнителя"` — [напечатанная строка](../../logs/2026-12-19-parallel-workers-task8/share-image.log), [код 0](../../logs/2026-12-19-parallel-workers-task8/share-image.exit). Загруженный PNG побайтово совпал с исходным.
+- Сверены сохранённые результаты итогового `node --check autopilot.mjs && node --check web/server.mjs && npm test` из Task 7 — [710 из 710](../../logs/2026-12-19-parallel-workers-task7/final.log), [код 0](../../logs/2026-12-19-parallel-workers-task7/final.exit). Task 8 не меняет файлы кода, тестов или среду полного прогона. `git diff --check` и `git diff --cached --check` прошли.
+
+- 2026-12-19 16:37 CET Task 8: сделано — подготовлен и проверен итоговый отчёт с измерениями, матрицей доступа, командами перехода и отката и тремя снимками пульта.
