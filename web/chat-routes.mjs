@@ -184,7 +184,7 @@ async function openRoutes(cfg, dir, {
   }
 
   const planner = {
-    reserve(project) {
+    reserve(project, purpose) {
       const account = chatAccount();
       const state = loadState(cfg.stateDir);
       if (state.status === 'auth' || state.accountAuth?.includes(account.name) ||
@@ -194,7 +194,7 @@ async function openRoutes(cfg, dir, {
       catch (error) { if (error.status === 409) return; throw error; }
       const id = randomUUID();
       const controller = new AbortController();
-      active.set(id, { ...reservation, projectId: project.projectId, controller });
+      active.set(id, { ...reservation, projectId: project.projectId, controller, purpose });
       return {
         ask: data => askPlanner(cfg, bins, account, data, controller.signal),
         draft: prompt => plannerTurn(cfg, bins, account, prompt, controller.signal),
@@ -202,7 +202,9 @@ async function openRoutes(cfg, dir, {
       };
     },
     cancel(projectId) {
-      for (const run of active.values()) if (!projectId || run.projectId === projectId) run.controller?.abort();
+      for (const run of active.values()) {
+        if (!projectId || (run.purpose === 'curator' && run.projectId === projectId)) run.controller?.abort();
+      }
     },
   };
 

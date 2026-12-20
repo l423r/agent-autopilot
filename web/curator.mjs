@@ -232,7 +232,7 @@ function claim(cfg, projectId, planId, planner) {
     if (previous?.taskId === item.taskId) item.question ??= 'repeat';
     let session;
     if (!item.question) {
-      session = planner.reserve({ ...project, projectId });
+      session = planner.reserve({ ...project, projectId }, 'curator');
       if (!session) return;
       (w.lastRequests ??= {})[planId] = item.runId;
       w.used++;

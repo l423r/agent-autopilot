@@ -233,6 +233,7 @@ function migrate(dir, cfg) {
   }
   check(same(sums(cfg.stateDir), migrated), 'publish-mismatch');
   command('sync', ['-f', cfg.stateDir]);
+  return migrated;
 }
 const changing = new Set(['workers/state.json', 'commands.since', 'switch.json', 'daemon.lock']);
 
@@ -253,22 +254,32 @@ function checkData(dir, file, cfg, mode = 'next') {
   const logs = join(backup, 'logs');
   for (const name of walk(logs)) compare(join(logs, name), join(logsFor(cfg), name), true);
   if (mode !== 'restore') {
-    const data = join(backup, 'state');
+    // Validate the newly published files as well as the pre-migration data.
+    // The verified trial includes the active general chat and its attachments.
+    const data = mode === 'next' ? join(dir, 'trial/state') : join(backup, 'state');
+    const history = mode === 'next'
+      ? 'web/chats/' + json(join(data, 'web/chats/migration.json')).chatId + '/history.jsonl'
+      : 'web/history.jsonl';
     for (const name of walk(data)) {
-      // A restarted legacy chat appends an interruption record after a
+      // A restarted chat appends an interruption record after a
       // dangling question. Every original byte must still be in place.
       if (!changing.has(name)) compare(join(data, name), join(cfg.stateDir, name),
-        mode === 'previous' && name === 'web/history.jsonl');
+        name === history);
     }
     preserved(loadWorkerState(data), loadWorkerState(cfg.stateDir));
   }
 }
 
-function restore(dir, file, cfg, receipt) {
+function verifyBackup(dir, receipt) {
   const backup = join(dir, 'backup');
   const files = sums(backup);
   check(Object.keys(files).length === receipt.restored.count &&
     sha(JSON.stringify(files)) === receipt.restored.sha256, 'backup-corrupt');
+}
+
+function restore(dir, file, cfg, receipt) {
+  const backup = join(dir, 'backup');
+  verifyBackup(dir, receipt);
   const before = loadWorkerState(join(backup, 'state'));
   preserved(before, loadWorkerState(cfg.stateDir));
   // The dispatcher journal and listener cursor are authoritative across
@@ -370,14 +381,16 @@ export async function advance(dir, config, io) {
   }
   try {
     await io.stop();
-    withStateLock(cfg.stateDir, () => {
+    const migrated = withStateLock(cfg.stateDir, () => {
       io.space();
       const restored = snapshot(dir, config, cfg, io, id);
       record(dir, 'migrating', { restored });
-      migrate(dir, cfg);
+      return migrate(dir, cfg);
     });
     record(dir, 'switching');
     await io.start('next');
+    verifyBackup(dir, status(dir));
+    check(same(sums(join(dir, 'trial/state')), migrated), 'trial-changed');
     checkData(dir, config, cfg);
   } catch (error) {
     return rollback(dir, config, cfg, io, error);

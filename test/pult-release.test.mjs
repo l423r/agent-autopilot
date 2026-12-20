@@ -418,6 +418,45 @@ test('healthy API cannot conceal missing data, changed config or truncated log',
   }
 });
 
+test('healthy API cannot conceal a lost attachment in the migrated general chat', async t => {
+  const f = await fixture(t);
+  await f.step();
+  f.finish();
+  f.io.onStart = version => {
+    if (version !== 'next') return;
+    const root = join(f.cfg.stateDir, 'web/chats');
+    const { chatId } = json(join(root, 'migration.json'));
+    rmSync(join(root, chatId, 'uploads/image.png'));
+  };
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.deepEqual(f.calls, ['stop', 'next', 'stop', 'previous']);
+  assert.equal(read(join(f.cfg.stateDir, 'web/uploads/image.png')), 'attachment');
+});
+
+test('loss in both trial and running data cannot weaken the original verification', async t => {
+  const f = await fixture(t);
+  await f.step();
+  f.finish();
+  f.io.onStart = version => {
+    if (version !== 'next') return;
+    for (const dir of [join(f.dir, 'trial/state'), f.cfg.stateDir]) rmSync(join(dir, 'memory.db'));
+  };
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.equal(read(join(f.cfg.stateDir, 'memory.db')), 'database');
+});
+
+test('healthy API with corrupted rollback backup cannot reopen writes', async t => {
+  const f = await fixture(t);
+  await f.step();
+  f.finish();
+  f.io.onStart = () => rmSync(join(f.dir, 'backup/state/memory.db'));
+  assert.equal((await f.step()).phase, 'rollback-failed');
+  assert.equal(f.current().rollbackReason, 'backup-corrupt');
+  assert.equal(existsSync(join(f.dir, 'opened')), false);
+  assert.ok(f.state().paused);
+  assert.deepEqual(f.notices, ['alert']);
+});
+
 test('damaged backup prevents unsafe restore and reopening, alert survives a failed notification', async t => {
   const f = await fixture(t);
   await f.step();

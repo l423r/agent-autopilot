@@ -458,6 +458,9 @@ async function inspectScreens(f, target, first, second) {
       await page.evaluate(() => document.fonts.ready);
       const problems = await root.evaluate(layout);
       if (problems.length) failures.push({ width, name, problems });
+      // Chromium's native tap highlight can outlive the button that opened
+      // the dialog. Playwright disables CSS animations but not this overlay.
+      if (output && mobile) await page.waitForTimeout(350);
       if (output) await page.screenshot({ path: join(output, name + '-' + width + '.png'), animations: 'disabled' });
     };
     await page.goto(f.base);

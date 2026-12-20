@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { panelPage } from './fixtures/panel-page.mjs';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -13,13 +13,7 @@ test('real limits card in Europe/Warsaw: reset boundary and partial telemetry', 
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'sessions'));
   writeFileSync(join(root, 'sessions', 'fixture.jsonl'), JSON.stringify(fixture.event));
-  const server = createServer((req, res) => {
-    const module = req.url === '/markdown.mjs';
-    res.setHeader('Content-Type', module ? 'text/javascript' : 'text/html');
-    res.end(readFileSync(new URL(module ? '../web/markdown.mjs' : '../web/index.html', import.meta.url)));
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  const open = await panelPage(t);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium',
     args: ['--no-sandbox'], headless: true });
   t.after(() => browser.close());
@@ -64,7 +58,7 @@ test('real limits card in Europe/Warsaw: reset boundary and partial telemetry', 
       writeFileSync(join(root, 'sessions', 'fixture.jsonl'), JSON.stringify(event));
     }
     if (phase === 'reset') now = new Date(fixture.reset);
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await open(page);
     await page.evaluate(() => document.getElementById('limits-btn').click());
     await page.locator('#limits .limit').first().waitFor();
     const text = await page.locator('#limits .limit').first().innerText();

@@ -127,6 +127,30 @@ test('planner runs on request and records a validated review draft', async t => 
   assert.equal(readFileSync(plannerLog, 'utf8'), 'called\n');
 });
 
+test('stopping curator leaves a requested idea review in the same project running', async t => {
+  const { req, root, plannerLog } = await fixture(t);
+  const { projects: [, { projectId }] } = await req('chats');
+  const watch = await req('control/curator', { action: 'start', projectId, version: 0,
+    scope: 'project', planIds: [], hours: 1 });
+  const row = await create(req, { projectId });
+  const bin = join(root, 'fake-planner');
+  const release = join(root, 'continue');
+  writeFileSync(bin, readFileSync(bin, 'utf8').replace('printf', `touch '${plannerLog}'
+for i in $(seq 1 200); do test -e '${release}' && break; sleep 0.05; done
+printf`));
+  const result = update(req, row, 'review').catch(error => error);
+  for (let i = 0; i < 200 && !fs.existsSync(plannerLog); i++)
+    await new Promise(resolve => setTimeout(resolve, 20));
+  assert.ok(fs.existsSync(plannerLog));
+  const stopped = await req('control/curator', { action: 'stop', projectId, version: watch.version });
+  writeFileSync(release, '');
+  assert.equal(stopped.enabled, false);
+  const review = await result;
+  if (review instanceof Error) throw review;
+  assert.equal(review.status, 'review');
+  assert.equal(readFileSync(plannerLog, 'utf8'), 'called\n');
+});
+
 test('chat attachments are copied only from the addressed open topic', async t => {
   const { cfg, req, base } = await fixture(t);
   const { projects: [, project] } = await req('chats');

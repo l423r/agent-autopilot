@@ -1,18 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { panelPage } from './fixtures/panel-page.mjs';
 import { parsePlan } from '../lib/plan.mjs';
 import { chromium } from 'playwright-core';
 
 // Serve only repository assets; all API calls are intercepted, no daemon or account needed.
 test('now panel: mobile states, titles, resume and visible-only polling', async t => {
-  const server = createServer((req, res) => {
-    const module = req.url === '/markdown.mjs';
-    res.setHeader('Content-Type', module ? 'text/javascript' : 'text/html');
-    res.end(readFileSync(new URL(module ? '../web/markdown.mjs' : '../web/index.html', import.meta.url)));
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const open = await panelPage(t);
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || '/usr/bin/chromium', args: ['--no-sandbox'], headless: true });
@@ -70,7 +64,7 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
       await page.setViewportSize({ width, height: 844 });
       for (const kind of Object.keys(views)) {
         view = views[kind];
-        await page.goto(`http://127.0.0.1:${server.address().port}`);
+        await open(page);
         await page.locator('[data-tab="status"]').click();
         await page.waitForFunction(text => document.querySelector('#now-title').textContent === text, view.title);
         assert.equal(await page.locator('#pill-text').textContent(), view.short);
@@ -234,6 +228,5 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();
-    await new Promise(resolve => server.close(resolve));
   }
 });
