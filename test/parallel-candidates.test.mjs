@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { taskScope } from '../lib/plan.mjs';
+import { pickWorker } from '../lib/queue.mjs';
 import { createHostMonitor } from '../lib/worker-budget.mjs';
 import { migrateWorkerState } from '../lib/worker-state.mjs';
 
@@ -164,6 +165,43 @@ test('unresolved dependencies veto only the affected task, without reading unrel
   assert.equal((await inspect(f)).tasks[0].waitReason, 'dependency');
   f.write(f.a, analysis + '\n### Task 2: Позже\n- [ ] Зависит от проекта');
   assert.equal((await inspect(f)).tasks[0].waitReason, null);
+});
+
+test('a prerequisite reopened during quota reads or awaiting an answer cannot unlock a task', async t => {
+  const f = fixture(t);
+  f.a.dependsOn = [f.b.planId];
+  const done = analysis.replace('[ ]', '[x]');
+  f.write(f.b, done);
+  const report = await inspect(f, { usage: () => { f.write(f.b, analysis); return usage(); } });
+  assert.equal(report.tasks[0].waitReason, 'dependency');
+  f.write(f.b, done);
+  Object.assign(f.b, { status: 'waiting-user', question: 'PRIVATE_QUESTION', waitingTask: 'Task 1' });
+  assert.equal((await inspect(f)).tasks[0].waitReason, 'dependency');
+});
+
+test('reserve quota in dispatcher order when only an urgent task can use the spare account', async t => {
+  const f = fixture(t);
+  const { cfg, state, a, b } = f;
+  cfg.accounts = [{ name: 'primary' }, { name: 'spare', configDir: join(f.dir, 'spare') }];
+  const inputs = { host: monitor(), usage: account => ({ observedAt: +now,
+    week: { percent: account.name === 'primary' ? 90 : 98 } }) };
+  b.priority = 'urgent';
+  for (const [startNext, urgentStreak, first] of [
+    [null, 0, b], [a.planId, 0, a], [b.planId, 3, a],
+  ]) {
+    Object.assign(state, { startNext, urgentStreak });
+    const { target } = pickWorker(state, cfg, now, inputs);
+    assert.equal(target.planId, first.planId);
+    const live = structuredClone(state);
+    live.plans[first.planId].status = 'running';
+    live.runs.live = { ...first, ...target, runId: 'live', allowSolo: true };
+    const next = pickWorker(live, cfg, now, inputs);
+    assert.equal(next.target?.planId ?? null, first === b ? null : b.planId);
+    const { pairs } = await inspect(f, inputs);
+    assert.equal(pairs[0].decision, next.target ? 'allowed' : 'denied');
+    assert.equal(pairs[0].reason, next.target ? null : 'accounts');
+    state.queue.reverse();
+  }
 });
 
 test('missing or stale running profile never confers light-pair privileges', async t => {

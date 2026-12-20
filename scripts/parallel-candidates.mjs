@@ -41,6 +41,10 @@ function mentionsDependency(markdown, taskId, hash) {
   return marked !== markdown && taskScope(marked, taskId)?.hash !== hash;
 }
 
+function closedPlan(plan) {
+  return plan.tasks.length > 0 && !nextTask(plan) && new Set(plan.tasks.map(t => t.id)).size === plan.tasks.length;
+}
+
 function inspectPlan(p, cfg, settings, repositories, completed) {
   const row = { project: projectName(cfg, p), planId: p.planId, taskId: null, taskHash: null,
     kind: 'solo', waitReason: null, conflicts: [], resources: null };
@@ -52,7 +56,7 @@ function inspectPlan(p, cfg, settings, repositories, completed) {
   if (!plan?.tasks.length) return { row: { ...row, waitReason: 'missing' }, profile: solo };
   const task = nextTask(plan);
   if (!task) {
-    if (!p.block && !p.manualHold && p.status !== 'running' && new Set(plan.tasks.map(t => t.id)).size === plan.tasks.length)
+    if (!p.block && !p.manualHold && !p.question && p.status !== 'running' && closedPlan(plan))
       completed.add(p.planId);
     return null;
   }
@@ -167,6 +171,18 @@ function memoryFloor(a, b, settings) {
   return (light && settings.lightMemoryMiB) || settings.minMemoryMiB;
 }
 
+// Only urgent tasks can use a nearly exhausted account. For a mixed pair
+// follow pickWorker's priority, including promotion and the fairness turn.
+function reservationOrder(a, b, state, now) {
+  if ((a.p.priority === 'urgent') === (b.p.priority === 'urgent')) return [a, b];
+  const [urgent, other] = a.p.priority === 'urgent' ? [a, b] : [b, a];
+  const p = other.p;
+  const since = Date.parse(p.waitingSince ?? p.addedAt ?? state.events[0].at);
+  const normal = p.priority === 'normal' || now - since >= 3600_000;
+  return (state.urgentStreak >= 3 && normal) || state.startNext === p.planId
+    ? [other, urgent] : [urgent, other];
+}
+
 export function analyzeCandidates(cfg, state, { now = new Date(), host = createHostMonitor(), usage = readUsage, examples = [] } = {}) {
   const settings = workerSettings(cfg, state);
   const capacity = host(workerPaths(cfg, state), now, settings);
@@ -185,6 +201,16 @@ export function analyzeCandidates(cfg, state, { now = new Date(), host = createH
   const decide = (item, candidates) => decideWorkerPlan(item.p, item.plan, state.accounts,
     now, cfg, candidates(item.p.priority));
   const free = accounts(active);
+  // A prerequisite can reopen while account telemetry is being read.
+  const dependencies = new Set(items.flatMap(({ p }) => Array.isArray(p?.dependsOn) ? p.dependsOn : []));
+  for (const id of dependencies) {
+    if (!completed.has(id)) continue;
+    const p = state.plans[id];
+    try {
+      if (state.blocks[id] || !closedPlan(parsePlan(readFileSync(resolve(p.projectDir, p.planPath), 'utf8'))))
+        completed.delete(id);
+    } catch { completed.delete(id); }
+  }
   for (const item of items) {
     const { p, row, locks } = item;
     if (row.waitReason) continue;
@@ -225,7 +251,10 @@ export function analyzeCandidates(cfg, state, { now = new Date(), host = createH
     if (wait) return deny(wait);
     if (types.length) return deny('conflict');
     if (active.length && !a.running && !b.running) return deny('full');
-    if (!active.length && decide(b, accounts([{ account: a.account }])).action !== 'run') return deny('accounts');
+    if (!active.length) {
+      const [first, second] = reservationOrder(a, b, state, now);
+      if (decide(second, accounts([{ account: first.account }])).action !== 'run') return deny('accounts');
+    }
     const limits = active.length && active[0].workload !== 'light' ? { ...capacity, light: null } : capacity;
     const decision = pairDecision(a.profile, b.profile, limits, true);
     if (!decision.allowed) return deny(decision.reason);
