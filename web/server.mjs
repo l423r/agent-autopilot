@@ -28,6 +28,8 @@ import { completeReport, openReportCycle } from '../lib/report-events.mjs';
 import { policyConfig, workerSettings } from '../lib/worker-budget.mjs';
 import { reportRoutes, overviewReports } from './reports.mjs';
 import { overview } from '../lib/overview.mjs';
+import { memoryProject } from '../lib/memory-sources.mjs';
+import { curatorRoutes, startCurators } from './curator.mjs';
 import { controlRoutes, migrateControl } from './control.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -89,6 +91,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       const currentPlan = isActive ? active.planPath : (plans.find(p => !p.finished) ?? plans[0])?.planPath ?? null;
       return {
         name: project.name, projectDir: project.projectDir, active: isActive,
+        projectId: memoryProject(cfg, project)?.projectId,
         status: isActive ? state.status : null, currentPlan, plans,
         ...(isActive && state.status === 'sleeping' && { waitReason: sleepingWaitReason(state) }),
       };
@@ -208,6 +211,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
   const routes = {
     ...controlRoutes(currentPolicy, { readJson, sendJson }),
+    ...curatorRoutes(currentPolicy, { readJson, sendJson }),
     ...reportRoutes(cfg, { readJson }),
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
     'GET /fonts/inter-cyrillic.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-cyrillic.woff2'), 'font/woff2'),
@@ -444,9 +448,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       throw error;
     }
   }
+  const stopCurators = startCurators(currentPolicy);
   return {
     port: server.address().port,
     close: () => new Promise(r => {
+      stopCurators();
       chats.close();
       server.close(() => r(closeDesktop?.()));
       server.closeAllConnections();

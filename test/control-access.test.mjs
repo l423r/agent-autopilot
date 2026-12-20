@@ -282,3 +282,120 @@ test('project panel opens the exact plan and linked chat, returns to the draft o
   }
   assert.deepEqual(JSON.parse(readFileSync(file)).links.map(row => row.chatId), [b.chatId, a.chatId]);
 });
+
+test('Caddy protects curator settings, freezes the series and serializes owner actions', async t => {
+  const { cfg, a, b, authorization, url, origin, stateDir } = await panel(t);
+  const { projectId, planId } = a;
+  const endpoint = url + 'api/control/curator';
+  const get = (id = projectId, headers = { authorization }) =>
+    fetch(endpoint + '?' + new URLSearchParams({ projectId: id }), { headers });
+  const post = (body, headers) => fetch(endpoint, { method: 'POST', body: JSON.stringify(body),
+    headers: { authorization, Origin: origin, 'Content-Type': 'application/json', ...headers } });
+  const plan = { projectId, version: 0, action: 'start', scope: 'plan', planIds: [planId], hours: 6 };
+  const before = contents(stateDir);
+  assert.equal((await get(projectId, {})).status, 401);
+  assert.equal((await post(plan, { authorization: '' })).status, 401);
+  const response = await get();
+  assert.equal(response.status, 200);
+  const initial = await response.json();
+  assert.equal(initial.enabled, false);
+  assert.equal(initial.version, 0);
+  assert.deepEqual(initial.log, []);
+  assert.equal((await post(plan, { Origin: 'https://other.invalid' })).status, 403);
+  assert.equal((await get(randomUUID())).status, 404);
+  assert.equal((await post({ ...plan, planIds: [b.planId] })).status, 404);
+  for (const extra of [{ command: 'run' }, { url: 'https://elsewhere.invalid' }, { path: '..' },
+    { action: 'run' }, { hours: -1 }, { scope: 'series', planIds: [planId, planId] }])
+    assert.equal((await post({ ...plan, ...extra })).status, 400);
+  assert.deepEqual(contents(stateDir), before);
+  const results = await Promise.all([post(plan), post(plan)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const active = await results.find(r => r.ok).json();
+  assert.equal(active.enabled, true);
+  assert.equal(active.expiresAt - active.startedAt, 6 * 3600000);
+  assert.equal(active.nextAt - active.startedAt, 600000);
+  assert.equal(active.lastAt, null);
+  assert.equal(active.log.length, 1);
+  assert.equal((await (await get(b.projectId)).json()).enabled, false);
+  const stop = { projectId, version: 1, action: 'stop' };
+  const stopped = await (await post(stop)).json();
+  assert.equal(stopped.enabled, false);
+  assert.equal(stopped.nextAt, null);
+  assert.equal((await post(stop)).status, 409);
+  const add = name => {
+    const planPath = 'plans/' + name + '.md';
+    writeFileSync(join(cfg.projectDir, planPath), '# ' + name + '\n### Task 1: проверка\n- [ ] шаг\n');
+    return planIdFor({ ...cfg, planPath });
+  };
+  const planIds = [planId, add('second')];
+  const series = await post({ ...plan, version: 2, scope: 'series', planIds });
+  assert.equal(series.status, 200);
+  add('third');
+  const current = await (await get()).json();
+  assert.deepEqual(current.planIds, planIds);
+  assert.equal(current.plans.length, 3);
+  assert.equal(current.log.length, 3);
+  assert.doesNotMatch(JSON.stringify(current), /projectDir|control-|uploads|history.jsonl/);
+  const file = join(stateDir, 'curator.json');
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  for (const path of [file, join(cfg.projectDir, 'plans')]) {
+    renameSync(path, path + '.old');
+    symlinkSync(path + '.old', path);
+    try {
+      assert.equal((await get()).status, 404);
+      assert.equal((await post({ ...stop, version: current.version })).status, 404);
+    } finally { rmSync(path); renameSync(path + '.old', path); }
+  }
+});
+
+test('curator dialog preserves the draft and opens from project cards, keyboard and touch', async t => {
+  const { cfg, a, authorization, url } = await panel(t);
+  writeFileSync(join(cfg.projectDir, 'plans/next.md'), '# Следующий план\n### Task 1: Разработка\n- [ ] Код\n');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+    args: ['--no-sandbox', '--disable-background-networking'] });
+  t.after(() => browser.close());
+  for (const width of [1440, 390]) {
+    const mobile = width === 390;
+    const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: mobile,
+      extraHTTPHeaders: { authorization } });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url + '?' + new URLSearchParams({ projectId: a.projectId, chatId: a.chatId }));
+    await page.locator('#input').fill('Черновик');
+    if (mobile) await page.locator('#project-plan').tap();
+    const click = async button => mobile ? button.tap() : button.press('Enter');
+    const open = page.locator('#project-panel').getByRole('button', { name: 'Куратор', exact: true });
+    const modal = page.getByRole('dialog', { name: /Куратор/ });
+    const button = name => modal.getByRole('button', { name, exact: true });
+    await page.route('**/api/control/curator?*', route => route.fulfill({ status: 503, json: { error: 'Нет связи' } }), { times: 1 });
+    await click(open);
+    await modal.getByText('Нет связи').waitFor();
+    await click(button('Повторить'));
+    await modal.getByLabel('Что проверять').selectOption('series');
+    await modal.getByLabel('План 0', { exact: true }).check();
+    await modal.getByLabel('Следующий план', { exact: true }).check();
+    await modal.getByLabel('Срок').selectOption('24');
+    await click(button('Включить'));
+    const stop = button('Остановить');
+    await stop.waitFor();
+    for (const text of ['Серия планов', 'План 0', 'Следующий план', 'До ', 'Последняя проверка', 'Следующая проверка', 'Журнал действий'])
+      assert.ok((await modal.innerText()).includes(text), text);
+    assert.ok((await stop.boundingBox()).height >= 44);
+    assert.ok(await modal.evaluate(node => node.scrollWidth <= node.clientWidth));
+    if (process.env.CURATOR_SCREENS)
+      await page.screenshot({ path: join(process.env.CURATOR_SCREENS, 'curator-' + width + '.png') });
+    await click(stop);
+    await modal.getByText('Остановлен владельцем', { exact: true }).first().waitFor();
+    await page.keyboard.press('Escape');
+    if (mobile) await page.locator('#project-back').tap();
+    assert.equal(await page.locator('#input').inputValue(), 'Черновик');
+    await page.goto(url + '#tab=plan');
+    const card = page.locator('#projects .project').first();
+    await card.locator('.card-head').click();
+    await click(card.getByRole('button', { name: 'Куратор', exact: true }));
+    await modal.getByText('Остановлен владельцем', { exact: true }).first().waitFor();
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});

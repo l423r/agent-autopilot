@@ -339,6 +339,11 @@
   #workspace-dialog p { margin: 8px 0; }
   #workspace-dialog pre { white-space: pre-wrap; background: var(--bg); padding: 10px; }
   #workspace-dialog label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .curator-times, .curator-hint { color: var(--muted); font-size: 14px; white-space: pre-line; line-height: 1.55; }
+  .curator-series { overflow: auto; max-height: 28dvh; }
+  .curator-series input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+  .curator summary { padding: 14px 0; cursor: pointer; }
+  .curator .memory-card ul { margin: 8px 0; padding-left: 20px; }
   .memory-card, .trash-card { padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
   .memory-card p, .trash-card p { margin: 6px 0; white-space: pre-wrap; }
   .memory-card details { border-top: 1px solid var(--line); margin-top: 6px; }
@@ -806,6 +811,7 @@
         <button class="btn ghost" data-workspace="plan" type="button">План</button>
         <button class="btn ghost" data-workspace="memory" type="button">Память проекта</button>
         <button class="btn ghost" data-workspace="reports" type="button">Отчёты проекта</button>
+        <button id="project-curator" class="btn ghost" type="button">Куратор</button>
         <button id="project-collapse" class="btn ghost" type="button">Свернуть</button>
       </div>
       <div id="project-content"></div>
@@ -2898,6 +2904,7 @@ function projectCard(project) {
       autoOpened.add(project.name);
       openPlans.add(`${project.name}\n${current.planPath}`);
     }
+    if (project.projectId) details.append(action('Куратор', () => openCurator(project, project.currentPlan)));
     const others = project.plans.filter(p => p !== current);
     if (current) details.append(planBlock(project, current, true));
     if (others.length) details.append(el('div', 'phase', 'Другие планы'));
@@ -3967,6 +3974,100 @@ for (const button of workspace.querySelectorAll('[data-workspace]'))
   button.addEventListener('click', () => openRight(button.dataset.workspace));
 projectMedia.addEventListener('change', () => workspace.classList.remove('view-project'));
 topicMedia.addEventListener('change', () => workspace.classList.remove('view-topics'));
+
+function openCurator(project, choice) {
+  const { projectId } = project;
+  const body = el('div', 'curator');
+  body.setAttribute('aria-live', 'polite');
+  dialog('Куратор · ' + project.name, [body]);
+  $('workspace-dialog-actions').firstChild.textContent = 'Закрыть';
+  const endpoint = 'api/control/curator';
+  const scopes = { plan: 'План', series: 'Серия планов', project: 'Весь проект' };
+  const time = at => at == null ? '—' : new Date(at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+  const refresh = () => load();
+  async function load(command) {
+    body.replaceChildren(el('p', '', command ? 'Сохраняю…' : 'Загружаю настройки…'));
+    try {
+      const data = await api(command ? endpoint : endpoint + '?' + new URLSearchParams({ projectId }),
+        command && { projectId, ...command });
+      if (!body.isConnected || !topicModal.open) return;
+      render(data);
+    } catch (error) {
+      body.replaceChildren(el('p', 'bad', error.message), action('Повторить', refresh));
+    }
+  }
+  function render(data) {
+    const { plans, version, enabled, scope, planIds, log } = data;
+    const state = el('div', 'memory-card');
+    const actions = el('div', 'workspace-actions');
+    const submit = command => load({ ...command, version });
+    state.append(el('strong', '', enabled ? 'Включён · ' + scopes[scope] : 'Выключен'));
+    if (enabled) {
+      state.append(el('p', '', 'До ' + time(data.expiresAt)));
+      if (planIds.length) {
+        const list = el('ul');
+        for (const id of planIds)
+          list.append(el('li', '', plans.find(p => p.planId === id)?.planTitle ?? 'План недоступен'));
+        state.append(list);
+      }
+      actions.append(action('Остановить', () => submit({ action: 'stop' })));
+    }
+    if (data.status !== 'Выключен') state.append(el('p', '', data.status));
+    state.append(el('p', 'curator-times', 'Последняя проверка · ' + time(data.lastAt) +
+      '\nСледующая проверка · ' + time(data.nextAt)));
+    body.replaceChildren(state);
+    if (!enabled) {
+      if (!plans.length) body.append(el('p', '', 'У проекта пока нет планов.'));
+      const kind = el('select');
+      for (const [value, name] of Object.entries(scopes))
+        if (value === 'project' || plans.length >= (value === 'series' ? 2 : 1)) kind.add(new Option(name, value));
+      const hours = el('select');
+      for (const [value, name] of [[1, '1 час'], [6, '6 часов'], [24, 'Сутки'], [168, 'Неделя']])
+        hours.add(new Option(name, value));
+      const selection = el('div');
+      const plan = el('select');
+      for (const p of plans) plan.add(new Option(displayPlan(p), p.planId, false, p.planPath === choice));
+      const series = el('div', 'curator-series');
+      for (const p of plans) {
+        const check = el('input');
+        check.type = 'checkbox';
+        check.value = p.planId;
+        const label = el('label');
+        label.append(check, displayPlan(p));
+        series.append(label);
+      }
+      const selectedIds = () => kind.value === 'project' ? [] : kind.value === 'plan' ? [plan.value]
+        : [...series.querySelectorAll(':checked')].map(input => input.value);
+      const start = action('Включить', () => submit({ action: 'start', scope: kind.value,
+        hours: Number(hours.value), planIds: selectedIds() }), true);
+      const validate = () => { start.disabled = kind.value === 'series' && selectedIds().length < 2; };
+      const select = () => {
+        if (kind.value === 'project') selection.replaceChildren(el('p', '', 'Включая новые планы проекта.'));
+        else if (kind.value === 'plan') selection.replaceChildren(labeled('План для наблюдения', plan));
+        else selection.replaceChildren(el('p', '', 'Выберите минимум два плана. Состав серии сохранится.'), series);
+        validate();
+      };
+      kind.onchange = select;
+      series.onchange = validate;
+      select();
+      body.append(labeled('Что проверять', kind), selection, labeled('Срок', hours),
+        el('p', 'curator-hint', 'Проверки выполняются локально, без модели. Наблюдение за планом или серией закончится раньше, если все задачи выполнены.'));
+      actions.append(start);
+    }
+    actions.append(action('Обновить', refresh));
+    const history = el('details');
+    history.append(el('summary', '', 'Журнал действий · ' + log.length));
+    if (!log.length) history.append(el('p', '', 'Действий пока нет.'));
+    for (const item of [...log].reverse()) history.append(el('p', '', time(item.at) + ' · ' + item.text));
+    body.append(actions, history);
+  }
+  refresh();
+}
+
+$('project-curator').addEventListener('click', () => {
+  const project = catalog.find(p => p.projectId === selected?.projectId);
+  if (project) openCurator(project, planChoices.get(project.projectId));
+});
 
 function planTopics(scope, data, refresh) {
   const box = el('div', 'plan-topics');

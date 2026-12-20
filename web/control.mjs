@@ -44,7 +44,7 @@ export function migrateControl(dir) {
 
 // Never invoke chatProjects on GET: it would write new bindings. A display
 // name is not an address, even when it happens to be unique today.
-function projectFor(cfg, projectId) {
+export function projectFor(cfg, projectId) {
   if (!uuid(projectId)) fail(404);
   const registry = JSON.parse(readLocalFile(resolve(cfg.stateDir, 'web/chats/projects.json'), 1024 * 1024) ?? '[]');
   const matches = registry.filter(row => row.projectId === projectId);
@@ -140,26 +140,30 @@ export function linkControl(cfg, body) {
   }));
 }
 
-export function controlRoutes(currentPolicy, { readJson, sendJson }) {
-  const route = write => async (req, res) => {
+export function controlRoute(currentPolicy, { readJson, sendJson }, operation, fields) {
+  const write = !fields;
+  return async (req, res) => {
     const query = new URL(req.url, 'http://localhost').searchParams;
     if (write && req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
       fail(415, 'Нужен запрос application/json');
     for (const field of query.keys()) {
-      if (write || !['projectId', 'planId'].includes(field) || query.getAll(field).length !== 1)
+      if (write || !fields.includes(field) || query.getAll(field).length !== 1)
         fail(400, 'Неверные параметры запроса');
     }
     const input = write ? await readJson(req) : Object.fromEntries(query);
     try {
-      const result = write ? linkControl(currentPolicy(), input) : readControl(currentPolicy(), input);
+      const result = operation(currentPolicy(), input);
       sendJson(res, 200, result);
     } catch (error) {
       if (error.status) throw error;
       fail(503, 'Данные проекта временно недоступны');
     }
   };
+}
+
+export function controlRoutes(currentPolicy, io) {
   return {
-    'GET /api/control': route(false),
-    'POST /api/control/links': route(true),
+    'GET /api/control': controlRoute(currentPolicy, io, readControl, ['projectId', 'planId']),
+    'POST /api/control/links': controlRoute(currentPolicy, io, linkControl),
   };
 }
