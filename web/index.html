@@ -89,6 +89,19 @@
   .msg .imgs img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .composer textarea { flex: 1; min-width: 0; resize: none; max-height: 40vh; min-height: 44px; padding: 10px 12px;
     border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+  #voice-mic { min-width: 44px; padding: 0 10px; font-size: 19px; line-height: 1; }
+  #voice-panel { flex: 0 0 100%; min-width: 0; max-height: 38dvh; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--bg); }
+  #voice-panel[hidden], #voice-panel [hidden] { display: none; }
+  #voice-status { padding: 0; margin: 0 0 6px; }
+  .voice-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .voice-actions .btn { padding: 0 10px; }
+  .voice-actions .btn[aria-pressed="true"] { border-color: var(--accent2); color: var(--accent2); }
+  #voice-timer { font-variant-numeric: tabular-nums; min-width: 4ch; }
+  #voice-editor textarea { display: block; width: 100%; min-height: 66px; margin: 6px 0; }
+  #voice-uncertain { margin-bottom: 6px; overflow-wrap: anywhere; }
+  #voice-uncertain ul { margin: 4px 0; padding-left: 22px; }
+  #voice-uncertain mark { border-radius: 3px; background: var(--panel2); color: var(--accent2); }
   .composer textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
   .btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: none; background: var(--accent); color: #fff; font-weight: 600; }
   .btn:disabled { opacity: .45; }
@@ -741,7 +754,29 @@
       <div class="mentions hidden" id="mentions"></div>
       <div class="pending hidden" id="pending"></div>
       <button class="suggest hidden" id="suggest-btn" type="button"></button>
+      <div id="voice-panel" hidden>
+        <p id="voice-status" class="workspace-status" role="status"></p>
+        <div id="voice-versions" class="voice-actions" role="group" aria-label="Версия расшифровки" hidden>
+          <button id="voice-original" class="btn ghost" type="button" aria-pressed="false">Дословно</button>
+          <button id="voice-cleaned" class="btn ghost" type="button" aria-pressed="true">Очищено</button>
+        </div>
+        <div id="voice-editor" hidden>
+          <textarea id="voice-text" aria-label="Текст диктовки" rows="2"></textarea>
+          <details id="voice-uncertain" hidden>
+            <summary>Спорные фрагменты расшифровки</summary>
+            <ul id="voice-uncertain-list"></ul>
+          </details>
+        </div>
+        <div class="voice-actions">
+          <span id="voice-timer" role="timer" hidden></span>
+          <button id="voice-done" class="btn" type="button" hidden>Готово</button>
+          <button id="voice-insert" class="btn" type="button" hidden>Вставить в черновик</button>
+          <button id="voice-cancel" class="btn ghost" type="button" hidden>Отменить запись</button>
+          <button id="voice-undo" class="btn ghost" type="button" hidden>Отменить вставку</button>
+        </div>
+      </div>
       <label class="attach" aria-label="Прикрепить картинку">📎<input type="file" id="file-input" accept="image/*" multiple></label>
+      <button id="voice-mic" class="btn ghost" type="button" aria-label="Диктовать" aria-controls="voice-panel" aria-expanded="false" title="Диктовать" disabled>🎙</button>
       <textarea id="input" rows="1" placeholder="Сообщение" maxlength="20000" disabled></textarea>
       <button class="btn" id="send-btn" type="submit">Отправить</button>
       <button class="btn stop hidden" id="stop-btn" type="button">Стоп</button>
@@ -1010,7 +1045,10 @@ async function showLocation() {
 }
 
 function showTab(name, { fromReport = false, restore = true } = {}) {
-  if (currentTab === 'chat' && name !== 'chat') preserveFocus();
+  if (currentTab === 'chat' && name !== 'chat') {
+    preserveFocus();
+    interruptRecording('Запись прервана при смене вкладки.');
+  }
   if (currentTab === 'reports' && name !== 'reports') leaveReports();
   currentTab = name;
   document.body.classList.toggle('show-overview', name === 'overview');
@@ -1787,7 +1825,7 @@ function stateFor(scope) {
   if (!topicStates.has(key)) {
     const saved = readSession(key, {});
     topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
-      edited: saved.edited, target: saved.target, request: saved.request,
+      edited: saved.edited, target: saved.target, request: saved.request, version: 0,
       attachments: (saved.images ?? []).map(({ id, name }) => makeAttachment(scope, {
         id, name, url: 'uploads/' + encodeURIComponent(id) + '?' + new URLSearchParams(pair(scope)), state: 'ready',
       })) });
@@ -1799,6 +1837,10 @@ function saveDraft(scope = selected) {
   if (!scope) return;
   const draft = stateFor(scope);
   if (showing(scope)) {
+    if (draft.value !== input.value) {
+      draft.version++;
+      delete draft.voiceUndo;
+    }
     Object.assign(draft, { value: input.value, start: input.selectionStart, end: input.selectionEnd });
     if (displayedChat && currentTab === 'chat' && !workspace.matches('.view-topics, .view-project'))
       draft.top = scroller.scrollTop;
@@ -1867,6 +1909,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
     return;
   }
   preserveFocus();
+  interruptRecording('Запись прервана при смене темы.');
   source?.close();
   source = null;
   historyLoad++;
@@ -2024,6 +2067,8 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
   } catch (error) {
     if (!current(scope) || request !== historyLoad) return;
     if (error.status === 404) {
+      const take = voiceTakes.get(keyOf(scope));
+      if (take) dismissVoice(take);
       source?.close();
       displayedChat = null;
       setBusy(false);
@@ -2099,6 +2144,313 @@ function autosize() {
 }
 input.addEventListener('input', autosize);
 
+/* ---------- Voice dictation ---------- */
+const voiceTab = newRequestId();
+const voiceTakes = new Map();
+const voiceEditor = $('voice-text');
+const voiceLimit = 12 * 1024 * 1024;
+const voiceFormats = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg', 'audio/wav'];
+const voiceStages = {
+  permission: 'Ожидание доступа к микрофону…',
+  finishing: 'Завершение записи…',
+  uploading: 'Загрузка записи…',
+  waiting: 'Ожидание распознавания…',
+  recognizing: 'Распознавание речи…',
+};
+let capturingVoice;
+let shownVoice;
+let shownVoiceVersion;
+
+const voiceFor = () => selected && voiceTakes.get(keyOf(selected));
+const isVoiceCurrent = take => voiceTakes.get(keyOf(take.scope)) === take;
+
+function paintVoice() {
+  const take = voiceFor();
+  const undo = selected && stateFor(selected).voiceUndo;
+  const phase = take?.phase;
+  const editing = phase === 'editing';
+  const canUndo = !take || phase === 'notice';
+  const panelVisible = Boolean(displayedChat && (take || undo));
+  $('voice-mic').disabled = !displayedChat || Boolean(capturingVoice || take && phase !== 'notice');
+  $('voice-mic').setAttribute('aria-expanded', String(panelVisible));
+  $('voice-panel').hidden = !panelVisible;
+  $('voice-done').hidden = phase !== 'recording';
+  $('voice-cancel').hidden = !take || phase === 'notice';
+  $('voice-cancel').textContent = take?.controller ? 'Отменить распознавание'
+    : editing ? 'Удалить расшифровку' : 'Отменить запись';
+  $('voice-undo').hidden = !canUndo || !undo;
+  $('voice-versions').hidden = !editing;
+  $('voice-editor').hidden = !editing;
+  $('voice-insert').hidden = !editing;
+  $('voice-timer').hidden = phase !== 'recording';
+  let message = take?.message || voiceStages[phase] || '';
+  if (phase === 'recording') message = take.warning || 'Запись до 2 мин · 12 МиБ';
+  if (editing && !message) {
+    const changed = String(stateFor(selected).version) !== take.draftVersion;
+    message = [take.cleanupFailed && 'Очистка недоступна. Показана дословная расшифровка.',
+      changed && 'Черновик изменился. Текст будет вставлен у курсора.'].filter(Boolean).join(' ');
+  }
+  const voiceStatus = $('voice-status');
+  const error = Boolean(take?.error);
+  if (voiceStatus.textContent !== message || voiceStatus.classList.contains('bad') !== error)
+    status(voiceStatus, message, error);
+
+  if (editing && (shownVoice !== take || shownVoiceVersion !== take.variant)) {
+    shownVoice = take;
+    shownVoiceVersion = take.variant;
+    voiceEditor.value = take.edits[take.variant];
+    $('voice-original').setAttribute('aria-pressed', take.variant === 'original');
+    $('voice-cleaned').setAttribute('aria-pressed', take.variant === 'cleaned');
+    $('voice-cleaned').disabled = take.cleanupFailed;
+    paintVoiceUncertainty(take);
+  } else if (!editing) {
+    shownVoice = null;
+    voiceEditor.value = '';
+  }
+}
+
+function paintVoiceUncertainty(take) {
+  const ranges = take.uncertain.map(fragment => take.variant === 'original'
+    ? [fragment.originalStart, fragment.originalEnd] : [fragment.start, fragment.end]);
+  const text = take[take.variant];
+  const list = $('voice-uncertain-list');
+  list.replaceChildren(...ranges.map(([start, end]) => {
+    const item = el('li');
+    item.append(el('mark', '', text.slice(start, end)));
+    return item;
+  }));
+  $('voice-uncertain').hidden = !list.childElementCount;
+}
+
+function releaseVoice(take) {
+  clearInterval(take.clock);
+  take.stream?.getTracks().forEach(track => track.stop());
+  if (capturingVoice === take) capturingVoice = null;
+}
+
+function dismissVoice(take, message, error = false) {
+  if (!isVoiceCurrent(take)) return;
+  if (message) voiceTakes.set(keyOf(take.scope), { scope: take.scope, phase: 'notice', message, error });
+  else voiceTakes.delete(keyOf(take.scope));
+  if (take.recorder && take.recorder.state !== 'inactive') take.recorder.stop();
+  releaseVoice(take);
+  if (take.controller) {
+    // Closing the upload also cancels processing if the cancellation request cannot reach the server.
+    if (!take.controller.signal.aborted) api('api/voice/cancel', take.identity).catch(() => {});
+    take.controller.abort();
+  }
+  paintVoice();
+}
+
+function interruptRecording(message) {
+  if (capturingVoice) dismissVoice(capturingVoice, message, true);
+}
+
+function tickVoice(take) {
+  const seconds = Math.floor((performance.now() - take.started) / 1000);
+  $('voice-timer').textContent = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+  if (seconds >= 110) {
+    take.warning = 'Запись скоро завершится по лимиту времени';
+    paintVoice();
+  }
+  // Leave time for the recorder to deliver the final encoded frame.
+  if (seconds >= 119) finishVoice(take);
+}
+
+async function startVoice() {
+  const active = voiceFor();
+  if (!displayedChat || capturingVoice || active && active.phase !== 'notice') return;
+  const scope = selected;
+  saveDraft(scope);
+  const draft = stateFor(scope);
+  const identity = { ...pair(scope), tabId: voiceTab, requestId: newRequestId() };
+  const take = { scope, identity, phase: 'permission', start: input.selectionStart, end: input.selectionEnd,
+    draftVersion: String(draft.version) };
+  voiceTakes.set(keyOf(scope), take);
+  capturingVoice = take;
+  paintVoice();
+  const unavailable = !window.isSecureContext ? 'Для записи нужен HTTPS.'
+    : !navigator.mediaDevices?.getUserMedia ? 'Микрофон недоступен в этом браузере.' : '';
+  if (unavailable) return dismissVoice(take, unavailable, true);
+  const mimeType = voiceFormats.find(type => window.MediaRecorder?.isTypeSupported?.(type));
+  if (!mimeType) return dismissVoice(take, 'Нет поддерживаемого формата записи.', true);
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    take.stream = stream;
+    if (!isVoiceCurrent(take)) return releaseVoice(take);
+    const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64000 });
+    take.recorder = recorder;
+    const chunks = [];
+    let size = 0;
+    recorder.addEventListener('dataavailable', event => {
+      if (!isVoiceCurrent(take) || !event.data.size) return;
+      size += event.data.size;
+      if (size > voiceLimit) return dismissVoice(take, 'Запись больше 12 МиБ. Попробуйте ещё раз.', true);
+      chunks.push(event.data);
+      if (size >= 10 * 1024 * 1024 && take.phase === 'recording') {
+        take.warning = 'Запись близка к пределу 12 МиБ';
+        paintVoice();
+      }
+    });
+    recorder.addEventListener('stop', () => {
+      if (!isVoiceCurrent(take)) return;
+      if (take.phase !== 'finishing') return dismissVoice(take, 'Запись прервана.', true);
+      if (!size) return dismissVoice(take, 'Запись пуста. Попробуйте ещё раз.', true);
+      uploadVoice(take, new Blob(chunks, { type: recorder.mimeType || mimeType }));
+    }, { once: true });
+    recorder.addEventListener('error', () => dismissVoice(take, 'Не удалось записать звук.', true));
+    for (const track of stream.getAudioTracks()) track.addEventListener('ended', () => {
+      if (take.phase === 'recording') dismissVoice(take, 'Микрофон отключён. Попробуйте ещё раз.', true);
+    }, { once: true });
+    recorder.start(250);
+    take.phase = 'recording';
+    take.started = performance.now();
+    take.clock = setInterval(() => tickVoice(take), 250);
+    tickVoice(take);
+    paintVoice();
+  } catch (error) {
+    const message = {
+      NotAllowedError: 'Доступ к микрофону запрещён. Проверьте разрешение в браузере.',
+      NotFoundError: 'Микрофон не найден.',
+      NotReadableError: 'Микрофон занят или недоступен.',
+    }[error.name] || 'Не удалось включить микрофон.';
+    dismissVoice(take, message, true);
+  }
+}
+
+function finishVoice(take) {
+  if (take?.phase !== 'recording') return;
+  take.phase = 'finishing';
+  if (take.recorder.state !== 'inactive') take.recorder.stop();
+  releaseVoice(take);
+  paintVoice();
+}
+
+async function uploadVoice(take, audio) {
+  const controller = new AbortController();
+  take.controller = controller;
+  take.phase = 'uploading';
+  paintVoice();
+  const query = { ...take.identity, cursor: take.start, draftVersion: take.draftVersion };
+  const options = { method: 'POST', headers: { 'Content-Type': audio.type }, body: audio, signal: controller.signal };
+  async function poll() {
+    try {
+      const { stage } = await api('api/voice/status?' + new URLSearchParams(take.identity), undefined, controller.signal);
+      if (isVoiceCurrent(take) && ['uploading', 'waiting', 'recognizing'].includes(stage)) {
+        take.phase = stage;
+        if (showing(take.scope)) paintVoice();
+      }
+    } catch { /* The upload response owns terminal success and failure. */ }
+    if (!controller.signal.aborted) timer = setTimeout(poll, 350);
+  }
+  let timer = setTimeout(poll, 350);
+  try {
+    const response = await fetch('api/voice?' + new URLSearchParams(query), options);
+    const data = await response.json().catch(() => ({}));
+    if (!isVoiceCurrent(take)) return;
+    delete take.controller;
+    if (!response.ok) return dismissVoice(take, data.error || 'Не удалось распознать запись.', true);
+    if (Object.entries(take.identity).some(([key, value]) => data[key] !== value) ||
+        data.cursor !== take.start || data.draftVersion !== take.draftVersion || typeof data.original !== 'string')
+      return dismissVoice(take, 'Не удалось проверить адрес расшифровки.', true);
+    if (!data.original.trim()) return dismissVoice(take, 'Речь не распознана. Попробуйте ещё раз.');
+    voiceTakes.set(keyOf(take.scope), {
+      scope: take.scope, start: take.start, end: take.end, draftVersion: take.draftVersion, phase: 'editing',
+      original: data.original, cleaned: data.cleaned ?? data.original, uncertain: data.uncertain ?? [],
+      edits: { original: data.original, cleaned: data.cleaned ?? data.original },
+      variant: data.cleanupFailed ? 'original' : 'cleaned', cleanupFailed: data.cleanupFailed,
+    });
+    paintVoice();
+  } catch {
+    dismissVoice(take, 'Не удалось связаться с сервером. Попробуйте ещё раз.', true);
+  } finally {
+    controller.abort();
+    clearTimeout(timer);
+  }
+}
+
+function selectVoiceVersion(variant) {
+  const take = voiceFor();
+  if (take?.phase !== 'editing') return;
+  take.variant = variant;
+  paintVoice();
+}
+
+function insertVoice() {
+  const take = voiceFor();
+  if (take?.phase !== 'editing' || !displayedChat) return;
+  const text = voiceEditor.value.trim();
+  if (!text) return;
+  saveDraft();
+  const draft = stateFor(selected);
+  const previous = { value: input.value, start: input.selectionStart, end: input.selectionEnd };
+  const unchanged = String(draft.version) === take.draftVersion;
+  // A stale selection must never replace anything typed while recognition was running.
+  const start = unchanged ? take.start : input.selectionStart;
+  const end = unchanged ? take.end : start;
+  const before = input.value.slice(0, start);
+  const after = input.value.slice(end);
+  const left = before && !/[\s(«]$/.test(before) && !/^[,.;:!?)]/.test(text) ? ' ' : '';
+  const right = after && !/^[\s,.;:!?»)\]]/.test(after) ? ' ' : '';
+  if (before.length + left.length + text.length + right.length + after.length > input.maxLength) {
+    take.message = 'Расшифровка не помещается в черновик. Сократите текст перед вставкой.';
+    take.error = true;
+    paintVoice();
+    return;
+  }
+  voiceTakes.delete(keyOf(selected));
+  input.setRangeText(left + text + right, start, end, 'end');
+  const caret = start + left.length + text.length;
+  input.setSelectionRange(caret, caret);
+  input.focus({ preventScroll: true });
+  input.dispatchEvent(new Event('input'));
+  draft.voiceUndo = { ...previous, take };
+  Object.assign(take, { start, end });
+  delete take.message;
+  delete take.error;
+  paintVoice();
+}
+
+function undoVoice() {
+  if (!selected || !displayedChat) return;
+  const undo = stateFor(selected).voiceUndo;
+  if (!undo) return;
+  input.value = undo.value;
+  input.setSelectionRange(undo.start, undo.end);
+  input.dispatchEvent(new Event('input'));
+  undo.take.draftVersion = String(stateFor(selected).version);
+  voiceTakes.set(keyOf(selected), undo.take);
+  paintVoice();
+  voiceEditor.focus({ preventScroll: true });
+}
+
+$('voice-mic').addEventListener('click', startVoice);
+$('voice-done').addEventListener('click', () => finishVoice(voiceFor()));
+$('voice-cancel').addEventListener('click', () => {
+  const take = voiceFor();
+  if (take) dismissVoice(take);
+  $('voice-mic').focus({ preventScroll: true });
+});
+$('voice-original').addEventListener('click', () => selectVoiceVersion('original'));
+$('voice-cleaned').addEventListener('click', () => selectVoiceVersion('cleaned'));
+$('voice-insert').addEventListener('click', insertVoice);
+$('voice-undo').addEventListener('click', undoVoice);
+voiceEditor.addEventListener('input', () => {
+  const take = voiceFor();
+  if (take?.phase === 'editing') {
+    take.edits[take.variant] = voiceEditor.value;
+    delete take.message;
+    delete take.error;
+    paintVoice();
+  }
+});
+window.addEventListener('pagehide', () => {
+  interruptRecording('Запись прервана при уходе со страницы.');
+  for (const take of voiceTakes.values()) {
+    if (take.controller) dismissVoice(take, 'Распознавание прервано при уходе со страницы.');
+  }
+});
+
 /* ---------- Images ---------- */
 const MAX_IMAGES = 5;
 const MAX_SIDE = 2000;
@@ -2113,14 +2465,15 @@ function updateSend() {
   $('send-btn').disabled = Boolean(blocked || !(input.value.trim() || files.length));
   $('stop-btn').disabled = !runId;
   pendingBox.classList.toggle('hidden', !files.length);
+  paintVoice();
 }
 input.addEventListener('input', () => {
-  updateSend();
-  updateSuggestion();
   if (selected) {
     stateFor(selected).edited = true;
     saveDraft();
   }
+  updateSend();
+  updateSuggestion();
 });
 input.addEventListener('focus', () => { if (selected) stateFor(selected).edited = true; });
 input.addEventListener('select', () => saveDraft());
@@ -2288,6 +2641,8 @@ $('composer').addEventListener('submit', async ev => {
     const active = showing(scope);
     if ((active ? input.value : draft.value) === value) {
       draft.value = '';
+      draft.version++;
+      delete draft.voiceUndo;
       if (active) input.value = '';
     }
     delete draft.request;
@@ -3221,6 +3576,9 @@ async function loadCatalog(quiet = false) {
     if (request !== catalogLoad) return;
     if (!Array.isArray(projects)) throw new Error('Список тем недоступен');
     catalog = projects;
+    for (const take of voiceTakes.values()) {
+      if (!topicFor(take.scope)) dismissVoice(take);
+    }
     catalogError = null;
     if (selected) markRead(selected);
     const selector = $('topic-project');
@@ -3528,6 +3886,9 @@ async function discardTopic(mode, { legacy = false } = {}) {
     const apply = async () => {
       const result = await api(legacy ? 'api/reset' : 'api/chats/' + mode,
         { ...pair(scope), version: preview.version, confirm: true });
+      const take = voiceTakes.get(keyOf(scope));
+      if (take) dismissVoice(take);
+      delete stateFor(scope).voiceUndo;
       if (clear) await openCreated(result);
       else {
         source?.close();
@@ -4529,6 +4890,7 @@ function refreshPanel() {
 // A phone may freeze the page in the background: on return, reload history and reopen the stream.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') {
+    interruptRecording('Запись прервана при смене вкладки.');
     ++overviewRequest;
     overviewReady = false;
     updateOverviewControls();
