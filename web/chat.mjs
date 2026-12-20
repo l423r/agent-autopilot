@@ -10,6 +10,7 @@ import { digest } from '../lib/memory-store.mjs';
 import { chatProjects } from '../lib/projects.mjs';
 import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { chatRegistry, GENERAL, requireIdle, checkChatFiles } from './chat-migration.mjs';
+import { forkChat, origin } from './chat-forks.mjs';
 import { chatHistory } from './chat-history.mjs';
 import { contextMeter, estimateTokens, runUsage } from './chat-meter.mjs';
 import { estimateHistory, prepareContext, readSummary } from './chat-compaction.mjs';
@@ -31,6 +32,7 @@ const INTERRUPTED = 'Ответ прерван перезапуском пуль
 export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.now, ...options }) {
   const root = join(dir, 'chats');
   const opened = new Map();
+  const publicTopic = ({ forkKey, fingerprint, ...topic }) => topic;
 
   function access(change) {
     return withStateLock(dir, () => {
@@ -53,7 +55,11 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
     const topic = { projectId, chatId: randomUUID(), title: title.trim() };
     const path = join(root, topic.chatId);
     mkdirSync(path, { mode: 0o700 });
-    mkdirSync(join(path, 'uploads'), { mode: 0o700 });
+    try { mkdirSync(join(path, 'uploads'), { mode: 0o700 }); }
+    catch (error) {
+      rmSync(path, { recursive: true, force: true });
+      throw error;
+    }
     return topic;
   }
 
@@ -90,13 +96,17 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
       const accountEnv = () => ({ ...options.accountEnv?.(), AUTOPILOT_CHAT_SCOPE: scope });
       const chat = fileChat({ ...options, cfg, now, dir: path, projectDir, topic, accountEnv }, guard);
 
-      const change = action => inTopic((current, path, latest, topics) => {
+      const whenIdle = action => inTopic((current, path, latest, topics) => {
         if (chat.busy() || current !== projectDir || latest.revision !== topic.revision)
           throw Object.assign(new Error('Тема занята или изменилась'), { status: 409 });
         requireIdle(path);
-        return trash.change(latest, topics, action);
+        return action(latest, topics);
       });
+      const change = action => whenIdle((latest, topics) => publicTopic(trash.change(latest, topics, action)));
       const handle = { ...chat, reset: () => change('clear'), remove: () => change('delete'),
+        fork: (kind, request) => whenIdle((latest, topics) =>
+          forkChat({ root, path, topic: latest, topics, newTopic, now }, kind, request)),
+        origin: () => topic.source ? inTopic((_, path, latest, topics) => origin(root, latest, topics)) : {},
         archive: value => change(value ? 'archive' : 'unarchive'), revision: topic.revision,
         dir: path, projectDir, projectId, chatId };
       opened.set(chatId, handle);
@@ -104,14 +114,15 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
     });
   }
 
-  const visible = (topics, projectId) => topics.filter(t => !t.trashedAt && t.projectId === projectId);
+  const visible = (topics, projectId) => topics.filter(t => !t.trashedAt && t.projectId === projectId).map(publicTopic);
   return {
     catalog: filter => access((projects, topics) => projects
       .filter(p => filter === undefined || p.projectId === filter)
       .map(({ projectId, name }) => ({ projectId, name, topics: visible(topics, projectId) }))),
     projects: () => access(projects => projects),
     topics: projectId => inProject(projectId, (_, topics) => visible(topics, projectId)),
-    createTopic, open, trash: trash.list, restore: trash.restore, sweep: trash.sweep, expiresAt: trash.expiresAt,
+    createTopic, open, trash: trash.list, restore: (...args) => publicTopic(trash.restore(...args)),
+    sweep: trash.sweep, expiresAt: trash.expiresAt,
   };
 }
 
@@ -191,7 +202,8 @@ function fileChat({
 
   // The previous server died mid-answer: its question is the last entry and nobody will answer it.
   const last = history(1)[0];
-  if (last?.role === 'user' && livePid(pidFile) === null) {
+  // A fork can intentionally end at a saved question, without a pending run.
+  if (last?.role === 'user' && last.id !== topic?.branchPointId && livePid(pidFile) === null) {
     runId = last.runId;
     rmSync(pidFile, { force: true });
     append('error', INTERRUPTED);

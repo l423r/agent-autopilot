@@ -11,6 +11,7 @@ import { createHostMonitor, workerSettings } from '../lib/worker-budget.mjs';
 import { availableAccounts } from '../lib/worker-quotas.mjs';
 import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migration.mjs';
+import { chatVersion as version } from './chat-history.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
@@ -32,11 +33,6 @@ async function recover(path) {
   // must still prevent a second writer.
   if (livePid(join(path, 'child.pid'))) await killOrphan(path);
   requireIdle(path);
-}
-
-function version(chat, latest = chat.latest()) {
-  const last = latest?.id ?? chat.chatId;
-  return chat.revision ? chat.revision + '/' + last : last;
 }
 
 function checkVersion(chat, expected) {
@@ -117,7 +113,7 @@ async function openRoutes(cfg, dir, {
     const legacy = projectId === undefined && chatId === undefined;
     if (legacy) {
       projectId = GENERAL.projectId;
-      chatId = store.topics(projectId)[0]?.chatId;
+      chatId = store.topics(projectId).find(t => !t.source)?.chatId;
       if (!chatId && openGeneral) chatId = store.createTopic(projectId, GENERAL.name).chatId;
     }
     if (typeof projectId !== 'string' || typeof chatId !== 'string') fail(404);
@@ -264,6 +260,22 @@ async function openRoutes(cfg, dir, {
     };
   }
 
+  function fork(kind) {
+    return async (req, res) => {
+      const body = await readJson(req);
+      const field = fields(req, body);
+      const { projectId, chatId } = requestedAddress(req, body);
+      const target = field('targetProjectId');
+      if (target !== undefined && target !== projectId) fail(404);
+      const chat = store.open(projectId, chatId);
+      const result = chat.fork(kind, {
+        version: field('version'), requestId: field('requestId'), messageId: field('messageId'),
+        summary: body.summary, confirm: body.confirm, previewId: body.previewId,
+      });
+      sendJson(res, kind === 'preview' ? 200 : 201, result);
+    };
+  }
+
   const routes = {
     ...memoryRoutes(cfg, { store, fields, requireFreeRepository, readBody, sendJson }),
     'GET /api/chats': (req, res) => {
@@ -288,7 +300,7 @@ async function openRoutes(cfg, dir, {
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId,
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
-        nextBefore, meter: chat.meter() });
+        nextBefore, meter: chat.meter(), ...chat.origin() });
     },
     'POST /api/chat': send,
     'GET /api/events': events,
@@ -325,6 +337,9 @@ async function openRoutes(cfg, dir, {
       checkVersion(chat, fields(req)('version'));
       sendJson(res, 200, { ...address(chat), version: version(chat), expiresAt: store.expiresAt() });
     },
+    'POST /api/chats/branch': fork('branch'),
+    'POST /api/chats/continue/preview': fork('preview'),
+    'POST /api/chats/continue': fork('continue'),
     'POST /api/chats/archive': changeTopic('archive'),
     'POST /api/chats/delete': changeTopic('delete'),
     'POST /api/chats/clear': changeTopic('clear'),

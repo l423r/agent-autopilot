@@ -76,3 +76,8 @@ export function chatHistory(file) {
 
   return { history, page };
 }
+
+export function chatVersion(chat, latest = chat.latest()) {
+  const last = latest?.id ?? chat.chatId;
+  return chat.revision ? chat.revision + '/' + last : last;
+}

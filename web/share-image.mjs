@@ -43,7 +43,7 @@ function publish() {
     if (scope || existsSync(root)) {
       const topic = chatRegistry(root).find(t => !t.trashedAt && (scope
         ? t.projectId === scope.projectId && t.chatId === scope.chatId
-        : t.projectId === GENERAL.projectId));
+        : t.projectId === GENERAL.projectId && !t.source));
       if (!topic) throw new Error('Тема недоступна');
       target = join(root, topic.chatId);
       checkChatFiles(target);
