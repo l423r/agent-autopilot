@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import childProcess, { execFileSync } from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
 import { createHash } from 'node:crypto';
 import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync,
   rmSync, statSync, writeFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { caddy } from './fixtures/caddy.mjs';
 const script = fileURLToPath(new URL('../scripts/overview-curator-release.mjs', import.meta.url));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const original = 'ee25c499ea2ce2cbf3dc2caeaef0dacdc484e3ce948ef159236f444981973490';
-const target = '38bb7733d4df801d84e4fe700d1ab547a56f6699c75a78204adcc1f008501bcf';
+const target = 'aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e';
 const snapshot = dir => readdirSync(dir, { recursive: true }).sort()
   .filter(name => statSync(join(dir, name)).isFile())
   .map(name => [name, sha(readFileSync(join(dir, name)))]);
@@ -39,6 +40,17 @@ async function fixture(t) {
   const options = { dir, index, source, url, runtime: () => ({ pid: process.pid, restart: false, stateDir }) };
   const run = mode => release(mode, options);
   return { root, stateDir, dir, index, source, options, run, url };
+}
+
+async function blockInspection(t, blocked, check) {
+  const exec = execFileSync;
+  const mock = t.mock.method(childProcess, 'execFileSync', (bin, ...args) => {
+    if (bin === '/usr/bin/unshare' && blocked()) throw Error('namespace-unavailable');
+    return exec(bin, ...args);
+  });
+  syncBuiltinESMExports();
+  try { await check(); }
+  finally { mock.mock.restore(); syncBuiltinESMExports(); }
 }
 
 const scenarios = {
@@ -137,6 +149,27 @@ const scenarios = {
     rmSync(join(chat, 'child.pid'));
     options.runtime = () => ({ ...current(), restart: true });
     await assert.rejects(run('apply'), /restart-forbidden/);
+  },
+
+  async namespace(t) {
+    const { run, index, dir } = await fixture(t);
+    await blockInspection(t, () => true, async () => {
+      for (const mode of ['preflight', 'apply']) {
+        await assert.rejects(run(mode), /namespace-unavailable/);
+        assert.equal(existsSync(dir), false);
+        assert.equal(sha(readFileSync(index)), original);
+      }
+    });
+  },
+
+  async covered(t) {
+    const { run, index } = await fixture(t);
+    let attempts = 0;
+    await blockInspection(t, () => sha(readFileSync(index)) === target && ++attempts === 1, async () => {
+      await assert.rejects(run('apply'), /namespace-unavailable/);
+      assert.equal(sha(readFileSync(index)), original);
+      assert.equal((await run('status')).phase, 'rolled-back');
+    });
   },
 
   async recovery(t) {

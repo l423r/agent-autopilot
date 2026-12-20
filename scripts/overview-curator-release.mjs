@@ -11,7 +11,7 @@ import { syncDir, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const base = 'ee25c499ea2ce2cbf3dc2caeaef0dacdc484e3ce948ef159236f444981973490';
-const version = '38bb7733d4df801d84e4fe700d1ab547a56f6699c75a78204adcc1f008501bcf';
+const version = 'aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e';
 const launch = '/var/lib/agent-autopilot-control-launch';
 const index = join(launch, 'package/next/web/index.html');
 const source = join(root, 'web/index.html');
@@ -51,9 +51,10 @@ function checkOverlay(index, file, id) {
 }
 
 // Inspect the covered inode without exposing it even briefly to the web process.
-function checkUnderlying(index) {
+function checkUnderlying(index, mounted = true) {
+  const inspect = (mounted ? '/usr/bin/umount -n -- "$1"; ' : '') + 'exec /usr/bin/sha256sum < "$1"';
   const result = command('/usr/bin/unshare', '--mount', '--propagation', 'private', '--',
-    '/bin/sh', '-ec', '/usr/bin/umount -n -- "$1"; exec /usr/bin/sha256sum < "$1"', 'check-base', index);
+    '/bin/sh', '-ec', inspect, 'check-base', index);
   check(result.split(' ')[0] === base, 'base-changed');
 }
 
@@ -147,6 +148,9 @@ async function transact(mode, { dir, index, source, url, runtime }) {
   await verify(base);
   if (mode === 'status') return { phase: 'absent', active: base };
   const next = verified(source, version, 'target-changed');
+  // Both status and rollback need a private mount namespace. Verify it
+  // before reserving the only installation attempt.
+  checkUnderlying(index, false);
   if (mode === 'preflight') return { phase: 'ready', base, version, restart: false };
 
   // Exclusive creation reserves the one and only attempt, even across a crash.
@@ -165,7 +169,8 @@ async function transact(mode, { dir, index, source, url, runtime }) {
     check(mount.ro, 'writable-mount');
     save('switching', { mountId: mount.id });
     await verify(version);
-    checkOverlay(index, file, mount.id);
+    check(checkOverlay(index, file, mount.id).ro, 'writable-mount');
+    checkUnderlying(index);
     return save('applied', { active: version });
   } catch (error) {
     try {

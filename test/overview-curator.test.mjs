@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { planIdFor } from '../lib/plan-id.mjs';
+import { migrateWorkerState, recordAssignment, updateWorkerState } from '../lib/worker-state.mjs';
 import { startServer } from '../web/server.mjs';
 import { caddy } from './fixtures/caddy.mjs';
 
@@ -39,7 +40,7 @@ async function fixture(t, { empty = false, archive = 'Архив' } = {}) {
   const snapshot = () => Object.fromEntries(readdirSync(stateDir, { recursive: true }).sort()
     .filter(name => statSync(join(stateDir, name)).isFile())
     .map(name => [name, readFileSync(join(stateDir, name)).toString('base64')]));
-  return { url, authorization, get, snapshot, projects, main, active, other, stateDir };
+  return { url, authorization, get, snapshot, projects, main, active, other, stateDir, cfg };
 }
 
 async function openPage(t, { url, authorization }, width = 390) {
@@ -239,6 +240,59 @@ test('на холодном Обзоре выбор проекта сохран�
   assert.equal(stopped.version, second.version + 2);
   assert.deepEqual(writes.map(({ action, projectId }) => [action, projectId]), [['start', b.projectId], ['stop', b.projectId]]);
   assert.deepEqual(errors, []);
+});
+
+test('поиск сверяет текущий план в момент выбора проекта', async t => {
+  const f = await fixture(t);
+  const page = await openPage(t, f);
+  await curator(page).click();
+  const project = button(dialog(page), 'Лаборатория');
+  await project.waitFor();
+  writeFileSync(join(f.stateDir, 'active.json'), JSON.stringify(f.active));
+  await project.click();
+  assert.equal(await dialog(page).getByLabel('План для наблюдения').inputValue(), planIdFor(f.active));
+});
+
+test('второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой', async t => {
+  const f = await fixture(t);
+  writeFileSync(join(f.stateDir, 'queue.json'), JSON.stringify([f.main, f.other]));
+  writeFileSync(join(f.other.projectDir, 'plans/z.md'), '# Позже\n### Task 1: Потом\n- [ ] Шаг\n');
+  const state = migrateWorkerState({ ...f.cfg, workers: { count: 2 } });
+  updateWorkerState(f.stateDir, state.version, 'updated', s => {
+    s.heartbeatAt = new Date().toISOString();
+    for (const planId of s.queue) recordAssignment(s, {
+      planId, taskId: 'Task 1', tmpDir: f.cfg.projectDir, revision: 'test',
+    }, s.heartbeatAt);
+  });
+  const page = await openPage(t, f);
+  await filter(page, 'Архив');
+  await page.locator('.overview-card-work').getByText(/Опись/).waitFor();
+  const before = f.snapshot();
+  await curator(page).click();
+  const modal = dialog(page);
+  assert.equal(await modal.getByLabel('План для наблюдения').inputValue(), planIdFor(f.other));
+  assert.deepEqual(f.snapshot(), before);
+  await button(modal, 'Включить').click();
+  await button(modal, 'Остановить').waitFor();
+  const [a, b] = await f.get('projects');
+  const settings = p => f.get('control/curator?projectId=' + p.projectId);
+  assert.equal((await settings(a)).enabled, false);
+  assert.deepEqual((await settings(b)).planIds, [planIdFor(f.other)]);
+});
+
+test('совпадение имён с недоступным проектом не подменяет выбранный проект', async t => {
+  const f = await fixture(t);
+  const page = await openPage(t, f);
+  await filter(page, 'Лаборатория');
+  const [a, b] = await f.get('projects');
+  await page.route('**/api/projects', route => route.fulfill({ json: [
+    { name: a.name, error: 'Нет доступа' }, { ...b, name: a.name },
+  ] }));
+  await curator(page).click();
+  const modal = dialog(page);
+  await modal.getByText('Проект недоступен.').or(modal.getByLabel('Что проверять')).waitFor();
+  assert.equal(await button(modal, 'Включить').count(), 0);
+  assert.ok(await modal.getByText('Проект недоступен.').isVisible());
 });
 
 test('выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор', async t => {

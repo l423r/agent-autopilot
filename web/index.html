@@ -5547,24 +5547,36 @@ function selectOverviewProject(name) {
 
 function openOverviewCurator(event) {
   const name = overviewProject;
+  const selectedId = name && overviewAll?.chats.items.find(item => item.project === name)?.projectId;
   const body = el('div');
   body.setAttribute('aria-live', 'polite');
   event.currentTarget.focus({ preventScroll: true });
   dialog(name ? 'Куратор · ' + name : 'Куратор · Выбор проекта', [body]);
   $('workspace-dialog-actions').firstChild.textContent = 'Закрыть';
-  const open = project => openCurator(project, project.currentPlan, { requirePlanChoice: true });
   const isOpen = () => body.isConnected && topicModal.open;
-  const retry = message => body.replaceChildren(el('p', 'bad', message), action('Повторить', load));
+  const retry = message => body.replaceChildren(el('p', 'bad', message), action('Повторить', () => load()));
 
-  async function load() {
+  async function load(choice) {
     body.replaceChildren(el('p', '', 'Загружаю проекты…'));
     try {
-      const projects = (await api('api/projects')).filter(p => p.projectId && !p.error);
+      const catalog = await api('api/projects');
       if (!isOpen()) return;
-      if (name) {
-        const matches = projects.filter(project => project.name === name);
-        if (matches.length === 1) open(matches[0]);
-        else retry('Проект недоступен.');
+      // Check names before removing unavailable entries. A failed lookup must
+      // never silently select another project with the same display name.
+      const projects = catalog.filter(p => p.projectId && !p.error &&
+        catalog.filter(other => other.name === p.name).length === 1);
+      if (name || choice) {
+        const project = projects.find(p => p.name === (choice?.name ?? name));
+        const expectedId = choice?.projectId ?? selectedId;
+        if (!project || (expectedId && project.projectId !== expectedId)) return retry('Проект недоступен.');
+        // currentPlan describes the primary view. A second worker may be
+        // running a different plan from the catalog default for its project.
+        const workers = await api('api/workers');
+        if (!isOpen()) return;
+        const running = workers?.plans.filter(p => p.projectDir === project.projectDir &&
+          workers.active.some(run => run.planId === p.planId)) ?? [];
+        const plan = running.length === 1 ? running[0].planPath : running.length ? null : project.currentPlan;
+        openCurator(project, plan, { requirePlanChoice: true });
         return;
       }
       if (!projects.length) {
@@ -5577,7 +5589,7 @@ function openOverviewCurator(event) {
       const render = () => {
         const query = search.value.trim().toLocaleLowerCase();
         const matches = projects.filter(project => project.name.toLocaleLowerCase().includes(query));
-        list.replaceChildren(...matches.map(project => action(project.name, () => open(project))));
+        list.replaceChildren(...matches.map(project => action(project.name, () => load(project))));
         if (!matches.length) list.append(el('p', '', 'Проекты не найдены'));
       };
       search.addEventListener('input', render);
