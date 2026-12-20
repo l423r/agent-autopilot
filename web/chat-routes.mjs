@@ -12,6 +12,7 @@ import { availableAccounts } from '../lib/worker-quotas.mjs';
 import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migration.mjs';
 import { chatVersion as version } from './chat-history.mjs';
+import { voiceRoutes } from './voice-routes.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
@@ -239,6 +240,14 @@ async function openRoutes(cfg, dir, {
     });
   }
 
+  const voice = voiceRoutes({
+    dir: cfg.voiceDir, fields, store, checkVersion, readJson, sendJson,
+    ready() {
+      const { slots, reason } = capacity(currentPolicy(), loadWorkerState(cfg.stateDir));
+      return slots > 0 && reason !== 'memory' && reason !== 'cpu';
+    },
+  });
+
   function changeTopic(action) {
     return async (req, res) => {
       const body = await readJson(req);
@@ -265,6 +274,7 @@ async function openRoutes(cfg, dir, {
       }
       if (body.confirm !== true && !(action === 'reset' && body.confirm === undefined)) fail(400, 'Подтвердите перенос в корзину');
       const result = action === 'delete' ? chat.remove() : chat.reset();
+      voice.cancelTopic(chat.chatId);
       for (const stream of clients.get(chat.chatId) ?? []) stream.end();
       sendJson(res, 200, { ok: true, ...result });
     };
@@ -287,6 +297,7 @@ async function openRoutes(cfg, dir, {
   }
 
   const routes = {
+    ...voice.routes,
     ...memoryRoutes(cfg, { store, fields, requireFreeRepository, readBody, sendJson }),
     'GET /api/chats': (req, res) => {
       const { projectId: filter, chatId } = requestedAddress(req);
@@ -378,6 +389,7 @@ async function openRoutes(cfg, dir, {
   }
 
   function close() {
+    voice.close();
     clearInterval(monitor);
     clearInterval(cleanup);
     for (const group of clients.values()) for (const res of group) res.end();
