@@ -1349,27 +1349,31 @@ async function openAddressedPlan({ project, plan, planId, taskId, step, decision
   panel.replaceChildren(title, close, tasks);
   const address = renderedAddress;
   try {
-    if (decision && !step) {
-      const { decisions } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
+    let decisionVersion;
+    if (decision) {
+      const { decisions, version } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
       if (renderedAddress !== address) return;
-      if (!decisions.items.some(item => item.taskId === taskId && item.reason === decision)) {
+      if (!decisions.items.some(item => item.taskId === taskId && item.reason === decision && (item.step ?? 0) === step)) {
         tasks.replaceChildren(el('li', 'note', decisions.status === 'ok' ? 'Уже решено' : 'Вопрос недоступен'));
         title.focus();
         return;
       }
+      decisionVersion = version;
     }
     const data = await api('api/plan?' + new URLSearchParams({ project, plan }));
     if (renderedAddress !== address) return;
     title.textContent = project + ' / ' + (data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
     const target = data.tasks.find(task => task.id === taskId);
-    if (taskId && (!target || target.done) && (step || decision)) {
+    if (taskId && (!target || target.done || (step && !target.manual)) && (step || decision)) {
       tasks.replaceChildren(el('li', 'note', 'Уже решено'));
       title.focus();
       return;
     }
     const worker = workerView?.plans.find(p => p.planId === planId && p.project === project && p.planPath === plan);
-    const context = { project, plan, ...(worker && {
-      address: () => ({ project, plan, version: workerView?.version }),
+    // A background status refresh must not authorize a click on an older question.
+    const version = decision ? decisionVersion : worker && workerView.version;
+    const context = { project, plan, ...(version != null && {
+      address: () => ({ project, plan, version }),
     }) };
     renderTasks(tasks, data, new Set(target ? [taskId] : []), context);
     const stepRow = step > 0 && [...tasks.children].find(row => row.dataset.id === taskId)
@@ -4500,8 +4504,8 @@ function renderOverviewWork(view) {
     }
     box.append(message);
   }
-  const reason = view.resources.reason === now.waitReason ? view.resources.reasonLabel
-    : overviewWait[now.waitReason] ?? (now.waitReason === 'full' || now.waitReason === 'down' ? null : overviewSkip[now.waitReason]);
+  const reason = ['full', 'down', 'config'].includes(now.waitReason) ? null
+    : overviewWait[now.waitReason] ?? now.waitReasonLabel ?? overviewSkip[now.waitReason];
   if (reason && active < now.count && !now.paused && !now.pauseAfterTask) {
     const note = el('p', 'overview-wait', reason);
     note.prepend(outline('timer'));
@@ -4672,6 +4676,10 @@ function renderOverviewProjects(focus) {
     button.setAttribute('aria-pressed', project.name === overviewProject);
     const name = el('span', 'project-name', project.label ?? project.name);
     button.append(project.name ? overviewBadge(project.name) : outline('layers'), name);
+    if (project.status === 'error') {
+      button.disabled = true;
+      name.append(' · Недоступен');
+    }
     if (!project.name) button.append(el('span', '', projects.length));
     if (project.active) {
       const dot = el('span', 'dot working');
@@ -4726,8 +4734,8 @@ function renderOverview(view) {
     const active = now.active.length + (now.otherActive ?? 0);
     notes.push(active === 2 ? 'Обе задачи завершатся, затем наступит общая пауза.' : 'Общая пауза после текущей задачи.');
   } else if (now.paused) notes.push('Новые задачи на общей паузе.');
-  else if (['stuck', 'down', 'auth'].includes(now.kind)) {
-    notes.push(overviewWait[now.waitReason] ?? overviewStates[now.kind], ' ',
+  else if (['stuck', 'down', 'auth'].includes(now.kind) || now.waitReason === 'config') {
+    notes.push(now.waitReasonLabel ?? overviewWait[now.waitReason] ?? overviewStates[now.kind], ' ',
       overviewLink('Открыть статус', tabHash('status'), 'arrow-right', 'text', true));
   }
   if (paused && view.version != null) notes.push(' При продолжении всех индивидуальные паузы сохранятся.');
@@ -4808,7 +4816,7 @@ async function openOverview({ entering = false } = {}) {
   try {
     const all = await api('api/overview', undefined, signal);
     if (!current()) return;
-    if (overviewProject && !all.projects.items.some(p => p.name === overviewProject)) {
+    if (overviewProject && !all.projects.items.some(p => p.name === overviewProject && p.status === 'ok')) {
       overviewProject = '';
       writeSession('overview-project', '');
     }

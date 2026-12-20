@@ -196,6 +196,15 @@ test('a removed active file does not make the worker disappear or disclose its p
   assert.doesNotMatch(JSON.stringify(v), /NONPUBLIC|overview-/);
 });
 
+test('overview review: configured notification credential is hidden even in a short label', t => {
+  const { cfg, plan, read } = fixture(t);
+  cfg.ntfyToken = 'fixture-123';
+  plan(0, 'a', manual.replace('Разрешить фото?', 'Код ' + cfg.ntfyToken));
+  const v = read();
+  assert.equal(v.decisions.items.length, 1);
+  assert.ok(!JSON.stringify(v).includes(cfg.ntfyToken));
+});
+
 test('private paths, configured command token and opaque reasons stay out of public fields', t => {
   const { cfg, plan, save, read } = fixture(t);
   const a = plan(0, 'a', manual.replace('Разрешить фото?', 'Код ' + cfg.ntfyCommandToken));

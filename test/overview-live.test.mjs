@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -21,7 +21,7 @@ function gate() {
   return { promise, resolve };
 }
 
-async function fixture(t, { legacy = false } = {}) {
+async function fixture(t, { legacy = false, queueSize = 4 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'overview-live-'));
   const projects = ['Альфа', 'Бета', 'Гамма', 'Дельта'].map(name => {
     const projectDir = join(root, name);
@@ -33,7 +33,7 @@ async function fixture(t, { legacy = false } = {}) {
   const cfg = { ...targets[0], projects, stateDir: join(root, 'state'), autopilotDir: root,
     logDir: join(root, 'logs'), maxAttempts: 3, workers: { count: 2 } };
   mkdirSync(cfg.stateDir);
-  writeFileSync(join(cfg.stateDir, 'queue.json'), JSON.stringify(targets));
+  writeFileSync(join(cfg.stateDir, 'queue.json'), JSON.stringify(targets.slice(0, queueSize)));
   const state = () => loadWorkerState(cfg.stateDir);
   const update = fn => updateWorkerState(cfg.stateDir, null, 'updated', fn);
   const now = new Date().toISOString();
@@ -95,8 +95,75 @@ async function fixture(t, { legacy = false } = {}) {
   await page.goto(url);
   await page.locator('#overview-queue li').first().waitFor();
   const work = project => overview.locator('article.overview-card-work').filter({ hasText: project });
-  return { page, overview, ids, work, update, assign, state, posts, snapshots, history, migrate };
+  return { page, overview, ids, work, update, assign, state, posts, snapshots, history, migrate, projects };
 }
+
+test('ревью обзора: остановка назначений из-за конфигурации видна над обеими работами', async t => {
+  const { page, overview, update } = await fixture(t);
+  update(s => { s.waitReason = 'config'; });
+  await page.reload();
+  await overview.locator('.overview-card-work').nth(1).waitFor();
+  const summary = overview.locator('#overview-summary');
+  assert.match(await summary.textContent(), /Конфигурация.*новые запуски приостановлены/);
+  assert.ok(await summary.getByRole('link', { name: 'Открыть статус' }).isVisible());
+});
+
+test('ревью обзора: потеря привязки выбранного проекта не отключает остальные секции', async t => {
+  // Changing a registered worker's canonical path invalidates the entire worker snapshot.
+  const { page, overview, projects, posts } = await fixture(t, { queueSize: 3 });
+  const project = button(page.locator('#overview-projects'), 'Дельта');
+  await project.click();
+  await overview.getByText('В других проектах выполняется 2 задачи').waitFor();
+  rmSync(projects[3].projectDir, { recursive: true });
+  symlinkSync(projects[2].projectDir, projects[3].projectDir);
+  await page.reload();
+  await page.locator('#overview-summary').filter({ hasNotText: 'Загружаю' }).waitFor();
+  assert.match(await page.innerText('#overview-summary'), /Часть проектов недоступна/);
+  assert.ok(await project.isDisabled());
+  assert.equal(await overview.locator('.overview-card-work').count(), 2);
+  assert.deepEqual(posts, []);
+});
+
+test('ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу', async t => {
+  const { page, overview, projects, posts } = await fixture(t);
+  const path = join(projects[0].projectDir, 'plan.md');
+  writeFileSync(path, '### Task 1: [manual] Согласование\n- [ ] Разрешить?');
+  await page.reload();
+  await button(overview, 'Все решения (3)').click();
+  const link = overview.locator('.overview-card-question').filter({ hasText: 'Разрешить?' }).getByRole('link');
+  await link.waitFor();
+  writeFileSync(path, '### Task 1: Новая работа\n- [ ] Новый шаг');
+  await link.click();
+  const panel = page.locator('#worker-plan');
+  await panel.locator('ul > li').first().waitFor();
+  assert.match(await panel.innerText(), /Уже решено/);
+  assert.equal(await panel.locator('.task').count(), 0);
+  assert.deepEqual(posts, []);
+});
+
+test('ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса', async t => {
+  const { page, overview, projects, ids, update, state, posts } = await fixture(t);
+  const path = join(projects[2].projectDir, 'plan.md');
+  writeFileSync(path, '### Task 1: [manual] Согласование\n- [ ] Разрешить?');
+  update(s => Object.assign(s.plans[ids[2]], { question: null }));
+  await page.reload();
+  await button(overview, 'Все решения (2)').click();
+  await overview.locator('.overview-card-question').filter({ hasText: 'Разрешить?' }).getByRole('link').click();
+  const step = page.locator('#worker-plan').getByRole('checkbox');
+  await step.waitFor();
+  const version = state().version;
+  update(s => { s.queue.reverse(); });
+  const refreshed = page.waitForResponse('**/api/now');
+  await tick(page);
+  await (await refreshed).finished();
+  const result = page.waitForResponse('**/api/tick');
+  await step.click();
+  assert.equal((await result).status(), 409);
+  assert.deepEqual(posts, [{ path: '/api/tick', body: {
+    project: 'Гамма', plan: 'plan.md', version, task: 'Task 1', step: 1,
+  } }]);
+  await page.waitForFunction(() => !document.querySelector('#worker-plan input').checked);
+});
 
 test('видимый цикл, перестановка очереди, фокус и исчезновение вопроса', async t => {
   const { page, overview, update, snapshots, posts, ids } = await fixture(t);
