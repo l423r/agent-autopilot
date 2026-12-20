@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { askPlanner } from './curator-planner.mjs';
 import { accountEnv } from '../lib/accounts.mjs';
 import { effectiveConfig, listProjects, mentionContext } from '../lib/projects.mjs';
 import { killOrphan } from '../lib/runner.mjs';
@@ -180,6 +181,28 @@ async function openRoutes(cfg, dir, {
     if (!available('normal').some(a => a.name === account)) fail(409, 'Недостаточно квоты для ответа');
     return { locks, account };
   }
+
+  const planner = {
+    reserve(project) {
+      const account = chatAccount();
+      const state = loadState(cfg.stateDir);
+      if (state.status === 'auth' || state.accountAuth?.includes(account.name) ||
+        state.waitReason === 'limit' || [...active.values()].some(r => !r.locks)) return;
+      let reservation;
+      try { reservation = admit(project); }
+      catch (error) { if (error.status === 409) return; throw error; }
+      const id = randomUUID();
+      const controller = new AbortController();
+      active.set(id, { ...reservation, projectId: project.projectId, controller });
+      return {
+        ask: data => askPlanner(cfg, bins, account, data, controller.signal),
+        close: () => active.delete(id),
+      };
+    },
+    cancel(projectId) {
+      for (const run of active.values()) if (!projectId || run.projectId === projectId) run.controller?.abort();
+    },
+  };
 
   async function send(req, res) {
     const body = await readJson(req);
@@ -393,6 +416,7 @@ async function openRoutes(cfg, dir, {
   }
 
   function close() {
+    planner.cancel();
     voice.close();
     clearInterval(monitor);
     clearInterval(cleanup);
@@ -400,5 +424,5 @@ async function openRoutes(cfg, dir, {
     clients.clear();
   }
 
-  return { routes, serveUpload, close, activity: store.activity };
+  return { routes, serveUpload, close, planner, requireFreeRepository, activity: store.activity };
 }

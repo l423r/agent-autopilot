@@ -342,6 +342,8 @@
   .curator-times, .curator-hint { color: var(--muted); font-size: 14px; white-space: pre-line; line-height: 1.55; }
   .curator-series { overflow: auto; max-height: 28dvh; }
   .curator-series input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+  .curator pre { line-height: 1.55; border-radius: 8px; }
+  .curator .addition { color: var(--ok); }
   .curator summary { padding: 14px 0; cursor: pointer; }
   .curator .memory-card ul { margin: 8px 0; padding-left: 20px; }
   .memory-card, .trash-card { padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
@@ -3992,6 +3994,7 @@ function openCurator(project, choice) {
         command && { projectId, ...command });
       if (!body.isConnected || !topicModal.open) return;
       render(data);
+      if (command?.action === 'acknowledge') openOverview();
     } catch (error) {
       body.replaceChildren(el('p', 'bad', error.message), action('Повторить', refresh));
     }
@@ -4003,7 +4006,8 @@ function openCurator(project, choice) {
     const submit = command => load({ ...command, version });
     state.append(el('strong', '', enabled ? 'Включён · ' + scopes[scope] : 'Выключен'));
     if (enabled) {
-      state.append(el('p', '', 'До ' + time(data.expiresAt)));
+      state.append(el('p', '', 'До ' + time(data.expiresAt)),
+        el('p', '', data.budget ? 'Запросы планировщику · ' + data.used + ' из ' + data.budget : 'Помощь планировщика выключена'));
       if (planIds.length) {
         const list = el('ul');
         for (const id of planIds)
@@ -4016,6 +4020,47 @@ function openCurator(project, choice) {
     state.append(el('p', 'curator-times', 'Последняя проверка · ' + time(data.lastAt) +
       '\nСледующая проверка · ' + time(data.nextAt)));
     body.replaceChildren(state);
+    for (const tip of data.suggestions) {
+      const plan = plans.find(p => p.planId === tip.planId);
+      if (!plan) continue;
+      const title = displayPlan(plan) + ' · ' + tip.taskId;
+      const card = el('div', 'memory-card');
+      const edit = async token => {
+        body.replaceChildren(el('p', '', token ? 'Жду завершения записи и проверяю версию…' : 'Загружаю разницу…'));
+        try {
+          const result = await api(endpoint + '/plan', { projectId, planId: tip.planId, version,
+            ...(token ? { action: 'commit', token, confirm: true } : { action: 'preview' }) });
+          if (!body.isConnected || !topicModal.open) return;
+          if (token) {
+            body.replaceChildren(el('p', '', 'Коммит создан · ' + result.commit.slice(0, 10)), action('К настройкам', refresh));
+            return;
+          }
+          const diff = el('pre');
+          const [before, after] = result.diff.split('\n');
+          diff.append(el('span', '', before + '\n'), el('span', 'addition', after));
+          const controls = el('div', 'workspace-actions');
+          const cancel = action('Отмена', refresh);
+          controls.append(cancel, action('Подтвердить правку', () => edit(result.token), true));
+          body.replaceChildren(el('strong', '', title), diff,
+            el('p', 'curator-hint', 'Куратор поставит план на паузу и сохранит этот шаг отдельным коммитом. Ваша пауза сохранится.'), controls);
+          cancel.focus();
+        } catch (error) {
+          body.replaceChildren(el('p', 'bad', error.message), action('Обновить', refresh));
+        }
+      };
+      card.append(el('strong', '', title), el('p', '', tip.text),
+        el('p', 'curator-hint', 'Подсказка передаётся при штатном повторе. Её можно сохранить в плане.'),
+        action('Посмотреть разницу', () => edit()));
+      body.append(card);
+    }
+    for (const issue of data.issues) {
+      const plan = plans.find(p => p.planId === issue.planId);
+      if (!plan) continue;
+      const card = el('div', 'memory-card');
+      card.append(el('strong', '', displayPlan(plan)), el('p', '', issue.text),
+        action('Вопрос рассмотрен', () => submit({ action: 'acknowledge', planId: plan.planId })));
+      body.append(card);
+    }
     if (!enabled) {
       if (!plans.length) body.append(el('p', '', 'У проекта пока нет планов.'));
       const kind = el('select');
@@ -4038,7 +4083,10 @@ function openCurator(project, choice) {
       }
       const selectedIds = () => kind.value === 'project' ? [] : kind.value === 'plan' ? [plan.value]
         : [...series.querySelectorAll(':checked')].map(input => input.value);
-      const start = action('Включить', () => submit({ action: 'start', scope: kind.value,
+      const budget = el('select');
+      budget.add(new Option('Выключена', 0));
+      for (let n = 1; n <= 10; n++) budget.add(new Option('Лимит запросов · ' + n, n));
+      const start = action('Включить', () => submit({ action: 'start', scope: kind.value, budget: Number(budget.value),
         hours: Number(hours.value), planIds: selectedIds() }), true);
       const validate = () => { start.disabled = kind.value === 'series' && selectedIds().length < 2; };
       const select = () => {
@@ -4051,7 +4099,8 @@ function openCurator(project, choice) {
       series.onchange = validate;
       select();
       body.append(labeled('Что проверять', kind), selection, labeled('Срок', hours),
-        el('p', 'curator-hint', 'Проверки выполняются локально, без модели. Наблюдение за планом или серией закончится раньше, если все задачи выполнены.'));
+        labeled('Помощь планировщика', budget),
+        el('p', 'curator-hint', 'Проверки идут локально. Если включить помощь, при сбое Куратор отправит тип ошибки и счётчики шагов и попыток. Каждый запрос расходует квоту.'));
       actions.append(start);
     }
     actions.append(action('Обновить', refresh));
@@ -4655,7 +4704,9 @@ function decisionCard(item, at) {
   const card = el('article', 'overview-card overview-card-question');
   const target = item.taskId && item.plan ? overviewPlanHash(item, item.reason) : tabHash('status');
   card.append(overviewIdentity(item, overviewWhen(item.since, at)), el('h3', '', item.text),
-    overviewLink('Открыть вопрос', target, 'arrow-up-right', 'amber', true));
+    item.reason === 'curator' && !item.taskId
+      ? action('Открыть вопрос', () => openCurator({ name: item.project, projectId: item.projectId }, item.plan))
+      : overviewLink('Открыть вопрос', target, 'arrow-up-right', 'amber', true));
   return card;
 }
 

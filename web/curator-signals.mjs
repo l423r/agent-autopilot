@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { readLocalFile } from '../lib/memory-store.mjs';
 import { pidInUse } from '../lib/pidfile.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
-import { projectReports } from '../lib/report-events.mjs';
+import { currentReports } from '../lib/report-events.mjs';
 import { readRuns, runsFile } from '../lib/runs.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { loadWorkerState } from '../lib/worker-state.mjs';
@@ -13,7 +13,7 @@ import { localPath, regularPath, reportImage } from './report-files.mjs';
 const minute = 60_000;
 const stale = (time, now) => !Number.isFinite(Date.parse(time)) || now - Date.parse(time) > 3 * minute;
 
-function snapshot(cfg) {
+export function snapshot(cfg) {
   const dir = cfg.stateDir;
   if (!regularPath(resolve(dir, 'workers/state.json'), true)) throw new Error('Invalid worker path');
   const workers = loadWorkerState(dir);
@@ -51,28 +51,53 @@ function failures(cfg, watch, ids, runs, now) {
   return { errors: seen.size - before, seen: [...seen] };
 }
 
-function artifacts(cfg, project, completed, notes, problems) {
-  if (!completed.size) return;
-  const latest = new Map();
-  for (const report of projectReports(cfg, project.projectDir))
-    if (completed.has(report.planId)) latest.set(report.planId, report);
-  let missing = 0, files = 0, unconfirmed = 0;
+function artifacts(cfg, project, completed, notes, problems, watch) {
+  const issues = {};
+  if (!completed.size) return { issues, pending: false };
+  const latest = currentReports(cfg, project.projectDir, completed);
+  let missing = 0, files = 0;
   for (const id of completed) {
     const report = latest.get(id);
     if (report?.status === 'error') problems.push('Ошибка сборки отчёта');
     const result = report?.data?.result;
-    if (!result) { unconfirmed++; continue; }
+    if (!result) {
+      issues[id] = 'report';
+      problems.push('Нет подтверждённого итога');
+      continue;
+    }
+    const check = (key, name, ok) => {
+      if (!ok) issues[id] ??= key;
+      (ok ? notes : problems).push(name + (ok ? ' ✓' : ' — нет подтверждения'));
+    };
+    const passed = pattern => {
+      const checks = result.checks.filter(c => pattern.test(c.text));
+      return checks.length && checks.every(c => c.status === 'passed');
+    };
+    check('tests', 'Тесты', passed(/тест|прогон|test|pytest/i));
+    check('review', 'Ревью', passed(/ревью|review/i));
+    let found = 0;
     for (const [index, { href }] of result.links.entries()) {
       if (/^https?:\/\//i.test(href)) continue;
       files++;
       const available = /\.(png|jpe?g|webp)$/i.test(href)
         ? reportImage(project, report, index) : regularPath(localPath(project.projectDir, href));
-      if (!available) missing++;
+      if (available) found++;
+      else missing++;
     }
+    check('artifact', 'Артефакт', found && found === result.links.filter(l => !/^https?:\/\//i.test(l.href)).length);
+    const releases = report.data.deployments;
+    if (releases.length) check('deploy', 'Выкладка', releases.every(d => d.status === 'confirmed' &&
+      d.evidence.some(href => regularPath(localPath(project.projectDir, href)))));
   }
   if (missing) problems.push('Недоступно файлов · ' + missing);
   if (files) notes.push('Проверено файлов · ' + files);
-  if (unconfirmed) notes.push('Без подтверждённого итога · ' + unconfirmed);
+  for (const [id, key] of Object.entries(issues)) {
+    const reportId = latest.get(id)?.id;
+    const ack = watch.acknowledged?.[id];
+    if (ack?.key === key && ack.reportId === reportId) delete issues[id];
+    else issues[id] = { key, reportId };
+  }
+  return { issues, pending: [...latest.values()].some(report => report.status === 'pending') };
 }
 
 export function inspectCurator(cfg, project, plans, watch, now) {
@@ -115,7 +140,14 @@ export function inspectCurator(cfg, project, plans, watch, now) {
   if (errors) problems.push('Ошибок попыток · ' + errors);
   const completed = new Set(plans.filter(p => p.finished && !active.some(r => r.planId === p.planId))
     .map(p => p.planId));
-  artifacts(cfg, project, completed, notes, problems);
-  return { seen, failed: problems.length > 0, text: [...problems, ...notes].join(' · '),
-    finished: !blocked && watch.scope !== 'project' && completed.size === ids.size };
+  if (watch.scope === 'project' && watch.alreadyDone?.length) {
+    // Don't ask for evidence about an archive of plans completed before
+    // this watch. A reopened plan becomes eligible on its next completion.
+    watch.alreadyDone = watch.alreadyDone.filter(id => completed.has(id) &&
+      !(Date.parse(state.plans[id]?.reportCompletion?.completedAt) >= watch.startedAt));
+    for (const id of watch.alreadyDone) completed.delete(id);
+  }
+  const { issues: finalIssues, pending } = artifacts(cfg, project, completed, notes, problems, watch);
+  return { finalIssues, seen, failed: problems.length > 0, text: [...problems, ...notes].join(' · '),
+    finished: !pending && !blocked && watch.scope !== 'project' && completed.size === ids.size };
 }

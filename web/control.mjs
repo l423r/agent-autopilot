@@ -152,7 +152,7 @@ export function controlRoute(currentPolicy, { readJson, sendJson }, operation, f
     }
     const input = write ? await readJson(req) : Object.fromEntries(query);
     try {
-      const result = operation(currentPolicy(), input);
+      const result = await operation(currentPolicy(), input);
       sendJson(res, 200, result);
     } catch (error) {
       if (error.status) throw error;

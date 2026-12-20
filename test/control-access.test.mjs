@@ -305,7 +305,7 @@ test('Caddy protects curator settings, freezes the series and serializes owner a
   assert.equal((await get(randomUUID())).status, 404);
   assert.equal((await post({ ...plan, planIds: [b.planId] })).status, 404);
   for (const extra of [{ command: 'run' }, { url: 'https://elsewhere.invalid' }, { path: '..' },
-    { action: 'run' }, { hours: -1 }, { scope: 'series', planIds: [planId, planId] }])
+    { action: 'run' }, { hours: -1 }, { budget: -1 }, { budget: 11 }, { budget: '1' }, { scope: 'series', planIds: [planId, planId] }])
     assert.equal((await post({ ...plan, ...extra })).status, 400);
   assert.deepEqual(contents(stateDir), before);
   const results = await Promise.all([post(plan), post(plan)]);
@@ -376,10 +376,13 @@ test('curator dialog preserves the draft and opens from project cards, keyboard 
     await modal.getByLabel('План 0', { exact: true }).check();
     await modal.getByLabel('Следующий план', { exact: true }).check();
     await modal.getByLabel('Срок').selectOption('24');
+    const budget = modal.getByLabel('Помощь планировщика');
+    assert.equal(await budget.inputValue(), '0');
+    await budget.selectOption('2');
     await click(button('Включить'));
     const stop = button('Остановить');
     await stop.waitFor();
-    for (const text of ['Серия планов', 'План 0', 'Следующий план', 'До ', 'Последняя проверка', 'Следующая проверка', 'Журнал действий'])
+    for (const text of ['Запросы планировщику · 0 из 2', 'Серия планов', 'План 0', 'Следующий план', 'До ', 'Последняя проверка', 'Следующая проверка', 'Журнал действий'])
       assert.ok((await modal.innerText()).includes(text), text);
     assert.ok((await stop.boundingBox()).height >= 44);
     assert.ok(await modal.evaluate(node => node.scrollWidth <= node.clientWidth));

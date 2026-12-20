@@ -211,7 +211,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
   const routes = {
     ...controlRoutes(currentPolicy, { readJson, sendJson }),
-    ...curatorRoutes(currentPolicy, { readJson, sendJson }),
+    ...curatorRoutes(currentPolicy, { readJson, sendJson }, chats),
     ...reportRoutes(cfg, { readJson }),
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
     'GET /fonts/inter-cyrillic.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-cyrillic.woff2'), 'font/woff2'),
@@ -448,7 +448,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       throw error;
     }
   }
-  const stopCurators = startCurators(currentPolicy);
+  const stopCurators = startCurators(currentPolicy, chats.planner);
   return {
     port: server.address().port,
     close: () => new Promise(r => {

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Autopilot CLI: run | once | status | resume | stats | queue
+import { rememberFailure } from './lib/curator-help.mjs';
+import { digest } from './lib/memory-store.mjs';
 import { collectProposals } from './lib/memory-import.mjs';
 import { readFileSync, appendFileSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
@@ -241,7 +243,7 @@ async function step(cfg) {
       claudeBin: process.env.AUTOPILOT_CLAUDE ?? 'claude',
       codexBin: process.env.AUTOPILOT_CODEX ?? 'codex',
       timeoutMs: cfg.iterationTimeoutMinutes * 60_000,
-      prompt: buildPrompt(template, d.task, cfg) + stepReportInstructions(steps),
+      prompt: buildPrompt(template, d.task, cfg, { attempt, retryOf: state.waitReason === 'retry' && state.retryFailure?.runId }) + stepReportInstructions(steps),
       model,
       env: accountProcessEnv(cfg, d.account),
       onOutput: () => recordOutput(cfg.stateDir, new Date(), runId),
@@ -267,6 +269,7 @@ async function step(cfg) {
     planAfter = { tasks: [] };
   }
   let next = applyResult(pre, d.task, { ...(result.kind === 'ok' && !planAfter.tasks.length ? { kind: 'error' } : result), note }, planAfter, finishedAt, cfg);
+  rememberFailure(next, runId, result.kind, digest(markdown));
   const pauseNow = commands.pauseAfterTask && !STOPPED.includes(next.status);
   if (pauseNow) next = { ...next, status: 'paused', nextAttemptAt: null, reason: 'Пауза по команде с телефона' };
   next = { ...next, heartbeatAt: loadState(cfg.stateDir).heartbeatAt, run: null };
