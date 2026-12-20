@@ -208,17 +208,19 @@ test('Caddy /pult/ enforces the full report matrix with the installed proxy rule
     writeFileSync(join(dir, pdfId + '.pdf'), pdf);
   }
   const old = plan('old');
+  const draft = id => ({ items: [{ id, results: 'Фото осмотра', nextSteps: '', images: [0] }] });
   const routes = [
     ['', { plan: a.planId }, { plan: b.planId }],
     ['/summary', { plan: a.planId }, { plan: b.planId }],
     ['/card', { id: a.id }, { id: b.id }],
     ['/image', { id: a.id, index: 0 }, { id: b.id, index: 0 }, 'image/png', png],
     ['/pdf', { id: a.id, pdf: pdfId }, { id: b.id, pdf: pdfId }, 'application/pdf', pdf],
+    ['/pdf', draft(a.id), draft(b.id)],
     ['/import', { plan: old.planPath }, { plan: plan('foreign', 'B').planPath }],
     ['/retry', { id: a.id }, { id: b.id }],
   ];
   for (const [path, fields, other, type, bytes] of routes) {
-    const post = ['/import', '/retry'].includes(path);
+    const post = ['/import', '/retry'].includes(path) || path === '/pdf' && !bytes;
     const request = (project, data, headers = { authorization }, prefix = '/pult') => {
       const url = origin + prefix + '/api/reports' + path;
       const params = { project, ...data };

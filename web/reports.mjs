@@ -7,6 +7,7 @@ import { loadQueue } from '../lib/queue.mjs';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
 import { deploymentsFor, readReportResults } from '../lib/report-data.mjs';
 import { importReport, listReports, projectReports, readReport, retryReport } from '../lib/report-events.mjs';
+import { createReportPdf } from './report-pdf.mjs';
 import { journalPath, localPath, regularPath, reportImage, reportPdf } from './report-files.mjs';
 
 function fail(status, message = 'Не найдено') {
@@ -195,10 +196,11 @@ export function reportRoutes(cfg, { readJson }) {
     try {
       const project = { ...projects[0], projectDir: resolve(projects[0].projectDir) };
       if (canonicalPath(project.projectDir) !== project.projectDir) fail(404);
-      const value = handler({ project, query, body });
+      const value = await handler({ project, query, body });
       if (value.bytes) {
         res.setHeader('Content-Type', value.type);
         res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        if (value.type === 'application/pdf') res.setHeader('Content-Disposition', 'attachment; filename="report.pdf"');
         return res.end(value.bytes);
       }
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -228,6 +230,28 @@ export function reportRoutes(cfg, { readJson }) {
     }),
     'GET /api/reports/image': asset('index', reportImage),
     'GET /api/reports/pdf': asset('pdf', (_, report, id) => reportPdf(cfg, report, id)),
+    'POST /api/reports/pdf': route(['from', 'to', 'items'], ({ project, body }) => {
+      const { items, from, to } = body;
+      if (!Array.isArray(items) || !items.length || items.length > 50 ||
+          items.some(item => typeof item?.id !== 'string')) fail(400, 'Выберите от 1 до 50 отчётов.');
+      if ((from !== undefined || to !== undefined) && (typeof from !== 'string' || typeof to !== 'string'))
+        fail(400, 'Неверный период');
+      const reports = projectReports(cfg, project.projectDir);
+      const query = new URLSearchParams(from === undefined ? {} : { from, to });
+      const selected = new Map(select(reports, query).map(r => [r.id, r]));
+      const plans = new Set();
+      const sources = items.map(({ id }) => {
+        const report = selected.get(id);
+        if (!report || report.status !== 'ready') fail(404);
+        if (plans.has(report.planId)) fail(400, 'Выберите один отчёт для каждого плана.');
+        plans.add(report.planId);
+        return report;
+      });
+      const latest = availability(project, reports, sources.flatMap(r => r.data.deployments));
+      const cards = sources.map(r => ({ ...r, data: { ...r.data,
+        deployments: deploymentsFor(r.data, [{ deployments: latest }]) } }));
+      return createReportPdf(cfg, project, cards, body);
+    }),
     'POST /api/reports/import': route(['plan'], ({ project, body }) => {
       const path = localPath(project.projectDir, body.plan);
       if (!path || typeof project.plansDir !== 'string') fail(404);

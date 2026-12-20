@@ -1,5 +1,7 @@
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { writeAtomic } from '../lib/state-files.mjs';
 import { canonicalPath } from '../lib/plan-id.mjs';
 import { progressPathFor } from '../lib/projects.mjs';
 import { MAX_UPLOAD } from './uploads.mjs';
@@ -37,7 +39,7 @@ function binary(path, limit) {
     if (!regularPath(path)) return null;
     fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size > limit || realpathSync('/proc/self/fd/' + fd) !== path) return null;
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > limit || realpathSync('/proc/self/fd/' + fd) !== path) return null;
     return readFileSync(fd);
   } catch {
     return null;
@@ -63,9 +65,29 @@ export function reportImage(project, report, index) {
   return null;
 }
 
+const pdfLimit = 64 * 1024 * 1024;
+
+export function saveReportPdf(cfg, id, bytes) {
+  if (bytes.length > pdfLimit) throw Object.assign(new Error('Уменьшите число снимков.'), { status: 400 });
+  const dir = resolve(cfg.stateDir, 'reports', id);
+  const missing = () => { throw Object.assign(new Error('Не найдено'), { status: 404 }); };
+  if (canonicalPath(dir) !== dir) missing();
+  try { mkdirSync(dir, { mode: 0o700 }); }
+  catch (error) { if (error.code !== 'EEXIST') throw error; }
+  if (!lstatSync(dir).isDirectory()) missing();
+  const fd = openSync(dir, constants.O_DIRECTORY | constants.O_NOFOLLOW);
+  try {
+    const target = '/proc/self/fd/' + fd;
+    if (realpathSync(target) !== dir) missing();
+    const pdf = randomUUID();
+    writeAtomic(target, pdf + '.pdf', bytes);
+    return pdf;
+  } finally { closeSync(fd); }
+}
+
 export function reportPdf(cfg, report, pdfId) {
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(pdfId)) return null;
   const path = resolve(cfg.stateDir, 'reports', report.id, pdfId + '.pdf');
-  const bytes = binary(path, 64 * 1024 * 1024);
+  const bytes = binary(path, pdfLimit);
   return bytes?.toString('latin1', 0, 5) === '%PDF-' ? { type: 'application/pdf', bytes } : null;
 }

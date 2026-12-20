@@ -177,6 +177,17 @@
   .report-image { display: block; width: 100%; height: 180px; object-fit: contain; background: var(--bg);
     border-radius: 8px; margin: 4px 0; }
   #report-plan-return { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #report-pdf-edit { margin-bottom: 12px; }
+  #report-pdf label.workspace-field { font-size: 16px; }
+  #report-pdf .pdf-choice { display: flex; gap: 8px; align-items: center; min-height: 44px; color: var(--text); }
+  #report-pdf input { width: 20px; height: 20px; accent-color: var(--accent); }
+  #report-pdf .pdf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  #report-pdf .pdf-actions .btn { padding-inline: 10px; font-size: 15px; }
+  #report-pdf .pdf-sheet { overflow-x: auto; margin: 10px 0; }
+  #report-pdf .pdf-page { display: block; width: 100%; border: 0; padding: 0; cursor: zoom-in; }
+  #report-pdf .pdf-page[aria-pressed=true] { width: max(100%, 1018px); cursor: zoom-out; }
+  #report-pdf .pdf-page img { display: block; width: 100%; }
+  #report-pdf a.btn { color: #fff; display: inline-flex; align-items: center; text-decoration: none; }
   #report-import button { margin-top: 8px; }
 
   /* Queue and «Ждёт вас» */
@@ -784,6 +795,7 @@
           </div>
           <div id="report-overview-message" aria-live="polite"></div>
           <div id="report-overview-content" class="hidden">
+            <button type="button" class="btn ghost hidden" id="report-pdf-edit">PDF для заказчика</button>
             <div id="report-summary" class="report-panel"></div>
             <div id="report-list" class="report-panel"></div>
             <div id="report-current" class="report-panel"></div>
@@ -796,6 +808,7 @@
             </details>
           </div>
         </div>
+        <div id="report-pdf" class="hidden"></div>
         <div id="report-card" class="hidden">
           <div class="report-toolbar">
             <button id="report-back" class="btn ghost" type="button">К фильтрам</button>
@@ -2566,6 +2579,7 @@ $('status-refresh').addEventListener('click', loadStatus);
 /* ---------- Reports ---------- */
 const reportsRoot = $('tab-reports');
 const overview = $('report-overview');
+const pdfEditor = $('report-pdf');
 const reportCard = $('report-card');
 const reportScroll = reportsRoot.querySelector('.scroll');
 const reportProject = $('report-project');
@@ -2596,6 +2610,8 @@ const reportPath = (route, query) => 'api/reports' + route + '?' + new URLSearch
 const reportCardPath = (project, id) => reportPath('/card', { project, id });
 
 function leaveReports() {
+  pdfEditor.classList.add('hidden');
+  pdfEditor.replaceChildren();
   clearTimeout(reportPoll);
   ++reportRequest;
 }
@@ -2774,6 +2790,8 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
     $('report-plan-filter').classList.add('hidden');
     message.append(el('p', 'report-panel meta', 'Загружаю отчёты…'));
   }
+  const pdfButton = $('report-pdf-edit');
+  if (!quiet) pdfButton.disabled = true;
   reportOverviewLoading = request;
   try {
     let all;
@@ -2791,6 +2809,14 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
       api(reportPath('/summary', query)),
     ]);
     if (request !== reportRequest) return;
+    const latest = new Map();
+    for (const item of list.items) {
+      if (!latest.has(item.planId) || item.cycle > latest.get(item.planId).cycle) latest.set(item.planId, item);
+    }
+    const ready = [...latest.values()].filter(item => item.status === 'ready');
+    pdfButton.classList.toggle('hidden', !ready.length);
+    pdfButton.disabled = false;
+    pdfButton.onclick = () => editReportPdf(project.name, ready, query);
     const stamp = JSON.stringify([project.name, list.items, summary]);
     if (stamp !== reportOverviewStamp) {
       reportOverviewStamp = stamp;
@@ -2807,6 +2833,133 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
       reportButton('Повторить загрузку', () => loadReportOverview({ resetChoices: true })));
   } finally {
     if (reportOverviewLoading === request) reportOverviewLoading = null;
+  }
+}
+
+function pdfField(label, lines, rows) {
+  const field = el('label', 'workspace-field', label);
+  const input = el('textarea');
+  input.rows = rows;
+  input.value = lines.join('\n');
+  field.append(input);
+  return field;
+}
+
+function pdfPart(project, card, form) {
+  const result = card.data.result;
+  const panel = el('div', 'report-panel');
+  panel.append(el('h3', '', card.plan.title), el('p', 'meta', 'Название плана видно только здесь.'));
+  if (!result?.client.results.length) panel.append(el('p', '', 'Заполните результат для заказчика.'));
+  const results = pdfField('Результат', result?.client.results ?? [], 4);
+  results.lastChild.required = true;
+  const next = pdfField('Следующие шаги', result?.client.nextSteps ?? [], 2);
+  panel.append(results, next);
+  const images = [];
+  for (const [index, { href }] of (result?.links ?? []).entries()) {
+    if (/[:\\]|(?:^|\/)\.{1,2}\/|^\//.test(href) || !/\.(?:png|jpe?g|webp)$/i.test(href)) continue;
+    const label = el('label', 'hidden');
+    const check = el('input');
+    check.type = 'checkbox';
+    const image = el('img', 'report-image');
+    image.alt = '';
+    image.onload = () => label.classList.remove('hidden');
+    image.src = reportPath('/image', { project, id: card.id, index });
+    const caption = el('span', 'pdf-choice');
+    caption.append(check, el('span', '', 'Снимок ' + (index + 1)));
+    label.append(image, caption);
+    panel.append(label);
+    images.push({ check, index });
+  }
+  form.append(panel);
+  return () => ({ id: card.id, results: results.lastChild.value, nextSteps: next.lastChild.value,
+    images: images.filter(entry => entry.check.checked).map(entry => entry.index) });
+}
+
+async function editReportPdf(project, items, query) {
+  const request = ++reportRequest;
+  const period = query?.has('from') ? { from: query.get('from'), to: query.get('to') } : {};
+  const date = value => reportDate.format(new Date(value));
+  const when = period.from ? date(period.from) + ' — ' + date(period.to)
+    : !query && items[0].completedAt ? date(items[0].completedAt) : 'Всё время';
+  if (!query && items[0].completedAt) period.from = period.to = items[0].completedAt.slice(0, 10);
+  if (query) listScroll = reportScroll.scrollTop;
+  overview.classList.add('hidden');
+  reportCard.classList.add('hidden');
+  pdfEditor.classList.remove('hidden');
+  const back = reportButton(query ? 'К фильтрам' : 'К отчёту', openReports);
+  const message = el('p', 'meta', 'Открываю копию…');
+  message.setAttribute('role', 'status');
+  const actions = el('div', 'pdf-actions');
+  actions.append(back);
+  pdfEditor.replaceChildren(actions, el('h2', '', 'PDF для заказчика'), el('p', 'meta', project + ' · ' + when), message);
+  reportScroll.scrollTop = 0;
+  try {
+    if (items.length > 50) throw new Error('Уточните фильтр до 50 планов.');
+    const form = el('form');
+    form.append(el('p', '', 'Выбрано готовых отчётов — ' + items.length + '. Изменения останутся в копии.'),
+      el('p', 'meta', 'Проверьте текст и отметьте только снимки без личных и служебных данных. Подтверждённая доступность добавится при подготовке PDF.'));
+    const cards = await Promise.all(items.map(item => item.data ? item : api(reportCardPath(project, item.id))));
+    if (request !== reportRequest) return;
+    if (cards.some(card => !card.data)) throw new Error('Отчёт ещё не готов.');
+    const read = cards.map(card => pdfPart(project, card, form));
+    const submit = el('button', 'btn', 'Предпросмотр PDF');
+    submit.type = 'submit';
+    form.append(submit);
+    const preview = el('div');
+    message.textContent = '';
+    pdfEditor.append(form, message, preview);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = true;
+      message.textContent = 'Готовлю PDF…';
+      const items = read.map(value => value());
+      try {
+        const { id, pdf, pages } = await api('api/reports/pdf', { project, ...period, items });
+        if (request !== reportRequest) return;
+        const images = pages.map((png, i) => {
+          const image = el('img');
+          image.alt = 'Страница ' + (i + 1);
+          image.src = 'data:image/png;base64,' + png;
+          return image;
+        });
+        await Promise.all(images.map(image => image.decode()));
+        if (request !== reportRequest) return;
+        if (JSON.stringify(items) !== JSON.stringify(read.map(value => value()))) {
+          message.textContent = 'Копия изменилась. Обновите предпросмотр.';
+          return;
+        }
+        const edit = reportButton('Изменить текст и снимки', () => {
+          edit.remove();
+          preview.replaceChildren();
+          form.classList.remove('hidden');
+          reportScroll.scrollTop = 0;
+        });
+        actions.append(edit);
+        preview.append(el('p', 'meta', 'Нажмите на страницу для увеличения.'));
+        for (const image of images) {
+          const sheet = el('div', 'pdf-sheet');
+          const zoom = el('button', 'pdf-page');
+          zoom.type = 'button';
+          zoom.setAttribute('aria-pressed', 'false');
+          zoom.onclick = () => zoom.setAttribute('aria-pressed', String(zoom.getAttribute('aria-pressed') !== 'true'));
+          zoom.append(image);
+          sheet.append(zoom);
+          preview.append(sheet);
+        }
+        const download = el('a', 'btn', 'Скачать PDF');
+        download.href = reportPath('/pdf', { project, id, pdf });
+        download.download = 'report.pdf';
+        preview.append(download);
+        message.textContent = '';
+        form.classList.add('hidden');
+        reportScroll.scrollTop = 0;
+      } catch (error) {
+        message.textContent = error.message;
+      } finally { submit.disabled = false; }
+    };
+  } catch (error) {
+    message.textContent = error.message;
   }
 }
 
@@ -2859,6 +3012,7 @@ function renderReportCard(project, card) {
   node.append(el('h3', '', 'Где попробовать'), deploymentList(deployments));
   node.append(el('h3', '', 'Что дальше'), result?.nextSteps.length
     ? reportItems(result.nextSteps) : el('p', 'meta', 'Следующие действия не указаны.'));
+  node.append(reportButton('PDF для заказчика', () => editReportPdf(project, [card])));
   const checks = result ? [
     ...result.checks.map(check => `${checkStatus[check.status]} · ${check.text}`), ...result.findings,
   ] : [];
