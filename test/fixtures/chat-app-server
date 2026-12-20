@@ -1,0 +1,78 @@
+const fs = require('node:fs');
+const { SCENARIO: mode, CALLS, CODEX_HOME: home } = process.env;
+const args = process.argv.slice(2);
+const log = msg => fs.appendFileSync(CALLS, JSON.stringify(msg) + '\n');
+const send = msg => console.log(JSON.stringify(msg));
+log({ method: 'spawn', args, home, cwd: process.cwd(), pid: process.pid });
+if (args[0] === 'exec') {
+  log({ method: 'exec', prompt: fs.readFileSync(0, 'utf8') });
+  send({ type: 'thread.started', thread_id: 'thread-old' });
+  send({ type: 'item.completed', item: { type: 'agent_message', text: 'обычный ответ' } });
+  send({ type: 'turn.completed' });
+} else {
+  let threadId = 'thread-A';
+  const turnId = 'turn-A';
+  const notify = (method, data) => send({ method, params: { threadId, turnId, ...data } });
+  const tool = { id: 'tool', type: 'commandExecution', command: 'private' };
+  const finish = text => {
+    notify('item/completed', { item: tool });
+    notify('item/completed', { item: { type: 'agentMessage', id: 'answer', text } });
+    notify('thread/tokenUsage/updated', { tokenUsage: { last: { totalTokens: 123 }, modelContextWindow: 100000 } });
+    notify('turn/completed', { turn: { id: turnId, status: 'completed' } });
+  };
+  let count = 0;
+  require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
+    const msg = JSON.parse(line);
+    log(msg);
+    const { id, method, params } = msg;
+    const ok = result => send({ id, result });
+    switch (method) {
+      case 'initialize':
+        ok({ userAgent: mode === 'old' ? 'codex/0.90.0' : 'autopilot_chat/0.177.4 (test)',
+          codexHome: mode === 'wrong-home' ? '/other' : home });
+        break;
+      case 'thread/resume':
+      case 'thread/start':
+        threadId = params.threadId || threadId;
+        ok({ thread: { id: threadId }, cwd: mode === 'wrong-cwd' ? '/other' : process.cwd() });
+        break;
+      case 'turn/start':
+        if (mode === 'lost-start') return process.exit(1);
+        if (mode === 'early') notify('item/agentMessage/delta', { itemId: 'pre', delta: 'Рано' });
+        ok({ turn: { id: turnId, status: 'inProgress' } });
+        notify('item/agentMessage/delta', { itemId: 'x', threadId: 'other', delta: 'private' });
+        notify('item/agentMessage/delta', { itemId: 'x', turnId: 'other', delta: 'private' });
+        notify('item/agentMessage/delta', { itemId: 'intro', delta: 'На' });
+        notify('item/agentMessage/delta', { itemId: 'intro', delta: 'чал' });
+        notify('item/completed', { item: { type: 'agentMessage', id: 'intro', text: 'Начал' } });
+        notify('item/started', { item: tool });
+        if (mode === 'normal' || mode === 'early') finish('ответ');
+        if (mode === 'linger') {
+          finish('готово');
+          setTimeout(() => {}, 150);
+        }
+        if (mode === 'limit') notify('turn/completed', { turn: { id: turnId, status: 'failed',
+          error: { message: 'usage limit' } } });
+        break;
+      case 'turn/interrupt':
+        if (mode === 'stuck') {
+          process.on('SIGTERM', () => {});
+          setInterval(() => {}, 1000);
+          return;
+        }
+        ok({});
+        notify('turn/completed', { turn: { id: turnId, status: 'interrupted' } });
+        break;
+      case 'turn/steer':
+        if (mode === 'unsupported') return send({ id, error: { code: -32601, message: 'unsupported' } });
+        if (mode === 'wrong') return ok({ turnId: 'other' });
+        if (mode === 'reject') return send({ id, error: { code: -32602, message: 'turn mismatch' } });
+        if (mode === 'lost') return process.exit(1);
+        if (mode === 'timeout') return;
+        if (mode === 'ended') return finish('закончил');
+        ok({ turnId });
+        if (++count === 2) finish(params.input[0].text);
+        break;
+    }
+  });
+}

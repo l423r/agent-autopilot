@@ -14,8 +14,9 @@ import { forkChat, origin } from './chat-forks.mjs';
 import { chatHistory } from './chat-history.mjs';
 import { contextMeter, estimateTokens, runUsage } from './chat-meter.mjs';
 import { estimateHistory, prepareContext, readSummary } from './chat-compaction.mjs';
+import { startCodexTurn, unavailable } from './codex-transport.mjs';
 import { chatTrash } from './chat-trash.mjs';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pidRecord, livePid } from '../lib/pidfile.mjs';
 
@@ -189,12 +190,14 @@ export function createChat(options) {
 }
 
 function fileChat({
+  codexRpcTimeoutMs,
   cfg, dir, topic, now = Date.now, projectDir = '/root', claudeBin = process.env.AUTOPILOT_CLAUDE ?? 'claude',
   promptFile = PROMPT_FILE, accountEnv = () => ({}), killGraceMs = KILL_GRACE_MS, kill = process.kill.bind(process),
 }, guard) {
   const historyFile = join(dir, 'history.jsonl');
   const sessionFile = join(dir, 'session.json');
   const pidFile = join(dir, 'child.pid');
+  let transport;
   let child = null;
   let running = false;
   let stopped = false;
@@ -262,7 +265,12 @@ function fileChat({
       const memory = topic ? memoryContext(cfg, project, topic.title + '\n' + text) : {};
       const key = digest(JSON.stringify([project, cfg.codexOnly, cfg.chatModel, cfg.codexModels, memory.key]));
       const summary = readSummary(dir);
-      const saved = readSession(previous, summary);
+      // Snapshot the account once for both the handshake and a possible legacy launch.
+      const env = { ...process.env, ...accountEnv() };
+      const profile = cfg.codexOnly === true ? digest(JSON.stringify([resolve(projectDir),
+        resolve(projectDir, env.CODEX_HOME || join(env.HOME, '.codex'))])) : undefined;
+      const prior = readSession(previous, summary);
+      const saved = prior?.profile && prior.profile !== profile ? null : prior;
       const sessionId = saved?.key && saved.key !== key ? null : saved?.sessionId;
       const current = meter(summary, saved);
       let systemPrompt, promptError;
@@ -279,7 +287,7 @@ function fileChat({
         ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) });
       running = true;
       stopped = false;
-      pending = answer(text, onEvent, extra, images, { ...context, key, memory, systemPrompt, measuredWindow });
+      pending = answer(text, onEvent, extra, images, { ...context, key, memory, systemPrompt, measuredWindow, env, profile });
     });
     // Same lock order as message-source validation in the memory API.
     if (topic && cfg.stateDir) withStateLock(cfg.stateDir, begin);
@@ -340,10 +348,40 @@ function fileChat({
       }
     };
 
-    await new Promise(resolve => {
+    const { env, profile } = context;
+    if (profile) {
+      transport = startCodexTurn({
+        bin: codexBin, cwd: projectDir, env, model: cfg.chatModel, sessionId, prompt,
+        images: (images ?? []).map(id => join(dir, 'uploads', id)), emit, usage,
+        onSession(id) { initSeen = true; saveSession(id); },
+        onText(delta) {
+          reply += delta;
+          emit({ type: 'delta', text: delta });
+        },
+        killGroup: (pid, signal) => killGroup(kill, pid, signal),
+        killGraceMs, timeoutMs: codexRpcTimeoutMs,
+      });
+      let outcome;
+      try {
+        if (transport.pid) writeFileSync(pidFile, pidRecord(transport.pid));
+        outcome = await transport.done;
+      } catch (error) {
+        transport.stop();
+        await transport.done;
+        throw error;
+      } finally {
+        transport = null;
+      }
+      if (!outcome.fallback || stopped) {
+        result = outcome;
+        exitCode = 0;
+      }
+    }
+
+    if (!result) await new Promise(resolve => {
       child = spawn(claudeBin, args, {
         cwd: projectDir,
-        env: { ...process.env, ...accountEnv() }, // the account is read per message: the daemon may have switched
+        env,
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true, // own process group, so «Стоп» kills everything claude started
       });
@@ -365,7 +403,7 @@ function fileChat({
     rmSync(pidFile, { force: true });
     if (startedSession) {
       const estimate = base + estimateTokens([systemPrompt, input, reply || result?.result || ''].join('\n\n'));
-      writeJsonAtomic(dir, basename(sessionFile), { sessionId: startedSession, key, runId,
+      writeJsonAtomic(dir, basename(sessionFile), { sessionId: startedSession, key, runId, profile,
         modelKey: modelKey(), summaryVersion: summary?.version ?? 0, usage: { windowTokens: measuredWindow, ...usage.snapshot, estimate } });
     }
     let error = null;
@@ -392,6 +430,10 @@ function fileChat({
   }
 
   function stop() {
+    if (transport) {
+      if (transport.stop()) stopped = true;
+      return;
+    }
     if (!child?.pid) return;
     stopped = true;
     const pid = child.pid;
@@ -415,6 +457,11 @@ function fileChat({
     page: before => guard(() => page(before)),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
+    canSteer: () => transport?.canSteer() ?? false,
+    steer: async (text, clientUserMessageId) => {
+      if (!transport) throw unavailable();
+      return transport.steer(text, clientUserMessageId);
+    },
     start, send: async (...args) => start(...args), stop, reset: () => guard(reset),
   };
 }
