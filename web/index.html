@@ -346,6 +346,8 @@
   #tab-chat:not(.project-available) :is(#project-plan, #project-memory) { display: none; }
   #topics-panel { border-right: 1px solid var(--line); }
   #project-panel { border-left: 1px solid var(--line); }
+  .plan-topics { margin-block: 10px; }
+  .plan-topics .workspace-link { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
   @media (min-width: 840px) {
     #tab-chat.active:not(.topics-closed) { grid-template-columns: 244px minmax(0, 1fr); }
     #tab-chat:not(.topics-closed) #topics-panel { display: flex; }
@@ -2797,7 +2799,7 @@ function renderTasks(list, p, open, ctx) {
       if (opening && !body.childElementCount) {
         body.innerHTML = renderMarkdown(bodies.get(t.id) || '(нет текста)');
         if (t.manual && ctx && !ctx.readOnly) enableTicks(body, t.boxes, n => tickStep(ctx.project, ctx.plan, t.id, n, ctx.address?.()));
-        if (t.manual && ctx) body.append(action('Есть замечания', () => remarksDraft(ctx.project, ctx.plan, t.id, t.title)));
+        if (t.manual && ctx) body.append(action('Есть замечания', () => remarksDraft(ctx.project, ctx.plan, t.id, t.title, ctx.projectId)));
       }
       body.classList.toggle('hidden', !opening);
       li.classList.toggle('open', opening);
@@ -3782,11 +3784,13 @@ async function openProject(name) {
   } catch (error) { tickNote(error.message); }
 }
 
-async function remarksDraft(project, plan, task, title) {
+async function remarksDraft(project, plan, task, title, projectId) {
   try {
     if (!catalog.length) await loadCatalog();
-    const match = catalog.find(p => p.name === project && p.projectId !== 'general');
-    if (!match) throw new Error('Проект задачи недоступен');
+    const matches = catalog.filter(p => p.projectId !== 'general' &&
+      (projectId ? p.projectId === projectId : p.name === project));
+    if (matches.length !== 1) throw new Error('Проект задачи недоступен');
+    const [match] = matches;
     const topic = await api('api/chats', {
       projectId: match.projectId, title: `${task}: ${title}`.slice(0, 200), taskKey: JSON.stringify([plan, task]),
     });
@@ -3964,6 +3968,37 @@ for (const button of workspace.querySelectorAll('[data-workspace]'))
 projectMedia.addEventListener('change', () => workspace.classList.remove('view-project'));
 topicMedia.addEventListener('change', () => workspace.classList.remove('view-topics'));
 
+function planTopics(scope, data, refresh) {
+  const box = el('div', 'plan-topics');
+  const ids = new Set(data.links.map(link => link.chatId));
+  const note = el('p', 'workspace-status');
+  note.setAttribute('role', 'status');
+  box.append(note);
+  if (ids.has(scope.chatId)) status(note, 'Тема связана с планом');
+  else {
+    const bind = action('Связать с темой', async () => {
+      bind.disabled = true;
+      status(note, 'Сохраняю связь…');
+      try {
+        await api('api/control/links', { ...pair(scope), planId: data.planId, version: data.version });
+        bind.remove();
+        status(note, 'Тема связана с планом');
+      } catch (error) {
+        status(note, error.message, true);
+        bind.replaceWith(action('Обновить план', refresh));
+      }
+    });
+    box.append(bind);
+  }
+  ids.delete(scope.chatId);
+  if (ids.size) box.append(el('h3', '', 'Связанные темы'));
+  for (const chatId of ids) {
+    const target = { projectId: scope.projectId, chatId };
+    box.append(chatLink(target, topicFor(target)?.title ?? 'Открыть тему'));
+  }
+  return box;
+}
+
 async function loadRight(options) {
   const request = ++rightLoad;
   const panel = $('project-content');
@@ -3992,10 +4027,9 @@ async function loadRight(options) {
       if (result.items?.length) content.append(reportItems(result.items.map(item => reportLink(item.id, item.plan.title))));
       return;
     }
-    const projects = await api('api/projects');
+    const { projectId } = project;
+    const { plans } = await api('api/control?' + new URLSearchParams({ projectId }));
     if (!active()) return;
-    const record = projects.find(p => p.name === project.name);
-    const plans = record?.plans ?? [];
     const select = el('select');
     select.add(new Option('Выберите план', ''));
     for (const plan of plans) select.add(new Option(displayPlan(plan), plan.planPath));
@@ -4011,13 +4045,15 @@ async function loadRight(options) {
       if (!choice) return;
       planBody.append(el('p', 'meta', 'Загрузка плана…'));
       try {
-        const data = await api('api/plan?' + new URLSearchParams({ project: project.name, plan: choice }));
+        const { planId } = plans.find(p => p.planPath === choice);
+        const data = await api('api/control?' + new URLSearchParams({ projectId, planId }));
         if (!active() || revision !== version) return;
         const list = el('ul', 'tasks');
-        renderTasks(list, data, new Set(), { project: project.name, plan: choice, readOnly: true });
-        planBody.replaceChildren(list);
+        renderTasks(list, data, new Set(), { projectId, project: data.name, plan: choice, readOnly: true });
+        planBody.replaceChildren(planTopics(scope, data, display), list);
       } catch (error) {
-        if (active() && revision === version) planBody.replaceChildren(el('p', 'bad', error.message));
+        if (active() && revision === version)
+          planBody.replaceChildren(el('p', 'bad', error.message), action('Повторить', display));
       }
     };
     select.addEventListener('change', display);

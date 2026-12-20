@@ -28,6 +28,7 @@ import { completeReport, openReportCycle } from '../lib/report-events.mjs';
 import { policyConfig, workerSettings } from '../lib/worker-budget.mjs';
 import { reportRoutes, overviewReports } from './reports.mjs';
 import { overview } from '../lib/overview.mjs';
+import { controlRoutes, migrateControl } from './control.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -57,6 +58,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     return policy;
   };
 
+  migrateControl(cfg.stateDir);
   const chats = await chatRoutes(cfg, {
     currentPolicy, chatAccount, chatRetention, chatCapacity, claudeBin,
     attachmentLabel: 'Вложения (открой инструментом Read):',
@@ -205,6 +207,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   };
 
   const routes = {
+    ...controlRoutes(currentPolicy, { readJson, sendJson }),
     ...reportRoutes(cfg, { readJson }),
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
     'GET /fonts/inter-cyrillic.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-cyrillic.woff2'), 'font/woff2'),
