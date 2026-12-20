@@ -309,7 +309,8 @@
   .workspace-status:empty { display: none; }
   .workspace-status { padding: 6px 10px; overflow-wrap: anywhere; }
   .workspace-status.bad { color: var(--bad); }
-  #chat-context { align-self: stretch; background: var(--panel); padding: 5px 10px; font-size: 13px;
+  #chat-context { align-self: stretch; max-height: 36dvh; overflow-y: auto; overflow-wrap: anywhere;
+    background: var(--panel); padding: 5px 10px; font-size: 13px;
     color: var(--muted); border-top: 1px solid var(--line); }
   #chat-context p { margin: 3px 0; }
   #chat-controls { flex-basis: 100%; font-size: 13px; }
@@ -366,6 +367,14 @@
     .workspace-head h2 { flex-basis: 100%; }
     .workspace-head { gap: 4px; }
     .workspace-head .btn { padding-inline: 8px; }
+  }
+  @media (max-width: 420px) {
+    #chat-scroll { flex-basis: 88px; }
+    .workspace-head { padding-inline: 5px; }
+    .workspace-head .btn { padding-inline: 5px; }
+    #topic-actions { margin-left: auto; font-size: 14px; }
+    #send-btn, #stop-btn { padding-inline: 8px; font-size: 14px; }
+    #voice-editor textarea { min-height: calc(3lh + 22px); }
   }
 
   /* Overview */

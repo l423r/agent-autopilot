@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright-core';
@@ -10,15 +10,18 @@ import { fixture } from './fixtures/chat-context.mjs';
 const original = 'Эээ, не выкладывай на прод.';
 const cleaned = 'Не выкладывай на прод.';
 
-async function workspace(t, width = 1440, { microphone = 'allow', output = original } = {}) {
+async function workspace(t, width = 1440, { microphone = 'allow', output = original, sample } = {}) {
   const f = fixture(t);
   const other = f.store().createTopic(f.projectId, 'Другой черновик');
-  const model = join(f.cfg.autopilotDir, 'model');
-  mkdirSync(model);
-  writeFileSync(join(model, 'model.bin'), 'fixture');
-  writeFileSync(join(model, 'whisper-cli'), '#!/bin/sh\ncat >/dev/null\ncat "${0%/*}/transcript"\n', { mode: 0o700 });
-  writeFileSync(join(model, 'transcript'), output);
-  f.cfg.voiceDir = model;
+  if (sample) f.cfg.voiceDir = process.env.VOICE_TEST_DIR;
+  else {
+    const model = join(f.cfg.autopilotDir, 'model');
+    mkdirSync(model);
+    writeFileSync(join(model, 'model.bin'), 'fixture');
+    writeFileSync(join(model, 'whisper-cli'), '#!/bin/sh\ncat >/dev/null\ncat "${0%/*}/transcript"\n', { mode: 0o700 });
+    writeFileSync(join(model, 'transcript'), output);
+    f.cfg.voiceDir = model;
+  }
   const capacity = { slots: 2 };
   const server = await startServer(f.cfg, { port: 0, claudeBin: f.fake, chatCapacity: () => capacity });
   t.after(() => server.close());
@@ -26,6 +29,7 @@ async function workspace(t, width = 1440, { microphone = 'allow', output = origi
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
     args: ['--no-sandbox', '--disable-background-networking', '--use-fake-device-for-media-stream',
+      ...(sample ? ['--use-file-for-fake-audio-capture=' + sample + '%noloop'] : []),
       ...(['allow', 'late'].includes(microphone) ? ['--use-fake-ui-for-media-stream'] : [])],
   });
   t.after(() => browser.close());
@@ -330,4 +334,84 @@ test('ограничение черновика сохраняет расшиф�
   await w.input.evaluate(input => input.setSelectionRange(0, input.value.length));
   await w.click('Вставить в черновик');
   assert.equal(await w.input.inputValue(), cleaned + ' Свежий текст');
+});
+
+// Opt in with an external Whisper installation and the padded 11 s Piper sample
+// described in the project chats acceptance log. No downloads during tests.
+if (process.env.VOICE_TEST_WAV) test('синтетическая речь через Whisper и редактор до явной отправки', async t => {
+  assert.ok(process.env.VOICE_TEST_DIR);
+  const w = await workspace(t, 390, { sample: process.env.VOICE_TEST_WAV });
+  await w.open();
+  const files = () => readdirSync(w.dir, { recursive: true }).sort();
+  const before = files();
+  const history = w.read('history.jsonl');
+  await w.begin();
+  const response = w.page.waitForResponse(r => new URL(r.url()).pathname === '/pult/api/voice', { timeout: 180000 });
+  await w.page.getByText('00:11', { exact: true }).waitFor({ timeout: 15000 });
+  await w.click('Готово');
+  const result = await response;
+  assert.equal(result.status(), 200);
+  assert.match(result.request().headers()['content-type'], /^audio\/webm/);
+  const data = await result.json();
+  await w.editor.waitFor();
+  assert.equal(data.cleanupFailed, false);
+  assert.equal(await w.editor.inputValue(), data.cleaned);
+  await w.click('Дословно');
+  assert.equal(await w.editor.inputValue(), data.original);
+  assert.match(data.original, /^Нужно нам проверить/iu);
+  assert.match(data.cleaned, /^Нам нужно проверить/iu);
+  for (const text of [data.original, data.cleaned]) {
+    assert.match(text, /проверить фотографии машины перед отправкой/iu);
+    assert.match(text, /не удаляй старые файлы/iu);
+  }
+
+  await w.click('Очищено');
+  const draft = data.cleaned + ' Проверь дату.';
+  await w.editor.fill(draft);
+  await w.click('Вставить в черновик');
+  assert.equal(await w.input.inputValue(), draft);
+  assert.deepEqual(w.read('history.jsonl'), history);
+  assert.deepEqual(files(), before);
+  assert.deepEqual(readdirSync(w.path('uploads')), []);
+  assert.equal(existsSync(join(w.cfg.autopilotDir, 'requests')), false);
+  assert.equal(await w.page.evaluate(async query => (await fetch('api/voice/status' + query)).status,
+    new URL(result.url()).search), 404);
+  w.telemetry(1200);
+  await w.click('Отправить');
+  await w.page.locator('#msgs').getByText('Ответ получен', { exact: true }).waitFor();
+  assert.equal(w.requests().length, 1);
+  assert.ok(w.requests()[0].prompt.includes(draft));
+  const entries = w.store().open(w.projectId, w.chatId).history();
+  assert.equal(entries.length, w.history.length + 2);
+  assert.equal(entries.at(-2).text, draft);
+});
+
+test('границы меню темы, подсказка и три строки диктовки на узком экране', async t => {
+  const w = await workspace(t, 360, { output: 'Нужно нам проверить фотографии машины перед отправкой. Не удаляй старые файлы.' });
+  const { page, input, editor } = w;
+  await w.open();
+  const checks = [];
+  for (const [width, height] of [[360, 740], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const toggle = page.locator('#topic-actions summary');
+    await toggle.tap();
+    const menu = await page.locator('#topic-menu').boundingBox();
+    await toggle.tap();
+    await input.fill('');
+    const placeholderFits = await input.evaluate(n => {
+      const css = getComputedStyle(n);
+      const canvas = document.createElement('canvas').getContext('2d');
+      canvas.font = css.font;
+      return canvas.measureText(n.placeholder).width <= n.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    });
+    await input.fill('Проверить фотографии');
+    await w.begin();
+    await w.finish();
+    await editor.waitFor();
+    const transcriptFits = await editor.evaluate(n => n.scrollHeight <= n.clientHeight);
+    const menuFits = menu.x >= 0 && menu.x + menu.width <= width;
+    checks.push({ width, menuFits, placeholderFits, transcriptFits });
+    await w.click('Удалить расшифровку');
+  }
+  assert.deepEqual(checks, [360, 390].map(width => ({ width, menuFits: true, placeholderFits: true, transcriptFits: true })));
 });

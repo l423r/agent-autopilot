@@ -3,6 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { promptTemplate } from '../lib/prompt.mjs';
+import { buildPrompt } from '../lib/runner.mjs';
+import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { chromium } from 'playwright-core';
 import { enqueue, saveQueue } from '../lib/queue.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
@@ -13,7 +16,7 @@ import { caddy } from './fixtures/caddy.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
-async function workspace(t, width = 1440, { measure = false, messages = 8 } = {}) {
+async function workspace(t, width = 1440, { measure = false, messages = 8, names = ['Лаборатория', 'Другой проект'] } = {}) {
   const f = fixture(t, messages);
   const other = join(f.cfg.autopilotDir, 'other');
   mkdirSync(other);
@@ -34,8 +37,8 @@ async function workspace(t, width = 1440, { measure = false, messages = 8 } = {}
     nextSteps: [], deployments: [], client: { results: [], nextSteps: [] },
   }) + '\n```');
   f.cfg.projects = [
-    { name: 'Лаборатория', projectDir: f.cfg.projectDir, plansDir: '.' },
-    { name: 'Другой проект', projectDir: other, plansDir: '.' },
+    { name: names[0], projectDir: f.cfg.projectDir, plansDir: '.' },
+    { name: names[1], projectDir: other, plansDir: '.' },
   ];
   const report = completeReport(f.cfg, reportTarget, { completedAt: at });
   const otherId = f.store().projects().find(p => p.projectDir === other).projectId;
@@ -86,7 +89,7 @@ async function workspace(t, width = 1440, { measure = false, messages = 8 } = {}
     if (process.env.WORKSPACE_SCREENS)
       await page.screenshot({ path: join(process.env.WORKSPACE_SCREENS, name + '-' + page.viewportSize().width + '.png') });
   };
-  return { ...f, page, context, url, api, href, address, input, open, snap, git, report, otherId };
+  return { ...f, page, context, browser, httpCredentials: { username, password }, url, api, href, address, input, open, snap, git, report, otherId };
 }
 
 test('ветка до реплики и редактируемое продолжение с отменой', async t => {
@@ -298,4 +301,216 @@ test('маршруты поиска и свойств темы под /pult/', a
   await api('chats/delete', { ...address, version: archived.version, confirm: true });
   assert.deepEqual((await api(query)).topics, []);
   await api('chats/edit', { ...body, version: archived.version }, 404);
+});
+
+const recommendation = 'Для M и N оба ракурса 3/4 рекомендованы';
+const requirement = 'Для M и N оба ракурса 3/4 обязательны';
+
+async function assertComposer(page) {
+  const layout = await page.locator('#input').evaluate(input => {
+    const rect = input.getBoundingClientRect();
+    const tabs = document.querySelector('nav.tabs').getBoundingClientRect();
+    return {
+      visible: rect.top >= 0 && rect.bottom <= tabs.top,
+      accessible: document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === input,
+      chatHeight: document.querySelector('#chat-scroll').clientHeight,
+      contextHeight: document.querySelector('#chat-context').clientHeight, inputBottom: rect.bottom, tabsTop: tabs.top,
+    };
+  });
+  assert.ok(layout.visible && layout.accessible && layout.chatHeight >= 44, JSON.stringify(layout));
+}
+
+test('обе формулировки ракурсов доступны вместе с полем ввода на телефоне', async t => {
+  const w = await workspace(t, 360);
+  const { page, projectId, api } = w;
+  await page.setViewportSize({ width: 360, height: 740 });
+  let { version } = await api('memory?projectId=' + projectId);
+  for (const text of [recommendation, requirement]) {
+    const proposal = await api('memory', { projectId, action: 'create', type: 'decision', topic: 'Фото осмотра', text, version });
+    ({ version } = await api('memory', { projectId, action: 'confirm', id: proposal.card.id, version: proposal.version }));
+  }
+  w.telemetry(1200);
+  await w.open();
+  await w.input.fill('Какие ракурсы 3/4 нужны для фото осмотра?');
+  await button(page, 'Отправить').tap();
+  await page.getByText(/Есть противоречия/).waitFor();
+  await assertComposer(page);
+  await page.getByText(/Есть противоречия/).tap();
+  for (const text of [recommendation, requirement]) {
+    const card = page.locator('#chat-context .memory-card').filter({ hasText: text });
+    await button(card, 'Открыть карточку').scrollIntoViewIfNeeded();
+    await assertComposer(page);
+  }
+});
+
+async function phonePage(w) {
+  const page = await w.browser.newPage({ httpCredentials: w.httpCredentials,
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  page.setDefaultTimeout(10000);
+  return page;
+}
+
+test('ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта', async t => {
+  const w = await workspace(t, 1440, { names: ['afan1', 'svoydev'] });
+  const { page, cfg, api, projectId, otherId, href } = w;
+  const phone = await phonePage(w);
+  const title = 'Проверка комплектности';
+  const source = await api('chats', { projectId, title: 'Фото осмотра' });
+  const target = await api('chats', { projectId, title });
+  const other = await api('chats', { projectId: otherId, title });
+  const history = topic => api('history?' + new URL(href(topic)).searchParams);
+  const executor = project => {
+    const task = { id: 'Task 1', kind: 'agent', title: 'Проверить ракурсы 3/4' };
+    const config = { ...cfg, ...project, progressPath: 'plan.progress.md' };
+    return buildPrompt(promptTemplate(task, 'codex', config, '### Task 1: Проверить ракурсы 3/4'), task, config);
+  };
+  w.telemetry(1200);
+  await page.goto(href(source));
+  await page.locator('#msgs .empty').waitFor();
+  await w.input.fill(recommendation);
+  await button(page, 'Отправить').press('Enter');
+  await page.getByText('Ответ получен', { exact: true }).waitFor();
+  const msg = page.locator('#msgs .msg').filter({ hasText: recommendation });
+  await msg.locator('summary').press('Enter');
+  await button(msg, 'В память').press('Enter');
+  const dialog = page.locator('#workspace-dialog');
+  assert.equal(await dialog.getByLabel('Формулировка').inputValue(), recommendation);
+  const link = dialog.getByRole('link', { name: 'К сообщению' });
+  const params = new URL(await link.getAttribute('href'), page.url()).searchParams;
+  assert.equal(params.get('chatId'), source.chatId);
+  assert.equal(params.get('messageId'), (await history(source)).entries[0].id);
+  await button(page, 'Сохранить предложение').click();
+  const card = page.locator('#project-content .memory-card');
+  await button(card, 'Подтвердить правило').waitFor();
+  assert.ok(!executor(cfg.projects[0]).includes(recommendation));
+  await button(card, 'Подтвердить правило').click();
+  await card.getByText('Подтверждено', { exact: true }).waitFor();
+  assert.ok(executor(cfg.projects[0]).includes(recommendation));
+  assert.ok(!executor(cfg.projects[1]).includes(recommendation));
+
+  await Promise.all([phone.goto(href(target)), page.goto(href(other))]);
+  const ask = async (device, touch) => {
+    const result = device.waitForResponse(r => new URL(r.url()).pathname === '/pult/api/chat');
+    await device.locator('#chat-context p').first().waitFor();
+    await device.locator('#input').fill('Какие ракурсы 3/4 нужны для фото осмотра?');
+    const send = button(device, 'Отправить');
+    if (touch) await send.tap();
+    else await send.press('Enter');
+    const accepted = await result;
+    assert.equal(accepted.status(), 202, (await accepted.json()).error);
+    await device.locator('#msgs').getByText('Ответ получен', { exact: true }).waitFor();
+  };
+  recordClaudeUsage(cfg.stateDir, { name: 'основная', configDir: null }, { week: { percent: 10 } });
+  await Promise.all([ask(phone, true), ask(page, false)]);
+  assert.equal((await history(other)).entries[0].memory?.used.length ?? 0, 0);
+  assert.deepEqual((await api('memory?projectId=' + otherId)).cards, []);
+  await phone.getByText(/Учтено 1/).tap();
+  await phone.locator('#chat-context button').tap();
+  const mobileCard = phone.locator('#project-content .memory-card');
+  await mobileCard.locator(':scope > p').filter({ hasText: recommendation }).waitFor();
+  await mobileCard.getByRole('link', { name: 'К сообщению' }).tap();
+  await phone.locator('#msgs').getByText(recommendation, { exact: true }).waitFor();
+  assert.equal(new URL(phone.url()).searchParams.get('chatId'), source.chatId);
+  await phone.locator('#input').fill(requirement);
+  await button(phone, 'Отправить').tap();
+  await phone.getByText(/Есть противоречия/).tap();
+  await phone.locator('#chat-context').getByText(recommendation, { exact: true }).waitFor();
+  await phone.locator('#msgs').getByText(requirement, { exact: true }).waitFor();
+  await button(phone, 'Открыть карточку').tap();
+  await button(mobileCard, 'Заменить').tap();
+  await phone.getByLabel('Формулировка').fill(requirement);
+  await button(phone, 'Сохранить предложение').tap();
+  await button(mobileCard, 'Подтвердить правило').tap();
+  await mobileCard.getByText('Подтверждено', { exact: true }).waitFor();
+  const changed = (await api('memory?projectId=' + projectId)).cards[0];
+  assert.equal(changed.text, requirement);
+  assert.ok(changed.history.some(e => e.action === 'replace' && e.text === recommendation));
+  assert.ok(!executor(cfg.projects[0]).includes(recommendation));
+  assert.ok(executor(cfg.projects[0]).includes(requirement));
+  assert.ok(!executor(cfg.projects[1]).includes(requirement));
+});
+
+test('после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем', async t => {
+  const w = await workspace(t);
+  const { page, api, address, href, url, projectId } = w;
+  const phone = await phonePage(w);
+  const current = () => ({ projectId, chatId: new URL(page.url()).searchParams.get('chatId') });
+  const history = topic => api('history?' + new URLSearchParams(topic));
+  const file = async (topic, id, expected) => {
+    const response = await w.context.request.get(url + 'uploads/' + id + '?' + new URLSearchParams(topic));
+    assert.equal(response.status(), expected ? 200 : 404);
+    if (expected) assert.deepEqual(await response.body(), expected);
+  };
+  await w.open();
+  const sendPhoto = async (text, color, tokens, percent) => {
+    const data = await page.evaluate(fill => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = fill;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL().split(',')[1];
+    }, color);
+    const buffer = Buffer.from(data, 'base64');
+    w.telemetry(tokens);
+    const upload = page.waitForRequest(r => new URL(r.url()).pathname === '/pult/api/upload');
+    await page.locator('#file-input').setInputFiles({ name: 'осмотр.png', mimeType: 'image/png', buffer });
+    await page.locator('#pending .thumb:not(.loading):not(.failed)').waitFor();
+    await w.input.fill(text);
+    await button(page, 'Отправить').click();
+    await page.getByText('Контекст ' + percent + '%', { exact: false }).waitFor();
+    const sent = (await upload).postDataBuffer();
+    assert.ok(sent?.length);
+    return sent;
+  };
+  const first = await sendPhoto('Первый ракурс', '#3970ac', 81000, 81);
+  const prefix = (await history(address)).entries;
+  const second = await sendPhoto('Второй ракурс', '#fa9164', 1800, 2);
+  await page.locator('#chat-context').getByText(/Контекст сжат/).waitFor();
+  const parent = (await history(address)).entries;
+  assert.deepEqual(parent.slice(0, prefix.length), prefix);
+  const [a] = prefix.at(-2).images;
+  const [b] = parent.at(-2).images;
+  const point = page.locator('#message-' + prefix.at(-1).id);
+  await point.locator('summary').press('Enter');
+  await button(point, 'Ветка отсюда').press('Enter');
+  await page.getByText('Точка ветвления', { exact: true }).waitFor();
+  const branch = current();
+  const branchEntries = (await history(branch)).entries;
+  const message = ({ role, text, images }) => ({ role, text, images });
+  assert.deepEqual(branchEntries.map(message), prefix.map(message));
+  await page.goto(href(address));
+  await page.locator('#topic-actions summary').click();
+  await button(page, 'Продолжить в новом чате').click();
+  const summary = 'Проверили два ракурса. Сверить комплектность.';
+  await page.getByLabel('Сводка', { exact: true }).fill(summary);
+  await button(page, 'Создать продолжение').click();
+  await page.getByText(summary, { exact: true }).waitFor();
+  const continuation = current();
+  const continued = (await history(continuation)).entries;
+  assert.deepEqual(continued.map(e => e.text), [summary]);
+  await page.goto(href(address));
+  await page.locator('#topic-actions summary').click();
+  await button(page, 'Очистить чат').click();
+  await button(page, 'Подтвердить очистку').click();
+  await page.locator('#msgs .empty').waitFor();
+  const empty = current();
+  await file(address, a, null);
+  await file(branch, a, first);
+  await phone.goto(href(empty));
+  await button(phone, 'Темы').tap();
+  await button(phone, 'Корзина').tap();
+  await button(phone, 'Восстановить').tap();
+  await phone.locator('#msgs').getByText('Второй ракурс', { exact: true }).waitFor();
+  assert.equal(new URL(phone.url()).searchParams.get('chatId'), address.chatId);
+  for (const [topic, entries, early, late] of [
+    [address, parent, first, second], [branch, branchEntries, first, null], [continuation, continued, null, null],
+    [empty, [], null, null],
+  ]) {
+    const result = await history(topic);
+    assert.deepEqual(result.entries, entries);
+    if (topic === branch || topic === continuation) assert.equal(result.source.available, true);
+    await file(topic, a, early);
+    await file(topic, b, late);
+  }
+  assert.equal(w.requests().length, 2);
 });
