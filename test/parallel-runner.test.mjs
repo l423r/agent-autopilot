@@ -1180,11 +1180,11 @@ git commit -qm done -- plan.md progress.md
   });
 }
 
-test('two consecutive partial commits preserve owner bytes and release the repository', async t => {
+for (const multi of [false, true]) test('two consecutive partial commits preserve owner bytes and release the repository' + (multi ? ' with multiple hunks' : ''), async t => {
   const f = fixture(t, ['a'], { pushAfterTask: true });
   const dir = f.path('a');
   git(dir, 'config', 'push.default', 'current');
-  const base = 'original\na\nb\nc\nd\ne\nf\ng\nlast\n';
+  const base = (multi ? 'first\n1\n2\n3\n4\n5\n6\n7\n' : '') + 'original\na\nb\nc\nd\ne\nf\ng\nlast\n';
   writeFileSync(f.path('a/shared'), base);
   f.put('a/plan.md', (plan + plan.replace('Task 1', 'Task 2')).replaceAll('<!-- workload: light -->', ''));
   git(dir, 'add', '.');
@@ -1196,8 +1196,8 @@ test('two consecutive partial commits preserve owner bytes and release the repos
   f.put('fake', `#!/bin/sh
 set -eu
 sed -i '0,/\\[ \\]/s//[x]/' plan.md
-sed -i 's/^last/last!/' shared
-blob=$(git show HEAD:shared | sed 's/^last/last!/' | git hash-object -w --stdin)
+sed -i '${multi ? "s/^first/first!/;" : ""}s/^last/last!/' shared
+blob=$(git show HEAD:shared | sed '${multi ? "s/^first/first!/;" : ""}s/^last/last!/' | git hash-object -w --stdin)
 git update-index --cacheinfo "100644,$blob,shared"
 git add plan.md
 git commit -qm done
@@ -1207,8 +1207,9 @@ git commit -qm done
     const r = f.runs().at(-1);
     assert.equal(r.pushStatus, 'sent');
     assert.equal(git(dir, 'ls-remote', 'origin', 'refs/heads/main').split(/\s/)[0], r.commit);
-    assert.equal(git(dir, 'show', 'HEAD:shared'), base.trim() + suffix);
-    assert.equal(read(f.path('a/shared')), base.trim().replace('original', 'owner') + suffix + '\n');
+    const expected = base.trim().replace(/^first/, 'first' + suffix) + suffix;
+    assert.equal(git(dir, 'show', 'HEAD:shared'), expected);
+    assert.equal(read(f.path('a/shared')), expected.replace('original', 'owner') + '\n');
     assert.equal(git(dir, 'diff', '--cached'), '');
     assert.deepEqual(f.state().blocks, {});
     assert.equal((await reconcile(f.cfg, { ...r, reports: { ...r.reports, ownerV1: undefined } }, false)).uncertain, true);
