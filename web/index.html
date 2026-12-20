@@ -404,6 +404,17 @@
   #workspace-dialog pre { white-space: pre-wrap; background: var(--bg); padding: 10px; }
   #workspace-dialog label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; min-height: 44px; }
   .curator-times, .curator-hint { color: var(--muted); font-size: 14px; white-space: pre-line; line-height: 1.55; }
+  #workspace-dialog[open]:has(.releases) { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  #workspace-dialog:has(.releases) h2 { margin: auto 0; }
+  #workspace-dialog:has(.releases) #workspace-dialog-actions { grid-area: 1 / 2; }
+  #workspace-dialog:has(.releases) #workspace-dialog-status:empty { display: none; }
+  #workspace-dialog-body:has(.releases) { grid-column: 1 / -1; overflow-y: auto; padding: 3px; }
+  .releases h3 { margin: 18px 0 10px; font-size: 16px; }
+  .releases summary { padding: 12px 0; min-height: 44px; cursor: pointer; }
+  .releases .workspace-actions { margin-top: 10px; }
+  .releases .version { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .releases code { font-size: 14px; color: var(--accent2); }
   .curator-series { overflow: auto; max-height: 28dvh; }
   .curator-series input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
   .curator pre { line-height: 1.55; border-radius: 8px; }
@@ -882,6 +893,7 @@
         <button class="btn ghost" data-workspace="memory" type="button">Память проекта</button>
         <button class="btn ghost" data-workspace="reports" type="button">Отчёты проекта</button>
         <button id="project-ideas" class="btn ghost" type="button">Идеи</button>
+        <button id="project-releases" class="btn ghost" type="button">Релизы</button>
         <button id="project-curator" class="btn ghost" type="button">Куратор</button>
         <button id="project-collapse" class="btn ghost" type="button">Свернуть</button>
       </div>
@@ -1066,6 +1078,7 @@
 <div class="toast hidden" id="toast" role="status"></div>
 <script type="module">
 import { renderMarkdown, splitSuggestion } from './markdown.mjs';
+import { releaseViewer } from './release-view.mjs';
 import { visualViewer } from './visual-view.mjs';
 
 // All requests are relative: Caddy serves the panel under /pult/.
@@ -3013,7 +3026,12 @@ function projectCard(project) {
       autoOpened.add(project.name);
       openPlans.add(`${project.name}\n${current.planPath}`);
     }
-    if (project.projectId) details.append(action('Куратор', () => openCurator(project, project.currentPlan)));
+    if (project.projectId) {
+      const tools = el('div', 'workspace-actions');
+      tools.append(action('Куратор', () => openCurator(project, project.currentPlan)),
+        action('Релизы', () => openReleases(project)));
+      details.append(tools);
+    }
     const others = project.plans.filter(p => p !== current);
     if (current) details.append(planBlock(project, current, true));
     if (others.length) details.append(el('div', 'phase', 'Другие планы'));
@@ -4116,6 +4134,14 @@ for (const button of workspace.querySelectorAll('[data-workspace]'))
   button.addEventListener('click', () => openRight(button.dataset.workspace));
 projectMedia.addEventListener('change', () => workspace.classList.remove('view-project'));
 topicMedia.addEventListener('change', () => workspace.classList.remove('view-topics'));
+
+function openReleases(project) {
+  releaseViewer(project, { el, api, action, dialog, modal: topicModal });
+}
+$('project-releases').addEventListener('click', () => {
+  const project = catalog.find(p => p.projectId === selected?.projectId);
+  if (project) openReleases(project);
+});
 
 function openCurator(project, choice) {
   const { projectId } = project;
