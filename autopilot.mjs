@@ -29,7 +29,7 @@ import { appendRun, readRunStats, statsText } from './lib/runs.mjs';
 import { effectiveConfig, takeSwitch, applySwitch, queueSwitch, progressPathFor, projectByDir, findPlan } from './lib/projects.mjs';
 import { loadQueue, saveQueue, enqueue, removeAt, moveUp, pickNext, shouldPreempt, samePlan } from './lib/queue.mjs';
 import { listAccounts, accountEnv } from './lib/accounts.mjs';
-import { fetchCodexLimits, codexHomeFor, recordCodexLimits, lastCodexLimits } from './lib/codex-limits.mjs';
+import { fetchCodexLimits, codexHomeFor, recordCodexLimits, recordCodexUsage, lastCodexLimits } from './lib/codex-limits.mjs';
 import { cleanTmp, removeStale, RUN_TMP_BASE } from './lib/tmpclean.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -133,15 +133,18 @@ function logWarnings(cfg, plan) {
 }
 
 function classifyRun(cfg, name, kind, raw, finishedAt) {
+  if (kind !== 'codex') return classify(raw, finishedAt, cfg, kind);
   const account = listAccounts(cfg).find(a => a.name === name);
-  return classify(raw, finishedAt, cfg, kind, {
+  const source = { codexHome: codexHomeFor(account, cfg), telemetryDir: cfg.stateDir, now: finishedAt };
+  const result = classify(raw, finishedAt, cfg, kind, {
     codexTelemetry: event => {
-      const source = { codexHome: codexHomeFor(account, cfg), telemetryDir: cfg.stateDir, now: finishedAt };
       try { recordCodexLimits(event, source); }
       catch { return lastCodexLimits([event], finishedAt) ?? fetchCodexLimits(source); }
       return fetchCodexLimits(source);
     },
   });
+  if (result.kind !== 'limit') recordCodexUsage(source, raw.codexLimitEvent);
+  return result;
 }
 
 // One decision + its action. Returns 'continue' | 'stop' | { sleepUntil: Date }.

@@ -32,3 +32,21 @@ Ruling: при регистрации чатов сервер уже вызыв�
 - `node --check lib/overview.mjs && node --check web/server.mjs && node --check web/chat.mjs && node --check web/chat-routes.mjs && node --check web/reports.mjs` — [код 0](../../logs/2026-12-19-dashboard-task1/syntax.exit). Проверенные файлы совпали с индексом Git. `git diff --cached --check` прошёл. В коммит включены только свои изменения. Полный прогон и независимое ревью остаются в Task 6.
 
 - 2026-12-20 09:41 CET Task 1: сделано — добавлен GET /api/overview с раздельными состояниями секций, проверены адресность, доступ через Caddy и отсутствие записей при чтении.
+
+## Task 2. Остаток лимита и состояние сервера
+
+Сверены Task 1 и спецификация обзора. `state-web/active.json` по-прежнему указывает на план отчётов, где в журнале завершены Tasks 1–4. Выполнена явно назначенная задача плана обзора.
+
+- `GET /api/overview` возвращает остаток, время сброса и свежесть отдельно для каждой учётки и известного окна. Недельное окно Codex распознаётся по 10080 минутам независимо от его позиции. При расходе 11% остаток составляет 89%.
+- История в `stateDir/quota-history` пополняется при получении телеметрии Claude и Codex, в том числе по локальной сессии после успешной задачи Codex. Она хранит только время, расход и границу недельного периода, максимум 168 часовых точек и последний замер на источник. Файл обновляется атомарно под блокировкой. Повтор события, смена учётки и сброс не накапливают данные для прежнего прогноза. Прогноз «при текущем темпе» появляется при трёх разнесённых замерах за 24 часа или более, свежем последнем замере и ожидаемом исчерпании до сброса.
+- Блок `resources` использует замер памяти, минимального свободного места на рабочих томах и нагрузки на ядро с порогами диспетчера. Действующая причина ограничения учитывается по свежему heartbeat. Отсутствие измерений отображается отдельным состоянием. GET не пополняет историю и не запрашивает внешние лимиты.
+
+### Проверки
+
+- `TZ=UTC node --test test/overview-resources.test.mjs` — [RED, 7 ожидаемых падений](../../logs/2026-12-19-dashboard-task2/red.log), [код 1](../../logs/2026-12-19-dashboard-task2/red.exit). После реализации [7 из 7](../../logs/2026-12-19-dashboard-task2/green-first.log).
+- `TZ=UTC node --test --test-name-pattern='a successful Codex task' test/overview-resources.test.mjs` — [RED, успешный запуск не сохранил недельный замер из сессии](../../logs/2026-12-19-dashboard-task2/red-codex-success.log), [код 1](../../logs/2026-12-19-dashboard-task2/red-codex-success.exit). После исправления `TZ=UTC node --test test/overview-resources.test.mjs` — [8 из 8](../../logs/2026-12-19-dashboard-task2/green-codex-success.log), [код 0](../../logs/2026-12-19-dashboard-task2/green-codex-success.exit).
+- `TZ=UTC node --test test/overview-resources.test.mjs test/web-limits.test.mjs test/codex-limit*.test.mjs` — [48 из 48](../../logs/2026-12-19-dashboard-task2/required.log), [код 0](../../logs/2026-12-19-dashboard-task2/required.exit). Проверены 89% остатка, история, сброс, два окна, отсутствие метрик и нехватка диска.
+- `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test test/overview.test.mjs test/web-overview.test.mjs test/web-server.test.mjs test/web-now.test.mjs test/worker-budget.test.mjs test/queue.test.mjs test/parallel-policy.test.mjs test/parallel-runner.test.mjs test/web-workers.test.mjs test/cli-codex-limits.test.mjs` — [283 из 283](../../logs/2026-12-19-dashboard-task2/regressions.log), [код 0](../../logs/2026-12-19-dashboard-task2/regressions.exit). Проверены права через временный Caddy, чтение обзора без записи, штатные маршруты лимитов и правила допуска второго исполнителя.
+- `node --check autopilot.mjs && node --check lib/codex-limits.mjs && node --check lib/overview.mjs && node --check lib/queue.mjs && node --check lib/quota-history.mjs && node --check lib/worker-budget.mjs && node --check lib/worker-quotas.mjs && node --check test/overview-resources.test.mjs` — [код 0](../../logs/2026-12-19-dashboard-task2/syntax.exit). Проверенные файлы совпали с индексом Git. `git diff --cached --check` прошёл. Вёрстка ресурсов предусмотрена Task 3. Независимое ревью и полный прогон предусмотрены Task 6.
+
+- 2026-12-20 09:54 CET Task 2: сделано — в обзоре доступны остаток и свежесть лимита, прогноз по недельной истории и состояния памяти, диска и CPU.
