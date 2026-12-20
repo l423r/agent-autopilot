@@ -218,3 +218,12 @@ test('a replaced source message invalidates an otherwise unchanged rule and the 
   assert.equal(next.args.includes('--resume'), false);
   assert.doesNotMatch(next.prompt, /Метка-A/);
 });
+
+test('review: fraction 3/4 matches words, while a repository path keeps its priority', async t => {
+  const { add, send } = fixture(t);
+  const fraction = add('Ракурсы 3/4 рекомендованы', { topic: 'Категории' });
+  const path = add('Проверять src/photo.ts', { topic: 'Проверка' });
+  const { history } = await send('Покажи 3/4 в src/photo.ts');
+  assert.deepEqual(history[0].memory.used.map(({ id, reason }) => [id, reason]),
+    [[path, 'Совпадает путь'], [fraction, 'Совпадают слова']]);
+});

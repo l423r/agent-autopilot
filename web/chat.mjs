@@ -207,7 +207,7 @@ function fileChat({
       if ((saved.summaryVersion ?? 0) !== (summary?.version ?? 0)) return null;
       if (saved.key && saved.runId !== previous?.runId) return null;
       // Only a migrated general chat can resume an unversioned session.
-      if (!saved.key && (summary || (topic && (topic.projectId !== GENERAL.projectId || previous?.memory)))) return null;
+      if (!saved.key && (summary || (topic && (topic.projectId !== GENERAL.projectId || previous?.runId || previous?.memory)))) return null;
       return saved;
     } catch { return null; }
   }

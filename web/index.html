@@ -1989,7 +1989,10 @@ function displayContext(h, scope) {
   const used = h.entries.findLast(e => e.memory)?.memory;
   if (!used) return;
   const details = el('details');
-  const summary = el('summary', '', `Учтено ${used.used.length} решений${used.conflicts.length ? ' · Есть противоречия' : ''}`);
+  const count = used.used.length;
+  const form = new Intl.PluralRules('ru').select(count);
+  const noun = { one: 'решение', few: 'решения', many: 'решений' }[form];
+  const summary = el('summary', '', `Учтено ${count} ${noun}${used.conflicts.length ? ' · Есть противоречия' : ''}`);
   details.append(summary);
   if (expanded) details.open = true;
   for (const item of used.used) {
@@ -2222,6 +2225,8 @@ function paintVoice() {
   } else if (!editing) {
     shownVoice = null;
     voiceEditor.value = '';
+    $('voice-uncertain-list').replaceChildren();
+    $('voice-uncertain').open = false;
   }
 }
 

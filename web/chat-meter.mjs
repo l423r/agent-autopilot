@@ -6,6 +6,7 @@ export const estimateTokens = text => Math.ceil(Buffer.byteLength(text) / 3);
 
 export function runUsage() {
   const snapshot = {};
+  let assistantUsage = false;
   return {
     snapshot,
     observe(event) {
@@ -13,10 +14,17 @@ export function runUsage() {
       if (msg?.type === 'token_count' && msg.info) {
         const { model_context_window, last_token_usage } = msg.info;
         if (size(model_context_window)) snapshot.windowTokens = model_context_window;
-        if (last_token_usage) snapshot.usedTokens = last_token_usage.total_tokens;
+        if (last_token_usage) {
+          snapshot.usedTokens = last_token_usage.total_tokens;
+          assistantUsage = false;
+        }
       } else if (msg?.type === 'assistant') {
         const { model, usage } = msg.message ?? {};
         if (model) snapshot.model = model;
+        // An earlier tool call is not a measurement of the final response.
+        // Explicit token_count telemetry is independent of assistant frames.
+        if (assistantUsage) delete snapshot.usedTokens;
+        assistantUsage = Boolean(usage);
         if (!usage) return;
         const parts = [usage?.input_tokens, usage?.cache_read_input_tokens ?? 0,
           usage?.cache_creation_input_tokens ?? 0, usage?.output_tokens ?? 0];

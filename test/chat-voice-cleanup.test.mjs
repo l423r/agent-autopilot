@@ -151,3 +151,8 @@ test('spoken instructions are plain data, including shell syntax', t => {
   assert.equal(cleanupDictation(original).cleaned, original);
   assert.equal(existsSync(file), false);
 });
+
+test('review: preserve the connection between a prerequisite and the action that follows', () => {
+  for (const original of ['Проверь адрес и только потом отправь письмо.', 'Сохрани файл и потом закрой окно.'])
+    assert.equal(cleanupDictation(original).cleaned, original);
+});

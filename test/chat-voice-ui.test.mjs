@@ -272,6 +272,10 @@ test('спорный фрагмент выделен в обеих версия�
   assert.equal(await w.page.locator('#voice-uncertain mark').textContent(), '[неразборчиво]');
   await w.click('Дословно');
   assert.equal(await w.page.locator('#voice-uncertain mark').textContent(), '[неразборчиво]');
+  await w.click('Удалить расшифровку');
+  assert.equal(await w.page.locator('#voice-text').inputValue(), '');
+  assert.equal(await w.page.locator('#voice-uncertain-list').textContent(), '');
+  assert.equal(w.posts.some(req => new URL(req.url()).pathname === '/pult/api/chat'), false);
 });
 
 test('при отказе очистки доступен оригинал, после тишины остаётся черновик', async t => {

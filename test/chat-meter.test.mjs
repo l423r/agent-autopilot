@@ -104,3 +104,12 @@ test('a configured capacity can change, only a measured window overrides it', as
   assert.equal(next.resume, null);
   assert.equal(f.open().meter().percent, 21);
 });
+
+test('review: a final assistant request without usage must not inherit a tool turn measurement', async t => {
+  const f = fixture(t);
+  const first = await f.send('Проверь', undefined, 110000, { events: [
+    { type: 'assistant', message: { model: 'alpha', usage: { input_tokens: 98000 } } },
+  ] });
+  assert.equal(f.open().meter().source, 'estimate');
+  assert.equal((await f.send('Дальше', 1000)).resume, first.session_id);
+});

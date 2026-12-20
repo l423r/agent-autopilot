@@ -276,3 +276,18 @@ test('a change of directory needs an explicit binding to recover the same topic'
   assert.equal(moved.projectDir, cfg.projects[0].projectDir);
   assert.equal(moved.history()[0].text, 'Старое сообщение');
 });
+
+test('review: migrated session cannot resume over a newer run by another provider', async () => {
+  legacy();
+  const { chatId } = chat.migrateChats(dir);
+  const topic = store().open('general', chatId);
+  const file = join(topic.dir, 'history.jsonl');
+  const newer = ['user', 'assistant'].map(role => JSON.stringify({ role, runId: 'other', text: 'Новый обмен ' + role }));
+  writeFileSync(file, readFileSync(file, 'utf8') + '\n' + newer.join('\n') + '\n');
+  const args = join(root, 'args');
+  const current = chat.openChatStore({ cfg, dir, claudeBin: fake, accountEnv: () => ({ FAKE_ARGV: args }) });
+  await current.open('general', chatId).send('Дальше', () => {});
+  const argv = JSON.parse(readFileSync(args));
+  assert.ok(!argv.includes('--resume'));
+  assert.match(argv[argv.indexOf('-p') + 1], /Новый обмен assistant/);
+});

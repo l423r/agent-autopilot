@@ -365,3 +365,20 @@ test('a damaged timestamp never authorizes purging', async t => {
   assert.ok(existsSync(path(general, 'history.jsonl')));
   await api('history', general, undefined, 404);
 });
+
+test('review: unscoped migrated image follows its original Общий through restore only', async t => {
+  const { api, general, image, history, getBase, restart, trash, path } = await fixture(t);
+  const oldLink = () => fetch(getBase() + '/uploads/' + image);
+  await api('reset', general, {});
+  const replacement = pair(await history());
+  assert.equal((await oldLink()).status, 404);
+  const [item] = await trash(general);
+  await api('chats/restore', general, { version: item.version });
+  await restart();
+  assert.deepEqual(pair(await history()), replacement);
+  assert.equal((await fetch(getBase() + '/uploads/' + image + '?' + new URLSearchParams(replacement))).status, 404);
+  assert.equal(await (await oldLink()).text(), 'старый файл');
+  const extra = randomUUID() + '.png';
+  writeFileSync(path(general, 'uploads', extra), 'scoped');
+  assert.equal((await fetch(getBase() + '/uploads/' + extra)).status, 404);
+});

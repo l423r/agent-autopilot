@@ -334,6 +334,7 @@ test('обе формулировки ракурсов доступны вмес
   await w.input.fill('Какие ракурсы 3/4 нужны для фото осмотра?');
   await button(page, 'Отправить').tap();
   await page.getByText(/Есть противоречия/).waitFor();
+  assert.match(await page.locator('#chat-context summary').textContent(), /Учтено 2 решения/);
   await assertComposer(page);
   await page.getByText(/Есть противоречия/).tap();
   for (const text of [recommendation, requirement]) {
@@ -404,6 +405,7 @@ test('ракурсы 3/4 из afan1 видны на телефоне и испо
   await Promise.all([ask(phone, true), ask(page, false)]);
   assert.equal((await history(other)).entries[0].memory?.used.length ?? 0, 0);
   assert.deepEqual((await api('memory?projectId=' + otherId)).cards, []);
+  assert.match(await phone.locator('#chat-context summary').textContent(), /Учтено 1 решение/);
   await phone.getByText(/Учтено 1/).tap();
   await phone.locator('#chat-context button').tap();
   const mobileCard = phone.locator('#project-content .memory-card');

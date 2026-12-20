@@ -76,7 +76,7 @@ async function openRoutes(cfg, dir, {
   currentPolicy, chatAccount, chatCapacity = createHostMonitor(), attachmentLabel, readJson, readBody, sendJson, sendFile, ...bins
 }) {
   await recover(dir);
-  migrateChats(dir);
+  const migration = migrateChats(dir);
   const root = join(dir, 'chats');
   for (const topic of chatRegistry(root)) {
     if (!topic.trashedAt) await recover(join(root, topic.chatId));
@@ -380,8 +380,12 @@ async function openRoutes(cfg, dir, {
   };
 
   function serveUpload(req, res) {
-    const { chat } = resolveChat(req);
     const id = new URL(req.url, 'http://x').pathname.slice('/uploads/'.length);
+    // Only pre-migration links belong to the imported topic after a reset.
+    // Always check its live registry entry, never serve the backup.
+    const { projectId, chatId } = requestedAddress(req);
+    const migrated = projectId === undefined && chatId === undefined && Object.hasOwn(migration.hashes, 'uploads/' + id);
+    const chat = migrated ? store.open(GENERAL.projectId, migration.chatId) : resolveChat(req).chat;
     const path = uploadPath(join(chat.dir, 'uploads'), id);
     if (!path) fail(404);
     const type = Object.keys(IMAGE_TYPES).find(t => IMAGE_TYPES[t] === id.split('.').pop());
