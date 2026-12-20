@@ -49,3 +49,155 @@
 - 2026-12-20 22:51 CET Task 4: сделано — устранены три замечания независимого ревью, проверены шесть PNG, прошли 63 проверки Task 3, 7 регрессий, 1314 тестов и 12 сценариев репетиции.
 
 - 2026-12-20 22:52 CET Task 5: сделано — после ревью и сверки SHA-256 `preflight --live` подтвердил готовность, однократный `apply --live` подключил HTML Куратора `aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e` без перезапуска до перезагрузки сервера. Ответ HTTP 200, версия и резервная копия проверены. Квитанция `/var/lib/agent-autopilot-overview-curator/receipt.json` от `2026-12-20T21:52:22.104Z`, ID `51e96e83-17d2-425f-989f-2b2e6a655532`, статус `applied`.
+
+## Task 6 · Финальный артефакт
+
+- В `state-web/active.json` указан завершённый план отчётов. Его журнал подтверждает Task 8. Сверены предыдущий выпуск control-and-launch и Tasks 4–5 плана Куратора. Выполнена явно назначенная Task 6.
+- RED, `TZ=UTC node --test "$L/artifact.test.mjs"`, где `L=logs/2026-12-20-overview-curator-task6` — [2 ожидаемых падения](../../logs/2026-12-20-overview-curator-task6/red.log), [код 1](../../logs/2026-12-20-overview-curator-task6/red.exit). Отсутствовали итоговый документ и блок для сборщика.
+- `node scripts/overview-curator-release.mjs status --live` — [applied, активный SHA-256 совпал с версией](../../logs/2026-12-20-overview-curator-task6/release.log), [код 0](../../logs/2026-12-20-overview-curator-task6/release.exit). `systemctl is-active agent-autopilot-web agent-autopilot` — [active, active](../../logs/2026-12-20-overview-curator-task6/services.log), [код 0](../../logs/2026-12-20-overview-curator-task6/services.exit). `node autopilot.mjs status` — [одно место из одного](../../logs/2026-12-20-overview-curator-task6/autopilot.log), [код 0](../../logs/2026-12-20-overview-curator-task6/autopilot.exit).
+- `TZ=UTC node "$L/live.mjs"` — [401/200 на рабочем HTTPS, оба входа на двух ширинах, 4 успешных чтения настроек, 0 попыток записи Куратора](../../logs/2026-12-20-overview-curator-task6/live.log), [код 0](../../logs/2026-12-20-overview-curator-task6/live.exit). Действующее наблюдение и файл состояния совпали до и после. Первая версия проверки сравнила срок с более ранним выпуском. В журнале наблюдения есть продление до 07:00 UTC, сделанное до выпуска Куратора. Проверка прошла после сверки с фактическим сроком, ожидания готовности Обзора и уточнения селектора проекта на ПК. [Подтверждение рабочего состояния](../assets/overview-curator/production.json)
+- `sha256sum -c screenshots.sha256` в каталоге Task 4 — 6/6. Все шесть PNG открыты через `view_image`. Длинное имя переносится, кнопки видны, горизонтальной прокрутки и наложений нет. В документе использованы проверенные снимки Task 4, снятые на стенде. [Итоговый документ](../overview-curator-result.md)
+- `sha256sum -c logs/2026-12-20-overview-curator-task4/verified.sha256` — 4/4. Версия HTML совпала с рабочим HTTP-ответом. Код в Task 6 не менялся. Полный прогон относится к Task 4, повтор не понадобился. [1314/1314 и 12/12](../../logs/2026-12-20-overview-curator-task4/full.log), [код 0](../../logs/2026-12-20-overview-curator-task4/full.exit). Рабочая проверка прошла, откат не требовался.
+
+- GREEN, `TZ=UTC node --test "$L/artifact.test.mjs" test/report-data.test.mjs` — [9/9](../../logs/2026-12-20-overview-curator-task6/green.log), [код 0](../../logs/2026-12-20-overview-curator-task6/green.exit). Сборщик принял JSON, проверил ссылки и скопировал шесть PNG во временный каталог. Первая попытка GREEN выявила отсутствующий каталог отчётов в тестовой среде. Каталог добавлен в тестовую настройку, рабочий сборщик не менялся.
+
+```report-result
+{
+  "version": 1,
+  "planId": "c0cfb94390b0389fe4dd2f5989ef2a3f36749f1089206d37ed740f41da84511d",
+  "at": "2026-12-20T21:58:17.278Z",
+  "results": [
+    {
+      "key": "overview-curator-entry",
+      "text": "Куратор доступен из шапки Обзора. Для выбранного проекта открываются его настройки, в режиме «Все проекты» доступен поиск проекта."
+    },
+    {
+      "key": "overview-curator-read-only",
+      "text": "Открытие настроек сохраняет текущее наблюдение. Для включения и остановки требуется отдельное действие."
+    }
+  ],
+  "checks": [
+    {
+      "text": "На рабочем пульте сверены версия и квитанция, обе службы активны, команда статуса выполнена.",
+      "status": "passed"
+    },
+    {
+      "text": "Защищённый вход: 401 без входа, 200 с входом. Оба пути в настройки прошли на 390 и 1440 px. Наблюдение сохранилось.",
+      "status": "passed"
+    },
+    {
+      "text": "Проверены шесть снимков на стенде. Независимое ревью завершено после исправлений.",
+      "status": "passed"
+    },
+    {
+      "text": "На итоговом коде прошли 63 целевые проверки, 7 регрессий, 1314 тестов и 12 сценариев репетиции.",
+      "status": "passed"
+    },
+    {
+      "text": "9 проверок итогового комплекта и сборщика отчётов. Сохранены копии всех шести снимков.",
+      "status": "passed"
+    }
+  ],
+  "findings": [
+    "Подключение этой сборки HTML действует до перезагрузки сервера."
+  ],
+  "nextSteps": [],
+  "links": [
+    {
+      "text": "Итоговый документ",
+      "href": "docs/overview-curator-result.md"
+    },
+    {
+      "text": "Подтверждение рабочего состояния",
+      "href": "docs/assets/overview-curator/production.json"
+    },
+    {
+      "text": "Рабочий Обзор",
+      "href": "https://151-243-245-85.sslip.io/pult/#tab=overview"
+    },
+    {
+      "text": "Обзор · шапка · 390 px",
+      "href": "docs/assets/overview-curator/header-390.png"
+    },
+    {
+      "text": "Куратор · выбор проекта · 390 px",
+      "href": "docs/assets/overview-curator/picker-390.png"
+    },
+    {
+      "text": "Куратор · настройки · 390 px",
+      "href": "docs/assets/overview-curator/settings-390.png"
+    },
+    {
+      "text": "Обзор · шапка · 1440 px",
+      "href": "docs/assets/overview-curator/header-1440.png"
+    },
+    {
+      "text": "Куратор · выбор проекта · 1440 px",
+      "href": "docs/assets/overview-curator/picker-1440.png"
+    },
+    {
+      "text": "Куратор · настройки · 1440 px",
+      "href": "docs/assets/overview-curator/settings-1440.png"
+    }
+  ],
+  "deployments": [
+    {
+      "environment": "prod",
+      "version": "aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e",
+      "status": "confirmed",
+      "at": "2026-12-20T21:52:22.104Z",
+      "evidence": [
+        "docs/assets/overview-curator/production.json",
+        "https://151-243-245-85.sslip.io/pult/#tab=overview"
+      ]
+    }
+  ],
+  "client": {
+    "results": [
+      "Куратор доступен из шапки Обзора на компьютере и телефоне.",
+      "Можно открыть настройки выбранного проекта или найти его через поиск. Просмотр сохраняет текущее наблюдение."
+    ],
+    "nextSteps": []
+  },
+  "visuals": [
+    {
+      "page": "Обзор · шапка",
+      "width": 390,
+      "build": "aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e",
+      "after": 3
+    },
+    {
+      "page": "Куратор · выбор проекта",
+      "width": 390,
+      "build": "aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e",
+      "after": 4
+    },
+    {
+      "page": "Куратор · настройки",
+      "width": 390,
+      "build": "aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e",
+      "after": 5
+    },
+    {
+      "page": "Обзор · шапка",
+      "width": 1440,
+      "build": "aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e",
+      "after": 6
+    },
+    {
+      "page": "Куратор · выбор проекта",
+      "width": 1440,
+      "build": "aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e",
+      "after": 7
+    },
+    {
+      "page": "Куратор · настройки",
+      "width": 1440,
+      "build": "aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e",
+      "after": 8
+    }
+  ]
+}
+```
+
+- 2026-12-20 22:58 CET Task 6: сделано — подтверждены версия и оба входа на двух ширинах, сохранено наблюдение, собран итоговый комплект с шестью снимками и проверен сборщик.
