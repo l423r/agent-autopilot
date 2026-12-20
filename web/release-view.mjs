@@ -11,11 +11,13 @@ const endpoint = 'api/control/releases';
 
 export function releaseViewer({ projectId, name }, { el, api, action, dialog, modal }) {
   const body = el('div', 'releases');
+  body.tabIndex = -1;
   body.setAttribute('aria-live', 'polite');
   dialog('Релизы · ' + name, [body]);
   modal.querySelector('#workspace-dialog-actions button').textContent = 'Закрыть';
   const note = text => el('p', 'curator-hint', text);
   const refresh = async () => {
+    if (body.contains(document.activeElement)) body.focus();
     body.replaceChildren(note('Загружаю версии…'));
     try {
       const data = await api(endpoint + '?' + new URLSearchParams({ projectId }));
@@ -26,6 +28,7 @@ export function releaseViewer({ projectId, name }, { el, api, action, dialog, mo
   };
 
   async function submit(command) {
+    if (body.contains(document.activeElement)) body.focus();
     body.replaceChildren(note('Сверяю состояние среды…'));
     try {
       await api(endpoint, { projectId, ...command });

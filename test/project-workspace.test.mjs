@@ -223,7 +223,8 @@ for (const width of [1440, 390]) test('темы, черновики, поиск 
   const topics = await api('chats?projectId=' + projectId);
   assert.equal(topics.projects[0].topics.filter(topic => topic.title.includes('Task 1')).length, 1);
   assert.deepEqual(await api('queue'), queue);
-  await page.locator('nav.tabs').getByRole('button', { name: /Отчёты/ }).click();
+  if (width < 1120) await button(page, 'Меню').click();
+  await button(page, 'Отчёты').click();
   await page.locator('#tab-reports').getByLabel('Проект', { exact: true }).selectOption('Другой проект');
   await page.getByRole('list', { name: 'Последние завершения' }).getByRole('link', { name: 'Другой отчёт', exact: true }).click();
   const reportUrl = new URL('#report=' + report.id, taskUrl).href;

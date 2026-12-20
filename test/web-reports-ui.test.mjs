@@ -121,6 +121,14 @@ for (const width of [360, 390, 1280]) {
       args: ['--no-sandbox'] });
     try {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
+      const openReports = async () => {
+        if (width < 1120) {
+          assert.deepEqual(await page.locator('nav.tabs button[data-tab]:visible').allTextContents(),
+            ['Обзор', 'Чат', 'План', 'Статус']);
+          await page.getByRole('button', { name: 'Меню', exact: true }).click();
+        }
+        await page.getByRole('button', { name: 'Отчёты', exact: true }).click();
+      };
       page.setDefaultTimeout(4500);
       const failures = [];
       page.on('pageerror', err => failures.push(err.message));
@@ -212,13 +220,13 @@ for (const width of [360, 390, 1280]) {
       const message = page.getByText('История чата сохранена', { exact: true });
       await message.waitFor();
       await page.locator('#input').fill('Черновик сообщения');
-      await page.getByRole('button', { name: /Отчёты/ }).click();
+      await openReports();
       assert.equal(await project.inputValue(), 'Архив');
       await page.getByRole('button', { name: /Чат/ }).click();
       assert.equal(await page.locator('#input').inputValue(), 'Черновик сообщения');
       assert.ok(await message.isVisible());
       await page.reload();
-      await page.getByRole('button', { name: /Отчёты/ }).click();
+      await openReports();
       await photo.waitFor();
       assert.equal(await project.inputValue(), 'Архив');
 

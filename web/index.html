@@ -125,6 +125,7 @@
     border-radius: 12px; padding: 6px; box-shadow: 0 8px 24px #0008; }
   .menu button { display: block; width: 100%; min-height: 44px; padding: 0 16px; text-align: left; border: none; background: none; border-radius: 8px; }
   .menu button[hidden] { display: none; }
+  @media (min-width: 1120px) { #menu-reports { display: none; } }
   .menu button:active { background: var(--line); }
 
   /* Plan */
@@ -201,7 +202,7 @@
   #visual-content { max-width: none; padding: 12px 16px 16px; }
   #visual-content > label { max-width: 420px; }
   #visual-dialog :is(button, select, input[type=range]) { min-height: 44px; }
-  #visual-dialog button[aria-pressed=true] { border-color: var(--accent2); color: var(--accent2); }
+  #visual-dialog button[aria-pressed=true] { border-color: var(--accent2); color: #bb9aff; }
   .visual-controls, .visual-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; }
   :is(.visual-meta, .visual-decision, #chat-visual) a { display: inline-flex; align-items: center; min-height: 44px; }
   .visual-compare figure { margin: 0; min-width: 0; background: var(--bg); }
@@ -242,7 +243,7 @@
     #visual-dialog { width: calc(100% - 12px); max-height: 96dvh; }
     .visual-header, #visual-content { padding-inline: 10px; }
     .visual-controls { gap: 4px; }
-    .visual-controls .btn { padding-inline: 9px; }
+    .visual-controls .btn { min-width: 44px; padding-inline: 9px; }
     .visual-pan { max-height: 36dvh; }
   }
   #report-pdf-edit { margin-bottom: 12px; }
@@ -624,7 +625,7 @@
     .show-overview nav.tabs { flex: none; background: #1d1a2d; border-color: var(--ov-line); }
     .show-overview nav.tabs button { font: 12px Inter, system-ui, sans-serif; color: var(--ov-muted); gap: 6px; }
     .show-overview nav.tabs button.active { color: var(--ov-accent); box-shadow: none; }
-    .show-overview nav.tabs button[data-tab="reports"] { display: none; }
+    nav.tabs button[data-tab="reports"] { display: none; }
     .show-overview nav.tabs .pult-icon { font-size: 18px; }
     .overview-tools { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 4px; }
     .overview-tools .overview-button { min-height: 44px; justify-content: flex-start; text-align: left; color: var(--ov-text); }
@@ -787,6 +788,7 @@
 <div class="menu hidden" id="menu">
   <button id="ideas-btn">Входящие идеи</button>
   <button id="draft-idea-btn" hidden>Черновик в идеи</button>
+  <button id="menu-reports">Отчёты</button>
   <button id="limits-btn">Лимиты</button>
   <button id="reset-btn">Новый разговор</button>
 </div>
@@ -2886,6 +2888,7 @@ async function loadLimits() {
   box.replaceChildren(...blocks);
 }
 $('limits-btn').addEventListener('click', () => { $('menu').classList.add('hidden'); goToTab('limits'); });
+$('menu-reports').addEventListener('click', () => goToTab('reports'));
 $('limits-refresh').addEventListener('click', loadLimits);
 
 /* ---------- Plan ---------- */
@@ -4146,6 +4149,7 @@ $('project-releases').addEventListener('click', () => {
 function openCurator(project, choice) {
   const { projectId } = project;
   const body = el('div', 'curator');
+  body.tabIndex = -1;
   body.setAttribute('aria-live', 'polite');
   dialog('Куратор · ' + project.name, [body]);
   $('workspace-dialog-actions').firstChild.textContent = 'Закрыть';
@@ -4154,6 +4158,7 @@ function openCurator(project, choice) {
   const time = at => at == null ? '—' : new Date(at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
   const refresh = () => load();
   async function load(command) {
+    if (body.contains(document.activeElement)) body.focus();
     body.replaceChildren(el('p', '', command ? 'Сохраняю…' : 'Загружаю настройки…'));
     try {
       const data = await api(command ? endpoint : endpoint + '?' + new URLSearchParams({ projectId }),
@@ -4613,7 +4618,9 @@ function planTopics(scope, data, refresh) {
   const ids = new Set(data.links.map(link => link.chatId));
   const note = el('p', 'workspace-status');
   note.setAttribute('role', 'status');
-  box.append(note, action('Идеи проекта', () => openIdeas(scope.projectId)));
+  const actions = el('div', 'workspace-actions');
+  actions.append(action('Идеи проекта', () => openIdeas(scope.projectId)));
+  box.append(note, actions);
   if (ids.has(scope.chatId)) status(note, 'Тема связана с планом');
   else {
     const bind = action('Связать с темой', async () => {
@@ -4628,7 +4635,7 @@ function planTopics(scope, data, refresh) {
         bind.replaceWith(action('Обновить план', refresh));
       }
     });
-    box.append(bind);
+    actions.append(bind);
   }
   ids.delete(scope.chatId);
   if (ids.size) box.append(el('h3', '', 'Связанные темы'));
