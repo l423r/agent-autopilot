@@ -320,3 +320,108 @@ Pult-Package-SHA256: 6e080d8afb204d04778431ba21d1912f881a6ff03563e12566b465d16c9
 - При неизменных хешах приложен [полный прогон Task 10](../../logs/2026-12-19-control-and-launch-task10/full-final.log), [код 0](../../logs/2026-12-19-control-and-launch-task10/full-final.exit). Команда `node --check autopilot.mjs && node --check web/server.mjs && npm test && node scripts/pult-release.mjs rehearse --isolated` — 1294/1294 и 21/21, 0 ошибок, отмен и пропусков, `rehearsed`. Повтор полного набора не потребовался.
 
 - 2026-12-20 21:48 CET Task 13: сделано — сверены полный прогон, рабочая версия, единственное переключение, сохранность данных и настройки, отдельно проверено включение Куратора после приёмки.
+
+## Task 14. Финальный артефакт
+
+Старый `state-web/active.json` указывает на завершённый reports. Диспетчер подтвердил запуск Task 14 для текущего плана. Четыре предшественника и Tasks 1–13 закрыты.
+
+Подготовлен [итоговый документ](../control-and-launch-result.md). Синтетические снимки «Каталога» и «Склада» из Task 10 открыты через view_image и сведены с манифестом. В журнал добавлен блок для сборщика отчёта.
+
+```report-result
+{
+  "version": 1,
+  "planId": "2d5a2e59cb3c83c73aaf0dedd28a7ef5cfd26d317eadf7fac9571c0f59f16b27",
+  "at": "2026-12-20T20:52:41.525Z",
+  "results": [
+    {
+      "key": "pult-live",
+      "text": "Пульт и автопилот работают на одном проверенном пакете. Независимое ревью подтвердило единичное переключение и сохранность данных."
+    },
+    {
+      "key": "control-sections",
+      "text": "Доступны Обзор, проектные чаты, отчёты, Куратор, идеи, визуальная приёмка и просмотр релизов. В рабочем диспетчере одно место с наблюдением."
+    },
+    {
+      "key": "owner-reference",
+      "text": "В итоговом документе собраны версии, инструкции Куратора и восстановления, ограничения и два синтетических примера."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Task 10: 1294/1294 тестов и 21/21 проверок изолированной репетиции, без ошибок и отмен.",
+      "status": "passed"
+    },
+    {
+      "text": "Tasks 12–13: рабочая квитанция applied, хеши пакета, защищённый вход, сверка сохранённых данных и 26/26 целевых тестов Куратора.",
+      "status": "passed"
+    },
+    {
+      "text": "Task 14: подтверждены рабочие версии и число мест, оба PNG открыты и сверены с манифестом.",
+      "status": "passed"
+    }
+  ],
+  "findings": [
+    "На рабочем экране ПК длинное название плана частично пересекает декоративную стрелку.",
+    "Второе место требует дополнительного дискового пространства. Рабочий реестр релизов доступен в режиме просмотра."
+  ],
+  "nextSteps": [],
+  "links": [
+    {
+      "text": "Итоги ввода пульта в эксплуатацию",
+      "href": "docs/control-and-launch-result.md"
+    },
+    {
+      "text": "Синтетический обзор на ПК, 1440 × 900",
+      "href": "docs/assets/control-and-launch-result/overview-1440.png"
+    },
+    {
+      "text": "Синтетический обзор на телефоне, 390 × 844",
+      "href": "docs/assets/control-and-launch-result/overview-390.png"
+    }
+  ],
+  "visuals": [
+    {
+      "page": "Синтетический обзор пульта",
+      "width": 1440,
+      "build": "6e080d8afb20",
+      "after": 1
+    },
+    {
+      "page": "Синтетический обзор пульта",
+      "width": 390,
+      "build": "6e080d8afb20",
+      "after": 2
+    }
+  ],
+  "deployments": [
+    {
+      "environment": "prod",
+      "version": "6e080d8afb204d04778431ba21d1912f881a6ff03563e12566b465d16c9fbb13",
+      "status": "confirmed",
+      "at": "2026-12-20T20:36:06.133Z",
+      "evidence": [
+        "docs/control-and-launch-result.md",
+        "https://151-243-245-85.sslip.io/pult/"
+      ]
+    }
+  ],
+  "client": {
+    "results": [
+      "Рабочий пульт обновлён. В Обзоре видны активные задачи, вопросы и очередь, из отчётов доступны PDF и приёмка снимков."
+    ],
+    "nextSteps": []
+  }
+}
+```
+
+### Проверки Task 14
+
+- RED, `node --test "$L/check-artifact.mjs"`, где `L=logs/2026-12-19-control-and-launch-task14` — [2 ожидаемых падения](../../logs/2026-12-19-control-and-launch-task14/red.log), [код 1](../../logs/2026-12-19-control-and-launch-task14/red.exit). Отсутствовали документ и блок `report-result`. После добавления документа и блока тест журнала уточнён: сборщик открывает файл по абсолютному пути, как при штатном чтении. GREEN, та же команда — [2/2](../../logs/2026-12-19-control-and-launch-task14/green.log), [код 0](../../logs/2026-12-19-control-and-launch-task14/green.exit).
+- `node "$L/live.mjs"` — [обе службы active, квитанция applied, одно место с наблюдением, доступен просмотр релизов, Куратор включён в одном проекте на заданный срок](../../logs/2026-12-19-control-and-launch-task14/live.log), [код 0](../../logs/2026-12-19-control-and-launch-task14/live.exit). Проверка сверяет аргументы запущенных процессов: каталог службы сам по себе не определяет версию.
+- `node logs/2026-12-19-control-and-launch-task13/package.cjs` — [сверены 375 записей описи, 337 файлов пакета, обе службы и сохранённый полный прогон](../../logs/2026-12-19-control-and-launch-task14/package.log), [код 0](../../logs/2026-12-19-control-and-launch-task14/package.exit). Прогон `node --check autopilot.mjs && node --check web/server.mjs && npm test && node scripts/pult-release.mjs rehearse --isolated` на финальном коде Task 10 дал [1294/1294 и 21/21, rehearsed](../../logs/2026-12-19-control-and-launch-task10/full-final.log), [код 0](../../logs/2026-12-19-control-and-launch-task10/full-final.exit). Повтор полного набора не потребовался: в Task 14 менялись документация, журнал и снимки.
+- `TMPDIR=/var/tmp TZ=UTC GIT_ALLOW_PROTOCOL=file node --test test/report-data.test.mjs` — [7/7](../../logs/2026-12-19-control-and-launch-task14/report-data.log), [код 0](../../logs/2026-12-19-control-and-launch-task14/report-data.exit).
+- `sha256sum --check` по двум строкам манифеста Task 10 и проверка копий тестом артефакта — [оба PNG совпали](../../logs/2026-12-19-control-and-launch-task14/images.log), [код 0](../../logs/2026-12-19-control-and-launch-task14/images.exit). В ПК-примере видны вопрос, работа и результаты, в мобильном первым виден вопрос и доступны четыре нижние вкладки.
+- `node /root/agent-autopilot/web/share-image.mjs docs/assets/control-and-launch-result/overview-1440.png "Синтетический обзор пульта на ПК, 1440 × 900"` и `node /root/agent-autopilot/web/share-image.mjs docs/assets/control-and-launch-result/overview-390.png "Синтетический обзор пульта на телефоне, 390 × 844"` — по одной строке Markdown, [два вложения совпали с PNG](../../logs/2026-12-19-control-and-launch-task14/share-check.log), [код 0](../../logs/2026-12-19-control-and-launch-task14/share-check.exit).
+- `git diff --check` по файлам задачи и `git diff --cached --check` — [код 0](../../logs/2026-12-19-control-and-launch-task14/diff-check.exit).
+
+- 2026-12-20 21:53 CET Task 14: сделано — собраны итоги выпуска, журнал принят сборщиком, два проверенных синтетических снимка добавлены и выданы для пульта.
