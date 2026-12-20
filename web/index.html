@@ -343,9 +343,317 @@
     .workspace-head { gap: 4px; }
     .workspace-head .btn { padding-inline: 8px; }
   }
+
+  /* Overview */
+  @font-face {
+    font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url('./fonts/inter-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+  }
+  @font-face {
+    font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url('./fonts/inter-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  }
+  body.show-overview {
+    --ov-bg: #14121f; --ov-panel: #1d1b2c; --ov-line: #39344c;
+    --ov-text: #f4f0ff; --ov-muted: #b6aecb; --ov-accent: #bb9aff;
+    --ov-green: #51ddb7; --ov-amber: #ffca76;
+    background: var(--ov-bg); color: var(--ov-text); font: 14px/1.45 Inter, system-ui, sans-serif;
+  }
+  .show-overview > header { display: none; }
+  .show-overview .menu { z-index: 4; }
+  .pult-icons { position: absolute; width: 0; height: 0; pointer-events: none; }
+  .pult-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor;
+    stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs .pult-icon { font-size: 15px; }
+  .overview-side-only, nav.tabs .overview-settings { display: none; }
+  #overview-scroll { padding: 0 clamp(20px, 3vw, 42px) 36px; }
+  #overview-scroll :where(h1,h2,h3,p) { margin: 0; }
+  #overview-scroll h1 { font-size: 30px; letter-spacing: -.045em; }
+  #overview-scroll h2 { font-size: 21px; line-height: 1.25; letter-spacing: -.035em; font-weight: 650; }
+  .overview-header { min-height: 94px; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 12px 20px; border-bottom: 1px solid var(--ov-line); }
+  .overview-state { display: inline-flex; gap: 10px; align-items: center; color: var(--ov-muted); }
+  .overview-state.working, .overview-good { color: var(--ov-green); }
+  .overview-state.blocked { color: var(--ov-amber); }
+  .overview-state .dot { width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 0 4px #4ccba513; }
+  .overview-time { margin-inline-start: auto; font-size: 13px; color: var(--ov-muted); }
+  .overview-time:empty { display: none; }
+  .overview-tools { display: none; }
+  #overview-summary { margin-block: 16px 0; }
+  #overview-summary:empty { display: none; }
+  .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(315px, 35%, 392px);
+    gap: 32px; padding-top: 32px; }
+  .overview-main, .overview-context { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .overview-main > div, .overview-context > div { min-width: 0; }
+  #overview-resources { margin-top: auto; }
+  .overview-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; margin-bottom: 15px; }
+  .overview-heading > :is(a,button) { margin-inline-start: auto; }
+  .overview-meta { color: var(--ov-muted); font-size: 13px; overflow-wrap: anywhere; }
+  .overview-badge { background: #483923; color: var(--ov-amber); padding: 2px 8px; border-radius: 7px;
+    font-size: 13px; font-weight: 700; }
+  .overview-card { overflow-wrap: anywhere; border: 1px solid var(--ov-line); border-radius: 17px;
+    padding: 20px 23px; background: var(--ov-panel); }
+  .overview-card + .overview-card { margin-top: 10px; }
+  .overview-card h3 { font-size: 18px; line-height: 1.32; letter-spacing: -.027em; font-weight: 650; }
+  .overview-card-head { display: flex; flex-wrap: wrap; gap: 8px 11px; align-items: center; margin-bottom: 15px; }
+  .overview-card-head > time { margin-inline-start: auto; }
+  .overview-project-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none;
+    border-radius: 8px; background: #3a2d5a; color: #c9adff; font-weight: 700; font-size: 12px; }
+  .overview-project-icon[data-color="0"] { background: #213c5c; color: #a0d4ff; }
+  .overview-project-icon[data-color="2"] { background: #173d3c; color: #65decf; }
+  .overview-card-question { background: linear-gradient(120deg, #2a2429, #241f2b); border-color: #594431; padding-block: 21px; }
+  .overview-card-question .overview-button { margin-top: 16px; }
+  .overview-card-result .overview-button { margin-top: 9px; }
+  .overview-card-result h3 + p { margin-top: 7px !important; }
+  .overview-card-work { position: relative; isolation: isolate; overflow: hidden; padding: 28px;
+    background: linear-gradient(115deg, #231f38, #211d34 60%, #302453); border-color: #514078; }
+  .overview-card-work .overview-card-head { margin-bottom: 24px; font-weight: 500; }
+  .overview-card-work h3 { font-size: 28px; letter-spacing: -.035em; max-width: 80%; }
+  .overview-work-subtitle { margin-top: 4px !important; color: #d3cae4; }
+  .overview-rings { display: grid; place-items: center; position: absolute; z-index: -1;
+    top: -26px; right: -9px; width: 242px; aspect-ratio: 1; border-radius: 50%; color: #e2d0ff;
+    background: repeating-radial-gradient(circle, transparent 0 23px, #b080ff2d 23px 24px),
+      radial-gradient(circle, #7644df77, transparent 67%); mask-image: radial-gradient(black 38%, transparent 76%); }
+  .overview-rings .pult-icon { width: 62px; height: 62px; stroke-width: 1.1; fill: #9364ff; }
+  .overview-work-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: #d3cae4; margin-top: 23px !important; }
+  .overview-segments { display: flex; gap: 5px; margin-top: 10px; }
+  .overview-segments span { height: 6px; flex: 1; border-radius: 5px; background: #49425e; }
+  .overview-segments .done { background: #a77cfa; }
+  .overview-segments .current { background: #7763ac; }
+  .overview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+  .overview-actions > :last-child:not(:first-child) { margin-inline-start: auto; }
+  .overview-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 8px 15px; border: 1px solid #49425e; border-radius: 10px;
+    background: #282539; color: var(--ov-text); font: inherit; font-weight: 550; text-decoration: none; }
+  .overview-header .overview-button { background: transparent; }
+  .overview-button.primary { background: #723de6; border-color: #9c6aff; }
+  .overview-button.amber { color: #35240c; background: var(--ov-amber); border-color: var(--ov-amber); }
+  .overview-button.text { padding: 0; min-height: 32px; border: 0; background: transparent; color: var(--ov-accent); }
+  .overview-button:hover, .overview-row:hover { filter: brightness(1.15); }
+  .overview-button:focus-visible, .overview-row:focus-visible, .overview-picker input:focus-visible,
+  .show-overview nav button:focus-visible { outline: 2px solid var(--ov-accent); outline-offset: 3px; }
+  .overview-wait { display: flex; align-items: center; gap: 12px; padding: 16px 21px; border-radius: 13px;
+    background: #1c1a2a; color: var(--ov-muted); margin-top: 12px !important; }
+  .overview-list { display: grid; list-style: none; margin: 0; padding: 0 22px; }
+  .overview-list > li + li { border-top: 1px solid var(--ov-line); }
+  .overview-row { display: flex; align-items: center; gap: 15px; min-height: 81px; width: 100%;
+    color: inherit; text-decoration: none; }
+  .overview-row .overview-project-icon { width: 36px; height: 36px; border-radius: 11px; font-size: 16px; }
+  .overview-row-main { flex: 1; font-weight: 550; }
+  .overview-row-main small { display: block; margin-top: 3px; font-weight: 400; }
+  .overview-spaced { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 12px; }
+  .overview-meter { margin: 8px 0 17px; height: 6px; border-radius: 4px; background: #433958; overflow: hidden; }
+  .overview-meter span { display: block; height: 100%; background: #a87bff; }
+  #overview-resources .overview-card > p + p { margin-top: 7px; }
+  .overview-mobile-resources { display: none; }
+  .overview-picker { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .overview-picker label { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--ov-muted);
+    border: 1px solid var(--ov-line); border-radius: 9px; margin-bottom: 10px; }
+  .overview-picker input { background: transparent; color: var(--ov-text); font: inherit; font-size: 13px;
+    min-width: 0; width: 100%; height: 38px; border: 0; }
+  .overview-picker input::placeholder { color: var(--ov-muted); }
+  #overview-projects { display: grid; gap: 4px; }
+  #overview-projects .overview-project { flex-direction: row; justify-content: flex-start; gap: 11px; padding: 0 14px; min-height: 46px;
+    border: 0; border-radius: 9px; background: transparent; color: var(--ov-muted); text-align: left; }
+  #overview-projects .overview-project[aria-pressed="true"], #overview-projects .overview-project:hover {
+    background: #272437; color: var(--ov-text); }
+  .overview-project .project-name { flex: 1; overflow-wrap: anywhere; }
+  .overview-project .dot { width: 8px; height: 8px; }
+  #overview-filter-dialog { box-sizing: border-box; width: min(92vw, 360px); max-height: 85dvh;
+    padding: 18px; border: 1px solid var(--ov-line); border-radius: 16px;
+    color: var(--ov-text); background: var(--ov-panel); }
+  #overview-filter-dialog::backdrop { background: #0009; }
+  #overview-filter-dialog h2 { margin: 0; font-size: 20px; }
+  #overview-filter-dialog .overview-heading form { margin-left: auto; }
+  #overview-filter-dialog .overview-button { min-height: 44px; }
+  #overview-project-links { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  #tab-chat.active.project-topics-only { grid-template-columns: minmax(0, 1fr); }
+  #tab-chat.project-topics-only #topics-panel { display: flex; grid-column: 1 / -1; }
+  #tab-chat.project-topics-only :is(#chat-main, #project-panel, #topic-back) { display: none; }
+  #worker-plan .focused-step { outline: 1px solid var(--accent2); border-radius: 6px; padding: 4px; }
+
+  @media (min-width: 1120px) {
+    body.show-overview { display: grid; grid-template-columns: 245px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .show-overview main { grid-area: 1 / 2; }
+    .show-overview nav.tabs { grid-area: 1 / 1; height: auto; min-height: 0; flex-direction: column; overflow: auto;
+      border: 0; border-right: 1px solid #302c40; background: #1a1827; padding: 26px 18px 18px; gap: 4px; }
+    .show-overview nav.tabs button[data-tab], .show-overview .overview-settings {
+      flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 15px;
+      min-height: 46px; border-radius: 10px; color: #c6bed8; font: inherit; text-align: left; }
+    .show-overview nav.tabs button.active { background: #332754; color: #dcceff; box-shadow: none; }
+    .show-overview nav.tabs .pult-icon { font-size: 17px; }
+    .show-overview nav.tabs [data-tab="status"] { order: 0; }
+    .show-overview nav.tabs [data-tab="reports"] { order: 1; }
+    .show-overview .overview-brand { display: flex; align-items: center; gap: 11px; padding-left: 10px;
+      font-size: 23px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 30px; }
+    .overview-logo { display: inline-grid; place-items: center; background: linear-gradient(135deg,#aa7dff,#6e31f7);
+      border-radius: 11px; width: 35px; height: 35px; }
+    .overview-logo .pult-icon { fill: currentColor; }
+    .show-overview .overview-rail { display: block; order: 2; border-top: 1px solid #302c40; margin-top: 18px; padding-top: 26px; }
+    #overview-project-links:not(.project-selected) { display: none; }
+    .overview-rail h2 { color: #a79dbd; margin: 0 12px 15px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    .show-overview nav.tabs .overview-settings { display: flex; order: 3; margin-top: auto; align-items: center; }
+    .show-overview .menu { position: fixed; top: auto; bottom: 69px; left: 18px; right: auto; }
+  }
+  @media (max-width: 1119px) {
+    .show-overview nav.tabs { flex: none; background: #1d1a2d; border-color: var(--ov-line); }
+    .show-overview nav.tabs button { font: 12px Inter, system-ui, sans-serif; color: var(--ov-muted); gap: 6px; }
+    .show-overview nav.tabs button.active { color: var(--ov-accent); box-shadow: none; }
+    .show-overview nav.tabs button[data-tab="reports"] { display: none; }
+    .show-overview nav.tabs .pult-icon { font-size: 18px; }
+    .overview-tools { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 4px; }
+    .overview-tools .overview-button { min-height: 44px; justify-content: flex-start; text-align: left; color: var(--ov-text); }
+    .overview-header .overview-time { display: none; }
+    .overview-header > :last-child { margin-inline-start: auto; }
+    .overview-grid { padding-top: 12px; }
+  }
+  @media (max-width: 760px) {
+    .show-overview nav.tabs { height: 68px; }
+    #overview-scroll { padding: 0 16px 28px; }
+    .overview-header { min-height: 65px; gap: 8px 12px; padding: 9px 0; }
+    .overview-header .overview-button { font-size: 12px; }
+    .overview-tools .overview-button { gap: 12px; }
+    #overview-scroll h1 { font-size: 20px; }
+    #overview-scroll h2 { font-size: 18px; }
+    .overview-state { font-size: 12px; gap: 7px; }
+    .overview-state .dot { width: 6px; height: 6px; }
+    .overview-time { font-size: 14px; }
+    .overview-grid { display: flex; flex-direction: column; gap: 21px; padding-top: 5px; }
+    .overview-main, .overview-context { display: contents; }
+    #overview-decisions { order: -1; }
+    #overview-decisions.overview-no-questions { order: 3; }
+    #overview-resources { order: 4; }
+    .overview-heading { margin-bottom: 11px; }
+    .overview-card { padding: 16px; border-radius: 13px; }
+    .overview-card h3 { font-size: 16px; }
+    .overview-card-question h3 { line-height: 1.35; }
+    .overview-card-head { margin-bottom: 11px; gap: 7px; }
+    .overview-card-question .overview-button { width: 100%; margin-top: 12px; }
+    .overview-card-work .overview-card-head { margin-bottom: 16px; }
+    .overview-card-work h3 { max-width: none; font-size: 21px; }
+    .overview-work-meta { margin-top: 16px !important; font-size: 13px; }
+    .overview-work-subtitle { margin-top: 2px !important; }
+    .overview-card-work .overview-segments { margin-top: 8px; }
+    .overview-rings { display: none; }
+    .overview-actions { gap: 7px; margin-top: 17px; }
+    .overview-button { min-height: 44px; padding: 7px 9px; }
+    .overview-actions .overview-button { font-size: 13px; }
+    .overview-actions .overview-button:last-child { font-size: 12px; }
+    .overview-wait { padding: 11px 16px; margin-top: 8px !important; font-size: 13px; }
+    .overview-list { padding: 0 16px; }
+    .overview-row { min-height: 68px; gap: 9px; }
+    .overview-mobile-resources { display: inline-flex; }
+    .overview-desktop-resources { display: none; }
+    #overview-resources:not(.expanded) .overview-card { display: none; }
+  }
+  @media (max-width: 370px) {
+    .overview-header { column-gap: 8px; }
+    .overview-header .overview-button { padding-inline: 7px; font-size: 11px; }
+    .overview-actions .overview-button { gap: 5px; padding-inline: 7px; }
+  }
 </style>
 </head>
-<body>
+<body class="show-overview">
+<svg class="pult-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-layout-dashboard" viewBox="0 0 24 24">
+    <rect width="7" height="9" x="3" y="3" rx="1" />
+    <rect width="7" height="5" x="14" y="3" rx="1" />
+    <rect width="7" height="9" x="14" y="12" rx="1" />
+    <rect width="7" height="5" x="3" y="16" rx="1" />
+  </symbol>
+  <symbol id="icon-message-square" viewBox="0 0 24 24">
+    <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />
+  </symbol>
+  <symbol id="icon-list-checks" viewBox="0 0 24 24">
+    <path d="M13 5h8" />
+    <path d="M13 12h8" />
+    <path d="M13 19h8" />
+    <path d="m3 17 2 2 4-4" />
+    <path d="m3 7 2 2 4-4" />
+  </symbol>
+  <symbol id="icon-activity" viewBox="0 0 24 24">
+    <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+  </symbol>
+  <symbol id="icon-files" viewBox="0 0 24 24">
+    <path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
+    <path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" />
+    <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" />
+  </symbol>
+  <symbol id="icon-layers" viewBox="0 0 24 24">
+    <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+    <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+    <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+  </symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24">
+    <path d="m21 21-4.34-4.34" />
+    <circle cx="11" cy="11" r="8" />
+  </symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24">
+    <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+    <circle cx="12" cy="12" r="3" />
+  </symbol>
+  <symbol id="icon-chevron-down" viewBox="0 0 24 24">
+    <path d="m6 9 6 6 6-6" />
+  </symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24">
+    <path d="m9 18 6-6-6-6" />
+  </symbol>
+  <symbol id="icon-arrow-right" viewBox="0 0 24 24">
+    <path d="M5 12h14" />
+    <path d="m12 5 7 7-7 7" />
+  </symbol>
+  <symbol id="icon-arrow-up-right" viewBox="0 0 24 24">
+    <path d="M7 7h10v10" />
+    <path d="M7 17 17 7" />
+  </symbol>
+  <symbol id="icon-pause" viewBox="0 0 24 24">
+    <rect x="14" y="3" width="5" height="18" rx="1" />
+    <rect x="5" y="3" width="5" height="18" rx="1" />
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+  </symbol>
+  <symbol id="icon-navigation" viewBox="0 0 24 24">
+    <path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" />
+  </symbol>
+  <symbol id="icon-timer" viewBox="0 0 24 24">
+    <line x1="10" x2="14" y1="2" y2="2" />
+    <line x1="12" x2="15" y1="14" y2="11" />
+    <circle cx="12" cy="14" r="8" />
+  </symbol>
+  <symbol id="icon-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  </symbol>
+  <symbol id="icon-check-circle-2" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10" />
+    <path d="m16 9-5.5 5.5L8 12" />
+  </symbol>
+  <symbol id="icon-git-fork" viewBox="0 0 24 24">
+    <circle cx="12" cy="18" r="3" />
+    <circle cx="6" cy="6" r="3" />
+    <circle cx="18" cy="6" r="3" />
+    <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" />
+    <path d="M12 12v3" />
+  </symbol>
+  <symbol id="icon-chart-no-axes-column" viewBox="0 0 24 24">
+    <path d="M5 21v-6" />
+    <path d="M12 21V3" />
+    <path d="M19 21V9" />
+  </symbol>
+  <symbol id="icon-messages-square" viewBox="0 0 24 24">
+    <path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+    <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" />
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+    <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+    <line x1="6" x2="6.01" y1="6" y2="6" />
+    <line x1="6" x2="6.01" y1="18" y2="18" />
+  </symbol>
+</svg>
 <header>
   <h1>Пульт</h1>
   <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pill-text">…</span></div>
@@ -357,7 +665,35 @@
 </div>
 
 <main>
-  <section id="tab-chat" class="active">
+  <section id="tab-overview" class="active" aria-labelledby="overview-title">
+    <div class="scroll" id="overview-scroll">
+      <div class="overview-header">
+        <h1 id="overview-title">Обзор</h1>
+        <span class="overview-state" id="overview-state" role="status"></span>
+        <time class="overview-time" id="overview-time"></time>
+        <div id="overview-global"></div>
+      </div>
+      <div class="overview-tools">
+        <button class="overview-button text" id="overview-filter" type="button" aria-label="Фильтр проектов"
+          aria-haspopup="dialog" aria-controls="overview-filter-dialog"><span id="overview-filter-label">Все проекты</span></button>
+        <time class="overview-time" id="overview-time-mobile"></time>
+      </div>
+      <div id="overview-summary" role="status">Загружаю обзор…</div>
+      <div class="overview-grid hidden" id="overview-grid">
+        <div class="overview-main">
+          <div id="overview-work"></div>
+          <div id="overview-queue"></div>
+        </div>
+        <div class="overview-context">
+          <div id="overview-decisions"></div>
+          <div id="overview-results"></div>
+          <div id="overview-resources"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-chat">
     <aside id="topics-panel" class="workspace-panel" aria-label="Темы">
       <button id="topic-back" class="btn ghost" type="button">Назад к чату</button>
       <h2>Темы</h2>
@@ -392,7 +728,7 @@
       <div class="pending hidden" id="pending"></div>
       <button class="suggest hidden" id="suggest-btn" type="button"></button>
       <label class="attach" aria-label="Прикрепить картинку">📎<input type="file" id="file-input" accept="image/*" multiple></label>
-      <textarea id="input" rows="1" placeholder="Сообщение" maxlength="20000"></textarea>
+      <textarea id="input" rows="1" placeholder="Сообщение" maxlength="20000" disabled></textarea>
       <button class="btn" id="send-btn" type="submit">Отправить</button>
       <button class="btn stop hidden" id="stop-btn" type="button">Стоп</button>
     </form>
@@ -543,12 +879,30 @@
   </section>
 </main>
 
-<nav class="tabs">
-  <button data-tab="chat" class="active" aria-current="page"><span class="ico">💬</span>Чат</button>
-  <button data-tab="plan"><span class="ico">📋</span>План</button>
-  <button data-tab="reports"><span class="ico" aria-hidden="true">📊</span>Отчёты</button>
-  <button data-tab="status"><span class="ico">⚙️</span>Статус</button>
+<nav class="tabs" aria-label="Разделы пульта">
+  <div class="overview-brand overview-side-only"><span class="overview-logo"><svg class="pult-icon" aria-hidden="true"><use href="#icon-navigation"></use></svg></span>Пульт</div>
+  <button data-tab="overview" class="active" aria-current="page"><svg class="pult-icon" aria-hidden="true"><use href="#icon-layout-dashboard"></use></svg>Обзор</button>
+  <button data-tab="chat"><svg class="pult-icon" aria-hidden="true"><use href="#icon-message-square"></use></svg>Чат</button>
+  <button data-tab="plan"><svg class="pult-icon" aria-hidden="true"><use href="#icon-list-checks"></use></svg>План</button>
+  <button data-tab="reports"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg>Отчёты</button>
+  <button data-tab="status"><svg class="pult-icon" aria-hidden="true"><use href="#icon-activity"></use></svg>Статус</button>
+  <div class="overview-rail overview-side-only" id="overview-rail">
+    <h2>Проекты</h2>
+    <div class="overview-picker" id="overview-picker">
+      <label><svg class="pult-icon" aria-hidden="true"><use href="#icon-search"></use></svg><input id="overview-search" type="search" aria-label="Поиск проекта" placeholder="Поиск проекта"></label>
+      <div id="overview-projects"></div>
+      <div id="overview-project-links"></div>
+    </div>
+  </div>
+  <button class="overview-settings overview-side-only" id="overview-settings" type="button"><svg class="pult-icon" aria-hidden="true"><use href="#icon-settings"></use></svg>Настройки</button>
 </nav>
+<dialog id="overview-filter-dialog" aria-labelledby="overview-filter-title">
+  <div class="overview-heading">
+    <h2 id="overview-filter-title">Проекты</h2>
+    <form method="dialog"><button class="overview-button" type="submit">Закрыть</button></form>
+  </div>
+  <div id="overview-mobile-picker"></div>
+</dialog>
 
 <dialog id="workspace-dialog" aria-labelledby="workspace-dialog-title">
   <h2 id="workspace-dialog-title"></h2>
@@ -580,12 +934,72 @@ async function api(path, body) {
 }
 
 /* ---------- Tabs ---------- */
-let currentTab = 'chat';
+let currentTab = 'overview';
+let renderedAddress;
+const tabs = new Set(['overview', 'chat', 'plan', 'reports', 'status', 'limits']);
+const tabHash = (tab, params = {}) => '#' + new URLSearchParams({ tab, ...params });
+const panelAddress = () => location.search + location.hash;
+const withChatContext = href => href.startsWith('#') ? location.search + href : href;
+
+function navigate(href) {
+  const url = withChatContext(href);
+  if (panelAddress() !== url) history.pushState(null, '', location.pathname + url);
+  return showLocation();
+}
+
+function goToTab(tab) {
+  if (tab === 'chat' && selected) {
+    const href = chatLocation(selected);
+    if (renderedAddress === href) return showChatMain();
+    return navigate(href);
+  }
+  return navigate(tabHash(tab));
+}
+
+async function showLocation() {
+  const address = panelAddress();
+  if (address === renderedAddress) return;
+  renderedAddress = address;
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const chat = captureAddress();
+  const tab = fragment.has('report') ? 'reports'
+    : tabs.has(fragment.get('tab')) ? fragment.get('tab') : chat ? 'chat' : 'overview';
+  const project = fragment.get('project');
+  const plan = fragment.get('plan');
+  const taskId = fragment.get('task');
+  const planId = fragment.get('planId');
+  const step = Number(fragment.get('step'));
+  const fromReport = fragment.get('fromReport');
+  if (tab !== 'plan' || !project || !plan) {
+    $('worker-plan').classList.add('hidden');
+    delete $('worker-plan').dataset.planId;
+  }
+  if (tab === 'reports' && project && !fragment.has('report')) rememberReportProject(project);
+  const showing = showTab(tab, { fromReport: tab === 'plan' && Boolean(fromReport), restore: !chat && !project });
+  if (tab === 'chat' && project) return openProjectFromOverview(project, address);
+  if (chat && (tab === 'chat' || !selected || keyOf(chat) !== keyOf(selected))) {
+    if (!catalog.length) await loadCatalog();
+    if (address !== renderedAddress) return;
+    const topic = chooseTopic(chat, { write: false, messageId: chat.messageId, focus: tab === 'chat' });
+    if (tab === 'chat') return topic;
+  } else if (tab === 'chat' && !selected) return openWorkspace();
+  if (tab === 'plan' && project && plan) {
+    openAddressedPlan({ project, plan, planId, taskId, step });
+  }
+  if (tab === 'status' && fragment.has('target')) {
+    await showing;
+    if (address === renderedAddress) focusStatusTarget(fragment.get('target'), planId);
+  }
+  return showing;
+}
+
 function showTab(name, { fromReport = false, restore = true } = {}) {
   if (currentTab === 'chat' && name !== 'chat') preserveFocus();
   if (currentTab === 'reports' && name !== 'reports') leaveReports();
   currentTab = name;
-  for (const b of document.querySelectorAll('nav.tabs button')) {
+  document.body.classList.toggle('show-overview', name === 'overview');
+  if (name !== 'overview' && $('overview-filter-dialog').open) $('overview-filter-dialog').close();
+  for (const b of document.querySelectorAll('nav.tabs button[data-tab]')) {
     b.classList.toggle('active', b.dataset.tab === name);
     if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -595,10 +1009,13 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'chat' && restore) showChatMain();
   if (name === 'plan') return loadPlan();
   if (name === 'reports') return openReports();
-  if (name === 'status') loadStatus();
+  if (name === 'status') return loadStatus();
+  if (name === 'overview') return openOverview();
   if (name === 'limits') loadLimits();
 }
-for (const b of document.querySelectorAll('nav.tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
+for (const b of document.querySelectorAll('nav.tabs button[data-tab]')) b.addEventListener('click', () => goToTab(b.dataset.tab));
+window.addEventListener('hashchange', showLocation);
+window.addEventListener('popstate', showLocation);
 
 /* ---------- Header status ---------- */
 const reportTime = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -842,27 +1259,49 @@ async function workerAction(body, button, version = workerView?.version) {
   }
 }
 
-async function openWorkerPlan(plan) {
+function openWorkerPlan(plan) {
+  return navigate(overviewPlanHash({ ...plan, plan: plan.planPath }));
+}
+
+async function openAddressedPlan({ project, plan, planId, taskId, step }) {
   const panel = $('worker-plan');
   panel.classList.remove('hidden');
-  panel.dataset.planId = plan.planId;
-  const title = el('h2', 'worker-name', `${plan.project} / ${plan.planTitle}`);
+  panel.dataset.planId = planId ?? '';
+  const title = el('h2', 'worker-name', project);
   title.tabIndex = -1;
-  const close = workerButton('К списку проектов', () => {
-    panel.classList.add('hidden');
-    delete panel.dataset.planId;
-    $('plan-refresh').focus();
-  });
+  const close = workerButton('К списку проектов', () => goToTab('plan'));
   const tasks = el('ul', 'tasks', 'Загружаю…');
   panel.replaceChildren(title, close, tasks);
-  showTab('plan');
-  title.focus();
+  const address = renderedAddress;
   try {
-    const data = await api(`api/plan?planId=${encodeURIComponent(plan.planId)}`);
-    if (panel.dataset.planId !== plan.planId) return;
-    renderTasks(tasks, data, new Set([plan.taskId]), { project: plan.project, plan: plan.planPath,
-      address: () => ({ planId: plan.planId, version: workerView?.version }) });
-  } catch (err) { tasks.replaceChildren(el('li', 'note bad', err.message)); }
+    const data = await api('api/plan?' + new URLSearchParams({ project, plan }));
+    if (renderedAddress !== address) return;
+    title.textContent = project + ' / ' + (data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
+    const target = data.tasks.find(task => task.id === taskId);
+    if (taskId && (!target || target.done) && step) {
+      tasks.replaceChildren(el('li', 'note', 'Уже решено'));
+      title.focus();
+      return;
+    }
+    const worker = workerView?.plans.find(p => p.planId === planId && p.project === project && p.planPath === plan);
+    const context = { project, plan, ...(worker && {
+      address: () => ({ project, plan, version: workerView?.version }),
+    }) };
+    renderTasks(tasks, data, new Set(target ? [taskId] : []), context);
+    const stepRow = step > 0 && [...tasks.children].find(row => row.dataset.id === taskId)
+      ?.querySelectorAll('.body li.task')[step - 1];
+    if (stepRow && !stepRow.classList.contains('done')) {
+      stepRow.classList.add('focused-step');
+      stepRow.querySelector('input')?.focus();
+    } else {
+      if (step && target) tasks.prepend(el('li', 'note', 'Уже решено'));
+      title.focus();
+    }
+  } catch (error) {
+    if (renderedAddress !== address) return;
+    tasks.replaceChildren(el('li', 'note bad', error.status === 404 && step ? 'Уже решено' : error.message));
+    title.focus();
+  }
 }
 
 const activePlan = id => workerView?.active.some(run => run.planId === id);
@@ -1358,7 +1797,7 @@ function preserveFocus() {
 
 function showChatMain(focus = true) {
   const hidden = workspace.matches('.view-topics, .view-project');
-  workspace.classList.remove('view-topics', 'view-project');
+  workspace.classList.remove('view-topics', 'view-project', 'project-topics-only');
   autosize();
   if (!selected) return;
   const draft = stateFor(selected);
@@ -1390,6 +1829,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
     const location = chatLocation(target, messageId);
     if (window.location.search + window.location.hash !== location)
       history[replace ? 'replaceState' : 'pushState'](null, '', location);
+    renderedAddress = location;
   }
   if (currentTab !== 'chat' && write) showTab('chat', { restore: false });
   if (selected && keyOf(selected) === keyOf(target) && displayedChat && !messageId) {
@@ -1636,6 +2076,7 @@ const pendingBox = $('pending');
 const attachments = () => selected ? stateFor(selected).attachments : [];
 
 function updateSend() {
+  input.disabled = !selected;
   const files = attachments();
   const draft = selected && stateFor(selected);
   const blocked = !displayedChat || draft?.sending || files.some(a => a.state !== 'ready');
@@ -1852,9 +2293,9 @@ $('stop-btn').addEventListener('click', async () => {
 /* ---------- Menu ---------- */
 $('menu-btn').addEventListener('click', ev => { ev.stopPropagation(); $('menu').classList.toggle('hidden'); });
 document.addEventListener('click', () => $('menu').classList.add('hidden'));
-$('reset-btn').addEventListener('click', () => {
+$('reset-btn').addEventListener('click', async () => {
   $('menu').classList.add('hidden');
-  showTab('chat');
+  await goToTab('chat');
   discardTopic('clear', { legacy: true });
 });
 
@@ -1904,7 +2345,7 @@ async function loadLimits() {
   }
   box.replaceChildren(...blocks);
 }
-$('limits-btn').addEventListener('click', () => { $('menu').classList.add('hidden'); showTab('limits'); });
+$('limits-btn').addEventListener('click', () => { $('menu').classList.add('hidden'); goToTab('limits'); });
 $('limits-refresh').addEventListener('click', loadLimits);
 
 /* ---------- Plan ---------- */
@@ -2559,34 +3000,18 @@ reportPeriod.addEventListener('change', () => {
 $('report-import-submit').addEventListener('click', event => {
   changeReport('import', { project: reportProjectName, plan: $('report-import-plan').value }, event.currentTarget);
 });
-$('report-back').addEventListener('click', () => {
-  history.pushState(null, '', location.pathname + location.search);
-  openReports();
-});
+$('report-back').addEventListener('click', () => goToTab('reports'));
 $('report-open-project').addEventListener('click', () => {
   if (openReport) openProject(openReport.project);
 });
-$('report-show-plan').addEventListener('click', async () => {
+$('report-show-plan').addEventListener('click', () => {
   if (!openReport) return;
   const { project, card } = openReport;
-  const key = `${project}\n${card.plan.planPath}`;
-  openProjects.add(project);
-  openPlans.add(key);
-  await showTab('plan', { fromReport: true });
-  if (currentTab !== 'plan' || $('report-plan-return').classList.contains('hidden')) return;
-  const tasks = [...$('projects').querySelectorAll('ul.tasks[data-key]')].find(list => list.dataset.key === key);
-  tasks?.closest('.plan').querySelector('.plan-toggle').focus();
+  navigate(tabHash('plan', { project, plan: card.plan.planPath, fromReport: card.id }));
 });
-$('report-plan-return').firstElementChild.addEventListener('click', () => showTab('reports'));
-window.addEventListener('hashchange', () => {
-  if (reportIdFromHash() !== null || currentTab === 'reports') showTab('reports');
-});
-window.addEventListener('popstate', () => {
-  if (reportIdFromHash() !== null && currentTab !== 'reports') showTab('reports');
-  const address = captureAddress();
-  if (address && (!selected || keyOf(address) !== keyOf(selected) || address.messageId)) {
-    chooseTopic(address, { write: false, focus: currentTab === 'chat', messageId: address.messageId });
-  } else if (!address && selected?.projectId !== 'general') openWorkspace();
+$('report-plan-return').firstElementChild.addEventListener('click', () => {
+  const id = new URLSearchParams(location.hash.slice(1)).get('fromReport');
+  if (id) navigate(reportHash(id));
 });
 
 function refreshReportOverview() {
@@ -2673,7 +3098,9 @@ async function renderTopics(quiet = false) {
     return;
   }
   if (mode === 'topics' && !query) {
-    topicGroups(panel, catalog);
+    const projects = workspace.classList.contains('project-topics-only')
+      ? catalog.filter(project => project.projectId === projectId) : catalog;
+    topicGroups(panel, projects);
     return;
   }
   topicListSignature = null;
@@ -2991,8 +3418,7 @@ async function loadRight(options) {
       if (!active()) return;
       content.replaceChildren(action('Открыть отчёты проекта', () => {
         rememberReportProject(project.name);
-        if (reportIdFromHash() !== null) history.pushState(null, '', location.pathname + location.search);
-        showTab('reports');
+        goToTab('reports');
       }));
       if (result.items?.length) content.append(reportItems(result.items.map(item => reportLink(item.id, item.plan.title))));
       return;
@@ -3312,6 +3738,502 @@ function restoreMemory(address, version, refresh) {
   });
 }
 
+/* ---------- Overview ---------- */
+const overviewClock = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const overviewDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
+const overviewStates = {
+  working: 'Автопилот работает', idle: 'Автопилот ожидает', down: 'Автопилот не отвечает',
+  stuck: 'Автопилот остановлен', paused: 'Автопилот на паузе', user: 'Нужно решение',
+  auth: 'Нужен вход в учётку', limit: 'Ожидает сброса лимита', sleeping: 'Ожидает повтора',
+};
+const overviewWait = {
+  solo: 'Для задачи нужен одиночный запуск', incompatible: 'Нет совместимой пары для второго места',
+  conflict: 'Второй исполнитель ждёт освобождения общего ресурса', isolation: 'Нужен изолированный запуск',
+  observe: 'Второе место только наблюдает', accounts: 'Нет доступной учётки или квоты',
+  'none-ready': 'Нет готовых задач', paused: 'Новые задачи на паузе',
+  'legacy-halted': 'Требуется решение по остановленному плану',
+  'legacy-interrupted': 'Требуется сверка прерванного запуска',
+};
+const overviewSkip = { ...workerStates, ...PROJECT_WAIT, missing: 'План недоступен',
+  ambiguous: 'Номера задач повторяются', review: 'Нужна сверка' };
+const overviewResult = { ready: 'Отчёт готов', pending: 'Отчёт готовится', error: 'Ошибка сборки отчёта', plan: 'План выполнен' };
+let overviewProject = readSession('overview-project', '');
+let overviewAll;
+let overviewView;
+let overviewRequest = 0;
+let overviewResourcesOpen = false;
+let overviewDecisionsOpen = false;
+
+function outline(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'pult-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', '#icon-' + name);
+  svg.append(use);
+  return svg;
+}
+
+function overviewLink(label, href, glyph, style = '', arrowLast = false) {
+  const link = el('a', 'overview-button ' + style, label);
+  link.href = location.pathname + withChatContext(href);
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    navigate(href);
+  });
+  if (glyph) link[arrowLast ? 'append' : 'prepend'](outline(glyph));
+  return link;
+}
+
+function overviewPlanHash(item) {
+  return tabHash('plan', {
+    project: item.project, plan: item.plan ?? item.planPath,
+    ...(item.planId && { planId: item.planId }), ...(item.taskId && { task: item.taskId }),
+    ...(item.step && { step: item.step }),
+  });
+}
+
+function overviewHeading(name, ...extra) {
+  const heading = el('div', 'overview-heading');
+  heading.append(el('h2', '', name), ...extra.filter(Boolean));
+  return heading;
+}
+
+function overviewNotice(status, empty) {
+  return el('p', 'overview-card overview-meta',
+    status === 'error' || status === 'unavailable' ? 'Данные временно недоступны'
+      : status === 'partial' ? 'Часть данных недоступна' : empty);
+}
+
+function overviewBadge(project) {
+  const badge = el('span', 'overview-project-icon', project?.slice(0, 1).toLocaleUpperCase() ?? '·');
+  badge.dataset.color = (overviewAll?.projects.items.findIndex(p => p.name === project) ?? 0) % 3;
+  badge.setAttribute('aria-hidden', 'true');
+  return badge;
+}
+
+function overviewIdentity(item, tail) {
+  const row = el('div', 'overview-card-head');
+  row.append(overviewBadge(item.project), el('span', '', item.project));
+  if (tail) row.append(tail);
+  return row;
+}
+
+function overviewWhen(value, relativeTo) {
+  const node = el('time', 'overview-meta');
+  const at = Date.parse(value);
+  if (!Number.isFinite(at)) return node;
+  node.dateTime = value;
+  const elapsed = Math.floor((Date.parse(relativeTo) - at) / 60_000);
+  if (relativeTo && elapsed >= 0 && elapsed < 60) node.textContent = elapsed ? elapsed + ' мин назад' : 'Только что';
+  else node.textContent = overviewDay.format(at) + ', ' + overviewClock.format(at);
+  return node;
+}
+
+function workCard(run) {
+  if (!run.planId) return overviewNotice('partial', '');
+  const card = el('article', 'overview-card overview-card-work');
+  const rings = el('div', 'overview-rings');
+  rings.setAttribute('aria-hidden', 'true');
+  rings.append(outline('navigation'));
+  const details = run.taskProgress;
+  const title = details?.currentAction || run.taskTitle || run.planTitle;
+  card.append(rings, overviewIdentity(run, el('span', 'overview-meta', '/ ' + run.planTitle)), el('h3', '', title));
+  if (details?.lastResult) card.append(el('p', 'overview-work-subtitle', details.lastResult));
+  const taskNumber = Number(run.taskId?.split(' ')[1]);
+  const task = run.taskId ? run.taskId.replace(/^Task /, 'Задача ') : 'Выполняется задача';
+  const position = taskNumber > 0 && taskNumber <= run.total ? task + ' из ' + run.total : task;
+  const meta = el('p', 'overview-work-meta', position);
+  if (run.elapsedMinutes != null) meta.append(' · ', outline('clock'), run.elapsedMinutes + ' мин');
+  if (run.model) meta.append(' · ' + run.model);
+  const bar = el('div', 'overview-segments');
+  bar.setAttribute('role', 'img');
+  bar.setAttribute('aria-label', 'Выполнено ' + run.done + ' из ' + run.total + ' задач');
+  const segments = Math.min(run.total, 20);
+  const completed = Math.floor(segments * run.done / run.total);
+  for (let n = 0; n < segments; n++) bar.append(el('span', n < completed ? 'done' : n === completed ? 'current' : ''));
+  const actions = el('div', 'overview-actions');
+  actions.append(overviewLink('К плану', overviewPlanHash(run), 'list-checks', 'primary'),
+    overviewLink('Чат', tabHash('chat', { project: run.project }), 'message-square'));
+  if (overviewView.version != null) {
+    actions.append(overviewLink(run.pauseAfterTask ? 'Продолжить проект' : 'Пауза проекта',
+      tabHash('status', { target: 'project', planId: run.planId }), run.pauseAfterTask ? 'play' : 'pause'));
+  }
+  card.append(meta, bar);
+  const activityAt = Date.parse(details?.reportedAt ?? run.lastOutputAt);
+  if (Number.isFinite(activityAt)) {
+    const activity = (details?.reportedAt ? 'Отчёт о шаге в ' : 'Последняя активность в ') + overviewClock.format(activityAt);
+    meta.title = activity;
+    bar.setAttribute('aria-description', activity);
+  }
+  if (run.pauseAfterTask) card.append(el('p', 'overview-meta', 'На паузе после текущей задачи'));
+  card.append(actions);
+  return card;
+}
+
+function renderOverviewWork(view) {
+  const now = view.now;
+  const active = now.active.length + (now.otherActive ?? 0);
+  const box = $('overview-work');
+  box.replaceChildren(overviewHeading('Сейчас', now.count
+    ? el('span', 'overview-meta', active + ' из ' + now.count + ' исполнителей') : ''));
+  box.append(...now.active.map(workCard));
+  if (now.otherActive) {
+    box.append(el('p', 'overview-wait', 'В других проектах выполняется ' + now.otherActive +
+      (now.otherActive === 1 ? ' задача' : ' задачи')));
+  }
+  if (!active) {
+    const message = overviewNotice(now.status, 'Сейчас нет активных задач');
+    if (!view.queue.items.length && now.status === 'ok') {
+      message.append(document.createElement('br'), overviewLink('Выбрать план', tabHash('plan'), 'arrow-right', 'text', true));
+    }
+    box.append(message);
+  }
+  const reason = view.resources.reason === now.waitReason ? view.resources.reasonLabel
+    : overviewWait[now.waitReason] ?? (now.waitReason === 'full' || now.waitReason === 'down' ? null : overviewSkip[now.waitReason]);
+  if (reason && active < now.count && !now.paused && !now.pauseAfterTask) {
+    const note = el('p', 'overview-wait', reason);
+    note.prepend(outline('timer'));
+    box.append(note);
+  }
+  if (active && now.status === 'partial') box.append(overviewNotice(now.status, ''));
+}
+
+function decisionCard(item, at) {
+  const card = el('article', 'overview-card overview-card-question');
+  const target = item.taskId && item.plan ? overviewPlanHash(item) : tabHash('status');
+  card.append(overviewIdentity(item, overviewWhen(item.since, at)), el('h3', '', item.text),
+    overviewLink('Открыть вопрос', target, 'arrow-up-right', 'amber', true));
+  return card;
+}
+
+function renderOverviewDecisions({ decisions, generatedAt }) {
+  const box = $('overview-decisions');
+  const { items, otherQuestions } = decisions;
+  box.classList.toggle('overview-no-questions', !items.length);
+  const heading = overviewHeading('Нужно решение', items.length ? el('span', 'overview-badge', items.length) : '');
+  box.replaceChildren(heading);
+  const visible = overviewDecisionsOpen ? items : items.slice(0, 1);
+  box.append(...visible.map(item => decisionCard(item, generatedAt)));
+  if (!items.length || decisions.status !== 'ok') box.append(overviewNotice(decisions.status, 'Открытых вопросов нет'));
+  if (items.length > 1) {
+    const more = action(overviewDecisionsOpen ? 'Свернуть вопросы' : 'Все решения (' + items.length + ')', () => {
+      overviewDecisionsOpen = !overviewDecisionsOpen;
+      renderOverviewDecisions(overviewView);
+      box.querySelector('.overview-more').focus({ preventScroll: true });
+    });
+    more.className = 'overview-button text overview-more';
+    more.setAttribute('aria-expanded', overviewDecisionsOpen);
+    heading.append(more);
+  }
+  if (otherQuestions) {
+    const others = action('Вопросы в других проектах (' + otherQuestions + ')', () => selectOverviewProject(''));
+    others.className = 'overview-button text';
+    box.append(others);
+  }
+}
+
+function renderOverviewQueue({ queue }) {
+  const box = $('overview-queue');
+  box.replaceChildren(overviewHeading('Дальше в очереди',
+    overviewLink('Вся очередь', tabHash('status', { target: 'queue' }), 'arrow-right', 'text', true)));
+  if (!queue.items.length || queue.status !== 'ok') box.append(overviewNotice(queue.status, 'Очередь пуста'));
+  if (!queue.items.length) return;
+  const list = el('ol', 'overview-card overview-list');
+  for (const [index, item] of queue.items.slice(0, 3).entries()) {
+    const row = el('li');
+    const link = item.plan ? el('a', 'overview-row') : el('div', 'overview-row');
+    if (item.plan) link.href = location.pathname + withChatContext(overviewPlanHash(item));
+    const icon = el('span', 'overview-project-icon');
+    icon.append(outline(['git-fork', 'chart-no-axes-column', 'messages-square'][index]));
+    const title = el('span', 'overview-row-main', item.planTitle ?? 'План недоступен');
+    title.append(el('small', 'overview-meta', [item.project, item.next && 'Следующий',
+      overviewSkip[item.skipReason]].filter(Boolean).join(' · ')));
+    link.append(el('span', 'overview-meta', String(item.n).padStart(2, '0')), icon, title);
+    if (item.total != null) {
+      const tasks = new Intl.PluralRules('ru').select(item.total);
+      link.append(el('span', 'overview-meta', item.total + ' ' + ({ one: 'задача', few: 'задачи' }[tasks] ?? 'задач')));
+    }
+    if (item.plan) link.append(outline('chevron-right'));
+    row.append(link);
+    list.append(row);
+  }
+  box.append(list);
+}
+
+function renderOverviewResults({ results }) {
+  const box = $('overview-results');
+  box.replaceChildren(overviewHeading(results.items.length > 1 ? 'Последние результаты' : 'Последний результат'));
+  for (const item of results.items) {
+    const card = el('article', 'overview-card overview-card-result');
+    const deployments = item.deployments.map(deployment => deployment.environment + ' · ' + deploymentStatus[deployment.status]);
+    const status = el('p', item.status === 'ready' || item.status === 'plan' ? 'overview-good' : 'overview-meta',
+      [overviewResult[item.status], ...deployments].filter(Boolean).join(' · '));
+    if (item.status === 'ready' || item.status === 'plan') status.prepend(outline('check-circle-2'), '  ');
+    const time = overviewWhen(item.at);
+    if (item.timeSource === 'modified') time.title = 'Время изменения плана';
+    card.append(overviewIdentity(item, time), el('h3', '', item.planTitle), status,
+      item.reportId ? overviewLink('Открыть отчёт', reportHash(item.reportId), 'arrow-right', 'text', true)
+        : overviewLink('К плану', overviewPlanHash(item), 'arrow-right', 'text', true));
+    box.append(card);
+  }
+  if (!results.items.length || results.status !== 'ok') box.append(overviewNotice(results.status, 'Завершённых планов пока нет'));
+}
+
+function quotaRow(account, window, title) {
+  const row = el('div');
+  row.append(el('span', 'overview-meta', [account.name, title, 'Осталось ' + window.remainingPercent + '%',
+    window.resetsAt && 'Сброс ' + overviewWhen(window.resetsAt).textContent,
+    account.observedAt != null && 'Замер ' + overviewWhen(new Date(account.observedAt).toISOString()).textContent,
+    account.freshness === 'stale' && 'Данные устарели'].filter(Boolean).join(' · ')));
+  if (Number.isFinite(window.forecast?.minutes) && Number.isFinite(account.observedAt)) {
+    const at = new Date(account.observedAt + window.forecast.minutes * 60_000).toISOString();
+    row.append(el('p', 'overview-meta', 'Исчерпание ' + overviewWhen(at).textContent + ' ' + window.forecast.label));
+  }
+  return row;
+}
+
+function renderOverviewResources({ limits, resources }) {
+  const box = $('overview-resources');
+  const desktop = overviewLink('Данные о лимитах', tabHash('limits'), 'chevron-right', 'text overview-desktop-resources');
+  desktop.setAttribute('aria-label', 'Данные о лимитах');
+  desktop.replaceChildren(outline('chevron-right'));
+  const mobile = action(overviewResourcesOpen ? 'Свернуть' : 'Показать', () => {
+    overviewResourcesOpen = !overviewResourcesOpen;
+    renderOverviewResources(overviewView);
+    box.querySelector('.overview-mobile-resources').focus({ preventScroll: true });
+  });
+  mobile.className = 'overview-button text overview-mobile-resources';
+  mobile.setAttribute('aria-expanded', overviewResourcesOpen);
+  const active = limits.items.find(account => account.active);
+  const card = el('div', 'overview-card');
+  if (active?.week) {
+    const top = el('p', 'overview-spaced');
+    top.append(el('span', '', 'Лимит на неделю'), el('span', '', 'Осталось ' + active.week.remainingPercent + '%'));
+    const meter = el('div', 'overview-meter');
+    const fill = el('span');
+    fill.style.width = active.week.remainingPercent + '%';
+    meter.append(fill);
+    card.append(top, meter);
+  } else card.append(el('p', 'overview-meta', 'Недельный лимит недоступен'));
+  const host = el('p', 'overview-spaced');
+  const hostLabel = el('span', '', ' Сервер');
+  hostLabel.prepend(outline('server'));
+  host.append(hostLabel, el('span', resources.status === 'ok' ? 'overview-good' : '',
+    resources.status === 'ok' ? 'В норме' : resources.reasonLabel ?? 'Нет данных'));
+  const metrics = [
+    resources.loadPerCpu != null && 'Нагрузка на ядро ' + reportNumber.format(resources.loadPerCpu),
+    resources.memoryMiB != null && 'Свободно ' + reportNumber.format(resources.memoryMiB / 1024) + ' ГиБ памяти',
+    resources.diskGiB != null && 'Диск ' + reportNumber.format(resources.diskGiB) + ' ГиБ',
+  ].filter(Boolean);
+  card.append(host);
+  if (metrics.length) card.append(el('p', 'overview-meta', metrics.join(' · ')));
+  const details = el('details');
+  const anyLimits = limits.items.some(account => account.fiveHour || account.week);
+  if (anyLimits) {
+    details.append(el('summary', 'overview-meta', 'Окна и свежесть лимитов'));
+    for (const account of limits.items) {
+      if (account.week) details.append(quotaRow(account, account.week, 'Неделя'));
+      if (account.fiveHour) details.append(quotaRow(account, account.fiveHour, '5 часов'));
+    }
+    card.append(details);
+  }
+  const mobileDetails = overviewLink('Данные о лимитах', tabHash('limits'), 'arrow-right', 'text overview-mobile-resources', true);
+  card.append(mobileDetails);
+  box.classList.toggle('expanded', overviewResourcesOpen);
+  box.replaceChildren(overviewHeading('Ресурсы', desktop, mobile), card);
+}
+
+function renderOverviewProjects(focus) {
+  const search = $('overview-search').value.trim().toLocaleLowerCase();
+  const projects = overviewAll?.projects.items ?? [];
+  const all = { name: '', label: 'Все проекты' };
+  const list = $('overview-projects');
+  const options = [all, ...projects.filter(p => p.name.toLocaleLowerCase().includes(search))];
+  list.replaceChildren(...options.map(project => {
+    const button = action('', () => selectOverviewProject(project.name));
+    button.className = 'overview-button overview-project';
+    button.setAttribute('aria-label', project.label ?? project.name);
+    button.setAttribute('aria-pressed', project.name === overviewProject);
+    const name = el('span', 'project-name', project.label ?? project.name);
+    button.append(project.name ? overviewBadge(project.name) : outline('layers'), name);
+    if (!project.name) button.append(el('span', '', projects.length));
+    if (project.active) {
+      const dot = el('span', 'dot working');
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', 'В работе');
+      button.append(dot);
+    }
+    if (project.questions) {
+      const count = el('span', 'overview-badge', project.questions);
+      count.title = 'Открытые вопросы';
+      button.append(count);
+    }
+    const activity = overviewAll?.chats.items.find(item => item.project === project.name);
+    const unread = activity?.topics.filter(topic => topic.activity && readSession('read:' + keyOf({
+      projectId: activity.projectId, chatId: topic.chatId,
+    }), '') !== topic.activity).length;
+    if (unread) {
+      const count = el('span', 'overview-meta');
+      count.title = 'Непрочитанные темы: ' + unread;
+      count.setAttribute('aria-label', count.title);
+      count.append(outline('message-square'));
+      button.append(count);
+    }
+    return button;
+  }));
+  if (search && options.length === 1) list.append(el('p', 'overview-meta', 'Проекты не найдены'));
+  if (focus) list.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  $('overview-filter-label').textContent = overviewProject || 'Все проекты';
+  const links = $('overview-project-links');
+  links.classList.toggle('project-selected', Boolean(overviewProject));
+  links.replaceChildren(overviewLink('Отчёты', tabHash('reports', overviewProject ? { project: overviewProject } : {}), 'files'),
+    overviewLink('Лимиты', tabHash('limits'), 'server'));
+  if (overviewProject) links.prepend(overviewLink('Чат проекта', tabHash('chat', { project: overviewProject }), 'message-square'));
+}
+
+function renderOverview(view) {
+  const { now, generatedAt } = view;
+  const state = $('overview-state');
+  state.replaceChildren(el('span', 'dot'), document.createTextNode(overviewStates[now.kind] ?? 'Статус недоступен'));
+  state.firstElementChild.setAttribute('aria-hidden', 'true');
+  state.className = 'overview-state ' + (now.kind === 'working' ? 'working' : now.kind === 'idle' ? '' : 'blocked');
+  const updated = overviewWhen(generatedAt);
+  for (const [id, prefix] of [['overview-time', 'Обновлено в '], ['overview-time-mobile', '']]) {
+    const node = $(id);
+    node.dateTime = updated.dateTime;
+    node.textContent = updated.dateTime ? prefix + overviewClock.format(Date.parse(updated.dateTime)) : '';
+  }
+  const paused = now.paused || now.pauseAfterTask;
+  $('overview-global').replaceChildren(overviewLink(paused ? 'Продолжить все' : 'Пауза всех',
+    tabHash('status', { target: paused ? 'resume' : 'pause' }), paused ? 'play' : 'pause'));
+  const notes = [];
+  if (now.pauseAfterTask) notes.push('Общая пауза после завершения текущих задач.');
+  else if (now.paused) notes.push('Новые задачи на общей паузе.');
+  else if (['stuck', 'down', 'auth'].includes(now.kind)) {
+    notes.push(overviewWait[now.waitReason] ?? overviewStates[now.kind], ' ',
+      overviewLink('Открыть статус', tabHash('status'), 'arrow-right', 'text', true));
+  }
+  if (view.projects.status !== 'ok') notes.push(' Часть проектов недоступна.');
+  $('overview-summary').replaceChildren(...notes);
+  $('overview-grid').classList.remove('hidden');
+  renderOverviewWork(view);
+  renderOverviewQueue(view);
+  renderOverviewDecisions(view);
+  renderOverviewResults(view);
+  renderOverviewResources(view);
+}
+
+async function openOverview(force = false) {
+  if (overviewView && !force) {
+    renderOverviewProjects();
+    return;
+  }
+  const request = ++overviewRequest;
+  $('overview-summary').textContent = 'Загружаю обзор…';
+  $('overview-grid').classList.add('hidden');
+  try {
+    if (!overviewAll || force) {
+      const all = await api('api/overview');
+      if (request !== overviewRequest) return;
+      overviewAll = all;
+    }
+    if (overviewProject && !overviewAll.projects.items.some(p => p.name === overviewProject)) {
+      overviewProject = '';
+      writeSession('overview-project', '');
+    }
+    if (!document.activeElement?.matches('#overview-projects button')) renderOverviewProjects();
+    let view = overviewAll;
+    if (overviewProject) view = await api('api/overview?' + new URLSearchParams({ project: overviewProject }));
+    if (request !== overviewRequest) return;
+    overviewView = view;
+    renderOverview(view);
+    $('overview-scroll').scrollTop = Number(readSession('overview-top', 0)) || 0;
+  } catch (error) {
+    if (request !== overviewRequest) return;
+    $('overview-summary').replaceChildren('Не удалось загрузить обзор. ',
+      action('Повторить загрузку', () => openOverview(true)));
+  }
+}
+
+function selectOverviewProject(name) {
+  const dialogOpen = $('overview-filter-dialog').open;
+  if (dialogOpen) $('overview-filter-dialog').close();
+  overviewProject = name;
+  overviewDecisionsOpen = false;
+  overviewView = null;
+  writeSession('overview-project', name);
+  writeSession('overview-top', 0);
+  renderOverviewProjects(!dialogOpen);
+  openOverview();
+}
+
+function focusStatusTarget(target, planId) {
+  const visibleWorkerStatus = !$('workers-panel').classList.contains('hidden');
+  let node;
+  if (target === 'project') {
+    const card = [...$('workers-panel').querySelectorAll('article[data-plan-id]')]
+      .find(card => card.dataset.planId === planId);
+    node = [...(card?.querySelectorAll('button') ?? [])]
+      .find(button => ['Пауза проекта', 'Продолжить проект'].includes(button.textContent));
+  } else if (target === 'queue') {
+    node = $(visibleWorkerStatus ? 'workers-queue' : 'next-queue');
+  } else if (target === 'pause' || target === 'resume') {
+    node = $(visibleWorkerStatus ? 'workers-' + target : target + '-btn');
+  }
+  if (!node) return;
+  if (!node.matches('button')) node.tabIndex = -1;
+  node.focus();
+  node.scrollIntoView({ block: 'center' });
+}
+
+async function openProjectFromOverview(name, address) {
+  await loadCatalog();
+  if (address !== renderedAddress) return;
+  const project = catalog.find(entry => entry.name === name && entry.projectId !== 'general');
+  const topic = project?.topics.find(topic => !topic.archived && !topic.taskKey && !topic.source)
+    ?? project?.topics.find(topic => !topic.archived);
+  if (topic) return chooseTopic(topic, { replace: true });
+  if (selected) preserveFocus();
+  workspace.classList.add('project-topics-only', 'view-topics');
+  if (!project) {
+    $('topic-list').replaceChildren(el('p', 'bad', 'Чаты проекта недоступны.'));
+    return;
+  }
+  browseProject = project.projectId;
+  $('topic-project').value = browseProject;
+  workspace.classList.remove('topics-closed', 'view-project');
+  topicView = 'topics';
+  $('topic-search').value = '';
+  $('topic-search').disabled = false;
+  $('topic-archive').setAttribute('aria-pressed', 'false');
+  $('topic-trash').setAttribute('aria-pressed', 'false');
+  renderTopics();
+  $('topic-new').focus();
+}
+
+const overviewRail = matchMedia('(min-width: 1120px)');
+function placeOverviewPicker() {
+  const dialog = $('overview-filter-dialog');
+  if (overviewRail.matches && dialog.open) dialog.close();
+  $(overviewRail.matches ? 'overview-rail' : 'overview-mobile-picker').append($('overview-picker'));
+}
+overviewRail.addEventListener('change', placeOverviewPicker);
+placeOverviewPicker();
+$('overview-search').addEventListener('input', () => renderOverviewProjects());
+$('overview-filter').prepend(outline('layers'));
+$('overview-filter').append(outline('chevron-down'));
+$('overview-filter').addEventListener('click', () => $('overview-filter-dialog').showModal());
+$('overview-settings').addEventListener('click', event => {
+  event.stopPropagation();
+  $('menu').classList.toggle('hidden');
+});
+$('overview-scroll').addEventListener('scroll', () => {
+  if (currentTab === 'overview' && overviewView) writeSession('overview-top', $('overview-scroll').scrollTop);
+});
+
 /* ---------- Lifecycle ---------- */
 // A phone may freeze the page in the background: on return, reload history and reopen the stream.
 document.addEventListener('visibilitychange', () => {
@@ -3335,27 +4257,24 @@ setInterval(() => {
 }, 15_000);
 
 async function openWorkspace() {
-  const address = captureAddress();
+  const route = renderedAddress;
   const previous = selected;
   await loadCatalog();
-  if (selected !== previous) return;
-  if (address) await chooseTopic(address, { write: false, focus: false, messageId: address.messageId });
-  else {
-    try {
-      const general = await api('api/history');
-      if (!general.chatId || !general.projectId) throw new Error('Тема «Общий» недоступна');
-      if (selected === previous) await chooseTopic(general, { write: false, focus: false });
-    } catch (error) {
-      chatNotice(error.message, true);
-      $('chat-notice').append(' ', action('Повторить', openWorkspace));
-    }
+  const stillOpening = () => route === renderedAddress && selected === previous;
+  if (!stillOpening()) return;
+  try {
+    const general = await api('api/history');
+    if (!general.chatId || !general.projectId) throw new Error('Тема «Общий» недоступна');
+    if (stillOpening()) await chooseTopic(general, { write: false, focus: false });
+  } catch (error) {
+    if (!stillOpening()) return;
+    chatNotice(error.message, true);
+    $('chat-notice').append(' ', action('Повторить', openWorkspace));
   }
 }
 
-loadStatus();
 updateSend();
-if (reportIdFromHash() !== null) showTab('reports');
-openWorkspace();
+showLocation();
 </script>
 </body>
 </html>

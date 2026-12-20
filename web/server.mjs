@@ -207,6 +207,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   const routes = {
     ...reportRoutes(cfg, { readJson }),
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
+    'GET /fonts/inter-cyrillic.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-cyrillic.woff2'), 'font/woff2'),
+    'GET /fonts/inter-latin.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-latin.woff2'), 'font/woff2'),
     'GET /markdown.mjs': (req, res) => sendFile(res, join(HERE, 'markdown.mjs'), 'text/javascript; charset=utf-8'),
 
     ...chats.routes,

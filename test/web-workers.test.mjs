@@ -288,7 +288,17 @@ for (const width of [360, 390, 1280]) {
       const refresh = () => page.dispatchEvent('#status-refresh', 'click');
       const top = () => page.locator('#tab-status .scroll').evaluate(node => { node.scrollTop = 0; });
       const screen = phase => checkScreen(page, width, phase);
+      let releaseHistory;
+      const historyHold = new Promise(resolve => { releaseHistory = resolve; });
+      await page.route('**/api/history', async route => {
+        await historyHold;
+        await route.continue();
+      }, { times: 1 });
       await page.goto(base);
+      await page.locator('[data-tab=chat]').click();
+      const awaitingTopic = await page.locator('#input').isDisabled();
+      releaseHistory();
+      assert.equal(awaitingTopic, true, 'Загрузка темы не должна затирать текст, введённый до загрузки черновика');
       await page.fill('#input', 'Локальная проверка чата');
       await page.tap('#send-btn');
       await page.locator('#stop-btn').waitFor();

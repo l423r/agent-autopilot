@@ -71,6 +71,7 @@ test('migration, legacy reset on desktop, cancellation, then restore on a separa
   t.after(() => browser.close());
   const pc = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'UTC', locale: 'ru-RU' });
   await pc.goto(base, { waitUntil: 'domcontentloaded' });
+  await pc.locator('[data-tab=chat]').click();
   await pc.getByText('Прежняя запись').first().waitFor();
   for (const accept of [false, true]) {
     const dialog = pc.waitForEvent('dialog', { timeout: 5000 });

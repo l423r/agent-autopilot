@@ -50,3 +50,34 @@ Ruling: при регистрации чатов сервер уже вызыв�
 - `node --check autopilot.mjs && node --check lib/codex-limits.mjs && node --check lib/overview.mjs && node --check lib/queue.mjs && node --check lib/quota-history.mjs && node --check lib/worker-budget.mjs && node --check lib/worker-quotas.mjs && node --check test/overview-resources.test.mjs` — [код 0](../../logs/2026-12-19-dashboard-task2/syntax.exit). Проверенные файлы совпали с индексом Git. `git diff --cached --check` прошёл. Вёрстка ресурсов предусмотрена Task 3. Независимое ревью и полный прогон предусмотрены Task 6.
 
 - 2026-12-20 09:54 CET Task 2: сделано — в обзоре доступны остаток и свежесть лимита, прогноз по недельной истории и состояния памяти, диска и CPU.
+
+## Task 3. Главная на компьютере и телефоне
+
+Активный указатель `state-web/active.json` ведёт к плану отчётов, где в журнале завершены Tasks 1–4. Выполнена явно назначенная задача плана обзора. Перед вёрсткой открыты оба утверждённых PNG. Главная использует снимок `GET /api/overview`, локальный Inter и контурные иконки Lucide. Вкладка хранит свой фильтр и позицию прокрутки. Прежние ссылки на чат и отчёт совместимы с новыми адресами вкладок, а ссылка из вопроса раскрывает исходный проект, план, задачу и ручной шаг.
+
+Ruling: «Пауза всех» и «Пауза проекта» открывают соответствующую существующую команду во «Статусе». Отправка команды прямо с обзора и общий цикл его обновления предусмотрены Task 4. В карточке ресурсов используются фактические показатели API: нагрузка на ядро, свободная память и диск.
+
+Ruling: старые тесты чата явно открывают «Чат» после входа. Прямые адреса продолжают загружать каталог тем вместе с историей. Контекст чата сохраняется в ссылках на соседние разделы, чтобы возврат к отчёту сохранял исходный черновик.
+
+### Проверки
+
+- `TZ=UTC node --test test/overview-navigation.test.mjs` — [RED: на 1440 и 390 px отсутствовал ожидаемый «Обзор»](../../logs/2026-12-19-dashboard-task3/red.log), код 1. После реализации [первые 2 из 2](../../logs/2026-12-19-dashboard-task3/green-first.log).
+- Первый [целевой прогон](../../logs/2026-12-19-dashboard-task3/regressions.log) выявил три сбоя в старых переходах чата. После восстановления каталога и адресного контекста `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test --test-concurrency=2 test/project-workspace.test.mjs test/web-reports-ui.test.mjs` — [10 из 10](../../logs/2026-12-19-dashboard-task3/chat-report-routing.log), код 0.
+- Поздний прогон исполнителей выявил ввод текста до загрузки темы. `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test --test-name-pattern='live updates.*1280' test/web-workers.test.mjs` — [RED с задержанным ответом истории](../../logs/2026-12-19-dashboard-task3/red-chat-loading.log), код 1. Поле теперь доступно после выбора темы, когда черновик уже привязан к нужному адресу.
+- `TZ=UTC node --test --test-name-pattern='1440 px' test/overview-navigation.test.mjs` — [RED: из фильтра на компьютере нельзя открыть чат проекта без тем](../../logs/2026-12-19-dashboard-task3/red-empty-project.log), код 1. Доступ к чату проекта добавлен в общий фильтр, переход открывает список тем выбранного проекта без создания разговора.
+
+### Итоговые прогоны
+
+- `TZ=UTC node --test test/overview-navigation.test.mjs` — [2 из 2](../../logs/2026-12-19-dashboard-task3/delivery-navigation.log), [код 0](../../logs/2026-12-19-dashboard-task3/delivery-navigation.exit). Chromium через временный Caddy проверил `/pult/` при 1440 и 390 px, положение ключевых действий при 1280 и 360 px, фильтр в двух вкладках, прежние ссылки, обновление, возврат, точный ручной шаг, чат, черновик и отчёт. Очередь, снимок исполнителей и галочки совпали до и после переходов. Браузер не отправил POST-запросов.
+- Снимки Chromium сделаны с `OVERVIEW_UI_SCREENSHOTS` и открыты через `view_image`. [Компьютер 1440×900, DPR 1](../../logs/2026-12-19-dashboard-task3/desktop.png) показывает текущую работу и первый вопрос одновременно. [Телефон 390×844, DPR 2](../../logs/2026-12-19-dashboard-task3/mobile.png) показывает вопрос над работой и четыре раздела в нижней навигации.
+- Все команды регрессии запускались с `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC` на итоговой копии Git-индекса. Первый общий запуск был прерван, поэтому повтор выполнен группами. Всего 136 целевых тестов, 0 падений, отмен и пропусков.
+  - `node --test test/overview.test.mjs test/overview-resources.test.mjs test/web-overview.test.mjs test/web-server.test.mjs test/web-chat.test.mjs` — [98 из 98](../../logs/2026-12-19-dashboard-task3/delivery-access.log).
+  - `node --test test/web-workers.test.mjs` — [13 из 13](../../logs/2026-12-19-dashboard-task3/delivery-workers.log).
+  - `node --test test/web-now.test.mjs test/codex-limit-card.test.mjs` — [4 из 4](../../logs/2026-12-19-dashboard-task3/delivery-now-limits.log).
+  - `node --test test/web-reports-ui.test.mjs` — [3 из 3](../../logs/2026-12-19-dashboard-task3/delivery-reports.log).
+  - `node --test --test-name-pattern='1440 px' test/project-workspace.test.mjs` и та же команда с `'390 px'` — по одному успешному тесту, [1440](../../logs/2026-12-19-dashboard-task3/delivery-workspace-desktop.log) и [390](../../logs/2026-12-19-dashboard-task3/delivery-workspace-mobile.log).
+  - `node --test --test-name-pattern='ветка до реплики|индикатор контекста|очистка, корзина|память сообщения|маршруты поиска' test/project-workspace.test.mjs` — [5 из 5](../../logs/2026-12-19-dashboard-task3/delivery-workspace-core.log).
+  - `node --test test/chat-trash.test.mjs` — [11 из 11](../../logs/2026-12-19-dashboard-task3/delivery-chat-trash.log).
+- `node --check` для `web/server.mjs`, трёх изменённых тестов и извлечённого модуля `web/index.html` — [код 0](../../logs/2026-12-19-dashboard-task3/delivery-syntax.exit). Файлы тестовой копии совпали с индексом, `git diff --cached --check` прошёл. Полный прогон и ревью свежей сессией предусмотрены Task 6.
+
+- 2026-12-20 10:21 CET Task 3: сделано — адаптивный «Обзор» открывается первым, фильтр и переходы к задаче, чату и отчёту проверены в Chromium.
