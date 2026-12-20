@@ -116,3 +116,112 @@
 Полный прогон выполнен на Node 22.23.3 в отдельной копии индекса в /var/tmp без удалённых репозиториев, с временны́м HOME и `GIT_ALLOW_PROTOCOL=file`. В частном пространстве монтирования [имитатор Git](../../logs/2026-12-19-parallel-development-task4/isolated-git) заменял отправку в тестовые bare-репозитории локальным чтением. `python3 "$L/check.py" "$L"` — 352 файла и их права совпали с индексом [до](../../logs/2026-12-19-parallel-development-task4/before.log) и [после](../../logs/2026-12-19-parallel-development-task4/after.log). Затем изменены только галочка и журнал. Исходный diff десяти файлов сохранён. Рабочие службы, очередь, конфиг и допуски не менялись.
 
 - 2026-12-20 15:40 CET Task 4: сделано — исправлены проверка зависимостей и резервирование квот, повторены замеры двух репозиториев, все 1209 тестов прошли без ошибок и отмен.
+
+## Task 5. Финальный артефакт
+
+В `state-web/active.json` остался план отчётов, его журнал закрывает Task 8. Снимок №6462 подтвердил запуск Task 5 для этого плана. Сверены результаты Task 1–4. Отдельная Spec не указана.
+
+Завершён [итоговый документ](../parallel-development.md) с таблицей допуска и отказов, результатами стенда, наблюдениями на сервере и порядком отзыва допуска. В свежем снимке нет пары для пилота. Отдельно указаны причины отказов по задачам и ограничение диска по монитору. Этот план не содержит выкладки.
+
+Локальные логи и коды выхода сохранены в `L=logs/2026-12-19-parallel-development-task5`.
+
+- `node scripts/parallel-candidates.mjs --dry-run --sample` — [четыре замера за 90 с, снимок №6462, у всех 14 задач solo, отклонены все 91 сочетание](../../logs/2026-12-19-parallel-development-task5/sample.log), [код 0](../../logs/2026-12-19-parallel-development-task5/sample.exit).
+- `python3 "$L/artifact.py"` — [ожидаемые падения до добавления итоговых разделов](../../logs/2026-12-19-parallel-development-task5/artifact-red.log), [код 1](../../logs/2026-12-19-parallel-development-task5/artifact-red.exit). После правки документа [проверка двух фраз зависела от регистра](../../logs/2026-12-19-parallel-development-task5/artifact-case.log). Сравнение исправлено, [4/4 прошли](../../logs/2026-12-19-parallel-development-task5/artifact-green.log), [код 0](../../logs/2026-12-19-parallel-development-task5/artifact-green.exit).
+- `TMPDIR=/var/tmp TZ=UTC node --test test/parallel-candidates.test.mjs test/report-data.test.mjs` — [25/25, ошибок, отмен и пропусков нет](../../logs/2026-12-19-parallel-development-task5/regression.log), [код 0](../../logs/2026-12-19-parallel-development-task5/regression.exit).
+- `node "$L/report.mjs"` — [ожидаемое падение до добавления блока, найдено 0 результатов вместо 1](../../logs/2026-12-19-parallel-development-task5/report-red.log), [код 1](../../logs/2026-12-19-parallel-development-task5/report-red.exit). `node "$L/report.mjs" --final` — [блок принят штатным сборщиком после закрытия плана](../../logs/2026-12-19-parallel-development-task5/report-final.log), [код 0](../../logs/2026-12-19-parallel-development-task5/report-final.exit).
+- `python3 "$L/artifact.py" links` — [ссылки документа и журнала разрешаются](../../logs/2026-12-19-parallel-development-task5/links.log), [код 0](../../logs/2026-12-19-parallel-development-task5/links.exit). `git diff --cached --check` — [итоговый staged diff прошёл проверку](../../logs/2026-12-19-parallel-development-task5/staged-final.log).
+- Полный набор относится к Task 4. Для её проверенного состояния сохранены команда `node --check scripts/parallel-candidates.mjs && TMPDIR=/var/tmp TZ=UTC npm test`, [1209/1209 без ошибок и отмен](../../logs/2026-12-19-parallel-development-task4/full.log) и [код 0](../../logs/2026-12-19-parallel-development-task4/full.exit). Task 5 меняет только Markdown. Для итогового состояния выполнены проверки артефакта, ссылок, сборки отчёта и целевые регрессии.
+
+```report-result
+{
+  "version": 1,
+  "planId": "46c43568fcfb844069304691497fb0f15649234eda51142a45e29fa537a6e9b0",
+  "at": "2026-12-20T18:13:04Z",
+  "results": [
+    {
+      "key": "parallel-candidate-review",
+      "text": "Локальная утилита оценивает ближайшие задачи и границы допусков. В финальном снимке 14 задач solo и 91 отклонённое сочетание."
+    },
+    {
+      "key": "parallel-dispatch-benchmark",
+      "text": "На двух временных репозиториях при эмуляции профиля 8 ГиБ ускорение составило 1,10–1,35×. При 4 ГиБ оба режима остались последовательными."
+    },
+    {
+      "key": "parallel-production-baseline",
+      "text": "За семь суток проверено 95 завершённых попыток и 3171 межпроектная пара запусков. Пересечений не обнаружено."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Независимое ревью и полный набор Task 4 — 1209 тестов, 0 ошибок и отмен",
+      "status": "passed"
+    },
+    {
+      "text": "Сверка замеров и уникальности запусков стенда в обоих порядках",
+      "status": "passed"
+    },
+    {
+      "text": "Свежий подбор пар после четырёх замеров ресурсов",
+      "status": "passed"
+    },
+    {
+      "text": "Целевые регрессии утилиты и сборщика отчётов — 25 тестов",
+      "status": "passed"
+    },
+    {
+      "text": "Итоговый документ, ссылки и чистота staged diff",
+      "status": "passed"
+    },
+    {
+      "text": "Итоговый блок принят штатным сборщиком",
+      "status": "passed"
+    }
+  ],
+  "findings": [
+    "Цель 1,5× на стенде не достигнута. Ускорение рабочей очереди пока не измерено.",
+    "В финальном снимке монитор оставил одно место из-за порога свободного диска. Готовых задач с допуском к совместной разработке нет."
+  ],
+  "nextSteps": [
+    "Повторить просмотр очереди, когда появятся две независимые готовые задачи и монитор подтвердит ресурсы для двух мест.",
+    "До первого пилота сверить допуски и границы по инструкции. При расхождении разрешений, нехватке ресурсов или повторе остановить выдачу пар."
+  ],
+  "links": [
+    {
+      "text": "Итоговый документ и порядок пилота",
+      "href": "docs/parallel-development.md"
+    },
+    {
+      "text": "Первичный недельный анализ",
+      "href": "logs/2026-12-19-parallel-development-task1/measure.log"
+    },
+    {
+      "text": "Сверка итоговых замеров стенда",
+      "href": "logs/2026-12-19-parallel-development-task4/verify.log"
+    },
+    {
+      "text": "Полный прогон после ревью",
+      "href": "logs/2026-12-19-parallel-development-task4/full.log"
+    },
+    {
+      "text": "Снимок подбора ближайших пар",
+      "href": "logs/2026-12-19-parallel-development-task5/sample.log"
+    },
+    {
+      "text": "Целевые регрессии",
+      "href": "logs/2026-12-19-parallel-development-task5/regression.log"
+    }
+  ],
+  "deployments": [],
+  "client": {
+    "results": [
+      "На двух независимых тестовых задачах параллельная работа дала ускорение от 1,10 до 1,35 раза. Цель в 1,5 раза не достигнута.",
+      "В проверенной рабочей очереди подходящей пары для пилота пока нет."
+    ],
+    "nextSteps": [
+      "Повторить оценку, когда одновременно будут готовы две независимые задачи и хватит ресурсов для их выполнения."
+    ]
+  }
+}
+```
+
+- 2026-12-20 19:13 CET Task 5: сделано — завершён отчёт о правилах пилота, замерах стенда и рабочей очереди, итоговый блок принят сборщиком.
