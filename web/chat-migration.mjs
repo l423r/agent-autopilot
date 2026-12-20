@@ -90,18 +90,29 @@ export function chatRegistry(root) {
   if (!present(root, true) || !present(join(root, 'topics.json'))) throw new Error('Missing chat registry');
   present(join(root, 'projects.json'));
   const topics = JSON.parse(readFileSync(join(root, 'topics.json'), 'utf8'));
-  if (!Array.isArray(topics) || !topics.length || new Set(topics.map(t => t.chatId)).size !== topics.length
+  if (!Array.isArray(topics) || new Set(topics.map(t => t.chatId)).size !== topics.length
     || topics.some(t => !/^[0-9a-f-]{36}$/.test(t.chatId) || typeof t.projectId !== 'string'
-      || typeof t.title !== 'string' || !present(join(root, t.chatId), true)))
+      || typeof t.title !== 'string' || (t.purging && !t.trashedAt)
+      || (!present(join(root, t.chatId), true) && !t.purging)))
     throw new Error('Invalid chat registry');
   return topics;
+}
+
+// The backup manifest still describes the original import after its active
+// copy expires. Only an intentional purge can retire that binding.
+export function markOriginalPurged(root, expired) {
+  if (!expired.some(t => t.projectId === GENERAL.projectId)) return;
+  const report = readReport(root);
+  if (expired.some(t => t.chatId === report.chatId))
+    writeJsonAtomic(root, 'migration.json', { ...report, originalPurged: true });
 }
 
 function readReport(root) {
   present(join(root, 'migration.json'));
   const report = JSON.parse(readFileSync(join(root, 'migration.json'), 'utf8'));
-  if (report.version !== 1 || !chatRegistry(root).some(t =>
-    t.projectId === GENERAL.projectId && t.chatId === report.chatId)) throw new Error('Invalid chat migration');
+  const topics = chatRegistry(root);
+  if (report.version !== 1 || (report.originalPurged !== true && !topics.some(t =>
+    t.projectId === GENERAL.projectId && t.chatId === report.chatId))) throw new Error('Invalid chat migration');
   const backup = join(root, 'backup');
   if (!present(backup, true)) throw new Error('Missing chat backup');
   verify(backup, report.hashes);

@@ -10,6 +10,7 @@ import { digest } from '../lib/memory-store.mjs';
 import { chatProjects } from '../lib/projects.mjs';
 import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { chatRegistry, GENERAL, requireIdle, checkChatFiles } from './chat-migration.mjs';
+import { chatTrash } from './chat-trash.mjs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pidRecord, livePid } from '../lib/pidfile.mjs';
@@ -25,7 +26,7 @@ const INTERRUPTED = 'Ответ прерван перезапуском пуль
 
 // The caller explicitly migrates the web directory before switching to this store.
 // Resolve both IDs from the registry on every lookup, never use a supplied ID as a path.
-export function openChatStore({ cfg, dir, currentConfig = () => cfg, ...options }) {
+export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.now, ...options }) {
   const root = join(dir, 'chats');
   const opened = new Map();
 
@@ -62,6 +63,8 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, ...options 
     });
   }
 
+  const trash = chatTrash({ dir, now, inProject, newTopic, opened });
+
   function open(projectId, chatId) {
     function inTopic(change) {
       return inProject(projectId, (project, topics) => {
@@ -74,9 +77,10 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, ...options 
     }
     return inTopic((projectDir, path, topic) => {
       const cached = opened.get(chatId);
-      if (cached && cached.projectDir === projectDir) return cached;
+      if (cached && cached.projectDir === projectDir && cached.revision === topic.revision) return cached;
       requireIdle(path);
-      const guard = change => inTopic(current => {
+      const guard = change => inTopic((current, _, latest) => {
+        if (latest.revision !== topic.revision) throw Object.assign(new Error('Тема изменилась'), { status: 409 });
         if (current !== projectDir) throw new Error('Project binding changed');
         return change();
       });
@@ -84,19 +88,15 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, ...options 
       const accountEnv = () => ({ ...options.accountEnv?.(), AUTOPILOT_CHAT_SCOPE: scope });
       const chat = fileChat({ ...options, cfg, dir: path, projectDir, topic, accountEnv }, guard);
 
-      // Publish the tombstone and the empty successor together. No content is unlinked.
-      const reset = () => inTopic((current, path, topic, topics) => {
-        if (chat.busy() || current !== projectDir) throw new Error('busy');
+      const change = action => inTopic((current, path, latest, topics) => {
+        if (chat.busy() || current !== projectDir || latest.revision !== topic.revision)
+          throw Object.assign(new Error('Тема занята или изменилась'), { status: 409 });
         requireIdle(path);
-        const replacement = newTopic(projectId, topic.title);
-        topic.trashedAt = new Date().toISOString();
-        topic.replacementId = replacement.chatId;
-        topics.splice(topics.indexOf(topic), 0, replacement);
-        writeJsonAtomic(root, 'topics.json', topics);
-        opened.delete(chatId);
-        return replacement;
+        return trash.change(latest, topics, action);
       });
-      const handle = { ...chat, reset, dir: path, projectDir, projectId, chatId };
+      const handle = { ...chat, reset: () => change('clear'), remove: () => change('delete'),
+        archive: value => change(value ? 'archive' : 'unarchive'), revision: topic.revision,
+        dir: path, projectDir, projectId, chatId };
       opened.set(chatId, handle);
       return handle;
     });
@@ -109,7 +109,7 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, ...options 
       .map(({ projectId, name }) => ({ projectId, name, topics: visible(topics, projectId) }))),
     projects: () => access(projects => projects),
     topics: projectId => inProject(projectId, (_, topics) => visible(topics, projectId)),
-    createTopic, open,
+    createTopic, open, trash: trash.list, restore: trash.restore, sweep: trash.sweep, expiresAt: trash.expiresAt,
   };
 }
 

@@ -1042,9 +1042,11 @@ function paintStream() {
 }
 const queuePaint = () => { if (!renderQueued) { renderQueued = true; requestAnimationFrame(paintStream); } };
 
+let displayedChat;
 async function loadHistory() {
   try {
     const h = await api('api/history');
+    displayedChat = { projectId: h.projectId, chatId: h.chatId, version: h.version };
     const stick = nearBottom();
     renderHistory(h.entries);
     setBusy(h.busy);
@@ -1273,14 +1275,19 @@ $('menu-btn').addEventListener('click', ev => { ev.stopPropagation(); $('menu').
 document.addEventListener('click', () => $('menu').classList.add('hidden'));
 $('reset-btn').addEventListener('click', async () => {
   $('menu').classList.add('hidden');
-  if (!confirm('Начать новый разговор? История и сессия планировщика будут очищены.')) return;
   try {
-    await api('api/reset', {});
+    if (!displayedChat) throw new Error('Сначала загрузите историю.');
+    const { projectId, chatId, version, expiresAt } = await api('api/chats/preview?' + new URLSearchParams(displayedChat));
+    const date = new Date(expiresAt).toLocaleString('ru-RU', { timeZoneName: 'short' });
+    if (!confirm(`Начать новый разговор? Откроется пустая тема. История, сессия и вложения попадут в корзину на 30 дней.\n` +
+      `Если подтвердить сейчас, их можно восстановить до ${date}. Затем пульт удалит их окончательно.\n` +
+      'Память проекта, отдельные копии, данные провайдера и резервные архивы сохранятся.')) return;
+    await api('api/reset', { projectId, chatId, version });
     showTab('chat');
     for (const a of [...attachments]) removeAttachment(a);
     await loadHistory();
   } catch (err) {
-    msgs.append(bubble('error', err.status === 409 ? 'Сначала остановите ответ.' : err.message));
+    msgs.append(bubble('error', err.message));
     toBottom();
   }
 });

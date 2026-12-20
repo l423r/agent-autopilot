@@ -48,7 +48,8 @@ async function recover(path) {
 }
 
 function version(chat, entries = chat.history()) {
-  return entries.at(-1)?.id ?? chat.chatId;
+  const last = entries.at(-1)?.id ?? chat.chatId;
+  return chat.revision ? chat.revision + '/' + last : last;
 }
 
 function checkVersion(chat, expected) {
@@ -87,17 +88,25 @@ export async function chatRoutes(cfg, options) {
 }
 
 async function openRoutes(cfg, dir, {
+  chatRetention: { now = Date.now, sweepMs = 3600_000 } = {},
   currentPolicy, chatAccount, chatCapacity = createHostMonitor(), attachmentLabel, readJson, readBody, sendJson, sendFile, ...bins
 }) {
   await recover(dir);
   migrateChats(dir);
   const root = join(dir, 'chats');
-  for (const topic of chatRegistry(root)) await recover(join(root, topic.chatId));
-  const store = openChatStore({ cfg, dir, ...bins, currentConfig: currentPolicy,
+  for (const topic of chatRegistry(root)) {
+    if (!topic.trashedAt) await recover(join(root, topic.chatId));
+  }
+  const store = openChatStore({ cfg, dir, now, ...bins, currentConfig: currentPolicy,
     accountEnv: () => ({ CLAUDE_CONFIG_DIR: undefined, ...accountEnv(chatAccount()) }) });
   // Register configured projects before the first browser request. Workers
   // only read these bindings, even when running with a single target.
   store.projects();
+  function sweep() {
+    try { store.sweep(); }
+    catch (error) { console.error('Не удалось очистить корзину чатов', error.code ?? error.status ?? 'error'); }
+  }
+  sweep();
   const active = new Map();
   const clients = new Map();
 
@@ -116,12 +125,13 @@ async function openRoutes(cfg, dir, {
     return { projectId: field('projectId'), chatId: field('chatId') };
   }
 
-  function resolveChat(req, body) {
+  function resolveChat(req, body, { openGeneral = false } = {}) {
     let { projectId, chatId } = requestedAddress(req, body);
     const legacy = projectId === undefined && chatId === undefined;
     if (legacy) {
       projectId = GENERAL.projectId;
       chatId = store.topics(projectId)[0]?.chatId;
+      if (!chatId && openGeneral) chatId = store.createTopic(projectId, GENERAL.name).chatId;
     }
     if (typeof projectId !== 'string' || typeof chatId !== 'string') fail(404);
     return { chat: store.open(projectId, chatId), legacy };
@@ -144,6 +154,8 @@ async function openRoutes(cfg, dir, {
   sample();
   const monitor = setInterval(sample, 30_000);
   monitor.unref();
+  const cleanup = setInterval(sweep, sweepMs);
+  cleanup.unref();
 
   function checkResources(project, policy, workers, runs, replies) {
     const resources = p => workerResources({ progressPath: '.', ...p }, policy);
@@ -226,7 +238,7 @@ async function openRoutes(cfg, dir, {
   }
 
   function events(req, res) {
-    const { chat } = resolveChat(req);
+    const { chat } = resolveChat(req, undefined, { openGeneral: true });
     const run = active.get(chat.chatId);
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
@@ -242,6 +254,27 @@ async function openRoutes(cfg, dir, {
       group.delete(res);
       if (!group.size) clients.delete(chat.chatId);
     });
+  }
+
+  function changeTopic(action) {
+    return async (req, res) => {
+      const body = await readJson(req);
+      const { projectId, chatId } = requestedAddress(req, body);
+      const expected = fields(req, body)('version');
+      if (action === 'restore') return sendJson(res, 200, store.restore(projectId, chatId, expected));
+      const chat = action === 'reset' ? resolveChat(req, body).chat : store.open(projectId, chatId);
+      if (chat.busy()) fail(409, 'Сначала остановите ответ');
+      if (action !== 'reset' && expected === undefined) fail(409, 'Обновите тему');
+      checkVersion(chat, expected);
+      if (action === 'archive') {
+        if (typeof body.archived !== 'boolean') fail(400, 'Укажите состояние архива');
+        return sendJson(res, 200, chat.archive(body.archived));
+      }
+      if (body.confirm !== true && !(action === 'reset' && body.confirm === undefined)) fail(400, 'Подтвердите перенос в корзину');
+      const result = action === 'delete' ? chat.remove() : chat.reset();
+      for (const stream of clients.get(chat.chatId) ?? []) stream.end();
+      sendJson(res, 200, { ok: true, ...result });
+    };
   }
 
   const routes = {
@@ -262,7 +295,7 @@ async function openRoutes(cfg, dir, {
       sendJson(res, 201, store.createTopic(projectId, title));
     },
     'GET /api/history': (req, res) => {
-      const { chat } = resolveChat(req);
+      const { chat } = resolveChat(req, undefined, { openGeneral: true });
       const entries = chat.history();
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId,
@@ -291,15 +324,23 @@ async function openRoutes(cfg, dir, {
       chat.stop();
       sendJson(res, 200, { ok: true });
     },
-    'POST /api/reset': async (req, res) => {
-      const body = await readJson(req);
-      const { chat } = resolveChat(req, body);
-      if (chat.busy()) fail(409, 'Сначала остановите ответ');
-      checkVersion(chat, fields(req, body)('version'));
-      const replacement = chat.reset();
-      for (const stream of clients.get(chat.chatId) ?? []) stream.end();
-      sendJson(res, 200, { ok: true, ...replacement });
+    'GET /api/chats/trash': (req, res) => {
+      const { projectId, chatId } = requestedAddress(req);
+      if (chatId !== undefined) fail(404);
+      sendJson(res, 200, { topics: store.trash(projectId) });
     },
+    'GET /api/chats/preview': (req, res) => {
+      const { projectId, chatId } = requestedAddress(req);
+      const chat = store.open(projectId, chatId);
+      if (chat.busy()) fail(409, 'Сначала остановите ответ');
+      checkVersion(chat, fields(req)('version'));
+      sendJson(res, 200, { ...address(chat), version: version(chat), expiresAt: store.expiresAt() });
+    },
+    'POST /api/chats/archive': changeTopic('archive'),
+    'POST /api/chats/delete': changeTopic('delete'),
+    'POST /api/chats/clear': changeTopic('clear'),
+    'POST /api/chats/restore': changeTopic('restore'),
+    'POST /api/reset': changeTopic('reset'),
   };
 
   function serveUpload(req, res) {
@@ -313,6 +354,7 @@ async function openRoutes(cfg, dir, {
 
   function close() {
     clearInterval(monitor);
+    clearInterval(cleanup);
     for (const group of clients.values()) for (const res of group) res.end();
     clients.clear();
   }

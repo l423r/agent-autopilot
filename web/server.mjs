@@ -41,7 +41,7 @@ const TICK_ERRORS = {
 };
 const COMMANDS_OFF = 'У автопилота выключены команды (ntfyCommands) — команду никто не выполнит';
 
-export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatCapacity, claudeBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
+export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, claudeBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
   workerSettings(cfg);
   // The planner talks on the account the daemon currently uses; with several accounts the primary has no
   // CLAUDE_CONFIG_DIR (same rule as the daemon's claude runs).
@@ -57,7 +57,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatCapacit
   };
 
   const chats = await chatRoutes(cfg, {
-    currentPolicy, chatAccount, chatCapacity, claudeBin,
+    currentPolicy, chatAccount, chatRetention, chatCapacity, claudeBin,
     attachmentLabel: 'Вложения (открой инструментом Read):',
     readJson, readBody, sendJson, sendFile,
   });
