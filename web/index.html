@@ -417,10 +417,11 @@
   #overview-summary, #overview-connection { margin-block: 16px 0; }
   #overview-connection { color: var(--ov-amber); }
   #overview-summary:empty, #overview-connection:empty, #overview-note:empty { display: none; }
-  .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(315px, 35%, 392px);
+  .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(315px, 36%, 392px);
     gap: 32px; padding-top: 32px; }
-  .overview-main, .overview-context { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .overview-main, .overview-context { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
   .overview-main > div, .overview-context > div { min-width: 0; }
+  #overview-work { container-type: inline-size; }
   #overview-resources { margin-top: auto; }
   .overview-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; margin-bottom: 15px; }
   .overview-heading > :is(a,button) { margin-inline-start: auto; }
@@ -437,26 +438,30 @@
     border-radius: 8px; background: #3a2d5a; color: #c9adff; font-weight: 700; font-size: 12px; }
   .overview-project-icon[data-color="0"] { background: #213c5c; color: #a0d4ff; }
   .overview-project-icon[data-color="2"] { background: #173d3c; color: #65decf; }
-  .overview-card-question { background: linear-gradient(120deg, #2a2429, #241f2b); border-color: #594431; padding-block: 21px; }
+  .overview-card-question { background: linear-gradient(120deg, #2a2429, #241f2b); border-color: #594431; padding-block: 22px; }
   .overview-card-question .overview-button { margin-top: 16px; }
   .overview-card-result .overview-button { margin-top: 9px; }
   .overview-card-result h3 + p { margin-top: 7px !important; }
   .overview-card-work { position: relative; isolation: isolate; overflow: hidden; padding: 28px;
     background: linear-gradient(115deg, #231f38, #211d34 60%, #302453); border-color: #514078; }
   .overview-card-work .overview-card-head { margin-bottom: 24px; font-weight: 500; }
-  .overview-card-work h3 { font-size: 28px; letter-spacing: -.035em; max-width: 80%; }
+  .overview-card-work h3 { font-size: 28px; letter-spacing: -.035em; max-width: calc(100% - 118px); }
   .overview-work-subtitle { margin-top: 4px !important; color: #d3cae4; }
   .overview-rings { display: grid; place-items: center; position: absolute; z-index: -1;
     top: -26px; right: -9px; width: 242px; aspect-ratio: 1; border-radius: 50%; color: #e2d0ff;
     background: repeating-radial-gradient(circle, transparent 0 23px, #b080ff2d 23px 24px),
       radial-gradient(circle, #7644df77, transparent 67%); mask-image: radial-gradient(black 38%, transparent 76%); }
   .overview-rings .pult-icon { width: 62px; height: 62px; stroke-width: 1.1; fill: #9364ff; }
-  .overview-work-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: #d3cae4; margin-top: 23px !important; }
-  .overview-segments { display: flex; gap: 5px; margin-top: 10px; }
+  @container (max-width: 500px) {
+    .overview-rings { display: none; }
+    .overview-card-work h3 { max-width: none; }
+  }
+  .overview-work-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: #d3cae4; margin-top: 25px !important; }
+  .overview-segments { display: flex; gap: 5px; margin-top: 11px; }
   .overview-segments span { height: 6px; flex: 1; border-radius: 5px; background: #49425e; }
   .overview-segments .done { background: #a77cfa; }
   .overview-segments .current { background: #7763ac; }
-  .overview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+  .overview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 25px; }
   .overview-actions > :last-child:not(:first-child) { margin-inline-start: auto; }
   .overview-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 40px; padding: 8px 15px; border: 1px solid #49425e; border-radius: 10px;
@@ -554,7 +559,7 @@
     .overview-state { font-size: 12px; gap: 7px; }
     .overview-state .dot { width: 6px; height: 6px; }
     .overview-time { font-size: 14px; }
-    .overview-grid { display: flex; flex-direction: column; gap: 21px; padding-top: 5px; }
+    .overview-grid { display: flex; flex-direction: column; reading-flow: flex-visual; gap: 21px; padding-top: 4px; }
     .overview-main, .overview-context { display: contents; }
     #overview-decisions { order: -1; }
     #overview-decisions.overview-no-questions { order: 3; }
@@ -573,6 +578,8 @@
     .overview-rings { display: none; }
     .overview-actions { gap: 7px; margin-top: 17px; }
     .overview-button { min-height: 44px; padding: 7px 9px; }
+    .overview-button.text { min-height: 44px; }
+    .overview-heading .overview-button.text { margin-block: -11px; }
     .overview-actions .overview-button { font-size: 13px; }
     .overview-actions .overview-button:last-child { font-size: 12px; }
     .overview-wait { padding: 11px 16px; margin-top: 8px !important; font-size: 13px; }
@@ -4560,8 +4567,9 @@ function renderOverviewQueue({ queue }) {
   box.append(list);
 }
 
-function renderOverviewResults({ results }) {
+function renderOverviewResults({ results, generatedAt }) {
   const box = $('overview-results');
+  const snapshotDay = new Date(generatedAt).toDateString();
   box.replaceChildren(overviewHeading(results.items.length > 1 ? 'Последние результаты' : 'Последний результат'));
   for (const item of results.items) {
     const card = el('article', 'overview-card overview-card-result');
@@ -4570,6 +4578,8 @@ function renderOverviewResults({ results }) {
       [overviewResult[item.status], ...deployments].filter(Boolean).join(' · '));
     if (item.status === 'ready' || item.status === 'plan') status.prepend(outline('check-circle-2'), '  ');
     const time = overviewWhen(item.at);
+    const at = new Date(item.at);
+    if (time.dateTime && at.toDateString() === snapshotDay) time.textContent = 'Сегодня, ' + overviewClock.format(at);
     if (item.timeSource === 'modified') time.title = 'Время изменения плана';
     card.append(overviewIdentity(item, time), el('h3', '', item.planTitle), status,
       item.reportId ? overviewLink('Открыть отчёт', reportHash(item.reportId), 'arrow-right', 'text', true)
