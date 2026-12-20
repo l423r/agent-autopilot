@@ -8,11 +8,11 @@ import { planIdFor } from '../lib/plan-id.mjs';
 import { startServer } from '../web/server.mjs';
 import { caddy } from './fixtures/caddy.mjs';
 
-async function fixture(t, { empty = false } = {}) {
+async function fixture(t, { empty = false, archive = 'Архив' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'overview-curator-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const stateDir = join(root, 'state');
-  const projects = empty ? [] : ['Лаборатория', 'Архив'].map((name, i) => {
+  const projects = empty ? [] : ['Лаборатория', archive].map((name, i) => {
     const projectDir = join(root, String(i));
     mkdirSync(join(projectDir, 'plans'), { recursive: true });
     return { projectDir, name, plansDir: 'plans' };
@@ -88,6 +88,80 @@ const refreshOverview = async page => {
   await pause.dispose();
 };
 const assertFocused = async locator => locator.evaluate(node => node === document.activeElement);
+
+for (const width of [390, 1440]) {
+  test('длинное имя проекта в обоих входах в Куратор при ' + width + ' px', async t => {
+    const archive = 'АрхивПроектнойДокументацииРегиональныхЛабораторий';
+    const f = await fixture(t, { archive });
+    writeFileSync(join(f.stateDir, 'state.json'), JSON.stringify({ status: 'idle', heartbeatAt: new Date().toISOString() }));
+    const page = await openPage(t, f, width);
+    const mobile = width === 390;
+    const modal = dialog(page);
+    const trigger = curator(page);
+    const plan = modal.getByLabel('План для наблюдения');
+    const checkLayout = async name => {
+      const overflow = await page.locator('html, nav.tabs, #overview-scroll, .overview-header, .overview-tools, ' +
+        'dialog[open], .curator-projects, .curator-projects button').evaluateAll(nodes =>
+        nodes.filter(node => node.scrollWidth > node.clientWidth).map(node => node.id || node.className));
+      assert.deepEqual(overflow, [], name);
+      if (await modal.isVisible()) {
+        const close = await button(modal, 'Закрыть').boundingBox();
+        const box = await modal.boundingBox();
+        assert.ok(close.y >= box.y && close.y + close.height <= box.y + box.height, name + ' · «Закрыть» видна целиком');
+      }
+      if (process.env.OVERVIEW_CURATOR_SCREENSHOTS) await page.screenshot({
+        path: join(process.env.OVERVIEW_CURATOR_SCREENSHOTS, name + '-' + width + '.png'), animations: 'disabled',
+      });
+    };
+    await button(page, 'Пауза всех').waitFor();
+    if (mobile) await trigger.tap();
+    else {
+      await page.keyboard.press('Tab');
+      assert.ok(await assertFocused(trigger));
+      await page.keyboard.press('Enter');
+    }
+    const search = modal.getByRole('searchbox');
+    await search.waitFor();
+    await checkLayout('picker');
+    await search.fill('архив');
+    await refreshOverview(page);
+    assert.equal(await search.inputValue(), 'архив');
+    if (mobile) await button(modal, archive).tap();
+    else {
+      await page.keyboard.press('Tab');
+      assert.ok(await assertFocused(button(modal, archive)));
+      await page.keyboard.press('Enter');
+    }
+    await modal.getByRole('heading', { name: 'Куратор · ' + archive }).waitFor();
+    assert.equal(await plan.inputValue(), planIdFor(f.other));
+    const hours = modal.getByLabel('Срок');
+    await hours.selectOption('24');
+    await refreshOverview(page);
+    assert.equal(await hours.inputValue(), '24');
+    await checkLayout('settings');
+    if (mobile) await button(modal, 'Закрыть').tap();
+    else await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'hidden' });
+    assert.ok(await assertFocused(trigger));
+    assert.equal(await page.locator('#overview-filter-label').textContent(), 'Все проекты');
+
+    if (mobile) await button(page, 'Фильтр проектов').tap();
+    const project = button(page, archive);
+    if (mobile) await project.tap();
+    else await project.press('Enter');
+    await page.waitForFunction(name => document.querySelector('#overview-filter-label').textContent === name, archive);
+    await refreshOverview(page);
+    await checkLayout('header');
+    if (mobile) await trigger.tap();
+    else await trigger.press('Space');
+    assert.equal(await plan.inputValue(), planIdFor(f.other));
+    if (mobile) await button(modal, 'Закрыть').tap();
+    else await button(modal, 'Закрыть').press('Enter');
+    await modal.waitFor({ state: 'hidden' });
+    assert.ok(await assertFocused(trigger));
+    assert.equal(await page.locator('#overview-filter-label').textContent(), archive);
+  });
+}
 
 test('на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек', async t => {
   const f = await fixture(t);

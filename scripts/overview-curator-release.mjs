@@ -11,7 +11,7 @@ import { syncDir, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const base = 'ee25c499ea2ce2cbf3dc2caeaef0dacdc484e3ce948ef159236f444981973490';
-const version = 'e9f8e44c9550573c8669e2b81ab8491b3ca491b3bedddfd43c27ae3b4e7ff1cf';
+const version = '38bb7733d4df801d84e4fe700d1ab547a56f6699c75a78204adcc1f008501bcf';
 const launch = '/var/lib/agent-autopilot-control-launch';
 const index = join(launch, 'package/next/web/index.html');
 const source = join(root, 'web/index.html');

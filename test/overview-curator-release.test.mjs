@@ -15,7 +15,7 @@ import { caddy } from './fixtures/caddy.mjs';
 const script = fileURLToPath(new URL('../scripts/overview-curator-release.mjs', import.meta.url));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const original = 'ee25c499ea2ce2cbf3dc2caeaef0dacdc484e3ce948ef159236f444981973490';
-const target = 'e9f8e44c9550573c8669e2b81ab8491b3ca491b3bedddfd43c27ae3b4e7ff1cf';
+const target = '38bb7733d4df801d84e4fe700d1ab547a56f6699c75a78204adcc1f008501bcf';
 const snapshot = dir => readdirSync(dir, { recursive: true }).sort()
   .filter(name => statSync(join(dir, name)).isFile())
   .map(name => [name, sha(readFileSync(join(dir, name)))]);
