@@ -2677,13 +2677,13 @@ function reportDetails(title, ...children) {
   return details;
 }
 
-function deploymentList(deployments) {
+function deploymentList(deployments, showEvidence = true) {
   if (!deployments.length) return el('p', 'meta', 'Выкладка не подтверждена.');
   return reportItems(deployments, item => {
     const div = el('div');
     div.append(el('span', '', [item.environment, item.version, deploymentStatus[item.status]].join(' · ')),
       el('div', 'meta', reportDate.format(new Date(item.at))));
-    if (item.evidence.length) div.append(reportItems(item.evidence, href => reportEvidence(href)));
+    if (showEvidence && item.evidence.length) div.append(reportItems(item.evidence, href => reportEvidence(href)));
     return div;
   });
 }
@@ -3009,10 +3009,17 @@ function renderReportCard(project, card) {
   const { result, deployments, runs, journal } = card.data;
   if (result?.results.length) node.append(reportItems(result.results.map(item => item.text)));
   else node.append(el('p', 'meta', 'Подтверждённых результатов пока нет.'));
-  node.append(el('h3', '', 'Где попробовать'), deploymentList(deployments));
+  node.append(el('h3', '', 'Где попробовать'), deploymentList(deployments, false));
   node.append(el('h3', '', 'Что дальше'), result?.nextSteps.length
     ? reportItems(result.nextSteps) : el('p', 'meta', 'Следующие действия не указаны.'));
   node.append(reportButton('PDF для заказчика', () => editReportPdf(project, [card])));
+  const withEvidence = deployments.filter(item => item.evidence.length);
+  if (withEvidence.length) node.append(reportDetails('Подтверждения выкладок',
+    reportItems(withEvidence, ({ environment, version, evidence }) => {
+      const release = el('div', '', environment + ' · ' + version);
+      release.append(reportItems(evidence, href => reportEvidence(href)));
+      return release;
+    })));
   const checks = result ? [
     ...result.checks.map(check => `${checkStatus[check.status]} · ${check.text}`), ...result.findings,
   ] : [];
