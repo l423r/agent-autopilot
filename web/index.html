@@ -191,6 +191,60 @@
   .report-image { display: block; width: 100%; height: 180px; object-fit: contain; background: var(--bg);
     border-radius: 8px; margin: 4px 0; }
   #report-plan-return { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #visual-dialog { width: min(1120px, calc(100% - 24px)); max-height: 92dvh; padding: 0;
+    overflow: auto; overscroll-behavior: contain; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 14px; }
+  #visual-dialog::backdrop { background: #07060abb; }
+  .visual-header { position: sticky; top: 0; z-index: 3; background: var(--panel); padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); }
+  .visual-header h2 { font-size: 19px; margin: 0; }
+  #visual-content { max-width: none; padding: 12px 16px 16px; }
+  #visual-content > label { max-width: 420px; }
+  #visual-dialog :is(button, select, input[type=range]) { min-height: 44px; }
+  #visual-dialog button[aria-pressed=true] { border-color: var(--accent2); color: var(--accent2); }
+  .visual-controls, .visual-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; }
+  :is(.visual-meta, .visual-decision, #chat-visual) a { display: inline-flex; align-items: center; min-height: 44px; }
+  .visual-compare figure { margin: 0; min-width: 0; background: var(--bg); }
+  .visual-compare img { display: block; width: 100%; }
+  .visual-compare figcaption { padding: 5px 10px; }
+  .visual-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .visual-wipe { position: relative; display: grid; width: min(100%, 740px); margin-inline: auto; }
+  .visual-wipe figure { grid-area: 1 / 1; }
+  .visual-wipe figure:first-child { z-index: 1; clip-path: inset(0 calc(100% - var(--divide)) 0 0); }
+  .visual-wipe figure:last-child figcaption { text-align: right; }
+  .visual-wipe::after { content: ''; position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--divide);
+    width: 2px; background: var(--accent2); pointer-events: none; }
+  .visual-wipe + input[type=range] { display: block; width: min(100%, 740px); margin: 0 auto; accent-color: var(--accent2); }
+  .visual-pan { overflow: auto; max-height: 43dvh; background: var(--bg); border: 1px solid var(--line); }
+  .visual-extent { position: relative; margin-inline: auto; }
+  .visual-surface { position: absolute; top: 50%; left: 50%; }
+  .visual-surface img { display: block; width: 100%; height: 100%; user-select: none; }
+  .visual-surface.marking { cursor: crosshair; }
+  .visual-marker { position: absolute; pointer-events: none; width: 16px; height: 16px; border-radius: 50%;
+    background: #dc3150; border: 2px solid #fff; box-shadow: 0 0 0 1px #351121; transform: translate(-50%, -50%); }
+  .visual-marker.area { transform: none; border-radius: 0; border-color: #dc3150; background: #dc315035;
+    box-shadow: 0 0 0 1px #fff inset; }
+  .visual-marker.pending { background: #e6a826; }
+  .visual-marker.area.pending { background: #e6a82640; border-color: #e6a826; }
+  .visual-editor { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
+  .visual-editor label { width: 100%; }
+  .visual-editor textarea { width: 100%; padding: 8px; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .visual-history p { white-space: pre-wrap; }
+  .visual-decision { border-top: 1px solid var(--line); padding-top: 8px; }
+  .visual-decision .accepted { color: var(--ok); }
+  .visual-decision .changes { color: var(--warn); }
+  #chat-visual:not(:empty) { padding: 10px 12px; margin-bottom: 10px; white-space: pre-wrap;
+    overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  #chat-visual p { margin: 4px 0; }
+  #chat-scroll.has-visual-review .empty { display: none; }
+  @media (max-width: 600px) {
+    #visual-dialog { width: calc(100% - 12px); max-height: 96dvh; }
+    .visual-header, #visual-content { padding-inline: 10px; }
+    .visual-controls { gap: 4px; }
+    .visual-controls .btn { padding-inline: 9px; }
+    .visual-pan { max-height: 36dvh; }
+  }
   #report-pdf-edit { margin-bottom: 12px; }
   #report-pdf label.workspace-field { font-size: 16px; }
   #report-pdf .pdf-choice { display: flex; gap: 8px; align-items: center; min-height: 44px; color: var(--text); }
@@ -781,6 +835,7 @@
     <div class="scroll" id="chat-scroll">
       <button id="older" class="btn ghost hidden" type="button">Загрузить предыдущие сообщения</button>
       <p id="chat-origin"></p>
+      <div id="chat-visual"></div>
       <div class="msgs" id="msgs"></div>
       <div class="typing" id="typing">Планировщик думает…</div>
     </div>
@@ -1001,9 +1056,17 @@
   <p id="workspace-dialog-status" role="status"></p>
   <div id="workspace-dialog-actions" class="workspace-actions"></div>
 </dialog>
+<dialog id="visual-dialog" aria-labelledby="visual-title">
+  <div class="visual-header">
+    <h2 id="visual-title">Визуальная приёмка</h2>
+    <form method="dialog"><button class="btn ghost">Закрыть</button></form>
+  </div>
+  <div class="report-wrap" id="visual-content"></div>
+</dialog>
 <div class="toast hidden" id="toast" role="status"></div>
 <script type="module">
 import { renderMarkdown, splitSuggestion } from './markdown.mjs';
+import { visualViewer } from './visual-view.mjs';
 
 // All requests are relative: Caddy serves the panel under /pult/.
 const $ = id => document.getElementById(id);
@@ -1975,6 +2038,8 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   runId = null;
   chatNotice('');
   $('chat-origin').replaceChildren();
+  $('chat-visual').replaceChildren();
+  scroller.classList.remove('has-visual-review');
   $('chat-context').replaceChildren();
   $('older').classList.add('hidden');
   mentionBox.classList.add('hidden');
@@ -2071,6 +2136,22 @@ function displayContext(h, scope) {
 function displayOrigin(h) {
   const node = $('chat-origin');
   node.replaceChildren();
+  const visual = $('chat-visual');
+  visual.replaceChildren();
+  scroller.classList.toggle('has-visual-review', Boolean(h.visualReview));
+  if (h.visualReview?.unavailable) visual.append(el('p', 'meta', 'Замечание к снимку недоступно.'));
+  else if (h.visualReview) {
+    const { reportId, group, page, width, build, note } = h.visualReview;
+    const link = el('a', 'workspace-link', 'К визуальной приёмке');
+    link.href = reportHash(reportId) + '&visual=' + encodeURIComponent(group);
+    link.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+      event.preventDefault();
+      navigate(link.getAttribute('href'));
+    };
+    visual.append(el('strong', '', [page, width + ' px', build].join(' · ')),
+      el('p', '', note.text), link);
+  }
   if (!h.source) return;
   if (h.source.kind === 'branch') {
     node.append(el('span', 'meta', 'Точка ветвления'), document.createTextNode(' · '));
@@ -3049,6 +3130,7 @@ const reportPath = (route, query) => 'api/reports' + route + '?' + new URLSearch
 const reportCardPath = (project, id) => reportPath('/card', { project, id });
 
 function leaveReports() {
+  if ($('visual-dialog').open) $('visual-dialog').close();
   pdfEditor.classList.add('hidden');
   pdfEditor.replaceChildren();
   clearTimeout(reportPoll);
@@ -3084,6 +3166,16 @@ function reportButton(text, action) {
   button.addEventListener('click', action);
   return button;
 }
+
+const openVisual = visualViewer({ api, el, reportButton, reportEvidence, chatLink(scope, label) {
+  const link = chatLink(scope, label);
+  link.addEventListener('click', event => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !event.button && !topicFor(scope))
+      loadCatalog(true);
+  });
+  return link;
+} });
+const visualReportScroll = new Map();
 
 function reportLink(id, title, cls = 'report-link') {
   const link = el('a', cls, title);
@@ -3452,6 +3544,27 @@ function renderReportCard(project, card) {
   node.append(el('h3', '', 'Что дальше'), result?.nextSteps.length
     ? reportItems(result.nextSteps) : el('p', 'meta', 'Следующие действия не указаны.'));
   node.append(reportButton('PDF для заказчика', () => editReportPdf(project, [card])));
+  const projectId = reportProjects.find(item => item.name === project)?.projectId;
+  if (result?.visuals?.length && projectId) {
+    const scope = { projectId, reportId: card.id };
+    const visual = reportButton('Визуальная приёмка', () => {
+      visualReportScroll.set(card.id, reportScroll.scrollTop);
+      openVisual(scope);
+    });
+    visual.setAttribute('aria-haspopup', 'dialog');
+    const actions = el('div', 'report-toolbar');
+    actions.append(node.lastElementChild, visual);
+    node.append(actions);
+    const ref = new URLSearchParams(location.hash.slice(1)).get('visual');
+    if (ref) {
+      requestAnimationFrame(() => {
+        if (currentTab !== 'reports' || openReport?.card.id !== card.id || !visual.isConnected) return;
+        reportScroll.scrollTop = visualReportScroll.get(card.id) ?? 0;
+        visual.focus({ preventScroll: true });
+        openVisual(scope, ref);
+      });
+    }
+  }
   const withEvidence = deployments.filter(item => item.evidence.length);
   if (withEvidence.length) node.append(reportDetails('Подтверждения выкладок',
     reportItems(withEvidence, ({ environment, version, evidence }) => {

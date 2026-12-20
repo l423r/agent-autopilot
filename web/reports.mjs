@@ -41,7 +41,7 @@ function metadata({ id, planId, plan, cycle, startedAt, completedAt, importedAt,
 
 // A later observation may change availability, but never changes the results or
 // recommendations recorded for the selected period. Only match the same release.
-function availability(project, reports, deployments) {
+export function availability(project, reports, deployments) {
   if (!deployments.length) return [];
   const records = [];
   const journals = new Map();

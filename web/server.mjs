@@ -32,6 +32,7 @@ import { memoryProject } from '../lib/memory-sources.mjs';
 import { curatorRoutes, startCurators } from './curator.mjs';
 import { controlRoutes, migrateControl } from './control.mjs';
 import { ideasRoutes } from './ideas.mjs';
+import { visualRoutes } from './visual-acceptance.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -215,10 +216,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     ...ideasRoutes(currentPolicy, { readJson, readBody, sendJson }, chats),
     ...curatorRoutes(currentPolicy, { readJson, sendJson }, chats),
     ...reportRoutes(cfg, { readJson }),
+    ...visualRoutes(currentPolicy, { readJson, sendJson }, chats),
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
     'GET /fonts/inter-cyrillic.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-cyrillic.woff2'), 'font/woff2'),
     'GET /fonts/inter-latin.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-latin.woff2'), 'font/woff2'),
     'GET /markdown.mjs': (req, res) => sendFile(res, join(HERE, 'markdown.mjs'), 'text/javascript; charset=utf-8'),
+    'GET /visual-view.mjs': (req, res) => sendFile(res, join(HERE, 'visual-view.mjs'), 'text/javascript; charset=utf-8'),
 
     ...chats.routes,
     'GET /api/overview': (req, res) => {

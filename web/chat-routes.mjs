@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { askPlanner, plannerTurn } from './curator-planner.mjs';
+import { visualTopic } from './visual-acceptance.mjs';
 import { accountEnv } from '../lib/accounts.mjs';
 import { effectiveConfig, listProjects, mentionContext } from '../lib/projects.mjs';
 import { killOrphan } from '../lib/runner.mjs';
@@ -345,7 +346,7 @@ async function openRoutes(cfg, dir, {
       const { title, taskKey } = body;
       if (typeof title !== 'string' || !title.trim() || title.length > 200) fail(400, 'Укажите название темы');
       if (taskKey !== undefined && (projectId === GENERAL.projectId || typeof taskKey !== 'string'
-        || !taskKey.trim() || taskKey.length > 1024)) fail(400, 'Неверная ссылка на задачу');
+        || !taskKey.trim() || taskKey.length > 1024 || taskKey.startsWith('visual:'))) fail(400, 'Неверная ссылка на задачу');
       sendJson(res, 201, store.createTopic(projectId, title, taskKey));
     },
     'GET /api/history': (req, res) => {
@@ -355,7 +356,10 @@ async function openRoutes(cfg, dir, {
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId,
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
-        nextBefore, meter: chat.meter(), ...chat.origin() });
+        nextBefore, meter: chat.meter(), ...chat.origin(),
+        ...(before === undefined && chat.taskKey?.startsWith('visual:') && {
+          visualReview: visualTopic(currentPolicy(), chat),
+        }) });
     },
     'POST /api/chat': send,
     'GET /api/events': events,
@@ -425,5 +429,5 @@ async function openRoutes(cfg, dir, {
     clients.clear();
   }
 
-  return { routes, serveUpload, close, planner, requireFreeRepository, activity: store.activity };
+  return { routes, serveUpload, close, planner, requireFreeRepository, activity: store.activity, createTopic: store.createTopic };
 }

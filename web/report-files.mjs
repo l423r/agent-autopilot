@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { writeAtomic } from '../lib/state-files.mjs';
 import { canonicalPath } from '../lib/plan-id.mjs';
 import { progressPathFor } from '../lib/projects.mjs';
+import { digest } from '../lib/memory-store.mjs';
 import { MAX_UPLOAD } from './uploads.mjs';
 
 export function localPath(root, name) {
@@ -68,8 +69,7 @@ export function reportImage(project, report, index) {
 
 const pdfLimit = 64 * 1024 * 1024;
 
-export function saveReportPdf(cfg, id, bytes) {
-  if (bytes.length > pdfLimit) throw Object.assign(new Error('Уменьшите число снимков.'), { status: 400 });
+function withReportDirectory(cfg, id, write) {
   const dir = resolve(cfg.stateDir, 'reports', id);
   const missing = () => { throw Object.assign(new Error('Не найдено'), { status: 404 }); };
   if (canonicalPath(dir) !== dir) missing();
@@ -80,10 +80,54 @@ export function saveReportPdf(cfg, id, bytes) {
   try {
     const target = '/proc/self/fd/' + fd;
     if (realpathSync(target) !== dir) missing();
-    const pdf = randomUUID();
-    writeAtomic(target, pdf + '.pdf', bytes);
-    return pdf;
+    return write(target);
   } finally { closeSync(fd); }
+}
+
+export function saveReportPdf(cfg, id, bytes) {
+  if (bytes.length > pdfLimit) throw Object.assign(new Error('Уменьшите число снимков.'), { status: 400 });
+  return withReportDirectory(cfg, id, dir => {
+    const pdf = randomUUID();
+    writeAtomic(dir, pdf + '.pdf', bytes);
+    return pdf;
+  });
+}
+
+const visualTypes = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
+const visualName = /^visual-([a-f0-9]{64})\.(png|jpeg|webp)$/;
+
+export function captureReportVisuals(cfg, report) {
+  const visuals = report.data.result?.visuals;
+  if (!visuals?.length) return;
+  const requested = new Set(visuals.flatMap(({ before, after }) => [before, after]).filter(i => i !== undefined));
+  report.data.visualAssets = {};
+  const saved = new Set();
+  withReportDirectory(cfg, report.id, dir => {
+    for (const index of requested) {
+      const image = reportImage({ projectDir: report.projectDir }, report, String(index));
+      if (!image) continue;
+      const name = 'visual-' + digest(image.bytes) + '.' + image.type.split('/')[1];
+      if (!saved.has(name)) {
+        writeAtomic(dir, name, image.bytes);
+        saved.add(name);
+      }
+      report.data.visualAssets[index] = name;
+    }
+  });
+}
+
+export function reportVisualImage(cfg, report, index, load = true) {
+  const name = report.data.visualAssets?.[index];
+  const match = typeof name === 'string' && name.match(visualName);
+  if (!match) return null;
+  const path = resolve(cfg.stateDir, 'reports', report.id, name);
+  if (!load) return regularPath(path) ? name : null;
+  const bytes = binary(path, MAX_UPLOAD);
+  return bytes && digest(bytes) === match[1] ? { bytes, type: visualTypes[match[2]] } : null;
+}
+
+export function saveVisualReview(cfg, report, data) {
+  withReportDirectory(cfg, report.id, dir => writeAtomic(dir, 'visual-review.json', JSON.stringify(data) + '\n'));
 }
 
 export function reportPdf(cfg, report, pdfId) {

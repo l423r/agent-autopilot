@@ -118,7 +118,7 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
           forkChat({ root, path, topic: latest, topics, newTopic, now }, kind, request)),
         origin: () => topic.source ? inTopic((_, path, latest, topics) => origin(root, latest, topics)) : {},
         archive: value => change(value ? 'archive' : 'unarchive'), revision: topic.revision,
-        dir: path, projectDir, projectId, chatId };
+        dir: path, projectDir, projectId, chatId, taskKey: topic.taskKey };
       opened.set(chatId, handle);
       return handle;
     });
