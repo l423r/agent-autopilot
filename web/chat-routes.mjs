@@ -17,7 +17,6 @@ import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './up
 
 const MAX_TEXT = 20_000;
 const MAX_IMAGES = 5;
-const MAX_HISTORY_BYTES = 1024 * 1024 - 1024;
 const HEARTBEAT_MS = 25_000;
 const address = ({ projectId, chatId }) => ({ projectId, chatId });
 const sseFrame = ({ type, ...data }) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -25,18 +24,6 @@ const query = req => new URL(req.url, 'http://x').searchParams;
 
 function fail(status, message = 'Не найдено') {
   throw Object.assign(new Error(message), { status });
-}
-
-// Whole entries from the end while their JSON fits on one page.
-function freshest(entries) {
-  let size = 0;
-  let i = entries.length;
-  while (i > 0) {
-    size += Buffer.byteLength(JSON.stringify(entries[i - 1])) + 1;
-    if (size > MAX_HISTORY_BYTES) break;
-    i--;
-  }
-  return entries.slice(i);
 }
 
 async function recover(path) {
@@ -47,8 +34,8 @@ async function recover(path) {
   requireIdle(path);
 }
 
-function version(chat, entries = chat.history()) {
-  const last = entries.at(-1)?.id ?? chat.chatId;
+function version(chat, latest = chat.latest()) {
+  const last = latest?.id ?? chat.chatId;
   return chat.revision ? chat.revision + '/' + last : last;
 }
 
@@ -296,10 +283,12 @@ async function openRoutes(cfg, dir, {
     },
     'GET /api/history': (req, res) => {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
-      const entries = chat.history();
+      const before = fields(req)('before');
+      const { entries, nextBefore } = chat.page(before);
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId,
-        version: version(chat, entries), entries: freshest(entries) });
+        version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
+        nextBefore, meter: chat.meter() });
     },
     'POST /api/chat': send,
     'GET /api/events': events,

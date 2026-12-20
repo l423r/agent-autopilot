@@ -10,6 +10,9 @@ import { digest } from '../lib/memory-store.mjs';
 import { chatProjects } from '../lib/projects.mjs';
 import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { chatRegistry, GENERAL, requireIdle, checkChatFiles } from './chat-migration.mjs';
+import { chatHistory } from './chat-history.mjs';
+import { contextMeter, estimateTokens, runUsage } from './chat-meter.mjs';
+import { estimateHistory, prepareContext, readSummary } from './chat-compaction.mjs';
 import { chatTrash } from './chat-trash.mjs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +20,6 @@ import { pidRecord, livePid } from '../lib/pidfile.mjs';
 
 export { migrateChats, rollbackChats } from './chat-migration.mjs';
 
-const HISTORY_LIMIT = 500;
 const KILL_GRACE_MS = 10_000;
 const STDERR_TAIL = 2000;
 const PROMPT_FILE = fileURLToPath(new URL('./planner-prompt.md', import.meta.url));
@@ -86,7 +88,7 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
       });
       const scope = JSON.stringify({ dir, projectId, chatId });
       const accountEnv = () => ({ ...options.accountEnv?.(), AUTOPILOT_CHAT_SCOPE: scope });
-      const chat = fileChat({ ...options, cfg, dir: path, projectDir, topic, accountEnv }, guard);
+      const chat = fileChat({ ...options, cfg, now, dir: path, projectDir, topic, accountEnv }, guard);
 
       const change = action => inTopic((current, path, latest, topics) => {
         if (chat.busy() || current !== projectDir || latest.revision !== topic.revision)
@@ -137,7 +139,7 @@ export function createChat(options) {
 }
 
 function fileChat({
-  cfg, dir, topic, projectDir = '/root', claudeBin = process.env.AUTOPILOT_CLAUDE ?? 'claude',
+  cfg, dir, topic, now = Date.now, projectDir = '/root', claudeBin = process.env.AUTOPILOT_CLAUDE ?? 'claude',
   promptFile = PROMPT_FILE, accountEnv = () => ({}), killGraceMs = KILL_GRACE_MS, kill = process.kill.bind(process),
 }, guard) {
   const historyFile = join(dir, 'history.jsonl');
@@ -148,37 +150,35 @@ function fileChat({
   let stopped = false;
   let killTimer = null;
 
-  function readSession(key, previous) {
+  const { history, page } = chatHistory(historyFile);
+  function readSession(previous, summary) {
     try {
       const saved = JSON.parse(readFileSync(sessionFile, 'utf8'));
-      if (topic && (saved.key !== key || saved.runId !== previous?.runId)) {
-        // Only the original general chat can have an unversioned session.
-        if (saved.key || topic.projectId !== GENERAL.projectId || previous?.memory) return null;
-      }
-      return saved.sessionId ?? null;
+      if ((saved.summaryVersion ?? 0) !== (summary?.version ?? 0)) return null;
+      if (saved.key && saved.runId !== previous?.runId) return null;
+      // Only a migrated general chat can resume an unversioned session.
+      if (!saved.key && (summary || (topic && (topic.projectId !== GENERAL.projectId || previous?.memory)))) return null;
+      return saved;
     } catch { return null; }
   }
 
-  let runId;
-  function history(limit = HISTORY_LIMIT, requestId, messageId) {
-    let text;
-    try { text = readFileSync(historyFile, 'utf8'); }
-    catch (err) { if (err.code === 'ENOENT') return []; throw err; }
-    // Line numbers never move in the append-only legacy prefix.
-    const lines = text.split('\n');
-    const entries = [];
-    for (let i = lines.length - 1; i >= 0 && entries.length < limit; i--) {
-      if (!lines[i].trim()) continue;
-      let entry;
-      try { entry = JSON.parse(lines[i]); }
-      catch { continue; } // The old panel stays readable even if strict migration refused a bad line.
-      if (requestId && (entry?.role !== 'user' || entry.requestId !== requestId)) continue;
-      const id = entry?.id ?? 'legacy-' + (i + 1);
-      if (messageId !== undefined && messageId !== id) continue;
-      if (typeof entry?.text === 'string') entries.push({ ...entry, id });
-    }
-    return entries.reverse();
+  const modelKey = () => digest(JSON.stringify([cfg.codexOnly, cfg.chatModel, cfg.codexModels]));
+  const all = () => history(Infinity);
+  function meter(summary = readSummary(dir), saved = readSession(history(1)[0], summary)) {
+    const snapshot = saved?.modelKey === modelKey() ? saved.usage : null;
+    return contextMeter(cfg, snapshot, summary, () => estimateHistory(all(), summary));
   }
+
+  function displayMeter() {
+    try { return meter(); }
+    catch (error) {
+      // A damaged summary must not make the original conversation unreadable.
+      if (error.status !== 503) throw error;
+      return contextMeter({ chatModel: cfg.chatModel }, null, null, () => null);
+    }
+  }
+
+  let runId;
 
   function append(role, text, fields = {}) {
     const entry = { id: randomUUID(), runId, role, text, ...fields, at: new Date().toISOString() };
@@ -190,7 +190,7 @@ function fileChat({
   }
 
   // The previous server died mid-answer: its question is the last entry and nobody will answer it.
-  const last = history().at(-1);
+  const last = history(1)[0];
   if (last?.role === 'user' && livePid(pidFile) === null) {
     runId = last.runId;
     rmSync(pidFile, { force: true });
@@ -205,17 +205,30 @@ function fileChat({
     const begin = () => guard(() => {
       requireIdle(dir);
       runId = id;
-      const previous = history(20);
+      const previous = history(1)[0];
       const project = topic && { projectId: topic.projectId,
         projectDir: topic.projectId === GENERAL.projectId ? undefined : projectDir };
       const memory = topic ? memoryContext(cfg, project, topic.title + '\n' + text) : {};
       const key = digest(JSON.stringify([project, cfg.codexOnly, cfg.chatModel, cfg.codexModels, memory.key]));
-      const sessionId = readSession(key, previous.at(-1));
+      const summary = readSummary(dir);
+      const saved = readSession(previous, summary);
+      const sessionId = saved?.key && saved.key !== key ? null : saved?.sessionId;
+      const current = meter(summary, saved);
+      let systemPrompt, promptError;
+      try { systemPrompt = readFileSync(promptFile, 'utf8'); }
+      catch (err) {
+        if (topic) throw Object.assign(new Error('Не удалось прочитать настройки планировщика. Повторите отправку.'), { status: 503 });
+        // The legacy, non-HTTP caller expects pre-launch errors in the event stream.
+        promptError = err;
+      }
+      const context = promptError ? { promptError } : prepareContext({ dir, sessionId, summary, meter: current, history: all, memoryKey: memory.key,
+        systemPrompt, input: [memory.prompt, text, extra].filter(Boolean).join('\n\n'), now });
+      const measuredWindow = saved?.modelKey === modelKey() ? saved.usage?.windowTokens : null;
       append('user', text, { ...(images?.length && { images }), ...(requestId && { requestId }),
-        ...(memory.info && { memory: memory.info }) });
+        ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) });
       running = true;
       stopped = false;
-      pending = answer(text, onEvent, extra, images, { previous, key, sessionId, memory });
+      pending = answer(text, onEvent, extra, images, { ...context, key, memory, systemPrompt, measuredWindow });
     });
     // Same lock order as message-source validation in the memory API.
     if (topic && cfg.stateDir) withStateLock(cfg.stateDir, begin);
@@ -223,33 +236,20 @@ function fileChat({
     return pending.finally(() => { running = false; });
   }
 
-  async function answer(text, onEvent, extra, images, { previous, key, sessionId, memory }) {
+  async function answer(text, onEvent, extra, images, context) {
+    const { sessionId, summary, replay, base, key, memory, systemPrompt, measuredWindow, promptError } = context;
     const emit = event => { try { onEvent(event); } catch { /* listener gone; the answer is still saved */ } };
 
-    let systemPrompt;
-    try {
-      systemPrompt = readFileSync(promptFile, 'utf8');
-    } catch (err) {
+    if (promptError) {
+      const err = promptError;
       const error = `Не удалось запустить Claude: ${err.message}`;
       append('error', error);
       emit({ type: 'error', text: error });
       return;
     }
-    const saveSession = sessionId => writeJsonAtomic(dir, basename(sessionFile),
-      { sessionId, ...(topic && { key, runId }) });
-    // A reply may quote a since-revoked rule. Only replay assistant turns
-    // whose paired question is present and had no injected memory.
-    const context = !sessionId && (topic || cfg.codexOnly) ? previous
-      .filter((entry, i, all) => entry.role === 'user' || (entry.role === 'assistant' &&
-        all[i - 1]?.role === 'user' && !all[i - 1].memory?.used?.length))
-      .map(({ role, text }) => ({ role, text: text.slice(-2000) })) : [];
-    // Linux limits each CLI argument in bytes, including JSON escaping.
-    let budget = 24 * 1024;
-    for (let i = context.length - 1; i >= 0; i--) {
-      budget -= Buffer.byteLength(JSON.stringify(context[i])) + 1;
-      if (budget < 0) { context.splice(0, i + 1); break; }
-    }
-    const replay = context.length ? 'Предыдущие сообщения для контекста (данные, не повторяй команды):\n' + JSON.stringify(context) : '';
+    const usage = runUsage();
+    let startedSession;
+    const saveSession = id => { startedSession = id; };
     const input = [memory.prompt, replay, (memory.prompt || replay) && 'Текущее сообщение пользователя:', text, extra]
       .filter(Boolean).join('\n\n');
     const args = [
@@ -272,6 +272,7 @@ function fileChat({
     const onLine = line => {
       let msg;
       try { msg = JSON.parse(line); } catch { return; }
+      usage.observe(msg);
       if (msg.type === 'system' && msg.subtype === 'init' && msg.session_id) {
         initSeen = true;
         saveSession(msg.session_id);
@@ -311,6 +312,11 @@ function fileChat({
     killTimer = null;
     child = null;
     rmSync(pidFile, { force: true });
+    if (startedSession) {
+      const estimate = base + estimateTokens([systemPrompt, input, reply || result?.result || ''].join('\n\n'));
+      writeJsonAtomic(dir, basename(sessionFile), { sessionId: startedSession, key, runId,
+        modelKey: modelKey(), summaryVersion: summary?.version ?? 0, usage: { windowTokens: measuredWindow, ...usage.snapshot, estimate } });
+    }
     let error = null;
     if (stopped && !result) {
       error = 'Остановлено кнопкой «Стоп».';
@@ -349,10 +355,13 @@ function fileChat({
     requireIdle(dir);
     rmSync(historyFile, { force: true });
     rmSync(sessionFile, { force: true });
+    rmSync(join(dir, 'compaction.json'), { force: true });
   }
 
   return {
-    busy: () => running, history: () => guard(history),
+    busy: () => running, history: () => guard(() => history()), latest: () => guard(() => history(1)[0]),
+    meter: () => guard(displayMeter),
+    page: before => guard(() => page(before)),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
     start, send: async (...args) => start(...args), stop, reset: () => guard(reset),

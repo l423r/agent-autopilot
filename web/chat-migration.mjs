@@ -20,7 +20,7 @@ function present(path, directory = false) {
 
 export function checkChatFiles(dir) {
   present(dir, true);
-  for (const name of [...legacyFiles, 'child.pid']) present(join(dir, name));
+  for (const name of [...legacyFiles, 'child.pid', 'compaction.json']) present(join(dir, name));
   present(join(dir, 'uploads'), true);
 }
 
