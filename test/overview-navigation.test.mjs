@@ -118,8 +118,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await overview.getByRole('button', { name: 'Свернуть', exact: true }).click();
       await overview.locator('#overview-scroll').evaluate(node => { node.scrollTop = 0; });
     }
-    const pauseAll = overview.getByRole('link', { name: 'Пауза всех' });
-    const pauseProject = overview.getByRole('link', { name: 'Пауза проекта' });
+    const pauseAll = overview.getByRole('button', { name: 'Пауза всех' });
+    const pauseProject = overview.getByRole('button', { name: 'Пауза проекта' });
     await pauseAll.waitFor();
     await pauseProject.waitFor();
     const [q, w] = await Promise.all([question.boundingBox(), work.boundingBox()]);
@@ -138,12 +138,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     assert.ok(smallWork.y + smallWork.height < (mobile ? 800 - 68 : 720));
     await page.setViewportSize(viewport);
 
-    await pauseAll.click();
+    // The overview now acts directly. Previously shared status addresses
+    // must still select the original control without sending a command.
+    const planHash = new URL(await overview.getByRole('link', { name: 'К плану', exact: true })
+      .getAttribute('href'), url).hash;
+    await page.goto(url + '#tab=status&target=pause');
     await page.locator('#workers-pause').waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'workers-pause');
     await page.goBack();
     await work.waitFor();
-    await pauseProject.click();
+    await page.goto(url + '#tab=status&target=project&planId=' + new URLSearchParams(planHash.slice(1)).get('planId'));
     const pause = page.locator('#workers-active article').filter({ hasText: 'afan1' })
       .getByRole('button', { name: 'Пауза проекта', exact: true });
     await pause.waitFor();

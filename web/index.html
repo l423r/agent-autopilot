@@ -392,8 +392,9 @@
   .overview-time { margin-inline-start: auto; font-size: 13px; color: var(--ov-muted); }
   .overview-time:empty { display: none; }
   .overview-tools { display: none; }
-  #overview-summary { margin-block: 16px 0; }
-  #overview-summary:empty { display: none; }
+  #overview-summary, #overview-connection { margin-block: 16px 0; }
+  #overview-connection { color: var(--ov-amber); }
+  #overview-summary:empty, #overview-connection:empty, #overview-note:empty { display: none; }
   .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(315px, 35%, 392px);
     gap: 32px; padding-top: 32px; }
   .overview-main, .overview-context { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
@@ -690,6 +691,8 @@
         <time class="overview-time" id="overview-time-mobile"></time>
       </div>
       <div id="overview-summary" role="status">Загружаю обзор…</div>
+      <div id="overview-connection" role="status"></div>
+      <div id="overview-note" role="status"></div>
       <div class="overview-grid hidden" id="overview-grid">
         <div class="overview-main">
           <div id="overview-work"></div>
@@ -936,9 +939,9 @@ const el = (tag, cls, text) => {
   return n;
 };
 
-async function api(path, body) {
-  const res = await fetch(path, body === undefined ? { cache: 'no-store' } : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+async function api(path, body, signal) {
+  const res = await fetch(path, body === undefined ? { cache: 'no-store', signal } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
   let data = {};
   try { data = await res.json(); } catch {}
@@ -997,7 +1000,7 @@ async function showLocation() {
     if (tab === 'chat') return topic;
   } else if (tab === 'chat' && !selected) return openWorkspace();
   if (tab === 'plan' && project && plan) {
-    openAddressedPlan({ project, plan, planId, taskId, step });
+    openAddressedPlan({ project, plan, planId, taskId, step, decision: fragment.get('decision') });
   }
   if (tab === 'status' && fragment.has('target')) {
     await showing;
@@ -1023,7 +1026,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'plan') return loadPlan();
   if (name === 'reports') return openReports();
   if (name === 'status') return loadStatus();
-  if (name === 'overview') return openOverview();
+  if (name === 'overview') return openOverview({ entering: true });
   if (name === 'limits') loadLimits();
 }
 for (const b of document.querySelectorAll('nav.tabs button[data-tab]')) b.addEventListener('click', () => goToTab(b.dataset.tab));
@@ -1236,34 +1239,39 @@ const workerStates = { 'waiting-user': 'Ждёт решения', halted: 'Ос�
 function workerButton(text, action) {
   const button = el('button', 'btn ghost', text);
   button.type = 'button';
-  button.addEventListener('click', () => action(button));
+  button.addEventListener('click', event => action(button, event));
   return button;
 }
 
-async function workerAction(body, button, version = workerView?.version) {
+async function workerAction(body, button, version = workerView?.version, note = $('workers-note')) {
   if (workerActionPending || !version) return;
   workerActionPending = true;
   let closeSettings = false;
   button.disabled = true;
-  const note = $('workers-note');
   note.className = 'note';
   note.textContent = 'Применяю…';
   try {
-    const result = await api('api/workers/command', { version, ...body });
+    const result = await api('api/workers/command', { version, ...body }, AbortSignal.timeout(15000));
     note.className = 'note ok';
     note.textContent = result.when === 'after-task'
       ? body.type === 'start' ? 'План поставлен первым на ближайший допустимый запуск' : 'Остановится после задачи'
       : 'Команда принята';
     closeSettings = body.type === 'settings';
+    if (note === $('overview-note')) note.textContent = '';
   } catch (err) {
     note.className = 'note bad';
     note.textContent = err.message;
     closeSettings = body.type === 'settings' && err.status === 409;
   } finally {
-    workerActionPending = false;
-    if (!closeSettings) button.disabled = false;
     workerSignature = null;
-    await loadStatus();
+    if (!closeSettings && note === $('workers-note')) button.disabled = false;
+    try {
+      if (currentTab === 'overview') await openOverview();
+      else await loadStatus();
+    } finally {
+      workerActionPending = false;
+      updateOverviewControls();
+    }
     // Reopen only on refreshed data, with no stale inputs before toggle.
     if (closeSettings && button.isConnected) {
       $('workers-settings').open = false;
@@ -1276,7 +1284,7 @@ function openWorkerPlan(plan) {
   return navigate(overviewPlanHash({ ...plan, plan: plan.planPath }));
 }
 
-async function openAddressedPlan({ project, plan, planId, taskId, step }) {
+async function openAddressedPlan({ project, plan, planId, taskId, step, decision }) {
   const panel = $('worker-plan');
   panel.classList.remove('hidden');
   panel.dataset.planId = planId ?? '';
@@ -1287,11 +1295,20 @@ async function openAddressedPlan({ project, plan, planId, taskId, step }) {
   panel.replaceChildren(title, close, tasks);
   const address = renderedAddress;
   try {
+    if (decision && !step) {
+      const { decisions } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
+      if (renderedAddress !== address) return;
+      if (!decisions.items.some(item => item.taskId === taskId && item.reason === decision)) {
+        tasks.replaceChildren(el('li', 'note', decisions.status === 'ok' ? 'Уже решено' : 'Вопрос недоступен'));
+        title.focus();
+        return;
+      }
+    }
     const data = await api('api/plan?' + new URLSearchParams({ project, plan }));
     if (renderedAddress !== address) return;
     title.textContent = project + ' / ' + (data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
     const target = data.tasks.find(task => task.id === taskId);
-    if (taskId && (!target || target.done) && step) {
+    if (taskId && (!target || target.done) && (step || decision)) {
       tasks.replaceChildren(el('li', 'note', 'Уже решено'));
       title.focus();
       return;
@@ -1312,7 +1329,7 @@ async function openAddressedPlan({ project, plan, planId, taskId, step }) {
     }
   } catch (error) {
     if (renderedAddress !== address) return;
-    tasks.replaceChildren(el('li', 'note bad', error.status === 404 && step ? 'Уже решено' : error.message));
+    tasks.replaceChildren(el('li', 'note bad', error.status === 404 && (step || decision) ? 'Уже решено' : error.message));
     title.focus();
   }
 }
@@ -2549,13 +2566,15 @@ async function switchTo(project, info, btn) {
 $('plan-refresh').addEventListener('click', loadPlan);
 
 /* ---------- Status commands ---------- */
-async function command(cmd, label) {
-  const note = $('cmd-note');
+async function command(cmd, label, note = $('cmd-note')) {
+  if (workerActionPending) return;
+  workerActionPending = true;
   note.className = 'note';
   note.textContent = 'Отправляю…';
   for (const b of [$('pause-btn'), $('resume-btn'), $('now-resume')]) b.disabled = true;
   try {
-    const r = await api('api/command', { cmd });
+    const body = note === $('overview-note') ? { cmd, legacy: true } : { cmd };
+    const r = await api('api/command', body, AbortSignal.timeout(20000));
     if (r.warning) {
       note.className = 'note warn';
       note.textContent = `⚠ Команда «${label}» отправлена, но: ${r.warning}`;
@@ -2563,11 +2582,14 @@ async function command(cmd, label) {
       note.className = 'note ok';
       note.textContent = `✓ Команда «${label}» отправлена. Автопилот выполнит её в течение минуты.`;
     }
-    setTimeout(loadStatus, 3000);
+    if (note === $('cmd-note')) setTimeout(loadStatus, 3000);
   } catch (err) {
     note.className = 'note bad';
     note.textContent = `✗ Не удалось: ${err.message}`;
   } finally {
+    if (currentTab === 'overview') await openOverview();
+    workerActionPending = false;
+    updateOverviewControls();
     for (const b of [$('pause-btn'), $('resume-btn'), $('now-resume')]) b.disabled = false;
   }
 }
@@ -3922,6 +3944,7 @@ let overviewProject = readSession('overview-project', '');
 let overviewAll;
 let overviewView;
 let overviewRequest = 0;
+let overviewReady = false;
 let overviewResourcesOpen = false;
 let overviewDecisionsOpen = false;
 
@@ -3948,11 +3971,12 @@ function overviewLink(label, href, glyph, style = '', arrowLast = false) {
   return link;
 }
 
-function overviewPlanHash(item) {
+function overviewPlanHash(item, decision) {
   return tabHash('plan', {
     project: item.project, plan: item.plan ?? item.planPath,
     ...(item.planId && { planId: item.planId }), ...(item.taskId && { task: item.taskId }),
     ...(item.step && { step: item.step }),
+    ...(decision && { decision }),
   });
 }
 
@@ -3993,9 +4017,54 @@ function overviewWhen(value, relativeTo) {
   return node;
 }
 
+// Disabling the focused button moves focus to the body in Chromium.
+// Only restore it if the owner hasn't moved on during the request.
+let suspendedCommand;
+document.addEventListener('focusin', () => { suspendedCommand = null; });
+function updateOverviewControls() {
+  const disabled = !overviewReady || workerActionPending;
+  for (const button of $('tab-overview').querySelectorAll('[data-overview-command]')) {
+    if (disabled && button === document.activeElement) suspendedCommand = button.dataset.overviewCommand;
+    button.disabled = disabled;
+    if (!disabled && currentTab === 'overview' && document.activeElement === document.body &&
+        suspendedCommand === button.dataset.overviewCommand) button.focus({ preventScroll: true });
+  }
+  if (!disabled) suspendedCommand = null;
+}
+
+let lastOverviewTarget;
+function overviewControl(paused, run) {
+  const { version } = overviewView;
+  const cmd = paused ? 'resume' : 'pause';
+  const body = run ? { type: cmd, planId: run.planId } : { type: cmd + '-all' };
+  const label = run ? paused ? 'Продолжить проект' : 'Пауза проекта'
+    : paused ? 'Продолжить все' : 'Пауза всех';
+  const target = run ? run.runId ?? run.planId : 'all';
+  const button = workerButton(label, (button, event) => {
+    if (!button.isConnected || !overviewReady || workerActionPending || currentTab !== 'overview') return;
+    // A fast reply can replace Pause with Resume before the second tap.
+    if (event.detail > 1 && lastOverviewTarget === target) return;
+    lastOverviewTarget = target;
+    ++overviewRequest;
+    overviewReady = false;
+    updateOverviewControls();
+    const note = $('overview-note');
+    if (version == null) return command(cmd, label, note);
+    return workerAction(body, button, version, note);
+  });
+  button.className = 'overview-button';
+  button.dataset.overviewCommand = target;
+  button.title = run ? run.project + ' / ' + run.planTitle + (paused ? '' : ' · После текущей задачи')
+    : paused ? 'Индивидуальные паузы сохранятся' : 'Все проекты. Текущие задачи завершатся, новые не начнутся';
+  button.setAttribute('aria-description', button.title);
+  button.prepend(outline(paused ? 'play' : 'pause'));
+  return button;
+}
+
 function workCard(run) {
   if (!run.planId) return overviewNotice('partial', '');
   const card = el('article', 'overview-card overview-card-work');
+  card.dataset.runId = run.runId ?? run.planId;
   const rings = el('div', 'overview-rings');
   rings.setAttribute('aria-hidden', 'true');
   rings.append(outline('navigation'));
@@ -4018,10 +4087,7 @@ function workCard(run) {
   const actions = el('div', 'overview-actions');
   actions.append(overviewLink('К плану', overviewPlanHash(run), 'list-checks', 'primary'),
     overviewLink('Чат', tabHash('chat', { project: run.project }), 'message-square'));
-  if (overviewView.version != null) {
-    actions.append(overviewLink(run.pauseAfterTask ? 'Продолжить проект' : 'Пауза проекта',
-      tabHash('status', { target: 'project', planId: run.planId }), run.pauseAfterTask ? 'play' : 'pause'));
-  }
+  if (overviewView.version != null) actions.append(overviewControl(run.pauseAfterTask, run));
   card.append(meta, bar);
   const activityAt = Date.parse(details?.reportedAt ?? run.lastOutputAt);
   if (Number.isFinite(activityAt)) {
@@ -4029,7 +4095,7 @@ function workCard(run) {
     meta.title = activity;
     bar.setAttribute('aria-description', activity);
   }
-  if (run.pauseAfterTask) card.append(el('p', 'overview-meta', 'На паузе после текущей задачи'));
+  if (run.pauseAfterTask) card.append(el('p', 'overview-meta', 'Проект остановится после текущей задачи'));
   card.append(actions);
   return card;
 }
@@ -4064,7 +4130,7 @@ function renderOverviewWork(view) {
 
 function decisionCard(item, at) {
   const card = el('article', 'overview-card overview-card-question');
-  const target = item.taskId && item.plan ? overviewPlanHash(item) : tabHash('status');
+  const target = item.taskId && item.plan ? overviewPlanHash(item, item.reason) : tabHash('status');
   card.append(overviewIdentity(item, overviewWhen(item.since, at)), el('h3', '', item.text),
     overviewLink('Открыть вопрос', target, 'arrow-up-right', 'amber', true));
   return card;
@@ -4192,6 +4258,7 @@ function renderOverviewResources({ limits, resources }) {
   card.append(host);
   if (metrics.length) card.append(el('p', 'overview-meta', metrics.join(' · ')));
   const details = el('details');
+  details.open = Boolean(box.querySelector('details[open]'));
   const anyLimits = limits.items.some(account => account.fiveHour || account.week);
   if (anyLimits) {
     details.append(el('summary', 'overview-meta', 'Окна и свежесть лимитов'));
@@ -4268,15 +4335,17 @@ function renderOverview(view) {
     node.textContent = updated.dateTime ? prefix + overviewClock.format(Date.parse(updated.dateTime)) : '';
   }
   const paused = now.paused || now.pauseAfterTask;
-  $('overview-global').replaceChildren(overviewLink(paused ? 'Продолжить все' : 'Пауза всех',
-    tabHash('status', { target: paused ? 'resume' : 'pause' }), paused ? 'play' : 'pause'));
+  $('overview-global').replaceChildren(...(now.status === 'error' ? [] : [overviewControl(paused)]));
   const notes = [];
-  if (now.pauseAfterTask) notes.push('Общая пауза после завершения текущих задач.');
-  else if (now.paused) notes.push('Новые задачи на общей паузе.');
+  if (now.pauseAfterTask) {
+    const active = now.active.length + (now.otherActive ?? 0);
+    notes.push(active === 2 ? 'Обе задачи завершатся, затем наступит общая пауза.' : 'Общая пауза после текущей задачи.');
+  } else if (now.paused) notes.push('Новые задачи на общей паузе.');
   else if (['stuck', 'down', 'auth'].includes(now.kind)) {
     notes.push(overviewWait[now.waitReason] ?? overviewStates[now.kind], ' ',
       overviewLink('Открыть статус', tabHash('status'), 'arrow-right', 'text', true));
   }
+  if (paused && view.version != null) notes.push(' При продолжении всех индивидуальные паузы сохранятся.');
   if (view.projects.status !== 'ok') notes.push(' Часть проектов недоступна.');
   $('overview-summary').replaceChildren(...notes);
   $('overview-grid').classList.remove('hidden');
@@ -4287,35 +4356,83 @@ function renderOverview(view) {
   renderOverviewResources(view);
 }
 
-async function openOverview(force = false) {
-  if (overviewView && !force) {
-    renderOverviewProjects();
-    return;
+// Capture focus at paint time, after the network wait. A slot or list index
+// can already belong to a different run, question or plan.
+function overviewFocusKey(node) {
+  return JSON.stringify([node.closest('[id]')?.id, node.closest('[data-run-id]')?.dataset.runId,
+    node.href ?? node.dataset.overviewCommand ?? node.getAttribute('aria-label') ?? node.className]);
+}
+
+function paintOverview(all, view) {
+  const focus = document.activeElement;
+  const key = focus.matches('button, a, summary') && focus.closest('#tab-overview, #overview-picker')
+    && overviewFocusKey(focus);
+  const scroll = $('overview-scroll');
+  const top = focus.getBoundingClientRect().top;
+  const oldTop = scroll.scrollTop;
+  const initial = !overviewView;
+  const previous = overviewView?.decisions.items ?? [];
+  const questions = new Set(view.decisions.items.map(item => overviewPlanHash(item, item.reason)));
+  const resolved = view.decisions.status === 'ok' && (overviewDecisionsOpen ? previous : previous.slice(0, 1))
+    .some(old => !questions.has(overviewPlanHash(old, old.reason)));
+  overviewAll = all;
+  overviewView = view;
+  renderOverviewProjects();
+  renderOverview(view);
+  if (resolved) {
+    const message = el('p', 'overview-good', 'Уже решено');
+    message.setAttribute('role', 'status');
+    $('overview-decisions').firstElementChild.after(message);
   }
-  const request = ++overviewRequest;
-  $('overview-summary').textContent = 'Загружаю обзор…';
-  $('overview-grid').classList.add('hidden');
-  try {
-    if (!overviewAll || force) {
-      const all = await api('api/overview');
-      if (request !== overviewRequest) return;
-      overviewAll = all;
+  $('overview-connection').replaceChildren();
+  overviewReady = true;
+  updateOverviewControls();
+  scroll.scrollTop = initial ? Number(readSession('overview-top', 0)) || 0 : oldTop;
+  if (key && !focus.isConnected) {
+    const target = [...document.querySelectorAll(':is(#tab-overview, #overview-picker) :is(button, a, summary)')]
+      .find(node => overviewFocusKey(node) === key);
+    if (target) {
+      target.focus({ preventScroll: true });
+      if (scroll.contains(target)) scroll.scrollTop += target.getBoundingClientRect().top - top;
     }
-    if (overviewProject && !overviewAll.projects.items.some(p => p.name === overviewProject)) {
+  }
+}
+
+function overviewOffline() {
+  ++overviewRequest;
+  overviewReady = false;
+  updateOverviewControls();
+  if (!overviewView) $('overview-summary').textContent = 'Не удалось загрузить обзор.';
+  $('overview-connection').replaceChildren('Нет связи. ',
+    action('Повторить загрузку', () => openOverview()));
+}
+
+async function openOverview({ entering = false } = {}) {
+  const request = ++overviewRequest;
+  if (!overviewView || entering) {
+    overviewReady = false;
+    updateOverviewControls();
+  }
+  if (!overviewView) {
+    $('overview-summary').textContent = 'Загружаю обзор…';
+    $('overview-grid').classList.add('hidden');
+  }
+  if (document.visibilityState !== 'visible') return;
+  const current = () => request === overviewRequest && currentTab === 'overview';
+  const signal = AbortSignal.timeout(12000);
+  try {
+    const all = await api('api/overview', undefined, signal);
+    if (!current()) return;
+    if (overviewProject && !all.projects.items.some(p => p.name === overviewProject)) {
       overviewProject = '';
       writeSession('overview-project', '');
     }
-    if (!document.activeElement?.matches('#overview-projects button')) renderOverviewProjects();
-    let view = overviewAll;
-    if (overviewProject) view = await api('api/overview?' + new URLSearchParams({ project: overviewProject }));
-    if (request !== overviewRequest) return;
-    overviewView = view;
-    renderOverview(view);
-    $('overview-scroll').scrollTop = Number(readSession('overview-top', 0)) || 0;
-  } catch (error) {
-    if (request !== overviewRequest) return;
-    $('overview-summary').replaceChildren('Не удалось загрузить обзор. ',
-      action('Повторить загрузку', () => openOverview(true)));
+    const view = overviewProject
+      ? await api('api/overview?' + new URLSearchParams({ project: overviewProject }), undefined, signal)
+      : all;
+    if (current()) paintOverview(all, view);
+  } catch {
+    if (current()) overviewOffline();
   }
 }
 
@@ -4323,6 +4440,7 @@ function selectOverviewProject(name) {
   const dialogOpen = $('overview-filter-dialog').open;
   if (dialogOpen) $('overview-filter-dialog').close();
   overviewProject = name;
+  $('overview-note').textContent = '';
   overviewDecisionsOpen = false;
   overviewView = null;
   writeSession('overview-project', name);
@@ -4396,25 +4514,36 @@ $('overview-scroll').addEventListener('scroll', () => {
 });
 
 /* ---------- Lifecycle ---------- */
+window.addEventListener('offline', () => {
+  if (currentTab === 'overview') overviewOffline();
+});
+window.addEventListener('online', () => {
+  if (currentTab === 'overview') openOverview();
+});
+function refreshPanel() {
+  if (currentTab === 'overview') openOverview();
+  else loadStatus();
+  loadCatalog(true);
+  refreshReportOverview();
+}
 // A phone may freeze the page in the background: on return, reload history and reopen the stream.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') {
+    ++overviewRequest;
+    overviewReady = false;
+    updateOverviewControls();
+    return;
+  }
   if (displayedChat) {
     loadHistory();
     connect();
   }
-  loadCatalog(true);
-  loadStatus();
   if (currentTab === 'plan') loadPlan();
   if (currentTab === 'reports' && openReport?.card.status === 'pending') openReports();
-  refreshReportOverview();
+  refreshPanel();
 });
 setInterval(() => {
-  if (document.visibilityState === 'visible') {
-    loadStatus();
-    loadCatalog(true);
-    refreshReportOverview();
-  }
+  if (document.visibilityState === 'visible') refreshPanel();
 }, 15_000);
 
 async function openWorkspace() {

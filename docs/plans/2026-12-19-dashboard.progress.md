@@ -81,3 +81,36 @@ Ruling: старые тесты чата явно открывают «Чат» 
 - `node --check` для `web/server.mjs`, трёх изменённых тестов и извлечённого модуля `web/index.html` — [код 0](../../logs/2026-12-19-dashboard-task3/delivery-syntax.exit). Файлы тестовой копии совпали с индексом, `git diff --cached --check` прошёл. Полный прогон и ревью свежей сессией предусмотрены Task 6.
 
 - 2026-12-20 10:21 CET Task 3: сделано — адаптивный «Обзор» открывается первым, фильтр и переходы к задаче, чату и отчёту проверены в Chromium.
+
+## Task 4. Обновления и безопасное управление
+
+`state-web/active.json` указывает на план отчётов. В его журнале закрыта Task 7, в журнале обзора закрыты Tasks 1–3. Выполнена явно назначенная Task 4 обзора. Активный план и рабочие службы не менялись.
+
+- «Обзор» использует общий цикл пульта раз в 15 секунд в видимой вкладке и сразу запрашивает снимок при возврате. Сохраняются позиция прокрутки, раскрытые вопросы, подробности лимитов и фокус на том же элементе. Порядок в очереди и номер места не используются для восстановления фокуса. Исчезнувший вопрос отмечается «Уже решено», в том числе при открытии прежнего адреса.
+- Команды проходят через обработчики «Статуса». Кнопка привязана к версии показанного снимка, для проекта также к `planId`. Пока команда выполняется и данные синхронизируются, повторное управление отключено. При разрыве связи остаются последний снимок и его время. После восстановления выполняется чтение без повторной отправки команды. Отложенная общая пауза поясняет судьбу обеих работ и сохранение индивидуальных пауз при продолжении.
+- Для прежнего режима доступна общая команда с признаком `legacy: true`. Если между просмотром и нажатием состояние импортировали, сервер отвечает 409 без изменений. При обычном открытии плана из «Статуса» текст причины остановки не попадает в URL. В адресе вопроса передаётся только код причины.
+
+Ruling: согласно разделению Tasks 3 и 4 прежние ссылки паузы на главной стали кнопками прямого действия. В тесте навигации проверяются новые роли кнопок и отдельный вход по прежним адресам «Статуса» с фокусом на исходной цели. Переходы по-прежнему не отправляют POST. Отправка и адресность команд проверяются в `test/overview-live.test.mjs`.
+
+### TDD и проверки
+
+- `TZ=UTC node --test test/overview-live.test.mjs` — [5 ожидаемых падений](../../logs/2026-12-19-dashboard-task4/red.log) на старой очереди и отсутствии кнопок прямого действия. `TZ=UTC node --test --test-name-pattern='открытие исчезнувшего' test/overview-live.test.mjs` — [отсутствовало «Уже решено»](../../logs/2026-12-19-dashboard-task4/red-question.log). После реализации первая команда прошла [6 из 6](../../logs/2026-12-19-dashboard-task4/green-first.log).
+- `TZ=UTC node --test --test-name-pattern='фокус на том|1440 px' test/overview-live.test.mjs test/overview-navigation.test.mjs` — [потеря фокуса при блокировке кнопки и ожидание старой ссылки](../../logs/2026-12-19-dashboard-task4/red-return.log). После исправлений `TZ=UTC node --test test/overview-live.test.mjs test/overview-navigation.test.mjs` — [9 из 9](../../logs/2026-12-19-dashboard-task4/green-return.log).
+- `TZ=UTC node --test test/overview-live.test.mjs test/web-overview.test.mjs test/queue.test.mjs` — [первый прогон 68 из 68](../../logs/2026-12-19-dashboard-task4/required.log). При сверке изменений добавлены две регрессии. `TZ=UTC node --test --test-name-pattern='Статус открывает|устаревшая общая' test/overview-live.test.mjs` — [текст причины в ссылке и 200 вместо 409 после импорта](../../logs/2026-12-19-dashboard-task4/red-boundaries.log).
+- `TZ=UTC node --test --test-name-pattern='Статус открывает|устаревшая общая|до импорта доступна' test/overview-live.test.mjs` — [2 из 3](../../logs/2026-12-19-dashboard-task4/green-boundaries.log), браузер закрывался во время чтения нового снимка. Тест теперь дожидается синхронизации, [3 из 3](../../logs/2026-12-19-dashboard-task4/green-boundaries-final.log).
+
+### Проверки на копии индекса
+
+Во временную копию индекса установлены зависимости через `npm ci --offline --omit=dev --ignore-scripts --no-audit --no-fund` ([лог](../../logs/2026-12-19-dashboard-task4/ci.log)). Использованы временные состояния, синтетические проекты, управляемое время опроса, локальные порты, Chromium, временный Caddy и имитация исполнителя чата. Запросы к рабочим службам и ntfy не выполнялись.
+
+- `TZ=UTC node --test test/overview-live.test.mjs test/web-overview.test.mjs test/queue.test.mjs` — [70 из 70](../../logs/2026-12-19-dashboard-task4/final-required.log), [код 0](../../logs/2026-12-19-dashboard-task4/final-required.exit).
+- `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test --test-concurrency=2 test/overview-navigation.test.mjs test/web-workers.test.mjs test/web-now.test.mjs test/web-server.test.mjs test/web-chat.test.mjs test/overview.test.mjs` — [102 из 105](../../logs/2026-12-19-dashboard-task4/regressions.log), [код 1](../../logs/2026-12-19-dashboard-task4/regressions.exit). На 360 и 390 px общий фильтр повторных касаний блокировал «Открыть план» в «Статусе». Защита ограничена повторным нажатием на ту же цель обзора. Проверка видимости вкладки вновь находится в обработчике таймера, как ожидает тест разметки.
+- `TZ=UTC node --test --test-name-pattern='panel markup: now|worker dashboard: live updates' test/web-server.test.mjs test/web-workers.test.mjs` — [4 из 4](../../logs/2026-12-19-dashboard-task4/green-taps.log). В тесты обзора включены дополнительное касание после быстрой смены кнопки и переход от ожидания паузы к остановке после обеих задач.
+
+### Итоговые прогоны
+
+- `TZ=UTC node --test test/overview-live.test.mjs test/web-overview.test.mjs test/queue.test.mjs` — [70 из 70](../../logs/2026-12-19-dashboard-task4/delivery-required.log), [код 0](../../logs/2026-12-19-dashboard-task4/delivery-required.exit). Проверены права, перестановка очереди, запоздалый ответ, смена исполнителя, потеря ответа после применения команды, восстановление связи и отсутствие повторов. При продолжении всех индивидуальная пауза сохранена. Запуск чата сохранил тот же `runId` и черновик.
+- `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test --test-concurrency=2 test/overview-navigation.test.mjs test/web-workers.test.mjs test/web-now.test.mjs test/web-server.test.mjs test/web-chat.test.mjs test/overview.test.mjs` — [105 из 105](../../logs/2026-12-19-dashboard-task4/delivery-regressions.log), [код 0](../../logs/2026-12-19-dashboard-task4/delivery-regressions.exit). В обоих итоговых наборах нет ошибок, отмен и пропусков.
+- `node --check web/server.mjs && node --check test/overview-live.test.mjs && node --check test/overview-navigation.test.mjs` и `node --input-type=module --check` для извлечённого модуля `web/index.html` — [код 0](../../logs/2026-12-19-dashboard-task4/delivery-syntax.exit). После тестов содержимое и права на исполнение [314 файлов совпали с индексом](../../logs/2026-12-19-dashboard-task4/match-after.log). `git diff --check` и `git diff --cached --check` прошли. В серверной части добавлена только проверка смены режима, прежние правки владельца исключены. Полный набор и независимое ревью остаются в Task 6.
+
+- 2026-12-20 11:54 CET Task 4: сделано — добавлены обновление видимого обзора и адресные паузы, проверены защита от повторов, восстановление связи, фокус и непрерывность чата.

@@ -374,6 +374,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'POST /api/command': async (req, res) => {
       const body = await readJson(req);
       if (loadWorkerState(cfg.stateDir)) {
+        if (body?.legacy === true) return sendJson(res, 409, { error: 'Режим работы изменился. Проверьте состояние исполнителей' });
         if (typeof body?.cmd !== 'string' || !Object.hasOwn(COMMAND_WORDS, body.cmd) || Object.keys(body).some(key => !['cmd', 'version'].includes(key)))
           return sendJson(res, 400, { error: 'Команда: pause или resume' });
         const type = body.cmd + '-all';
