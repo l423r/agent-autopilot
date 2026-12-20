@@ -422,6 +422,8 @@
   .curator .addition { color: var(--ok); }
   .curator summary { padding: 14px 0; cursor: pointer; }
   .curator .memory-card ul { margin: 8px 0; padding-left: 20px; }
+  .curator-projects { display: grid; gap: 6px; max-height: 45dvh; overflow: auto; margin-block: 8px; }
+  .curator-projects button { white-space: normal; text-align: left; }
   .memory-card, .trash-card { padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
   .memory-card p, .trash-card p { margin: 6px 0; white-space: pre-wrap; }
   .memory-card details { border-top: 1px solid var(--line); margin-top: 6px; }
@@ -552,6 +554,7 @@
     min-height: 40px; padding: 8px 15px; border: 1px solid #49425e; border-radius: 10px;
     background: #282539; color: var(--ov-text); font: inherit; font-weight: 550; text-decoration: none; }
   .overview-header .overview-button { background: transparent; }
+  #overview-curator { min-height: 44px; }
   .overview-button.primary { background: #723de6; border-color: #9c6aff; }
   .overview-button.amber { color: #35240c; background: var(--ov-amber); border-color: var(--ov-amber); }
   .overview-button.text { padding: 0; min-height: 32px; border: 0; background: transparent; color: var(--ov-accent); }
@@ -641,8 +644,8 @@
     .overview-tools .overview-button { gap: 12px; }
     #overview-scroll h1 { font-size: 20px; }
     #overview-scroll h2 { font-size: 18px; }
-    .overview-state { font-size: 12px; gap: 7px; }
-    .overview-state .dot { width: 6px; height: 6px; }
+    .overview-state { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; gap: 7px; }
+    .overview-state .dot { width: 6px; height: 6px; flex: none; }
     .overview-time { font-size: 14px; }
     .overview-grid { display: flex; flex-direction: column; reading-flow: flex-visual; gap: 21px; padding-top: 4px; }
     .overview-main, .overview-context { display: contents; }
@@ -798,6 +801,8 @@
     <div class="scroll" id="overview-scroll">
       <div class="overview-header">
         <h1 id="overview-title">Обзор</h1>
+        <button class="overview-button" id="overview-curator" type="button" aria-haspopup="dialog"
+          aria-controls="workspace-dialog">Куратор</button>
         <span class="overview-state" id="overview-state" role="status"></span>
         <time class="overview-time" id="overview-time"></time>
         <div id="overview-global"></div>
@@ -4146,13 +4151,18 @@ $('project-releases').addEventListener('click', () => {
   if (project) openReleases(project);
 });
 
-function openCurator(project, choice) {
+function openCurator(project, choice, { requirePlanChoice = false } = {}) {
   const { projectId } = project;
   const body = el('div', 'curator');
   body.tabIndex = -1;
   body.setAttribute('aria-live', 'polite');
   dialog('Куратор · ' + project.name, [body]);
-  $('workspace-dialog-actions').firstChild.textContent = 'Закрыть';
+  const close = $('workspace-dialog-actions').firstChild;
+  close.textContent = 'Закрыть';
+  if (requirePlanChoice) {
+    topicModal.scrollTop = 0;
+    close.focus({ preventScroll: true });
+  }
   const endpoint = 'api/control/curator';
   const scopes = { plan: 'План', series: 'Серия планов', project: 'Весь проект' };
   const time = at => at == null ? '—' : new Date(at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
@@ -4242,6 +4252,8 @@ function openCurator(project, choice) {
         hours.add(new Option(name, value));
       const selection = el('div');
       const plan = el('select');
+      if (requirePlanChoice && !plans.some(p => p.planPath === choice))
+        plan.add(new Option('Выберите план', ''));
       for (const p of plans) plan.add(new Option(displayPlan(p), p.planId, false, p.planPath === choice));
       const series = el('div', 'curator-series');
       for (const p of plans) {
@@ -4259,7 +4271,10 @@ function openCurator(project, choice) {
       for (let n = 1; n <= 10; n++) budget.add(new Option('Лимит запросов · ' + n, n));
       const start = action('Включить', () => submit({ action: 'start', scope: kind.value, budget: Number(budget.value),
         hours: Number(hours.value), planIds: selectedIds() }), true);
-      const validate = () => { start.disabled = kind.value === 'series' && selectedIds().length < 2; };
+      const validate = () => {
+        start.disabled = (kind.value === 'series' && selectedIds().length < 2) ||
+          (kind.value === 'plan' && !plan.value);
+      };
       const select = () => {
         if (kind.value === 'project') selection.replaceChildren(el('p', '', 'Включая новые планы проекта.'));
         else if (kind.value === 'plan') selection.replaceChildren(labeled('План для наблюдения', plan));
@@ -4267,6 +4282,7 @@ function openCurator(project, choice) {
         validate();
       };
       kind.onchange = select;
+      plan.onchange = validate;
       series.onchange = validate;
       select();
       body.append(labeled('Что проверять', kind), selection, labeled('Срок', hours),
@@ -5527,6 +5543,52 @@ function selectOverviewProject(name) {
   openOverview();
 }
 
+function openOverviewCurator(event) {
+  const name = overviewProject;
+  const body = el('div');
+  body.setAttribute('aria-live', 'polite');
+  event.currentTarget.focus({ preventScroll: true });
+  dialog(name ? 'Куратор · ' + name : 'Куратор · Выбор проекта', [body]);
+  $('workspace-dialog-actions').firstChild.textContent = 'Закрыть';
+  const open = project => openCurator(project, project.currentPlan, { requirePlanChoice: true });
+  const isOpen = () => body.isConnected && topicModal.open;
+  const retry = message => body.replaceChildren(el('p', 'bad', message), action('Повторить', load));
+
+  async function load() {
+    body.replaceChildren(el('p', '', 'Загружаю проекты…'));
+    try {
+      const projects = (await api('api/projects')).filter(p => p.projectId && !p.error);
+      if (!isOpen()) return;
+      if (name) {
+        const matches = projects.filter(project => project.name === name);
+        if (matches.length === 1) open(matches[0]);
+        else retry('Проект недоступен.');
+        return;
+      }
+      if (!projects.length) {
+        retry('Нет доступных проектов.');
+        return;
+      }
+      const search = editor('input');
+      search.type = 'search';
+      const list = el('div', 'curator-projects');
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        const matches = projects.filter(project => project.name.toLocaleLowerCase().includes(query));
+        list.replaceChildren(...matches.map(project => action(project.name, () => open(project))));
+        if (!matches.length) list.append(el('p', '', 'Проекты не найдены'));
+      };
+      search.addEventListener('input', render);
+      body.replaceChildren(labeled('Поиск проекта', search), list);
+      render();
+      search.focus({ preventScroll: true });
+    } catch (error) {
+      if (isOpen()) retry(error.message);
+    }
+  }
+  load();
+}
+
 function focusStatusTarget(target, planId) {
   const visibleWorkerStatus = !$('workers-panel').classList.contains('hidden');
   let node;
@@ -5583,6 +5645,7 @@ $('overview-search').addEventListener('input', () => renderOverviewProjects());
 $('overview-filter').prepend(outline('layers'));
 $('overview-filter').append(outline('chevron-down'));
 $('overview-filter').addEventListener('click', () => $('overview-filter-dialog').showModal());
+$('overview-curator').addEventListener('click', openOverviewCurator);
 $('overview-settings').addEventListener('click', event => {
   event.stopPropagation();
   $('draft-idea-btn').hidden = true;
