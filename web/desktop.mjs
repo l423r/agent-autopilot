@@ -2,13 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, chownSync, lstatSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname } from 'node:path';
-import { WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 import { desktopOf } from '../lib/desktop-session.mjs';
 import { loadWorkerState } from '../lib/worker-state.mjs';
 import { relay, snapshot } from './desktop-rfb.mjs';
 
 const api = '/api/desktop';
-const target = /^\/api\/desktop\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/(ws|journal|snapshot|control|pause|return|input|paste)$/;
+const target = /^\/api\/desktop\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/(ws|commands|journal|snapshot|control|pause|return|input|paste)$/;
 const token = () => randomBytes(32).toString('hex');
 const cookie = '__Host-desktop';
 const lifetime = 5 * 60 * 1000;
@@ -90,8 +90,9 @@ export async function desktopServer(config, sendJson) {
     const match = target.exec(req.url);
     check(match, 404);
     const [, id, generation, action] = match;
-    check(upgrade ? action === 'ws' && req.method === 'GET'
-      : action !== 'ws' && req.method === (action === 'journal' ? 'GET' : 'POST'), 404);
+    const stream = action === 'ws' || action === 'commands';
+    check(upgrade ? stream && req.method === 'GET'
+      : !stream && req.method === (action === 'journal' ? 'GET' : 'POST'), 404);
     const item = items.find(({ desktop }) => desktop?.id === id && desktop.generation === generation);
     check(item, 404);
     check(action === 'ws' || item.card.role === 'owner');
@@ -100,8 +101,9 @@ export async function desktopServer(config, sendJson) {
   function guard(req, initial) {
     return () => {
       try {
-        const now = access(req, initial.action === 'ws');
+        const now = access(req, ['ws', 'commands'].includes(initial.action));
         return now.session === initial.session && now.card.role === initial.card.role && now.desktop.socket === initial.desktop.socket
+          && (initial.action !== 'commands' || now.desktop.control === initial.desktop.control)
           && ['runId', 'planId', 'projectDir', 'taskId'].every(k => now.run[k] === initial.run[k]);
       } catch { return false; }
     };
@@ -125,8 +127,8 @@ export async function desktopServer(config, sendJson) {
         res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
         return res.end(png);
       }
-      // No exclusive lease or confirmed agent pause exists in view mode.
-      if (['control', 'pause'].includes(result.action)) return sendJson(res, 409, { error: 'Доступен только просмотр' });
+      // Input and ownership are bound to one live connection.
+      if (['control', 'pause'].includes(result.action)) return sendJson(res, 409, { error: 'Откройте соединение управления. Доступен только просмотр' });
       check(false);
     } catch (error) {
       sendJson(res, error.status ?? 403, { error: 'Нет доступа' });
@@ -140,6 +142,7 @@ export async function desktopServer(config, sendJson) {
       const authorized = guard(req, result);
       wss.handleUpgrade(req, client, head, ws => {
         if (!authorized()) return ws.terminate();
+        if (result.action === 'commands') return commands(ws, result, authorized);
         relay(ws, result.desktop.socket, authorized);
       });
     } catch {
@@ -165,5 +168,47 @@ export async function desktopServer(config, sendJson) {
     wss.close();
     server.close(resolve);
     server.closeAllConnections();
+  });
+}
+
+// Keep the view-only RFB stream immutable. No control bytes, including
+// partially received messages, can cross from one protocol to the other.
+function commands(ws, { desktop, session }, authorized) {
+  if (!desktop.control) {
+    ws.on('error', () => ws.terminate());
+    ws.send(JSON.stringify({ mode: 'view', reason: 'Управление недоступно. Доступен только просмотр' }));
+    return ws.close();
+  }
+  const backend = new WebSocket('ws+unix://' + desktop.control + ':/', {
+    headers: { 'x-pult-user': session.subject }, maxPayload: 65536, perMessageDeflate: false,
+  });
+  let alive = true;
+  const close = () => {
+    clearInterval(watch);
+    clearInterval(heartbeat);
+    backend.terminate();
+    ws.terminate();
+  };
+  const watch = setInterval(() => { if (!authorized()) close(); }, 250);
+  const heartbeat = setInterval(() => {
+    if (!alive || ws.readyState !== ws.OPEN) return close();
+    alive = false;
+    ws.ping();
+  }, 5000);
+  ws.on('pong', () => { alive = true; });
+  for (const socket of [ws, backend]) socket.on('error', close).on('close', close);
+  backend.on('message', data => {
+    if (!authorized() || ws.readyState !== ws.OPEN || ws.bufferedAmount > 65536) return close();
+    const message = JSON.parse(data);
+    if (message.challenge) return backend.send(JSON.stringify({ confirm: message.challenge }));
+    ws.send(data.toString());
+  });
+  ws.on('message', (data, binary) => {
+    try {
+      if (binary || !authorized() || backend.readyState !== backend.OPEN || backend.bufferedAmount > 65536) return close();
+      const { csrf, confirm, ...command } = JSON.parse(data);
+      if (csrf !== session.csrf || confirm !== undefined) return close();
+      backend.send(JSON.stringify(command));
+    } catch { close(); }
   });
 }
