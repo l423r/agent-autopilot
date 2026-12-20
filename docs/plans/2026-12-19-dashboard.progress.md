@@ -1,0 +1,34 @@
+# Обзор пульта
+
+## Task 1. Согласованный снимок обзора
+
+При старте `state-web/active.json` указывал на план отчётов, в его журнале закрыты Tasks 1–4. Выполняется явно назначенная Task 1 плана обзора без смены активного проекта или плана. Журнал обзора создан. Сверены спецификация, журналы исполнителей, отчётов и чатов и текущие интерфейсы.
+
+### Решения по данным
+
+- В `GET /api/overview` время `generatedAt` и версия формата `schemaVersion` общие для всех секций. Для команд `version` берётся из единственного снимка исполнителей. До импорта значение равно `null`. Прежние файлы состояния читаются под общей блокировкой. Просмотр не запрашивает назначение, не создаёт очередь, не переключает проект и не обновляет кэш лимитов.
+- Проект можно ограничить параметром `project`, план внутри проекта — `plan` или `planId`. Фильтрация сохраняет исходные номера очереди. Неподтверждённое пожелание `startNext` и наблюдение второго места не считаются выбором диспетчера. Индивидуальная пауза активной работы и общая отложенная пауза разделены. Выводятся известные причины пропуска и общая причина простоя. Диспетчер не сохраняет весь список отказов подбора пары.
+- Вопросы привязаны к плану, задаче и причине. Для ручной задачи указан номер первого открытого шага. Состояние прочтения чатов хранит вкладка в `sessionStorage`, поэтому снимок отдельно отдаёт идентификаторы и метки активности видимых тем. Тексты переписки, журналы, приватные пути и конфигурация учёток в ответ не включаются.
+- Последние три результата берутся по последнему циклу каждого плана с учётом позднего отката из тех же источников, что у карточки отчёта. Если отчёта нет, остаётся переход к плану. Источник времени указан отдельно через `timeSource`, включая `modified` для старого файла без записи о завершении.
+
+### Проверки
+
+Все проверки выполнялись на локальных портах и временных данных. Логи и файлы кодов выхода находятся в `logs/2026-12-19-dashboard-task1/`.
+
+- `TZ=UTC node --test test/overview.test.mjs test/web-overview.test.mjs` — [RED, код 1](../../logs/2026-12-19-dashboard-task1/red.log), модуля нет и GET вернул 404. После реализации [6 из 6](../../logs/2026-12-19-dashboard-task1/green-first.log).
+- `TZ=UTC node --test test/overview.test.mjs` — [3 падения](../../logs/2026-12-19-dashboard-task1/red-edges.log) при повторном цикле, повреждённом пути и удалении активного плана. После исправления вместе с веб-тестом [9 из 9](../../logs/2026-12-19-dashboard-task1/green-snapshot.log).
+- `TZ=UTC node --test test/web-overview.test.mjs` — [RED, неизвестный проект получил 200](../../logs/2026-12-19-dashboard-task1/red-access.log), после проверки адресов [2 из 2](../../logs/2026-12-19-dashboard-task1/green-access.log). Временный Caddy проверяет loopback и префикс `/pult/`, 200 владельцу, 401 гостю, 404 неизвестному проекту и чужой паре, 403 чужому Origin и 409 устаревшей версии при перестановке. Сравнены файлы состояния и планы до и после GET и отказов. Действительная команда меняет только исходный план.
+- `TZ=UTC node --test test/overview.test.mjs` — [3 падения](../../logs/2026-12-19-dashboard-task1/red-privacy.log) на синтетическом секрете и пути в вопросах, пропавшем плане и повреждённом состоянии. После исправления вместе с веб-тестами [13 из 13](../../logs/2026-12-19-dashboard-task1/green-privacy.log).
+- В [первом прогоне регрессий](../../logs/2026-12-19-dashboard-task1/regressions.log) упал один тест загрузчика настроек. `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test --test-name-pattern='dashboard reloads the same owner thresholds' test/web-workers.test.mjs` — [то же падение на исходном 8a7bb00](../../logs/2026-12-19-dashboard-task1/red-head-reload.log), код 1.
+
+Ruling: при регистрации чатов сервер уже вызывает загрузчик настроек. Тест выдавал первую конфигурацию только после регистрации. На время старта тест теперь передаёт исходный конфиг, затем проверяет обновление числа мест в обзоре и отказ при подмене stateDir. Рабочий загрузчик не изменён.
+
+- `TZ=UTC node --test --test-name-pattern='a replaced project|dashboard reloads' test/web-overview.test.mjs test/web-workers.test.mjs` — [два падения](../../logs/2026-12-19-dashboard-task1/red-binding.log), после проверки каталога проекта на подмену ссылкой и исправления тестового конфига [2 из 2](../../logs/2026-12-19-dashboard-task1/green-binding.log).
+
+### Итоговые прогоны на копии индекса
+
+- `TZ=UTC node --test test/overview.test.mjs test/web-overview.test.mjs test/web-server.test.mjs test/web-now.test.mjs` — [первый прогон 67 из 67](../../logs/2026-12-19-dashboard-task1/suite-first.log), после всех исправлений [71 из 71](../../logs/2026-12-19-dashboard-task1/final-suite.log), [код 0](../../logs/2026-12-19-dashboard-task1/final-suite.exit).
+- `TMPDIR=/var/tmp GIT_ALLOW_PROTOCOL=file TZ=UTC node --test test/projects.test.mjs test/now.test.mjs test/queue.test.mjs test/web-workers.test.mjs test/web-reports.test.mjs test/web-limits.test.mjs test/web-chat.test.mjs test/chat-scope.test.mjs test/chat-trash.test.mjs` — [195 из 195](../../logs/2026-12-19-dashboard-task1/final-regressions.log), [код 0](../../logs/2026-12-19-dashboard-task1/final-regressions.exit). В обоих итоговых прогонах нет ошибок, пропусков и отмен.
+- `node --check lib/overview.mjs && node --check web/server.mjs && node --check web/chat.mjs && node --check web/chat-routes.mjs && node --check web/reports.mjs` — [код 0](../../logs/2026-12-19-dashboard-task1/syntax.exit). Проверенные файлы совпали с индексом Git. `git diff --cached --check` прошёл. В коммит включены только свои изменения. Полный прогон и независимое ревью остаются в Task 6.
+
+- 2026-12-20 09:41 CET Task 1: сделано — добавлен GET /api/overview с раздельными состояниями секций, проверены адресность, доступ через Caddy и отсутствие записей при чтении.

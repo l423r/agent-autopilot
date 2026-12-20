@@ -26,7 +26,8 @@ import { conflicts, heldResources, workerResources } from '../lib/worker-resourc
 import { planIdFor } from '../lib/plan-id.mjs';
 import { completeReport, openReportCycle } from '../lib/report-events.mjs';
 import { policyConfig, workerSettings } from '../lib/worker-budget.mjs';
-import { reportRoutes } from './reports.mjs';
+import { reportRoutes, overviewReports } from './reports.mjs';
+import { overview } from '../lib/overview.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -209,6 +210,21 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /markdown.mjs': (req, res) => sendFile(res, join(HERE, 'markdown.mjs'), 'text/javascript; charset=utf-8'),
 
     ...chats.routes,
+    'GET /api/overview': (req, res) => {
+      const query = new URL(req.url, 'http://x').searchParams;
+      for (const key of query.keys()) {
+        if (!['project', 'plan', 'planId'].includes(key) || query.getAll(key).length !== 1)
+          return sendJson(res, 400, { error: 'Неверные параметры обзора' });
+      }
+      try {
+        const view = overview(currentPolicy(), {
+          reports: overviewReports, chats: chats.activity, filter: Object.fromEntries(query),
+        });
+        return view ? sendJson(res, 200, view) : sendJson(res, 404, { error: 'Не найдено' });
+      } catch {
+        return sendJson(res, 503, { error: 'Обзор временно недоступен' });
+      }
+    },
     'GET /api/limits': async (req, res) => sendJson(res, 200, await cachedLimits()),
     'GET /api/projects': (req, res) => sendJson(res, 200, projects()),
 

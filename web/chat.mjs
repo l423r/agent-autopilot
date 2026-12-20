@@ -151,6 +151,9 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
       }
       return matches;
     }),
+    // The overview must never rebind projects or open a conversation.
+    activity: () => chatRegistry(root).filter(t => !t.trashedAt && !t.archived)
+      .map(t => ({ projectId: t.projectId, chatId: t.chatId, activity: activity(t) })),
     catalog: (filter, withActivity = false) => access((projects, topics) => projects
       .filter(p => filter === undefined || p.projectId === filter)
       .map(({ projectId, name }) => ({ projectId, name, topics: visible(topics, projectId).map(topic =>

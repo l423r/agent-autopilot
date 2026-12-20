@@ -396,5 +396,5 @@ async function openRoutes(cfg, dir, {
     clients.clear();
   }
 
-  return { routes, serveUpload, close };
+  return { routes, serveUpload, close, activity: store.activity };
 }

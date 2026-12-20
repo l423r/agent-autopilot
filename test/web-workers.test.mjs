@@ -25,7 +25,8 @@ async function fixture(t, reloadWorkers) {
   const cfg = {
     projectDir: projects[0].projectDir, planPath: 'plan.md', progressPath: 'plan.progress.md',
     autopilotDir: root, stateDir: join(root, 'state'), logDir: join(root, 'logs'),
-    projects, maxAttempts: 3, workers: { count: 2 }, reloadWorkers,
+    projects, maxAttempts: 3, workers: { count: 2 },
+    reloadWorkers: reloadWorkers && (() => reloadWorkers(cfg)),
   };
   mkdirSync(cfg.stateDir);
   writeFileSync(join(cfg.stateDir, 'queue.json'), JSON.stringify(projects.map(p => ({ ...p, planPath: 'plan.md' }))));
@@ -502,16 +503,19 @@ test('dashboard saves quota without pinning the light memory floor to the genera
 
 test('dashboard reloads the same owner thresholds as the dispatcher without changing state directory', async t => {
   let current;
-  const { base, cfg, initial } = await fixture(t, () => current);
+  // Chat registration already reads the policy during server startup.
+  const { base, cfg, initial } = await fixture(t, startup => current ?? startup);
   current = { ...cfg, workers: { ...cfg.workers, lightPairs: false } };
   for (const endpoint of ['workers', 'now', 'status']) {
     const data = await (await fetch(base + '/api/' + endpoint)).json();
     assert.equal((data.workers ?? data).settings.lightMemoryMiB, null);
   }
   current.workers = { count: 1, minMemoryMiB: 1780 };
+  assert.equal((await (await fetch(base + '/api/overview')).json()).now.count, 1);
   assert.equal((await (await fetch(base + '/api/workers')).json()).settings.lightMemoryMiB, 1780);
   assert.equal((await post(base, { type: 'settings', version: initial.version, settings: { count: 2 } })).status, 400);
   current.stateDir = '/private/another-state';
+  assert.equal((await fetch(base + '/api/overview')).status, 503);
   const unavailable = await fetch(base + '/api/workers');
   assert.equal(unavailable.status, 503);
   assert.doesNotMatch(await unavailable.text(), /private/);
