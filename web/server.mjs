@@ -430,11 +430,22 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     server.listen(port, '127.0.0.1', () => { server.off('error', fail); ok(); });
   }).catch(error => { chats.close(); throw error; });
 
+  let closeDesktop;
+  if (cfg.desktop?.enabled === true && cfg.desktop.socket) {
+    try {
+      const { desktopServer } = await import('./desktop.mjs');
+      closeDesktop = await desktopServer(cfg, sendJson);
+    } catch (error) {
+      server.close();
+      chats.close();
+      throw error;
+    }
+  }
   return {
     port: server.address().port,
     close: () => new Promise(r => {
       chats.close();
-      server.close(() => r());
+      server.close(() => r(closeDesktop?.()));
       server.closeAllConnections();
     }),
   };
