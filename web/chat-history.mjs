@@ -74,7 +74,14 @@ export function chatHistory(file) {
     return { nextBefore: null, entries: entries.reverse() };
   }
 
-  return { history, page };
+  function search(query) {
+    for (const { id, text } of newest()) {
+      const match = text.toLowerCase().indexOf(query);
+      if (match >= 0) return { messageId: id, snippet: text.slice(Math.max(0, match - 45), match + query.length + 75) };
+    }
+  }
+
+  return { history, page, search };
 }
 
 export function chatVersion(chat, latest = chat.latest()) {

@@ -62,6 +62,10 @@ export function chatTrash({ dir, now, inProject, newTopic, opened }) {
       topic.trashedAt = new Date(now()).toISOString();
       if (action === 'clear') {
         replacement = newTopic(topic.projectId, topic.title);
+        if (topic.taskKey) {
+          replacement.taskKey = topic.taskKey;
+          delete topic.taskKey;
+        }
         topic.replacementId = replacement.chatId;
         topics.splice(topics.indexOf(topic), 0, replacement);
       }

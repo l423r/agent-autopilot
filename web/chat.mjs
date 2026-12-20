@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync,
-  readSync, rmSync, writeFileSync } from 'node:fs';
+  readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { memoryContext } from '../lib/memory-context.mjs';
 import { sensitive } from '../lib/memory-sources.mjs';
 import { digest } from '../lib/memory-store.mjs';
@@ -63,9 +63,13 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
     return topic;
   }
 
-  function createTopic(projectId, title) {
+  function createTopic(projectId, title, taskKey) {
     return inProject(projectId, (_, topics) => {
+      const existing = taskKey && topics.find(t =>
+        !t.trashedAt && t.projectId === projectId && t.taskKey === taskKey);
+      if (existing) return publicTopic(existing);
       const topic = newTopic(projectId, title);
+      if (taskKey) topic.taskKey = taskKey;
       writeJsonAtomic(root, 'topics.json', [...topics, topic]);
       return topic;
     });
@@ -103,7 +107,13 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
         return action(latest, topics);
       });
       const change = action => whenIdle((latest, topics) => publicTopic(trash.change(latest, topics, action)));
-      const handle = { ...chat, reset: () => change('clear'), remove: () => change('delete'),
+      const edit = changes => whenIdle((latest, topics) => {
+        Object.assign(latest, changes, { revision: randomUUID() });
+        writeJsonAtomic(root, 'topics.json', topics);
+        opened.delete(chatId);
+        return publicTopic(latest);
+      });
+      const handle = { ...chat, edit, reset: () => change('clear'), remove: () => change('delete'),
         fork: (kind, request) => whenIdle((latest, topics) =>
           forkChat({ root, path, topic: latest, topics, newTopic, now }, kind, request)),
         origin: () => topic.source ? inTopic((_, path, latest, topics) => origin(root, latest, topics)) : {},
@@ -115,10 +125,36 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
   }
 
   const visible = (topics, projectId) => topics.filter(t => !t.trashedAt && t.projectId === projectId).map(publicTopic);
+  function activity(topic) {
+    const path = join(root, topic.chatId);
+    try {
+      checkChatFiles(path);
+      const stat = statSync(join(path, 'history.jsonl'), { throwIfNoEntry: false });
+      return stat ? `${stat.size}/${stat.mtimeMs}` : null;
+    } catch (error) {
+      // The catalog must stay usable if one topic's history is unavailable.
+      if (error.status === 404 || ['ENOENT', 'EACCES'].includes(error.code)) return null;
+      throw error;
+    }
+  }
+
   return {
-    catalog: filter => access((projects, topics) => projects
+    search: (projectId, query) => inProject(projectId, (_, topics) => {
+      const matches = [];
+      for (const topic of visible(topics, projectId)) {
+        const path = join(root, topic.chatId);
+        checkChatFiles(path);
+        const match = topic.title.toLowerCase().includes(query) ? {}
+          : chatHistory(join(path, 'history.jsonl')).search(query);
+        if (match) matches.push({ ...topic, ...match });
+        if (matches.length >= 50) break;
+      }
+      return matches;
+    }),
+    catalog: (filter, withActivity = false) => access((projects, topics) => projects
       .filter(p => filter === undefined || p.projectId === filter)
-      .map(({ projectId, name }) => ({ projectId, name, topics: visible(topics, projectId) }))),
+      .map(({ projectId, name }) => ({ projectId, name, topics: visible(topics, projectId).map(topic =>
+        withActivity ? { ...topic, activity: activity(topic) } : topic) }))),
     projects: () => access(projects => projects),
     topics: projectId => inProject(projectId, (_, topics) => visible(topics, projectId)),
     createTopic, open, trash: trash.list, restore: (...args) => publicTopic(trash.restore(...args)),

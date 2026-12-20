@@ -71,13 +71,14 @@
   .composer { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); }
   .attach { flex: none; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
     border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); font-size: 20px; cursor: pointer; }
-  .attach input { display: none; }
   .pending { flex-basis: 100%; display: flex; gap: 8px; overflow-x: auto; padding-top: 2px; }
   .pending .thumb { position: relative; flex: none; width: 72px; height: 72px; border-radius: 10px; overflow: hidden;
     background: var(--panel2); border: 1px solid var(--line); }
   .pending .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pending .thumb.loading img { opacity: .4; }
   .pending .thumb.failed { border-color: var(--bad); }
+  .attach:focus-within { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .attach input { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
   /* 44 px tap area, a small dark circle inside */
   .pending .thumb .x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: none; background: none;
     display: flex; align-items: flex-start; justify-content: flex-end; }
@@ -254,6 +255,94 @@
   .actions .btn { min-height: 56px; font-size: 18px; }
   .note { margin-top: 14px; min-height: 22px; font-size: 15px; overflow-wrap: anywhere; }
   .note.ok { color: var(--ok); } .note.warn { color: var(--warn); } .note.bad { color: var(--bad); }
+  /* Project workspace */
+  #tab-chat.active { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #chat-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .workspace-panel { display: none; flex-direction: column; gap: 12px; min-width: 0; padding: 14px;
+    background: var(--panel); overflow: auto; overflow-wrap: anywhere; }
+  .workspace-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  .workspace-head h2 { flex: 1 1 12ch; min-width: 0; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+  .workspace-head h2 small { display: block; color: var(--muted); font-weight: normal; }
+  .workspace-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .workspace-actions .btn, .workspace-head .btn { padding: 0 10px; font-size: 14px; }
+  .workspace-panel h2, .workspace-panel h3 { margin: 0; }
+  .workspace-panel h2 { font-size: 18px; }
+  .workspace-panel h3 { margin: 8px 0 4px; font-size: 14px; color: var(--muted); }
+  .workspace-field { display: grid; gap: 4px; margin: 6px 0; }
+  .workspace-field :is(input, select, textarea), .workspace-panel > input {
+    width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--text); font: inherit; }
+  .workspace-field input[type=file] { max-width: 100%; }
+  .workspace-field textarea { resize: vertical; }
+  .topic-list { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
+  .topic-list a, .workspace-link { color: var(--accent2); }
+  .topic-list a { display: grid; align-content: center; min-height: 44px; text-decoration: none; padding: 5px 8px;
+    border: 1px solid transparent; border-radius: 8px; }
+  .topic-list a[aria-current] { border-color: var(--accent2); background: var(--panel2); color: var(--text); }
+  .topic-list .unread { color: var(--ok); font-size: 12px; }
+  .topic-list small { color: var(--muted); }
+  .workspace-status:empty { display: none; }
+  .workspace-status { padding: 6px 10px; overflow-wrap: anywhere; }
+  .workspace-status.bad { color: var(--bad); }
+  #chat-context { align-self: stretch; background: var(--panel); padding: 5px 10px; font-size: 13px;
+    color: var(--muted); border-top: 1px solid var(--line); }
+  #chat-context p { margin: 3px 0; }
+  #chat-controls { flex-basis: 100%; font-size: 13px; }
+  .workspace-panel summary, .msg summary, .workspace-head summary, #chat-context summary { cursor: pointer; min-height: 44px; align-content: center; }
+  .msg:has(.message-actions) { position: relative; min-height: 44px; padding-right: 47px; }
+  .msg .message-actions { font: 13px/1.35 system-ui; white-space: normal; }
+  .msg .message-actions summary { position: absolute; top: 0; right: 0; display: grid; place-items: center;
+    width: 44px; height: 44px; list-style: none; font-size: 19px; border-radius: 12px; }
+  .message-actions summary::-webkit-details-marker { display: none; }
+  .message-actions summary:hover, .message-actions[open] summary { background: #ffffff19; }
+  .message-actions[open] { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -35px 0 0; }
+  .message-actions .btn { padding-inline: 10px; }
+  .workspace-actions [aria-pressed="true"] { border-color: var(--accent2); }
+  #chat-context progress { accent-color: var(--accent2); height: 9px; vertical-align: middle; }
+  .msg:focus, .msg.branch-point { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .msg.summary { align-self: flex-start; background: var(--panel2); white-space: pre-wrap; }
+  #topic-actions { position: relative; }
+  #topic-actions > div { position: absolute; z-index: 4; right: 0; top: 100%; width: min(250px, 85vw);
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  #topic-actions button { display: block; width: 100%; margin-bottom: 4px; text-align: left; }
+  #topic-actions button:last-child { margin-bottom: 0; }
+  #workspace-dialog { width: min(620px, calc(100% - 24px)); max-height: 88dvh; padding: 16px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); overflow-wrap: anywhere; }
+  #workspace-dialog h2 { margin: 0 0 8px; font-size: 19px; }
+  #workspace-dialog::backdrop { background: #07060abb; }
+  #workspace-dialog p { margin: 8px 0; }
+  #workspace-dialog pre { white-space: pre-wrap; background: var(--bg); padding: 10px; }
+  #workspace-dialog label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .memory-card, .trash-card { padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  .memory-card p, .trash-card p { margin: 6px 0; white-space: pre-wrap; }
+  .memory-card details { border-top: 1px solid var(--line); margin-top: 6px; }
+  #topic-back, #project-back { display: none; }
+  #tab-chat:not(.project-available) :is(#project-plan, #project-memory) { display: none; }
+  #topics-panel { border-right: 1px solid var(--line); }
+  #project-panel { border-left: 1px solid var(--line); }
+  @media (min-width: 840px) {
+    #tab-chat.active:not(.topics-closed) { grid-template-columns: 244px minmax(0, 1fr); }
+    #tab-chat:not(.topics-closed) #topics-panel { display: flex; }
+  }
+  @media (min-width: 1100px) {
+    #tab-chat.active.project-available:not(.project-closed) { grid-template-columns: minmax(0, 1fr) 320px; }
+    #tab-chat.active.project-available:not(.topics-closed):not(.project-closed) { grid-template-columns: 244px minmax(0, 1fr) 320px; }
+    #tab-chat.project-available:not(.project-closed) #project-panel { display: flex; }
+  }
+  @media (max-width: 1099px) {
+    #tab-chat.view-project #project-panel, #tab-chat.view-project #project-back { display: flex; }
+    #tab-chat.active.view-project { grid-template-columns: minmax(0, 1fr); }
+    #tab-chat.view-project :is(#topics-panel, #chat-main) { display: none; }
+  }
+  @media (max-width: 839px) {
+    #tab-chat.view-topics #topics-panel, #tab-chat.view-topics #topic-back { display: flex; }
+    #tab-chat.view-topics #chat-main { display: none; }
+    #topics-panel, #project-panel { border: 0; }
+    .workspace-head h2 { flex-basis: 100%; }
+    .workspace-head { gap: 4px; }
+    .workspace-head .btn { padding-inline: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -269,11 +358,36 @@
 
 <main>
   <section id="tab-chat" class="active">
+    <aside id="topics-panel" class="workspace-panel" aria-label="Темы">
+      <button id="topic-back" class="btn ghost" type="button">Назад к чату</button>
+      <h2>Темы</h2>
+      <input id="topic-search" type="search" aria-label="Поиск по темам" placeholder="Поиск по темам">
+      <select id="topic-project" aria-label="Проект для тем" class="btn ghost"></select>
+      <div class="workspace-actions">
+        <button id="topic-new" class="btn" type="button">Новый чат</button>
+        <button id="topic-archive" class="btn ghost" type="button" aria-pressed="false">Архив</button>
+        <button id="topic-trash" class="btn ghost" type="button" aria-pressed="false">Корзина</button>
+      </div>
+      <div id="topic-list" aria-live="polite"></div>
+    </aside>
+    <div id="chat-main">
+    <div class="workspace-head">
+      <h2 id="chat-title">Переписка</h2>
+      <button id="topics-toggle" class="btn ghost" type="button" aria-controls="topics-panel">Темы</button>
+      <button id="project-plan" class="btn ghost" type="button" aria-controls="project-panel">План проекта</button>
+      <button id="project-memory" class="btn ghost" type="button" aria-controls="project-panel">Память</button>
+      <details id="topic-actions"><summary>Действия темы</summary><div id="topic-menu"></div></details>
+    </div>
     <div class="scroll" id="chat-scroll">
+      <button id="older" class="btn ghost hidden" type="button">Загрузить предыдущие сообщения</button>
+      <p id="chat-origin"></p>
       <div class="msgs" id="msgs"></div>
       <div class="typing" id="typing">Планировщик думает…</div>
     </div>
+    <div id="chat-notice" class="workspace-status" role="status"></div>
+    <div id="chat-context" aria-live="polite"></div>
     <form class="composer" id="composer">
+      <div id="chat-controls" class="meta"></div>
       <div class="mentions hidden" id="mentions"></div>
       <div class="pending hidden" id="pending"></div>
       <button class="suggest hidden" id="suggest-btn" type="button"></button>
@@ -282,6 +396,17 @@
       <button class="btn" id="send-btn" type="submit">Отправить</button>
       <button class="btn stop hidden" id="stop-btn" type="button">Стоп</button>
     </form>
+    </div>
+    <aside id="project-panel" class="workspace-panel" aria-label="Рабочие материалы проекта">
+      <button id="project-back" class="btn ghost" type="button">Назад к чату</button>
+      <div class="workspace-actions" aria-label="Материалы проекта">
+        <button class="btn ghost" data-workspace="plan" type="button">План</button>
+        <button class="btn ghost" data-workspace="memory" type="button">Память проекта</button>
+        <button class="btn ghost" data-workspace="reports" type="button">Отчёты проекта</button>
+        <button id="project-collapse" class="btn ghost" type="button">Свернуть</button>
+      </div>
+      <div id="project-content"></div>
+    </aside>
   </section>
 
   <section id="tab-plan">
@@ -338,6 +463,7 @@
         <div id="report-card" class="hidden">
           <div class="report-toolbar">
             <button id="report-back" class="btn ghost" type="button">К фильтрам</button>
+            <button id="report-open-project" class="btn ghost hidden" type="button">Чаты проекта</button>
             <button id="report-show-plan" class="btn ghost hidden" type="button">К плану</button>
           </div>
           <article class="report-panel" id="report-card-content"></article>
@@ -424,6 +550,12 @@
   <button data-tab="status"><span class="ico">⚙️</span>Статус</button>
 </nav>
 
+<dialog id="workspace-dialog" aria-labelledby="workspace-dialog-title">
+  <h2 id="workspace-dialog-title"></h2>
+  <div id="workspace-dialog-body"></div>
+  <p id="workspace-dialog-status" role="status"></p>
+  <div id="workspace-dialog-actions" class="workspace-actions"></div>
+</dialog>
 <div class="toast hidden" id="toast" role="status"></div>
 <script type="module">
 import { renderMarkdown, splitSuggestion } from './markdown.mjs';
@@ -449,7 +581,8 @@ async function api(path, body) {
 
 /* ---------- Tabs ---------- */
 let currentTab = 'chat';
-function showTab(name, { fromReport = false } = {}) {
+function showTab(name, { fromReport = false, restore = true } = {}) {
+  if (currentTab === 'chat' && name !== 'chat') preserveFocus();
   if (currentTab === 'reports' && name !== 'reports') leaveReports();
   currentTab = name;
   for (const b of document.querySelectorAll('nav.tabs button')) {
@@ -459,6 +592,7 @@ function showTab(name, { fromReport = false } = {}) {
   }
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('active', s.id === `tab-${name}`);
   $('report-plan-return').classList.toggle('hidden', !fromReport);
+  if (name === 'chat' && restore) showChatMain();
   if (name === 'plan') return loadPlan();
   if (name === 'reports') return openReports();
   if (name === 'status') loadStatus();
@@ -550,17 +684,14 @@ async function tickStep(project, plan, task, step, address) {
   else if (r.taskDone) tickNote('Отмечено, автопилот продолжит в течение минуты', false);
   return r;
 }
-function remarksDraft(project, task, title) {
-  showTab('chat');
-  input.value = `@${project} ${task} «${title}»: замечания — `;
-  input.dispatchEvent(new Event('input'));
-  input.focus();
-}
-
 // «Очередь» (вкладка «План») и «Ждёт вас» (вкладка «Статус») — из одного /api/queue; без очереди оба блока скрыты.
+let renderedQueue;
 async function loadQueueView() {
   let q;
   try { q = await api('api/queue'); } catch { return; }
+  const signature = JSON.stringify(q);
+  if (renderedQueue === signature) return;
+  renderedQueue = signature;
   const list = $('queue');
   list.replaceChildren();
   q.items.forEach(item => {
@@ -607,7 +738,7 @@ async function loadQueueView() {
     enableTicks(text, w.waiting.steps.length, n => tickStep(w.project, w.plan, w.waiting.id, n, w.planId ? { planId: w.planId, version: q.version } : undefined));
     const remarks = el('button', 'btn ghost', 'Есть замечания');
     remarks.type = 'button';
-    remarks.addEventListener('click', () => remarksDraft(w.project, w.waiting.id, w.waiting.title));
+    remarks.addEventListener('click', () => remarksDraft(w.project, w.plan, w.waiting.id, w.waiting.title));
     li.append(el('div', 'wplan', `${w.project} / ${displayPlan(w)} — ${w.waiting.id}: ${w.waiting.title}`), text, el('div', 'wactions', null));
     li.firstChild.title = w.plan;
     li.lastChild.append(remarks);
@@ -933,7 +1064,7 @@ const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
 function bubble(role, text, at, images) {
   const n = el('div', `msg ${role}`);
   if (at) n.dataset.at = at;
-  if (role === 'assistant') { n.classList.add('md'); n.innerHTML = renderMarkdown(splitSuggestion(text).body); }
+  if (role === 'assistant') { n.classList.add('md'); paintMarkdown(n, text); }
   else if (role === 'user') {
     if (images?.length) n.append(imageLinks(images));
     n.append(...withMentions(text));
@@ -956,7 +1087,7 @@ function imageLinks(ids) {
   const box = el('div', 'imgs');
   for (const id of ids) {
     const a = el('a');
-    a.href = `uploads/${encodeURIComponent(id)}`;
+    a.href = 'uploads/' + encodeURIComponent(id) + '?' + new URLSearchParams(pair(selected));
     a.target = '_blank';
     a.rel = 'noopener';
     const img = el('img');
@@ -983,10 +1114,38 @@ function withMentions(text) {
   return nodes;
 }
 
+function paintMarkdown(node, text) {
+  node.innerHTML = renderMarkdown(splitSuggestion(text).body);
+  for (const item of node.querySelectorAll('a[href^="uploads/"], img[src^="uploads/"]')) {
+    const attr = item.tagName === 'IMG' ? 'src' : 'href';
+    const value = item.getAttribute(attr);
+    if (!value.includes('?') && selected)
+      item.setAttribute(attr, value + '?' + new URLSearchParams(pair(selected)));
+  }
+}
+
+function messageBubble(entry) {
+  const n = bubble(entry.role, entry.text, entry.at, entry.images);
+  if (!entry.id) return n;
+  const content = el('div', 'message-content');
+  content.append(...n.childNodes);
+  n.append(content);
+  n.id = 'message-' + entry.id;
+  n.tabIndex = -1;
+  const details = el('details', 'message-actions');
+  const summary = el('summary', '', '⋯');
+  summary.setAttribute('aria-label', 'Действия с сообщением');
+  details.append(summary, action('Ветка отсюда', () => forkFrom(entry.id)));
+  if (['user', 'assistant'].includes(entry.role))
+    details.append(action(entry.proposalSource ? 'Запомни · В память' : 'В память', () => memoryFromMessage(entry)));
+  n.append(details);
+  return n;
+}
+
 function renderHistory(entries) {
   msgs.replaceChildren();
   if (!entries.length) msgs.append(el('div', 'empty', 'Спросите планировщика о проектах и планах. Он может читать и менять планы автопилота.'));
-  for (const e of entries) msgs.append(bubble(e.role, e.text, e.at, e.images));
+  for (const e of entries) msgs.append(messageBubble(e));
   streamBubble = null;
   const last = entries.at(-1);
   setSuggestion(last?.role === 'assistant' ? splitSuggestion(last.text).suggestion : null);
@@ -999,6 +1158,7 @@ function setBusy(on) {
   $('typing').classList.toggle('on', on && !streamText);
   if (!on && streamBubble) { streamBubble.remove(); streamBubble = null; }
   updateSuggestion();
+  updateSend();
 }
 
 // The planner's likely next message: the field's placeholder and a one-tap button above it.
@@ -1036,55 +1196,429 @@ function paintStream() {
   }
   // Hide the service line while it is still arriving: any unfinished `<!--` tail.
   const shown = splitSuggestion(streamText).body.replace(/(^|\n)[ \t]*<!--[^\n]*$/, '');
-  streamBubble.innerHTML = renderMarkdown(shown);
+  paintMarkdown(streamBubble, shown);
   $('typing').classList.toggle('on', !streamText);
   if (stick) toBottom();
 }
 const queuePaint = () => { if (!renderQueued) { renderQueued = true; requestAnimationFrame(paintStream); } };
 
 let displayedChat;
-async function loadHistory() {
-  try {
-    const h = await api('api/history');
-    displayedChat = { projectId: h.projectId, chatId: h.chatId, version: h.version };
-    const stick = nearBottom();
-    renderHistory(h.entries);
-    setBusy(h.busy);
-    if (h.busy && streamText) queuePaint();
-    if (stick || !h.busy) toBottom();
-  } catch (err) {
-    renderHistory([{ role: 'error', text: `Не удалось загрузить историю: ${err.message}` }]);
+let selected;
+let runId;
+let historyLoad = 0;
+let nextBefore;
+let olderEntries = [];
+let renderedEntries = [];
+const topicStates = new Map();
+const keyOf = ({ projectId, chatId }) => projectId + '/' + chatId;
+const pair = ({ projectId, chatId }) => ({ projectId, chatId });
+const chatPath = (path, scope, extra) => 'api/' + path + '?' + new URLSearchParams({ ...pair(scope), ...extra });
+const chatLocation = (scope, messageId) => '?' + new URLSearchParams({ ...pair(scope), ...(messageId && { messageId }) });
+const current = scope => selected === scope;
+const showing = scope => selected && keyOf(selected) === keyOf(scope);
+const workspace = $('tab-chat');
+const topicModal = $('workspace-dialog');
+const number = new Intl.NumberFormat('ru-RU');
+const dateTime = value => new Date(value).toLocaleString('ru-RU', { timeZoneName: 'short' });
+const topicDate = value => new Date(value).toLocaleDateString('ru-RU');
+let source;
+let catalog = [];
+let catalogLoad = 0;
+let browseProject = 'general';
+let topicView = 'topics';
+let listLoad = 0;
+let listTimer;
+let catalogError;
+let rightView = 'plan';
+let rightLoad = 0;
+const planChoices = new Map();
+const topicMedia = matchMedia('(min-width: 840px)');
+const projectMedia = matchMedia('(min-width: 1100px)');
+
+function action(text, handler, primary = false) {
+  const b = el('button', primary ? 'btn' : 'btn ghost', text);
+  b.type = 'button';
+  b.addEventListener('click', handler);
+  return b;
+}
+
+function status(node, text = '', bad = false) {
+  node.textContent = text;
+  node.classList.toggle('bad', bad);
+}
+
+function labeled(label, node) {
+  const field = el('label', 'workspace-field');
+  node.setAttribute('aria-label', label);
+  field.append(el('span', '', label), node);
+  return field;
+}
+
+function editor(tag, value = '', maxLength = 20000) {
+  const node = el(tag);
+  node.value = value;
+  node.maxLength = maxLength;
+  if (tag === 'textarea') node.rows = 7;
+  return node;
+}
+
+function dialog(title, body, submitText, submit) {
+  const buttons = $('workspace-dialog-actions');
+  const message = $('workspace-dialog-status');
+  const cancel = action('Отмена', () => topicModal.close());
+  const confirm = submit && action(submitText, async () => {
+    confirm.disabled = cancel.disabled = true;
+    topicModal.dataset.pending = 'true';
+    status(message, 'Ожидание…');
+    try {
+      if (await submit() !== false) topicModal.close();
+    } catch (error) {
+      status(message, error.message, true);
+    } finally {
+      delete topicModal.dataset.pending;
+      confirm.disabled = cancel.disabled = false;
+    }
+  }, true);
+  $('workspace-dialog-title').textContent = title;
+  $('workspace-dialog-body').replaceChildren(...body);
+  buttons.replaceChildren(cancel, ...(confirm ? [confirm] : []));
+  status(message);
+  if (!topicModal.open) topicModal.showModal();
+}
+topicModal.addEventListener('cancel', event => { if (topicModal.dataset.pending) event.preventDefault(); });
+
+function chatNotice(text, bad = false) {
+  status($('chat-notice'), text, bad);
+}
+
+function topicFor(scope) {
+  return catalog.find(p => p.projectId === scope?.projectId)?.topics.find(t => t.chatId === scope.chatId);
+}
+
+function displayChatTitle() {
+  const project = catalog.find(p => p.projectId === selected?.projectId);
+  workspace.classList.toggle('project-available', Boolean(project && project.projectId !== 'general'));
+  const title = topicFor(selected)?.title || (selected?.projectId === 'general' ? 'Общий' : 'Переписка');
+  $('chat-title').replaceChildren(document.createTextNode(title));
+  if (project?.projectId !== 'general' && project) $('chat-title').append(el('small', '', project.name));
+  $('chat-controls').textContent = project?.projectId !== 'general' ? project?.name || '' : '';
+}
+
+function readSession(key, fallback) {
+  try { return JSON.parse(sessionStorage.getItem('workspace:' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+function writeSession(key, value) {
+  try { sessionStorage.setItem('workspace:' + key, JSON.stringify(value)); }
+  catch { /* The in-memory draft still works when storage is disabled. */ }
+}
+
+function stateFor(scope) {
+  const key = keyOf(scope);
+  if (!topicStates.has(key)) {
+    const saved = readSession(key, {});
+    topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
+      edited: saved.edited, target: saved.target, request: saved.request,
+      attachments: (saved.images ?? []).map(({ id, name }) => makeAttachment(scope, {
+        id, name, url: 'uploads/' + encodeURIComponent(id) + '?' + new URLSearchParams(pair(scope)), state: 'ready',
+      })) });
+  }
+  return topicStates.get(key);
+}
+
+function saveDraft(scope = selected) {
+  if (!scope) return;
+  const draft = stateFor(scope);
+  if (showing(scope)) {
+    Object.assign(draft, { value: input.value, start: input.selectionStart, end: input.selectionEnd });
+    if (displayedChat && currentTab === 'chat' && !workspace.matches('.view-topics, .view-project'))
+      draft.top = scroller.scrollTop;
+  }
+  writeSession(keyOf(scope), { value: draft.value, start: draft.start, end: draft.end, top: draft.top,
+    edited: draft.edited, target: draft.target, request: draft.request,
+    images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
+}
+
+function restoreComposer(scope) {
+  const draft = stateFor(scope);
+  input.value = draft.value;
+  input.setSelectionRange(draft.start ?? input.value.length, draft.end ?? input.value.length);
+  pendingBox.replaceChildren(...draft.attachments.map(a => a.node));
+  autosize();
+  updateSend();
+  updateSuggestion();
+}
+
+function preserveFocus() {
+  if (selected && currentTab === 'chat' && !workspace.matches('.view-topics, .view-project')) {
+    if (document.activeElement === input) stateFor(selected).edited = true;
+    saveDraft();
   }
 }
 
-let source = null;
-function connect() {
+function showChatMain(focus = true) {
+  const hidden = workspace.matches('.view-topics, .view-project');
+  workspace.classList.remove('view-topics', 'view-project');
+  autosize();
+  if (!selected) return;
+  const draft = stateFor(selected);
+  if (hidden && draft.top !== undefined) scroller.scrollTop = draft.top;
+  if (focus && draft.edited) input.focus({ preventScroll: true });
+  markRead(selected);
+}
+
+function captureAddress() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('projectId') && !q.has('chatId')) return null;
+  return { projectId: q.get('projectId') ?? '', chatId: q.get('chatId') ?? '', messageId: q.get('messageId') };
+}
+
+function chatLink(scope, label, messageId) {
+  const a = el('a', 'workspace-link', label);
+  a.href = chatLocation(scope, messageId);
+  a.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    chooseTopic(scope, { messageId });
+  });
+  return a;
+}
+
+async function chooseTopic(scope, { messageId, write = true, replace = false, focus = true } = {}) {
+  const target = pair(scope);
+  if (write) {
+    const location = chatLocation(target, messageId);
+    if (window.location.search + window.location.hash !== location)
+      history[replace ? 'replaceState' : 'pushState'](null, '', location);
+  }
+  if (currentTab !== 'chat' && write) showTab('chat', { restore: false });
+  if (selected && keyOf(selected) === keyOf(target) && displayedChat && !messageId) {
+    showChatMain(focus);
+    return;
+  }
+  preserveFocus();
   source?.close();
-  source = new EventSource('api/events');
-  source.addEventListener('busy', ev => {
-    const d = JSON.parse(ev.data);
-    if (d.busy) {
-      streamText = d.text || '';
-      if (!busy) loadHistory(); // pick up the user message sent from another tab
-      setBusy(true);
-      queuePaint();
-    } else {
-      streamText = '';
+  source = null;
+  historyLoad++;
+  selected = target;
+  browseProject = target.projectId;
+  $('topic-project').value = browseProject;
+  displayedChat = null;
+  olderEntries = [];
+  renderedEntries = [];
+  nextBefore = null;
+  streamText = '';
+  runId = null;
+  chatNotice('');
+  $('chat-origin').replaceChildren();
+  $('chat-context').replaceChildren();
+  $('older').classList.add('hidden');
+  mentionBox.classList.add('hidden');
+  renderHistory([]);
+  setBusy(false);
+  displayChatTitle();
+  $('topic-actions').open = false;
+  showChatMain(false);
+  restoreComposer(target);
+  const draft = stateFor(target);
+  await loadHistory({ scope: target, initialize: true, messageId, top: draft.top });
+  if (!current(target)) return;
+  if (displayedChat) connect(target);
+  if (focus && draft.edited && !messageId && currentTab === 'chat' &&
+      !workspace.matches('.view-topics, .view-project') && !topicModal.open)
+    input.focus({ preventScroll: true });
+  renderTopics();
+  if (projectMedia.matches && workspace.matches('.project-available:not(.project-closed)')) loadRight();
+}
+
+function displayContext(h, scope) {
+  const { meter } = h;
+  const box = $('chat-context');
+  const expanded = box.querySelector('details')?.open;
+  const percent = meter?.percent;
+  const description = percent == null ? 'Контекст · Нет данных'
+    : `Контекст ${Math.round(percent)}%${meter.source === 'estimate' ? ' · оценка' : ''}`;
+  box.replaceChildren(el('p', '', description + (meter?.model ? ' · ' + meter.model : '')));
+  if (meter?.windowTokens != null) {
+    const progress = el('progress');
+    progress.max = 100;
+    if (percent != null) progress.value = percent;
+    progress.setAttribute('aria-label', 'Заполнение контекста');
+    box.append(progress, el('p', '', `Окно ${number.format(meter.windowTokens)} токенов · доступно ${number.format(meter.availableTokens ?? 0)}`));
+  }
+  const compacted = meter?.lastCompactionAt;
+  if (compacted) {
+    box.append(el('p', '', 'Контекст сжат · ' + dateTime(compacted)));
+    const state = stateFor(scope);
+    if (state.compacted && state.compacted !== compacted || !state.compacted && state.initialized && !state.sawCompaction) {
+      chatNotice('Контекст сжат. Исходная переписка сохранена.');
+      state.sawCompaction = true;
+    }
+    state.compacted = compacted;
+  }
+  stateFor(scope).initialized = true;
+  const used = h.entries.findLast(e => e.memory)?.memory;
+  if (!used) return;
+  const details = el('details');
+  const summary = el('summary', '', `Учтено ${used.used.length} решений${used.conflicts.length ? ' · Есть противоречия' : ''}`);
+  details.append(summary);
+  if (expanded) details.open = true;
+  for (const item of used.used) {
+    details.append(action(item.reason, () => openRight('memory', { id: item.id, scope: item.projectId === 'global' ? 'global' : 'project' })));
+  }
+  if (used.changed.length) details.append(el('p', '', 'Источники изменились. Сверьте карточки в памяти проекта.'));
+  if (used.conflicts.length) {
+    details.append(el('p', '', 'Сверьте формулировки и источники перед изменением правила.'));
+    const conflictList = el('div');
+    details.append(conflictList);
+    const ids = new Set(used.conflicts.flat());
+    const references = used.used.filter(item => ids.has(item.id));
+    const showConflicts = async () => {
+      if (!details.open || conflictList.hasChildNodes() || !details.isConnected) return;
+      conflictList.append(el('p', 'meta', 'Загрузка формулировок…'));
+      const cards = await Promise.all(references.map(async item => {
+        const area = item.projectId === 'global' ? 'global' : 'project';
+        const control = action('Открыть карточку', () => openRight('memory', { id: item.id, scope: area }));
+        const node = el('div', 'memory-card');
+        try {
+          const { cards } = await api(memoryPath('', { projectId: scope.projectId, scope: area, id: item.id }));
+          const card = cards[0];
+          node.append(el('strong', '', card.topic), el('p', '', card.text),
+            memorySource(card.source, card.sourceState.available), control);
+        } catch { node.append(el('p', 'meta', 'Карточка недоступна')); }
+        return node;
+      }));
+      conflictList.replaceChildren(...cards);
+    };
+    details.addEventListener('toggle', showConflicts);
+    if (details.open) queueMicrotask(showConflicts);
+  }
+  const omitted = Object.values(used.skipped).reduce((sum, count) => sum + count, 0);
+  if (omitted) details.append(el('p', '', 'Пропущено: ' + omitted + '. ' +
+    Object.entries(used.skipped).filter(([, count]) => count).map(([reason, count]) =>
+      ({ unrelated: 'другая тема', limit: 'лимит контекста', status: 'ожидают подтверждения',
+        private: 'приватные данные', unavailable: 'память недоступна', changed: 'изменённые источники' }[reason] ?? reason) + ' — ' + count).join(', ')));
+  box.append(details);
+}
+
+function displayOrigin(h) {
+  const node = $('chat-origin');
+  node.replaceChildren();
+  if (!h.source) return;
+  if (h.source.kind === 'branch') {
+    node.append(el('span', 'meta', 'Точка ветвления'), document.createTextNode(' · '));
+    document.getElementById('message-' + h.branchPointId)?.classList.add('branch-point');
+  }
+  if (h.source.available) node.append(chatLink(h.source, 'Исходный диалог', h.source.messageId));
+  else node.append(el('span', 'meta', 'Исходный диалог недоступен'));
+}
+
+async function loadHistory({ scope = selected, initialize = false, messageId, top } = {}) {
+  if (!scope) return;
+  const request = ++historyLoad;
+  try {
+    let h = await api(chatPath('history', scope));
+    if (!current(scope) || request !== historyLoad) return;
+    if (messageId) {
+      while (!h.entries.some(e => e.id === messageId) && h.nextBefore) {
+        const earlier = await api(chatPath('history', scope, { before: h.nextBefore }));
+        if (!current(scope) || request !== historyLoad) return;
+        h = { ...h, entries: [...earlier.entries, ...h.entries], nextBefore: earlier.nextBefore };
+      }
+    }
+    displayedChat = { ...pair(scope), version: h.version };
+    const sticking = nearBottom();
+    const previousTop = scroller.scrollTop;
+    const entries = new Map([...olderEntries, ...h.entries].map(e => [e.id, e]));
+    if (!olderEntries.length) nextBefore = h.nextBefore;
+    if (messageId || olderEntries.length) olderEntries = [...entries.values()];
+    renderedEntries = [...entries.values()];
+    renderHistory(renderedEntries);
+    $('older').classList.toggle('hidden', !nextBefore);
+    displayOrigin(h);
+    displayContext(h, scope);
+    runId = h.runId;
+    setBusy(h.busy);
+    if (h.busy && streamText) queuePaint();
+    if (messageId) {
+      const match = document.getElementById('message-' + messageId);
+      if (match) {
+        match.scrollIntoView({ block: 'center' });
+        match.focus({ preventScroll: true });
+      } else chatNotice('Сообщение недоступно', true);
+    } else if (initialize && top !== undefined) scroller.scrollTop = top;
+    else if (sticking || initialize) toBottom();
+    else scroller.scrollTop = previousTop;
+    markRead(scope);
+    refreshTopicMenu();
+  } catch (error) {
+    if (!current(scope) || request !== historyLoad) return;
+    if (error.status === 404) {
+      source?.close();
+      displayedChat = null;
       setBusy(false);
-      loadHistory();
-      loadStatus();
+    }
+    chatNotice('Не удалось загрузить историю. ' + error.message, true);
+    $('chat-notice').append(' ', action('Повторить', () => chooseTopic(scope, { write: false, messageId })));
+    refreshTopicMenu();
+  }
+}
+
+$('older').addEventListener('click', async () => {
+  const scope = selected, before = nextBefore;
+  const button = $('older');
+  button.disabled = true;
+  try {
+    const earlier = await api(chatPath('history', scope, { before }));
+    if (!current(scope) || before !== nextBefore) return;
+    const height = scroller.scrollHeight;
+    olderEntries = [...earlier.entries, ...renderedEntries];
+    renderedEntries = olderEntries;
+    nextBefore = earlier.nextBefore;
+    msgs.prepend(...earlier.entries.map(messageBubble));
+    button.classList.toggle('hidden', !nextBefore);
+    scroller.scrollTop += scroller.scrollHeight - height;
+  } catch (error) {
+    if (current(scope)) chatNotice(error.message, true);
+  } finally { button.disabled = false; }
+});
+
+function connect(scope = selected) {
+  if (!scope) return;
+  source?.close();
+  const stream = new EventSource(chatPath('events', scope));
+  source = stream;
+  const live = () => current(scope) && source === stream;
+  stream.addEventListener('busy', ev => {
+    if (!live()) return;
+    const d = JSON.parse(ev.data);
+    const changed = runId !== d.runId || busy !== d.busy;
+    runId = d.runId;
+    streamText = d.text ?? '';
+    setBusy(d.busy);
+    if (d.busy) queuePaint();
+    if (changed) {
+      loadHistory({ scope });
+      if (!d.busy) { loadStatus(); loadCatalog(); }
     }
   });
-  source.addEventListener('delta', ev => {
-    streamText += JSON.parse(ev.data).text;
+  stream.addEventListener('delta', ev => {
+    const d = JSON.parse(ev.data);
+    if (!live() || d.runId !== runId) return;
+    streamText += d.text;
     queuePaint();
   });
-  source.addEventListener('error', ev => {
-    // Named 'error' events carry data; connection errors don't — EventSource retries those itself.
-    if (!ev.data) return;
-    const n = bubble('error', JSON.parse(ev.data).text);
-    msgs.append(n);
-    toBottom();
+  stream.addEventListener('error', ev => {
+    if (!live()) return;
+    if (ev.data) chatNotice(JSON.parse(ev.data).text, true);
+    else if (stream.readyState !== EventSource.CLOSED) {
+      chatNotice('Связь с чатом прервалась. Восстанавливаем…');
+      stream.addEventListener('open', () => {
+        if (live() && $('chat-notice').textContent.startsWith('Связь с чатом')) chatNotice('');
+      }, { once: true });
+      // A stream closed by another tab's removal will otherwise retry a 404 forever.
+      loadHistory({ scope });
+    }
   });
 }
 
@@ -1099,16 +1633,27 @@ input.addEventListener('input', autosize);
 const MAX_IMAGES = 5;
 const MAX_SIDE = 2000;
 const pendingBox = $('pending');
-let attachments = []; // { id, url, state: 'loading' | 'ready' | 'failed', node }
+const attachments = () => selected ? stateFor(selected).attachments : [];
 
 function updateSend() {
-  const uploading = attachments.some(a => a.state === 'loading');
-  const ready = attachments.some(a => a.state === 'ready');
-  $('send-btn').disabled = uploading || !(input.value.trim() || ready);
-  pendingBox.classList.toggle('hidden', !attachments.length);
+  const files = attachments();
+  const draft = selected && stateFor(selected);
+  const blocked = !displayedChat || draft?.sending || files.some(a => a.state !== 'ready');
+  $('send-btn').disabled = Boolean(blocked || !(input.value.trim() || files.length));
+  $('stop-btn').disabled = !runId;
+  pendingBox.classList.toggle('hidden', !files.length);
 }
-input.addEventListener('input', updateSend);
-input.addEventListener('input', updateSuggestion);
+input.addEventListener('input', () => {
+  updateSend();
+  updateSuggestion();
+  if (selected) {
+    stateFor(selected).edited = true;
+    saveDraft();
+  }
+});
+input.addEventListener('focus', () => { if (selected) stateFor(selected).edited = true; });
+input.addEventListener('select', () => saveDraft());
+scroller.addEventListener('scroll', () => { if (displayedChat) saveDraft(); });
 
 // Phone photos weigh megabytes: shrink to MAX_SIDE on the long side, JPEG 0.85.
 async function shrink(file) {
@@ -1124,54 +1669,66 @@ async function shrink(file) {
   return blob;
 }
 
-function removeAttachment(a) {
-  attachments = attachments.filter(x => x !== a);
-  a.node.remove();
-  URL.revokeObjectURL(a.url);
-  updateSend();
+function removeAttachment(scope, attachment) {
+  const files = stateFor(scope).attachments;
+  const index = files.indexOf(attachment);
+  if (index >= 0) files.splice(index, 1);
+  attachment.node.remove();
+  if (attachment.url.startsWith('blob:')) URL.revokeObjectURL(attachment.url);
+  saveDraft(scope);
+  if (showing(scope)) updateSend();
 }
 
-async function addImage(file) {
-  const a = { id: null, url: URL.createObjectURL(file), state: 'loading', node: el('div', 'thumb loading') };
+function makeAttachment(scope, a) {
+  a.node = el('div', 'thumb ' + a.state);
   const img = el('img');
   img.src = a.url;
-  img.alt = file.name;
+  img.alt = a.name;
   const x = el('button', 'x');
   x.append(el('span', null, '✕'));
   x.type = 'button';
   x.setAttribute('aria-label', 'Убрать картинку');
-  x.addEventListener('click', () => removeAttachment(a));
+  x.addEventListener('click', () => removeAttachment(scope, a));
   a.node.append(img, x);
-  attachments.push(a);
+  return a;
+}
+
+async function addImage(file, scope) {
+  const a = makeAttachment(scope, { id: null, name: file.name, url: URL.createObjectURL(file), state: 'loading' });
+  const files = stateFor(scope).attachments;
+  files.push(a);
   pendingBox.append(a.node);
   updateSend();
   try {
     const blob = await shrink(file);
-    const res = await fetch('api/upload', { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
+    if (!files.includes(a)) return;
+    const res = await fetch(chatPath('upload', scope), { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Ошибка ${res.status}`);
     a.id = data.id;
     a.state = 'ready';
-  } catch (err) {
+  } catch (error) {
     a.state = 'failed';
-    a.node.title = err.message;
-    msgs.append(bubble('error', `Картинка не загружена: ${err.message}`));
-    toBottom();
+    a.node.title = error.message;
+    if (showing(scope) && files.includes(a)) chatNotice('Картинка не загружена. ' + error.message, true);
   }
   a.node.classList.remove('loading');
   a.node.classList.toggle('failed', a.state === 'failed');
-  updateSend();
+  if (files.includes(a)) saveDraft(scope);
+  if (showing(scope)) updateSend();
 }
 
 // Pictures from 📎 or the clipboard; returns how many of the given files were pictures.
 function addFiles(list) {
   const files = [...list].filter(f => f.type.startsWith('image/'));
-  const room = MAX_IMAGES - attachments.length;
+  if (!displayedChat) return 0;
+  const scope = selected;
+  const room = MAX_IMAGES - attachments().length;
   if (files.length > room) {
     msgs.append(bubble('error', `Можно до ${MAX_IMAGES} картинок в сообщении.`));
     toBottom();
   }
-  for (const f of files.slice(0, Math.max(0, room))) addImage(f);
+  for (const f of files.slice(0, Math.max(0, room))) addImage(f, scope);
   return files.length;
 }
 
@@ -1200,11 +1757,12 @@ function mentionQuery() {
 }
 
 async function updateMentions() {
+  const scope = selected;
   const query = mentionQuery();
-  if (query === null) return mentionBox.classList.add('hidden');
+  if (query === null || !scope) return mentionBox.classList.add('hidden');
   if (!projectList) {
     try { projectList = await api('api/projects'); } catch { projectList = null; return mentionBox.classList.add('hidden'); }
-    if (mentionQuery() !== query) return updateMentions();
+    if (!current(scope) || mentionQuery() !== query) return;
   }
   const q = query.toLowerCase();
   const found = projectList.filter(p => p.name.toLowerCase().includes(q));
@@ -1213,7 +1771,11 @@ async function updateMentions() {
     b.type = 'button';
     b.append(el('small', null, p.error ? 'ошибка в config.json' : p.active ? 'в работе' : p.projectDir));
     b.addEventListener('pointerdown', ev => ev.preventDefault()); // keep the keyboard open
-    b.addEventListener('click', () => insertMention(p.name));
+    b.addEventListener('click', () => {
+      if (scope.projectId === 'general' || catalog.find(project => project.projectId === scope.projectId)?.name === p.name)
+        insertMention(p.name);
+      else openProject(p.name);
+    });
     return b;
   }));
   mentionBox.classList.toggle('hidden', !found.length);
@@ -1225,8 +1787,8 @@ function insertMention(name) {
   input.value = before + input.value.slice(caret).replace(/^[^\s]*\s?/, '');
   input.setSelectionRange(before.length, before.length);
   input.focus();
+  input.dispatchEvent(new Event('input'));
   mentionBox.classList.add('hidden');
-  autosize();
 }
 
 input.addEventListener('input', updateMentions);
@@ -1235,31 +1797,45 @@ input.addEventListener('blur', () => mentionBox.classList.add('hidden'));
 
 $('composer').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const text = input.value.trim();
-  const sent = attachments.filter(a => a.state === 'ready');
+  if (!displayedChat || busy) return;
+  const scope = selected;
+  const draft = stateFor(scope);
+  const value = input.value;
+  const text = value.trim();
+  const sent = [...draft.attachments];
   const images = sent.map(a => a.id);
-  if ((!text && !images.length) || attachments.some(a => a.state === 'loading') || busy) return;
-  $('send-btn').disabled = true;
+  if ((!text && !images.length) || sent.some(a => a.state !== 'ready') || draft.sending) return;
+  const signature = JSON.stringify([text, images]);
+  const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();
+  draft.request = { id: requestId, signature };
+  draft.sending = true;
+  saveDraft(scope);
+  updateSend();
   mentionBox.classList.add('hidden');
   try {
-    await api('api/chat', images.length ? { text, images } : { text });
-    input.value = '';
-    autosize();
-    setSuggestion(null);
-    for (const a of [...attachments]) removeAttachment(a);
-    msgs.querySelector('.empty')?.remove();
-    // The SSE 'busy' event may have already reloaded history with this very message.
-    const shown = [...msgs.querySelectorAll('.msg.user')].some(n =>
-      n.textContent === text && Math.abs(Date.now() - Date.parse(n.dataset.at)) <= 5000);
-    if (!shown) msgs.append(bubble('user', text, new Date().toISOString(), images));
-    streamText = '';
-    setBusy(true);
-    toBottom();
-  } catch (err) {
-    msgs.append(bubble('error', err.status === 409 ? 'Планировщик ещё отвечает — дождитесь или нажмите «Стоп».' : err.message));
-    toBottom();
+    await api('api/chat', { ...pair(scope), version: displayedChat.version, requestId, text, images });
+    const active = showing(scope);
+    if ((active ? input.value : draft.value) === value) {
+      draft.value = '';
+      if (active) input.value = '';
+    }
+    delete draft.request;
+    for (const attachment of sent) removeAttachment(scope, attachment);
+    if (active) {
+      chatNotice('');
+      autosize();
+      await loadHistory({ scope: selected });
+      if (showing(scope)) toBottom();
+    }
+  } catch (error) {
+    if (current(scope)) {
+      chatNotice(error.message, true);
+      if (error.status === 409) loadHistory({ scope });
+    }
   } finally {
-    updateSend();
+    draft.sending = false;
+    saveDraft(scope);
+    if (showing(scope)) updateSend();
   }
 });
 input.addEventListener('keydown', ev => {
@@ -1267,29 +1843,19 @@ input.addEventListener('keydown', ev => {
 });
 
 $('stop-btn').addEventListener('click', async () => {
-  try { await api('api/stop', {}); } catch (err) { msgs.append(bubble('error', err.message)); }
+  const scope = selected;
+  if (!scope || !runId) return;
+  try { await api('api/stop', { ...pair(scope), runId }); }
+  catch (error) { if (current(scope)) chatNotice(error.message, true); }
 });
 
 /* ---------- Menu ---------- */
 $('menu-btn').addEventListener('click', ev => { ev.stopPropagation(); $('menu').classList.toggle('hidden'); });
 document.addEventListener('click', () => $('menu').classList.add('hidden'));
-$('reset-btn').addEventListener('click', async () => {
+$('reset-btn').addEventListener('click', () => {
   $('menu').classList.add('hidden');
-  try {
-    if (!displayedChat) throw new Error('Сначала загрузите историю.');
-    const { projectId, chatId, version, expiresAt } = await api('api/chats/preview?' + new URLSearchParams(displayedChat));
-    const date = new Date(expiresAt).toLocaleString('ru-RU', { timeZoneName: 'short' });
-    if (!confirm(`Начать новый разговор? Откроется пустая тема. История, сессия и вложения попадут в корзину на 30 дней.\n` +
-      `Если подтвердить сейчас, их можно восстановить до ${date}. Затем пульт удалит их окончательно.\n` +
-      'Память проекта, отдельные копии, данные провайдера и резервные архивы сохранятся.')) return;
-    await api('api/reset', { projectId, chatId, version });
-    showTab('chat');
-    for (const a of [...attachments]) removeAttachment(a);
-    await loadHistory();
-  } catch (err) {
-    msgs.append(bubble('error', err.message));
-    toBottom();
-  }
+  showTab('chat');
+  discardTopic('clear', { legacy: true });
 });
 
 /* ---------- Limits ---------- */
@@ -1379,7 +1945,8 @@ function renderTasks(list, p, open, ctx) {
       const opening = body.classList.contains('hidden');
       if (opening && !body.childElementCount) {
         body.innerHTML = renderMarkdown(bodies.get(t.id) || '(нет текста)');
-        if (t.manual && ctx) enableTicks(body, t.boxes, n => tickStep(ctx.project, ctx.plan, t.id, n, ctx.address?.()));
+        if (t.manual && ctx && !ctx.readOnly) enableTicks(body, t.boxes, n => tickStep(ctx.project, ctx.plan, t.id, n, ctx.address?.()));
+        if (t.manual && ctx) body.append(action('Есть замечания', () => remarksDraft(ctx.project, ctx.plan, t.id, t.title)));
       }
       body.classList.toggle('hidden', !opening);
       li.classList.toggle('open', opening);
@@ -1826,6 +2393,7 @@ function reportStats(runs) {
 
 function renderReportCard(project, card) {
   openReport = { project, card };
+  $('report-open-project').classList.remove('hidden');
   $('report-show-plan').classList.toggle('hidden', !reportProjects.find(p => p.name === project)
     ?.plans.some(plan => plan.planPath === card.plan.planPath));
   const node = $('report-card-content');
@@ -1924,6 +2492,7 @@ async function openReports() {
   overview.classList.toggle('hidden', id !== null);
   reportCard.classList.toggle('hidden', id === null);
   openReport = null;
+  $('report-open-project').classList.add('hidden');
   $('report-show-plan').classList.add('hidden');
   if (id !== null) {
     reportScroll.scrollTop = 0;
@@ -1994,6 +2563,9 @@ $('report-back').addEventListener('click', () => {
   history.pushState(null, '', location.pathname + location.search);
   openReports();
 });
+$('report-open-project').addEventListener('click', () => {
+  if (openReport) openProject(openReport.project);
+});
 $('report-show-plan').addEventListener('click', async () => {
   if (!openReport) return;
   const { project, card } = openReport;
@@ -2009,18 +2581,746 @@ $('report-plan-return').firstElementChild.addEventListener('click', () => showTa
 window.addEventListener('hashchange', () => {
   if (reportIdFromHash() !== null || currentTab === 'reports') showTab('reports');
 });
+window.addEventListener('popstate', () => {
+  if (reportIdFromHash() !== null && currentTab !== 'reports') showTab('reports');
+  const address = captureAddress();
+  if (address && (!selected || keyOf(address) !== keyOf(selected) || address.messageId)) {
+    chooseTopic(address, { write: false, focus: currentTab === 'chat', messageId: address.messageId });
+  } else if (!address && selected?.projectId !== 'general') openWorkspace();
+});
 
 function refreshReportOverview() {
   if (currentTab === 'reports' && !overview.classList.contains('hidden'))
     loadReportOverview({ resetChoices: true, quiet: true });
 }
 
+/* ---------- Project navigation ---------- */
+function newRequestId() {
+  // randomUUID is only present in secure browser contexts.
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join('');
+}
+
+function markRead(scope) {
+  const topic = topicFor(scope);
+  if (topic?.activity && currentTab === 'chat' && !workspace.matches('.view-topics, .view-project'))
+    writeSession('read:' + keyOf(scope), topic.activity);
+}
+
+async function loadCatalog(quiet = false) {
+  const request = ++catalogLoad;
+  try {
+    const { projects } = await api('api/chats?activity=true');
+    if (request !== catalogLoad) return;
+    if (!Array.isArray(projects)) throw new Error('Список тем недоступен');
+    catalog = projects;
+    catalogError = null;
+    if (selected) markRead(selected);
+    const selector = $('topic-project');
+    if (!catalog.some(p => p.projectId === browseProject) && !selected) browseProject = 'general';
+    selector.replaceChildren(...catalog.map(p => new Option(p.name, p.projectId)));
+    selector.value = browseProject;
+    displayChatTitle();
+    refreshTopicMenu();
+    if (!quiet || topicView === 'topics' && !$('topic-search').value.trim()) renderTopics(quiet);
+  } catch (error) {
+    if (request !== catalogLoad) return;
+    catalogError = error.message;
+    if (!quiet || !catalog.length) renderTopics();
+  }
+}
+
+function topicRow(topic) {
+  const li = el('li');
+  const a = chatLink(topic, topic.title, topic.messageId);
+  if (selected && keyOf(topic) === keyOf(selected)) a.setAttribute('aria-current', 'page');
+  if (topic.pinned) a.append(el('small', '', 'Закреплён'));
+  if (!a.hasAttribute('aria-current') && topic.activity && readSession('read:' + keyOf(topic), '') !== topic.activity)
+    a.append(el('span', 'unread', 'Новые сообщения'));
+  if (topic.snippet) a.append(el('small', '', topic.snippet));
+  li.append(a);
+  return li;
+}
+
+let topicListSignature;
+function topicGroups(node, groups) {
+  const signature = JSON.stringify([groups, selected, topicView, $('topic-search').value,
+    groups.flatMap(project => project.topics.map(topic => readSession('read:' + keyOf(topic), '')))]);
+  if (topicListSignature === signature) return;
+  topicListSignature = signature;
+  const focused = document.activeElement?.closest('#topic-list a')?.getAttribute('href');
+  node.replaceChildren();
+  for (const project of groups) {
+    const topics = project.topics.filter(t => topicView === 'archive' ? t.archived : !t.archived);
+    if (!topics.length && (topicView !== 'topics' || $('topic-search').value.trim())) continue;
+    const list = el('ul', 'topic-list');
+    topics.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+    list.append(...topics.map(topicRow));
+    if (project.projectId !== 'general' || !topics.length) node.append(el('h3', '', project.name));
+    node.append(topics.length ? list : el('p', 'meta', 'Тем пока нет'));
+  }
+  if (!node.childElementCount) node.append(el('p', 'meta', topicView === 'archive' ? 'Архив пуст' : 'Темы не найдены'));
+  if (focused) [...node.querySelectorAll('a')].find(a => a.getAttribute('href') === focused)?.focus({ preventScroll: true });
+}
+
+async function renderTopics(quiet = false) {
+  const request = ++listLoad;
+  const panel = $('topic-list');
+  const query = $('topic-search').value.trim();
+  const projectId = browseProject;
+  const mode = topicView;
+  if (catalogError && !catalog.length) {
+    panel.replaceChildren(el('p', 'bad', catalogError), action('Повторить', () => loadCatalog()));
+    return;
+  }
+  if (mode === 'topics' && !query) {
+    topicGroups(panel, catalog);
+    return;
+  }
+  topicListSignature = null;
+  if (!quiet) panel.replaceChildren(el('p', 'meta', 'Загрузка…'));
+  try {
+    if (mode === 'trash') {
+      const { topics } = await api('api/chats/trash?' + new URLSearchParams({ projectId }));
+      if (request !== listLoad) return;
+      panel.replaceChildren(...topics.map(topic => {
+        const card = el('article', 'trash-card');
+        card.append(el('strong', '', topic.title), el('p', 'meta', 'Удаление ' + topicDate(topic.expiresAt)),
+          action('Восстановить', async ev => {
+            const button = ev.currentTarget;
+            button.disabled = true;
+            const result = el('p', 'workspace-status');
+            card.append(result);
+            status(result, 'Восстановление…');
+            try {
+              const restored = await api('api/chats/restore', { ...pair(topic), version: topic.version });
+              topicView = 'topics';
+              $('topic-trash').setAttribute('aria-pressed', 'false');
+              $('topic-search').disabled = false;
+              await loadCatalog();
+              await chooseTopic(restored);
+            } catch (error) { status(result, error.message, true); button.disabled = false; }
+          }));
+        return card;
+      }));
+      if (!topics.length) panel.append(el('p', 'meta', 'Корзина пуста'));
+      return;
+    }
+    const project = catalog.find(p => p.projectId === projectId);
+    if (!project) throw new Error('Проект недоступен');
+    const result = query ? await api('api/chats/search?' + new URLSearchParams({ projectId, q: query })) : project;
+    if (request === listLoad) topicGroups(panel, [{ ...project, topics: result.topics }]);
+  } catch (error) {
+    if (request === listLoad) panel.replaceChildren(el('p', 'bad', error.message), action('Повторить', () => renderTopics()));
+  }
+}
+
+$('topic-search').maxLength = 200;
+$('topic-search').addEventListener('input', () => {
+  listLoad++;
+  clearTimeout(listTimer);
+  listTimer = setTimeout(renderTopics, 180);
+});
+$('topic-project').addEventListener('change', () => {
+  browseProject = $('topic-project').value;
+  renderTopics();
+});
+for (const mode of ['archive', 'trash']) $('topic-' + mode).addEventListener('click', () => {
+  topicView = topicView === mode ? 'topics' : mode;
+  for (const item of ['archive', 'trash']) $('topic-' + item).setAttribute('aria-pressed', String(topicView === item));
+  $('topic-search').disabled = topicView === 'trash';
+  renderTopics();
+});
+
+$('topics-toggle').addEventListener('click', () => {
+  preserveFocus();
+  if (topicMedia.matches) {
+    workspace.classList.toggle('topics-closed');
+    if (workspace.classList.contains('topics-closed')) showChatMain();
+    else $('topic-search').focus();
+  } else {
+    workspace.classList.remove('view-project');
+    workspace.classList.add('view-topics');
+    $('topic-back').focus();
+  }
+  loadCatalog();
+});
+$('topic-back').addEventListener('click', () => showChatMain());
+
+function chooseProjectField(projectId, allowGeneral = true) {
+  const select = el('select');
+  for (const project of catalog) {
+    if (allowGeneral || project.projectId !== 'general') select.add(new Option(project.name, project.projectId));
+  }
+  if ([...select.options].some(o => o.value === projectId)) select.value = projectId;
+  return select;
+}
+
+$('topic-new').addEventListener('click', () => {
+  const project = chooseProjectField(browseProject);
+  const title = editor('input', '', 200);
+  dialog('Новый чат', [labeled('Проект', project), labeled('Название темы', title)], 'Создать чат', async () => {
+    const topic = await api('api/chats', { projectId: project.value, title: title.value });
+    await openCreated(topic);
+  });
+  title.focus();
+});
+
+async function openCreated(topic) {
+  if (!topic.archived) {
+    topicView = 'topics';
+    $('topic-archive').setAttribute('aria-pressed', 'false');
+    $('topic-trash').setAttribute('aria-pressed', 'false');
+    $('topic-search').disabled = false;
+    $('topic-search').value = '';
+  }
+  await loadCatalog();
+  await chooseTopic(topic, { focus: false });
+}
+
+async function openProject(name) {
+  try {
+    if (!catalog.length) await loadCatalog();
+    const project = catalog.find(p => p.name === name && p.projectId !== 'general');
+    if (!project) throw new Error('Проект недоступен');
+    const existing = project.topics.find(t => !t.archived && !t.taskKey && !t.source)
+      ?? project.topics.find(t => !t.archived);
+    const topic = existing ?? await api('api/chats', { projectId: project.projectId, title: project.name });
+    await openCreated(topic);
+  } catch (error) { tickNote(error.message); }
+}
+
+async function remarksDraft(project, plan, task, title) {
+  try {
+    if (!catalog.length) await loadCatalog();
+    const match = catalog.find(p => p.name === project && p.projectId !== 'general');
+    if (!match) throw new Error('Проект задачи недоступен');
+    const topic = await api('api/chats', {
+      projectId: match.projectId, title: `${task}: ${title}`.slice(0, 200), taskKey: JSON.stringify([plan, task]),
+    });
+    await openCreated(topic);
+    if (selected?.chatId !== topic.chatId) return;
+    if (!input.value.trim()) {
+      input.value = `${task} «${title}» (${plan}): замечания — `;
+      input.dispatchEvent(new Event('input'));
+    }
+    input.focus();
+  } catch (error) { tickNote(error.message); }
+}
+
+function busyAction(error, scope) {
+  if (!current(scope)) return;
+  chatNotice(error.message, true);
+  if (error.status === 409) loadHistory({ scope });
+}
+
+function refreshTopicMenu() {
+  const menu = $('topic-menu');
+  menu.replaceChildren();
+  const actions = $('topic-actions');
+  actions.classList.toggle('hidden', !displayedChat);
+  if (!displayedChat) return;
+  const topic = topicFor(selected);
+  menu.append(
+    action('Продолжить в новом чате', previewContinuation),
+    action('Переименовать', renameTopic),
+    action(topic?.pinned ? 'Открепить' : 'Закрепить', () => editTopic('edit', { pinned: !topic?.pinned })),
+    action(topic?.archived ? 'Вернуть из архива' : 'В архив', () => editTopic('archive', { archived: !topic?.archived })),
+    action('Очистить чат', () => discardTopic('clear')),
+    action('Удалить чат', () => discardTopic('delete')),
+  );
+}
+
+async function editTopic(action, data, scope = selected, version = displayedChat?.version) {
+  if (!version) return;
+  try {
+    await api('api/chats/' + action, { ...pair(scope), version, ...data });
+    if (current(scope)) {
+      $('topic-actions').open = false;
+      await loadHistory({ scope });
+    }
+    await loadCatalog();
+  } catch (error) {
+    if (topicModal.open) throw error;
+    busyAction(error, scope);
+  }
+}
+
+function renameTopic() {
+  const scope = selected, version = displayedChat?.version;
+  const title = editor('input', topicFor(scope)?.title ?? '', 200);
+  dialog('Переименовать тему', [labeled('Название темы', title)], 'Сохранить', () =>
+    editTopic('edit', { title: title.value }, scope, version));
+  title.select();
+}
+
+async function forkFrom(messageId) {
+  if (!displayedChat) return;
+  const scope = selected;
+  const version = displayedChat.version;
+  const draft = stateFor(scope);
+  const key = 'branch:' + version + ':' + messageId;
+  if (draft.forkPending) return;
+  draft.forkPending = true;
+  draft.fork ??= {};
+  draft.fork[key] ??= newRequestId();
+  chatNotice('Создаём ветку…');
+  try {
+    const topic = await api('api/chats/branch', { ...pair(scope), version, messageId, requestId: draft.fork[key] });
+    delete draft.fork[key];
+    if (current(scope)) await openCreated(topic);
+    else await loadCatalog();
+  } catch (error) { busyAction(error, scope); }
+  finally { draft.forkPending = false; }
+}
+
+async function previewContinuation() {
+  if (!displayedChat) return;
+  const scope = selected;
+  const version = displayedChat.version;
+  chatNotice('Готовим сводку…');
+  try {
+    const preview = await api('api/chats/continue/preview', { ...pair(scope), version });
+    if (!current(scope)) return;
+    chatNotice('');
+    const summary = editor('textarea', preview.summary);
+    const draft = stateFor(scope);
+    draft.continuation ??= {};
+    dialog('Продолжить в новом чате', [
+      el('p', 'meta', 'В новый чат перейдут согласованная сводка и ссылка на источник.'),
+      labeled('Сводка', summary),
+    ], 'Создать продолжение', async () => {
+      const signature = JSON.stringify([preview.previewId, summary.value]);
+      const requestId = draft.continuation.signature === signature ? draft.continuation.id : newRequestId();
+      draft.continuation = { signature, id: requestId };
+      const topic = await api('api/chats/continue', {
+        ...pair(scope), version: preview.version, previewId: preview.previewId,
+        summary: summary.value, requestId, confirm: true,
+      });
+      delete draft.continuation;
+      await openCreated(topic);
+    });
+  } catch (error) { busyAction(error, scope); }
+}
+
+async function discardTopic(mode, { legacy = false } = {}) {
+  if (!displayedChat) return;
+  const scope = selected;
+  const version = displayedChat.version;
+  const clear = mode === 'clear';
+  chatNotice('Проверяем состояние темы…');
+  try {
+    const preview = await api(chatPath('chats/preview', scope, { version }));
+    if (!current(scope)) return;
+    chatNotice('');
+    const consequence = 'История, сессия и вложения попадут в корзину на 30 дней.' + (clear ? ' Откроется пустая тема.' : '');
+    const deadline = 'Окончательное удаление ' + dateTime(preview.expiresAt);
+    const retained = 'Память проекта, отдельные копии, данные провайдера и резервные архивы сохранятся.';
+    const apply = async () => {
+      const result = await api(legacy ? 'api/reset' : 'api/chats/' + mode,
+        { ...pair(scope), version: preview.version, confirm: true });
+      if (clear) await openCreated(result);
+      else {
+        source?.close();
+        displayedChat = null;
+        renderHistory([]);
+        updateSend();
+        await loadCatalog();
+        const project = catalog.find(p => p.projectId === scope.projectId);
+        const first = project?.topics.find(t => !t.archived);
+        if (first) await chooseTopic(first, { focus: false, replace: true });
+        else {
+          $('chat-title').textContent = project?.name ?? 'Переписка';
+          chatNotice('Тема в корзине. Откройте список тем, чтобы создать чат или восстановить историю.');
+        }
+      }
+    };
+    if (legacy) {
+      if (confirm(['Начать новый разговор?', consequence, deadline, retained].join('\n'))) await apply();
+    } else {
+      dialog(clear ? 'Очистить чат' : 'Удалить чат', [
+        el('p', '', consequence), el('p', '', deadline), el('p', 'meta', retained),
+      ], clear ? 'Подтвердить очистку' : 'Переместить в корзину', apply);
+    }
+  } catch (error) { busyAction(error, scope); }
+}
+
+/* ---------- Project materials ---------- */
+function openRight(view, options) {
+  preserveFocus();
+  rightView = view;
+  workspace.classList.remove('project-closed', 'view-topics');
+  if (!projectMedia.matches) {
+    workspace.classList.add('view-project');
+    if (!topicModal.open) $('project-back').focus();
+  }
+  return loadRight(options);
+}
+
+$('project-back').addEventListener('click', () => showChatMain());
+$('project-collapse').addEventListener('click', () => {
+  workspace.classList.add('project-closed');
+  showChatMain();
+});
+$('project-plan').addEventListener('click', () => openRight('plan'));
+$('project-memory').addEventListener('click', () => openRight('memory'));
+for (const button of workspace.querySelectorAll('[data-workspace]'))
+  button.addEventListener('click', () => openRight(button.dataset.workspace));
+projectMedia.addEventListener('change', () => workspace.classList.remove('view-project'));
+topicMedia.addEventListener('change', () => workspace.classList.remove('view-topics'));
+
+async function loadRight(options) {
+  const request = ++rightLoad;
+  const panel = $('project-content');
+  const scope = selected;
+  const project = catalog.find(p => p.projectId === scope?.projectId && p.projectId !== 'general');
+  for (const button of workspace.querySelectorAll('[data-workspace]'))
+    button.setAttribute('aria-pressed', String(button.dataset.workspace === rightView));
+  if (!project) {
+    panel.replaceChildren(el('p', 'meta', 'Выберите тему проекта, чтобы открыть его материалы.'));
+    return;
+  }
+  const active = () => request === rightLoad && current(scope);
+  const title = el('h2', '', project.name);
+  const content = el('div');
+  panel.replaceChildren(title, content);
+  if (rightView === 'memory') return openMemory(content, project, options);
+  content.append(el('p', 'meta', 'Загрузка…'));
+  try {
+    if (rightView === 'reports') {
+      const result = await api(reportPath('', reportListQuery(project.name, { period: 'all', plans: new Set() })));
+      if (!active()) return;
+      content.replaceChildren(action('Открыть отчёты проекта', () => {
+        rememberReportProject(project.name);
+        if (reportIdFromHash() !== null) history.pushState(null, '', location.pathname + location.search);
+        showTab('reports');
+      }));
+      if (result.items?.length) content.append(reportItems(result.items.map(item => reportLink(item.id, item.plan.title))));
+      return;
+    }
+    const projects = await api('api/projects');
+    if (!active()) return;
+    const record = projects.find(p => p.name === project.name);
+    const plans = record?.plans ?? [];
+    const select = el('select');
+    select.add(new Option('Выберите план', ''));
+    for (const plan of plans) select.add(new Option(displayPlan(plan), plan.planPath));
+    select.value = planChoices.get(project.projectId) ?? readSession('plan:' + project.projectId, '');
+    const planBody = el('div');
+    let revision = 0;
+    const display = async () => {
+      const choice = select.value;
+      const version = ++revision;
+      planChoices.set(project.projectId, choice);
+      writeSession('plan:' + project.projectId, choice);
+      planBody.replaceChildren();
+      if (!choice) return;
+      planBody.append(el('p', 'meta', 'Загрузка плана…'));
+      try {
+        const data = await api('api/plan?' + new URLSearchParams({ project: project.name, plan: choice }));
+        if (!active() || revision !== version) return;
+        const list = el('ul', 'tasks');
+        renderTasks(list, data, new Set(), { project: project.name, plan: choice, readOnly: true });
+        planBody.replaceChildren(list);
+      } catch (error) {
+        if (active() && revision === version) planBody.replaceChildren(el('p', 'bad', error.message));
+      }
+    };
+    select.addEventListener('change', display);
+    content.replaceChildren(plans.length ? labeled('План проекта', select) : el('p', 'meta', 'У проекта пока нет планов.'),
+      planBody);
+    display();
+  } catch (error) {
+    if (active()) content.replaceChildren(el('p', 'bad', rightView === 'reports' && error.status === 404
+      ? 'Отчёты недоступны' : error.message), action('Повторить', () => loadRight()));
+  }
+}
+
+/* ---------- Project memory ---------- */
+const memoryTypes = {
+  requirement: 'Требование', architecture: 'Архитектура', design: 'Дизайн', infrastructure: 'Инфраструктура',
+  decision: 'Решение', problem: 'Проблема', preference: 'Предпочтение',
+};
+const memoryStatuses = { proposal: 'Предложение', confirmed: 'Подтверждено', review: 'Требует проверки', obsolete: 'Устарело' };
+
+function memoryPath(route, query) {
+  return 'api/memory' + route + (query ? '?' + new URLSearchParams(query) : '');
+}
+
+function memorySource(source, available = true) {
+  if (!available) return el('span', 'meta', 'Источник недоступен');
+  if (source.kind === 'message') return chatLink(source, 'К сообщению', source.messageId);
+  return el('span', 'meta', source.path ?? (source.kind === 'commit' ? 'Коммит ' + source.version : 'Запись владельца'));
+}
+
+function memoryEditor(address, version, { card, source, text, topic, replace = false } = {}) {
+  const subject = editor('input', topic ?? card?.topic ?? '', 200);
+  const statement = editor('textarea', text ?? card?.text ?? '');
+  const type = el('select');
+  for (const [value, label] of Object.entries(memoryTypes)) {
+    if (address.scope !== 'global' || value === 'preference') type.add(new Option(label, value));
+  }
+  type.value = card?.type ?? (address.scope === 'global' ? 'preference' : 'decision');
+  const body = [
+    labeled('Тема решения', subject), labeled('Тип записи', type), labeled('Формулировка', statement),
+    memorySource(source ?? card?.source ?? { kind: 'manual' }, card?.sourceState?.available ?? true),
+  ];
+  if (replace && card) body.unshift(el('p', 'meta', 'Текущая формулировка'), el('p', '', card.text));
+  dialog(card ? replace ? 'Заменить правило' : 'Исправить карточку' : 'Предложение в память',
+    body, 'Сохранить предложение', async () => {
+      const result = await api(memoryPath(''), {
+        ...address, version, action: card ? replace ? 'replace' : 'edit' : 'create',
+        ...(card && { id: card.id }), ...(source && { source }),
+        topic: subject.value, type: type.value, text: statement.value,
+      });
+      if (selected?.projectId !== address.projectId && selected?.projectId === 'general')
+        await openProject(catalog.find(p => p.projectId === address.projectId)?.name);
+      if (selected?.projectId === address.projectId) openRight('memory', { id: result.card.id, scope: address.scope });
+    });
+}
+
+async function memoryFromMessage(entry) {
+  const scope = selected;
+  if (!displayedChat) return;
+  const proposal = {
+    source: entry.proposalSource ?? { kind: 'message', ...pair(scope), messageId: entry.id },
+    text: splitSuggestion(entry.text).body.replace(/^запомни[,:]?\s+/iu, '').slice(0, 20000),
+    topic: topicFor(scope)?.title,
+  };
+  const prepare = async projectId => {
+    const address = { projectId, scope: 'project' };
+    const { version } = await api(memoryPath('', address));
+    if (current(scope)) memoryEditor(address, version, proposal);
+  };
+  try {
+    if (scope.projectId === 'general') {
+      const project = chooseProjectField(undefined, false);
+      if (!project.options.length) throw new Error('В пульте нет подключённых проектов');
+      dialog('Выбрать проект для предложения', [labeled('Проект', project)], 'Открыть редактор', async () => {
+        await prepare(project.value);
+        return false;
+      });
+    } else await prepare(scope.projectId);
+  } catch (error) { busyAction(error, scope); }
+}
+
+function openMemory(node, project, options = {}) {
+  const q = editor('input', '', 200);
+  q.type = 'search';
+  const scope = el('select');
+  scope.append(new Option('Проект', 'project'), new Option('Общие предпочтения', 'global'));
+  scope.value = options.scope ?? 'project';
+  const type = el('select');
+  type.add(new Option('Все типы', ''));
+  for (const [value, label] of Object.entries(memoryTypes)) type.add(new Option(label, value));
+  const state = el('select');
+  state.add(new Option('Все статусы', ''));
+  for (const [value, label] of Object.entries(memoryStatuses)) state.add(new Option(label, value));
+  const cards = el('div');
+  const tools = el('div', 'workspace-actions');
+  const message = el('p', 'workspace-status');
+  message.setAttribute('role', 'status');
+  node.append(labeled('Область памяти', scope), labeled('Поиск в памяти', q), labeled('Тип', type),
+    labeled('Статус', state), tools, message, cards);
+  let request = 0;
+  let id = options.id;
+  let timer;
+
+  async function load() {
+    const revision = ++request;
+    const address = { projectId: project.projectId, scope: scope.value };
+    status(message, 'Загрузка памяти…');
+    tools.replaceChildren();
+    cards.replaceChildren();
+    try {
+      const query = { ...address };
+      if (id) query.id = id;
+      if (q.value.trim()) query.q = q.value.trim();
+      if (type.value) query.type = type.value;
+      if (state.value) query.status = state.value;
+      const data = await api(memoryPath('', query));
+      if (revision !== request || !node.isConnected) return;
+      if (data.damaged) throw new Error('Память повреждена. Восстановите её из копии.');
+      status(message);
+      const { version } = data;
+      const refresh = () => { id = null; load(); };
+      const change = async (card, operation, fields, button) => {
+        button.disabled = true;
+        status(message, 'Сохранение…');
+        try {
+          const result = await api(memoryPath(''), { ...address, version, id: card.id, action: operation, ...fields });
+          if (operation === 'delete') { id = null; tickNote(result.notice, false); }
+          if (revision === request) await load();
+        } catch (error) {
+          if (revision === request) {
+            status(message, error.message, true);
+            if (error.status === 409) message.append(' ', action('Обновить карточки', load));
+          }
+        } finally { button.disabled = false; }
+      };
+      if (id) tools.append(action('Все карточки', refresh));
+      tools.append(action('Новое предложение', () => memoryEditor(address, version)),
+        action('Скачать копию', () => exportMemory(address)),
+        action('Восстановить из копии', () => restoreMemory(address, version, refresh)));
+      if (address.scope === 'project')
+        tools.append(action('Предпросмотр импорта', () => previewImport(address, version, refresh)));
+      for (const card of data.cards) {
+        const node = el('article', 'memory-card');
+        node.append(el('strong', '', card.topic), el('p', '', card.text),
+          el('p', 'meta', memoryStatuses[card.status]), el('p', 'meta', memoryTypes[card.type]),
+          memorySource(card.source, card.sourceState.available));
+        if (card.sourceState.changed || card.gitState?.changed || card.gitState?.pending) {
+          node.append(el('p', 'bad', card.sourceState.changed ? 'Источник изменился' : 'Версии правила различаются'));
+          const sourceDiff = card.gitState?.text ?? card.sourceState.text;
+          if (sourceDiff) node.append(el('p', 'meta', sourceDiff));
+        }
+        const controls = el('div', 'workspace-actions');
+        const update = (label, operation, fields) => controls.append(action(label,
+          event => change(card, operation, fields, event.currentTarget)));
+        controls.append(action('Исправить', () => memoryEditor(address, version, { card })),
+          action('Заменить', () => memoryEditor(address, version, { card, replace: true })));
+        if (card.status !== 'confirmed') update('Подтвердить правило', 'confirm');
+        if (card.status !== 'review') update('На проверку', 'review');
+        if (card.status !== 'obsolete') update('Устарело', 'obsolete');
+        update(card.pinned ? 'Открепить' : 'Закрепить', 'pin', { pinned: !card.pinned });
+        if (card.gitState?.available && card.gitState.changed)
+          update('Принять версию Git', 'adopt', { gitVersion: card.gitState.version });
+        if (address.scope === 'project' && (card.status === 'confirmed' || card.gitState?.pending))
+          controls.append(action('Предпросмотр Git', () => previewGit(address, version, card, load)));
+        controls.append(action('Удалить карточку', () => dialog('Удалить карточку', [
+          el('p', '', 'Карточка и её редакции будут удалены. Исходный чат, Git и резервные копии сохранятся.'),
+        ], 'Удалить', async () => {
+          await api(memoryPath(''), { ...address, version, id: card.id, action: 'delete' });
+          refresh();
+        })));
+        node.append(controls);
+        if (card.history.length) {
+          const history = el('details');
+          history.append(el('summary', '', 'История редакций'));
+          for (const old of [...card.history].reverse()) history.append(el('p', 'meta', dateTime(old.at)), el('p', '', old.text));
+          node.append(history);
+        }
+        cards.append(node);
+      }
+      if (!data.cards.length) cards.append(el('p', 'meta', 'Карточки не найдены'));
+    } catch (error) {
+      if (revision === request) {
+        status(message, error.message, true);
+        tools.append(action('Повторить', load), action('Все карточки', () => { id = null; load(); }),
+          action('Восстановить из копии', () => restoreMemory(address, undefined, load)));
+      }
+    }
+  }
+
+  for (const field of [scope, type, state]) field.addEventListener('change', () => { id = null; load(); });
+  q.addEventListener('input', () => {
+    request++;
+    id = null;
+    clearTimeout(timer);
+    timer = setTimeout(load, 200);
+  });
+  load();
+}
+
+function previewImport(address, version, refresh) {
+  const paths = editor('textarea', '', 4000);
+  paths.rows = 3;
+  const commits = el('input');
+  commits.type = 'checkbox';
+  dialog('Предпросмотр импорта', [
+    labeled('Файлы проекта', paths),
+    el('p', 'meta', 'Укажите относительные пути к README, планам и журналам. Каждый путь с новой строки.'),
+    labeled('Недавние изменения Git', commits),
+  ], 'Показать предложения', async () => {
+    const sources = [
+      ...paths.value.split(/\n/).map(s => s.trim()).filter(Boolean).map(path => ({ kind: 'document', path })),
+      ...(commits.checked ? [{ kind: 'git' }] : []),
+    ];
+    const [result, known] = await Promise.all([
+      api(memoryPath('/import/preview'), { ...address, version, sources }),
+      api(memoryPath('', address)),
+    ]);
+    const selections = result.candidates.map(item => {
+      const input = el('input');
+      input.type = 'checkbox';
+      const box = el('div', 'memory-card');
+      box.append(labeled(item.text, input), memorySource(item.source));
+      for (const conflict of item.conflicts) {
+        const card = known.cards.find(card => card.id === conflict);
+        if (card) box.append(el('p', 'bad', 'Другая формулировка: ' + card.text), memorySource(card.source, card.sourceState.available));
+      }
+      return { item, input, box };
+    });
+    // Finish this dialog's request, then replace its controls.
+    setTimeout(() => dialog('Предложения из источников', selections.length
+      ? selections.map(({ box }) => box) : [el('p', 'meta', 'Новых предложений нет')],
+    selections.length ? 'Импортировать выбранное' : null, async () => {
+      const selected = selections.filter(({ input }) => input.checked).map(({ item }) => item.key);
+      if (!selected.length) throw new Error('Выберите предложения для импорта');
+      await api(memoryPath('/import/apply'), { ...address, version: result.version, sources, selected });
+      refresh();
+    }));
+    return false;
+  });
+  paths.focus();
+}
+
+async function previewGit(address, version, card, refresh) {
+  const target = { ...address, version, id: card.id };
+  dialog('Предпросмотр Git', [el('p', 'meta', 'Загрузка разницы…')]);
+  try {
+    const result = await api(memoryPath('/git/preview'), target);
+    if (!topicModal.open || $('workspace-dialog-title').textContent !== 'Предпросмотр Git') return;
+    dialog('Предпросмотр Git', [
+      el('p', 'meta', result.path), el('pre', '', result.diff),
+      el('p', '', 'Подтверждение запишет эту формулировку в Git отдельным коммитом.'),
+    ], 'Записать в Git', async () => {
+      await api(memoryPath('/git/commit'), { ...target, token: result.token, confirmPublic: true });
+      refresh();
+    });
+  } catch (error) {
+    if (topicModal.open) status($('workspace-dialog-status'), error.message, true);
+  }
+}
+
+async function exportMemory(address) {
+  try {
+    const data = await api(memoryPath('/export', address));
+    const blob = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = el('a');
+    link.href = blob;
+    link.download = 'pult-memory.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(blob), 5000);
+  } catch (error) { tickNote(error.message); }
+}
+
+function restoreMemory(address, version, refresh) {
+  const file = el('input');
+  file.type = 'file';
+  file.accept = 'application/json,.json';
+  dialog('Восстановить память из копии', [
+    el('p', '', 'Карточки и история редакций в выбранной области будут заменены данными из копии.'),
+    labeled('Копия JSON', file),
+  ], 'Восстановить память', async () => {
+    const snapshot = file.files[0];
+    if (!snapshot || snapshot.size > 17 * 1024 * 1024) throw new Error('Выберите файл копии памяти до 17 МиБ');
+    let backup;
+    try { backup = JSON.parse(await snapshot.text()); }
+    catch { throw new Error('Копия должна содержать JSON'); }
+    await api(memoryPath('/restore'), { ...address, version, backup });
+    refresh();
+  });
+}
+
 /* ---------- Lifecycle ---------- */
 // A phone may freeze the page in the background: on return, reload history and reopen the stream.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  loadHistory();
-  connect();
+  if (displayedChat) {
+    loadHistory();
+    connect();
+  }
+  loadCatalog(true);
   loadStatus();
   if (currentTab === 'plan') loadPlan();
   if (currentTab === 'reports' && openReport?.card.status === 'pending') openReports();
@@ -2029,15 +3329,33 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (document.visibilityState === 'visible') {
     loadStatus();
+    loadCatalog(true);
     refreshReportOverview();
   }
 }, 15_000);
 
-loadHistory();
-connect();
+async function openWorkspace() {
+  const address = captureAddress();
+  const previous = selected;
+  await loadCatalog();
+  if (selected !== previous) return;
+  if (address) await chooseTopic(address, { write: false, focus: false, messageId: address.messageId });
+  else {
+    try {
+      const general = await api('api/history');
+      if (!general.chatId || !general.projectId) throw new Error('Тема «Общий» недоступна');
+      if (selected === previous) await chooseTopic(general, { write: false, focus: false });
+    } catch (error) {
+      chatNotice(error.message, true);
+      $('chat-notice').append(' ', action('Повторить', openWorkspace));
+    }
+  }
+}
+
 loadStatus();
 updateSend();
 if (reportIdFromHash() !== null) showTab('reports');
+openWorkspace();
 </script>
 </body>
 </html>

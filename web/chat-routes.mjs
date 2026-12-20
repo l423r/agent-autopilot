@@ -249,6 +249,16 @@ async function openRoutes(cfg, dir, {
       if (chat.busy()) fail(409, 'Сначала остановите ответ');
       if (action !== 'reset' && expected === undefined) fail(409, 'Обновите тему');
       checkVersion(chat, expected);
+      if (action === 'edit') {
+        const { title, pinned } = body;
+        if (title !== undefined && (typeof title !== 'string' || !title.trim() || title.length > 200))
+          fail(400, 'Укажите название темы');
+        if (pinned !== undefined && typeof pinned !== 'boolean') fail(400, 'Укажите состояние закрепления');
+        if (title === undefined && pinned === undefined) fail(400, 'Нет изменений');
+        return sendJson(res, 200, chat.edit({
+          ...(title !== undefined && { title: title.trim() }), ...(pinned !== undefined && { pinned }),
+        }));
+      }
       if (action === 'archive') {
         if (typeof body.archived !== 'boolean') fail(400, 'Укажите состояние архива');
         return sendJson(res, 200, chat.archive(body.archived));
@@ -281,17 +291,27 @@ async function openRoutes(cfg, dir, {
     'GET /api/chats': (req, res) => {
       const { projectId: filter, chatId } = requestedAddress(req);
       if (chatId !== undefined) fail(404);
-      const projects = store.catalog(filter);
+      const projects = store.catalog(filter, fields(req)('activity') === 'true');
       if (!projects.length) fail(404);
       sendJson(res, 200, { projects });
+    },
+    'GET /api/chats/search': (req, res) => {
+      const field = fields(req);
+      const projectId = field('projectId');
+      const q = field('q')?.trim().toLowerCase();
+      if (typeof projectId !== 'string' || field('chatId') !== undefined) fail(404);
+      if (!q || q.length > 200) fail(400, 'Введите запрос до 200 символов');
+      sendJson(res, 200, { topics: store.search(projectId, q) });
     },
     'POST /api/chats': async (req, res) => {
       const body = await readJson(req);
       const { projectId, chatId } = requestedAddress(req, body);
       if (chatId !== undefined || !projectId) fail(404);
-      const { title } = body;
+      const { title, taskKey } = body;
       if (typeof title !== 'string' || !title.trim() || title.length > 200) fail(400, 'Укажите название темы');
-      sendJson(res, 201, store.createTopic(projectId, title));
+      if (taskKey !== undefined && (projectId === GENERAL.projectId || typeof taskKey !== 'string'
+        || !taskKey.trim() || taskKey.length > 1024)) fail(400, 'Неверная ссылка на задачу');
+      sendJson(res, 201, store.createTopic(projectId, title, taskKey));
     },
     'GET /api/history': (req, res) => {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
@@ -340,6 +360,7 @@ async function openRoutes(cfg, dir, {
     'POST /api/chats/branch': fork('branch'),
     'POST /api/chats/continue/preview': fork('preview'),
     'POST /api/chats/continue': fork('continue'),
+    'POST /api/chats/edit': changeTopic('edit'),
     'POST /api/chats/archive': changeTopic('archive'),
     'POST /api/chats/delete': changeTopic('delete'),
     'POST /api/chats/clear': changeTopic('clear'),
