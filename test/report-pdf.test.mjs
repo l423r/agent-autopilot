@@ -223,3 +223,9 @@ test('phone editor uses filtered plans, lets the owner fill old text and invalid
   await reports.getByText('CANARY-internal', { exact: true }).waitFor();
   assert.deepEqual(readFileSync(stored), source);
 });
+
+test('review: PDF excludes model usage, private chat identifiers and internal host names', async t => {
+  const { copy, post } = await fixture(t);
+  for (const nextSteps of ['actualModel=claude-opus-4', 'chat_id=1234', 'Стенд lab.intranet', 'session_id=1234'])
+    assert.equal((await post({ ...copy, nextSteps })).status, 400, nextSteps);
+});

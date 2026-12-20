@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { caddy } from './fixtures/caddy.mjs';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { planIdFor } from '../lib/plan-id.mjs';
@@ -362,4 +362,59 @@ test('replacing a project directory with a symlink cannot reassign foreign cards
   assert.equal((await get('/card?project=A&id=' + foreign.id)).status, 404);
   assert.equal((await post('import', { project: 'A', plan: main.planPath })).status, 404);
   assert.equal((await get('/card?project=B&id=' + foreign.id)).status, 200);
+});
+
+test('review: import cannot consume the live cycle between the last checkbox and the final run record', async t => {
+  const { cfg, main, plan, get, post, finish } = await fixture(t);
+  plan('main', 'A', done.replace('[x]', '[ ]'));
+  openReportCycle(cfg, main, first);
+  plan('main');
+  assert.equal((await post('import', { project: 'A', plan: main.planPath })).status, 409);
+  assert.deepEqual((await ok(get('?project=A'))).items, []);
+  const report = finish(main, last);
+  assert.equal(report.source, 'completion');
+  assert.equal(report.completedAt, last);
+  assert.equal(report.data.result.at, last);
+  assert.equal((await ok(post('import', { project: 'A', plan: main.planPath }))).id, report.id);
+});
+
+test('review: a future journal entry cannot turn a failed deployment into available software', async t => {
+  const { get, main, finish } = await fixture(t);
+  const a = finish(main, first, { deployments: [deployment(first, 'failed')] });
+  const future = '2999-01-01T00:00:00Z';
+  journal(main, future, { deployments: [deployment(future, 'confirmed')] });
+  assert.equal((await ok(get('/card?project=A&id=' + a.id))).data.deployments[0].status, 'failed');
+  assert.equal((await ok(get('/summary?' + period))).deployments[0].status, 'failed');
+});
+
+test('review: a stored deployment without a matching result cannot add a release to the summary', async t => {
+  const { cfg, get, post, main, finish } = await fixture(t);
+  const a = finish(main);
+  const file = join(cfg.stateDir, 'reports', a.id + '.json');
+  const corrupt = JSON.parse(readFileSync(file, 'utf8'));
+  corrupt.data.deployments = [deployment(first, 'confirmed')];
+  writeFileSync(file, JSON.stringify(corrupt));
+  assert.deepEqual((await ok(get('/summary?' + period))).deployments, []);
+  assert.equal((await ok(get('/card?project=A&id=' + a.id))).status, 'error');
+  assert.equal((await ok(post('retry', { project: 'A', id: a.id }))).status, 'ready');
+});
+
+test('review: hard-linked plans and journals cannot supply another project’s data', async t => {
+  const { cfg, get, post, main, plan, finish } = await fixture(t);
+  const a = finish(main, first, { deployments: [deployment(first, 'failed')] });
+  const other = plan('other', 'B');
+  const foreign = join(other.projectDir, other.progressPath);
+  const path = join(main.projectDir, main.progressPath);
+  rmSync(path);
+  journal({ ...main, progressPath: '../B/' + other.progressPath }, last, { deployments: [deployment(last, 'confirmed')] });
+  linkSync(foreign, path);
+  assert.equal((await ok(get('/card?project=A&id=' + a.id))).data.deployments[0].status, 'failed');
+  assert.equal((await post('retry', { project: 'A', id: a.id })).status, 404);
+  const second = plan('second');
+  linkSync(foreign, join(second.projectDir, second.progressPath));
+  assert.equal((await post('import', { project: 'A', plan: second.planPath })).status, 404);
+  assert.equal(completeReport(cfg, second).data.journal.status, 'unavailable');
+  const alias = 'plans/alias.md';
+  linkSync(join(other.projectDir, other.planPath), join(main.projectDir, alias));
+  assert.equal((await post('import', { project: 'A', plan: alias })).status, 404);
 });

@@ -5,7 +5,7 @@ import { canonicalPath, planIdFor } from '../lib/plan-id.mjs';
 import { effectiveConfig, findPlan, listProjects } from '../lib/projects.mjs';
 import { loadQueue } from '../lib/queue.mjs';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
-import { deploymentsFor, readReportResults } from '../lib/report-data.mjs';
+import { deploymentsFor, readReportJournal } from '../lib/report-data.mjs';
 import { importReport, listReports, projectReports, readReport, retryReport } from '../lib/report-events.mjs';
 import { createReportPdf } from './report-pdf.mjs';
 import { journalPath, localPath, regularPath, reportImage, reportPdf } from './report-files.mjs';
@@ -53,10 +53,7 @@ function availability(project, reports, deployments) {
     journals.get(path).add(report.planId);
   }
   for (const [path, ids] of journals) {
-    if (!regularPath(path)) continue;
-    try {
-      records.push(...readReportResults(readFileSync(path, 'utf8'), ids).results);
-    } catch { /* The stored evidence survives a missing journal. */ }
+    records.push(...readReportJournal(path, ids).results);
   }
   return deploymentsFor({ deployments }, records);
 }

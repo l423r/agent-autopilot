@@ -168,3 +168,17 @@ test('an earlier journal block can record a newer deployment event for the same 
   writeFileSync(journal, block(prior) + block(final));
   assert.deepEqual(reportData.collectReportData({ ...a, startedAt: instant(0), completedAt: instant(40) }).deployments, [event]);
 });
+
+test('review: production aliases share rollback evidence, test and staging remain distinct', t => {
+  const { a, journal } = setup(t);
+  const initial = result(a, { deployments: [
+    deployment('prod', 'v1', 'confirmed', 10), deployment('test', 'v1', 'confirmed', 10),
+    deployment('Продакшен', 'v2', 'confirmed', 10),
+  ] });
+  const later = result(a, { at: instant(50), deployments: [
+    deployment('Production', 'v1', 'rolled-back', 45), deployment('staging', 'v1', 'failed', 45),
+  ] });
+  writeFileSync(journal, block(initial) + block(later));
+  const data = reportData.collectReportData({ ...a, completedAt: instant(40) });
+  assert.deepEqual(data.deployments.map(d => d.status), ['rolled-back', 'confirmed', 'confirmed']);
+});

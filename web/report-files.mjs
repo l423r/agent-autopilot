@@ -25,7 +25,8 @@ export function regularPath(path, allowMissing = false) {
   if (!path) return false;
   try {
     if (canonicalPath(path) !== path) return false;
-    return lstatSync(path).isFile();
+    const stat = lstatSync(path);
+    return stat.isFile() && stat.nlink === 1;
   } catch (error) {
     return allowMissing && error.code === 'ENOENT';
   }

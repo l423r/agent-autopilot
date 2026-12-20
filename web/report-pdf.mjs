@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { protectClient } from '../lib/memory-sources.mjs';
+import { reportEnvironment } from '../lib/report-data.mjs';
 import { reportImage, saveReportPdf } from './report-files.mjs';
 
 const run = promisify(execFile);
 const invalid = message => { throw Object.assign(new Error(message), { status: 400 }); };
 const environments = new Map([
-  ['prod', 'Рабочая среда'], ['production', 'Рабочая среда'], ['прод', 'Рабочая среда'],
-  ['продакшен', 'Рабочая среда'], ['demo', 'Демоверсия'], ['демо', 'Демоверсия'],
-  ['test', 'Тестовая среда'], ['тест', 'Тестовая среда'], ['staging', 'Тестовая среда'],
+  ['prod', 'Рабочая среда'], ['demo', 'Демоверсия'],
+  ['test', 'Тестовая среда'], ['staging', 'Тестовая среда'],
 ]);
 const day = iso => iso.slice(0, 10).split('-').reverse().join('.');
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -19,7 +19,7 @@ const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').rep
 function availability(deployments) {
   const lines = new Set();
   for (const { environment, version, status, at } of deployments) {
-    const name = environments.get(environment.toLowerCase());
+    const name = environments.get(reportEnvironment(environment));
     if (!name || status !== 'confirmed') continue;
     // Never print arbitrary environment names, build identifiers or evidence URLs.
     const release = /^v?\d{1,4}(?:\.\d{1,4}){0,2}$/i.test(version) ? ' · ' + version : '';
@@ -31,10 +31,10 @@ function availability(deployments) {
 function internalText(text) {
   const value = text.normalize('NFKC');
   return [
-    /[<>\\/]|\b(?:localhost|[\w-]{1,63}\.(?:internal|local|lan|corp|log|jsonl))\b/iu,
+    /[<>\\/]|\b(?:localhost|[\w-]{1,63}\.(?:internal|intranet|local|lan|corp|log|jsonl))\b/iu,
     /\b(?:\d{1,3}\.){3}\d{1,3}\b|\b[a-z][\w.-]{0,62}:\d{1,5}\b|::|(?:[\da-f]{1,4}:){4}/i,
     /(?:\+?\d[ ()-]*){10,}|(?:фио|снилс|паспорт|логин|телефон)\s*[:=]/iu,
-    /\b(?:costUsd|durationSec|gpt-\d|chatId|runId)\b|\[(?:debug|info|warn|error|trace)\]/i,
+    /\b(?:costUsd|durationSec|actualModel|gpt-\d+|(?:chat|run|session)[_-]?id)\b|\[(?:debug|info|warn|error|trace)\]/i,
   ].some(pattern => pattern.test(value));
 }
 
