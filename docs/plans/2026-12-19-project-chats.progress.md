@@ -361,3 +361,81 @@ VOICE_TEST_DIR="$D/base" VOICE_TEST_WAV="$D/sample.wav" TZ=UTC node --test --tes
 - Содержимое и права 346 файлов совпали с индексом [до](../../logs/2026-12-19-project-chats-task13/check-restart.log) и [после](../../logs/2026-12-19-project-chats-task13/check-after.log) прогона. Затем изменены только галочка Task 13 и эта запись. Исходные правки в десяти файлах [сохранены отдельно](../../logs/2026-12-19-project-chats-task13/preserve-after.log). Проверки `git diff --check` и `git diff --cached --check` прошли.
 
 - 2026-12-20 14:17 CET Task 13: сделано — после независимого ревью исправлены семь ошибок чатов, обновлён README, проверены 89 PNG и пройдены все 1203 теста.
+
+## Task 14. Финальный артефакт
+
+В `state-web/active.json` указан план отчётов, его журнал подтверждает завершение Task 8. Журнал чатов подтверждает завершение Task 13. Выполнена Task 14 чатов без переключения плана и очереди.
+
+Подготовлен [итоговый документ](../project-chats-result.md) с инструкцией, измерениями Whisper Tiny и Base, примерами правки, пятью функциями длинных диалогов, матрицей доступа, ограничениями проверки и порядком резервирования, перехода и отката. Два обезличенных снимка из Task 13 открыты через `view_image` и скопированы в `docs/assets/project-chats-result/` для доступности после клонирования. На [1440×900](../assets/project-chats-result/context-1440.png) видны время сжатия, индикатор и сообщение о сохранённой истории. На [390×844](../assets/project-chats-result/voice-390.png) видны обе вкладки диктовки, очищенный текст и отдельный черновик с доступными действиями.
+
+- RED, `node --test logs/2026-12-19-project-chats-task14/check-artifact.mjs` — [два ожидаемых падения](../../logs/2026-12-19-project-chats-task14/red.log), [код 1](../../logs/2026-12-19-project-chats-task14/red.exit). Отсутствовали итоговый документ и блок `report-result`.
+- Полный `node --check web/chat.mjs && node --check web/server.mjs && npm test` подтверждён [логом Task 13](../../logs/2026-12-19-project-chats-task13/complete.log) и [кодом 0](../../logs/2026-12-19-project-chats-task13/complete.exit). Прошли 1203 теста, ошибок, отмен и пропусков нет. Task 14 затрагивает документацию, снимки и итоговый блок журнала. Полный набор повторно не запускался. Сборщик итогового блока проверяется отдельно.
+
+- GREEN, `node --test logs/2026-12-19-project-chats-task14/check-artifact.mjs` — [2 из 2](../../logs/2026-12-19-project-chats-task14/green.log), [код 0](../../logs/2026-12-19-project-chats-task14/green.exit). Проверены состав, замеры, размеры PNG, ссылки и чтение итогового блока сборщиком.
+- `TZ=UTC GIT_ALLOW_PROTOCOL=file node --test test/report-data.test.mjs` в отдельной копии коммита `c0024d7` — [7 из 7](../../logs/2026-12-19-project-chats-task14/report-data.log), [код 0](../../logs/2026-12-19-project-chats-task14/report-data.exit).
+- `sha256sum --check` по двум строкам манифеста Task 13 после подстановки путей в `docs/assets/project-chats-result/` — [оба PNG совпали](../../logs/2026-12-19-project-chats-task14/images.log), [код 0](../../logs/2026-12-19-project-chats-task14/images.exit).
+- `git diff --check` и `git diff --cached --check` по файлам задачи — [вывод пустой, код 0](../../logs/2026-12-19-project-chats-task14/diff-check.log). Службы и рабочие данные не менялись.
+
+```report-result
+{
+  "version": 1,
+  "planId": "0cbc96cf1023d16adee8a9a098ca85c3a6c1884824f5598eab9723589f10997c",
+  "at": "2026-12-20T13:24:29.745Z",
+  "results": [
+    {
+      "key": "project-chat-topics",
+      "text": "Темы, файлы и подтверждённые решения разделены по проектам."
+    },
+    {
+      "key": "long-chat-recovery",
+      "text": "Длинные диалоги поддерживают сжатие, индикатор, ветвление, продолжение по сводке и восстановление из корзины."
+    },
+    {
+      "key": "russian-voice-drafts",
+      "text": "Русская диктовка распознаётся локально и доступна для сравнения версий и правки до отправки."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Полный прогон Task 13: 1203 из 1203, включая сквозную запись через Chromium и Whisper.",
+      "status": "passed"
+    },
+    {
+      "text": "Матрица доступа через Caddy и проверка интерфейса на пяти ширинах.",
+      "status": "passed"
+    },
+    {
+      "text": "Физический телефон, экранная клавиатура и живой микрофон.",
+      "status": "skipped"
+    }
+  ],
+  "findings": [
+    "Замеры диктовки выполнены на синтетической речи. Нагрузка рабочей службы не измерялась."
+  ],
+  "nextSteps": [],
+  "links": [
+    {
+      "text": "Итоговый документ",
+      "href": "docs/project-chats-result.md"
+    },
+    {
+      "text": "Контекст после сжатия на ПК",
+      "href": "docs/assets/project-chats-result/context-1440.png"
+    },
+    {
+      "text": "Редактор диктовки на экране 390 px",
+      "href": "docs/assets/project-chats-result/voice-390.png"
+    }
+  ],
+  "deployments": [],
+  "client": {
+    "results": [
+      "Переписку можно вести в отдельных темах по проектам и восстанавливать из корзины в течение 30 дней.",
+      "Русскую диктовку можно проверить и отредактировать перед отправкой сообщения."
+    ],
+    "nextSteps": []
+  }
+}
+```
+
+- 2026-12-20 14:25 CET Task 14: сделано — подготовлены итоговый документ, два проверенных PNG и принятый сборщиком блок журнала.
