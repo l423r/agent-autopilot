@@ -76,3 +76,20 @@ test('README documents the current status view and temporary-file cleanup', () =
     assert.ok(tmp.includes(must), `в разделе «Временные файлы» нет «${must}»`);
   }
 });
+
+test('README covers the panel release, controls and recovery with working local references', () => {
+  const section = read('README.md').split('\n## ').find(s => s.startsWith('Обновление пульта и автопилота'));
+  assert.ok(section, 'нет инструкции по обновлению пульта и автопилота');
+  for (const name of ['parallel-workers', 'reports', 'project-chats', 'dashboard']) {
+    const path = `docs/${name}-result.md`;
+    assert.ok(section.includes(`](${path})`), path);
+    assert.ok(read(path).startsWith('# '), path);
+  }
+  for (const mode of ['preflight --isolated', 'rehearse --isolated', 'preflight --live', 'handoff --live', 'status --live']) {
+    assert.ok(section.includes(`node scripts/pult-release.mjs ${mode}`), mode);
+  }
+  for (const term of [
+    'Куратор', 'Помощь планировщика', 'Остановить', 'Журнал действий', 'voiceDir',
+    'Сверить результат', 'applied', 'refused', 'rolled-back', 'rollback-failed',
+  ]) assert.ok(section.includes(term), term);
+});
