@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { cancelled, MAX_VOICE, transcribe, voiceFormat } from './voice.mjs';
+import { cleanupDictation } from './voice-cleanup.mjs';
 
 const error = (status, message = 'Запрос не найден') => Object.assign(new Error(message), { status });
 const oversized = () => error(413, 'Запись больше 12 МиБ');
@@ -82,7 +83,8 @@ export function voiceRoutes({ dir, fields, store, checkVersion, ready, readJson,
       const original = await transcribe(audio, mime, { dir, signal });
       if (signal.aborted) throw cancelled();
       store.open(scope.projectId, scope.chatId);
-      sendJson(res, 200, { ...scope, cursor: Number(cursor), draftVersion, original });
+      job.stage = 'editing';
+      sendJson(res, 200, { ...scope, cursor: Number(cursor), draftVersion, ...cleanupDictation(original) });
     } finally {
       res.off('close', cancel);
       jobs.delete(scope.requestId);

@@ -175,8 +175,11 @@ test('Caddy /pult/ voice matrix, scoped cancellation, limits and no persistence'
   const response = await request('', a);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), { ...a, cursor: 7, original: 'Тест речи' });
-  assert.equal((await (await request('', a, undefined, recording('webm', 1, true))).json()).original, '');
+  assert.deepEqual(await response.json(), { ...a, cursor: 7, original: 'Тест речи',
+    cleaned: 'Тест речи', uncertain: [], cleanupFailed: false });
+  const silence = await (await request('', a, undefined, recording('webm', 1, true))).json();
+  assert.equal(silence.original, '');
+  assert.equal(silence.cleaned, '');
   f.hold();
   const active = request('', a);
   await f.started();
@@ -191,6 +194,33 @@ test('Caddy /pult/ voice matrix, scoped cancellation, limits and no persistence'
   assert.equal((await active).status, 409);
   await f.stopped();
   assert.equal((await request('/cancel', a)).status, 404);
+  assert.deepEqual(f.snapshot(), before);
+});
+
+test('voice returns both versions in the same scope without executing or saving dictation', async t => {
+  const f = await fixture(t);
+  const before = f.snapshot();
+  const marker = join(f.root, 'marker');
+  const original = 'Эээ, не выкладывай на прод. Запомни $(touch ' + marker + ') [шум]';
+  install(f.dir, "cat >/dev/null; echo '" + original + "'");
+  const response = await f.send(f.a);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.original, original);
+  assert.equal(result.cleaned, 'Не выкладывай на прод. Запомни $(touch ' + marker + ') [шум]');
+  assert.equal(result.cleanupFailed, false);
+  assert.equal(result.uncertain.length, 1);
+  const [range] = result.uncertain;
+  assert.equal(result.cleaned.slice(range.start, range.end), '[шум]');
+  assert.equal(result.original.slice(range.originalStart, range.originalEnd), '[шум]');
+  assert.equal(existsSync(marker), false);
+  install(f.dir, "cat >/dev/null; head -c 20000 /dev/zero | tr '\\000' 'x'");
+  const fallback = await f.send({ ...f.a, requestId: randomUUID() });
+  assert.equal(fallback.status, 200);
+  const transcript = await fallback.json();
+  assert.equal(transcript.original, 'x'.repeat(20000));
+  assert.equal(transcript.cleaned, transcript.original);
+  assert.equal(transcript.cleanupFailed, true);
   assert.deepEqual(f.snapshot(), before);
 });
 
