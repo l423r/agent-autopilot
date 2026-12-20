@@ -59,7 +59,7 @@
 
 ### Task 12: [planner] Проверка результата на рабочем сервере · model: advanced
 
-- [ ] `node scripts/pult-release.mjs status --live`, `systemctl is-active agent-autopilot agent-autopilot-web`, `node autopilot.mjs status` и `node autopilot.mjs queue list`. Сверить квитанцию, фактические версии и доступ через защищённый URL из webPublicUrl, очередь, историю, вложения, отчёты и состояние Куратора. Без входа 401, с входом 200. Не отправлять сообщения и не запускать чужие задания для проверки. При откате или отсутствии квитанции не отмечать успех, разобрать причину без повторной выкладки. Снимки без личных данных проверить на ПК и телефоне в Chromium, открыть каждый PNG инструментом `view_image`.
+- [x] `node scripts/pult-release.mjs status --live`, `systemctl is-active agent-autopilot agent-autopilot-web`, `node autopilot.mjs status` и `node autopilot.mjs queue list`. Сверить квитанцию, фактические версии и доступ через защищённый URL из webPublicUrl, очередь, историю, вложения, отчёты и состояние Куратора. Без входа 401, с входом 200. Не отправлять сообщения и не запускать чужие задания для проверки. При откате или отсутствии квитанции не отмечать успех, разобрать причину без повторной выкладки. Снимки без личных данных проверить на ПК и телефоне в Chromium, открыть каждый PNG инструментом `view_image`.
 
 ### Task 13: Независимое ревью ввода в эксплуатацию · model: advanced
 
