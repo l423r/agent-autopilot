@@ -31,6 +31,7 @@ import { overview } from '../lib/overview.mjs';
 import { memoryProject } from '../lib/memory-sources.mjs';
 import { curatorRoutes, startCurators } from './curator.mjs';
 import { controlRoutes, migrateControl } from './control.mjs';
+import { ideasRoutes } from './ideas.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -211,6 +212,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
   const routes = {
     ...controlRoutes(currentPolicy, { readJson, sendJson }),
+    ...ideasRoutes(currentPolicy, { readJson, readBody, sendJson }, chats),
     ...curatorRoutes(currentPolicy, { readJson, sendJson }, chats),
     ...reportRoutes(cfg, { readJson }),
     'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),

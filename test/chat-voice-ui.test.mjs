@@ -419,3 +419,23 @@ test('границы меню темы, подсказка и три строк�
   }
   assert.deepEqual(checks, [360, 390].map(width => ({ width, menuFits: true, placeholderFits: true, transcriptFits: true })));
 });
+
+test('сохранение проверенной диктовки в личные идеи сохраняет черновик чата', async t => {
+  const w = await workspace(t, 390);
+  await w.open();
+  await w.input.fill('Черновик чата');
+  await w.begin();
+  await w.finish();
+  await w.editor.fill('Проверенная идея из диктовки');
+  await w.click('В идеи');
+  const dialog = w.page.getByRole('dialog', { name: 'Новая идея' });
+  assert.equal(await dialog.getByLabel('Текст идеи').inputValue(), 'Проверенная идея из диктовки');
+  await dialog.getByLabel('Проект идеи').selectOption('');
+  await w.click('Сохранить идею');
+  await w.page.getByText('Проверенная идея из диктовки', { exact: true }).waitFor();
+  await w.click('Закрыть');
+  assert.equal(await w.input.inputValue(), 'Черновик чата');
+  assert.equal(await w.editor.inputValue(), 'Проверенная идея из диктовки');
+  assert.equal(w.posts.some(req => new URL(req.url()).pathname === '/pult/api/chat'), false);
+  assert.equal(existsSync(join(w.cfg.stateDir, 'queue.json')), false);
+});

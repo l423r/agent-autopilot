@@ -9,13 +9,17 @@ const execute = promisify(execFile);
 
 // A separate, short, stateless planner turn. Never resume a conversation or
 // give a tool-enabled project chat a log, a plan path or a write request.
-export async function askPlanner(cfg, bins, account, data, signal) {
+export function askPlanner(cfg, bins, account, data, signal) {
   const prompt = [
     'Ты планировщик. Выбери одну подсказку для очередной попытки. Не используй инструменты.',
     'Ответь одним словом. isolate — изолировать сбой, timeout — проверить время и лог,',
     'evidence — сверить незакрытый шаг с доказательствами, missing — запросить данные у владельца.',
     'Результат ok означает выход без завершения задачи.', JSON.stringify(data),
   ].join('\n');
+  return plannerTurn(cfg, bins, account, prompt, signal);
+}
+
+export async function plannerTurn(cfg, bins, account, prompt, signal) {
   const codex = account.kind === 'codex';
   const bin = codex ? bins.codexBin ?? process.env.AUTOPILOT_CODEX ?? 'codex'
     : bins.claudeBin ?? process.env.AUTOPILOT_CLAUDE ?? 'claude';

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { askPlanner } from './curator-planner.mjs';
+import { askPlanner, plannerTurn } from './curator-planner.mjs';
 import { accountEnv } from '../lib/accounts.mjs';
 import { effectiveConfig, listProjects, mentionContext } from '../lib/projects.mjs';
 import { killOrphan } from '../lib/runner.mjs';
@@ -196,6 +196,7 @@ async function openRoutes(cfg, dir, {
       active.set(id, { ...reservation, projectId: project.projectId, controller });
       return {
         ask: data => askPlanner(cfg, bins, account, data, controller.signal),
+        draft: prompt => plannerTurn(cfg, bins, account, prompt, controller.signal),
         close: () => active.delete(id),
       };
     },

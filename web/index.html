@@ -124,6 +124,7 @@
   .menu { position: absolute; right: 10px; top: 58px; z-index: 10; background: var(--panel2); border: 1px solid var(--line);
     border-radius: 12px; padding: 6px; box-shadow: 0 8px 24px #0008; }
   .menu button { display: block; width: 100%; min-height: 44px; padding: 0 16px; text-align: left; border: none; background: none; border-radius: 8px; }
+  .menu button[hidden] { display: none; }
   .menu button:active { background: var(--line); }
 
   /* Plan */
@@ -337,6 +338,15 @@
   #workspace-dialog h2 { margin: 0 0 8px; font-size: 19px; }
   #workspace-dialog::backdrop { background: #07060abb; }
   #workspace-dialog p { margin: 8px 0; }
+  #workspace-dialog .idea-check { width: fit-content; max-width: 100%; gap: 10px; cursor: pointer; }
+  #workspace-dialog .idea-check input { order: -1; width: 20px; height: 20px; min-height: 0; margin: 0 2px;
+    flex: none; accent-color: var(--accent); }
+  .ideas-list { overflow: auto; max-height: 47dvh; overflow-wrap: anywhere; }
+  .ideas-source { overflow-wrap: anywhere; }
+  .ideas-source img { display: block; max-width: 100%; max-height: 240px; margin: 8px 0; object-fit: contain; }
+  .ideas-diff { max-height: 44dvh; overflow: auto; overflow-wrap: anywhere; }
+  .ideas-diff .addition { color: var(--ok); }
+  @media (max-width: 600px) { .ideas-diff { max-height: 32dvh; } }
   #workspace-dialog pre { white-space: pre-wrap; background: var(--bg); padding: 10px; }
   #workspace-dialog label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; min-height: 44px; }
   .curator-times, .curator-hint { color: var(--muted); font-size: 14px; white-space: pre-line; line-height: 1.55; }
@@ -710,6 +720,8 @@
   <button class="icon-btn" id="menu-btn" aria-label="Меню">⋮</button>
 </header>
 <div class="menu hidden" id="menu">
+  <button id="ideas-btn">Входящие идеи</button>
+  <button id="draft-idea-btn" hidden>Черновик в идеи</button>
   <button id="limits-btn">Лимиты</button>
   <button id="reset-btn">Новый разговор</button>
 </div>
@@ -795,6 +807,7 @@
         <div class="voice-actions">
           <span id="voice-timer" role="timer" hidden></span>
           <button id="voice-done" class="btn" type="button" hidden>Готово</button>
+          <button id="voice-idea" class="btn ghost" type="button" hidden>В идеи</button>
           <button id="voice-insert" class="btn" type="button" hidden>Вставить в черновик</button>
           <button id="voice-cancel" class="btn ghost" type="button" hidden>Отменить запись</button>
           <button id="voice-undo" class="btn ghost" type="button" hidden>Отменить вставку</button>
@@ -813,6 +826,7 @@
         <button class="btn ghost" data-workspace="plan" type="button">План</button>
         <button class="btn ghost" data-workspace="memory" type="button">Память проекта</button>
         <button class="btn ghost" data-workspace="reports" type="button">Отчёты проекта</button>
+        <button id="project-ideas" class="btn ghost" type="button">Идеи</button>
         <button id="project-curator" class="btn ghost" type="button">Куратор</button>
         <button id="project-collapse" class="btn ghost" type="button">Свернуть</button>
       </div>
@@ -1045,6 +1059,7 @@ async function showLocation() {
   const plan = fragment.get('plan');
   const taskId = fragment.get('task');
   const planId = fragment.get('planId');
+  const projectId = fragment.get('projectId');
   const step = Number(fragment.get('step'));
   const fromReport = fragment.get('fromReport');
   if (tab !== 'plan' || !project || !plan) {
@@ -1061,7 +1076,7 @@ async function showLocation() {
     if (tab === 'chat') return topic;
   } else if (tab === 'chat' && !selected) return openWorkspace();
   if (tab === 'plan' && project && plan) {
-    openAddressedPlan({ project, plan, planId, taskId, step, decision: fragment.get('decision') });
+    openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision') });
   }
   if (tab === 'status' && fragment.has('target')) {
     await showing;
@@ -1348,7 +1363,7 @@ function openWorkerPlan(plan) {
   return navigate(overviewPlanHash({ ...plan, plan: plan.planPath }));
 }
 
-async function openAddressedPlan({ project, plan, planId, taskId, step, decision }) {
+async function openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision }) {
   const panel = $('worker-plan');
   panel.classList.remove('hidden');
   panel.dataset.planId = planId ?? '';
@@ -1370,7 +1385,9 @@ async function openAddressedPlan({ project, plan, planId, taskId, step, decision
       }
       decisionVersion = version;
     }
-    const data = await api('api/plan?' + new URLSearchParams({ project, plan }));
+    const data = projectId && planId
+      ? await api('api/control?' + new URLSearchParams({ projectId, planId }))
+      : await api('api/plan?' + new URLSearchParams({ project, plan }));
     if (renderedAddress !== address) return;
     title.textContent = project + ' / ' + (data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
     const target = data.tasks.find(task => task.id === taskId);
@@ -1675,6 +1692,10 @@ function messageBubble(entry) {
   details.append(summary, action('Ветка отсюда', () => forkFrom(entry.id)));
   if (['user', 'assistant'].includes(entry.role))
     details.append(action(entry.proposalSource ? 'Запомни · В память' : 'В память', () => memoryFromMessage(entry)));
+  if (['user', 'assistant'].includes(entry.role))
+    details.append(action('В идеи', () => {
+      if (displayedChat) ideaCapture({ chat: { ...pair(selected), messageId: entry.id }, text: entry.text });
+    }));
   n.append(details);
   return n;
 }
@@ -2215,6 +2236,7 @@ function paintVoice() {
   $('voice-versions').hidden = !editing;
   $('voice-editor').hidden = !editing;
   $('voice-insert').hidden = !editing;
+  $('voice-idea').hidden = !editing;
   $('voice-timer').hidden = phase !== 'recording';
   let message = take?.message || voiceStages[phase] || '';
   if (phase === 'recording') message = take.warning || 'Запись до 2 мин · 12 МиБ';
@@ -2711,7 +2733,11 @@ $('stop-btn').addEventListener('click', async () => {
 });
 
 /* ---------- Menu ---------- */
-$('menu-btn').addEventListener('click', ev => { ev.stopPropagation(); $('menu').classList.toggle('hidden'); });
+$('menu-btn').addEventListener('click', ev => {
+  ev.stopPropagation();
+  $('draft-idea-btn').hidden = currentTab !== 'chat' || !displayedChat;
+  $('menu').classList.toggle('hidden');
+});
 document.addEventListener('click', () => $('menu').classList.add('hidden'));
 $('reset-btn').addEventListener('click', async () => {
   $('menu').classList.add('hidden');
@@ -3827,6 +3853,7 @@ function refreshTopicMenu() {
   if (!displayedChat) return;
   const topic = topicFor(selected);
   menu.append(
+    action('Идеи проекта', () => openIdeas(selected.projectId === 'general' ? null : selected.projectId)),
     action('Продолжить в новом чате', previewContinuation),
     action('Переименовать', renameTopic),
     action(topic?.pinned ? 'Открепить' : 'Закрепить', () => editTopic('edit', { pinned: !topic?.pinned })),
@@ -4118,12 +4145,336 @@ $('project-curator').addEventListener('click', () => {
   if (project) openCurator(project, planChoices.get(project.projectId));
 });
 
+/* ---------- Incoming ideas ---------- */
+const ideaFilters = new Map();
+const ideaDrafts = new Map();
+let ideaScope = null;
+const ideaStatus = { inbox: 'Входящие', review: 'На разборе', planned: 'В плане', done: 'Готово' };
+const ideaAddress = row => ({ id: row.id, projectId: row.projectId, version: row.version });
+const ideaCommand = (row, command, fields) => api('api/ideas', { ...ideaAddress(row), action: command, ...fields });
+const ideaUrl = (part = '', query = {}) => 'api/ideas' + (part ? '/' + part : '') + '?' +
+  new URLSearchParams(Object.entries(query).filter(([, value]) => value != null));
+const ideaActions = (...buttons) => {
+  const box = el('div', 'workspace-actions');
+  box.append(...buttons);
+  return box;
+};
+function ideaProjectField(projectId) {
+  const select = chooseProjectField(projectId, false);
+  select.add(new Option('Личные входящие', ''), 0);
+  select.value = projectId ?? '';
+  return select;
+}
+
+function ideaCheck(label, input) {
+  const box = el('label', 'idea-check');
+  box.append(input, el('span', '', label));
+  return box;
+}
+
+function showIdeaDialog(title, body, submitText, submit) {
+  dialog(title, body, submitText, submit && (async () => {
+    const content = $('workspace-dialog-body');
+    content.inert = true;
+    try { return await submit(); }
+    finally { content.inert = false; }
+  }));
+  topicModal.scrollTop = 0;
+  $('workspace-dialog-title').tabIndex = -1;
+  $('workspace-dialog-title').focus({ preventScroll: true });
+}
+
+async function openIdeas(projectId = ideaScope) {
+  ideaScope = projectId;
+  const view = el('div');
+  showIdeaDialog('Входящие идеи', [view]);
+  $('workspace-dialog-actions').firstElementChild.textContent = 'Закрыть';
+  status(view, 'Загружаю идеи…');
+  try {
+    if (!catalog.length) await loadCatalog();
+    if (!view.isConnected || !topicModal.open) return;
+    if (!ideaFilters.has(projectId)) ideaFilters.set(projectId, { q: '', tag: '', archived: false, top: 0 });
+    const filters = ideaFilters.get(projectId);
+    const project = ideaProjectField(projectId);
+    const search = editor('input', filters.q, 200);
+    search.type = 'search';
+    const tag = editor('input', filters.tag, 40);
+    const archived = el('input');
+    archived.type = 'checkbox';
+    archived.checked = filters.archived;
+    const list = el('div', 'ideas-list');
+    const note = el('p', 'workspace-status');
+    note.setAttribute('role', 'status');
+    list.tabIndex = 0;
+    list.setAttribute('aria-label', 'Список идей');
+    view.replaceChildren(labeled('Проект идей', project), labeled('Поиск по тексту', search),
+      labeled('Фильтр по тегу', tag), ideaCheck('Архив', archived),
+      ideaActions(action('Новая идея', () => ideaCapture({ projectId }), true), action('Обновить', () => load())),
+      note, list);
+    let request = 0;
+    let timer;
+    async function load() {
+      const expected = ++request;
+      status(note, 'Загружаю идеи…');
+      try {
+        const { ideas } = await api(ideaUrl('', { projectId, q: filters.q, tag: filters.tag,
+          archived: filters.archived ? '1' : null }));
+        if (expected !== request || !view.isConnected || !topicModal.open) return;
+        status(note, ideas.length ? '' : filters.q || filters.tag ? 'Совпадений нет' :
+          filters.archived ? 'Архив пуст' : 'Здесь пока нет идей');
+        list.replaceChildren(...ideas.map(row => {
+          const card = el('article', 'memory-card');
+          const header = el('p', '', row.text.slice(0, 240) || 'Идея со снимком');
+          const duplicates = row.duplicates.length ? ' · Похожие идеи: ' + row.duplicates.length : '';
+          card.append(el('div', 'meta', ideaStatus[row.status] + duplicates), header);
+          if (row.tags.length) card.append(el('div', 'meta', row.tags.join(' · ')));
+          card.append(action('Открыть идею', () => { filters.top = list.scrollTop; ideaDetails(row); }));
+          return card;
+        }));
+        list.scrollTop = filters.top;
+      } catch (error) {
+        if (expected !== request || !view.isConnected) return;
+        status(note, error.message, true);
+        list.replaceChildren(action('Повторить', load));
+      }
+    }
+    const changeFilters = () => {
+      Object.assign(filters, { q: search.value, tag: tag.value, archived: archived.checked, top: 0 });
+      request++;
+      clearTimeout(timer);
+      timer = setTimeout(load, 150);
+    };
+    search.addEventListener('input', changeFilters);
+    tag.addEventListener('input', changeFilters);
+    archived.addEventListener('change', changeFilters);
+    project.addEventListener('change', () => { filters.top = list.scrollTop; openIdeas(project.value || null); });
+    load();
+  } catch (error) {
+    if (!view.isConnected) return;
+    status(view, error.message, true);
+    view.append(action('Повторить', () => openIdeas(projectId)));
+  }
+}
+
+async function ideaCapture({ chat, images = [], kind = 'text', text = '', projectId = null } = {}) {
+  const id = crypto.randomUUID();
+  const field = editor('textarea', text.slice(0, 20000), 20000);
+  const tags = editor('input', '', 500);
+  const allowed = chat && chat.projectId !== 'general' ? chat.projectId : null;
+  const project = ideaProjectField(allowed ?? projectId);
+  if (allowed) for (const option of [...project.options]) if (option.value && option.value !== allowed) option.remove();
+  const files = el('input');
+  files.type = 'file';
+  files.multiple = true;
+  files.accept = 'image/jpeg,image/png,image/webp,image/gif';
+  let uploaded = [];
+  let selectedFiles;
+  const body = [labeled('Проект идеи', project), labeled('Текст идеи', field), labeled('Теги через запятую', tags)];
+  if (chat?.messageId) body.push(el('p', 'meta', 'К идее добавятся снимки из сообщения.'));
+  else if (chat) body.push(el('p', 'meta', images.length ? 'Снимки из черновика: ' + images.length : 'Из чата'));
+  else body.push(labeled('Снимки', files));
+  if (kind === 'voice') body.push(el('p', 'meta', 'Проверьте текст расшифровки перед сохранением.'));
+  body.push(ideaActions(action('Назад к списку', () => openIdeas(projectId))));
+  showIdeaDialog('Новая идея', body, 'Сохранить идею', async () => {
+    if (files.files.length > 5) throw new Error('Можно добавить до пяти снимков');
+    // Keep successful uploads on retry. New selections use a fresh capture id.
+    const chosen = Array.from(files.files);
+    if (!selectedFiles || chosen.some((file, i) => file !== selectedFiles[i]) || chosen.length !== selectedFiles.length) {
+      selectedFiles = chosen;
+      uploaded = [];
+    }
+    const captureId = files.dataset.captureId || id;
+    for (const file of chosen.slice(uploaded.length)) {
+      const blob = file.size > 8 * 1024 * 1024 ? await shrink(file) : file;
+      const response = await fetch(ideaUrl('image', { id: captureId }), {
+        method: 'POST', headers: { 'Content-Type': blob.type }, body: blob,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'Не удалось сохранить снимок');
+      uploaded.push(data.image);
+    }
+    const result = await api('api/ideas', { action: 'create', id: captureId, text: field.value, kind,
+      projectId: project.value || null, tags: tags.value.split(',').map(tag => tag.trim()).filter(Boolean),
+      images: chat ? images : uploaded, ...(chat && { chat }) });
+    openIdeas(result.projectId);
+    return false;
+  });
+  files.addEventListener('change', () => { files.dataset.captureId = crypto.randomUUID(); });
+}
+
+function ideaDetails(row) {
+  const note = el('p', 'workspace-status');
+  note.setAttribute('role', 'status');
+  const buttons = ideaActions(action('Назад к списку', () => openIdeas(row.projectId)));
+  const body = [buttons, el('p', 'meta', ideaStatus[row.status]), note];
+  const sources = el('div', 'ideas-source');
+  for (const source of row.sources) {
+    const card = el('article', 'memory-card');
+    card.append(el('p', '', source.text || 'Снимок'));
+    if (source.kind === 'voice') card.append(el('p', 'meta', 'Проверенная расшифровка'));
+    if (source.chat) {
+      const link = chatLink(source.chat, 'Открыть источник', source.chat.messageId);
+      link.addEventListener('click', () => topicModal.close());
+      card.append(link);
+    }
+    for (const image of source.images) {
+      const url = ideaUrl('image', { id: row.id, projectId: row.projectId, image: image.id });
+      const link = el('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const img = el('img');
+      img.alt = 'Снимок идеи';
+      img.src = url;
+      link.append(img);
+      card.append(link);
+    }
+    sources.append(card);
+  }
+  body.push(sources);
+  const mutate = (text, command, fields, then = ideaDetails) => action(text, async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    status(note, command === 'review' ? 'Планировщик готовит черновик…' : 'Сохраняю…');
+    try {
+      const updated = await ideaCommand(row, command, fields?.());
+      if (button.isConnected && topicModal.open) then(updated);
+    } catch (error) {
+      if (button.isConnected) status(note, error.message, true);
+    } finally { button.disabled = false; }
+  });
+  if (row.archived) buttons.append(mutate('Восстановить', 'restore'));
+  else {
+    buttons.append(mutate('В архив', 'archive', null, () => openIdeas(row.projectId)));
+    if (!row.plan) {
+      const project = ideaProjectField(row.projectId);
+      for (const option of [...project.options]) {
+        if (option.value && row.sources.some(({ chat }) => chat && chat.projectId !== 'general' && chat.projectId !== option.value))
+          option.remove();
+      }
+      const tags = editor('input', row.tags.join(', '), 500);
+      const edit = el('div', 'memory-card');
+      edit.append(labeled('Назначить проект', project), mutate('Назначить', 'assign', () => ({ nextProjectId: project.value || null })),
+        labeled('Теги через запятую', tags), mutate('Сохранить теги', 'tags', () => ({ tags: tags.value.split(',').map(tag => tag.trim()).filter(Boolean) })));
+      body.push(edit);
+      buttons.append(mutate('Разобрать с планировщиком', 'review', null, reviewed => {
+        ideaDrafts.delete(row.id);
+        ideaEditor(reviewed);
+      }), action('Черновик плана', () => ideaEditor(row)));
+      body.push(ideaActions(action('Объединить с другой идеей', () => ideaMerge(row))));
+    } else {
+      const { plan } = row;
+      if (plan.commit) {
+        const commit = el('a', '', 'Коммит ' + plan.commit.slice(0, 12));
+        commit.href = ideaUrl('commit', { id: row.id, projectId: row.projectId });
+        commit.target = '_blank';
+        commit.rel = 'noopener';
+        const project = catalog.find(project => project.projectId === row.projectId);
+        const planLink = el('a', '', 'Открыть план');
+        planLink.href = tabHash('plan', { project: project?.name, projectId: row.projectId, plan: plan.planPath, planId: plan.planId });
+        planLink.addEventListener('click', () => topicModal.close());
+        body.push(ideaActions(commit, planLink));
+      }
+      if (plan.queueError) body.push(el('p', 'bad', plan.queueError), mutate('Повторить постановку', 'retry'));
+      if (!plan.commit) body.push(el('p', 'meta', 'Подтверждение сохранено'),
+        mutate('Завершить подтверждение', 'resume'), mutate('Отменить подтверждение', 'cancel'));
+    }
+  }
+  showIdeaDialog('Идея', body);
+  $('workspace-dialog-actions').firstElementChild.textContent = 'Закрыть';
+}
+
+async function ideaMerge(row) {
+  const view = el('div');
+  showIdeaDialog('Объединить идеи', [view]);
+  status(view, 'Загружаю идеи…');
+  try {
+    const { ideas } = await api(ideaUrl('', { projectId: row.projectId }));
+    if (!view.isConnected || !topicModal.open) return;
+    const other = el('select');
+    const candidates = ideas.filter(item => item.id !== row.id && !item.plan);
+    candidates.sort((a, b) => Number(row.duplicates?.includes(b.id)) - Number(row.duplicates?.includes(a.id)));
+    for (const item of candidates) other.add(new Option(item.text.slice(0, 100) || 'Идея со снимком', item.id));
+    if (!candidates.length) {
+      view.replaceChildren(el('p', '', 'Нет идей для объединения'), action('Назад к идее', () => ideaDetails(row)));
+      return;
+    }
+    showIdeaDialog('Объединить идеи', [labeled('Добавить источники из идеи', other),
+      action('Назад к идее', () => ideaDetails(row))], 'Объединить', async () => {
+      const item = candidates.find(item => item.id === other.value);
+      ideaDetails(await ideaCommand(row, 'merge', { otherId: item.id, otherVersion: item.version }));
+      return false;
+    });
+  } catch (error) {
+    if (view.isConnected) view.replaceChildren(el('p', 'bad', error.message),
+      ideaActions(action('Повторить', () => ideaMerge(row)), action('Назад к идее', () => ideaDetails(row))));
+  }
+}
+
+function ideaEditor(row) {
+  const draft = ideaDrafts.get(row.id) ?? row.draft ?? { title: row.text.split('\n')[0].slice(0, 160), steps: [], checks: [] };
+  const title = editor('input', draft.title, 160);
+  const steps = editor('textarea', draft.steps.join('\n'), 15000);
+  const checks = editor('textarea', draft.checks.join('\n'), 15000);
+  steps.rows = checks.rows = 3;
+  const lines = field => field.value.split('\n').map(line => line.trim()).filter(Boolean);
+  const save = () => {
+    const value = { title: title.value, steps: lines(steps), checks: lines(checks) };
+    ideaDrafts.set(row.id, value);
+    return value;
+  };
+  for (const field of [title, steps, checks]) field.addEventListener('input', save);
+  const body = [ideaActions(action('Назад к списку', () => openIdeas(row.projectId)), action('Назад к идее', () => ideaDetails(row))),
+    labeled('Заголовок плана', title), labeled('Шаги, по одному на строку', steps),
+    labeled('Проверки, по одной на строку', checks)];
+  if (!row.projectId) body.push(el('p', 'meta', 'Назначьте проект перед предпросмотром.'));
+  showIdeaDialog('Черновик плана', body, row.projectId ? 'Посмотреть изменения' : null, row.projectId && (async () => {
+    const draft = save();
+    const preview = await ideaCommand(row, 'preview', { draft });
+    ideaPreview(row, draft, preview);
+    return false;
+  }));
+}
+
+function ideaPreview(row, draft, preview) {
+  const confirmed = el('input');
+  confirmed.type = 'checkbox';
+  const diff = el('pre', 'ideas-diff');
+  diff.tabIndex = 0;
+  diff.setAttribute('aria-label', 'Изменения плана');
+  for (const line of preview.diff.split('\n')) diff.append(el('span', line.startsWith('+') ? 'addition' : '', line), '\n');
+  showIdeaDialog('Подтверждение плана', [
+    ideaActions(action('Назад к черновику', () => ideaEditor(row))),
+    el('p', '', preview.project), el('p', 'meta', preview.planPath), diff,
+    ideaCheck('Я проверил план и разрешаю поставить его в очередь', confirmed),
+  ], 'Закоммитить и поставить в очередь', async () => {
+    if (!confirmed.checked) throw new Error('Подтвердите, что проверили план');
+    const updated = await ideaCommand(row, 'confirm', { draft, token: preview.token, confirmed: true });
+    ideaDrafts.delete(row.id);
+    ideaDetails(updated);
+    return false;
+  });
+}
+
+$('ideas-btn').addEventListener('click', () => openIdeas());
+$('project-ideas').addEventListener('click', () => openIdeas(selected?.projectId === 'general' ? null : selected?.projectId));
+$('draft-idea-btn').addEventListener('click', () => {
+  if (!displayedChat) return;
+  const files = stateFor(selected).attachments;
+  if (files.some(file => file.state !== 'ready')) return chatNotice('Дождитесь загрузки снимков', true);
+  ideaCapture({ chat: pair(selected), text: input.value, images: files.map(file => file.id) });
+});
+$('voice-idea').addEventListener('click', () => {
+  if (voiceFor()?.phase === 'editing' && displayedChat)
+    ideaCapture({ chat: pair(selected), text: voiceEditor.value, kind: 'voice' });
+});
+
 function planTopics(scope, data, refresh) {
   const box = el('div', 'plan-topics');
   const ids = new Set(data.links.map(link => link.chatId));
   const note = el('p', 'workspace-status');
   note.setAttribute('role', 'status');
-  box.append(note);
+  box.append(note, action('Идеи проекта', () => openIdeas(scope.projectId)));
   if (ids.has(scope.chatId)) status(note, 'Тема связана с планом');
   else {
     const bind = action('Связать с темой', async () => {
@@ -5088,6 +5439,7 @@ $('overview-filter').append(outline('chevron-down'));
 $('overview-filter').addEventListener('click', () => $('overview-filter-dialog').showModal());
 $('overview-settings').addEventListener('click', event => {
   event.stopPropagation();
+  $('draft-idea-btn').hidden = true;
   $('menu').classList.toggle('hidden');
 });
 $('overview-scroll').addEventListener('scroll', () => {
