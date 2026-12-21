@@ -85,7 +85,7 @@
   nav.tabs button[data-tab] { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0;
     border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-  nav.tabs button[data-tab].active { color: var(--accent); }
+  nav.tabs button[data-tab].active { background: #332754; color: #dcceff; }
 
   /* Chat */
   .msgs { display: flex; flex-direction: column; gap: 10px; }
@@ -690,7 +690,6 @@
     nav.tabs button[data-tab], nav.tabs .overview-settings, #shell-projects {
       flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 15px;
       min-height: 46px; border: 0; border-radius: 10px; background: transparent; color: #c6bed8; font: inherit; text-align: left; }
-    nav.tabs button[data-tab].active { background: #332754; color: #dcceff; }
     nav.tabs .pult-icon { font-size: 17px; }
     .overview-brand { display: flex; flex: none; align-items: center; gap: 11px; padding-left: 10px;
       font-size: 23px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 26px; }
@@ -730,13 +729,12 @@
   }
   @media (width < 1120px) {
     .overview-grid { padding-top: 12px; }
-    body.chat-short:has(#tab-chat.active) { --tabs-h: 52px; }
-    .chat-short:has(#tab-chat.active) .shell-header {
-      grid-template: 52px / auto auto minmax(0, 1fr) auto auto;
-    }
-    .chat-short:has(#tab-chat.active) .shell-tools { grid-column: auto; }
-    .chat-short:has(#tab-chat.active) #overview-filter { width: 44px; justify-content: center; gap: 0; }
-    .chat-short:has(#tab-chat.active) #overview-filter > :not(:first-child) { display: none; }
+    nav.tabs button[data-tab].active { box-shadow: inset 0 3px var(--accent); }
+    body.chat-short { --tabs-h: 52px; }
+    .shell-one-row .shell-header { grid-template: 52px / auto auto minmax(0, 1fr) auto auto; }
+    .shell-one-row .shell-tools { grid-column: auto; }
+    .shell-one-row #overview-filter { width: 44px; justify-content: center; gap: 0; }
+    .shell-one-row #overview-filter > :not(:first-child) { display: none; }
   }
   @media (max-width: 760px) {
     body { --shell-gutter: 16px; }
@@ -1307,6 +1305,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   $('pill').classList.toggle('hidden', overview);
   for (const tab of ['plan', 'status', 'limits']) $(tab + '-refresh').classList.toggle('hidden', name !== tab);
   for (const section of document.querySelectorAll('main section')) section.classList.toggle('active', section.id === `tab-${name}`);
+  fitChatViewport();
   $('report-plan-return').classList.toggle('hidden', !fromReport);
   if (!overview) {
     loadShellProjects();
@@ -2513,6 +2512,9 @@ function fitChatViewport() {
   document.body.style.setProperty('--chat-height', height + 'px');
   document.body.style.setProperty('--chat-offset', (viewport?.scale === 1 ? viewport.offsetTop : 0) + 'px');
   document.body.classList.toggle('chat-short', height < 600);
+  // At high zoom the status and actions still need two rows. Reserve space above the chat keyboard.
+  const keyboard = height < window.innerHeight && $('tab-chat').classList.contains('active');
+  document.body.classList.toggle('shell-one-row', height < 600 && (window.innerWidth >= 640 || keyboard));
 }
 window.visualViewport?.addEventListener('resize', fitChatViewport);
 window.visualViewport?.addEventListener('scroll', fitChatViewport);

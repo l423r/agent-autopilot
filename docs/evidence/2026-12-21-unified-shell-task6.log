@@ -1,0 +1,1711 @@
+Пульт · Task 6 · локальные проверки 2026-12-21 · d0514bb + исправления Task 6
+Node v22.23.3 · Chromium 156.0.8078.4 · временные профили и проекты · Caddy на loopback
+b5a7236edae258f1c248807ed79e3080db7547493eca7b876dab7b355b39087c  web/index.html
+a2512e22a4ed44983c5624ea32f5fc32f9d197af191c0900aef8c615f5662859  test/unified-shell.test.mjs
+
+## Смещение меню при переходе в чат
+$ TZ=UTC node --test --test-name-pattern='единая шапка' test/unified-shell.test.mjs
+TAP version 13
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+not ok 1 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 7082.727194
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:130:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    800×360 · Чат
+    + actual - expected
+
+      {
+        nav: [
+          0,
+    +     307,
+    -     291,
+          800,
+    +     53
+    -     69
+        ],
+        order: [
+          'overview',
+          'chat',
+          'plan',
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    nav:
+      0: 0
+      1: 291
+      2: 800
+      3: 69
+    order:
+      0: 'overview'
+      1: 'chat'
+      2: 'plan'
+      3: 'status'
+      4: 'reports'
+  actual:
+    nav:
+      0: 0
+      1: 307
+      2: 800
+      3: 53
+    order:
+      0: 'overview'
+      1: 'chat'
+      2: 'plan'
+      3: 'status'
+      4: 'reports'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-shell.test.mjs:168:14)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8356.334278
+exit=1
+
+## Измерение до переноса меню из колонки вниз
+$ TZ=UTC node --test --test-name-pattern='единая шапка' test/unified-shell.test.mjs
+TAP version 13
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+not ok 1 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 18337.194959
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:130:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    69 !== 450
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 450
+  actual: 69
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-shell.test.mjs:147:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19567.325463
+exit=1
+
+## Координаты после обработки события resize
+$ TZ=UTC node --test --test-name-pattern='единая шапка' test/unified-shell.test.mjs
+TAP version 13
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 1 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 21555.415411
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22662.371559
+exit=0
+
+## Первая попытка обязательного набора, два тестовых файла одновременно
+$ TZ=UTC node --test test/unified-*.test.mjs test/overview-navigation.test.mjs test/chat-steer-e2e.test.mjs
+TAP version 13
+# Subtest: два уточнения до завершения инструмента в одном ходе · 1440
+ok 1 - два уточнения до завершения инструмента в одном ходе · 1440
+  ---
+  duration_ms: 12672.628547
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 1440
+ok 2 - при отказе видны черновик, статус и остановка · 1440
+  ---
+  duration_ms: 8087.129927
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+ok 3 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 12441.704588
+  type: 'test'
+  ...
+# Subtest: два уточнения до завершения инструмента в одном ходе · 390
+not ok 4 - два уточнения до завершения инструмента в одном ходе · 390
+  ---
+  duration_ms: 11209.138068
+  type: 'test'
+  location: 'test/chat-steer-e2e.test.mjs:51:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 5000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:<port>/pult/?<test-topic>", waiting until "load"
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    Object.tab (test/fixtures/chat-steer-workspace.mjs:84:16)
+    async TestContext.<anonymous> (test/chat-steer-e2e.test.mjs:53:18)
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 390
+ok 5 - при отказе видны черновик, статус и остановка · 390
+  ---
+  duration_ms: 14400.990176
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+ok 6 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 12126.331888
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 1440 px
+ok 7 - обзор и точные переходы при 1440 px
+  ---
+  duration_ms: 16675.828844
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 390 px
+ok 8 - обзор и точные переходы при 390 px
+  ---
+  duration_ms: 15677.28847
+  type: 'test'
+  ...
+# Subtest: обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+ok 9 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+  ---
+  duration_ms: 13610.09655
+  type: 'test'
+  ...
+# Subtest: первый экран обзора на пяти размерах, порядок фокуса и обновление
+ok 10 - первый экран обзора на пяти размерах, порядок фокуса и обновление
+  ---
+  duration_ms: 16251.488085
+  type: 'test'
+  ...
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 11 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 10618.435376
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 12 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 9516.535549
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 13 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 9913.045189
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 14 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 12273.442299
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 15 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 12425.135953
+  type: 'test'
+  ...
+# Subtest: reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 16 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  ---
+  duration_ms: 151.521574
+  type: 'test'
+  ...
+# Subtest: preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 17 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  ---
+  duration_ms: 1217.931994
+  type: 'test'
+  ...
+# Subtest: reject changed page or module, including a local edit during the HTTP check
+ok 18 - reject changed page or module, including a local edit during the HTTP check
+  ---
+  duration_ms: 367.813559
+  type: 'test'
+  ...
+# Subtest: failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 19 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  ---
+  duration_ms: 965.108539
+  type: 'test'
+  ...
+# Subtest: never overwrite an edited active file or trust a damaged backup on return
+ok 20 - never overwrite an edited active file or trust a damaged backup on return
+  ---
+  duration_ms: 1502.100201
+  type: 'test'
+  ...
+# Subtest: simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 21 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  ---
+  duration_ms: 675.259878
+  type: 'test'
+  ...
+# Subtest: only Task 8 on the reviewed commit and package may hand off
+ok 22 - only Task 8 on the reviewed commit and package may hand off
+  ---
+  duration_ms: 33.074083
+  type: 'test'
+  ...
+# Subtest: reject a different Curator receipt, server or installed tree even with valid HTML
+ok 23 - reject a different Curator receipt, server or installed tree even with valid HTML
+  ---
+  duration_ms: 100.626912
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 24 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 17659.349513
+  type: 'test'
+  ...
+# Subtest: isolated mode rejects all live operations
+ok 25 - isolated mode rejects all live operations
+  ---
+  duration_ms: 742.295952
+  type: 'test'
+  ...
+# Subtest: preflight verifies a disposable backup and exchange, status checks the retained original
+ok 26 - preflight verifies a disposable backup and exchange, status checks the retained original
+  ---
+  duration_ms: 956.381458
+  type: 'test'
+  ...
+# Subtest: an interrupted switch can only return, and failed verification does not claim a rollback
+ok 27 - an interrupted switch can only return, and failed verification does not claim a rollback
+  ---
+  duration_ms: 970.85056
+  type: 'test'
+  ...
+# Subtest: a process change during preparation prevents any exposure of the new page
+ok 28 - a process change during preparation prevents any exposure of the new page
+  ---
+  duration_ms: 444.683075
+  type: 'test'
+  ...
+# Subtest: 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 29 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+  ---
+  duration_ms: 9752.964495
+  type: 'test'
+  ...
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 30 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 31215.595415
+  type: 'test'
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 31 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 8450.908564
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 32 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 6630.699064
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 33 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 8755.026129
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 34 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 5477.289419
+  type: 'test'
+  ...
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+ok 35 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 7858.194111
+  type: 'test'
+  ...
+# Subtest: длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+ok 36 - длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 5193.498966
+  type: 'test'
+  ...
+# Subtest: защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+ok 37 - защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+  ---
+  duration_ms: 11109.379125
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 36
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 197944.695837
+exit=1
+
+## Повтор сценария 390 px отдельно
+$ TZ=UTC node --test --test-name-pattern='два уточнения.*390' test/chat-steer-e2e.test.mjs
+TAP version 13
+# Subtest: два уточнения до завершения инструмента в одном ходе · 390
+ok 1 - два уточнения до завершения инструмента в одном ходе · 390
+  ---
+  duration_ms: 6783.563936
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7929.859148
+exit=0
+
+## Проверка 200% на 32 сообщениях перед исправлением шапки
+$ TZ=UTC node --test logs/unified-shell/probe.mjs
+TAP version 13
+# Chromium 156.0.8078.4 32 messages
+# problem 1120×800 @200% overview  [["shell-header","overflow-y",3],["overview-state","header",[118.359375,-3.09375,130.4296875,34.796875]],["overview-state","covered",[118.359375,-3.09375,130.4296875,34.796875]],["overview-time","header",[118.359375,37.703125,130.4296875,17.3984375]]]
+# problem 1120×800 @200% overview settings [["shell-header","overflow-y",3]]
+# 1120×800 @200% six sections, panels, dialog, keyboard [[0,347,560,53],[16,0,528,53],[16,12,28,28]] issues: 2
+# 1440×900 @200% six sections, panels, dialog, keyboard [[0,397,720,53],[16,0,688,53],[16,12,28,28]] issues: 2
+# queue and plans unchanged; issues: [["1120×800 @200%","overview","",[["shell-header","overflow-y",3],["overview-state","header",[118.359375,-3.09375,130.4296875,34.796875]],["overview-state","covered",[118.359375,-3.09375,130.4296875,34.796875]],["overview-time","header",[118.359375,37.703125,130.4296875,17.3984375]]]],["1120×800 @200%","overview","settings",[["shell-header","overflow-y",3]]]]
+# Subtest: Chromium · экраны пульта
+not ok 1 - Chromium · экраны пульта
+  ---
+  duration_ms: 10207.89891
+  type: 'test'
+  location: 'logs/unified-shell/probe.mjs:18:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   [
+    +     '1120×800 @200%',
+    +     'overview',
+    +     '',
+    +     [
+    +       [
+    +         'shell-header',
+    +         'overflow-y',
+    +         3
+    +       ],
+    +       [
+    +         'overview-state',
+    +         'header',
+    +         [
+    +           118.359375,
+    +           -3.09375,
+    +           130.4296875,
+    +           34.796875
+    +         ]
+    +       ],
+    +       [
+    +         'overview-state',
+    +         'covered',
+    +         [
+    +           118.359375,
+    +           -3.09375,
+    +           130.4296875,
+    +           34.796875
+    +         ]
+    +       ],
+    +       [
+    +         'overview-time',
+    +         'header',
+    +         [
+    +           118.359375,
+    +           37.703125,
+    +           130.4296875,
+    +           17.3984375
+    +         ]
+    +       ]
+    +     ]
+    +   ],
+    +   [
+    +     '1120×800 @200%',
+    +     'overview',
+    +     'settings',
+    +     [
+    +       [
+    +         'shell-header',
+    +         'overflow-y',
+    +         3
+    +       ]
+    +     ]
+    +   ]
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      0: '1120×800 @200%'
+      1: 'overview'
+      2: ''
+      3:
+        0:
+          0: 'shell-header'
+          1: 'overflow-y'
+          2: 3
+        1:
+          0: 'overview-state'
+          1: 'header'
+          2:
+            0: 118.359375
+            1: -3.09375
+            2: 130.4296875
+            3: 34.796875
+        2:
+          0: 'overview-state'
+          1: 'covered'
+          2:
+            0: 118.359375
+            1: -3.09375
+            2: 130.4296875
+            3: 34.796875
+        3:
+          0: 'overview-time'
+          1: 'header'
+          2:
+            0: 118.359375
+            1: 37.703125
+            2: 130.4296875
+            3: 17.3984375
+    1:
+      0: '1120×800 @200%'
+      1: 'overview'
+      2: 'settings'
+      3:
+        0:
+          0: 'shell-header'
+          1: 'overflow-y'
+          2: 3
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://logs/unified-shell/probe.mjs:174:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11660.040754
+exit=1
+
+## Границы шапки при 560 × 400
+$ TZ=UTC node --test --test-name-pattern='единая шапка' test/unified-shell.test.mjs
+TAP version 13
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+not ok 1 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 18276.194672
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:130:1'
+  failureType: 'testCodeFailure'
+  error: '560×400 · состояние и действия внутри шапки'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-shell.test.mjs:171:16)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19466.43203
+exit=1
+
+## Границы после исправления
+$ TZ=UTC node --test --test-name-pattern='единая шапка' test/unified-shell.test.mjs
+TAP version 13
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 1 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 21947.788119
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23206.822471
+exit=0
+
+## Chromium · навигация, панели, клавиатура и масштаб
+$ TZ=UTC node --test logs/unified-shell/matrix.mjs
+TAP version 13
+# Chromium 156.0.8078.4 32 messages
+# 360×800 @100% six sections, panels, dialog, keyboard [[0,731,360,69],[16,0,328,112],[16,17.5,28,28]] issues: 0
+# 800×360 @100% six sections, panels, dialog, keyboard [[0,307,800,53],[24,0,752,53],[24,12,28,28]] issues: 0
+# 390×844 @100% six sections, panels, dialog, keyboard [[0,775,390,69],[16,0,358,112],[16,17.5,28,28]] issues: 0
+# 844×390 @100% six sections, panels, dialog, keyboard [[0,337,844,53],[25.3125,0,793.375,53],[25.3125,12,28,28]] issues: 0
+# 768×1024 @100% six sections, panels, dialog, keyboard [[0,955,768,69],[23.03125,0,721.9375,112],[23.03125,17.5,28,28]] issues: 0
+# 1024×768 @100% six sections, panels, dialog, keyboard [[0,699,1024,69],[30.71875,0,962.5625,112],[30.71875,17.5,28,28]] issues: 0
+# 1119×800 @100% six sections, panels, dialog, keyboard [[0,731,1119,69],[33.5625,0,1051.875,112],[33.5625,17.5,28,28]] issues: 0
+# 1120×800 @100% six sections, panels, dialog, keyboard [[0,0,245,800],[278.59375,0,807.8125,94],[28,25.5,35,35]] issues: 0
+# 1440×900 @100% six sections, panels, dialog, keyboard [[0,0,245,900],[287,0,1111,94],[28,25.5,35,35]] issues: 0
+# 1920×920 @100% six sections, panels, dialog, keyboard [[0,0,245,920],[287,0,1591,94],[28,25.5,35,35]] issues: 0
+# 1440×900 @200% six sections, panels, dialog, keyboard [[0,397,720,53],[16,0,688,53],[16,12,28,28]] issues: 0
+# 1120×800 @200% six sections, panels, dialog, keyboard [[0,347,560,53],[16,0,528,112],[16,17.5,28,28]] issues: 0
+# queue and plans unchanged; issues: []
+# Subtest: Chromium · экраны пульта
+ok 1 - Chromium · экраны пульта
+  ---
+  duration_ms: 28658.577637
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29899.549057
+exit=0
+
+## Обязательный набор до визуальной проверки
+$ TZ=UTC node --test test/unified-*.test.mjs test/overview-navigation.test.mjs test/chat-steer-e2e.test.mjs
+TAP version 13
+# Subtest: два уточнения до завершения инструмента в одном ходе · 1440
+ok 1 - два уточнения до завершения инструмента в одном ходе · 1440
+  ---
+  duration_ms: 7988.338533
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 1440
+ok 2 - при отказе видны черновик, статус и остановка · 1440
+  ---
+  duration_ms: 6608.931793
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+ok 3 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 7153.631483
+  type: 'test'
+  ...
+# Subtest: два уточнения до завершения инструмента в одном ходе · 390
+ok 4 - два уточнения до завершения инструмента в одном ходе · 390
+  ---
+  duration_ms: 7393.890783
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 390
+ok 5 - при отказе видны черновик, статус и остановка · 390
+  ---
+  duration_ms: 6409.249058
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+ok 6 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 6825.019648
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 1440 px
+ok 7 - обзор и точные переходы при 1440 px
+  ---
+  duration_ms: 10968.041535
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 390 px
+ok 8 - обзор и точные переходы при 390 px
+  ---
+  duration_ms: 11069.439126
+  type: 'test'
+  ...
+# Subtest: обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+ok 9 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+  ---
+  duration_ms: 6727.379405
+  type: 'test'
+  ...
+# Subtest: первый экран обзора на пяти размерах, порядок фокуса и обновление
+ok 10 - первый экран обзора на пяти размерах, порядок фокуса и обновление
+  ---
+  duration_ms: 10498.868413
+  type: 'test'
+  ...
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 11 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 7073.00048
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 12 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 6207.733607
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 13 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5569.759617
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 14 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 7618.909985
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 15 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 8267.924289
+  type: 'test'
+  ...
+# Subtest: reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 16 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  ---
+  duration_ms: 54.537481
+  type: 'test'
+  ...
+# Subtest: preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 17 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  ---
+  duration_ms: 663.465755
+  type: 'test'
+  ...
+# Subtest: reject changed page or module, including a local edit during the HTTP check
+ok 18 - reject changed page or module, including a local edit during the HTTP check
+  ---
+  duration_ms: 167.413165
+  type: 'test'
+  ...
+# Subtest: failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 19 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  ---
+  duration_ms: 386.471679
+  type: 'test'
+  ...
+# Subtest: never overwrite an edited active file or trust a damaged backup on return
+ok 20 - never overwrite an edited active file or trust a damaged backup on return
+  ---
+  duration_ms: 661.121794
+  type: 'test'
+  ...
+# Subtest: simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 21 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  ---
+  duration_ms: 337.001066
+  type: 'test'
+  ...
+# Subtest: only Task 8 on the reviewed commit and package may hand off
+ok 22 - only Task 8 on the reviewed commit and package may hand off
+  ---
+  duration_ms: 28.692162
+  type: 'test'
+  ...
+# Subtest: reject a different Curator receipt, server or installed tree even with valid HTML
+ok 23 - reject a different Curator receipt, server or installed tree even with valid HTML
+  ---
+  duration_ms: 63.710349
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 24 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 10797.679343
+  type: 'test'
+  ...
+# Subtest: isolated mode rejects all live operations
+ok 25 - isolated mode rejects all live operations
+  ---
+  duration_ms: 498.015289
+  type: 'test'
+  ...
+# Subtest: preflight verifies a disposable backup and exchange, status checks the retained original
+ok 26 - preflight verifies a disposable backup and exchange, status checks the retained original
+  ---
+  duration_ms: 502.329993
+  type: 'test'
+  ...
+# Subtest: an interrupted switch can only return, and failed verification does not claim a rollback
+ok 27 - an interrupted switch can only return, and failed verification does not claim a rollback
+  ---
+  duration_ms: 429.639131
+  type: 'test'
+  ...
+# Subtest: a process change during preparation prevents any exposure of the new page
+ok 28 - a process change during preparation prevents any exposure of the new page
+  ---
+  duration_ms: 229.083812
+  type: 'test'
+  ...
+# Subtest: 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 29 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+  ---
+  duration_ms: 7660.437572
+  type: 'test'
+  ...
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 30 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 26308.199957
+  type: 'test'
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 31 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 7685.410613
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 32 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 6005.804539
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 33 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 8186.044724
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 34 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 5210.160283
+  type: 'test'
+  ...
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+ok 35 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 5998.707849
+  type: 'test'
+  ...
+# Subtest: длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+ok 36 - длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 5194.271093
+  type: 'test'
+  ...
+# Subtest: защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+ok 37 - защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+  ---
+  duration_ms: 8748.430534
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 218582.46915
+exit=0
+
+## Исходная проверка снимков
+$ TZ=UTC PICTURES=logs/unified-shell/task6 node --test logs/unified-shell/matrix.mjs
+TAP version 13
+# PNG 390-original
+# PNG 1440-original
+# Chromium 156.0.8078.4 32 messages
+# 360×800 @100% six sections, panels, dialog, keyboard [[0,731,360,69],[16,0,328,112],[16,17.5,28,28]] issues: 0
+# 800×360 @100% six sections, panels, dialog, keyboard [[0,307,800,53],[24,0,752,53],[24,12,28,28]] issues: 0
+# PNG 390-overview
+# PNG 390-settings
+# PNG 390-chat
+# PNG 390-topics
+# PNG 390-long
+# PNG 390-plan
+# PNG 390-status
+# PNG 390-workers
+# PNG 390-reports
+# PNG 390-menu
+# PNG 390-limits
+# 390×844 @100% six sections, panels, dialog, keyboard [[0,775,390,69],[16,0,358,112],[16,17.5,28,28]] issues: 0
+# PNG 844-chat
+# 844×390 @100% six sections, panels, dialog, keyboard [[0,337,844,53],[25.3125,0,793.375,53],[25.3125,12,28,28]] issues: 0
+# 768×1024 @100% six sections, panels, dialog, keyboard [[0,955,768,69],[23.03125,0,721.9375,112],[23.03125,17.5,28,28]] issues: 0
+# 1024×768 @100% six sections, panels, dialog, keyboard [[0,699,1024,69],[30.71875,0,962.5625,112],[30.71875,17.5,28,28]] issues: 0
+# PNG 1119-overview
+# PNG 1119-chat
+# 1119×800 @100% six sections, panels, dialog, keyboard [[0,731,1119,69],[33.5625,0,1051.875,112],[33.5625,17.5,28,28]] issues: 0
+# PNG 1120-overview
+# PNG 1120-chat
+# 1120×800 @100% six sections, panels, dialog, keyboard [[0,0,245,800],[278.59375,0,807.8125,94],[28,25.5,35,35]] issues: 0
+# PNG 1440-overview
+# PNG 1440-settings
+# PNG 1440-chat
+# PNG 1440-no-topics
+# PNG 1440-long
+# PNG 1440-compact-topics
+# PNG 1440-compact
+# PNG 1440-plan
+# PNG 1440-status
+# PNG 1440-workers
+# PNG 1440-reports
+# PNG 1440-menu
+# PNG 1440-limits
+# 1440×900 @100% six sections, panels, dialog, keyboard [[0,0,245,900],[287,0,1111,94],[28,25.5,35,35]] issues: 0
+# 1920×920 @100% six sections, panels, dialog, keyboard [[0,0,245,920],[287,0,1591,94],[28,25.5,35,35]] issues: 0
+# PNG 720-chat
+# 1440×900 @200% six sections, panels, dialog, keyboard [[0,397,720,53],[16,0,688,53],[16,12,28,28]] issues: 0
+# PNG 560-overview
+# 1120×800 @200% six sections, panels, dialog, keyboard [[0,347,560,53],[16,0,528,112],[16,17.5,28,28]] issues: 0
+# queue and plans unchanged; issues: []
+# Subtest: Chromium · экраны пульта
+ok 1 - Chromium · экраны пульта
+  ---
+  duration_ms: 34350.670852
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35674.328631
+exit=0
+
+## Различимость текущей вкладки
+$ TZ=UTC node --test --test-name-pattern='единая шапка' test/unified-shell.test.mjs
+TAP version 13
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+not ok 1 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 5375.361249
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:130:1'
+  failureType: 'testCodeFailure'
+  error: '360 px · у активной вкладки должен быть выделен фон'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-shell.test.mjs:184:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6677.059501
+exit=1
+
+## Проверка выделения после исправления
+$ TZ=UTC node --test --test-name-pattern='единая шапка' test/unified-shell.test.mjs
+TAP version 13
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 1 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 22328.009188
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23543.720554
+exit=0
+
+## Обязательный набор, последовательно (taskset -pc 0,1 $$)
+$ TZ=UTC node --test test/unified-*.test.mjs test/overview-navigation.test.mjs test/chat-steer-e2e.test.mjs
+TAP version 13
+# Subtest: два уточнения до завершения инструмента в одном ходе · 1440
+ok 1 - два уточнения до завершения инструмента в одном ходе · 1440
+  ---
+  duration_ms: 7832.848346
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 1440
+ok 2 - при отказе видны черновик, статус и остановка · 1440
+  ---
+  duration_ms: 6507.715223
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+ok 3 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 6549.387566
+  type: 'test'
+  ...
+# Subtest: два уточнения до завершения инструмента в одном ходе · 390
+ok 4 - два уточнения до завершения инструмента в одном ходе · 390
+  ---
+  duration_ms: 7480.596925
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 390
+ok 5 - при отказе видны черновик, статус и остановка · 390
+  ---
+  duration_ms: 6519.710839
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+ok 6 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 6347.563263
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 1440 px
+ok 7 - обзор и точные переходы при 1440 px
+  ---
+  duration_ms: 10927.616685
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 390 px
+ok 8 - обзор и точные переходы при 390 px
+  ---
+  duration_ms: 10612.652544
+  type: 'test'
+  ...
+# Subtest: обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+ok 9 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+  ---
+  duration_ms: 7215.544637
+  type: 'test'
+  ...
+# Subtest: первый экран обзора на пяти размерах, порядок фокуса и обновление
+ok 10 - первый экран обзора на пяти размерах, порядок фокуса и обновление
+  ---
+  duration_ms: 10418.101266
+  type: 'test'
+  ...
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 11 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 6777.064997
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 12 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 6007.558785
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 13 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5674.109137
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 14 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 7946.607407
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 15 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 7896.656822
+  type: 'test'
+  ...
+# Subtest: reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 16 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  ---
+  duration_ms: 50.276379
+  type: 'test'
+  ...
+# Subtest: preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 17 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  ---
+  duration_ms: 689.289507
+  type: 'test'
+  ...
+# Subtest: reject changed page or module, including a local edit during the HTTP check
+ok 18 - reject changed page or module, including a local edit during the HTTP check
+  ---
+  duration_ms: 184.564731
+  type: 'test'
+  ...
+# Subtest: failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 19 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  ---
+  duration_ms: 421.613084
+  type: 'test'
+  ...
+# Subtest: never overwrite an edited active file or trust a damaged backup on return
+ok 20 - never overwrite an edited active file or trust a damaged backup on return
+  ---
+  duration_ms: 743.892385
+  type: 'test'
+  ...
+# Subtest: simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 21 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  ---
+  duration_ms: 332.669188
+  type: 'test'
+  ...
+# Subtest: only Task 8 on the reviewed commit and package may hand off
+ok 22 - only Task 8 on the reviewed commit and package may hand off
+  ---
+  duration_ms: 28.937782
+  type: 'test'
+  ...
+# Subtest: reject a different Curator receipt, server or installed tree even with valid HTML
+ok 23 - reject a different Curator receipt, server or installed tree even with valid HTML
+  ---
+  duration_ms: 61.182927
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 24 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 11459.208351
+  type: 'test'
+  ...
+# Subtest: isolated mode rejects all live operations
+ok 25 - isolated mode rejects all live operations
+  ---
+  duration_ms: 471.739034
+  type: 'test'
+  ...
+# Subtest: preflight verifies a disposable backup and exchange, status checks the retained original
+ok 26 - preflight verifies a disposable backup and exchange, status checks the retained original
+  ---
+  duration_ms: 501.775265
+  type: 'test'
+  ...
+# Subtest: an interrupted switch can only return, and failed verification does not claim a rollback
+ok 27 - an interrupted switch can only return, and failed verification does not claim a rollback
+  ---
+  duration_ms: 444.713701
+  type: 'test'
+  ...
+# Subtest: a process change during preparation prevents any exposure of the new page
+ok 28 - a process change during preparation prevents any exposure of the new page
+  ---
+  duration_ms: 218.224387
+  type: 'test'
+  ...
+# Subtest: 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 29 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+  ---
+  duration_ms: 7435.604407
+  type: 'test'
+  ...
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 30 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 27431.267637
+  type: 'test'
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 31 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 7732.7703
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 32 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 5647.237703
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 33 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 8076.132537
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 34 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 5248.181141
+  type: 'test'
+  ...
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+ok 35 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 5892.427531
+  type: 'test'
+  ...
+# Subtest: длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+ok 36 - длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 5159.517145
+  type: 'test'
+  ...
+# Subtest: защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+ok 37 - защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+  ---
+  duration_ms: 9084.415793
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 218026.732756
+exit=0
+
+## Целевые регрессии
+$ TZ=UTC node --test --test-concurrency=1 --test-name-pattern='Куратор виден|длинное имя проекта|темы, черновики|телефон, диктовка' test/overview-curator.test.mjs test/project-workspace.test.mjs test/chat-steer-ui.test.mjs
+TAP version 13
+# Subtest: телефон, диктовка и переключение проектов во время уточнения
+ok 1 - телефон, диктовка и переключение проектов во время уточнения
+  ---
+  duration_ms: 9078.981679
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 2 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 5350.301997
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 3 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 5031.31997
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 4 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 5986.834472
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 5 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 5914.762963
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 6 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 27526.865907
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+ok 7 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 40838.441933
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103333.484064
+exit=0
+
+## Снимки и повторная проверка геометрии
+$ TZ=UTC PICTURES=logs/unified-shell/task6 node --test logs/unified-shell/matrix.mjs
+TAP version 13
+# PNG 390-original
+# PNG 1440-original
+# Chromium 156.0.8078.4 32 messages
+# 360×800 @100% six sections, panels, dialog, keyboard [[0,731,360,69],[16,0,328,112],[16,17.5,28,28]] issues: 0
+# 800×360 @100% six sections, panels, dialog, keyboard [[0,307,800,53],[24,0,752,53],[24,12,28,28]] issues: 0
+# PNG 390-overview
+# PNG 390-settings
+# PNG 390-chat
+# PNG 390-topics
+# PNG 390-long
+# PNG 390-plan
+# PNG 390-status
+# PNG 390-workers
+# PNG 390-reports
+# PNG 390-menu
+# PNG 390-limits
+# 390×844 @100% six sections, panels, dialog, keyboard [[0,775,390,69],[16,0,358,112],[16,17.5,28,28]] issues: 0
+# PNG 844-chat
+# 844×390 @100% six sections, panels, dialog, keyboard [[0,337,844,53],[25.3125,0,793.375,53],[25.3125,12,28,28]] issues: 0
+# 768×1024 @100% six sections, panels, dialog, keyboard [[0,955,768,69],[23.03125,0,721.9375,112],[23.03125,17.5,28,28]] issues: 0
+# 1024×768 @100% six sections, panels, dialog, keyboard [[0,699,1024,69],[30.71875,0,962.5625,112],[30.71875,17.5,28,28]] issues: 0
+# PNG 1119-overview
+# PNG 1119-chat
+# 1119×800 @100% six sections, panels, dialog, keyboard [[0,731,1119,69],[33.5625,0,1051.875,112],[33.5625,17.5,28,28]] issues: 0
+# PNG 1120-overview
+# PNG 1120-chat
+# 1120×800 @100% six sections, panels, dialog, keyboard [[0,0,245,800],[278.59375,0,807.8125,94],[28,25.5,35,35]] issues: 0
+# PNG 1440-overview
+# PNG 1440-settings
+# PNG 1440-chat
+# PNG 1440-no-topics
+# PNG 1440-long
+# PNG 1440-compact-topics
+# PNG 1440-compact
+# PNG 1440-plan
+# PNG 1440-status
+# PNG 1440-workers
+# PNG 1440-reports
+# PNG 1440-menu
+# PNG 1440-limits
+# 1440×900 @100% six sections, panels, dialog, keyboard [[0,0,245,900],[287,0,1111,94],[28,25.5,35,35]] issues: 0
+# 1920×920 @100% six sections, panels, dialog, keyboard [[0,0,245,920],[287,0,1591,94],[28,25.5,35,35]] issues: 0
+# PNG 720-chat
+# 1440×900 @200% six sections, panels, dialog, keyboard [[0,397,720,53],[16,0,688,53],[16,12,28,28]] issues: 0
+# PNG 560-overview
+# 1120×800 @200% six sections, panels, dialog, keyboard [[0,347,560,53],[16,0,528,112],[16,17.5,28,28]] issues: 0
+# queue and plans unchanged; issues: []
+# Subtest: Chromium · экраны пульта
+ok 1 - Chromium · экраны пульта
+  ---
+  duration_ms: 38261.73962
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39681.913473
+exit=0
+
+## Проверка размеров и выделения в PNG
+$ node logs/unified-shell/check-png.mjs
+1440-chat.png 1440x900 active chat
+1440-limits.png 1440x900 active status
+1440-overview.png 1440x900 active overview
+1440-plan.png 1440x900 active plan
+1440-reports.png 1440x900 active reports
+1440-status.png 1440x900 active status
+390-chat.png 390x844 active chat
+390-limits.png 390x844 active status
+390-overview.png 390x844 active overview
+390-plan.png 390x844 active plan
+390-reports.png 390x844 active reports
+390-status.png 390x844 active status
+33 PNG decoded. Dimensions OK. Navigation matches all 12 sections.
+exit=0
+
+## Целевые регрессии перед проверкой снимков
+$ TZ=UTC node --test --test-concurrency=1 --test-name-pattern='Куратор виден|длинное имя проекта|темы, черновики|телефон, диктовка' test/overview-curator.test.mjs test/project-workspace.test.mjs test/chat-steer-ui.test.mjs
+TAP version 13
+# Subtest: телефон, диктовка и переключение проектов во время уточнения
+ok 1 - телефон, диктовка и переключение проектов во время уточнения
+  ---
+  duration_ms: 8833.746918
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 2 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 4864.536769
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 3 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 4954.796706
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 4 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 6035.661702
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 5 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 5823.729311
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 6 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 29357.297365
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+ok 7 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 42074.330141
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105734.71154
+exit=0
+
+## Прерванный процесс целевых проверок до повторного запуска
+$ TZ=UTC node --test --test-concurrency=1 --test-name-pattern='Куратор виден|длинное имя проекта|темы, черновики|телефон, диктовка' test/overview-curator.test.mjs test/project-workspace.test.mjs test/chat-steer-ui.test.mjs
+TAP version 13
+# Subtest: телефон, диктовка и переключение проектов во время уточнения
+ok 1 - телефон, диктовка и переключение проектов во время уточнения
+  ---
+  duration_ms: 8692.774025
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 2 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 4676.518334
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 3 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 4984.331129
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 4 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 6204.340169
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 5 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 5540.110788
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 6 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 26945.011145
+  type: 'test'
+  ...
+exit=143
+
+## SHA-256 · PNG
+fc8c8ae09c01f662694aa286a3104bd90dfcc779934787d01d17a810004ce461  logs/unified-shell/task6/1119-chat.png
+79467ebe5e895365483c4eeb36a26d2cb0080d2fdd5d8cb7650105ab65d6ae01  logs/unified-shell/task6/1119-overview.png
+217f1e5e04c509eacc0d412e49dce8e879e9b0f4bfd9d631bb09ca979c77295d  logs/unified-shell/task6/1120-chat.png
+564f4ba63a5e323247656ac1edc6ce4049b1c4fee358e20262982f95bb638623  logs/unified-shell/task6/1120-overview.png
+d2d92c9def8f84ed1a619336301f3be87cf9eb4da0936b762c6d10302db03004  logs/unified-shell/task6/1440-chat.png
+cd58d5c2cac2fe773ce9fee56787c1101eee8aed6764b7b851253e7208b5948a  logs/unified-shell/task6/1440-compact-topics.png
+74c1ab5a2070edcddbfd5adeba0c644b2801c05aa3376be08aad01806cf128ea  logs/unified-shell/task6/1440-compact.png
+3159ef765316fb0150aab2980d30bcb45e60894d5f96f6e61c31cfd703ba9ad9  logs/unified-shell/task6/1440-limits.png
+c40bcfc095dda2525b6bae5b8d838c32cd3b1aa964e179753d4cfdea8bdc60fe  logs/unified-shell/task6/1440-long.png
+24168171f24124763f08452a1a365bfc053c7f488b9b1a2d0e18f2519671e3dc  logs/unified-shell/task6/1440-menu.png
+0fbaaab98b9e72f4d2fd957a47852cd04b0888c9ce1a309e219b06d21d89e8de  logs/unified-shell/task6/1440-no-topics.png
+67c7000ae70121dccdbbe0f147c2852ba150c804beea7ed1028b2b6407365ad9  logs/unified-shell/task6/1440-original.png
+65f361af566ad8c953a493c4784eacd5083d19a81f03aa84c62546c1b70ea8a0  logs/unified-shell/task6/1440-overview.png
+698473b32d4c31dc42e005578309e8cf437212880567c5aef85b9f4b90dc73fc  logs/unified-shell/task6/1440-plan.png
+27a80ebd140a2ccdc283948b5d0aa13faef3241e057c265a0164bb42cb4e96aa  logs/unified-shell/task6/1440-reports.png
+724d9e02e77a215a7a36845b8f94594c0d401f30ec4c0a9aa58d8d3277577975  logs/unified-shell/task6/1440-settings.png
+01a4afe543e0ea3f34d69184c9b7a790c1917c7e6bf70fee3af181d56a20e8b7  logs/unified-shell/task6/1440-status.png
+38a9ee3f881ef259f6a64a6f0bd41bd69f19afd23b7b2ea5538880da7d39d6b7  logs/unified-shell/task6/1440-workers.png
+95f2244bd40a7c112b4eadf8a7dfc3628f41d7a5ca734231682919df9790556d  logs/unified-shell/task6/390-chat.png
+0beaa5a5da46530d86f6060bb3c09b895113167eba6cfcedfd572c184e2d1377  logs/unified-shell/task6/390-limits.png
+da8bf39398d32ddd0e9325e84d4724e54908bedd1a943a6e771f4d2ea3180575  logs/unified-shell/task6/390-long.png
+b3e20cc67fcb7752bdc055a468d81c002472cd2ce3472b48c4d8eadffbebcba1  logs/unified-shell/task6/390-menu.png
+98f51dbc3830bfd008857e0e9020d5822b51555c16d41a2810e750ada3b44167  logs/unified-shell/task6/390-original.png
+315d7ebc3fbeb5cf23260a6929c292199120ec124af78f52944fb4eba89487d4  logs/unified-shell/task6/390-overview.png
+31ab15878d55ff22d2b285d54accdefa1692d8e6ca204178e4683ec1629144cd  logs/unified-shell/task6/390-plan.png
+9d00a252682c1a2dbf53f7825255e4130ff18704ea87d6a4be12cfffeff97dbd  logs/unified-shell/task6/390-reports.png
+01740cabede98c3826f699c5408acfc2135998c78cdde4c576e3dd82f2c516fa  logs/unified-shell/task6/390-settings.png
+f5ca7de3b8b0c79750a3f6f6a11481d83d02b501ff8caa9b7730f0a8f678a947  logs/unified-shell/task6/390-status.png
+d0b907e678958a71c75966572a54ec537aba480f36e6a132907b661d3c79f283  logs/unified-shell/task6/390-topics.png
+6aa4399c8bc67eebf39b49ce4f7c441fa347a0f9d769b2d698e0e829bbc17229  logs/unified-shell/task6/390-workers.png
+63a83a38e474c18bd756012af47c280daae7ebb47bdd48f61ea292f328374b98  logs/unified-shell/task6/560-overview.png
+8e9b696144ee8fa1c842e01d7cca0236e2e3f3641ae7e4fc88909c621d43270a  logs/unified-shell/task6/720-chat.png
+d27d835bb4eaae02c588732c276baa9d06e1a51e48c02369c39222a241300e5e  logs/unified-shell/task6/844-chat.png
+
+## Временный стенд для повторения снимков и проверки PNG
+Основа — функция fixture и импорты из test/overview-navigation.test.mjs в d0514bb.
+Для отдельного профиля добавлен возврат пути к временному каталогу. Ниже подготовка файлов из корня изолированного дерева.
+mkdir -p logs/unified-shell
+git show d0514bb:test/overview-navigation.test.mjs | head -82 | sed "s@from './fixtures@from '../../test/fixtures@;s@from '../lib@from '../../lib@;s@from '../web@from '../../web@;s/return { url, authorization, chatUrl, report/return { root, url, authorization, chatUrl, report/" > logs/unified-shell/bench.mjs
+echo 'export {fixture}' >> logs/unified-shell/bench.mjs
+cat > logs/unified-shell/matrix.mjs <<'END_SCRIPT'
+import {fixture} from './bench.mjs';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import {join} from 'node:path';
+import {writeFileSync,mkdirSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const pics=process.env.PICTURES;
+const wait=async page=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+async function shot(page,name){
+  if(!pics)return;
+  await page.mouse.move(0,0);await page.locator('body').evaluate(()=>document.activeElement?.blur());await wait(page);
+  await page.screenshot({path:join(pics,name+'.png'),animations:'disabled',scale:'css'});
+  console.log('PNG',name);
+}
+const tabs=['overview','chat','plan','status','reports','limits'];
+const ready={overview:'.overview-card-work',chat:'#msgs .msg',plan:'#projects .project',status:'#workers-active .worker-card',reports:'#report-list a',limits:'#limits .limit'};
+test('Chromium · экраны пульта',async t=>{
+  const {root,url,authorization,chatUrl,snapshot,api}=await fixture(t);
+  const before=snapshot(),issues=[];
+  const ext=join(root,'zoom');
+  mkdirSync(ext);
+  writeFileSync(join(ext,'manifest.json'),JSON.stringify({name:'Zoom test',version:'1.0',manifest_version:3,background:{service_worker:'zoom.js'}}));
+  writeFileSync(join(ext,'zoom.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
+  const context=await chromium.launchPersistentContext('',{executablePath:'/usr/bin/chromium',
+    args:['--no-sandbox','--disable-background-networking','--disable-extensions-except='+ext,'--load-extension='+ext],
+    extraHTTPHeaders:{authorization},ignoreDefaultArgs:['--hide-scrollbars'],hasTouch:true,viewport:{width:390,height:844}});
+  t.after(()=>context.close());
+  const page=context.pages()[0];
+  const view=await api('overview');
+  view.resources={status:'ok',loadPerCpu:0.24,memoryMiB:7168,diskGiB:120};
+  view.limits={status:'ok',items:[{name:'Codex',active:true,freshness:'fresh',week:{percent:11,remainingPercent:89}}]};
+  await page.route('**/api/overview',route=>route.fulfill({json:view}));
+  await page.route('**/api/limits',route=>route.fulfill({json:{accounts:[{name:'Codex',executor:true,active:true,
+    fiveHour:{percent:23,resetsAt:new Date(Date.now()+3600000).toISOString()},week:{percent:11,resetsAt:new Date(Date.now()+36*3600000).toISOString()}}]}}));
+  const messages=Array.from({length:15},(_,i)=>[
+    'Сверь карточку осмотра №'+(i+1)+'. Какие поля заполнены?',
+    'Есть дата и номер автомобиля. К карточке приложены общий вид и фото таблички.\n\n**Следующий шаг** — сверить VIN на снимке с номером в форме.'
+  ]).flat().concat(['Какие снимки нужно добавить?', 'Нужен ещё один кадр крупным планом, чтобы были видны все 17 символов.\n\n'+
+    '1. Откройте раздел «Фотографии».\n2. Выберите категорию «Маркировка».\n3. Добавьте снимок и проверьте резкость.']);
+  await page.route('**/api/history?*',async route=>{
+    const json=await (await route.fetch()).json();
+    json.entries=messages.map((text,i)=>({id:'msg-'+i,role:i%2?'assistant':'user',text}));
+    json.meter={percent:32,model:'Codex',windowTokens:100000,availableTokens:68000,source:'estimate'};
+    await route.fulfill({json});
+  });
+  page.on('pageerror',e=>issues.push(e.message));
+  page.on('request',r=>{if(r.method()==='POST')issues.push('POST '+new URL(r.url()).pathname)});
+  page.setDefaultTimeout(7500);
+  const loc=s=>page.locator(s);
+  const enter=async s=>{await loc(s).focus();await page.keyboard.press('Enter');};
+  if(pics){
+    for(const file of ['index.html','markdown.mjs']){
+      const body=execFileSync('git',['show','972d074:web/'+file]);
+      await page.route(file==='index.html'?url:url+file,r=>r.fulfill({body,contentType:file==='index.html'?'text/html':'text/javascript'}),{times:1});
+    }
+    await page.goto(url);await loc(ready.overview).waitFor();
+    await shot(page,'390-original');
+    await page.setViewportSize({width:1440,height:900});await shot(page,'1440-original');
+  }
+  await page.goto(chatUrl);
+  await loc('#msgs .msg:last-child').waitFor();
+  await loc('#input:enabled').waitFor();
+  console.log('Chromium',context.browser()?.version(),await loc('#msgs .msg').count(),'messages');
+  assert.equal(await loc('#msgs .msg').count(),messages.length);
+  const sw=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
+  const zoom=async z=>assert.equal(await sw.evaluate(async z=>{const [tab]=await chrome.tabs.query({active:true});await chrome.tabs.setZoom(tab.id,z);return chrome.tabs.getZoom(tab.id)},z),z);
+  for(const [w,h,z=1] of [[360,800],[800,360],[390,844],[844,390],[768,1024],[1024,768],[1119,800],[1120,800],[1440,900],[1920,920],[1440,900,2],[1120,800,2]]){
+    const width=w/z,height=h/z,desktop=width>=1120,standard=[390,1440].includes(width);
+    const tag=w+'×'+h+' @'+z*100+'%';
+    await page.setViewportSize({width:w,height:h});
+    if(z===2)await zoom(z);
+    await page.waitForFunction(([w,h,z])=>innerWidth===w&&innerHeight===h&&devicePixelRatio===z,[width,height,z]);
+    await wait(page);
+    let base;
+    async function check(id,state=''){
+      await wait(page);
+      const screen=await page.evaluate(()=>{
+        const el=s=>document.querySelector(s),box=s=>el(s).getBoundingClientRect();
+        const problems=[];
+        const nav=box('nav.tabs'),header=box('header'),main=box('main');
+        const rect=r=>[r.x,r.y,r.width,r.height];
+        for(const n of document.querySelectorAll('html,body,main,.active > .scroll,nav.tabs,header,.workspace-panel,#chat-main,#chat-scroll,.workspace-head,#composer,dialog[open]')){
+          if(n.clientWidth&&n.scrollWidth>n.clientWidth+1)problems.push([n.id||n.className||n.tagName,'overflow-x',n.scrollWidth-n.clientWidth]);
+        }
+        for(const n of document.querySelectorAll('html,body,main,nav.tabs,header')){
+          if(n.scrollHeight>n.clientHeight+1)problems.push([n.id||n.tagName,'overflow-y',n.scrollHeight-n.clientHeight]);
+        }
+        if(!document.querySelector('dialog[open]'))for(const n of document.querySelectorAll('nav.tabs [data-tab], header button,header h1,#overview-time,#overview-state,#topics-toggle,#topic-back,#input,#send-btn,#voice-mic,#project-back')){
+          const r=n.getBoundingClientRect();
+          if(!r.width||n.closest('[inert]'))continue;
+          if(n.closest('header')&&(r.bottom>header.bottom||r.top<header.top||r.right>header.right+1))
+            problems.push([n.id,'header',rect(r)]);
+          if(n.id==='overview-time'&&r.right>box('#menu-btn').left&&box('#menu-btn').width)problems.push('time/menu collision');
+          if(r.left<0||r.right>innerWidth+1||r.top<0||r.bottom>innerHeight+1||!n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+            problems.push([n.id||n.dataset.tab,'covered',rect(r)]);
+        }
+        if(main.top!==header.bottom||main.bottom!==(nav.x===0&&nav.y>0?nav.top:nav.bottom))problems.push('overlap');
+        if(el('#tab-chat.active')&&!el('#chat-main').inert&&box('#input').width){
+          if(box('#chat-scroll').height<44||box('#composer').bottom>main.bottom+1)problems.push('composer');
+        }
+        return {geometry:[rect(nav),rect(header),rect(box('.overview-logo'))],problems,active:[...document.querySelectorAll('nav .active[aria-current]')].map(n=>n.dataset.tab)};
+      });
+      if(!base)base=screen.geometry;
+      if(JSON.stringify(screen.geometry)!==JSON.stringify(base))issues.push([tag,id,state,screen.geometry,base]);
+      if(screen.problems.length){console.log('problem',tag,id,state,JSON.stringify(screen.problems));issues.push([tag,id,state,screen.problems]);}
+      assert.deepEqual(screen.active,[id==='limits'?'status':id]);
+    }
+    for(const id of tabs){
+      if(id==='limits'){
+        await enter(desktop?'#overview-settings':'#menu-btn');
+        if(standard)await shot(page,width+'-menu');
+        await enter('#limits-btn');
+      }
+      else await enter('[data-tab='+id+']');
+      await loc('#tab-'+id+'.active').waitFor();
+      await loc(ready[id]).first().waitFor().catch(async e=>{console.log(tag,id,(await loc('#tab-'+id).innerText()).slice(0,350));throw e;});
+      await wait(page);
+      if(id==='chat')await loc('#chat-scroll').evaluate(n=>n.scrollTop=n.scrollHeight);
+      await check(id);
+      if((id==='overview'&&width===560)||standard||([1119,1120].includes(width)&&['chat','overview'].includes(id))||(id==='chat'&&[844,720].includes(width)))await shot(page,width+'-'+id);
+      if(id==='overview'){
+        await enter('#overview-curator');
+        await loc('.curator-projects button').first().click();
+        await page.getByRole('dialog').getByLabel('Срок').waitFor();
+        await check(id,'settings');
+        if(standard)await shot(page,width+'-settings');
+        await page.keyboard.press('Escape');
+        await loc('dialog[open]').waitFor({state:'hidden'});
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'overview-curator');
+      }
+      if(id==='chat'){
+        const combo=async()=>[await loc('#topics-panel').isVisible(),await loc('#project-panel').isVisible()];
+        for(const compact of desktop?[false,true]:[false]){
+          if(compact){await enter('#shell-toggle');await wait(page);base=null;}
+          const right=width>=1100;
+          for(const materials of right?[true,false]:[false]){
+            if(right&&!materials)await enter('#project-collapse');
+            await wait(page);
+            const [topics,project]=await combo();
+            assert.equal(project,materials);
+            await check(id,{compact,materials,topics});
+            if(standard&&compact&&materials)await shot(page,width+'-compact-topics');
+            await enter('#topics-toggle');
+            await wait(page);
+            assert.equal(await loc('#topics-panel').isVisible(),!topics);
+            await check(id,{compact,materials,topics:!topics});
+            if(width===1440&&!compact&&materials)await shot(page,width+'-no-topics');
+            if(standard&&compact===desktop&&materials===right)await shot(page,width+(compact?'-compact':'-topics'));
+            if(await loc('#topic-back').isVisible()){
+              await loc('#topic-back').focus();
+              await page.keyboard.press('Escape');
+              assert.equal(await page.evaluate(()=>document.activeElement.id),'topics-toggle');
+            }else await enter('#topics-toggle');
+            await wait(page);
+            assert.deepEqual(await combo(),[topics,materials]);
+            if(standard&&!materials&&!compact){
+              assert.ok(await loc('#chat-scroll').evaluate(n=>n.scrollHeight>2*n.clientHeight));
+              await loc('#chat-scroll').evaluate(n=>n.scrollTop=n.scrollHeight/2);
+              await shot(page,width+'-long');
+              await loc('#chat-scroll').evaluate(n=>n.scrollTop=n.scrollHeight);
+            }
+          }
+          if(right)await enter('#project-plan');
+          else{
+            await enter('#project-plan');await loc('#project-back').waitFor();await check(id,'project');await enter('#project-back');
+          }
+          if(compact){await enter('#shell-toggle');await wait(page);base=null;}
+        }
+      }
+      if(id==='status'&&standard&&pics){
+        await loc('#workers-settings summary').click();await loc('#workers-settings-form input').first().waitFor();
+        await loc('#workers-settings').evaluate(n=>n.scrollIntoView({block:'start'}));await shot(page,width+'-workers');await loc('#workers-settings summary').click();
+        await loc('#tab-status .scroll').evaluate(n=>n.scrollTop=0);
+      }
+    }
+    console.log(tag, 'six sections, panels, dialog, keyboard', JSON.stringify(base), 'issues:',issues.length);
+    if(z===2)await zoom(1);
+  }
+  assert.deepEqual(snapshot(),before);
+  console.log('queue and plans unchanged; issues:', JSON.stringify(issues));
+  assert.deepEqual(issues,[]);
+});
+END_SCRIPT
+cat > logs/unified-shell/check-png.mjs <<'END_SCRIPT'
+import {PNG} from 'pngjs';
+import {readdirSync,readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const root='logs/unified-shell/task6/';
+const files=readdirSync(root);
+assert.equal(files.length,33);
+const sizes={390:[390,844],1440:[1440,900],1119:[1119,800],1120:[1120,800],560:[1120,800],720:[1440,900],844:[844,390]};
+const active=['overview','chat','plan','status','reports'];
+for(const name of files){
+  const [prefix,tab]=name.slice(0,-4).split('-');
+  const {width,height,data}=PNG.sync.read(readFileSync(root+name));
+  assert.deepEqual([width,height],sizes[prefix],name);
+  if(['390','1440'].includes(prefix)&&(active.includes(tab)||tab==='limits')){
+    const highlighted=[];
+    for(const [index,section] of active.entries()){
+      const [x,y]=prefix==='390'?[index*78+5,height-10]:[23,118+50*index];
+      const offset=4*(y*width+x);
+      if(data.subarray(offset,offset+3).toString('hex')==='332754')highlighted.push(section);
+    }
+    assert.deepEqual(highlighted,[tab==='limits'?'status':tab],name);
+    console.log(name, width+'x'+height, 'active', highlighted[0]);
+  }
+}
+for(const size of [390,1440])for(const name of [...active,'limits','settings','long','original','menu','workers'])assert.ok(files.includes(size+'-'+name+'.png'));
+console.log('33 PNG decoded. Dimensions OK. Navigation matches all 12 sections.');
+END_SCRIPT

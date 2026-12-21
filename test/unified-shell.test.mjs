@@ -134,9 +134,13 @@ test('единая шапка, порядок фокуса и меню по об
   await page.goto(url);
   const nav = page.locator('nav.tabs');
   const header = page.getByRole('banner');
-  for (const width of [1119, 1120, 390, 1440]) {
-    const height = width === 390 ? 844 : width === 1440 ? 900 : 800;
+  for (const [width, height] of [
+    [360, 800], [800, 360], [390, 844], [844, 390], [768, 1024], [1024, 768],
+    [1119, 800], [1120, 800], [1920, 920], [560, 400], [720, 450], [1440, 900],
+  ]) {
     await page.setViewportSize({ width, height });
+    // Let resize and matchMedia move the navigation before measuring the new layout.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const first = await layout(page);
     const bounds = await header.boundingBox();
     assert.equal(first.nav[0], 0);
@@ -162,11 +166,26 @@ test('единая шапка, порядок фокуса и меню по об
     for (const [id, title] of sections) {
       await nav.getByRole('button', { name: title, exact: true }).click();
       await header.getByRole('heading', { name: title, exact: true, level: 1 }).waitFor();
+      if (id === 'overview') {
+        await header.locator('#overview-global button').waitFor();
+        assert.ok(await header.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          return [...node.querySelectorAll('.shell-status > :not(.hidden), button')].every(child => {
+            const r = child.getBoundingClientRect();
+            return !r.width || (r.top >= box.top && r.bottom <= box.bottom && r.left >= box.left && r.right <= box.right);
+          });
+        }), width + '×' + height + ' · состояние и действия внутри шапки');
+      }
       assert.equal(await page.locator('nav.tabs').count(), 1);
-      assert.deepEqual(await layout(page), { nav: first.nav, order: sections.map(([key]) => key) });
+      assert.deepEqual(await layout(page), { nav: first.nav, order: sections.map(([key]) => key) }, width + '×' + height + ' · ' + title);
       assert.deepEqual(await header.boundingBox(), bounds);
       assert.deepEqual(await nav.locator('[aria-current]').evaluateAll(nodes =>
         nodes.map(button => [button.dataset.tab, button.getAttribute('aria-current')])), [[id, 'page']]);
+      assert.ok(await nav.evaluate(node => {
+        const active = getComputedStyle(node.querySelector('[aria-current]'));
+        const inactive = getComputedStyle(node.querySelector('[data-tab]:not([aria-current])'));
+        return active.backgroundColor !== inactive.backgroundColor;
+      }), width + ' px · у активной вкладки должен быть выделен фон');
       assert.ok(await page.locator('#tab-' + id).isVisible());
       assert.equal(await page.locator('html').evaluate(node => node.scrollWidth > node.clientWidth), false);
     }
