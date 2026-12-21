@@ -508,12 +508,20 @@ test('parallel package has a distinct digest and only the reviewed changes over 
     assert.equal(read(join(dir, 'next', file)), read(file));
     assert.ok(manifest.inputs[file]);
   }
+  for (const name of ['queue', 'worker-transfer', 'dispatcher', 'git-delivery']) {
+    const file = 'lib/' + name + '.mjs';
+    const oldHash = sha(read(join(old.git, file)));
+    assert.equal(sha(read(join(dir, 'previous', file))), oldHash);
+    assert.equal(manifest.inputs[file], sha(read(file)));
+    assert.equal(sha(read(join(dir, 'next', file))), manifest.inputs[file]);
+    assert.notEqual(oldHash, manifest.inputs[file]);
+  }
   for (const key of ['previous', 'next']) {
     const { laneCpus } = await import(join(dir, key, 'lib/runner.mjs'));
     assert.equal(laneCpus(0, 'Cpus_allowed_list: 0-4'), '0,1,2');
     assert.equal(laneCpus(1, 'Cpus_allowed_list: 0-4'), '3,4');
   }
-  for (const name of ['lib/runner.mjs', 'lib/test-postgres-guard.mjs', 'lib/worker-git.mjs', 'autopilot.mjs']) {
+  for (const name of ['lib/runner.mjs', 'lib/test-postgres-guard.mjs', 'lib/worker-git.mjs', 'lib/worker-transfer.mjs', 'lib/queue.mjs', 'autopilot.mjs']) {
     const file = join(old.git, name), saved = read(file);
     appendFileSync(file, '// unexpected change');
     assert.throws(() => pairBase(old.git, old.isolation), /incompatible-git/);
@@ -543,7 +551,7 @@ test('two actual packages apply and return in reverse order with two slots and u
   const run = mode => shell.release(mode, { dir: join(f.home, 'shell'), web,
     runtime(hash) { shell.verifyBase(f.dir, hash); return 'same processes'; },
     authorize: () => 'shell', probe: async hash => assert.equal(sha(read(index)), hash) });
-  for (const patch of [{ phase: 'rolled-back' }, { versions: { ...applied.versions, previous: applied.active } },
+  for (const patch of [{ commit: 'a'.repeat(40) }, { runId: 'other' }, { phase: 'rolled-back' }, { versions: { ...applied.versions, previous: applied.active } },
     { backup: '0'.repeat(64) }, { manifest: '0'.repeat(64) }]) {
     put(file, { ...applied, ...patch });
     await assert.rejects(run('preflight'), /wrong-curator/);
@@ -573,4 +581,88 @@ test('two actual packages apply and return in reverse order with two slots and u
   assert.equal(read(join(f.home, 'config.json')), config);
   assert.equal(read(local), 'local edit');
   assert.equal(read(join(f.stateDir, 'web/history.jsonl')), 'private history\n');
+});
+
+import { assignment } from './fixtures/release-operator.mjs';
+
+test('operator receives isolated Task 8, binds one request and waits for confirmed Git delivery', async t => {
+  const { operatorTransfer, previousFixture, build, request, advance } = await api();
+  assert.equal(typeof operatorTransfer, 'function');
+  const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
+  const manifest = build(dir, old, old.hashes);
+  const f = await assignment(t, 'system-curator', manifest);
+  const ready = () => ({ phase: 'ready', version: manifest.version, runId: f.run.runId });
+  let calls = 0;
+  const io = { cfg: f.cfg, idle: () => false, check() {} };
+  const handoff = () => operatorTransfer('handoff', f.gate, async validate => {
+    calls++;
+    validate();
+    request(dir, f.cfg, manifest);
+    return advance(dir, io);
+  });
+  await assert.rejects(handoff(), /missing-preflight/);
+  await assert.rejects(operatorTransfer('status', f.gate, () => ({ ...ready(), phase: 'waiting', id: 'foreign' })),
+    /wrong-receipt/);
+  assert.equal(existsSync(join(f.run.tmpDir, 'release-result.json')), false);
+  await assert.rejects(operatorTransfer('preflight', { ...f.gate, runId: 'other' }, ready), /wrong-run/);
+  await assert.rejects(operatorTransfer('preflight', { ...f.gate,
+    planPath: 'docs/plans/2026-12-21-unified-shell.md' }, ready), /wrong-task/);
+  await assert.rejects(operatorTransfer('preflight', f.gate, () => { throw Error('probe-failed'); }), /probe-failed/);
+  await assert.rejects(handoff(), /missing-preflight/);
+  const pause = value => updateWorkerState(f.cfg.stateDir, null, 'pause', s => {
+    s.plans[f.run.planId].paused = value;
+    return { planId: f.run.planId };
+  });
+  pause(true);
+  await assert.rejects(operatorTransfer('preflight', f.gate, ready), /queue-blocked/);
+  assert.equal(f.state().plans[f.run.planId].paused, true);
+  pause(false);
+  const prep = await operatorTransfer('preflight', f.gate, ready);
+  assert.equal(prep.phase, 'ready');
+  const file = 'lib/dispatcher.mjs';
+  appendFileSync(f.path(file), 'changed');
+  await assert.rejects(handoff(), /source-changed/);
+  f.put(file, readFileSync(file));
+  chmodSync(f.path('config.json'), 0o644);
+  await assert.rejects(handoff(), /unsafe-permissions/);
+  chmodSync(f.path('config.json'), 0o600);
+  const results = await Promise.allSettled([handoff(), handoff()]);
+  assert.equal(calls, 1, JSON.stringify(results));
+  const accepted = results.find(r => r.status === 'fulfilled')?.value;
+  assert.equal(accepted?.phase, 'waiting', JSON.stringify(results));
+  const done = await f.confirmed();
+  const { confirm } = await import('../scripts/git-isolation-release.mjs');
+  assert.equal(confirm(f.repo, f.state(), accepted, { plan: f.planPath }), done.commit);
+  assert.equal(f.state().paused, true);
+});
+
+test('prepare missing systemCurator only after owner verification and return the exact old config', async t => {
+  const { prepareConfig, restoreConfig } = await api();
+  assert.equal(typeof prepareConfig, 'function');
+  const repo = temp(t), backupDir = temp(t), file = join(repo, 'config.json'), stateDir = join(repo, 'state');
+  mkdirSync(stateDir);
+  const old = { webPublicUrl: 'https://141-11-228-55.sslip.io/pult/', workers: { count: 2 }, stateDir, autopilotDir: repo };
+  const raw = JSON.stringify(old, null, 4) + '\n';
+  put(file, raw);
+  const source = '141-11-228-55.sslip.io {\n handle_path /pult/* {\n basic_auth {\n owner test\n }\n reverse_proxy 127.0.0.1:7690\n }\n}';
+  const data = { source, owner: 'owner', proxyGid: 456, verify: async () => {} };
+  await assert.rejects(prepareConfig(repo, { ...data, owner: 'guest' }, backupDir), /owner-unconfirmed/);
+  await assert.rejects(prepareConfig(repo, { ...data, verify: async () => { throw Error('denied'); } }, backupDir), /denied/);
+  assert.equal(read(file), raw);
+  const result = await prepareConfig(repo, data, backupDir);
+  assert.equal(result.phase, 'prepared');
+  assert.equal(read(result.backup), raw);
+  const prepared = read(file);
+  const { systemCurator, ...rest } = JSON.parse(prepared);
+  assert.deepEqual(rest, old);
+  assert.equal(systemCurator.owner, 'owner');
+  assert.equal(systemCurator.proxyGid, 456);
+  assert.equal(systemCurator.recovery, true);
+  assert.equal(systemCurator.proxyOrigin, new URL(old.webPublicUrl).origin);
+  await assert.rejects(prepareConfig(repo, data, backupDir), /already-configured/);
+  appendFileSync(file, ' ');
+  assert.throws(() => restoreConfig(repo, backupDir), /config-changed/);
+  put(file, prepared);
+  assert.equal(restoreConfig(repo, backupDir).phase, 'restored');
+  assert.equal(read(file), raw);
 });

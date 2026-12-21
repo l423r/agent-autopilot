@@ -161,3 +161,67 @@ function treeRSS(pid) {
 }
 
 export { deliveryExecutor, executor, fixture, git, plan, read, treeRSS };
+
+// af08ace → 96f33f3. Six unrelated owner files stay outside Git.
+export function logFixture(t, repair) {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const dir = f.path('a');
+  const journal = 'я'.repeat(943718) + '\n';
+  f.put('a/progress.md', journal);
+  git(dir, 'add', 'progress.md');
+  git(dir, 'commit', '-qm', 'af08ace');
+  const bare = f.connect('a');
+  const snapshots = Array.from({ length: 6 }, (_, i) => {
+    const file = f.path('a/local-' + i + '.png');
+    const data = Buffer.from('89504e470d0a1a0a000' + i, 'hex');
+    writeFileSync(file, data);
+    return { file, data };
+  });
+  const index = git(dir, 'ls-files', '-sv');
+  f.put('fake', `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+echo "$PWD" >> "$d/invocations"
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo passed >> progress.md
+printf '\\211PNG\\015\\012\\032\\012\\000' > preview.png
+printf private-content | gzip -n > baseline.log.gz
+git add plan.md progress.md baseline.log.gz preview.png
+${repair ? `
+case "$*" in *AUTOPILOT_TRANSFER_CHECK*UTF-8*) ;; *) exit 11;; esac
+check() { node "$AUTOPILOT_TRANSFER_CHECK" --check-index; }
+if check 2>"$d/error"; then exit 12; fi
+git rm -qf baseline.log.gz
+node -e 'require("fs").writeFileSync("part.log","я".repeat(550000))'
+git add part.log
+if check 2>"$d/size"; then exit 13; fi
+git rm -qf part.log
+git rm -qf plan.md
+if check 2>"$d/operation"; then exit 14; fi
+git restore --source HEAD --staged --worktree plan.md
+sed -i 's/\\[ \\]/[x]/' plan.md
+node -e 'for (const n of [1,2]) require("fs").writeFileSync(n+".log","я".repeat(275000))'
+git add plan.md 1.log 2.log
+check
+` : ''}
+git commit -qm 96f33f3
+`);
+  return { ...f, dir, bare, journal, index, verifyOwner() {
+    for (const { file, data } of snapshots) assert.deepEqual(readFileSync(file), data);
+  } };
+}
+
+export function editedPlans(t, names = ['a']) {
+  const f = fixture(t, names, { pushAfterTask: true });
+  const dir = f.path('a');
+  f.put('a/second.md', plan);
+  git(dir, 'add', 'second.md');
+  git(dir, 'commit', '-qm', '33bafb1');
+  const bare = f.connect('a');
+  const peer = f.path('peer');
+  git(dir, 'clone', '-q', bare, peer);
+  for (const file of ['plan.md', 'second.md']) f.put('a/' + file, plan + '\nnew checks\n');
+  git(dir, 'commit', '-qam', '6d664d6');
+  f.put('fake', deliveryExecutor.replace('commit -qm done', 'commit -qm fc877c5'));
+  return { ...f, dir, bare, peer, head: git(dir, 'rev-parse', 'HEAD') };
+}

@@ -279,3 +279,30 @@ test('a rewritten receipt cannot authorize a different page even with a matching
   for (const mode of ['status', 'rollback']) await assert.rejects(run(mode), /wrong-release/);
   assert.equal(sha(readFileSync(index)), next);
 });
+
+import { assignment } from './fixtures/release-operator.mjs';
+
+test('operator checks shell base, recovers a lost reply through status only', async t => {
+  const { operatorTransfer } = await import('../scripts/system-curator-release.mjs');
+  assert.equal(typeof operatorTransfer, 'function');
+  const { manifest, options, index } = await fixture(t);
+  const { release } = await api();
+  const f = await assignment(t, 'unified-shell', manifest);
+  options.authorize = () => f.run.runId;
+  const invoke = mode => validate => release(mode, { ...options, validate });
+  await operatorTransfer('preflight', f.gate, invoke('preflight'));
+  const { execFileSync } = await import('node:child_process');
+  const ref = (...args) => execFileSync('git', args, { cwd: f.bare, encoding: 'utf8' }).trim();
+  ref('update-ref', 'refs/heads/main', 'main^');
+  await assert.rejects(operatorTransfer('handoff', f.gate, invoke('handoff')), /unconfirmed-remote/);
+  ref('update-ref', 'refs/heads/main', f.run.revision);
+  await assert.rejects(operatorTransfer('handoff', f.gate, async validate => {
+    await invoke('handoff')(validate);
+    throw Error('lost');
+  }), /lost/);
+  await assert.rejects(operatorTransfer('handoff', f.gate, invoke('handoff')), /already-requested/);
+  const restored = await operatorTransfer('status', f.gate, invoke('status'));
+  assert.equal(restored.phase, 'applied');
+  assert.equal(restored.active, sha(readFileSync(index)));
+  await f.confirmed();
+});

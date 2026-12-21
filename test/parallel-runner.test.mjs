@@ -15,7 +15,7 @@ import { withStateLock } from '../lib/state-files.mjs';
 import { requestSwitch } from '../lib/projects.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { inspectTree, reconcile } from '../lib/worker-git.mjs';
-import { deliveryExecutor, executor, fixture, git, plan, read, treeRSS } from './fixtures/parallel.mjs';
+import { deliveryExecutor, editedPlans, executor, fixture, git, logFixture, plan, read, treeRSS } from './fixtures/parallel.mjs';
 
 test('once after import records one assignment, its Git revision, process, progress and result', async t => {
   const f = fixture(t, ['a', 'b']);
@@ -474,6 +474,7 @@ ${scenario === 'damaged' ? "sed -i 's/^original$/wrong/' shared" : ''}
 
 test('a commit with a required but unconfirmed transfer remains blocked across config changes', async t => {
   const f = fixture(t, ['a'], { pushAfterTask: true });
+  f.connect('a');
   f.put('after-a');
   const p = f.start();
   await f.wait(() => existsSync(f.path('committed-a')));
@@ -621,6 +622,7 @@ test('exhausted quota holds the queue, return to one preserves commits, blocks a
 
 test('review: a commit deleting an open checkbox must not trigger a transfer or advance the plan', async t => {
   const f = fixture(t, ['a'], { pushAfterTask: true });
+  f.connect('a');
   f.put('fake', '#!/bin/sh\nset -e\nsed -i "/^- /d" plan.md\ngit commit -qm partial -- plan.md\n');
   await f.start('once').success();
   const [r] = f.runs();
@@ -686,6 +688,7 @@ test('limited assignment stops admitting neighbours after local config revocatio
 test('limited assignment with an unapproved commit requires review before transfer', async t => {
   const f = fixture(t, ['a'], { pushAfterTask: true });
   approve(f, 'a', 'src/main.mjs');
+  f.connect('a');
   f.put('fake', executor.replace('git commit -qm done -- plan.md', 'touch other; git add other plan.md; git commit -qm done'));
   await f.start('once').success();
   assert.equal(f.state().blocks[f.state().queue[0]], f.runs()[0].runId);
@@ -1265,6 +1268,7 @@ for (const [scenario, action] of Object.entries({
   git(dir, 'add', 'shared', 'plan.md');
   git(dir, 'commit', '-qm', 'base');
   f.put('a/shared', read(f.path('a/shared')).replace('first', 'owner'));
+  f.connect('a');
   f.put('fake', `#!/bin/sh
 set -eu
 sed -i 's/\\[ \\]/[x]/' plan.md
@@ -1304,6 +1308,7 @@ git restore --source HEAD^ --staged --worktree shared` : `
 sed -i '11d' shared
 blob=$(git show HEAD:shared | sed '4d' | git hash-object -w --stdin)
 git update-index --cacheinfo "100644,$blob,shared"`;
+    f.connect('a');
     f.put('fake', `#!/bin/sh
 set -eu
 ${edit}
@@ -1360,4 +1365,35 @@ test('experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged
   assert.equal(laneCpus(1,'Cpus_allowed_list: 7'),'7');
   assert.equal(laneCpus(undefined,status),null);
   assert.equal(laneCpus(1,'Cpus_allowed_list: 1-4'),'3,4');
+});
+
+test('af08ace → 96f33f3 executor fixes staged logs before its only commit', async t => {
+  const f = logFixture(t, true);
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.equal(r.pushStatus, 'sent');
+  assert.equal(read(f.path('invocations')), r.reports.checkout + '\n');
+  assert.match(read(f.path('error')), /baseline\.log\.gz.*NUL/);
+  assert.doesNotMatch(read(f.path('error')), /private-content/);
+  assert.match(read(f.path('size')), /part\.log.*1 МиБ/);
+  assert.match(read(f.path('operation')), /plan\.md.*удаление/);
+  assert.equal(git(f.bare, 'rev-parse', 'main'), r.commit);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD^'), r.revision);
+  assert.equal(git(f.dir, 'diff', '--cached'), '');
+  assert.ok(read(f.path('a/1.log')) + read(f.path('a/2.log')) === 'я'.repeat(550000));
+  assert.ok(read(f.path('a/progress.md')) === f.journal + 'passed\n');
+  assert.ok(existsSync(f.path('a/preview.png')));
+  f.verifyOwner();
+});
+
+test('33bafb1 → 6d664d6 stops before fc877c5, another repository finishes', async t => {
+  const f = editedPlans(t, ['a', 'b']);
+  f.connect('b');
+  await f.start().success();
+  assert.equal(read(f.path('calls')), 'b\n');
+  const [a, b] = f.runs();
+  assert.equal(f.state().blocks[a.planId], a.runId);
+  assert.equal(a.process, null);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.head);
+  assert.equal(b.pushStatus, 'sent');
 });

@@ -6,7 +6,7 @@ import { closeSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, r
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { challenge, checkAccess, loginAccount, loginTarget, originalHtml as previous, originalMarkdown as oldMarkdown,
+import { operatorTransfer, challenge, checkAccess, loginAccount, loginTarget, originalHtml as previous, originalMarkdown as oldMarkdown,
   version as curatorVersion, verify as verifyPackage } from './system-curator-release.mjs';
 import { digest } from './git-isolation-release.mjs';
 import { isDeepStrictEqual as same } from 'node:util';
@@ -83,7 +83,7 @@ export async function release(mode, options) {
   } finally { closeSync(fd); }
 }
 
-async function transact(mode, { dir, web, runtime, authorize, probe }) {
+async function transact(mode, { dir, web, runtime, authorize, probe, validate }) {
   const index = join(web, 'index.html'), slot = join(dir, 'switch.html');
   const backup = join(dir, 'backup.html'), receipt = join(dir, 'receipt.json');
   const verify = hash => {
@@ -177,6 +177,7 @@ async function transact(mode, { dir, web, runtime, authorize, probe }) {
   try {
     stage(dir, old, page, manifest);
     ready();
+    validate?.();
   } catch (error) {
     save('refused', { reason: reason(error) });
     throw error;
@@ -225,6 +226,13 @@ export function verifyBase(dir, hash) {
     && pkg.node === process.version && receipt.manifest === sha(data) && receipt.active === pkg.versions.next
     && receipt.web === receipt.active && regular(join(dir, 'finished'), 0o077).toString() === 'applied'
     && receipt.id && regular(join(dir, 'opened'), 0o077).toString() === receipt.id, 'wrong-curator');
+  const saved = JSON.parse(regular(join(dir, 'backup/state/workers/state.json'), 0o077));
+  const run = saved.runs?.[receipt.runId];
+  check(run?.runId === receipt.runId && run.taskId === 'Task 8'
+    && run.planPath === 'docs/plans/2026-12-21-system-curator.md' && run.finishedAt && run.result === 'ok'
+    && run.revision === receipt.head && run.reports.pushRequired && run.reports.destination === receipt.destination
+    && run.pushStatus === 'sent' && run.delivery?.phase === 'confirmed'
+    && run.delivery.tip === receipt.commit && run.commit === receipt.commit, 'wrong-curator');
   for (const key of ['previous', 'previous-web', 'executor']) verifyPackage(dir, pkg, key);
   const next = join(dir, 'next');
   const files = readdirSync(next, { recursive: true, withFileTypes: true })
@@ -317,6 +325,12 @@ async function main(mode, flag) {
   }
   check(flag === '--live' && ['preflight', 'handoff', 'status', 'rollback'].includes(mode)
     && root === checkout && process.cwd() === checkout && process.getuid() === 0, 'invalid-mode');
+  if (['preflight', 'handoff'].includes(mode) || mode === 'status' && process.env.AUTOPILOT_RELEASE_RUN) {
+    const cfg = JSON.parse(regular(join(root, 'config.json'), 0o077));
+    check(cfg.autopilotDir === checkout && cfg.stateDir === join(root, 'state-web'), 'unsupported-config');
+    return operatorTransfer(mode, { cfg, planPath: plan, runId: process.env.AUTOPILOT_RELEASE_RUN,
+      manifest: build().manifest }, validate => release(mode, { ...liveOptions(), validate }));
+  }
   return release(mode, liveOptions());
 }
 

@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { workerSummary, workersView } from '../lib/now.mjs';
 import { updateWorkerState } from '../lib/worker-state.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 import { intakeCommand, drainIntakes } from '../lib/plan-intake.mjs';
-import { fixture, git, read } from './fixtures/parallel.mjs';
+import { editedPlans, fixture, git, read } from './fixtures/parallel.mjs';
 
 // Never invoke a real push. Only the local bare repository can import the
 // requested object, and the worker has to observe the branch independently.
@@ -206,13 +206,13 @@ for (const [mode, code, pattern, count] of [
   ['network', 'network', /сеть|сети/i, 0],
   ['unknown', 'unknown', /неизвестен/i, 1],
   ['reject', 'rejected', /отклон/i, 1],
-  ['diverged', 'diverged', /разошлись/i, 0],
+  ['behind', 'behind', /отстаёт/i, 0],
   ['upstream', 'upstream', /upstream/i, 0],
   ['conflict', 'conflict', /локальных правок Git/i, 0],
   ['dependency', 'dependency', /зависимости.*local.mjs/i, 0],
 ]) test('one actionable blocker in status, journal and notification: ' + mode, async t => {
   const f = setup(t, mode);
-  if (mode === 'diverged') advance(f);
+  if (mode === 'behind') advance(f);
   if (mode === 'upstream') f.put('fake', read(f.path('fake')) + '\ngit remote set-url --push origin ../other.git\n');
   if (mode === 'conflict') f.put('fake', read(f.path('fake')) + '\necho owner > local\n');
   if (mode === 'dependency') {
@@ -373,7 +373,7 @@ test('a transfer cannot proceed after a parallel edit at the last upstream check
 if test -e ../read-tip; then
   case "$*" in *"for-each-ref "*) echo updated > local;; esac
 fi
-if test "$1" = ls-remote; then touch ../read-tip; fi
+if test "$1" = ls-remote && test -e ../committed-a; then touch ../read-tip; fi
 case "$1" in`));
   await f.start('once').success();
   assert.equal(f.attempts().length, 0);
@@ -384,7 +384,7 @@ case "$1" in`));
 test('review: hidden index edits during the upstream check stop a shared transfer', async t => {
   const f = setup(t, 'ok');
   f.put('bin/git', read(f.path('bin/git')).replace('case "$1" in', `
-if test "$1" = ls-remote; then
+if test "$1" = ls-remote && test -e ../committed-a; then
   /usr/bin/git update-index --assume-unchanged progress.md
   echo owner >> progress.md
 fi
@@ -407,4 +407,69 @@ git commit -qm done`));
   assert.equal(f.attempts().length, 0);
   assert.equal(f.head(), f.base);
   assert.equal(f.runs()[0].blocker, 'conflict');
+});
+
+test('33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin', async t => {
+  const f = editedPlans(t);
+  await f.start('once').success();
+  const [blocked] = f.runs();
+  assert.equal(existsSync(f.path('calls')), false);
+  assert.equal(blocked.process, null);
+  assert.match(f.state().plans[blocked.planId].reason, /локальн.*коммит.*Сверьте.*HEAD/);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.head);
+  assert.equal(git(f.bare, 'rev-parse', 'main'), git(f.peer, 'rev-parse', 'HEAD'));
+  git(f.bare, 'fetch', '-q', f.dir, 'main:main');
+  for (const type of ['review', 'retry']) workerCommand(f.cfg, f.state().version,
+    { type, planId: blocked.planId, taskId: blocked.taskId });
+  await f.start('once').success();
+  await f.start('once').success();
+  assert.equal(read(f.path('calls')), 'a\n');
+  assert.equal(git(f.bare, 'log', '-1', '--format=%s'), 'fc877c5');
+  assert.equal(f.runs()[1].pushStatus, 'sent');
+});
+
+for (const mode of ['behind', 'split', 'changed', 'transient', 'network']) {
+  test('delivery preflight ' + mode, async t => {
+    const f = setup(t, mode);
+    if (['behind', 'split'].includes(mode)) advance(f);
+    if (mode === 'split') git(f.dir, 'commit', '--allow-empty', '-qm', 'local');
+    f.put('bin/git', read(f.path('bin/git')).replace('if test "$1" = ls-remote; then', `if test "$1" = ls-remote; then
+  echo probe >> ../probes
+  if test "$mode" = transient && test "$(wc -l < ../probes)" = 1; then exit 128; fi
+  if test "$mode" = changed; then /usr/bin/git remote set-url origin ../other.git; fi`));
+    await f.start('once').success();
+    const [run] = f.runs();
+    if (mode === 'transient') {
+      assert.equal(read(f.path('calls')), 'a\n');
+      assert.equal(run.pushStatus, 'sent');
+    } else {
+      assert.equal(existsSync(f.path('calls')), false);
+      assert.equal(f.attempts().length, 0);
+      assert.equal(read(f.path('probes')).trim().split('\n').length, mode === 'network' ? 2 : 1);
+      const reasons = { behind: /отстаёт/, split: /разошлись/, changed: /upstream/, network: /Сеть/ };
+      assert.match(f.state().plans[run.planId].reason, reasons[mode]);
+    }
+  });
+}
+
+test('remote race after preflight leaves a completed task for review without replay', async t => {
+  const f = setup(t, 'ok');
+  f.put('after-a');
+  const job = f.start('once');
+  await f.wait(() => existsSync(f.path('committed-a')));
+  const other = advance(f);
+  rmSync(f.path('after-a'));
+  await job.success();
+  const [run] = f.runs();
+  assert.equal(run.blocker, 'diverged');
+  assert.equal(f.attempts().length, 0);
+  assert.equal(f.head(), other);
+  const merged = git(f.dir, '-c', 'user.name=test', 'commit-tree', 'HEAD^{tree}', '-p', run.commit, '-p', other, '-m', 'reviewed');
+  git(f.dir, 'update-ref', 'refs/heads/main', merged, run.commit);
+  git(f.bare, 'fetch', '-q', f.dir, 'main:main');
+  workerCommand(f.cfg, f.state().version, { type: 'review', planId: run.planId, taskId: run.taskId });
+  await f.start('once').success();
+  assert.equal(read(f.path('calls')), 'a\n');
+  assert.equal(f.runs().length, 1);
+  assert.equal(f.state().plans[run.planId].status, 'done');
 });

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { inspectTree, reconcile } from '../lib/worker-git.mjs';
-import { fixture, git, plan, read } from './fixtures/parallel.mjs';
+import { fixture, git, logFixture, plan, read } from './fixtures/parallel.mjs';
 
 const hash = text => createHash('sha256').update(text).digest('hex');
 const file = 'web/chat.mjs';
@@ -105,11 +105,11 @@ ${after}
   return { f, dir, state, run, result };
 }
 
-function blocked({ f, state, run, result }) {
+function blocked({ f, state, run, result }, reason = /локальных правок Git/) {
   assert.equal(result.uncertain, true);
   assert.equal(state.blocks[run.planId], run.runId);
   assert.equal(state.plans[run.planId].status, 'halted');
-  assert.match(state.plans[run.planId].reason, /локальных правок Git/);
+  assert.match(state.plans[run.planId].reason, reason);
   assert.equal(run.reports.pushRequired, true);
   assert.equal(run.pushStatus, 'pending');
   assert.equal(!!run.pushProcess, false);
@@ -357,7 +357,11 @@ for (const [label, action] of Object.entries({
   'foreign history': 'git checkout -q --orphan foreign',
   'uncommitted work': 'echo extra >> web/chat.mjs',
 })) test('no transfer or overwrite after ' + label, async t => {
-  blocked(await runCase(t, { ...separate(), action }));
+  const reasons = {
+    mode: /web\/chat\.mjs.*смена режима.*100755/, binary: /web\/chat\.mjs.*NUL/,
+    link: /web\/chat\.mjs.*операция.*120000/, rename: /web\/chat\.mjs.*удаление/,
+  };
+  blocked(await runCase(t, { ...separate(), action }), reasons[label]);
 });
 
 test('owner edits the same file while the clean check is running', async t => {
@@ -596,4 +600,19 @@ git update-index --force-remove module` }));
 test('new PNG and large append-only journal survive isolated delivery', async t => {
   await runCase(t, { ...braces('    }'), success: true, largeJournal: true,
     action: 'printf "\\211PNG\\015\\012\\032\\012\\000" > preview.png; git add preview.png' });
+});
+
+test('af08ace → 96f33f3 reports a forbidden log, not an owner edit', async t => {
+  const f = logFixture(t, false);
+  await f.start('once').success();
+  const [r] = f.runs();
+  const reason = f.state().plans[r.planId].reason;
+  assert.match(reason, /baseline\.log\.gz.*NUL/);
+  assert.doesNotMatch(reason, /локальных правок|private-content/);
+  assert.equal(git(f.dir, 'ls-files', '-sv'), f.index);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), r.revision);
+  assert.equal(git(f.bare, 'rev-parse', 'main'), r.revision);
+  assert.equal(read(f.path('a/progress.md')).length, f.journal.length);
+  assert.equal(git(r.reports.checkout, 'log', '-1', '--format=%s'), '96f33f3');
+  f.verifyOwner();
 });

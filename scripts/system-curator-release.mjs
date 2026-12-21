@@ -16,6 +16,9 @@ import { gitSync } from '../lib/worker-resources.mjs';
 import { chatsFree, confirm, digest, drained, fileHashes, finish, gitBusy, guard, preserved, ready, record,
   request as requestRelease, snapshot, space, status } from './git-isolation-release.mjs';
 
+import { operatorBinding, operatorTransfer } from './operator-release.mjs';
+export { operatorTransfer };
+
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const checkout = '/root/agent-autopilot';
 const journal = '/var/lib/agent-autopilot-system-curator';
@@ -47,7 +50,7 @@ const runtime = [...pairs, ...Object.keys(beforeCurator), 'lib/git-delivery.mjs'
   'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
   'web/index.html', 'web/server.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];
-const executor = [script, 'scripts/git-isolation-release.mjs'];
+const executor = [script, 'scripts/git-isolation-release.mjs', 'scripts/operator-release.mjs'];
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const reason = e => /^[a-z-]+$/.test(e.message) ? e.message : 'check-failed';
@@ -98,7 +101,7 @@ export function pairBase(dir, predecessor = bases.isolation) {
   const files = fileHashes(dir);
   const actual = sha(JSON.stringify(files));
   for (const name of [...pairs, ...Object.keys(beforeCurator)]) {
-    check(files[name] === (beforeCurator[name] ?? sha(bytes(join(root, name)))), 'incompatible-git');
+    check(files[name] === (beforeCurator[name] ?? sha(historical('6571a2e27df7beae36659272cd257374c228fcc4', name))), 'incompatible-git');
     if (name === 'lib/test-postgres-guard.mjs') delete files[name];
     else files[name] = sha(historical(isolation, name));
   }
@@ -446,11 +449,17 @@ export function loginTarget(cfg, source, owner, key) {
 
 export function loginAccount(cfg) {
   loginUrl(cfg);
+  const account = terminalAccount();
+  check(cfg.systemCurator.owner === account.owner, 'owner-unconfirmed');
+  return account;
+}
+
+function terminalAccount() {
   check(root === checkout || root === join(journal, 'executor'), 'wrong-checkout');
   const accounts = bytes('/root/.config/ntfy-credentials', 0o077).toString().split('\n')
     .map(line => line.trim().split(/\s+/)).filter(([kind]) => kind === 'terminal');
   const [, owner, password] = accounts[0] ?? [];
-  check(accounts.length === 1 && accounts[0].length === 3 && password && owner && cfg.systemCurator.owner === owner,
+  check(accounts.length === 1 && accounts[0].length === 3 && password && owner,
     'owner-unconfirmed');
   return { owner, authorization: 'Basic ' + Buffer.from(owner + ':' + password).toString('base64') };
 }
@@ -624,6 +633,76 @@ function checkBases(previous) {
   return { git, web: bases.web };
 }
 
+function proxyGroup() {
+  const user = property('caddy.service', 'User') || 'root';
+  if (user === 'root') return;
+  check(user === 'caddy', 'unsafe-proxy');
+  const gid = Number(command('/usr/bin/id', ['-g', user]));
+  const group = command('/usr/bin/getent', ['group', String(gid)]).split(':');
+  check(gid > 0 && group[0] === user && ['', user].includes(group[3]) && command('/usr/bin/getent', ['passwd'])
+    .split('\n').every(row => Number(row.split(':')[3]) !== gid || row.startsWith(user + ':')), 'unsafe-proxy');
+  return gid;
+}
+
+// The original bytes live outside Git and the queue. Never restore over a
+// concurrent config edit or infer credentials from the first Caddy user.
+export async function prepareConfig(repo, { source, owner, proxyGid, verify }, dir) {
+  const file = join(repo, 'config.json'), before = bytes(file, 0o077);
+  const cfg = JSON.parse(before);
+  check(!Object.hasOwn(cfg, 'systemCurator'), 'already-configured');
+  cfg.systemCurator = { owner, proxyOrigin: new URL(approved).origin, proxySocket: socket,
+    ...(proxyGid !== undefined && { proxyGid }), recovery: true };
+  const base = loginTarget(cfg, source, owner, 'previous');
+  await verify(base);
+  const after = Buffer.from(JSON.stringify(cfg, null, 2) + '\n');
+  mkdir(dir);
+  safe(dir, true, 0o077);
+  return withStateLock(dir, () => {
+    const name = sha(before) + '.json', backup = join(dir, name);
+    if (!stat(backup)) writeAtomic(dir, name, before);
+    check(bytes(backup, 0o077).equals(before), 'backup-corrupt');
+    writeJsonAtomic(dir, sha(after) + '.receipt', { prior: sha(before) });
+    check(bytes(file, 0o077).equals(before), 'config-changed');
+    writeAtomic(repo, 'config.json', after);
+    check(bytes(file, 0o077).equals(after), 'config-changed');
+    return { phase: 'prepared', backup };
+  });
+}
+
+export function restoreConfig(repo, dir) {
+  safe(dir, true, 0o077);
+  return withStateLock(dir, () => {
+    const file = join(repo, 'config.json'), current = bytes(file, 0o077);
+    const receipt = join(dir, sha(current) + '.receipt');
+    check(stat(receipt), 'config-changed');
+    const { prior } = json(receipt);
+    check(/^[0-9a-f]{64}$/.test(prior), 'backup-corrupt');
+    const original = bytes(join(dir, prior + '.json'), 0o077);
+    const cfg = JSON.parse(current);
+    delete cfg.systemCurator;
+    check(sha(original) === prior && same(cfg, JSON.parse(original)), 'backup-corrupt');
+    check(bytes(file, 0o077).equals(current), 'config-changed');
+    writeAtomic(repo, 'config.json', original);
+    check(bytes(file, 0o077).equals(original), 'config-changed');
+    return { phase: 'restored' };
+  });
+}
+
+async function setupOwner(options, dir) {
+  check(!stat(journal), 'already-requested');
+  const expected = operatorBinding(options);
+  const { owner, authorization } = terminalAccount();
+  const caddy = '/etc/caddy/Caddyfile', source = bytes(caddy).toString();
+  const proxyGid = proxyGroup();
+  checkBases();
+  return prepareConfig(checkout, { owner, source, proxyGid, async verify(base) {
+    await checkAccess({ base, tcp: 'http://127.0.0.1:7690/', owner, authorization,
+      html: join(installed.web, 'web/index.html') }, 'previous');
+    check(!stat(journal) && same(operatorBinding(options), expected)
+      && bytes(caddy).toString() === source && proxyGroup() === proxyGid, 'source-changed');
+  } }, dir);
+}
+
 function liveHost(dir) {
   const cfg = json(join(checkout, 'config.json'));
   check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web') && cfg.codexOnly
@@ -632,15 +711,7 @@ function liveHost(dir) {
   const { owner, authorization } = loginAccount(cfg);
   const policy = cfg.systemCurator;
   const caddyfile = '/etc/caddy/Caddyfile';
-  const user = property('caddy.service', 'User') || 'root';
-  if (user === 'root') check(policy.proxyGid === undefined, 'unsafe-proxy');
-  else {
-    check(user === 'caddy' && policy.proxyGid > 0 && Number(command('/usr/bin/id', ['-g', user])) === policy.proxyGid,
-      'unsafe-proxy');
-    const group = command('/usr/bin/getent', ['group', String(policy.proxyGid)]).split(':');
-    check(group[0] === user && ['', user].includes(group[3]) && command('/usr/bin/getent', ['passwd'])
-      .split('\n').every(row => Number(row.split(':')[3]) !== policy.proxyGid || row.startsWith(user + ':')), 'unsafe-proxy');
-  }
+  check(policy.proxyGid === proxyGroup(), 'unsafe-proxy');
   const tcp = 'http://127.0.0.1:7690/';
   const next = join(journal, 'next');
   const argv = (name, key) => {
@@ -731,7 +802,7 @@ function checkSources(manifest, head) {
   }
 }
 
-async function submit(mode) {
+async function submit(mode, validate) {
   check(!stat(journal) && !stat(join(units, worker)), 'already-requested');
   const parent = dirname(journal);
   const dir = mkdtempSync(join(parent, 'system-curator-'));
@@ -745,6 +816,7 @@ async function submit(mode) {
     await serviceAdapter(dir, host).check('previous');
     if (mode === 'preflight') return { phase: 'ready', version: r.version, runId: r.runId, versions: r.versions };
     command('/usr/bin/sync', ['-f', dir]);
+    validate();
     renameSync(dir, journal);
     syncDir(parent);
     writeFileSync(join(units, worker), unitFor(journal), { flag: 'wx', mode: 0o600, flush: true });
@@ -793,7 +865,27 @@ async function main(mode, flag) {
   check(flag === '--live' && process.getuid() === 0, 'invalid-mode');
   if (mode === 'execute') return execute();
   check(root === checkout && process.cwd() === checkout, 'wrong-checkout');
-  if (['preflight', 'handoff'].includes(mode)) return submit(mode);
+  const configBackup = journal + '-config';
+  if (mode === 'restore-config') {
+    if (stat(journal)) {
+      const current = await liveStatus('status');
+      check(['refused', 'rolled-back'].includes(current.phase) && existsSync(join(journal, 'finished')), 'active-release');
+    }
+    return restoreConfig(checkout, configBackup);
+  }
+  if (['prepare-config', 'preflight', 'handoff'].includes(mode) || mode === 'status' && process.env.AUTOPILOT_RELEASE_RUN) {
+    const cfg = json(join(checkout, 'config.json'));
+    check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web'), 'unsupported-config');
+    const options = { cfg, planPath: release.plan, runId: process.env.AUTOPILOT_RELEASE_RUN,
+      manifest: { version: version(), inputs: inputs() } };
+    if (mode === 'prepare-config') return setupOwner(options, configBackup);
+    return operatorTransfer(mode, options, validate =>
+      mode === 'status' ? liveStatus(mode) : submit(mode, validate));
+  }
+  return liveStatus(mode);
+}
+
+async function liveStatus(mode) {
   check(['status', 'rollback'].includes(mode), 'invalid-mode');
   if (!stat(journal) && mode === 'status') return { phase: 'absent' };
   safe(journal, true, 0o077);
