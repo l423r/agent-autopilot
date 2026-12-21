@@ -37,7 +37,7 @@
 
 ### Task 7: [planner] Передать проверенное обновление пульта · model: advanced
 
-- [ ] Сверить финальные хеши, проверку с Codex и готовность возврата. Выполнить node scripts/chat-steer-release.mjs preflight --live и только при готовности один раз node scripts/chat-steer-release.mjs handoff --live. Записать ID, версию и время приёма. Не переключать службы вручную. Передача не подтверждает успех выпуска.
+- [x] Сверить финальные хеши, проверку с Codex и готовность возврата. Выполнить node scripts/chat-steer-release.mjs preflight --live и только при готовности один раз node scripts/chat-steer-release.mjs handoff --live. Записать ID, версию и время приёма. Не переключать службы вручную. Передача не подтверждает успех выпуска.
 
 ### Task 8: Финальный артефакт · model: standard
 <!-- report: v1 -->
