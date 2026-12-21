@@ -1,0 +1,51 @@
+node --check lib/git-delivery.mjs OK
+node --check lib/worker-resources.mjs OK
+node --check lib/worker-state.mjs OK
+node --check scripts/git-isolation-release.mjs OK
+node --check scripts/operator-release.mjs OK
+node --check scripts/system-curator-release.mjs OK
+node --check scripts/unified-shell-release.mjs OK
+node --check test/chat-scope.test.mjs OK
+node --check test/fixtures/release-operator.mjs OK
+node --check test/system-curator-release.test.mjs OK
+node --check test/unified-shell-release.test.mjs OK
+node --check web/chat-routes.mjs OK
+node --check lib/worker-snapshot.mjs OK
+node --input-type=module < inputs.mjs
+Node v22.23.3 operator files 14
+lib/models.mjs
+lib/pidfile.mjs
+lib/plan-id.mjs
+lib/plan.mjs
+lib/state-files.mjs
+lib/tmpclean.mjs
+lib/worker-budget.mjs
+lib/worker-git.mjs
+lib/worker-resources.mjs
+lib/worker-snapshot.mjs
+scripts/git-isolation-release.mjs
+scripts/operator-release.mjs
+scripts/system-curator-release.mjs
+scripts/unified-shell-release.mjs
+snapshot validation, read and atomic update unchanged
+decide (recorded only) 1a1541cd5c03ee0977d849c5adc00ab5c72679c26419147df4cc426936d7d7d7 Git f3b4cccfbec9ab8b521c7bad910a2ec3388b39f9a82b68bca9d08d72ed9c3279
+Curator 012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165 inputs 44 retained all prior inputs except daemon-only policy
+chat-routes a7d33b8d5827887aa5a2985ce5a8a3ff3ba9f41ff0928bd9d872e37ce3150253
+Shell 6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d inputs 34 retained all prior inputs except daemon-only policy
+chat-routes a7d33b8d5827887aa5a2985ce5a8a3ff3ba9f41ff0928bd9d872e37ce3150253
+sha256sum
+89cb8285f023ce1d290dbccb4529624124fc20cf4a79a92196a30965c47d50d1  lib/git-delivery.mjs
+4fa941ffc70cb9d8e02165803fde00e2118fc27bee642abeff3fe6d4eb767879  lib/worker-resources.mjs
+4ec44c62288cd7ca312d76ee23eaf7099b417f4a243c6434cbfdfec522db845d  lib/worker-state.mjs
+21e8ad6a003899ace68769e25ddfc3e3f630b13decb446c30ebb16710fcc4d1c  scripts/git-isolation-release.mjs
+f68b349ec6187902fb685ce313a9f3498d6ee7f816dbfcc9672bbb4ef9064cc5  scripts/operator-release.mjs
+cf3d55805dbd44abd98544f23eb14bcf6781ee4e5e3bf35c200f7febaf1c8da2  scripts/system-curator-release.mjs
+34ec1248f8c94525f0bb36fd5fbcbd41afb68de4f3fec5e10d39e27b483d652b  scripts/unified-shell-release.mjs
+32acf4ece28e9f12a17fd4b550f66d50c39a65aa5de62b1a9bdc75bb3673db56  test/chat-scope.test.mjs
+c45fba242b7128831721dc7300e5d9fb96b448f4dbe82639293d841c9902e0e2  test/fixtures/release-operator.mjs
+ee1485bc431d1882902ec9eafbc2c31003947dc5f4a228b948c8f9bb532238e9  test/system-curator-release.test.mjs
+fa7ba68ee3c7b96a957d253bec27fe135cfcb8d987b74162cdf5c81428e28eed  test/unified-shell-release.test.mjs
+a7d33b8d5827887aa5a2985ce5a8a3ff3ba9f41ff0928bd9d872e37ce3150253  web/chat-routes.mjs
+31bafdbcdd3e62c350247bfda3e84dbf2387cdb69208240d797b7b4b3400e65b  lib/worker-snapshot.mjs
+45bd4b66e030d1ef2f0dc7a3ed0deda8fd22bc76ab573d703e5efa7c647f97d3  test/fixtures/chat-routes-ee78e63.patch
+exit 0

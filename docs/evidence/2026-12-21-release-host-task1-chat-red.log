@@ -1,0 +1,105 @@
+TAP version 13
+# Subtest: project chat has independent capacity and retains host, quota and repository guards
+not ok 1 - project chat has independent capacity and retains host, quota and repository guards
+  ---
+  duration_ms: 635.389094
+  type: 'test'
+  location: '<repo>/test/chat-scope.test.mjs:284:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    409 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/test/chat-scope.test.mjs:295:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: interactive replies require a valid login and respect account limits
+not ok 2 - interactive replies require a valid login and respect account limits
+  ---
+  duration_ms: 459.583118
+  type: 'test'
+  location: '<repo>/test/chat-scope.test.mjs:305:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    202 !== 409
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 202
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/test/chat-scope.test.mjs:311:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: two busy workers allow an independent reply but no background reservations
+not ok 3 - two busy workers allow an independent reply but no background reservations
+  ---
+  duration_ms: 493.005385
+  type: 'test'
+  location: '<repo>/test/chat-scope.test.mjs:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    502 !== 409
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/test/chat-scope.test.mjs:339:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: packaged chat keeps the same topic across both pages and return to the old bound route
+not ok 4 - packaged chat keeps the same topic across both pages and return to the old bound route
+  ---
+  duration_ms: 2959.397469
+  type: 'test'
+  location: '<repo>/test/system-curator-release.test.mjs:278:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    curator
+
+    409 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    turn (file://<repo>/test/system-curator-release.test.mjs:324:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<repo>/test/system-curator-release.test.mjs:335:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3366.624677
+
+exit 1

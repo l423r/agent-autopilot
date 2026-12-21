@@ -1,0 +1,15 @@
+diff --git a/web/chat-routes.mjs b/web/chat-routes.mjs
+index 718cc9e..b030fae 100644
+--- a/web/chat-routes.mjs
++++ b/web/chat-routes.mjs
+@@ -167 +167 @@ async function openRoutes(cfg, dir, {
+-  function admit(chat) {
++  function admit(chat, interactive = false) {
+@@ -177,2 +177,2 @@ async function openRoutes(cfg, dir, {
+-    // Keep the existing general control channel available to pause the daemon.
+-    const reservations = locks || replies.length ? [...runs, ...replies] : [];
++    // Interactive replies have their own capacity. Background work still shares worker slots.
++    const reservations = interactive ? replies : (locks || replies.length ? [...runs, ...replies] : []);
+@@ -231 +231 @@ async function openRoutes(cfg, dir, {
+-    const reservation = admit(chat);
++    const reservation = admit(chat, true);

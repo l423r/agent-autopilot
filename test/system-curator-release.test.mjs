@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -22,6 +22,43 @@ async function api() {
   assert.ok(existsSync('scripts/system-curator-release.mjs'), 'missing system curator release procedure');
   return import('../scripts/system-curator-release.mjs');
 }
+
+test('local decision policy stays pinned to the daemon without becoming an operator input', async t => {
+  const { build, previousFixture, verify, pairBase } = await api();
+  const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
+  const name = 'lib/decide.mjs';
+  const installed = read(name) + '\n// synthetic local policy\n';
+  put(join(old.git, name), installed);
+  assert.throws(() => pairBase(old.git, old.isolation), /incompatible-git/);
+  const manifest = build(dir, old, { ...old.hashes, git: digest(old.git) });
+  const shell = await import('../scripts/unified-shell-release.mjs');
+  for (const pkg of [manifest, shell.build().manifest]) assert.ok(!(name in pkg.inputs));
+  for (const key of ['previous', 'next']) {
+    assert.equal(read(join(dir, key, name)), installed);
+    const { listAccounts, pickExecutor } = await import(join(dir, key, 'lib/accounts.mjs'));
+    const accounts = [{ name: 'first', kind: 'codex' }, { name: 'second', kind: 'codex' }, { name: 'other' }];
+    const cfg = { executor: 'codex', codexOnly: true, accounts };
+    const pick = (state, kind) => pickExecutor(listAccounts(cfg), state, { kind }, cfg, new Date())?.name;
+    assert.equal(pick({}, 'planner'), 'first');
+    assert.equal(pick({ accountAuth: ['first'] }, 'ordinary'), 'second');
+    assert.equal(pick({ accountAuth: ['first', 'second'] }, 'planner'), undefined);
+    cfg.codexOnly = false;
+    assert.equal(pick({}, 'planner'), 'other');
+    assert.equal(pick({}, 'ordinary'), 'first');
+  }
+  appendFileSync(join(dir, 'next', name), '// unexpected change');
+  assert.throws(() => verify(dir, manifest, 'next'), /package-changed/);
+});
+
+test('both operator entry points load only their declared dependencies without the daemon policy', async t => {
+  const { operatorFiles } = await api();
+  const home = temp(t);
+  for (const file of [...operatorFiles, 'scripts/unified-shell-release.mjs'])
+    put(join(home, file), read(file));
+  put(join(home, 'lib/decide.mjs'), read('lib/decide.mjs') + "throw Error('loaded owner policy');");
+  await import(join(home, 'scripts/system-curator-release.mjs'));
+  await import(join(home, 'scripts/unified-shell-release.mjs'));
+});
 
 test('pin both installed packages, the verified runtime, timer and external executor', async t => {
   const { build, verify, version, previousFixture } = await api();
@@ -238,19 +275,99 @@ test('only replace the authenticated panel proxy with an explicitly confirmed ow
   assert.throws(() => proxyConfig(source, {}, 'owner'), /owner-unconfirmed/);
 });
 
+function mountedPanel(home, dir) {
+  const route = 'web/chat-routes.mjs';
+  const restored = join(home, 'mounted');
+  cpSync(join(dir, 'previous-web'), restored, { recursive: true });
+  // Model the effective file in the old service namespace, leaving the receipt tree intact.
+  // ee78e63 is on a separate branch that may be absent from an isolated checkout.
+  execFileSync('patch', ['-p1', '--batch', '--fuzz=0'], {
+    cwd: restored, input: readFileSync('test/fixtures/chat-routes-ee78e63.patch'),
+  });
+  assert.equal(sha(read(join(restored, route))), 'e6fe8db45e6441ecd8b5ee59b23748334f70e07697e16bc3ed419fdd743ccf72');
+  return restored;
+}
+
+test('packaged chat keeps the same topic across both pages and return to the old bound route', async t => {
+  const { previousFixture, build, verify } = await api();
+  const shell = await import('../scripts/unified-shell-release.mjs');
+  const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
+  const pkg = build(dir, old, old.hashes);
+  const route = 'web/chat-routes.mjs', next = join(dir, 'next');
+  const restored = mountedPanel(home, dir);
+  const f = projects(t, ['busy', 'free'], { workers: { count: 1 } });
+  assignRun(f.cfg.stateDir, f.state().version, { planId: f.state().primaryPlanId, taskId: 'Task 1',
+    revision: 'local', tmpDir: home });
+  const cfg = { ...f.cfg, executor: 'codex', codexOnly: true,
+    accounts: [{ name: 'chat', kind: 'codex', codexHome: home }] };
+  const codexBin = join(home, 'fake.cjs');
+  put(codexBin, '#!/usr/bin/env node\nObject.assign(process.env, ' +
+    JSON.stringify({ HOME: home, CALLS: join(home, 'calls'), SCENARIO: 'normal' }) + ');\n' +
+    read('test/fixtures/chat-app-server'));
+  chmodSync(codexBin, 0o700);
+  // The old server reads the executable only from the environment.
+  const saved = process.env.AUTOPILOT_CODEX;
+  process.env.AUTOPILOT_CODEX = codexBin;
+  t.after(() => {
+    if (saved === undefined) delete process.env.AUTOPILOT_CODEX;
+    else process.env.AUTOPILOT_CODEX = saved;
+  });
+  const swap = mode => shell.release(mode, { web: join(next, 'web'), dir: join(home, 'swap'),
+    runtime: () => process.pid, authorize: () => 'fixture', probe: async hash =>
+      assert.equal(sha(read(join(next, 'web/index.html'))), hash) });
+  let scope, entries = [];
+  async function turn(tree, text) {
+    const { startServer } = await import(join(tree, 'web/server.mjs'));
+    const server = await startServer(cfg, { port: 0, codexBin, chatCapacity: () => ({ slots: 1 }) });
+    try {
+      const base = 'http://127.0.0.1:' + server.port + '/api/';
+      const post = (path, body) => fetch(base + path, { method: 'POST', body: JSON.stringify(body) });
+      if (!scope) {
+        const { projects: [, , { projectId }] } = await (await fetch(base + 'chats')).json();
+        const topic = await post('chats', { projectId, title: 'Topic' });
+        assert.equal(topic.status, 201);
+        scope = { projectId, chatId: (await topic.json()).chatId };
+      }
+      const history = async () => (await fetch(base + 'history?' + new URLSearchParams(scope))).json();
+      assert.deepEqual((await history()).entries, entries);
+      assert.equal((await post('chat', { ...scope, text })).status, 202, text);
+      for (let i = 0; i < 200 && (await history()).busy; i++) await new Promise(resolve => setTimeout(resolve, 25));
+      const after = await history();
+      assert.equal(after.busy, false);
+      assert.deepEqual(after.entries.slice(0, entries.length), entries);
+      assert.equal(after.entries[entries.length].text, text);
+      assert.match(after.entries.at(-1).text, /ответ/);
+      entries = after.entries;
+    } finally { await server.close(); }
+  }
+  await turn(restored, 'before');
+  await turn(next, 'curator');
+  assert.equal((await swap('handoff')).phase, 'applied');
+  await turn(next, 'shell');
+  assert.equal((await swap('rollback')).phase, 'rolled-back');
+  await turn(restored, 'return');
+  for (const manifest of [pkg, shell.build().manifest]) assert.equal(manifest.inputs[route], sha(read(route)));
+  verify(dir, pkg, 'previous-web');
+  verify(dir, pkg, 'next');
+  appendFileSync(join(next, route), '// changed');
+  assert.throws(() => verify(dir, pkg, 'next'), /package-changed/);
+});
+
 test('real Caddy protects the packaged panel during installation and after rollback', async t => {
   const { previousFixture, build, checkAccess, proxyConfig } = await api();
   const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
   build(dir, old, old.hashes);
-  const f = projects(t, ['a'], { workers: { count: 1 } });
+  const restored = mountedPanel(home, dir);
+  const f = projects(t, ['a', 'b'], { workers: { count: 1 } });
   const socketDir = mkdtempSync(join(process.cwd(), '.sc-'));
   t.after(() => rmSync(socketDir, { recursive: true, force: true }));
   let revoked;
   for (const key of ['previous-web', 'next', 'previous-web']) {
-    const { startServer } = await import(join(dir, key, 'web/server.mjs'));
+    const tree = key === 'next' ? join(dir, key) : restored;
+    const { startServer } = await import(join(tree, 'web/server.mjs'));
     const origin = await caddyOrigin();
     const policy = { owner: 'owner', recovery: true, proxyOrigin: origin, proxySocket: join(socketDir, 'p.sock') };
-    const server = await startServer({ ...f.cfg, systemCurator: policy }, { port: 0 });
+    const server = await startServer({ ...f.cfg, systemCurator: policy }, { port: 0, claudeBin: '/bin/false' });
     try {
       const tcp = 'http://127.0.0.1:' + server.port + '/';
       const source = 'handle_path /pult/* {\n basicauth {\n owner test\n }\n reverse_proxy 127.0.0.1:7690\n}';
@@ -261,7 +378,7 @@ test('real Caddy protects the packaged panel during installation and after rollb
       const html = join(dir, key, 'web/index.html');
       await checkAccess({ ...auth, base, tcp, owner, html }, key);
       if (revoked) {
-        for (const path of ['api/overview', 'api/system-curator/journal'])
+        for (const path of ['api/overview', 'api/chats', 'api/system-curator/journal'])
           assert.equal((await fetch(base + path, { headers: { authorization: revoked, 'x-pult-user': owner } })).status, 401);
         assert.equal((await fetch(base + 'api/system-curator/mode', { method: 'POST',
           headers: { authorization: revoked, 'x-pult-user': owner, origin },
@@ -273,6 +390,25 @@ test('real Caddy protects the packaged panel during installation and after rollb
         const response = await fetch(base + path, { headers: forged });
         assert.equal(response.status, 200);
         assert.doesNotMatch(await response.text(), /systemCurator/);
+      }
+      const headers = { authorization: auth.authorization, origin };
+      const post = (url, body, headers) => fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+      const { projects: [, a, b] } = await (await fetch(base + 'api/chats', { headers })).json();
+      const topic = await post(base + 'api/chats', { projectId: a.projectId, title: 'Topic' }, headers);
+      assert.equal(topic.status, 201);
+      const { chatId } = await topic.json();
+      const wrong = { projectId: b.projectId, chatId, text: 'wrong project' };
+      for (const path of ['api/overview', 'api/chats', 'api/history'])
+        assert.equal((await fetch(base + path)).status, 401);
+      assert.equal((await post(base + 'api/chat', wrong, { origin })).status, 401);
+      for (const [url, access] of [[base, headers], [base, { ...forged, origin }],
+        [tcp, { ...forged, origin: new URL(tcp).origin }]]) {
+        const get = path => fetch(url + 'api/' + path, { headers: access });
+        assert.equal((await get('overview?project=unknown')).status, 404);
+        assert.equal((await get('history?projectId=' + a.projectId + '&chatId=' + chatId)).status, 200);
+        assert.equal((await get('history?projectId=' + b.projectId + '&chatId=' + chatId)).status, 404);
+        assert.equal((await post(url + 'api/chat', wrong, access)).status, 404);
+        assert.equal((await post(url + 'api/chat', wrong, { ...access, origin: 'https://other.invalid' })).status, 403);
       }
       const code = key === 'next' ? 403 : 404;
       assert.equal((await fetch(base + 'api/system-curator/journal', { headers: forged })).status, code);
@@ -572,10 +708,12 @@ test('two actual packages apply and return in reverse order with two slots and u
   const checkActive = () => f.checkActivePackage(f.dir, applied, () => run('status'));
   await checkActive();
   await capture('03-shell', 'next');
-  const server = join(web, 'server.mjs'), saved = read(server);
-  appendFileSync(server, '// changed');
-  await assert.rejects(checkActive(), /base-changed/);
-  put(server, saved);
+  for (const name of ['server.mjs', 'chat-routes.mjs']) {
+    const file = join(web, name), saved = read(file);
+    appendFileSync(file, '// changed');
+    await assert.rejects(checkActive(), /base-changed/);
+    put(file, saved);
+  }
   assert.throws(() => f.prepareReturn(f.dir, f.cfg), /interface-changed/);
   assert.equal((await run('rollback')).active, page.previous);
   assert.equal(read(file), original);
@@ -631,20 +769,17 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
   pause(false);
   const prep = await operatorTransfer('preflight', f.gate, ready);
   assert.equal(prep.phase, 'ready');
-  const shared = 'lib/worker-state.mjs';
-  appendFileSync(f.path(shared), '// concurrent edit');
-  await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('operator used edited code')), /source-changed/);
-  assert.match(read(f.path(shared)), /concurrent edit/);
-  f.put(shared, readFileSync(shared));
-  const file = 'lib/dispatcher.mjs';
-  appendFileSync(f.path(file), 'changed');
-  await assert.rejects(handoff(), /source-changed/);
-  f.put(file, readFileSync(file));
+  for (const file of ['lib/worker-state.mjs', 'lib/worker-snapshot.mjs', 'lib/dispatcher.mjs', 'web/chat-routes.mjs']) {
+    appendFileSync(f.path(file), '// concurrent edit');
+    await assert.rejects(handoff(), /source-changed/);
+    assert.match(read(f.path(file)), /concurrent edit/);
+    f.put(file, readFileSync(file));
+  }
   chmodSync(f.path('config.json'), 0o644);
   await assert.rejects(handoff(), /unsafe-permissions/);
   chmodSync(f.path('config.json'), 0o600);
   const results = await Promise.allSettled([handoff(), handoff()]);
-  assert.equal(calls, 1, JSON.stringify(results));
+  assert.equal(calls, 1, JSON.stringify(results.map(r => r.reason?.message)));
   const accepted = results.find(r => r.status === 'fulfilled')?.value;
   assert.equal(accepted?.phase, 'waiting', JSON.stringify(results));
   const done = await f.confirmed();

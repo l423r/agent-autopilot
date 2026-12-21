@@ -312,14 +312,17 @@ test('operator checks shell base, recovers a lost reply through status only', as
   await f.confirmed();
 });
 
-test('review: changed owner PNG blocks the shell before the switch', async t => {
+for (const name of ['local.png', 'lib/decide.mjs']) test('changed owner file blocks the shell: ' + name, async t => {
   const { operatorTransfer } = await import('../scripts/system-curator-release.mjs');
   const { manifest } = await fixture(t);
   const f = await assignment(t, 'unified-shell', manifest);
   await operatorTransfer('preflight', f.gate, () => ({ phase: 'ready', version: manifest.version, runId: f.run.runId }));
-  const file = f.path('local.png');
+  const file = f.path(name), original = readFileSync(file);
   appendFileSync(file, 'changed');
   const edited = readFileSync(file);
   await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('unexpected switch')), /owner-changed/);
   assert.deepEqual(readFileSync(file), edited);
+  // Restoring bytes does not restore the identity recorded at assignment.
+  writeFileSync(file, original);
+  await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('stale assignment')), /owner-changed/);
 });

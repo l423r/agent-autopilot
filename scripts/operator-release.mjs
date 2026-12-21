@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { isDeepStrictEqual as same } from 'node:util';
-import { destinationId } from '../lib/git-delivery.mjs';
 import { processIdentity } from '../lib/pidfile.mjs';
 import { parsePlan, nextTask } from '../lib/plan.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
@@ -12,14 +11,12 @@ import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { RUN_TMP_BASE, tmpIdentity } from '../lib/tmpclean.mjs';
 import { isolatedTree } from '../lib/worker-budget.mjs';
 import { inspectChanges } from '../lib/worker-git.mjs';
-import { gitSync, workerResources } from '../lib/worker-resources.mjs';
-import { loadWorkerState } from '../lib/worker-state.mjs';
+import { destinationId, gitSync, workerResources } from '../lib/worker-resources.mjs';
+import { loadWorkerState } from '../lib/worker-snapshot.mjs';
 
 // Local modules loaded by both operator entry points, including indirect imports.
-export const operatorModules = ['accounts', 'codex-limits', 'curator-help', 'decide', 'desktop-control',
-  'desktop-session', 'git-delivery', 'memory-store', 'models', 'pidfile', 'plan-id', 'plan', 'projects',
-  'queue', 'quota-history', 'runner', 'state-files', 'state', 'step-progress', 'tmpclean', 'worker-budget',
-  'worker-git', 'worker-panel', 'worker-quotas', 'worker-resources', 'worker-state', 'worker-transfer']
+export const operatorModules = ['models', 'pidfile', 'plan-id', 'plan', 'state-files', 'tmpclean',
+  'worker-budget', 'worker-git', 'worker-resources', 'worker-snapshot']
   .map(name => 'lib/' + name + '.mjs');
 
 const curator = 'docs/plans/2026-12-21-system-curator.md';

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual as same } from 'node:util';
 import { livePid } from '../lib/pidfile.mjs';
 import { syncDir, withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
-import { loadWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { loadWorkerState, updateWorkerState } from '../lib/worker-snapshot.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
 import { chatsFree, confirm, digest, drained, fileHashes, finish, gitBusy, guard, preserved, ready, record,
   request as requestRelease, snapshot, space, status } from './git-isolation-release.mjs';
@@ -47,11 +47,19 @@ const beforeCurator = {
   'lib/runner.mjs': '353506bb495a7cc75452392795aa1e1e034d61a8e546bb4ce19350094b831af7',
 };
 const runtime = [...pairs, ...Object.keys(beforeCurator), 'lib/git-delivery.mjs', 'lib/overview.mjs',
+  'lib/worker-resources.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-state.mjs',
   'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
-  'web/index.html', 'web/server.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
+  'web/index.html', 'web/server.mjs', 'web/chat-routes.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];
 const executor = [script, 'scripts/git-isolation-release.mjs', 'scripts/operator-release.mjs'];
 export const operatorFiles = [...operatorModules, ...executor];
+// Keep the existing source checks for service dependencies even though
+// the operator no longer imports the dispatcher. Its private decision
+// policy is covered by the pinned base and the complete package digests.
+export const serviceModules = ['accounts', 'codex-limits', 'curator-help', 'desktop-control',
+  'desktop-session', 'git-delivery', 'memory-store', 'projects', 'queue', 'quota-history', 'runner',
+  'state', 'step-progress', 'worker-panel', 'worker-quotas', 'worker-state', 'worker-transfer']
+  .map(name => 'lib/' + name + '.mjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const reason = e => /^[a-z-]+$/.test(e.message) ? e.message : 'check-failed';
@@ -88,7 +96,7 @@ function historical(revision, name) {
   return gitSync(root, ['show', revision + ':' + name], { encoding: 'buffer' });
 }
 function inputs() {
-  return Object.fromEntries([...new Set([...runtime, ...operatorFiles])].map(name =>
+  return Object.fromEntries([...new Set([...runtime, ...operatorFiles, ...serviceModules])].map(name =>
     [name, name === 'web/index.html' ? originalHtml : sha(bytes(join(root, name)))]));
 }
 const identity = inputs => sha(JSON.stringify({ bases, node: process.version, inputs }));
@@ -165,7 +173,7 @@ export function build(dir, old, expected) {
     }
   }
   // Shared modules not in the overlay must already match the pinned package.
-  for (const file of operatorModules)
+  for (const file of [...operatorModules, ...serviceModules])
     check(sha(bytes(join(next, file))) === hashes[file], 'incompatible-git');
   check(sha(bytes(join(next, 'web/markdown.mjs'))) === originalMarkdown, 'incompatible-web');
   const versions = { previous: expected.git, 'previous-web': expected.web,

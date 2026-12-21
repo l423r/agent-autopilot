@@ -164,7 +164,7 @@ async function openRoutes(cfg, dir, {
     checkResources(project, policy, workers, [state.run].filter(Boolean), replies);
   }
 
-  function admit(chat) {
+  function admit(chat, interactive = false) {
     const policy = currentPolicy();
     const workers = loadWorkerState(cfg.stateDir);
     if (workers?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
@@ -174,10 +174,12 @@ async function openRoutes(cfg, dir, {
     if (replies.some(r => r.projectId === chat.projectId)) fail(409, 'Планировщик ещё отвечает в этом проекте');
     const locks = checkResources(chat, policy, workers, runs, replies);
     const { slots } = capacity(policy, workers);
-    // Keep the existing general control channel available to pause the daemon.
-    const reservations = locks || replies.length ? [...runs, ...replies] : [];
+    // Only user replies have separate capacity. Even unscoped background
+    // requests must share slots and quota with the dispatcher.
+    const reservations = interactive ? replies : [...runs, ...replies];
     if (!slots || reservations.length >= Math.min(slots, 2)) fail(409, 'Нет свободных ресурсов для ответа');
     const account = chatAccount().name;
+    if (state.status === 'auth' || state.accountAuth?.includes(account)) fail(409, 'Требуется вход в учётную запись');
     const available = availableAccounts(policy, state, reservations, new Date(), workerSettings(policy, workers));
     if (!available('normal').some(a => a.name === account)) fail(409, 'Недостаточно квоты для ответа');
     return { locks, account };
@@ -228,7 +230,7 @@ async function openRoutes(cfg, dir, {
     }
     checkVersion(chat, fields(req, body)('version'));
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
-    const reservation = admit(chat);
+    const reservation = admit(chat, true);
     const attachments = paths.length
       ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n')
       : null;

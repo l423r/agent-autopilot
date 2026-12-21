@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pidRecord } from '../lib/pidfile.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
-import { assignRun, migrateWorkerState } from '../lib/worker-state.mjs';
+import { assignRun, migrateWorkerState, recordAssignment, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { startServer } from '../web/server.mjs';
 import { renderMarkdown } from '../web/markdown.mjs';
 
@@ -69,7 +69,9 @@ emit({ type: 'result', result: text });
   t.after(async () => { await server?.close(); rmSync(root, { recursive: true, force: true }); });
   await start();
   const get = (path, scope = {}) => fetch(base + path + query(scope));
-  const post = (path, body = {}) => fetch(base + '/api/' + path, { method: 'POST', body: JSON.stringify(body) });
+  const post = (path, body = {}) => fetch(base + '/api/' + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
   const upload = (scope, body = 'png') => fetch(base + '/api/upload' + query(scope), {
     method: 'POST', headers: { 'Content-Type': 'image/png' }, body,
   });
@@ -279,7 +281,7 @@ test('late reply after disconnect stays in its topic and old request IDs survive
   assert.equal(readFileSync(file, 'utf8').trim().split('\n').length, 502);
 });
 
-test('dispatcher reservations count towards resources and quota for project chats', async t => {
+test('project chat has independent capacity and retains host, quota and repository guards', async t => {
   const { topics, cfg, post, capacity, usage, idle } = await fixture(t);
   const [a, b] = await topics();
   writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify({ run: {
@@ -287,14 +289,64 @@ test('dispatcher reservations count towards resources and quota for project chat
   } }));
   const send = () => post('chat', { ...b, text: 'test' });
   assert.equal((await post('chat', { ...a, text: 'test' })).status, 409);
-  capacity.slots = 1;
+  capacity.slots = 0;
   assert.equal((await send()).status, 409);
+  capacity.slots = 1;
+  assert.equal((await send()).status, 202);
+  assert.equal((await idle(b)).length, 2);
   capacity.slots = 2;
-  usage(85);
+  usage(99);
   assert.equal((await send()).status, 409);
   usage(10);
   assert.equal((await send()).status, 202);
-  assert.equal((await idle(b)).length, 2);
+  assert.equal((await idle(b)).length, 4);
+});
+
+test('interactive replies require a valid login and respect account limits', async t => {
+  const { cfg, topics, post, idle } = await fixture(t);
+  const [, b] = await topics();
+  for (const blocked of [{ status: 'auth' }, { accountAuth: ['основная'] },
+    { accountLimits: { основная: new Date(Date.now() + 60000).toISOString() } }]) {
+    writeFileSync(join(cfg.stateDir, 'state.json'), JSON.stringify(blocked));
+    assert.equal((await post('chat', { ...b, text: 'blocked' })).status, 409);
+  }
+  assert.deepEqual(await idle(b), []);
+});
+
+test('two busy workers allow an independent reply but no background reservations', async t => {
+  const { cfg, root, topics, post, usage, idle, upload, start } = await fixture(t);
+  const [a, b] = await topics();
+  const extra = join(root, 'gamma');
+  mkdirSync(extra);
+  const state = migrateWorkerState({ ...cfg, workers: { count: 2 } });
+  updateWorkerState(cfg.stateDir, state.version, 'queue', s => {
+    const other = registerPlan(s, { projectDir: extra, planPath: 'plan.md', progressPath: 'plan.progress.md' });
+    for (const planId of [s.primaryPlanId, other.planId]) {
+      const run = recordAssignment(s, { planId, taskId: 'Task 1', revision: 'local', tmpDir: root }, new Date().toISOString());
+      run.account = 'основная';
+      run.locks = { root: run.projectDir, git: null, resources: [], journal: join(run.projectDir, run.progressPath) };
+    }
+  });
+  const file = join(cfg.stateDir, 'workers/state.json'), held = readFileSync(file);
+  const send = scope => post('chat', { ...scope, text: 'independent' });
+  assert.equal((await send(a)).status, 409);
+  const { id } = await (await upload(a)).json();
+  assert.equal((await send({ ...b, images: [id] })).status, 404);
+  for (const projectId of [b.projectId, null]) {
+    const idea = await post('ideas', { action: 'create', id: randomUUID(), text: 'Review', projectId });
+    assert.equal(idea.status, 200);
+    const { id, version } = await idea.json();
+    assert.equal((await post('ideas', { action: 'review', id, version, projectId })).status, 409);
+  }
+  usage(85);
+  assert.equal((await send(b)).status, 202);
+  const entries = await idle(b);
+  assert.equal(entries.length, 2);
+  await start();
+  assert.deepEqual(await idle(b), entries);
+  assert.deepEqual(readFileSync(file), held);
+  updateWorkerState(cfg.stateDir, null, 'pause', s => { s.policyGuard = 'release'; });
+  assert.equal((await send(b)).status, 503);
 });
 
 test('Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE', async t => {
