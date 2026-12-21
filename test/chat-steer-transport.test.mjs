@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createChat } from '../web/chat.mjs';
+import { assertStopped, executing } from './fixtures/process.mjs';
 
 function fixture(t, mode = 'pause') {
   const root = mkdtempSync(join(tmpdir(), 'steer-'));
@@ -17,8 +18,9 @@ function fixture(t, mode = 'pause') {
   writeFileSync(promptFile, 'planner');
   writeFileSync(codexBin, '#!/usr/bin/env node\n' + readFileSync(new URL('./fixtures/chat-app-server', import.meta.url)), { mode: 0o700 });
   const calls = () => readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
-  const open = (scenario = mode, profile = home, cwd = projectDir) => createChat({
-    cfg: { codexOnly: true, chatModel: 'test-model' }, dir, projectDir: cwd, promptFile, codexBin,
+  const open = (scenario = mode, profile = home, cwd = projectDir, stateDir) => createChat({
+    ...(stateDir && { topic: { projectId: 'general', title: 'Краска' } }),
+    cfg: { codexOnly: true, chatModel: 'test-model', stateDir }, dir, projectDir: cwd, promptFile, codexBin,
     accountEnv: () => ({ HOME: home, CODEX_HOME: profile, SCENARIO: scenario, CALLS: log }),
     killGraceMs: 200, codexRpcTimeoutMs: 1500,
   });
@@ -186,4 +188,78 @@ test('another engine never exposes a steering channel', async t => {
   const chat = createChat({ dir, cfg: { autopilotDir: root } });
   assert.equal(chat.canSteer(), false);
   await assert.rejects(chat.steer('цвет', 'id'), { code: 'STEER_UNAVAILABLE' });
+});
+
+test('early rejection cannot be retried after turn/start with the same request ID', async t => {
+  const { chat, pause, calls, open } = fixture(t);
+  const started = pause();
+  const send = (target, text = 'цвет') => target.clarify('panel-run', text, 'early', () => {});
+  const refused = await send(chat);
+  assert.equal(refused.reason, 'STEER_UNAVAILABLE');
+  const { done } = await started;
+  const retry = await send(chat);
+  chat.stop();
+  await done;
+  assert.deepEqual(retry, refused);
+  assert.deepEqual(await send(open()), refused);
+  assert.throws(() => send(chat, 'замена'), { status: 409 });
+  assert.equal(calls().filter(c => c.method === 'turn/steer').length, 0);
+});
+
+test('stop while the incompatible app-server closes cancels the fallback', async t => {
+  const { chat, calls, root } = fixture(t, 'old-closing');
+  const done = chat.send('отменить', () => {});
+  const closing = () => existsSync(join(root, 'calls')) && calls().some(c => c.method === 'closing');
+  for (let i = 0; i < 200 && !closing(); i++) await new Promise(resolve => setTimeout(resolve, 5));
+  assert.ok(closing());
+  chat.stop();
+  await done;
+  assert.equal(calls().some(c => c.method === 'exec'), false);
+  assert.match(chat.latest().text, /Остановлено/);
+});
+
+test('stop reaps a background tool after its parent exits', async t => {
+  const { chat, pause, calls } = fixture(t, 'background');
+  const { done } = await pause();
+  const { pid } = calls().find(c => c.method === 'background');
+  t.after(() => { if (executing(pid)) process.kill(pid, 'SIGKILL'); });
+  assert.ok(executing(pid));
+  chat.stop();
+  await done;
+  await assertStopped(pid);
+});
+
+test('rollback reader excludes refused and ambiguous instructions and respects revoked memory', async t => {
+  const { previousFixture } = await import('../scripts/chat-steer-release.mjs');
+  const { root, dir, chat, open, pause } = fixture(t, 'reject');
+  const old = previousFixture(root);
+  const { chatHistory } = await import(join(old, 'web/chat-history.mjs'));
+  const { prepareContext } = await import(join(old, 'web/chat-compaction.mjs'));
+  const { done } = await pause();
+  await chat.clarify('panel-run', 'отказ', '1', () => {});
+  chat.stop();
+  await done;
+  const { memoryStore } = await import('../lib/memory-store.mjs');
+  const db = memoryStore(root, 'global');
+  const rule = db.change({ action: 'create', type: 'preference', topic: 'Цвет', text: 'Пример', version: db.list().version });
+  db.change({ action: 'confirm', id: rule.card.id, version: rule.version });
+  for (const [mode, text] of [['lost', 'обрыв'], ['pause', 'принято']]) {
+    const next = open(mode, undefined, undefined, root);
+    let ready;
+    const tool = new Promise(resolve => { ready = resolve; });
+    const answer = next.start('краска', e => { if (e.type === 'tool') ready(); }, { id: mode });
+    await tool;
+    await next.clarify(mode, text, '2', () => {});
+    if (mode === 'pause') await next.steer('закрытый ответ', '3');
+    await answer;
+  }
+  const entries = chatHistory(join(dir, 'history.jsonl')).history();
+  assert.equal(entries.filter(e => e.kind === 'steer').length, 3);
+  assert.ok(entries.find(e => e.runId === 'pause').memory.used.length);
+  const replay = () => prepareContext({ history: () => entries, input: 'дальше', systemPrompt: '',
+    memoryKey: 'new', meter: { percent: null } }).replay;
+  assert.match(replay(), /принято/);
+  assert.doesNotMatch(replay(), /закрытый ответ/);
+  assert.doesNotMatch(replay(), /отказ|обрыв/);
+  assert.deepEqual(entries.filter(e => e.kind === 'steer' && e.role === 'user').map(e => e.text), ['принято']);
 });

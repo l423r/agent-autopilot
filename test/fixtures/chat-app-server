@@ -31,7 +31,11 @@ if (args[0] === 'exec') {
     const ok = result => send({ id, result });
     switch (method) {
       case 'initialize':
-        ok({ userAgent: mode === 'old' ? 'codex/0.90.0' : 'autopilot_chat/0.177.4 (test)',
+        if (mode === 'old-closing') process.stdin.on('end', () => {
+          log({ method: 'closing' });
+          setTimeout(() => {}, 1000);
+        });
+        ok({ userAgent: mode.startsWith('old') ? 'codex/0.90.0' : 'autopilot_chat/0.177.4 (test)',
           codexHome: mode === 'wrong-home' ? '/other' : home });
         break;
       case 'thread/resume':
@@ -51,6 +55,18 @@ if (args[0] === 'exec') {
         if (mode === 'long') {
           const text = Array.from({ length: 60 }, (_, i) => 'Образец №' + i).join('\n\n');
           notify('item/completed', { item: { type: 'agentMessage', id: 'samples', text } });
+        }
+        if (mode === 'background') {
+          const child = require('node:child_process').spawn(process.execPath, ['-e',
+            "process.on('SIGTERM', () => {}); process.send('ready'); setTimeout(() => {}, 5000)"],
+          { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+          child.on('message', () => {
+            log({ method: 'background', pid: child.pid });
+            child.disconnect();
+            child.unref();
+            notify('item/started', { item: tool });
+          });
+          return;
         }
         notify('item/started', { item: tool });
         if (mode === 'normal' || mode === 'early') finish('ответ');
@@ -72,6 +88,7 @@ if (args[0] === 'exec') {
         break;
       case 'turn/steer':
         if (mode === 'unsupported') return send({ id, error: { code: -32601, message: 'unsupported' } });
+        if (mode === 'internal') return send({ id, error: { code: -32603, message: 'internal error' } });
         if (mode === 'wrong') return ok({ turnId: 'other' });
         if (mode === 'reject') return send({ id, error: { code: -32602, message: 'turn mismatch' } });
         if (mode === 'lost') return process.exit(1);

@@ -231,7 +231,7 @@ function fileChat({
     }
   }
 
-  let runId, sequence, steerTokens, steerTail;
+  let runId, sequence, steerTokens, steerTail, question;
   const pendingSteers = new Map();
 
   function record(data) {
@@ -244,13 +244,24 @@ function fileChat({
         /^запомни[,:]?\s+\S/iu.test(text) && !sensitive(text)) {
       entry.proposalSource = { kind: 'message', projectId: topic.projectId, chatId: topic.chatId, messageId: entry.id };
     }
-    record(entry);
+    // Older readers ignore envelopes without text. Publish one readable
+    // message only when its delivery is known, in the final receipt.
+    record(entry.kind === 'steer' ? { pendingSteer: entry } : entry);
     return entry;
   }
 
   function delivery(entry, status, reason) {
-    record({ steerId: entry.id, status, reason });
-    return { ...entry, status, reason };
+    const result = { ...entry, status, reason };
+    if (status === 'pending') record({ steerId: entry.id, status });
+    else {
+      result.steerId = entry.id;
+      // The rollback reader replays every user line and checks memory
+      // on the user line immediately before the assistant's answer.
+      if (status !== 'acknowledged') result.role = 'error';
+      else if (question?.memoryKey) Object.assign(result, { memory: question.memory, memoryKey: question.memoryKey });
+      record(result);
+    }
+    return result;
   }
 
   // Capture this turn's channel before waiting. A queued request must never
@@ -266,8 +277,6 @@ function fileChat({
     }
     const channel = transport;
     if (expectedRun !== runId || !running || stopped || channel?.ended()) return { status: 'not_sent', reason: 'ENDED' };
-    if (!channel?.canSteer()) return { status: 'not_sent', reason: 'STEER_UNAVAILABLE' };
-
     const before = steerTail;
     const entry = guard(() => append('user', text, {
       kind: 'steer', sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
@@ -292,6 +301,7 @@ function fileChat({
       steerTokens += estimateTokens(text);
       return update('acknowledged');
     }
+    if (!channel?.canSteer()) return update('not_sent', 'STEER_UNAVAILABLE');
     notify(entry);
     const result = send().finally(() => {
       pendingSteers.delete(entry.id);
@@ -305,7 +315,7 @@ function fileChat({
   // The previous server died mid-answer: its question is the last entry and nobody will answer it.
   const last = history(1)[0];
   // A fork can intentionally end at a saved question, without a pending run.
-  if (last?.role === 'user' && last.id !== topic?.branchPointId && livePid(pidFile) === null) {
+  if ((last?.role === 'user' || last?.kind === 'steer') && last.id !== topic?.branchPointId && livePid(pidFile) === null) {
     runId = last.runId;
     for (const entry of steers(runId)) {
       if (entry.status === 'pending') delivery(entry, 'unconfirmed');
@@ -348,7 +358,7 @@ function fileChat({
       const context = promptError ? { promptError } : prepareContext({ dir, sessionId, summary, meter: current, history: all, memoryKey: memory.key,
         systemPrompt, input: [memory.prompt, text, extra].filter(Boolean).join('\n\n'), now });
       const measuredWindow = saved?.modelKey === modelKey() ? saved.usage?.windowTokens : null;
-      append('user', text, { ...(images?.length && { images }), ...(requestId && { requestId }),
+      question = append('user', text, { ...(images?.length && { images }), ...(requestId && { requestId }),
         ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) });
       running = true;
       stopped = false;
@@ -423,7 +433,9 @@ function fileChat({
           reply += delta;
           emit({ type: 'delta', text: delta });
         },
-        killGroup: (pid, signal) => killGroup(kill, pid, signal),
+        killGroup(pid, signal) {
+          try { kill(-pid, signal); } catch { /* detached group already gone */ }
+        },
         killGraceMs, timeoutMs: codexRpcTimeoutMs,
       });
       let outcome;

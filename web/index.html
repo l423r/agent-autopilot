@@ -1789,7 +1789,7 @@ const steerDelivery = {
 };
 
 function messageBubble(entry) {
-  const n = bubble(entry.role, entry.text, entry.at, entry.images);
+  const n = bubble(entry.kind === 'steer' ? 'user' : entry.role, entry.text, entry.at, entry.images);
   if (entry.kind === 'steer' && Object.hasOwn(steerDelivery, entry.status))
     n.append(el('div', 'meta steer-delivery', steerDelivery[entry.status]));
   if (!entry.id) return n;
@@ -1995,7 +1995,7 @@ function stateFor(scope) {
   if (!topicStates.has(key)) {
     const saved = readSession(key, {});
     topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
-      edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: 0,
+      edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: saved.version ?? 0,
       attachments: (saved.images ?? []).map(({ id, name }) => makeAttachment(scope, {
         id, name, url: 'uploads/' + encodeURIComponent(id) + '?' + new URLSearchParams(pair(scope)), state: 'ready',
       })) });
@@ -2016,7 +2016,7 @@ function saveDraft(scope = selected) {
       draft.top = scroller.scrollTop;
   }
   writeSession(keyOf(scope), { value: draft.value, start: draft.start, end: draft.end, top: draft.top,
-    edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest,
+    edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest, version: draft.version,
     images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
 }
 
@@ -2240,9 +2240,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     if (!olderEntries.length) nextBefore = h.nextBefore;
     if (messageId || olderEntries.length) olderEntries = [...entries.values()];
     renderedEntries = [...entries.values()];
-    const draft = stateFor(scope);
-    if (draft.steerNotice && renderedEntries.some(e => e.requestId === draft.steerRequest?.id && e.status === 'acknowledged'))
-      delete draft.steerNotice;
+    if (stateFor(scope).steerRequest) renderedEntries.some(entry => reconcileSteer(scope, entry));
     if (observedRun === runUpdate) {
       if (runId !== h.runId) {
         streamText = '';
@@ -2339,9 +2337,7 @@ function connect(scope = selected) {
   stream.addEventListener('steer', ev => {
     if (!live()) return;
     const { entry } = JSON.parse(ev.data);
-    const draft = stateFor(scope);
-    if (draft.steering?.requestId === entry.requestId && draft.steering.runId === entry.runId)
-      draft.steering.receipt = entry;
+    reconcileSteer(scope, entry);
     loadHistory({ scope });
   });
   stream.addEventListener('delta', ev => {
@@ -2911,7 +2907,7 @@ function paintSteerDraft(keepScroll = false) {
   const attempt = selected && stateFor(selected).steering;
   if (attempt && !renderedEntries.some(e => e.requestId === attempt.requestId && e.runId === attempt.runId)) {
     const pending = messageBubble({ role: 'user', kind: 'steer', text: attempt.text,
-      status: attempt.receipt?.status ?? 'pending' });
+      status: 'pending' });
     pending.id = 'steer-draft';
     msgs.insertBefore(pending, streamBubble?.parentNode === msgs ? streamBubble : null);
   }
@@ -2927,9 +2923,8 @@ async function sendSteer() {
   const signature = JSON.stringify([runId, text]);
   // An explicit retry with the same text and run can retrieve its receipt.
   const requestId = draft.steerRequest?.signature === signature ? draft.steerRequest.id : newRequestId();
-  draft.steerRequest = { id: requestId, signature };
+  draft.steerRequest = { id: requestId, signature, version: draft.version };
   saveDraft(scope);
-  const version = draft.version;
   const attempt = { ...pair(scope), runId, requestId, text };
   draft.steering = attempt;
   draft.sending = true;
@@ -2950,10 +2945,28 @@ async function sendSteer() {
       detail = data.error || 'Проверьте связь и состояние чата.';
     }
   } catch { /* The server may have received the request before the connection failed. */ }
-  const receipt = attempt.receipt?.status;
-  if (['acknowledged', 'not_sent', 'unconfirmed'].includes(receipt)) outcome = receipt;
+  if (draft.steering !== attempt) return;
+  finishSteer(scope, outcome, detail);
+  if (showing(scope)) loadHistory({ scope: selected });
+}
+
+function reconcileSteer(scope, entry) {
+  const draft = stateFor(scope);
+  const request = draft.steerRequest;
+  if (!request || entry.kind !== 'steer' || entry.requestId !== request.id ||
+      JSON.stringify([entry.runId, entry.text]) !== request.signature ||
+      !['acknowledged', 'not_sent', 'unconfirmed'].includes(entry.status)) return false;
+  if (draft.steering || (entry.status === 'acknowledged' && !draft.sending))
+    finishSteer(scope, entry.status, entry.reason === 'STEER_REJECTED' ? 'Уточнение отклонено.' : '');
+  return true;
+}
+
+function finishSteer(scope, outcome, detail) {
+  const draft = stateFor(scope);
   if (outcome === 'acknowledged') {
+    const { version } = draft.steerRequest;
     delete draft.steerRequest;
+    delete draft.steerNotice;
     if (draft.version === version) {
       draft.value = '';
       draft.version++;
@@ -2975,7 +2988,6 @@ async function sendSteer() {
     paintSteerDraft(true);
     updateSuggestion();
     updateSend();
-    loadHistory({ scope: selected });
   }
 }
 

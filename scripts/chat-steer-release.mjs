@@ -304,6 +304,12 @@ export async function advance(dir, io) {
       record(dir, 'stopping', { commit: run.commit });
     });
   } catch (error) {
+    // Nothing was stopped. Preserve the active release and its original
+    // backup so an explicit return can be requested after a transient fault.
+    if (undo) return finish(dir, cfg, record(dir, 'applied', {
+      undo: false, restored: receipt.appliedBackup, acceptedAt: receipt.appliedAcceptedAt,
+      returnRefused: reason(error),
+    }));
     return finish(dir, cfg, record(dir, 'refused', { reason: reason(error) }));
   }
   try {
@@ -450,7 +456,9 @@ export function prepareReturn(dir) {
     check(receipt.phase === 'applied' && existsSync(join(dir, 'finished')) && !receipt.undo, 'inactive');
     check(digest(join(dir, 'backup')) === receipt.restored.sha256, 'backup-corrupt');
     verify(dir, json(join(dir, 'manifest.json')), 'previous');
-    const next = record(dir, 'requested', { undo: true, restored: null, acceptedAt: null, appliedAt: receipt.at });
+    const next = record(dir, 'requested', { undo: true, restored: null, acceptedAt: null,
+      appliedAt: receipt.appliedAt ?? receipt.at, appliedBackup: receipt.restored,
+      appliedAcceptedAt: receipt.acceptedAt, returnRefused: null });
     rmSync(join(dir, 'finished'));
     syncDir(dir);
     return next;

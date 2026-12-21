@@ -318,3 +318,28 @@ test('restore damaged chat or Curator settings from this switch, keep newer disp
     assert.ok(f.state().paused);
   }
 });
+
+test('a refused return before stopping leaves the applied package eligible for manual rollback', async t => {
+  const { prepareReturn } = await api();
+  const f = await transfer(t);
+  await f.step();
+  f.finish();
+  const applied = await f.step();
+  assert.equal(applied.phase, 'applied');
+  // Use the verified previous tree for prepareReturn, with the simulated worker.
+  const { build, previousFixture } = await api();
+  const manifest = build(root, previousFixture(f.home), f.dir);
+  put(join(f.dir, 'manifest.json'), manifest);
+  prepareReturn(f.dir);
+  f.io.check = () => { throw Error('login-failed'); };
+  const failed = await f.step();
+  assert.equal(failed.phase, 'applied');
+  assert.equal(failed.returnRefused, 'login-failed');
+  assert.deepEqual(failed.restored, applied.restored);
+  assert.deepEqual(f.calls, ['stop', 'next']);
+  assert.equal(f.state().policyGuard, undefined);
+  f.io.check = () => {};
+  prepareReturn(f.dir);
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.deepEqual(f.calls, ['stop', 'next', 'stop', 'previous']);
+});

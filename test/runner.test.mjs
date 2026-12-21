@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildPrompt, runIteration, killOrphan } from '../lib/runner.mjs';
+import { assertStopped, executing } from './fixtures/process.mjs';
 import { pidRecord } from '../lib/pidfile.mjs';
 
 const fake = fileURLToPath(new URL('./fixtures/fake-claude.mjs', import.meta.url));
@@ -239,9 +240,7 @@ for (const executor of ['claude', 'codex']) {
       if (mode === 'ok' || mode === 'error') assert.equal(r.exitCode, mode === 'ok' ? 0 : 1);
       if (mode === 'timeout') {
         const { childPid } = JSON.parse(r.output.split('\n')[1]);
-        // A killed grandchild can briefly remain a zombie until init reaps it.
-        const { readFileSync } = await import('node:fs');
-        if (alive(childPid)) assert.equal(readFileSync(`/proc/${childPid}/stat`, 'utf8').split(' ')[2], 'Z');
+        await assertStopped(childPid);
       }
     });
   }
@@ -286,15 +285,7 @@ for (const executor of ['claude', 'codex']) {
         childPid = JSON.parse(r.output.split('\n')[1]).childPid;
         assert.equal(r.timedOut, mode === 'timeout');
         if (mode === 'graceful group signal') assert.equal(r.exitCode, 0);
-        const { readFileSync } = await import('node:fs');
-        const executing = () => {
-          try { return readFileSync(`/proc/${childPid}/stat`, 'utf8').split(' ')[2] !== 'Z'; }
-          catch (err) { if (err.code === 'ENOENT') return false; throw err; }
-        };
-        // Let the kernel deliver SIGKILL; do not wait for the former 10-second unref timer.
-        const deadline = Date.now() + 500;
-        while (executing() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-        assert.equal(executing(), false, 'descendant still executing after runner returned');
+        await assertStopped(childPid);
         assert.deepEqual(readdirSync(cfg.tmpBase), []);
       } finally {
         if (childPid) { try { process.kill(childPid, 'SIGKILL'); } catch {} }
@@ -323,4 +314,13 @@ test('Codex receives new-key model and effort for both new and old plan marks', 
     assert.equal(r.exitCode, 0);
     assert.match(r.output, / -m gpt-new -c model_reasoning_effort="high"$/m);
   }
+});
+
+test('descendant check handles a PID reaped during stat but propagates other read errors', () => {
+  const fail = code => () => { throw Object.assign(new Error('stat'), { code }); };
+  assert.equal(executing(123, fail('ENOENT')), false);
+  assert.equal(executing(123, fail('ESRCH')), false);
+  assert.throws(() => executing(123, fail('EACCES')), { code: 'EACCES' });
+  assert.equal(executing(123, () => '123 (child) Z 1'), false);
+  assert.equal(executing(123, () => '123 (child) S 1'), true);
 });

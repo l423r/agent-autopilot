@@ -198,17 +198,8 @@ for (const reason of ['send', 'package', 'config']) {
 async function systemFixture(t, paused = true) {
   const { serviceAdapter } = await import(script);
   assert.equal(typeof serviceAdapter, 'function', 'missing external service adapter');
-  const f = await scenario(t, paused);
-  const local = createServer((req, res) => res.end());
-  local.listen(0, '127.0.0.1');
-  await once(local, 'listening');
-  const probe = createServer();
-  probe.listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const webPort = probe.address().port;
-  await new Promise(resolve => probe.close(resolve));
-  f.put(f.config, JSON.stringify({ ...f.cfg, webPort, ntfyCommands: true, ntfyTopic: 'trial',
-    ntfyServer: 'http://127.0.0.1:' + local.address().port, pushAfterTask: false }));
+  // Node runs after hooks in registration order. Stop writers before scenario removes their files.
+  let local;
   const children = new Map();
   const stop = async name => {
     const child = children.get(name);
@@ -222,8 +213,19 @@ async function systemFixture(t, paused = true) {
   };
   t.after(async () => {
     for (const name of children.keys()) await stop(name);
-    local.close();
+    local?.close();
   });
+  const f = await scenario(t, paused);
+  local = createServer((req, res) => res.end());
+  local.listen(0, '127.0.0.1');
+  await once(local, 'listening');
+  const probe = createServer();
+  probe.listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const webPort = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  f.put(f.config, JSON.stringify({ ...f.cfg, webPort, ntfyCommands: true, ntfyTopic: 'trial',
+    ntfyServer: 'http://127.0.0.1:' + local.address().port, pushAfterTask: false }));
   const units = join(f.dir, 'units');
   const frozen = new Set();
   const stops = [];
@@ -905,3 +907,11 @@ for (const expected of ['applied', 'refused', 'rolled-back']) {
     t.diagnostic('temporary units removed');
   });
 }
+
+test('release fixture stops its writers before removing the sandbox', async t => {
+  const f = await transfer(t);
+  const exits = [...f.children.values()].map(child => new Promise(resolve => {
+    child.once('exit', () => resolve(existsSync(f.config)));
+  }));
+  t.after(async () => assert.deepEqual(await Promise.all(exits), [true, true]));
+});

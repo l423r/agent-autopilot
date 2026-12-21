@@ -156,3 +156,29 @@ test('завершившийся до доставки ход требует я�
   assert.equal((await sent).status(), 202);
   assert.equal((await sent).request().postDataJSON().text, 'В белый цвет');
 });
+
+for (const reload of [true, false]) test('квитанция без ответа HTTP · ' + (reload ? 'перезагрузка' : 'новый черновик'),
+  { timeout: 20000 }, async t => {
+    const w = await workspace(t, 'gate');
+    const page = await w.tab(w.scope);
+    await w.start(page, w.scope);
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    if (!reload) await page.route('**/api/chat/steer', async route => {
+      const response = await route.fetch();
+      await pending;
+      await route.fulfill({ response }).catch(() => {});
+    });
+    try {
+      await input(page).fill('Белый');
+      await button(page, 'Уточнить').click();
+      await page.locator('#msgs .msg.user[id^=message-]').filter({ hasText: 'Отправляется' }).waitFor();
+      if (reload) await page.reload();
+      else await input(page).fill('Новый черновик');
+      w.release();
+      await delivery(page, 'Белый', 'Передано агенту').waitFor();
+      assert.equal(await input(page).inputValue(), reload ? '' : 'Новый черновик');
+      if (!reload) assert.equal(await button(page, 'Уточнить').isEnabled(), true);
+      assert.equal(w.calls('turn/steer').length, 1);
+    } finally { release(); }
+  });

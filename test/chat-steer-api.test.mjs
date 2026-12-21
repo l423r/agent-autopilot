@@ -261,7 +261,7 @@ test('stop with a pending and a queued request cannot forward either into anothe
   assert.equal((await post('chat/steer', body)).status, 404);
 });
 
-for (const mode of ['lost', 'ended', 'wrong', 'reject', 'unsupported']) {
+for (const mode of ['lost', 'ended', 'wrong', 'reject', 'unsupported', 'internal']) {
   test('delivery result survives retries without another RPC: ' + mode, { timeout: 10000 }, async t => {
     const { scope, begin, calls, history, post } = await fixture(t, mode);
     const { run } = await begin(scope);
@@ -360,4 +360,25 @@ test('completed general turn offers a separate message while the process is stil
   assert.equal(data.text, draft.text);
   assert.equal(f.calls('turn/steer').length, 0);
   assert.equal((await f.idle(scope)).entries.length, 2);
+});
+
+test('steering in general requires an explicit address even for legacy chat', async t => {
+  const f = await fixture(t);
+  const { run } = await f.begin(pair(await f.history()));
+  const request = await proxy(t, f);
+  assert.equal((await request({ runId: run.runId, requestId: 'missing', text: 'цвет' })).status, 404);
+  assert.equal(f.calls('turn/steer').length, 0);
+});
+
+test('confirmed steer has the same message version in worker memory and panel history', async t => {
+  const f = await fixture(t);
+  const { run } = await f.begin(f.scope);
+  const { messageId } = await (await f.post('chat/steer', { ...run, requestId: 'first', text: 'белый' })).json();
+  const { projectMemory } = await import('../lib/memory-sources.mjs');
+  const cfg = { stateDir: join(f.root, 'state') };
+  const entry = (await f.history(f.scope)).entries.find(e => e.id === messageId);
+  const db = projectMemory(cfg, f.scope, { message: () => entry });
+  db.change({ action: 'create', version: db.list().version, type: 'decision', topic: 'Цвет', text: 'Светлый кузов',
+    source: { kind: 'message', chatId: f.scope.chatId, messageId } });
+  assert.equal(projectMemory(cfg, f.scope).list().cards[0].sourceState.changed, false);
 });

@@ -99,6 +99,12 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
   }
 
   function stop() {
+    // A compatibility fallback is still pending until this process closes.
+    if (outcome?.fallback) {
+      outcome = { is_error: true, result: 'Остановлено.' };
+      stopping = true;
+      return true;
+    }
     if (outcome || stopping) return false;
     stopping = true;
     if (turnId) {
@@ -193,8 +199,12 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
       if (error.code === -32601) {
         available = false;
         emit({ type: 'steering', canSteer: false });
+        pending.reject(unavailable());
+      } else if (error.code === -32602 || error.code === -32600) {
+        pending.reject(Object.assign(new Error('Codex отклонил уточнение.'), { code: 'STEER_REJECTED' }));
+      } else {
+        pending.reject(unconfirmed());
       }
-      pending.reject(available ? Object.assign(new Error('Codex отклонил уточнение.'), { code: 'STEER_REJECTED' }) : unavailable());
     } else if (initializing) finish({ fallback: true });
     else fail(error.message || 'Ошибка запроса Codex.');
   }
@@ -215,6 +225,8 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
     disconnected();
     clearTimeout(shutdownTimer);
     clearTimeout(forceTimer);
+    // Detached tools can close their pipes and outlive the group leader.
+    if (stopping && child.pid) killGroup(child.pid, 'SIGKILL');
     resolve(outcome);
   }));
   request('initialize', { clientInfo: { name: 'autopilot_chat', version: '1.0.0' } }, startThread);

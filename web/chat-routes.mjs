@@ -259,6 +259,7 @@ async function openRoutes(cfg, dir, {
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     if (!text || text.length > MAX_TEXT || [runId, requestId].some(id =>
       typeof id !== 'string' || !id.trim() || id.length > 128)) fail(400, 'Проверьте текст и идентификаторы уточнения');
+    if (!field('projectId') || !field('chatId')) fail(404);
     const { chat } = resolveChat(req, body);
     const current = active.get(chat.chatId);
     if (current?.runId !== runId && [...active.values()].some(run => run.runId === runId)) fail(404);

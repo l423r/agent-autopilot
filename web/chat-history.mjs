@@ -43,10 +43,15 @@ export function chatHistory(file) {
         let entry;
         try { entry = JSON.parse(bytes.toString('utf8', 0, length)); }
         catch { continue; } // Keep the legacy panel readable after a malformed line.
-        if (entry?.steerId && !deliveries.has(entry.steerId)) deliveries.set(entry.steerId, entry);
+        if (entry?.steerId) {
+          if (!deliveries.has(entry.steerId)) deliveries.set(entry.steerId, entry);
+          continue;
+        }
+        if (entry?.pendingSteer) entry = entry.pendingSteer;
         if (entry?.kind === 'steer' && deliveries.has(entry.id)) {
-          const { status, reason } = deliveries.get(entry.id);
-          Object.assign(entry, { status, reason });
+          const receipt = deliveries.get(entry.id);
+          if (receipt.id === entry.id) entry = receipt;
+          else Object.assign(entry, { status: receipt.status, reason: receipt.reason });
           deliveries.delete(entry.id);
         }
         if (typeof entry?.text === 'string') yield { ...entry, id: entry.id ?? 'legacy-' + (i + 1) };
