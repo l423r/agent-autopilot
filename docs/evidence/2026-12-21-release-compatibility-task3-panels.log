@@ -1,0 +1,59 @@
+
+$ TZ=UTC env RELEASE_SCREENS=docs/evidence/2026-12-21-release-compatibility node --test --test-name-pattern='two actual packages' test/system-curator-release.test.mjs
+TAP version 13
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+not ok 1 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 10037.582125
+  type: 'test'
+  location: '<worktree>/test/system-curator-release.test.mjs:532:1'
+  failureType: 'testCodeFailure'
+  error: 'Chat server already running'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    file://<temporary>/sc-XXXXXX/release/next/web/chat-routes.mjs:60:31
+    withStateLock (file://<temporary>/sc-XXXXXX/release/next/lib/state-files.mjs:22:20)
+    chatRoutes (file://<temporary>/sc-XXXXXX/release/next/web/chat-routes.mjs:59:3)
+    startServer (file://<temporary>/sc-XXXXXX/release/next/web/server.mjs:70:23)
+    open (file://<worktree>/test/fixtures/release-panels.mjs:38:26)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async file://<worktree>/test/fixtures/release-panels.mjs:52:36
+    async TestContext.<anonymous> (file://<worktree>/test/system-curator-release.test.mjs:554:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# 01-original · 390/1440 · owner, queue, pauses, HTML OK
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10379.858533
+exit=1
+
+$ TZ=UTC env RELEASE_SCREENS=docs/evidence/2026-12-21-release-compatibility node --test --test-name-pattern='two actual packages' test/system-curator-release.test.mjs
+TAP version 13
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 1 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 24827.854886
+  type: 'test'
+  ...
+# 01-original · 390/1440 · owner, queue, pauses, HTML OK
+# 02-curator · 390/1440 · owner, queue, pauses, HTML OK
+# 03-shell · 390/1440 · owner, queue, pauses, HTML OK
+# 04-curator · 390/1440 · owner, queue, pauses, HTML OK
+# 05-original · 390/1440 · owner, queue, pauses, HTML OK
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25317.464168
+exit=0

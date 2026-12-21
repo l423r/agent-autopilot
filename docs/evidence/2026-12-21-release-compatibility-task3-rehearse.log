@@ -1,0 +1,315 @@
+
+$ TZ=UTC node scripts/system-curator-release.mjs rehearse --isolated
+TAP version 13
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 1 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1841.24526
+  type: 'test'
+  ...
+# Subtest: require the committed review and exact rehearsal version
+ok 2 - require the committed review and exact rehearsal version
+  ---
+  duration_ms: 1807.801467
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 3 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3944.189962
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 4 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 2210.635355
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 5 - fail closed on package-changed
+  ---
+  duration_ms: 2244.233783
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 6 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 1845.259795
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 7 - fail closed on partial
+  ---
+  duration_ms: 2816.197765
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 8 - fail closed on timer
+  ---
+  duration_ms: 2937.205434
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 9 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 3.544033
+  type: 'test'
+  ...
+
+Interrupted after test 9, shell exit=143 (SIGTERM), no rehearsal result.
+
+$ TZ=UTC node scripts/system-curator-release.mjs rehearse --isolated
+TAP version 13
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 1 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1854.333269
+  type: 'test'
+  ...
+# Subtest: require the committed review and exact rehearsal version
+ok 2 - require the committed review and exact rehearsal version
+  ---
+  duration_ms: 1635.517044
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 3 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3782.997293
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 4 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 2195.332123
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 5 - fail closed on package-changed
+  ---
+  duration_ms: 2036.835956
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 6 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 1965.090413
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 7 - fail closed on partial
+  ---
+  duration_ms: 2868.790039
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 8 - fail closed on timer
+  ---
+  duration_ms: 2922.299713
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 9 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 3.252466
+  type: 'test'
+  ...
+# Subtest: real Caddy protects the packaged panel during installation and after rollback
+ok 10 - real Caddy protects the packaged panel during installation and after rollback
+  ---
+  duration_ms: 15971.182567
+  type: 'test'
+  ...
+# Subtest: minimal observer rights and a separate, serialized external unit
+ok 11 - minimal observer rights and a separate, serialized external unit
+  ---
+  duration_ms: 30.359041
+  type: 'test'
+  ...
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 12 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 3138.754429
+  type: 'test'
+  ...
+# Subtest: reject ambiguous commands without probing a host or using a caller-supplied path
+ok 13 - reject ambiguous commands without probing a host or using a caller-supplied path
+  ---
+  duration_ms: 1323.064086
+  type: 'test'
+  ...
+# Subtest: a project curator may log a scheduled check while its settings stay intact
+ok 14 - a project curator may log a scheduled check while its settings stay intact
+  ---
+  duration_ms: 2887.228371
+  type: 'test'
+  ...
+# Subtest: restart during switching cannot replay installation or clear a late owner pause
+ok 15 - restart during switching cannot replay installation or clear a late owner pause
+  ---
+  duration_ms: 2161.404843
+  type: 'test'
+  ...
+# Subtest: an unverifiable rollback keeps the queue guarded and never claims success
+ok 16 - an unverifiable rollback keeps the queue guarded and never claims success
+  ---
+  duration_ms: 3048.594455
+  type: 'test'
+  ...
+# Subtest: review: rollback uses verified readers even when the installed package is damaged
+ok 17 - review: rollback uses verified readers even when the installed package is damaged
+  ---
+  duration_ms: 3820.626837
+  type: 'test'
+  ...
+# Subtest: both releases pin the exact TLS login and the authenticated route on that site
+ok 18 - both releases pin the exact TLS login and the authenticated route on that site
+  ---
+  duration_ms: 5.4997
+  type: 'test'
+  ...
+# Subtest: both probes reject a missing challenge or redirect before sending credentials
+ok 19 - both probes reject a missing challenge or redirect before sending credentials
+  ---
+  duration_ms: 7.356114
+  type: 'test'
+  ...
+# Subtest: parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 20 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+  ---
+  duration_ms: 2491.217701
+  type: 'test'
+  ...
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 21 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 6144.978305
+  type: 'test'
+  ...
+# Subtest: operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+ok 22 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+  ---
+  duration_ms: 7934.399062
+  type: 'test'
+  ...
+# Subtest: prepare missing systemCurator only after owner verification and return the exact old config
+ok 23 - prepare missing systemCurator only after owner verification and return the exact old config
+  ---
+  duration_ms: 69.859755
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68609.843882
+{"phase":"rehearsed","version":"aa9314758bbc6305512dae26fe378a9684c04bb84aed32896371fdcbc7c9a09e","bases":{"isolation":"c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31","web":"e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa"}}
+exit=0
+
+$ TZ=UTC node scripts/unified-shell-release.mjs rehearse --isolated
+TAP version 13
+# Subtest: reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  ---
+  duration_ms: 80.918042
+  type: 'test'
+  ...
+# Subtest: preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  ---
+  duration_ms: 775.798772
+  type: 'test'
+  ...
+# Subtest: reject changed page or module, including a local edit during the HTTP check
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+  ---
+  duration_ms: 210.913711
+  type: 'test'
+  ...
+# Subtest: failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  ---
+  duration_ms: 435.615531
+  type: 'test'
+  ...
+# Subtest: never overwrite an edited active file or trust a damaged backup on return
+ok 5 - never overwrite an edited active file or trust a damaged backup on return
+  ---
+  duration_ms: 795.315584
+  type: 'test'
+  ...
+# Subtest: simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  ---
+  duration_ms: 385.602528
+  type: 'test'
+  ...
+# Subtest: only Task 8 on the reviewed commit and package may hand off
+ok 7 - only Task 8 on the reviewed commit and package may hand off
+  ---
+  duration_ms: 43.377957
+  type: 'test'
+  ...
+# Subtest: reject a different Curator receipt, server or installed tree even with valid HTML
+ok 8 - reject a different Curator receipt, server or installed tree even with valid HTML
+  ---
+  duration_ms: 54.217367
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 9 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 11693.668084
+  type: 'test'
+  ...
+# Subtest: isolated mode rejects all live operations
+ok 10 - isolated mode rejects all live operations
+  ---
+  duration_ms: 1088.053516
+  type: 'test'
+  ...
+# Subtest: preflight verifies a disposable backup and exchange, status checks the retained original
+ok 11 - preflight verifies a disposable backup and exchange, status checks the retained original
+  ---
+  duration_ms: 565.543948
+  type: 'test'
+  ...
+# Subtest: an interrupted switch can only return, and failed verification does not claim a rollback
+ok 12 - an interrupted switch can only return, and failed verification does not claim a rollback
+  ---
+  duration_ms: 513.134874
+  type: 'test'
+  ...
+# Subtest: a process change during preparation prevents any exposure of the new page
+ok 13 - a process change during preparation prevents any exposure of the new page
+  ---
+  duration_ms: 250.087225
+  type: 'test'
+  ...
+# Subtest: a rewritten receipt cannot authorize a different page even with a matching digest
+ok 14 - a rewritten receipt cannot authorize a different page even with a matching digest
+  ---
+  duration_ms: 377.860291
+  type: 'test'
+  ...
+# Subtest: operator checks shell base, recovers a lost reply through status only
+ok 15 - operator checks shell base, recovers a lost reply through status only
+  ---
+  duration_ms: 4591.88876
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23007.665544
+{"phase":"rehearsed","curator":"aa9314758bbc6305512dae26fe378a9684c04bb84aed32896371fdcbc7c9a09e","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"506d8ddd53a9a8985f5613dba333ae9faef50e6a7edbc595a570a717c49a02b7","node":"v22.23.3","inputs":{"web/index.html":"2adcc844e30852d3d62039754771d3232170c576fe63e095177f54e05154dc2a","web/markdown.mjs":"bbc51c96d8459ab230ef7e1728f93bf96193d99c4a5008f717f3eced2fe59ed1","scripts/unified-shell-release.mjs":"4be003b29ba9696abc492c6b628b08b1c45fc19d03d5c053bfbafe45139b0b4e"},"version":"d73facb772e13a8e9e1f5344f131595164b27d26171478fd5084cd919e2e43f0"}
+exit=0

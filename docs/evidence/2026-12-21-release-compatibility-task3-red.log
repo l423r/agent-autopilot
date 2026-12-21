@@ -1,0 +1,178 @@
+
+$ TZ=UTC node scripts/fixtures/release-dispatch.mjs
+previous e41cbdb020f1202399dbff6a78c39111b9919bb5e181d637e7698540d9515846
+TAP version 13
+# Subtest: two verified plan intake receipts bridge the remote base and assigned revision
+ok 1 - two verified plan intake receipts bridge the remote base and assigned revision
+  ---
+  duration_ms: 2270.122125
+  type: 'test'
+  ...
+# Subtest: 33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin
+not ok 2 - 33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin
+  ---
+  duration_ms: 958.678581
+  type: 'test'
+  location: '<temporary>/packages-XXXXXX/previous/test/git-delivery.test.mjs:412:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<temporary>/packages-XXXXXX/previous/test/git-delivery.test.mjs:416:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: remote race after preflight leaves a completed task for review without replay
+ok 3 - remote race after preflight leaves a completed task for review without replay
+  ---
+  duration_ms: 1500.704555
+  type: 'test'
+  ...
+# Subtest: two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+ok 4 - two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+  ---
+  duration_ms: 2455.138924
+  type: 'test'
+  ...
+# Subtest: af08ace → 96f33f3 executor fixes staged logs before its only commit
+not ok 5 - af08ace → 96f33f3 executor fixes staged logs before its only commit
+  ---
+  duration_ms: 1037.987332
+  type: 'test'
+  location: '<temporary>/packages-XXXXXX/previous/test/parallel-runner.test.mjs:1372:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'pending' !== 'sent'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'sent'
+  actual: 'pending'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<temporary>/packages-XXXXXX/previous/test/parallel-runner.test.mjs:1379:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 33bafb1 → 6d664d6 stops before fc877c5, another repository finishes
+not ok 6 - 33bafb1 → 6d664d6 stops before fc877c5, another repository finishes
+  ---
+  duration_ms: 1934.65505
+  type: 'test'
+  location: '<temporary>/packages-XXXXXX/previous/test/parallel-runner.test.mjs:1398:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'a\nb\n' !== 'b\n'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    b
+
+  actual: |-
+    a
+    b
+
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<temporary>/packages-XXXXXX/previous/test/parallel-runner.test.mjs:1403:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 3
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10620.825916
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /usr/bin/node --test --test-concurrency=1 --test-name-pattern=af08ace|33bafb1|two verified plan intake|remote race after preflight|two Task 1 processes test/git-delivery.test.mjs test/parallel-runner.test.mjs
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at exercise (file://<worktree>/scripts/fixtures/release-dispatch.mjs:23:3)
+    at file://<worktree>/scripts/fixtures/release-dispatch.mjs:31:3 {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: <temporary>,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v22.23.3
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern='Прогресс по пульту' test/unified-chat.test.mjs test/web-markdown.test.mjs
+TAP version 13
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+not ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 7360.374237
+  type: 'test'
+  location: '<worktree>/test/unified-chat.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + []
+    - [
+    -   'План',
+    -   'Выполнено'
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'План'
+    1: 'Выполнено'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    checkProgress (file://<worktree>/test/unified-chat.test.mjs:227:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async TestContext.<anonymous> (file://<worktree>/test/unified-chat.test.mjs:247:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+ok 2 - Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+  ---
+  duration_ms: 10.823433
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8619.071224
+exit=1

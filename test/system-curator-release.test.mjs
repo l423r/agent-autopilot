@@ -541,12 +541,17 @@ test('two actual packages apply and return in reverse order with two slots and u
   const local = join(f.home, 'private.txt');
   put(local, 'local edit');
   const config = read(join(f.home, 'config.json'));
+  const capture = process.env.RELEASE_SCREENS
+    ? await (await import('./fixtures/release-panels.mjs')).panels(t, f.dir, process.env.RELEASE_SCREENS)
+    : async () => {};
+  await capture('01-original', 'previous-web');
   f.request();
   assert.equal((await f.step()).phase, 'waiting');
   f.finish();
   const applied = await f.step();
   assert.equal(applied.phase, 'applied');
   assert.equal(applied.version, page.curator);
+  await capture('02-curator', 'next');
   const original = read(file), before = f.state();
   const run = mode => shell.release(mode, { dir: join(f.home, 'shell'), web,
     runtime(hash) { shell.verifyBase(f.dir, hash); return 'same processes'; },
@@ -562,6 +567,7 @@ test('two actual packages apply and return in reverse order with two slots and u
   assert.equal((await run('status')).phase, 'applied');
   const checkActive = () => f.checkActivePackage(f.dir, applied, () => run('status'));
   await checkActive();
+  await capture('03-shell', 'next');
   const server = join(web, 'server.mjs'), saved = read(server);
   appendFileSync(server, '// changed');
   await assert.rejects(checkActive(), /base-changed/);
@@ -571,11 +577,13 @@ test('two actual packages apply and return in reverse order with two slots and u
   assert.equal(read(file), original);
   await f.checkActivePackage(f.dir, applied, () => assert.fail('original page needs no shell receipt'));
   assert.equal(digest(join(f.dir, 'next')), applied.active);
+  await capture('04-curator', 'next');
   f.prepareReturn(f.dir, f.cfg);
   const restored = await f.step();
   assert.equal(restored.phase, 'rolled-back');
   assert.equal(restored.active, f.old.hashes.git);
   assert.equal(restored.web, f.old.hashes.web);
+  await capture('05-original', 'previous-web');
   assert.equal(f.state().workerCount, 2);
   for (const key of ['settings', 'plans', 'queue', 'runs']) assert.deepEqual(f.state()[key], before[key]);
   assert.equal(read(join(f.home, 'config.json')), config);

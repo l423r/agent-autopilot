@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderMarkdown, splitSuggestion } from '../web/markdown.mjs';
+import { progress, rows } from './fixtures/progress-table.mjs';
 
 test('heading → h3', () => {
   assert.equal(renderMarkdown('# Заголовок'), '<h3>Заголовок</h3>');
@@ -187,4 +188,14 @@ test('markdown table preserves escaped pipes and stops before the next heading',
   assert.match(html, /<th scope="col">Образец<\/th>/);
   assert.match(html, /<td>&lt;img src=x&gt;<\/td><td><code>да\|нет<\/code><\/td>/);
   assert.match(html, /<\/table><\/div><h3>Дальше \| Проверки<\/h3>$/);
+});
+
+test('Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок', () => {
+  const html = renderMarkdown(progress);
+  assert.match(html, /^<h3>Прогресс по пульту<\/h3><div [^>]+><table>/);
+  assert.ok(html.includes('<thead><tr><th scope="col">План</th><th scope="col">Выполнено</th></tr></thead>'));
+  const body = rows.map(([name, count]) => '<tr><td>' + name + '</td><td>' + count + '</td></tr>').join('');
+  assert.ok(html.endsWith('<tbody>' + body + '</tbody></table></div><h3>Требует внимания</h3>'));
+  assert.doesNotMatch(html, /\||---/);
+  assert.equal(renderMarkdown('```\n' + progress + '\n```'), '<pre><code>' + progress + '</code></pre>');
 });

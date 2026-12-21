@@ -54,7 +54,8 @@ async function workspace(t, mode, serve = startServer) {
   const scope = await create(garage, 'Машина');
   const other = await create(shop, 'Приёмка');
   const common = await create(general, 'Заметки');
-  const seed = (address = scope, last) => writeFileSync(join(cfg.stateDir, 'web', 'chats', address.chatId, 'history.jsonl'),
+  const historyFile = address => join(cfg.stateDir, 'web', 'chats', address.chatId, 'history.jsonl');
+  const seed = (address = scope, last) => writeFileSync(historyFile(address),
     Array.from({ length: 60 }, (_, i) => JSON.stringify({
       role: i % 2 ? 'assistant' : 'user', text: i === 59 && last ? last : 'Предыдущая реплика №' + i,
     })).join('\n') + '\n');
@@ -98,7 +99,8 @@ async function workspace(t, mode, serve = startServer) {
   }
   const calls = method => (existsSync(callsFile) ? readFileSync(callsFile, 'utf8').trim().split('\n') : [])
     .map(JSON.parse).filter(call => call.method === method);
-  return { origin, authorization, scope, other, common, tab, start, get, post, posts, calls, seed, release: () => writeFileSync(callsFile + '.release', '') };
+  return { origin, authorization, scope, other, common, tab, start, get, post, posts, calls, seed, historyFile,
+    release: (text = '') => writeFileSync(callsFile + '.release', text) };
 }
 
 export { workspace, button, input, history, delivery, hasPath };

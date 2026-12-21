@@ -47,6 +47,20 @@ if (args[0] === 'exec') {
         if (mode === 'lost-start') return process.exit(1);
         if (mode === 'early') notify('item/agentMessage/delta', { itemId: 'pre', delta: 'Рано' });
         ok({ turn: { id: turnId, status: 'inProgress' } });
+        if (mode === 'progress') {
+          const prefix = '### Прогресс';
+          notify('item/agentMessage/delta', { itemId: 'answer', delta: prefix });
+          const timer = setInterval(() => {
+            if (!fs.existsSync(CALLS + '.release')) return;
+            const text = fs.readFileSync(CALLS + '.release', 'utf8');
+            if (!text.startsWith(prefix)) return;
+            clearInterval(timer);
+            notify('item/agentMessage/delta', { itemId: 'answer', delta: text.slice(prefix.length) });
+            finish(text);
+          }, 20);
+          timer.unref();
+          return;
+        }
         notify('item/agentMessage/delta', { itemId: 'x', threadId: 'other', delta: 'private' });
         notify('item/agentMessage/delta', { itemId: 'x', turnId: 'other', delta: 'private' });
         notify('item/agentMessage/delta', { itemId: 'intro', delta: 'На' });

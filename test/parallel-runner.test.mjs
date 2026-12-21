@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
@@ -1369,6 +1370,9 @@ test('experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged
 
 test('af08ace → 96f33f3 executor fixes staged logs before its only commit', async t => {
   const f = logFixture(t, true);
+  const hashes = () => Array.from({ length: 6 }, (_, i) =>
+    createHash('sha256').update(readFileSync(f.path('a/local-' + i + '.png'))).digest('hex'));
+  const before = hashes();
   await f.start('once').success();
   const [r] = f.runs();
   assert.equal(r.pushStatus, 'sent');
@@ -1383,15 +1387,25 @@ test('af08ace → 96f33f3 executor fixes staged logs before its only commit', as
   assert.ok(read(f.path('a/1.log')) + read(f.path('a/2.log')) === 'я'.repeat(550000));
   assert.ok(read(f.path('a/progress.md')) === f.journal + 'passed\n');
   assert.ok(existsSync(f.path('a/preview.png')));
+  assert.deepEqual(hashes(), before);
+  assert.equal(f.runs().length, 1);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), r.commit);
+  assert.equal(read(f.path('a/plan.md')), plan.replace('[ ]', '[x]'));
   f.verifyOwner();
 });
 
 test('33bafb1 → 6d664d6 stops before fc877c5, another repository finishes', async t => {
   const f = editedPlans(t, ['a', 'b']);
-  f.connect('b');
+  const neighbour = f.connect('b');
+  const index = git(f.dir, 'ls-files', '-sv');
   await f.start().success();
   assert.equal(read(f.path('calls')), 'b\n');
+  assert.equal(git(f.dir, 'ls-files', '-sv'), index);
+  assert.equal(read(f.path('a/plan.md')), plan + '\nnew checks\n');
+  assert.equal(read(f.path('b/plan.md')), plan.replace('[ ]', '[x]'));
   const [a, b] = f.runs();
+  assert.equal(git(neighbour, 'rev-parse', 'main'), b.commit);
+  assert.equal(git(f.path('b'), 'diff', '--cached'), '');
   assert.equal(f.state().blocks[a.planId], a.runId);
   assert.equal(a.process, null);
   assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.head);

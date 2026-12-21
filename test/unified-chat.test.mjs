@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { workspace, button, input, hasPath } from './fixtures/chat-steer-workspace.mjs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import * as curator from '../scripts/system-curator-release.mjs';
+import * as shell from '../scripts/unified-shell-release.mjs';
+import { progress, rows } from './fixtures/progress-table.mjs';
 
 async function snapshot(page, name) {
   const dir = process.env.UNIFIED_CHAT_SCREENSHOTS;
@@ -214,4 +219,100 @@ for (const name of ['common', 'scope']) test('активный ответ, Пл�
   assert.equal(response.status(), 202);
   const { version, requestId, ...body } = response.request().postDataJSON();
   assert.deepEqual(body, { ...address, text: draft, images: [image] });
+});
+
+async function checkProgress(message) {
+  await message.getByText('Требует внимания', { exact: true }).waitFor();
+  assert.deepEqual(await message.locator('th').allTextContents(), ['План', 'Выполнено']);
+  assert.deepEqual(await message.locator('tbody tr').evaluateAll(trs =>
+    trs.map(tr => [...tr.cells].map(cell => cell.textContent))), rows);
+  assert.equal(await message.locator('h3 + .table-scroll + h3').textContent(), 'Требует внимания');
+  assert.doesNotMatch(await message.innerText(), /\||---|###/);
+}
+
+test('Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'table-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const old = curator.previousFixture(home), dir = join(home, 'curator');
+  curator.build(dir, old, old.hashes);
+  const web = join(dir, 'next/web');
+  const { startServer } = await import(join(web, 'server.mjs'));
+  const w = await workspace(t, 'progress', startServer);
+  w.seed(w.scope, progress);
+  const page = await w.tab(w.scope);
+  const messages = page.locator('#msgs .msg.assistant').filter({ hasText: 'Прогресс по пульту' });
+  await messages.first().waitFor();
+  assert.match(await messages.first().innerText(), /\|---\|---:\|/);
+  assert.equal(await messages.first().locator('table').count(), 0);
+  if (process.env.RELEASE_SCREENS)
+    await page.screenshot({ path: join(process.env.RELEASE_SCREENS, 'chat-old-1440.png'), animations: 'disabled' });
+  const bytes = () => readFileSync(w.historyFile(w.scope), 'utf8');
+  const before = bytes();
+  const result = await shell.release('handoff', { dir: join(home, 'shell'), web,
+    runtime: () => process.pid, authorize: () => 'test',
+    probe: hash => shell.probePage(w.origin + '/pult/', w.authorization, hash) });
+  assert.equal(result.phase, 'applied');
+  const response = await page.reload();
+  assert.ok((await response.body()).equals(shell.build().page));
+  await checkProgress(messages.first());
+  assert.equal(bytes(), before);
+
+  const sizes = [[360, 800], [390, 844], [1440, 900]];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await messages.first().scrollIntoViewIfNeeded();
+    const layout = await messages.first().locator('.table-scroll').evaluate(box => {
+      const range = document.createRange();
+      range.selectNodeContents(box.querySelector('tbody tr:nth-child(3) td'));
+      return {
+        columnsFit: box.scrollWidth <= box.clientWidth,
+        rowsFit: box.scrollHeight <= box.clientHeight,
+        wraps: range.getClientRects().length > 1,
+        headersFit: [...box.querySelectorAll('th')].every(th => th.offsetHeight < 44),
+        noOverflow: ['#chat-scroll', '#msgs', 'html'].every(sel => {
+          const node = document.querySelector(sel);
+          return node.scrollWidth <= node.clientWidth;
+        }),
+      };
+    });
+    assert.deepEqual(layout, { columnsFit: true, rowsFit: true, wraps: true, headersFit: true, noOverflow: true }, String(width));
+    if (process.env.RELEASE_SCREENS)
+      await page.screenshot({ path: join(process.env.RELEASE_SCREENS, 'chat-' + width + '.png'), animations: 'disabled' });
+  }
+
+  await input(page).fill('Покажи прогресс');
+  await button(page, 'Отправить').click();
+  await page.locator('#msgs .streaming').filter({ hasText: 'Прогресс' }).waitFor();
+  w.release(progress);
+  await button(page, 'Отправить').waitFor();
+  await checkProgress(messages.nth(1));
+  assert.equal(w.calls('turn/start').length, 1);
+  const after = bytes();
+  assert.ok(after.startsWith(before));
+  assert.equal(JSON.parse(after.trimEnd().split('\n').at(-1)).text, progress);
+  const topics = page.locator('#topics-panel');
+  await topics.getByRole('link', { name: 'Общий', exact: true }).click();
+  await messages.first().waitFor({ state: 'detached' });
+  await topics.getByRole('link', { name: /Машина/ }).click();
+  await checkProgress(messages.first());
+  await checkProgress(messages.nth(1));
+  assert.equal(await messages.count(), 2);
+  assert.equal(bytes(), after);
+
+  const columns = Array.from({ length: 16 }, (_, i) => 'Графа ' + (i + 1));
+  w.seed(w.other, [columns, columns.map(() => '---'), columns].map(row => row.join('|')).join('\n'));
+  const wide = await w.tab(w.other);
+  for (const [width, height] of sizes) {
+    await wide.setViewportSize({ width, height });
+    const moved = await wide.locator('#msgs .table-scroll').evaluate(box => {
+      const chat = document.querySelector('#chat-scroll');
+      const left = chat.getBoundingClientRect().left;
+      box.scrollLeft = box.scrollWidth;
+      const end = box.querySelector('th:last-child').getBoundingClientRect().right;
+      return box.scrollLeft > 0 && end <= box.getBoundingClientRect().right + 1
+        && chat.scrollWidth === chat.clientWidth && chat.getBoundingClientRect().left === left
+        && document.documentElement.scrollWidth === innerWidth;
+    });
+    assert.ok(moved, 'Таблица прокручивается внутри чата при ширине ' + width);
+  }
 });

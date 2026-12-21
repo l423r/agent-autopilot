@@ -176,6 +176,9 @@ test('two verified plan intake receipts bridge the remote base and assigned revi
   assert.equal(f.head(), run.commit);
   assert.equal(run.delivery.base, f.base);
   assert.equal(git(f.bare, 'rev-list', '--count', f.base + '..main'), '3');
+  assert.equal(read(f.path('calls')), 'a\n');
+  assert.equal(git(f.dir, 'diff', '--cached'), '');
+  assert.match(read(f.path('a/plan.md')), /- \[x\] text/);
 });
 
 test('delivery retry budget is durable and never consumes a task attempt', async t => {
@@ -426,6 +429,11 @@ test('33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach or
   assert.equal(read(f.path('calls')), 'a\n');
   assert.equal(git(f.bare, 'log', '-1', '--format=%s'), 'fc877c5');
   assert.equal(f.runs()[1].pushStatus, 'sent');
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), git(f.bare, 'rev-parse', 'main'));
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD^'), f.head);
+  assert.equal(git(f.dir, 'diff', '--cached'), '');
+  assert.match(read(f.path('a/plan.md')), /- \[x\] text/);
+  assert.match(read(f.path('a/second.md')), /- \[ \] text/);
 });
 
 for (const mode of ['behind', 'split', 'changed', 'transient', 'network']) {
@@ -464,6 +472,9 @@ test('remote race after preflight leaves a completed task for review without rep
   assert.equal(run.blocker, 'diverged');
   assert.equal(f.attempts().length, 0);
   assert.equal(f.head(), other);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), run.commit);
+  assert.equal(git(f.dir, 'diff', '--cached'), '');
+  assert.match(read(f.path('a/plan.md')), /- \[x\] text/);
   const merged = git(f.dir, '-c', 'user.name=test', 'commit-tree', 'HEAD^{tree}', '-p', run.commit, '-p', other, '-m', 'reviewed');
   git(f.dir, 'update-ref', 'refs/heads/main', merged, run.commit);
   git(f.bare, 'fetch', '-q', f.dir, 'main:main');
