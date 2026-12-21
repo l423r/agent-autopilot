@@ -1,0 +1,404 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { digest } from '../scripts/git-isolation-release.mjs';
+
+const read = file => readFileSync(file, 'utf8');
+const put = (file, data) => {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, typeof data === 'string' ? data : JSON.stringify(data), { mode: 0o600 });
+};
+function temp(t) {
+  const home = mkdtempSync(join(tmpdir(), 'sc-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  return home;
+}
+async function api() {
+  assert.ok(existsSync('scripts/system-curator-release.mjs'), 'missing system curator release procedure');
+  return import('../scripts/system-curator-release.mjs');
+}
+
+test('pin both installed packages, the verified runtime, timer and external executor', async t => {
+  const { build, verify, version, previousFixture } = await api();
+  const home = temp(t), dir = join(home, 'release');
+  const old = previousFixture(home);
+  assert.throws(() => build(dir, old, { ...old.hashes, git: '0'.repeat(64) }), /incompatible-git/);
+  assert.throws(() => build(dir, old, { ...old.hashes, web: '0'.repeat(64) }), /incompatible-web/);
+  const manifest = build(dir, old, old.hashes);
+  assert.equal(manifest.version, version());
+  assert.match(manifest.version, /^[a-f0-9]{64}$/);
+  assert.equal(digest(join(dir, 'previous')), old.hashes.git);
+  assert.equal(digest(join(dir, 'previous-web')), old.hashes.web);
+  assert.equal(read(join(dir, 'next/web/chat.mjs')), read(join(old.web, 'web/chat.mjs')));
+  assert.equal(read(join(dir, 'next/autopilot.mjs')), read(join(old.git, 'autopilot.mjs')));
+  for (const name of ['lib/dispatcher.mjs', 'web/server.mjs', 'scripts/system-curator.mjs'])
+    assert.equal(read(join(dir, 'next', name)), read(name));
+  for (const key of ['previous', 'previous-web', 'next', 'executor']) verify(dir, manifest, key);
+  appendFileSync(join(dir, 'next/systemd/agent-autopilot-system-curator.timer'), 'changed');
+  assert.throws(() => verify(dir, manifest, 'next'), /package-changed/);
+  chmodSync(join(dir, 'executor/scripts/system-curator-release.mjs'), 0o666);
+  assert.throws(() => verify(dir, manifest, 'executor'), /unsafe-permissions/);
+});
+
+import { assignRun, loadWorkerState, migrateWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { destinationId } from '../lib/git-delivery.mjs';
+
+const planPath = 'docs/plans/2026-12-21-system-curator.md';
+const progressPath = planPath.replace('.md', '.progress.md');
+const plan = Array.from({ length: 9 }, (_, i) =>
+  `### Task ${i+1}: ${i === 7 ? '[planner] ' : ''}Шаг\n- [${i < 7 ? 'x' : ' '}] Готово\n`).join('');
+const observer = 'agent-autopilot-system-curator.service', timer = 'agent-autopilot-system-curator.timer';
+
+async function fixture(t, proof) {
+  const release = await api();
+  const home = temp(t), stateDir = join(home, 'state'), dir = join(home, 'release');
+  const cfg = { projectDir: home, autopilotDir: home, planPath, stateDir, progressPath,
+    workers: { count: 1 }, pushAfterTask: true, ntfyCommands: false, logDir: join(home, 'logs'),
+    systemCurator: { owner: 'owner', proxySocket: join(home, 'owner/p.sock'), proxyOrigin: 'https://panel.test', recovery: true } };
+  const old = release.previousFixture(home);
+  const manifest = release.build(dir, old, old.hashes);
+  put(join(home, 'config.json'), cfg);
+  put(join(stateDir, 'queue.json'), [cfg]);
+  put(join(stateDir, 'curator.json'), { schemaVersion: 1, projects: {} });
+  put(join(stateDir, 'web/history.jsonl'), 'private history\n');
+  put(join(home, planPath), plan);
+  put(join(home, progressPath), 'System-Curator-Verified: review full rehearse ' + (proof ?? manifest.version) + '\n');
+  const env = { HOME: home, PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file', TZ: 'UTC' };
+  const git = (...args) => execFileSync('git', args, { cwd: home, env, encoding: 'utf8', stdio: 'pipe' }).trim();
+  git('init', '-qb', 'main');
+  git('config', 'user.name', 'test');
+  git('config', 'user.email', 'test@example.invalid');
+  git('add', planPath, progressPath);
+  git('commit', '-qm', 'reviewed');
+  const head = git('rev-parse', 'HEAD'), branch = 'refs/heads/main';
+  const bare = join(home, 'remote.git');
+  git('clone', '--bare', '--no-hardlinks', '.', bare);
+  git('remote', 'add', 'origin', bare);
+  git('fetch', 'origin');
+  git('branch', '--set-upstream-to=origin/main');
+  const initial = migrateWorkerState(cfg), planId = initial.primaryPlanId;
+  const assigned = assignRun(stateDir, initial.version, { planId, taskId: 'Task 8', revision: head,
+    reports: { pushRequired: true, branch, destination: destinationId(home, branch) }, tmpDir: home });
+  const runId = assigned.events.at(-1).runId;
+  const state = () => loadWorkerState(stateDir);
+  const edit = (change, type = 'heartbeat') => updateWorkerState(stateDir, null, type, change);
+  function finish(sent = true) {
+    put(join(home, planPath), plan.replace('[ ]', '[x]'));
+    appendFileSync(join(home, progressPath), 'accepted\n');
+    git('commit', '-qam', 'handoff');
+    const commit = git('rev-parse', 'HEAD');
+    if (sent) git('--git-dir=' + bare, 'fetch', home, 'main:main');
+    edit(s => {
+      const r = s.runs[runId];
+      Object.assign(r, { commit, finishedAt: new Date().toISOString(), result: 'ok', pushStatus: 'sent',
+        delivery: { phase: 'confirmed', attempts: 0, base: head, tip: commit } });
+      s.plans[planId].status = 'idle';
+      s.paused = s.pauseAfterTask || s.paused;
+      s.pauseAfterTask = false;
+      s.waitReason = 'paused';
+      return r;
+    }, 'finished');
+  }
+  const calls = [];
+  let active = 'previous', enabled = false;
+  const io = { cfg, idle: () => true, check(key) { assert.equal(active, key); },
+    stop() { if (active) calls.push('stop'); active = null; },
+    start(key) {
+      calls.push(key);
+      active = key;
+      assert.equal(state().paused, true);
+      assert.ok(state().policyGuard);
+    },
+    enable() { calls.push('enable'); enabled = true; },
+    disable() { if (enabled) calls.push('disable'); enabled = false; },
+    timerActive() { return enabled; },
+  };
+  const request = () => release.request(dir, cfg, manifest);
+  const step = () => release.advance(dir, io);
+  return { ...release, home, stateDir, dir, cfg, manifest, state, edit, git, head, planId, runId,
+    calls, request, step, finish, io, old };
+}
+
+test('require the committed review and exact rehearsal version', async t => {
+  const f = await fixture(t, 'a'.repeat(64));
+  assert.throws(f.request, /missing-review/);
+  assert.equal(f.state().policyGuard, undefined);
+});
+
+test('one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses', async t => {
+  const f = await fixture(t);
+  const r = f.request();
+  assert.equal(f.request().id, r.id);
+  assert.equal((await f.step()).phase, 'waiting');
+  assert.equal(f.state().pauseAfterTask, true);
+  assert.equal((await f.step()).phase, 'waiting');
+  f.finish();
+  f.io.idle = () => false;
+  assert.equal((await f.step()).phase, 'waiting');
+  assert.deepEqual(f.calls, []);
+  f.io.idle = () => true;
+  f.edit(s => { s.plans[f.planId].paused = true; return { planId: f.planId }; }, 'pause');
+  const before = f.state(), index = readFileSync(join(f.home, '.git/index'));
+  const applied = await f.step();
+  assert.equal(applied.phase, 'applied', JSON.stringify(applied));
+  assert.equal(applied.backup, digest(join(f.dir, 'backup')));
+  assert.equal(f.state().paused, false);
+  assert.equal(f.state().policyGuard, undefined);
+  assert.deepEqual(await f.step(), applied);
+  assert.deepEqual(f.calls, ['stop', 'next', 'enable']);
+  f.edit(s => { s.paused = true; }, 'pause');
+  put(join(f.stateDir, 'system-curator/state.json'), { enabled: false, version: 6 });
+  appendFileSync(join(f.stateDir, 'web/history.jsonl'), 'later\n');
+  f.prepareReturn(f.dir, f.cfg);
+  const restored = await f.step();
+  assert.equal(restored.phase, 'rolled-back', JSON.stringify(restored));
+  assert.equal(restored.active, f.old.hashes.git);
+  assert.equal(restored.web, f.old.hashes.web);
+  assert.deepEqual(await f.step(), restored);
+  assert.deepEqual(f.calls, ['stop', 'next', 'enable', 'disable', 'stop', 'previous']);
+  assert.equal(f.state().paused, true);
+  assert.deepEqual(f.state().queue, before.queue);
+  assert.deepEqual(f.state().plans, before.plans);
+  assert.deepEqual(f.state().runs, before.runs);
+  assert.deepEqual(readFileSync(join(f.home, '.git/index')), index);
+  assert.equal(f.git('rev-parse', 'HEAD'), before.runs[f.runId].commit);
+  assert.equal(read(join(f.stateDir, 'web/history.jsonl')), 'private history\nlater\n');
+  assert.equal(JSON.parse(read(join(f.stateDir, 'system-curator/state.json'))).enabled, false);
+  assert.doesNotMatch(JSON.stringify(restored), /private history|https:|proxySocket/);
+});
+
+for (const fault of ['unconfirmed-remote', 'package-changed', 'owner-unconfirmed', 'partial', 'timer']) {
+  test('fail closed on ' + fault, async t => {
+    const f = await fixture(t);
+    f.request();
+    if (fault === 'owner-unconfirmed') f.io.check = () => { throw Error(fault); };
+    const accepted = await f.step();
+    if (fault === 'owner-unconfirmed') {
+      assert.equal(accepted.phase, 'refused');
+      assert.equal(f.state().policyGuard, undefined);
+      assert.deepEqual(f.calls, []);
+      return;
+    }
+    assert.equal(accepted.phase, 'waiting');
+    f.finish(fault !== 'unconfirmed-remote');
+    const state = f.state();
+    if (fault === 'package-changed') appendFileSync(join(f.dir, 'next/web/server.mjs'), 'changed');
+    if (fault === 'partial') {
+      const start = f.io.start;
+      f.io.start = key => { start(key); if (key === 'next') throw Error('partial'); };
+    }
+    if (fault === 'timer') f.io.timerActive = () => false;
+    const result = await f.step();
+    if (['partial', 'timer'].includes(fault)) {
+      assert.equal(result.phase, 'rolled-back', JSON.stringify(result));
+      assert.equal(result.reason, fault === 'timer' ? 'timer-failed' : fault);
+      assert.equal(f.calls.at(-1), 'previous');
+      assert.equal(f.calls.filter(c => c === 'next').length, 1);
+      if (fault === 'timer') assert.ok(f.calls.includes('disable'));
+    } else {
+      assert.equal(result.phase, 'refused');
+      assert.equal(result.reason, fault);
+      assert.deepEqual(f.calls, []);
+    }
+    assert.deepEqual(await f.step(), result);
+    assert.deepEqual(f.state().runs, state.runs);
+    assert.deepEqual(f.state().queue, state.queue);
+    assert.equal(f.state().policyGuard, undefined);
+  });
+}
+
+import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
+import { fixture as projects } from './fixtures/parallel.mjs';
+
+test('only replace the authenticated panel proxy with an explicitly confirmed owner', async () => {
+  const { proxyConfig } = await api();
+  const cfg = { owner: 'owner', proxySocket: '/var/lib/agent-autopilot-owner/proxy.sock' };
+  const block = `handle_path /pult/* {
+    basicauth {
+      owner hash
+      guest hash2
+    }
+    reverse_proxy 127.0.0.1:7690
+  }`;
+  const source = 'other {\n  reverse_proxy 127.0.0.1:7690\n}\n' + block;
+  const next = proxyConfig(source, cfg, 'owner');
+  assert.match(next, /reverse_proxy unix\/\/var\/lib\/agent-autopilot-owner\/proxy.sock/);
+  assert.match(next, /header_up X-Pult-User \{http.auth.user.id\}/);
+  assert.ok(next.startsWith(source.slice(0, source.indexOf('handle_path'))));
+  for (const bad of [source + '\n' + block, source.replace('owner hash', 'missing hash'),
+    source.replace('basicauth', 'handle'), source.replace('7690\n  }', '8080\n  }')])
+    assert.throws(() => proxyConfig(bad, cfg, 'owner'), /owner-unconfirmed/);
+  assert.throws(() => proxyConfig(source, cfg, 'guest'), /owner-unconfirmed/);
+  assert.throws(() => proxyConfig(source, {}, 'owner'), /owner-unconfirmed/);
+});
+
+test('real Caddy protects the packaged panel during installation and after rollback', async t => {
+  const { previousFixture, build, checkAccess, proxyConfig } = await api();
+  const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
+  build(dir, old, old.hashes);
+  const f = projects(t, ['a'], { workers: { count: 1 } });
+  const socketDir = mkdtempSync(join(process.cwd(), '.sc-'));
+  t.after(() => rmSync(socketDir, { recursive: true, force: true }));
+  for (const key of ['previous-web', 'next', 'previous-web']) {
+    const { startServer } = await import(join(dir, key, 'web/server.mjs'));
+    const origin = await caddyOrigin();
+    const policy = { owner: 'owner', recovery: true, proxyOrigin: origin, proxySocket: join(socketDir, 'p.sock') };
+    const server = await startServer({ ...f.cfg, systemCurator: policy }, { port: 0 });
+    try {
+      const tcp = 'http://127.0.0.1:' + server.port + '/';
+      const source = 'handle_path /pult/* {\n basicauth {\n owner test\n }\n reverse_proxy 127.0.0.1:7690\n}';
+      const upstream = key === 'next' ? proxyConfig(source, policy, 'owner').split(' reverse_proxy ')[1] : null;
+      const auth = await caddy(t, { root: home, base: tcp, origin, otherUser: true,
+        upstream: upstream && 'reverse_proxy ' + upstream.slice(0, upstream.lastIndexOf('}')) });
+      const base = origin + '/pult/', owner = 'owner';
+      const html = join(dir, key, 'web/index.html');
+      await checkAccess({ ...auth, base, tcp, owner, html }, key);
+      const forged = { 'x-pult-user': owner, authorization: auth.guestAuthorization };
+      for (const path of ['api/overview', 'api/chats', 'api/projects', 'api/workers']) {
+        const response = await fetch(base + path, { headers: forged });
+        assert.equal(response.status, 200);
+        assert.doesNotMatch(await response.text(), /systemCurator/);
+      }
+      const code = key === 'next' ? 403 : 404;
+      assert.equal((await fetch(base + 'api/system-curator/journal', { headers: forged })).status, code);
+      assert.equal((await fetch(base + 'api/system-curator/mode', { method: 'POST',
+        headers: { ...forged, origin }, body: JSON.stringify({ enabled: false, version: 0 }) })).status, code);
+      if (key === 'next') {
+        chmodSync(policy.proxySocket, 0o666);
+        await assert.rejects(checkAccess({ ...auth, base, tcp, owner, html }, key), /owner-unconfirmed/);
+      }
+    } finally { await server.close(); }
+  }
+});
+
+test('minimal observer rights and a separate, serialized external unit', async t => {
+  const { unitFiles, unitFor } = await api();
+  const home = temp(t);
+  const files = unitFiles(home);
+  const service = files[observer];
+  assert.match(service, /NoNewPrivileges=yes\nProtectSystem=strict/);
+  assert.match(service, /CapabilityBoundingSet=\n/);
+  assert.match(service, /UMask=0077/);
+  assert.deepEqual(service.match(/^ReadWritePaths=.*$/gm), ['ReadWritePaths=/root/agent-autopilot/state-web/system-curator']);
+  assert.ok(service.includes('ExecStart=/usr/bin/node ' + home + '/next/scripts/system-curator.mjs tick'));
+  assert.match(files[timer], /OnUnitActiveSec=60s/);
+  assert.match(unitFor(home), /flock -n -F .*system-curator-release.mjs execute --live/);
+  assert.doesNotMatch(unitFor(home), /PartOf|BindsTo/);
+  const units = join(home, 'etc/systemd/system');
+  for (const [name, text] of Object.entries({ [observer]: service, [timer]: files[timer],
+    'release.service': unitFor(home), 'sysinit.target': '[Unit]\nDescription=sysinit',
+    'basic.target': '[Unit]\nDescription=basic', 'shutdown.target': '[Unit]\nDescription=shutdown' }))
+    put(join(units, name), text);
+  for (const bin of ['node', 'flock']) {
+    const path = join(home, 'usr/bin', bin);
+    put(path, '#!/bin/sh\nexit 1\n');
+    chmodSync(path, 0o700);
+  }
+  execFileSync('systemd-analyze', ['--root=' + home, '--man=no', 'verify', observer, timer, 'release.service']);
+});
+
+test('service adapter restores both original commands and the exact Caddyfile after a timer failure', async t => {
+  const f = await fixture(t);
+  const units = join(f.home, 'units'), caddyfile = join(f.home, 'Caddyfile');
+  const daemon = 'agent-autopilot.service', panel = 'agent-autopilot-web.service';
+  const original = 'handle_path /pult/* {\n basicauth {\n owner test\n }\n reverse_proxy 127.0.0.1:7690\n}\n';
+  put(caddyfile, original);
+  const commands = f.unitFiles(f.dir);
+  const running = new Map([[daemon, 'previous'], [panel, 'previous']]);
+  const seen = [];
+  const host = { cfg: f.cfg, units, caddyfile, owner: 'owner', idle: () => true,
+    running: name => running.get(name), alone: () => true, timerActive: () => false,
+    unused() {}, check() {}, firstTick() { throw Error('timer-failed'); }, async access(key) { seen.push(key); },
+    control(action, name, target) {
+      if (action === 'stop') running.delete(name);
+      if (action === 'start') {
+        const path = Object.keys(commands).find(path => path.startsWith(name + '.d/'));
+        running.set(name, existsSync(join(units, path)) ? 'next' : 'previous');
+      }
+      if (action === 'enable') {
+        assert.equal(target, timer);
+        assert.match(read(caddyfile), /reverse_proxy unix/);
+        for (const [path, content] of Object.entries(commands)) assert.equal(read(join(units, path)), content);
+      }
+    },
+  };
+  mkdirSync(units);
+  f.stageProxy(f.dir, host);
+  const io = f.serviceAdapter(f.dir, host);
+  f.request();
+  assert.equal((await f.advance(f.dir, io)).phase, 'waiting');
+  f.finish();
+  const result = await f.advance(f.dir, io);
+  assert.equal(result.phase, 'rolled-back', JSON.stringify(result));
+  assert.equal(result.reason, 'timer-failed');
+  assert.deepEqual(seen, ['previous', 'previous', 'next', 'previous']);
+  assert.deepEqual([...running.values()], ['previous', 'previous']);
+  assert.equal(read(caddyfile), original);
+  for (const path of Object.keys(commands)) assert.equal(existsSync(join(units, path)), false);
+});
+
+test('reject ambiguous commands without probing a host or using a caller-supplied path', async t => {
+  const home = temp(t);
+  for (const args of [['status', '--isolated'], ['handoff', '--isolated'], ['rehearse', '--live', home],
+    ['rollback', '--isolated'], ['execute', '--isolated']]) {
+    assert.throws(() => execFileSync(process.execPath, ['scripts/system-curator-release.mjs', ...args], {
+      env: { HOME: home, TMPDIR: home, PATH: home }, stdio: 'pipe',
+    }), error => error.status === 1 && /^invalid-(mode|arguments)\n$/.test(error.stderr));
+  }
+});
+
+test('a project curator may log a scheduled check while its settings stay intact', async t => {
+  const f = await fixture(t);
+  const file = join(f.stateDir, 'curator.json');
+  const watch = { enabled: true, scope: 'project', expiresAt: 12345, startedAt: 234, budget: 2, log: [] };
+  put(file, { schemaVersion: 1, projects: { example: watch } });
+  f.request();
+  await f.step();
+  f.finish();
+  f.io.check = key => {
+    if (key === 'next') {
+      watch.log.push({ at: 456 });
+      put(file, { schemaVersion: 1, projects: { example: watch } });
+    }
+  };
+  const result = await f.step();
+  assert.equal(result.phase, 'applied', JSON.stringify(result));
+  assert.deepEqual(JSON.parse(read(file)).projects.example, watch);
+});
+
+test('restart during switching cannot replay installation or clear a late owner pause', async t => {
+  const f = await fixture(t);
+  f.request();
+  await f.step();
+  f.finish();
+  const file = join(f.dir, 'receipt.json');
+  put(file, { ...JSON.parse(read(file)), phase: 'switching' });
+  f.edit(s => { s.paused = true; }, 'pause');
+  const result = await f.step();
+  assert.equal(result.phase, 'rolled-back');
+  assert.equal(result.reason, 'interrupted');
+  assert.deepEqual(await f.step(), result);
+  assert.deepEqual(f.calls, ['stop', 'previous']);
+  assert.ok(f.state().paused);
+  assert.equal(f.state().policyGuard, undefined);
+});
+
+test('an unverifiable rollback keeps the queue guarded and never claims success', async t => {
+  const f = await fixture(t);
+  f.request();
+  await f.step();
+  f.finish();
+  f.io.enable = () => {
+    appendFileSync(join(f.dir, 'backup/state/queue.json'), 'changed');
+    throw Error('timer-failed');
+  };
+  const result = await f.step();
+  assert.equal(result.phase, 'rollback-failed');
+  assert.equal(result.rollbackReason, 'backup-corrupt');
+  assert.equal(f.state().policyGuard, result.id);
+  assert.ok(f.state().paused);
+  assert.deepEqual(await f.step(), result);
+});

@@ -18,8 +18,7 @@ import { loadWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = 'scripts/git-isolation-release.mjs';
-const plan = 'docs/plans/2026-12-21-git-isolation.md';
-const progress = plan.replace('.md', '.progress.md');
+const isolation = { plan: 'docs/plans/2026-12-21-git-isolation.md', proof: 'Git-Isolation-Verified' };
 const checkout = '/root/agent-autopilot';
 const journal = '/var/lib/agent-autopilot-git-isolation';
 const installed = '/var/lib/agent-autopilot-control-launch/package/next';
@@ -114,9 +113,10 @@ function handoffPlan(text, done) {
     && t.boxes && t.done === (i < 7 || (i === 7 && done)))
     && parsed.tasks[7].kind === 'planner' && nextTask(parsed)?.id === (done ? 'Task 9' : 'Task 8');
 }
-export function authorize(state, repo, head, text, proof, version) {
+export function authorize(state, repo, head, text, proof, version, release = isolation) {
+  const { plan } = release;
   check(/^[0-9a-f]{64}$/.test(version) &&
-    proof.split('\n').includes('Git-Isolation-Verified: review full rehearse ' + version), 'missing-review');
+    proof.split('\n').includes(release.proof + ': review full rehearse ' + version), 'missing-review');
   const runs = Object.values(state.runs).filter(r => !r.finishedAt);
   const [r] = runs;
   check(handoffPlan(text, false) && runs.length === 1 && r.projectDir === repo && r.planPath === plan
@@ -146,7 +146,8 @@ function record(dir, phase, patch = {}) {
   writeJsonAtomic(dir, 'receipt.json', next);
   return next;
 }
-export function request(dir, cfg, manifest) {
+export function request(dir, cfg, manifest, release = isolation) {
+  const { plan } = release, progress = plan.replace('.md', '.progress.md');
   return withStateLock(dir, () => {
     const saved = status(dir);
     if (saved.phase !== 'absent') return saved;
@@ -154,14 +155,15 @@ export function request(dir, cfg, manifest) {
     check(cfg.pushAfterTask === true, 'disabled');
     const head = git(repo, 'rev-parse', 'HEAD');
     const runId = authorize(loadWorkerState(cfg.stateDir), repo, head, git(repo, 'show', head + ':' + plan),
-      git(repo, 'show', head + ':' + progress), manifest.version);
+      git(repo, 'show', head + ':' + progress), manifest.version, release);
     return record(dir, 'requested', { id: randomUUID(), runId, head, destination: destination(repo),
       config: sha(regular(join(repo, 'config.json'))), version: manifest.version, versions: manifest.versions,
       manifest: sha(regular(join(dir, 'manifest.json'))) });
   });
 }
 
-function confirm(repo, state, receipt) {
+export function confirm(repo, state, receipt, { plan } = isolation) {
+  const progress = plan.replace('.md', '.progress.md');
   const r = state.runs[receipt.runId];
   check(r?.finishedAt && r.result === 'ok' && r.pushStatus === 'sent' && r.reports.pushRequired
     && r.taskId === 'Task 8' && r.planPath === plan && r.projectDir === repo && r.revision === receipt.head
@@ -248,7 +250,7 @@ function space(dir, cfg, free = freeBytes) {
   for (const path of [dir, cfg.stateDir])
     check(free(path) > 3 * size + 192 * 1024 ** 2, 'no-space');
 }
-function snapshot(dir, cfg, receipt) {
+function snapshot(dir, cfg, receipt, packages = dir) {
   const backup = join(dir, 'backup'), trial = join(dir, 'trial');
   mkdirSync(backup, { mode: 0o700 });
   const expected = digest(cfg.stateDir);
@@ -266,7 +268,7 @@ function snapshot(dir, cfg, receipt) {
   for (const key of ['previous', 'next']) {
     command(process.execPath, ['--input-type=module', '-e',
       "import {loadWorkerState} from './lib/worker-state.mjs'; if (!loadWorkerState(process.argv[1])) process.exit(1)",
-      join(trial, 'state')], { cwd: join(dir, key) });
+      join(trial, 'state')], { cwd: join(packages, key) });
   }
   rmSync(trial, { recursive: true });
   return hash;
@@ -610,3 +612,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 1;
   }
 }
+
+// Reused by the system curator handoff under the same dispatcher guard.
+export { chatsFree, drained, finish, gitBusy, guard, preserved, ready, record, snapshot, space };

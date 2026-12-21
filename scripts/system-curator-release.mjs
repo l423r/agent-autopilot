@@ -1,0 +1,707 @@
+// One external handoff. Keep the two running packages intact and restore
+// their original ExecStart values by removing only our own overrides.
+import { execFileSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { chmodSync, chownSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
+  readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual as same } from 'node:util';
+import { livePid } from '../lib/pidfile.mjs';
+import { syncDir, withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
+import { loadWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { gitSync } from '../lib/worker-resources.mjs';
+import { chatsFree, confirm, digest, drained, finish, gitBusy, guard, preserved, ready, record,
+  request as requestRelease, snapshot, space, status } from './git-isolation-release.mjs';
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const checkout = '/root/agent-autopilot';
+const journal = '/var/lib/agent-autopilot-system-curator';
+const script = 'scripts/system-curator-release.mjs';
+const release = { plan: 'docs/plans/2026-12-21-system-curator.md', proof: 'System-Curator-Verified' };
+const installed = { git: '/var/lib/agent-autopilot-git-isolation/next', web: '/var/lib/agent-autopilot-chat-steer/next' };
+const bases = {
+  git: 'c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31',
+  web: 'e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa',
+};
+const daemon = 'agent-autopilot.service', panel = 'agent-autopilot-web.service';
+const observer = 'agent-autopilot-system-curator.service', timer = 'agent-autopilot-system-curator.timer';
+const worker = 'agent-autopilot-system-curator-release.service';
+const runtime = ['lib/dispatcher.mjs', 'lib/git-delivery.mjs', 'lib/runner.mjs', 'lib/overview.mjs',
+  'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
+  'web/index.html', 'web/server.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
+  'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];
+const executor = [script, 'scripts/git-isolation-release.mjs'];
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const check = (ok, code) => { if (!ok) throw Error(code); };
+const reason = e => /^[a-z-]+$/.test(e.message) ? e.message : 'check-failed';
+const command = (bin, args, options) => execFileSync(bin, args, {
+  encoding: 'utf8', stdio: 'pipe', timeout: 30000, ...options,
+}).trim();
+const mkdir = dir => mkdirSync(dir, { recursive: true, mode: 0o700 });
+const stat = path => lstatSync(path, { throwIfNoEntry: false });
+function safe(path, directory = false, mask = 0o022) {
+  const s = lstatSync(path);
+  check((directory ? s.isDirectory() : s.isFile() && s.nlink === 1) && realpathSync(path) === path, 'unsafe-path');
+  check(s.uid === process.getuid() && !(s.mode & mask), 'unsafe-permissions');
+  return s;
+}
+function bytes(path, mask) {
+  safe(path, false, mask);
+  return readFileSync(path);
+}
+const json = path => JSON.parse(bytes(path, 0o077));
+function checkTree(dir) {
+  safe(dir, true);
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (lstatSync(path).isDirectory()) checkTree(path);
+    else safe(path);
+  }
+}
+function tree(dir) {
+  checkTree(dir);
+  return digest(dir);
+}
+
+function inputs() {
+  return Object.fromEntries([...runtime, ...executor].map(name => [name, sha(bytes(join(root, name)))]));
+}
+const identity = inputs => sha(JSON.stringify({ bases, node: process.version, inputs }));
+export const version = () => identity(inputs());
+
+// The pinned host trees include private local changes. Use only repository
+// history and local dependencies to exercise the overlay in isolation.
+export function previousFixture(home) {
+  const git = join(home, 'git'), web = join(home, 'web');
+  for (const [dir, revision] of [[git, '2caed3316d7b155f30f742aebeb510a4533693f0'],
+    [web, 'fd905718c8cc8f54dc136687284bd8e9c516cabc']]) {
+    mkdir(dir);
+    const input = gitSync(root, ['archive', revision, '--', 'lib', 'web', 'autopilot.mjs', 'package.json',
+      'scripts/pult-gate.mjs', 'prompt.md', 'prompt-codex.md'], { encoding: 'buffer', maxBuffer: 8 << 20 });
+    command('tar', ['--no-same-permissions', '-xf', '-', '-C', dir], { input });
+    cpSync(join(root, 'node_modules/ws'), join(dir, 'node_modules/ws'), { recursive: true });
+  }
+  return { git, web, hashes: { git: digest(git), web: digest(web) } };
+}
+
+export function build(dir, old, expected = bases) {
+  const previous = join(dir, 'previous'), web = join(dir, 'previous-web'), next = join(dir, 'next');
+  mkdir(dir);
+  safe(dir, true, 0o077);
+  const copy = (src, dest) => cpSync(src, dest, { recursive: true, force: false, errorOnExist: true });
+  for (const key of ['git', 'web']) check(tree(old[key]) === expected[key], 'incompatible-' + key);
+  for (const [key, dest] of [['git', previous], ['web', web]]) {
+    copy(old[key], dest);
+    check(tree(dest) === expected[key], 'base-changed');
+  }
+  copy(previous, next);
+  // Retain the installed chat transport and its dependencies.
+  for (const name of ['web', 'node_modules']) {
+    rmSync(join(next, name), { recursive: true, force: true });
+    copy(join(web, name), join(next, name));
+  }
+  const hashes = inputs();
+  for (const [key, names] of [['next', runtime], ['executor', executor]]) {
+    const dest = join(dir, key);
+    if (key === 'executor') copy(next, dest);
+    for (const name of names) {
+      const file = join(dest, name);
+      mkdir(dirname(file));
+      const data = bytes(join(root, name));
+      check(sha(data) === hashes[name], 'source-changed');
+      writeFileSync(file, data, { mode: 0o600 });
+    }
+  }
+  const versions = { previous: expected.git, 'previous-web': expected.web,
+    next: tree(next), executor: tree(join(dir, 'executor')) };
+  const manifest = { version: identity(hashes), node: process.version, versions, inputs: hashes };
+  writeJsonAtomic(dir, 'manifest.json', manifest);
+  for (const name of ['./lib/dispatcher.mjs', './web/server.mjs', './' + script])
+    command(process.execPath, ['--input-type=module', '-e', 'await import(' + JSON.stringify(name) + ')'],
+      { cwd: name === './' + script ? join(dir, 'executor') : next });
+  return manifest;
+}
+
+export function verify(dir, manifest, key) {
+  safe(dir, true, 0o077);
+  check(manifest.node === process.version && identity(manifest.inputs) === manifest.version
+    && tree(join(dir, key)) === manifest.versions[key], 'package-changed');
+}
+
+export function request(dir, cfg, manifest) {
+  check(manifest.version === version(), 'source-changed');
+  bytes(join(cfg.autopilotDir, 'config.json'), 0o077);
+  const r = requestRelease(dir, cfg, manifest, release);
+  const file = join(dir, 'proxy.json');
+  if (r.phase === 'requested' && !r.proxy && stat(file))
+    return record(dir, 'requested', { proxy: sha(bytes(file, 0o077)) });
+  return r;
+}
+
+function inspect(dir, r, keys) {
+  const file = join(dir, 'manifest.json');
+  check(sha(bytes(file, 0o077)) === r.manifest, 'package-changed');
+  const manifest = json(file);
+  check(r.version === manifest.version && same(r.versions, manifest.versions), 'package-changed');
+  for (const key of keys) verify(dir, manifest, key);
+}
+
+export function prepareReturn(dir, cfg) {
+  return withStateLock(dir, () => {
+    const r = status(dir);
+    check(r.phase === 'applied' && existsSync(join(dir, 'finished')), 'inactive');
+    inspect(dir, r, ['previous', 'previous-web', 'executor']);
+    check(digest(join(dir, 'backup')) === r.backup, 'backup-corrupt');
+    const config = sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
+    const result = record(dir, 'requested', { undo: true, config, originalBackup: r.backup, backup: null });
+    rmSync(join(dir, 'finished'));
+    syncDir(dir);
+    return result;
+  });
+}
+
+function pause(cfg, r) {
+  updateWorkerState(cfg.stateDir, null, 'pause', s => {
+    if (s.policyGuard === r.id) return;
+    const run = s.runs[r.runId];
+    check(!s.block && !s.policyGuard && (r.undo ||
+      (run?.planPath === release.plan && run.taskId === 'Task 8' && !run.finishedAt)), 'wrong-run');
+    s.block = 'paused';
+    s.policyGuard = r.id;
+    if (!s.paused && !s.pauseAfterTask) {
+      s.policyPause = { id: r.id, index: s.events.length };
+      if (r.undo) s.paused = true;
+      else s.pauseAfterTask = true;
+    }
+  });
+}
+
+function backupRoot(dir, r) {
+  return r.undo ? join(dir, 'return') : dir;
+}
+// The project scheduler runs immediately when the panel starts. A due
+// inspection may advance its log, counters or expiry status during the switch.
+function settings(file) {
+  if (!existsSync(file)) return null;
+  const { schemaVersion, projects } = JSON.parse(bytes(file));
+  return { schemaVersion, projects: Object.fromEntries(Object.entries(projects).map(([id, watch]) => {
+    const { scope, planIds, startedAt, expiresAt, budget, used } = watch;
+    return [id, { scope, planIds, startedAt, expiresAt, budget, used }];
+  })) };
+}
+function validateState(dir, cfg, r) {
+  const saved = backupRoot(dir, r);
+  preserved(saved, cfg, r);
+  const old = join(saved, 'backup/state/curator.json'), current = join(cfg.stateDir, 'curator.json');
+  check(same(settings(old), settings(current)), 'curator-changed');
+}
+
+// Never copy old state over a live queue. Recovery can run offline, including
+// after a crash between either service start and the timer acknowledgement.
+async function restore(dir, io, error, stopped = false) {
+  const r = record(dir, 'rolling-back', { reason: reason(error) });
+  const { cfg } = io;
+  try {
+    ready(loadWorkerState(cfg.stateDir), r);
+    if (!stopped) {
+      await io.disable();
+      await io.stop();
+    }
+    inspect(dir, r, ['previous', 'previous-web']);
+    if (r.backup) validateState(dir, cfg, r);
+    await io.start('previous');
+    await io.check('previous');
+    check(!io.timerActive(), 'timer-still-active');
+    if (r.backup) validateState(dir, cfg, r);
+  } catch (failure) {
+    return record(dir, 'rollback-failed', { rollbackReason: reason(failure), active: null, web: null });
+  }
+  return finish(dir, cfg, record(dir, 'rolled-back', { active: r.versions.previous, web: r.versions['previous-web'] }));
+}
+
+export async function advance(dir, io) {
+  let r = status(dir);
+  const { cfg } = io, { autopilotDir: repo, stateDir } = cfg;
+  const state = () => loadWorkerState(stateDir);
+  check(r.id && r.runId, 'missing-request');
+  if (existsSync(join(dir, 'finished')) || r.phase === 'rollback-failed') return r;
+  if (['applied', 'rolled-back', 'refused'].includes(r.phase)) {
+    if (r.phase === 'applied') writeAtomic(dir, 'opened', r.id);
+    return finish(dir, cfg, r);
+  }
+  if (!['requested', 'waiting'].includes(r.phase)) return restore(dir, io, Error('interrupted'));
+  const keys = ['previous', 'previous-web', 'executor', ...(!r.undo ? ['next'] : [])];
+  try {
+    if (r.phase === 'requested') {
+      inspect(dir, r, keys);
+      if (!r.undo) await io.check('previous');
+      pause(cfg, r);
+      r = record(dir, 'waiting', { acceptedAt: new Date().toISOString() });
+    }
+    const s = state();
+    guard(s, r);
+    const run = s.runs[r.runId];
+    if (!r.undo) check(run && (!run.finishedAt || (run.result === 'ok' && run.delivery?.phase === 'confirmed'
+      && run.pushStatus === 'sent')), 'unconfirmed-run');
+    if (!drained(s, r.runId) || s.waitReason !== 'paused' || gitBusy(repo) || !chatsFree(stateDir)
+      || !await io.idle()) return r;
+    ready(s, r);
+    space(dir, cfg, io.free);
+    inspect(dir, r, keys);
+    if (!r.undo) await io.check('previous');
+    if (!await io.idle() || !chatsFree(stateDir) || gitBusy(repo)) return r;
+    const commit = r.undo ? r.commit : confirm(repo, s, r, release);
+    withStateLock(stateDir, () => {
+      const current = state();
+      ready(current, r);
+      check(same(s.runs, current.runs) && !gitBusy(repo) && chatsFree(stateDir), 'busy');
+      check(sha(bytes(join(repo, 'config.json'), 0o077)) === r.config, 'config-changed');
+      record(dir, 'stopping', { commit });
+    });
+  } catch (error) {
+    return finish(dir, cfg, record(dir, 'refused', { reason: reason(error) }));
+  }
+  try {
+    if (r.undo) await io.disable();
+    await io.stop();
+    const saved = backupRoot(dir, r);
+    mkdir(saved);
+    const backup = withStateLock(stateDir, () => {
+      ready(state(), r);
+      inspect(dir, r, keys);
+      return snapshot(saved, cfg, r, dir);
+    });
+    r = record(dir, 'switching', { backup });
+    if (r.undo) return restore(dir, io, Error('requested-return'), true);
+    const storage = join(stateDir, 'system-curator');
+    mkdir(storage);
+    safe(storage, true, 0o077);
+    await io.start('next');
+    await io.check('next');
+    inspect(dir, r, ['next']);
+    validateState(dir, cfg, r);
+    await io.enable();
+    check(io.timerActive(), 'timer-failed');
+    validateState(dir, cfg, r);
+  } catch (error) { return restore(dir, io, error); }
+  const applied = record(dir, 'applied', { active: r.versions.next, web: r.versions.next });
+  writeAtomic(dir, 'opened', r.id);
+  return finish(dir, cfg, applied);
+}
+
+export function unitFor(dir) {
+  return `[Unit]
+Description=Install or return the system curator
+After=network-online.target
+ConditionPathExists=!${dir}/finished
+[Service]
+Type=exec
+ExecStart=/usr/bin/flock -n -F ${dir}/worker.lock /usr/bin/node ${dir}/executor/${script} execute --live
+UMask=0077
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target
+`;
+}
+
+const socket = '/var/lib/agent-autopilot-owner/proxy.sock';
+const drop = '99-zz-system-curator.conf';
+export function unitFiles(dir) {
+  const template = name => bytes(join(root, 'systemd', name)).toString();
+  const service = template(observer), schedule = template(timer);
+  // Pin the allowed capabilities, write scope and activation schedule even
+  // if another unit template is added to the checkout.
+  check(sha(service) === '3c5ca8ef442b6d1a342f424d589b017048cc8c3c963502f14e618b4116f6d211'
+    && sha(schedule) === '0a620de78cde80abe1b0238a7ff39078a46fc3d23e5f3ecbd3ddb04abfa8455c', 'unsafe-unit');
+  const next = join(dir, 'next');
+  const override = args => `[Service]
+Environment=AUTOPILOT_CONFIG=${checkout}/config.json
+ExecStart=
+ExecStart=/usr/bin/node ${args}
+`;
+  return {
+    [observer]: service.replace(checkout + '/scripts/', next + '/scripts/')
+      .replace('WorkingDirectory=' + checkout, 'WorkingDirectory=' + next) +
+      'CapabilityBoundingSet=\nRestrictSUIDSGID=yes\nProtectKernelTunables=yes\nProtectControlGroups=yes\n',
+    [timer]: schedule,
+    [daemon + '.d/' + drop]: override(next + '/autopilot.mjs run'),
+    [panel + '.d/' + drop]: override('--import=' + next + '/scripts/pult-gate.mjs ' + next + '/web/server.mjs')
+      + 'ExecStartPre=/usr/bin/rm -f ' + socket + '\n',
+  };
+}
+
+export function proxyConfig(source, policy, account) {
+  // Accept only the layout installed by setup-web.sh. No guessing an owner
+  // from the order of accounts or rewriting other sites on the same host.
+  const owner = policy?.owner;
+  const block = /^([ \t]*handle_path +\/pult\/\* +\{\s+basic_?auth +\{\s*\n)((?:[ \t]*[\w.@-]+[ \t]+[^\s{}]+[ \t]*\n)+)(\s*\}\s+)reverse_proxy 127\.0\.0\.1:7690(?=\s+\})/m;
+  const match = source.match(block);
+  check(owner && owner === account && /^[\w.@-]+$/.test(owner) && /^\/[\w./-]+$/.test(policy.proxySocket)
+    && source.match(/handle_path\s+\/pult\/\*/g)?.length === 1 && match
+    && match[2].trim().split('\n').filter(line => line.trim().split(/\s+/)[0] === owner).length === 1,
+  'owner-unconfirmed');
+  const upstream = bytes(join(root, 'web/system-curator.caddy')).toString().trim()
+    .replace('{$AUTOPILOT_OWNER_SOCKET}', policy.proxySocket);
+  return source.replace(block, () => match[1] + match[2] + match[3] + upstream);
+}
+
+const get = (url, headers) => fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(8000) });
+export async function checkAccess({ base, tcp, owner, authorization, html, probe }, key) {
+  const next = key === 'next';
+  const forged = { 'x-pult-user': owner, ...(probe && { 'x-pult-probe': probe }) };
+  const auth = { ...forged, authorization, 'x-pult-user': 'unconfirmed' };
+  const log = 'api/system-curator/journal';
+  for (const path of ['', log])
+    check((await get(base + path, forged)).status === 401, 'login-unprotected');
+  const response = await get(base, auth);
+  check(response.ok && bytes(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
+  const summary = await get(base + 'api/overview', auth);
+  const view = summary.ok && await summary.json();
+  check(view && (next ? view.systemCurator?.recoveryEnabled === true : !('systemCurator' in view))
+    && (await get(base + log, auth)).status === (next ? 200 : 404), 'owner-unconfirmed');
+  const direct = await get(tcp + 'api/overview', forged);
+  check(direct.ok && !('systemCurator' in await direct.json())
+    && (await get(tcp + log, forged)).status === (next ? 403 : 404), 'untrusted-access');
+  for (const path of ['api/chats', 'api/projects', 'api/workers']) {
+    const other = await get(base + path, auth);
+    check(other.ok && (await other.json()) != null, 'panel-unavailable');
+  }
+}
+
+export function stageProxy(dir, host) {
+  const { cfg, caddyfile, owner } = host;
+  const before = bytes(caddyfile).toString();
+  const after = proxyConfig(before, cfg.systemCurator, owner);
+  ownerDirectory(cfg.systemCurator);
+  const { gid, mode } = safe(caddyfile);
+  writeJsonAtomic(dir, 'proxy.json', { previous: before, next: after, gid, mode: mode & 0o777 });
+}
+
+function replaceProxy(host, saved, key) {
+  const path = host.caddyfile;
+  const current = bytes(path).toString();
+  check(current === saved.previous || current === saved.next, 'proxy-changed');
+  if (current !== saved[key]) {
+    const tmp = path + '.' + randomUUID();
+    try {
+      writeFileSync(tmp, saved[key], { flag: 'wx', mode: 0o600, flush: true });
+      chownSync(tmp, process.getuid(), saved.gid);
+      chmodSync(tmp, saved.mode);
+      check(bytes(path).toString() === current, 'proxy-changed');
+      renameSync(tmp, path);
+      syncDir(dirname(path));
+    } finally { rmSync(tmp, { force: true }); }
+  }
+  host.control('reload', 'caddy.service');
+}
+
+function ownerDirectory({ proxySocket, proxyGid }, create = false) {
+  const dir = dirname(proxySocket);
+  const mode = proxyGid ? 0o710 : 0o700;
+  if (!stat(dir)) {
+    if (!create) return;
+    mkdirSync(dir, { mode: 0o700 });
+    if (proxyGid) chownSync(dir, process.getuid(), proxyGid);
+    chmodSync(dir, mode);
+  }
+  const s = safe(dir, true);
+  check((s.mode & 0o777) === mode && (!proxyGid || s.gid === proxyGid), 'unsafe-proxy');
+  const existing = stat(proxySocket);
+  check(!existing || (existing.isSocket() && existing.uid === process.getuid()), 'unsafe-proxy');
+}
+
+export function serviceAdapter(dir, host) {
+  const { cfg, units, control, running } = host;
+  const files = unitFiles(dir);
+  const proxy = () => {
+    const file = join(dir, 'proxy.json');
+    const data = json(file);
+    check(sha(bytes(file)) === status(dir).proxy && data.next === proxyConfig(data.previous, cfg.systemCurator, host.owner),
+      'proxy-changed');
+    return data;
+  };
+  const ensure = () => ready(loadWorkerState(cfg.stateDir), status(dir));
+  const owned = name => {
+    const path = join(units, name);
+    if (!stat(path)) return false;
+    check(bytes(path).toString() === files[name], 'foreign-unit');
+    return true;
+  };
+  const validate = async key => {
+    for (const name of [daemon, panel]) check(running(name) === key, 'wrong-service');
+    for (const name of Object.keys(files)) check(owned(name) === (key === 'next'), 'wrong-unit');
+    if (key === 'previous') host.unused();
+    check(bytes(host.caddyfile).toString() === proxy()[key], 'proxy-changed');
+    await host.check(key);
+    await host.access(key);
+  };
+  return {
+    cfg, check: validate, idle: host.idle, timerActive: () => owned(timer) && host.timerActive(),
+    async stop() {
+      ensure();
+      for (const name of [panel, daemon]) {
+        const key = running(name);
+        if (!key) continue;
+        check(chatsFree(cfg.stateDir) && host.alone(name), 'busy');
+        ensure();
+        control('stop', name);
+        check(!running(name), 'stop-failed');
+      }
+    },
+    async start(key) {
+      ensure();
+      check(!running(daemon) && !running(panel), 'still-running');
+      const saved = proxy();
+      const next = key === 'next';
+      if (next) {
+        host.unused();
+        ownerDirectory(cfg.systemCurator, true);
+        writeAtomic(dir, 'probe', randomUUID());
+      }
+      for (const [name, text] of Object.entries(files)) {
+        const path = join(units, name);
+        if (next) {
+          mkdir(dirname(path));
+          safe(dirname(path), true);
+          writeFileSync(path, text, { flag: 'wx', mode: 0o600, flush: true });
+        } else if (owned(name)) rmSync(path);
+        else continue;
+        syncDir(dirname(path));
+      }
+      control('daemon-reload');
+      ensure();
+      for (const name of [daemon, panel]) control('start', name);
+      await host.check(key);
+      replaceProxy(host, saved, key);
+    },
+    async enable() {
+      ensure();
+      check(owned(observer) && owned(timer), 'wrong-unit');
+      control('enable', '--now', timer);
+      await host.firstTick();
+    },
+    disable() {
+      ensure();
+      if (owned(timer) || owned(observer)) control('daemon-reload');
+      if (owned(timer)) control('disable', '--now', timer);
+      if (owned(observer)) control('stop', observer);
+    },
+  };
+}
+
+const units = '/etc/systemd/system', node = '/usr/bin/node';
+const system = (...args) => command('/usr/bin/systemctl', args, { timeout: 120000 });
+const property = (unit, key) => system('show', unit, '-p' + key, '--value');
+const pid = unit => Number(property(unit, 'MainPID'));
+const gate = join(dirname(installed.web), 'previous/scripts/pult-gate.mjs');
+function checkBases() {
+  for (const [key, path] of Object.entries(installed)) {
+    const saved = json(join(dirname(path), 'receipt.json'));
+    check(saved.phase === 'applied' && saved.active === bases[key] && tree(path) === bases[key], 'incompatible-' + key);
+  }
+  check(sha(bytes(gate)) === '0e513bacdf870a4c417fc1bd3d0ae29e87dd71c29453363bb65af9d852dd2573', 'web-changed');
+}
+
+function liveHost(dir) {
+  const cfg = json(join(checkout, 'config.json'));
+  check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web') && cfg.codexOnly
+    && cfg.ntfyCommands && cfg.ntfyTopic && (cfg.webPort ?? 7690) === 7690, 'unsupported-config');
+  safe(cfg.stateDir, true);
+  // Same pinned HTTPS entry and existing account as setup-web and chat-steer.
+  const base = new URL(cfg.webPublicUrl);
+  check(sha(base.href) === '41a31b9441eac2cc41b485480c5e4bce4f34a7762348224e09a5c70658a3cd38', 'unexpected-login-url');
+  const accounts = bytes('/root/.config/ntfy-credentials', 0o077).toString().split('\n')
+    .filter(line => line.startsWith('terminal '));
+  const [, owner, password] = accounts[0]?.trim().split(/\s+/) ?? [];
+  const policy = cfg.systemCurator;
+  check(accounts.length === 1 && password && owner && policy?.owner === owner && policy.proxyOrigin === base.origin
+    && policy.proxySocket === socket && policy.recovery === true, 'owner-unconfirmed');
+  const user = property('caddy.service', 'User') || 'root';
+  if (user === 'root') check(policy.proxyGid === undefined, 'unsafe-proxy');
+  else {
+    check(user === 'caddy' && policy.proxyGid > 0 && Number(command('/usr/bin/id', ['-g', user])) === policy.proxyGid,
+      'unsafe-proxy');
+    const group = command('/usr/bin/getent', ['group', String(policy.proxyGid)]).split(':');
+    check(group[0] === user && ['', user].includes(group[3]) && command('/usr/bin/getent', ['passwd'])
+      .split('\n').every(row => Number(row.split(':')[3]) !== policy.proxyGid || row.startsWith(user + ':')), 'unsafe-proxy');
+  }
+  const authorization = 'Basic ' + Buffer.from(owner + ':' + password).toString('base64');
+  const tcp = 'http://127.0.0.1:7690/';
+  const next = join(journal, 'next');
+  const argv = (name, key) => {
+    const old = key === 'previous';
+    return name === daemon ? [node, join(old ? installed.git : next, 'autopilot.mjs'), 'run']
+      : [node, '--import=' + (old ? gate : join(next, 'scripts/pult-gate.mjs')),
+        join(old ? installed.web : next, 'web/server.mjs')];
+  };
+  function running(name) {
+    const id = pid(name);
+    if (!id) return null;
+    const cmd = readFileSync('/proc/' + id + '/cmdline', 'utf8').split('\0').slice(0, -1);
+    for (const key of ['previous', 'next']) if (same(cmd, argv(name, key))) return key;
+    throw Error('wrong-service');
+  }
+  function alone(name) {
+    const id = pid(name);
+    return id > 0 && readFileSync('/sys/fs/cgroup/system.slice/' + name + '/cgroup.procs', 'utf8').trim() === String(id);
+  }
+  function assertRunning(key) {
+    for (const [name, lock] of [[daemon, 'daemon.lock'], [panel, 'web/server.pid']]) {
+      check(running(name) === key && property(name, 'ActiveState') === 'active'
+        && property(name, 'ExecStart').includes('argv[]=' + argv(name, key).join(' ') + ' ;')
+        && livePid(join(cfg.stateDir, lock)) === pid(name), 'service-not-ready');
+    }
+    if (key === 'next') {
+      const marker = json(join(cfg.stateDir, 'system-curator/dispatcher.json'));
+      check(marker.protocol === 1 && marker.invocation === property(daemon, 'InvocationID'), 'incompatible-dispatcher');
+      for (const name of [observer, timer]) {
+        check(property(name, 'FragmentPath') === join(units, name) && !property(name, 'DropInPaths'), 'foreign-unit');
+      }
+    }
+  }
+  return {
+    cfg, owner, units, running, alone, control: system, caddyfile: '/etc/caddy/Caddyfile',
+    unused() {
+      check(!system('list-unit-files', '--no-legend', observer, timer)
+        && !system('list-units', '--all', '--no-legend', observer, timer)
+        && !stat(join(units, observer + '.d')) && !stat(join(units, timer + '.d')), 'foreign-unit');
+    },
+    async idle() {
+      const response = await get(tcp + 'api/chats');
+      check(response.ok && Array.isArray((await response.json()).projects), 'chats-failed');
+      return alone(daemon) && alone(panel);
+    },
+    async check(key) {
+      checkBases();
+      for (let i = 0; ; i++) {
+        try { assertRunning(key); return; }
+        catch (error) {
+          if (i >= 40) throw error;
+          await sleep(250);
+        }
+      }
+    },
+    access(key) {
+      const html = join(key === 'next' ? next : installed.web, 'web/index.html');
+      const probe = key === 'next' && !existsSync(join(dir, 'opened')) && bytes(join(dir, 'probe'), 0o077).toString();
+      return checkAccess({ base: base.href, tcp, owner, authorization, html, probe }, key);
+    },
+    async firstTick() {
+      // OnBootSec fires immediately on an already running host. A timer
+      // alone can be active even if its oneshot cannot execute the script.
+      for (let n = 0; n < 180; n++) {
+        check(property(observer, 'Result') === 'success', 'timer-failed');
+        if (Number(property(observer, 'ExecMainStartTimestampMonotonic')) > 0
+          && property(observer, 'ActiveState') === 'inactive' && property(observer, 'ExecMainStatus') === '0') return;
+        await sleep(500);
+      }
+      throw Error('timer-failed');
+    },
+    timerActive() {
+      return property(timer, 'UnitFileState') === 'enabled' && property(timer, 'ActiveState') === 'active'
+        && property(observer, 'Result') === 'success';
+    },
+  };
+}
+
+function checkSources(manifest, head) {
+  for (const [path, hash] of Object.entries(manifest.inputs)) {
+    const data = gitSync(checkout, ['show', head + ':' + path], { encoding: 'buffer' });
+    check(sha(data) === hash && bytes(join(checkout, path)).equals(data), 'source-changed');
+  }
+}
+
+async function submit(mode) {
+  check(!stat(journal) && !stat(join(units, worker)), 'already-requested');
+  const parent = dirname(journal);
+  const dir = mkdtempSync(join(parent, 'system-curator-'));
+  try {
+    const host = liveHost(dir);
+    space(parent, host.cfg);
+    checkBases();
+    const manifest = build(dir, installed);
+    stageProxy(dir, host);
+    const r = request(dir, host.cfg, manifest);
+    checkSources(manifest, r.head);
+    await serviceAdapter(dir, host).check('previous');
+    if (mode === 'preflight') return { phase: 'ready', version: r.version, runId: r.runId, versions: r.versions };
+    command('/usr/bin/sync', ['-f', dir]);
+    renameSync(dir, journal);
+    syncDir(parent);
+    writeFileSync(join(units, worker), unitFor(journal), { flag: 'wx', mode: 0o600, flush: true });
+    syncDir(units);
+    system('daemon-reload');
+    system('enable', '--now', worker);
+    for (let n = 0; n < 180; n++) {
+      const current = status(journal);
+      if (current.id === r.id && current.acceptedAt && current.phase === 'waiting')
+        return { ...current, receipt: join(journal, 'receipt.json') };
+      if (current.phase === 'refused') break;
+      await sleep(250);
+    }
+    throw Error('missing-acknowledgement');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+async function execute() {
+  check(root === join(journal, 'executor') && pid(worker) === process.pid, 'external-worker-required');
+  const r = status(journal);
+  inspect(journal, r, ['executor']);
+  check(r.versions.previous === bases.git && r.versions['previous-web'] === bases.web, 'base-changed');
+  const io = serviceAdapter(journal, liveHost(journal));
+  for (;;) {
+    const result = await advance(journal, io);
+    if (result.phase === 'rollback-failed' || existsSync(join(journal, 'finished'))) return result;
+    await sleep(1000);
+  }
+}
+
+async function main(mode, flag) {
+  check(process.argv.length === 4, 'invalid-arguments');
+  if (mode === 'rehearse' && flag === '--isolated') {
+    const home = mkdtempSync(join(tmpdir(), 'sc-'));
+    const before = version();
+    try {
+      execFileSync(process.execPath, ['--test', 'test/system-curator-release.test.mjs'], {
+        cwd: root, stdio: 'inherit', env: { PATH: process.env.PATH, HOME: home, TMPDIR: home, TZ: 'UTC',
+          GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file' },
+      });
+      check(before === version(), 'source-changed');
+      return { phase: 'rehearsed', version: before, bases };
+    } finally { rmSync(home, { recursive: true, force: true }); }
+  }
+  check(flag === '--live' && process.getuid() === 0, 'invalid-mode');
+  if (mode === 'execute') return execute();
+  check(root === checkout && process.cwd() === checkout, 'wrong-checkout');
+  if (['preflight', 'handoff'].includes(mode)) return submit(mode);
+  check(['status', 'rollback'].includes(mode), 'invalid-mode');
+  if (!stat(journal) && mode === 'status') return { phase: 'absent' };
+  safe(journal, true, 0o077);
+  const r = json(join(journal, 'receipt.json'));
+  if (mode === 'rollback') {
+    check(bytes(join(units, worker)).toString() === unitFor(journal) && !pid(worker), 'wrong-worker');
+    const request = prepareReturn(journal, liveHost(journal).cfg);
+    system('start', worker);
+    return request;
+  }
+  if (['applied', 'rolled-back'].includes(r.phase)) {
+    const next = r.phase === 'applied';
+    inspect(journal, r, next ? ['next'] : ['previous', 'previous-web']);
+    check(existsSync(join(journal, 'finished')) && r.active === r.versions[next ? 'next' : 'previous']
+      && r.web === r.versions[next ? 'next' : 'previous-web'] && (!next && !r.backup ||
+        digest(join(backupRoot(journal, r), 'backup')) === r.backup), 'unconfirmed');
+    const io = serviceAdapter(journal, liveHost(journal));
+    await io.check(next ? 'next' : 'previous');
+    if (next) check(io.timerActive(), 'timer-failed');
+  }
+  return r;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { console.log(JSON.stringify(await main(...process.argv.slice(2)))); }
+  catch (error) { console.error(reason(error)); process.exitCode = 1; }
+}

@@ -1,0 +1,364 @@
+Task 5 | 4136634 | 2026-12-21 14:18:47 UTC
+v22.23.3
+Temporary HOME, state, local bare Git, fake units, loopback Caddy. GIT_ALLOW_PROTOCOL=file GIT_CONFIG_NOSYSTEM=1 TZ=UTC
+SHA-256
+bc8674f563c35ff39c01705aa991184ea5086882b133539dd6e486ac304de122  scripts/git-isolation-release.mjs
+fc7c3e2dffb16c20027c7d0c7d5d0839b778f76ce91d4e98fd79739a2ff6e674  scripts/system-curator-release.mjs
+e1c019580bbc6bbf6302e46375e54e05b51b95c2b454e12ff775dfaf5a03b81b  test/system-curator-release.test.mjs
+3c5ca8ef442b6d1a342f424d589b017048cc8c3c963502f14e618b4116f6d211  systemd/agent-autopilot-system-curator.service
+0a620de78cde80abe1b0238a7ff39078a46fc3d23e5f3ecbd3ddb04abfa8455c  systemd/agent-autopilot-system-curator.timer
+bc8941ab526f7d23f088987373216609eb4769360d84cbbf7c7a1fd9e37669ea  web/system-curator.caddy
+
+node --check scripts/system-curator-release.mjs && node --check scripts/git-isolation-release.mjs && node --check test/system-curator-release.test.mjs
+exit 0
+TZ=UTC node --test [--test-name-pattern=...] test/system-curator-release.test.mjs
+red (exit 1)
+not ok 1 - pin both installed packages, the verified runtime, timer and external executor
+# tests 1
+# pass 0
+# fail 1
+build (exit 1)
+not ok 1 - pin both installed packages, the verified runtime, timer and external executor
+# tests 1
+# pass 0
+# fail 1
+build2 (exit 1)
+not ok 1 - pin both installed packages, the verified runtime, timer and external executor
+# tests 1
+# pass 0
+# fail 1
+build-green (exit 0)
+# tests 1
+# pass 1
+# fail 0
+handoff-red (exit 1)
+not ok 1 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+# tests 1
+# pass 0
+# fail 1
+handoff (exit 0)
+# tests 8
+# pass 8
+# fail 0
+proxy-red (exit 1)
+not ok 1 - only replace the authenticated panel proxy with an explicitly confirmed owner
+not ok 2 - minimal observer rights and a separate, serialized external unit
+# tests 2
+# pass 0
+# fail 2
+proxy (exit 0)
+# tests 3
+# pass 3
+# fail 0
+adapter-red (exit 1)
+not ok 1 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+# tests 1
+# pass 0
+# fail 1
+adapter (exit 0)
+# tests 1
+# pass 1
+# fail 0
+cli-red (exit 1)
+not ok 1 - reject ambiguous commands without probing a host or using a caller-supplied path
+# tests 1
+# pass 0
+# fail 1
+cli (exit 0)
+# tests 1
+# pass 1
+# fail 0
+watch-red (exit 1)
+not ok 1 - a project curator may log a scheduled check while its settings stay intact
+# tests 1
+# pass 0
+# fail 1
+watch (exit 0)
+# tests 4
+# pass 4
+# fail 0
+adjusted (exit 0)
+# tests 6
+# pass 6
+# fail 0
+red: missing system curator release procedure
+build: unsafe-permissions (tar); build2: target already exists after rejecting second base
+handoff-red: missing request; proxy-red: missing proxyConfig/unitFiles; adapter-red: missing stageProxy
+cli-red: missing expected exception; watch-red: rollback-failed / curator-changed on a scheduled log update
+
+TZ=UTC node --test --test-concurrency=2 test/git-isolation-release.test.mjs test/git-reconcile-release.test.mjs test/system-curator-web.test.mjs test/control-access.test.mjs
+TMPDIR=$PWD/logs/t (exit 1) Chromium: SingletonSocket path too long
+not ok 6 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+not ok 8 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+not ok 45 - owner can use the monitor on the Overview and guest sees no card
+# tests 45
+# pass 42
+# fail 3
+TMPDIR=$PWD (exit 0)
+ok 1 - empty startup creates one private snapshot, repeated migration preserves it
+ok 2 - additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+ok 3 - stable IDs isolate namesakes, runs, releases and existing task conversations
+ok 4 - Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+ok 5 - control routes reject symlink substitutions, including after a valid write
+ok 6 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 7 - Caddy protects curator settings, freezes the series and serializes owner actions
+ok 8 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 9 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 10 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 11 - preserve queue and run history, apply once, modern=false
+ok 12 - preserve queue and run history, apply once, modern=true
+ok 13 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 14 - refuse before stopping for unconfirmed-commit
+ok 15 - refuse before stopping for unconfirmed-remote
+ok 16 - refuse before stopping for no-space
+ok 17 - refuse before stopping for package-changed
+ok 18 - refuse before stopping for config-changed
+ok 19 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 20 - after an interrupted stop the external process recovers once, even across a second interruption
+ok 21 - legacy pending must predate the handoff and belong to its verified history
+ok 22 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 23 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 24 - reject a changed executor before taking the pause
+ok 25 - the service adapter checks both processes and restores only its own systemd override
+ok 26 - the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 27 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 28 - the external worker waits for the Git index lock without removing it
+ok 29 - a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 30 - a crash after starting the new package recovers the prior version without a second activation
+ok 31 - review: a changed upstream during the last idle check prevents shutdown
+ok 32 - review: the service adapter rechecks the handoff after waiting for children
+ok 33 - release uses verified package and only three overlays
+ok 34 - dispatcher-only release with active web chat confirmed
+ok 35 - dispatcher-only release with active web chat failed
+ok 36 - dispatcher-only release with active web chat busy
+ok 37 - dispatcher-only release with active web chat unpaused
+ok 38 - dispatcher-only release with active web chat duplicate
+ok 39 - dispatcher-only release with active web chat changed
+ok 40 - a concurrent resume prohibits a second restart
+ok 41 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 42 - owner summary projects only the selected catalog and has a safe task or journal destination
+ok 43 - Caddy authenticates the owner for global and selected overview, journal and mode
+ok 44 - sending a recovery request does not clear an open queue incident
+ok 45 - owner can use the monitor on the Overview and guest sees no card
+# tests 45
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 39784.616757
+
+TZ=UTC node --test test/system-curator-release.test.mjs && node scripts/system-curator-release.mjs rehearse --isolated
+TAP version 13
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 1 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1645.857923
+  type: 'test'
+  ...
+# Subtest: require the committed review and exact rehearsal version
+ok 2 - require the committed review and exact rehearsal version
+  ---
+  duration_ms: 1522.835847
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 3 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3555.568461
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 4 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 1954.289158
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 5 - fail closed on package-changed
+  ---
+  duration_ms: 1935.976937
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 6 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 1749.938665
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 7 - fail closed on partial
+  ---
+  duration_ms: 2610.937099
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 8 - fail closed on timer
+  ---
+  duration_ms: 2636.961049
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 9 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 3.334557
+  type: 'test'
+  ...
+# Subtest: real Caddy protects the packaged panel during installation and after rollback
+ok 10 - real Caddy protects the packaged panel during installation and after rollback
+  ---
+  duration_ms: 12524.17765
+  type: 'test'
+  ...
+# Subtest: minimal observer rights and a separate, serialized external unit
+ok 11 - minimal observer rights and a separate, serialized external unit
+  ---
+  duration_ms: 29.700441
+  type: 'test'
+  ...
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 12 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 2950.296143
+  type: 'test'
+  ...
+# Subtest: reject ambiguous commands without probing a host or using a caller-supplied path
+ok 13 - reject ambiguous commands without probing a host or using a caller-supplied path
+  ---
+  duration_ms: 1182.950288
+  type: 'test'
+  ...
+# Subtest: a project curator may log a scheduled check while its settings stay intact
+ok 14 - a project curator may log a scheduled check while its settings stay intact
+  ---
+  duration_ms: 2663.547736
+  type: 'test'
+  ...
+# Subtest: restart during switching cannot replay installation or clear a late owner pause
+ok 15 - restart during switching cannot replay installation or clear a late owner pause
+  ---
+  duration_ms: 1892.092424
+  type: 'test'
+  ...
+# Subtest: an unverifiable rollback keeps the queue guarded and never claims success
+ok 16 - an unverifiable rollback keeps the queue guarded and never claims success
+  ---
+  duration_ms: 2671.861253
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 41839.183537
+TAP version 13
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 1 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1693.517664
+  type: 'test'
+  ...
+# Subtest: require the committed review and exact rehearsal version
+ok 2 - require the committed review and exact rehearsal version
+  ---
+  duration_ms: 1631.148778
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 3 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3553.367889
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 4 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 1954.794941
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 5 - fail closed on package-changed
+  ---
+  duration_ms: 1860.995543
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 6 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 1636.413196
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 7 - fail closed on partial
+  ---
+  duration_ms: 2647.810887
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 8 - fail closed on timer
+  ---
+  duration_ms: 2681.315444
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 9 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 3.023727
+  type: 'test'
+  ...
+# Subtest: real Caddy protects the packaged panel during installation and after rollback
+ok 10 - real Caddy protects the packaged panel during installation and after rollback
+  ---
+  duration_ms: 12338.985151
+  type: 'test'
+  ...
+# Subtest: minimal observer rights and a separate, serialized external unit
+ok 11 - minimal observer rights and a separate, serialized external unit
+  ---
+  duration_ms: 32.612644
+  type: 'test'
+  ...
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 12 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 2935.510733
+  type: 'test'
+  ...
+# Subtest: reject ambiguous commands without probing a host or using a caller-supplied path
+ok 13 - reject ambiguous commands without probing a host or using a caller-supplied path
+  ---
+  duration_ms: 1179.946892
+  type: 'test'
+  ...
+# Subtest: a project curator may log a scheduled check while its settings stay intact
+ok 14 - a project curator may log a scheduled check while its settings stay intact
+  ---
+  duration_ms: 2537.607819
+  type: 'test'
+  ...
+# Subtest: restart during switching cannot replay installation or clear a late owner pause
+ok 15 - restart during switching cannot replay installation or clear a late owner pause
+  ---
+  duration_ms: 1919.226057
+  type: 'test'
+  ...
+# Subtest: an unverifiable rollback keeps the queue guarded and never claims success
+ok 16 - an unverifiable rollback keeps the queue guarded and never claims success
+  ---
+  duration_ms: 2760.704312
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 41714.689826
+{"phase":"rehearsed","version":"d5925edfa6689617dc616e9153ecbde14ec3e5786de191a054e4aca449bf8420","bases":{"git":"c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31","web":"e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa"}}
+exit 0
