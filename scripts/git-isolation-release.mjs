@@ -157,12 +157,48 @@ export function request(dir, cfg, manifest, release = isolation) {
     const repo = cfg.autopilotDir;
     check(cfg.pushAfterTask === true, 'disabled');
     const head = git(repo, 'rev-parse', 'HEAD');
-    const runId = authorize(loadWorkerState(cfg.stateDir), repo, head, git(repo, 'show', head + ':' + plan),
+    const state = loadWorkerState(cfg.stateDir);
+    const runId = authorize(state, repo, head, git(repo, 'show', head + ':' + plan),
       git(repo, 'show', head + ':' + progress), manifest.version, release);
-    return record(dir, 'requested', { id: randomUUID(), runId, head, destination: destination(repo),
+    const target = destination(repo);
+    checkPending(repo, state, state.runs[runId], target);
+    return record(dir, 'requested', { id: randomUUID(), runId, head, destination: target,
       config: sha(regular(join(repo, 'config.json'))), version: manifest.version, versions: manifest.versions,
       manifest: sha(regular(join(dir, 'manifest.json'))) });
   });
+}
+
+// Check the same history before handoff and again against the confirmed tip.
+// An isolated transfer that never produced a commit cannot prove delivery.
+// Require a later successful delivery for the same task and destination.
+function checkPending(repo, state, run, target) {
+  const runs = Object.values(state.runs);
+  for (const prior of runs) {
+    if (prior.runId === run.runId || prior.pushStatus !== 'pending') continue;
+    check(!prior.delivery && prior.result === 'ok'
+      && prior.finishedAt && prior.finishedAt <= run.startedAt && !state.blocks[prior.planId], 'unconfirmed-run');
+    const local = prior.projectDir === repo;
+    let commit = prior.commit;
+    if (commit == null && prior.reports.checkout && !prior.pushProcess && !prior.reports.proof
+        && ['artifact', 'conflict'].includes(prior.blocker) && prior.reports.pushRequired
+        && prior.reports.destination && prior.reports.branch
+        && (!local || (prior.reports.destination === target && prior.reports.branch === branch))) {
+      const retry = runs.find(r => r.planId === prior.planId && r.taskId === prior.taskId
+        && r.projectDir === prior.projectDir && r.planPath === prior.planPath && r.startedAt >= prior.finishedAt
+        && r.finishedAt && r.finishedAt <= run.startedAt && r.result === 'ok' && r.pushStatus === 'sent'
+        && r.reports.destination === prior.reports.destination && r.reports.branch === prior.reports.branch
+        && r.reports.pushRequired
+        && r.delivery?.phase === 'confirmed' && r.delivery.tip === r.commit);
+      check(retry && /^[a-f0-9]{40}$/.test(prior.revision), 'unconfirmed-run');
+      // Only the queue can attest a neighboring project's completed delivery.
+      // Its objects and working tree are outside the operator's scope.
+      if (!local) continue;
+      commit = retry.commit;
+      git(repo, 'merge-base', '--is-ancestor', prior.revision, commit);
+    }
+    check(local && /^[a-f0-9]{40}$/.test(commit), 'unconfirmed-run');
+    git(repo, 'merge-base', '--is-ancestor', commit, run.revision);
+  }
 }
 
 export function confirm(repo, state, receipt, { plan } = isolation) {
@@ -183,14 +219,7 @@ export function confirm(repo, state, receipt, { plan } = isolation) {
     && log === read(join(repo, progress)) && after === read(join(repo, plan))
     && handoffPlan(before, false) && handoffPlan(after, true) && onlyTaskTicks(before, after, 'Task 8'),
   'unconfirmed-commit');
-  // Historical reviews leave "pending" on finished runs. Only accept those
-  // whose commits are already ancestors of this verified remote tip.
-  for (const prior of Object.values(state.runs)) {
-    if (prior.pushStatus !== 'pending') continue;
-    check(!prior.delivery && prior.projectDir === repo && prior.result === 'ok'
-      && /^[a-f0-9]{40}$/.test(prior.commit) && prior.finishedAt <= r.startedAt, 'unconfirmed-run');
-    get('merge-base', '--is-ancestor', prior.commit, r.revision);
-  }
+  checkPending(repo, state, r, receipt.destination);
   check(get('ls-remote', '--exit-code', '--refs', 'origin', branch) === r.commit + '\t' + branch
     && destination(repo) === receipt.destination && r.commit === get('rev-parse', 'HEAD'), 'unconfirmed-remote');
   return r.commit;

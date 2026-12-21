@@ -103,3 +103,11 @@ Unified-Shell-Verified: review full rehearse 2d810684c2bf101cbe151860e4d924bf28f
 - 2026-12-21 18:38:13 UTC Task 7: сделано — исправлены три дефекта навигации и прокрутки, проверены 33 PNG, полный набор 1645/1645 и репетиция 13/13 прошли.
 
 - 2026-12-21 19:32:50 UTC Task 8: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: разрешить отдельный запуск выпуска из основной копии после подтверждения [базовой версии Системного Куратора](2026-12-21-system-curator.progress.md#L142) `006eebbdfa9c…`. В `c67bd88` хеши входов, исходного HTML из `41eb055`, собранной страницы и версия `2d810684c2bf101cbe151860e4d924bf28fa1790f446e4299e09d0d6cb6f8b02` совпали с [манифестом Task 7](../evidence/2026-12-21-unified-shell-task7.log#L2778). Из изолированного дерева `node scripts/unified-shell-release.mjs preflight --live` и `node scripts/unified-shell-release.mjs status --live` вернули [`invalid-mode`](../../scripts/unified-shell-release.mjs#L307), обе команды с кодом 1 до обращения к рабочей среде. Резервная копия и статус выпуска не подтверждены. Передачу не запускали, сервер не меняли, откат не требовался.
+
+## Повторная проверка совместимости 21 декабря 2026 года
+
+- [Независимое ревью и повтор после исправлений](2026-12-21-release-compatibility.progress.md#замечания-и-проверки-исправлений) пройдены. [Манифесты и контрольные суммы](../evidence/2026-12-21-release-compatibility-task4-checks.log) сверены до и после запусков на Node v22.23.3. База Куратора — `78112f4e9fa75fe997fd3da388b516a8bcd1ec25c4bd5dad7074042ac04e7c5e`.
+- `TZ=UTC npm test` — [1684/1684](../evidence/2026-12-21-release-compatibility-task4-full-1.log#L10424), код 0. [Повтор 1681/1684](../evidence/2026-12-21-release-compatibility-task4-full-2.log#L10459), код 1. [По отдельности 3/3](../evidence/2026-12-21-release-compatibility-task4-retry.log), коды 0. [Итоговый полный прогон 1684/1684](../evidence/2026-12-21-release-compatibility-task4-full-3.log#L10424), код 0, без ошибок, отмен и пропусков.
+- `node scripts/unified-shell-release.mjs rehearse --isolated` — [16/16, rehearsed](../evidence/2026-12-21-release-compatibility-task4-rehearse.log#L280), код 0. Подтверждена стендовая версия. Установку на сервере не выполняли.
+
+Unified-Shell-Verified: review full rehearse 0740be9937118c32e19f11f2e1b298c5940bc6cca26356df5c3344112aa00078

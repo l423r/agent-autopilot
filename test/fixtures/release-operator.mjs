@@ -23,7 +23,7 @@ export async function assignment(t, kind, manifest) {
   const prep = 'docs/plans/2026-12-21-release-compatibility.md';
   put(prep, Array.from({ length: 5 }, (_, i) => task(i + 1, true)).join(''));
   put('docs/release-compatibility-result.md', '# Result\n');
-  for (const name of [...Object.keys(manifest.inputs), 'scripts/operator-release.mjs']) {
+  for (const name of [...Object.keys(manifest.inputs), 'scripts/operator-release.mjs', 'lib/worker-state.mjs']) {
     put(name, readFileSync(name));
   }
   put('.gitignore', 'config.json\n');

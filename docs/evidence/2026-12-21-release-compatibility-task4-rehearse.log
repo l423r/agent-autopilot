@@ -1,0 +1,290 @@
+
+$ node scripts/system-curator-release.mjs rehearse --isolated
+2026-12-21 22:50:45 UTC
+TAP version 13
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 1 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1779.696184
+  type: 'test'
+  ...
+# Subtest: require the committed review and exact rehearsal version
+ok 2 - require the committed review and exact rehearsal version
+  ---
+  duration_ms: 1645.859324
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 3 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3632.998231
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 4 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 2034.422725
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 5 - fail closed on package-changed
+  ---
+  duration_ms: 2094.533763
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 6 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 1912.395626
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 7 - fail closed on partial
+  ---
+  duration_ms: 2739.79592
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 8 - fail closed on timer
+  ---
+  duration_ms: 2729.010947
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 9 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 4.162087
+  type: 'test'
+  ...
+# Subtest: real Caddy protects the packaged panel during installation and after rollback
+ok 10 - real Caddy protects the packaged panel during installation and after rollback
+  ---
+  duration_ms: 16492.748451
+  type: 'test'
+  ...
+# Subtest: minimal observer rights and a separate, serialized external unit
+ok 11 - minimal observer rights and a separate, serialized external unit
+  ---
+  duration_ms: 28.396022
+  type: 'test'
+  ...
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 12 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 2989.337049
+  type: 'test'
+  ...
+# Subtest: reject ambiguous commands without probing a host or using a caller-supplied path
+ok 13 - reject ambiguous commands without probing a host or using a caller-supplied path
+  ---
+  duration_ms: 1282.670633
+  type: 'test'
+  ...
+# Subtest: a project curator may log a scheduled check while its settings stay intact
+ok 14 - a project curator may log a scheduled check while its settings stay intact
+  ---
+  duration_ms: 2799.877603
+  type: 'test'
+  ...
+# Subtest: restart during switching cannot replay installation or clear a late owner pause
+ok 15 - restart during switching cannot replay installation or clear a late owner pause
+  ---
+  duration_ms: 1996.528475
+  type: 'test'
+  ...
+# Subtest: an unverifiable rollback keeps the queue guarded and never claims success
+ok 16 - an unverifiable rollback keeps the queue guarded and never claims success
+  ---
+  duration_ms: 2906.524917
+  type: 'test'
+  ...
+# Subtest: review: rollback uses verified readers even when the installed package is damaged
+ok 17 - review: rollback uses verified readers even when the installed package is damaged
+  ---
+  duration_ms: 3480.043802
+  type: 'test'
+  ...
+# Subtest: both releases pin the exact TLS login and the authenticated route on that site
+ok 18 - both releases pin the exact TLS login and the authenticated route on that site
+  ---
+  duration_ms: 5.357834
+  type: 'test'
+  ...
+# Subtest: both probes reject a missing challenge or redirect before sending credentials
+ok 19 - both probes reject a missing challenge or redirect before sending credentials
+  ---
+  duration_ms: 7.778685
+  type: 'test'
+  ...
+# Subtest: parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 20 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+  ---
+  duration_ms: 2416.580212
+  type: 'test'
+  ...
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 21 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 6317.968174
+  type: 'test'
+  ...
+# Subtest: operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+ok 22 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+  ---
+  duration_ms: 9533.808748
+  type: 'test'
+  ...
+# Subtest: prepare missing systemCurator only after owner verification and return the exact old config
+ok 23 - prepare missing systemCurator only after owner verification and return the exact old config
+  ---
+  duration_ms: 158.45672
+  type: 'test'
+  ...
+# Subtest: review: a rejected return keeps the active Curator and permits a verified retry
+ok 24 - review: a rejected return keeps the active Curator and permits a verified retry
+  ---
+  duration_ms: 3709.651184
+  type: 'test'
+  ...
+# Subtest: review: preserve an operator edit between config validation and replacement
+ok 25 - review: preserve an operator edit between config validation and replacement
+  ---
+  duration_ms: 344.95284
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=false
+ok 26 - review: pending isolated rejection requires a confirmed retry, neighbor=false
+  ---
+  duration_ms: 3186.819115
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=true
+ok 27 - review: pending isolated rejection requires a confirmed retry, neighbor=true
+  ---
+  duration_ms: 3190.940538
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79741.705348
+{"phase":"rehearsed","version":"78112f4e9fa75fe997fd3da388b516a8bcd1ec25c4bd5dad7074042ac04e7c5e","bases":{"isolation":"c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31","web":"e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa"}}
+2026-12-21 22:52:05 UTC
+exit=0
+
+$ node scripts/unified-shell-release.mjs rehearse --isolated
+2026-12-21 22:52:05 UTC
+TAP version 13
+# Subtest: reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  ---
+  duration_ms: 103.972184
+  type: 'test'
+  ...
+# Subtest: preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  ---
+  duration_ms: 911.375367
+  type: 'test'
+  ...
+# Subtest: reject changed page or module, including a local edit during the HTTP check
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+  ---
+  duration_ms: 257.859476
+  type: 'test'
+  ...
+# Subtest: failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  ---
+  duration_ms: 471.525493
+  type: 'test'
+  ...
+# Subtest: never overwrite an edited active file or trust a damaged backup on return
+ok 5 - never overwrite an edited active file or trust a damaged backup on return
+  ---
+  duration_ms: 968.619742
+  type: 'test'
+  ...
+# Subtest: simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  ---
+  duration_ms: 385.759742
+  type: 'test'
+  ...
+# Subtest: only Task 8 on the reviewed commit and package may hand off
+ok 7 - only Task 8 on the reviewed commit and package may hand off
+  ---
+  duration_ms: 55.385932
+  type: 'test'
+  ...
+# Subtest: reject a different Curator receipt, server or installed tree even with valid HTML
+ok 8 - reject a different Curator receipt, server or installed tree even with valid HTML
+  ---
+  duration_ms: 67.01596
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 9 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 11729.003332
+  type: 'test'
+  ...
+# Subtest: isolated mode rejects all live operations
+ok 10 - isolated mode rejects all live operations
+  ---
+  duration_ms: 1032.590291
+  type: 'test'
+  ...
+# Subtest: preflight verifies a disposable backup and exchange, status checks the retained original
+ok 11 - preflight verifies a disposable backup and exchange, status checks the retained original
+  ---
+  duration_ms: 610.267638
+  type: 'test'
+  ...
+# Subtest: an interrupted switch can only return, and failed verification does not claim a rollback
+ok 12 - an interrupted switch can only return, and failed verification does not claim a rollback
+  ---
+  duration_ms: 597.861381
+  type: 'test'
+  ...
+# Subtest: a process change during preparation prevents any exposure of the new page
+ok 13 - a process change during preparation prevents any exposure of the new page
+  ---
+  duration_ms: 258.1151
+  type: 'test'
+  ...
+# Subtest: a rewritten receipt cannot authorize a different page even with a matching digest
+ok 14 - a rewritten receipt cannot authorize a different page even with a matching digest
+  ---
+  duration_ms: 416.699126
+  type: 'test'
+  ...
+# Subtest: operator checks shell base, recovers a lost reply through status only
+ok 15 - operator checks shell base, recovers a lost reply through status only
+  ---
+  duration_ms: 6749.660078
+  type: 'test'
+  ...
+# Subtest: review: changed owner PNG blocks the shell before the switch
+ok 16 - review: changed owner PNG blocks the shell before the switch
+  ---
+  duration_ms: 3001.044295
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28776.243191
+{"phase":"rehearsed","curator":"78112f4e9fa75fe997fd3da388b516a8bcd1ec25c4bd5dad7074042ac04e7c5e","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"506d8ddd53a9a8985f5613dba333ae9faef50e6a7edbc595a570a717c49a02b7","node":"v22.23.3","inputs":{"web/index.html":"2adcc844e30852d3d62039754771d3232170c576fe63e095177f54e05154dc2a","web/markdown.mjs":"bbc51c96d8459ab230ef7e1728f93bf96193d99c4a5008f717f3eced2fe59ed1","scripts/unified-shell-release.mjs":"1413b9fd47f76d6c2bf7daa772ca689a20916470681381b49e4e9c263232c492","lib/accounts.mjs":"068059dd8513382828474a906a5f15c3e05fe99b7c3914a2086a66064a2cc789","lib/codex-limits.mjs":"5ba4ad5841042f8e85cc3a255004118838c1b0d6d3e59c53e75cc1f09c4d1dc2","lib/curator-help.mjs":"ca008592f41edce3ce4e32abe8b5e41b3698386eb91d805ae835f1e2311a15e8","lib/decide.mjs":"f3b4cccfbec9ab8b521c7bad910a2ec3388b39f9a82b68bca9d08d72ed9c3279","lib/desktop-control.mjs":"2f2c5b52dd00aeb6a13a26e784b0ebfa7b9338d1ece3e8e6b5831e04863ff024","lib/desktop-session.mjs":"abc5868a0b168c46a87b685810cf4339973e5e6e979d92a945c4a6ea8611697b","lib/git-delivery.mjs":"42cdbddca73e2c30577f63225cc3ca9215ed5bde2e3f49e5464c5bf002a12341","lib/memory-store.mjs":"0df840f92f292d717d5f5404e5a6b20883038382d0edc2a2be6ae8fb2596a18e","lib/models.mjs":"98f7eedcab4fa5ce9a46e1f7bd785e7509921859674e817f7f047f5d60e8ed57","lib/pidfile.mjs":"16dae9b26065f2ebc8c73956e3c5678e18ed2481013063756613b8592e2f018a","lib/plan-id.mjs":"e53a44be853d11f453110a3887763ad782cc26bd9405b2ad1bef92d9b967e2b0","lib/plan.mjs":"cb3e70fcca7ff37b217cdddc009450ce6f4d47607741a5ae477b70bf8a316a58","lib/projects.mjs":"b23bfe8222f530d1878eaa4dae0fd9b2ae03203b2ac51fa4f1e7e1e8ed8b1525","lib/queue.mjs":"cb80db2f9faa1d1b5a41e9c59ad6c46619a57aa18c915339f568f224cc2b49c8","lib/quota-history.mjs":"b3000a37e8730746c810910716a054547378238c616bb7bb93d5ae13e8b031e8","lib/runner.mjs":"b3bffc6f8bdec331f85f209fcbb0cd635b05feeac139a9521e23809125e1ac68","lib/state-files.mjs":"0718536f9ddb3fff6e1dbaa623c4eef222b3100f8138081eab3a755f8f48b573","lib/state.mjs":"a988e86b1c17fb4b633d51873f34601d6b8dec915793f9f56d4408e19d3783c6","lib/step-progress.mjs":"2ca4d63010bce1bf95dbfd249c58a4b3e44cd9e6d16344f95a21bd9764718aa1","lib/tmpclean.mjs":"cfae3047270952ce94b2f32b3fa97240986cbcd5d73a8d9472a234296202d40e","lib/worker-budget.mjs":"4a33b37e54d3810e2f50ee79e78468a25ee9f2d76ecfc2b54b33290333ce682d","lib/worker-git.mjs":"3c0f6ebbd470190de8b027e80332430d6e25955dc8328c5cbcf9eddb024c5f5c","lib/worker-panel.mjs":"173d704fb1646b098619f14d59d76f6f1c10871d8530f19ddd7ac560e594cf52","lib/worker-quotas.mjs":"f950851db9bcbba161accb606beb25887bd11144bb4e0a3db643fbb2bad8e162","lib/worker-resources.mjs":"f1c6e4fea855608ac344c4080ec15c81d10e3db069b644cdadfd7748c6bd3c66","lib/worker-state.mjs":"b2213fd88bf0e1fbd8390a6c29a07c0aaa5fd2c384eb9dc25eb62d039c8672e3","lib/worker-transfer.mjs":"a2a89bc44447538a452135d81439f1b7b610e694a60e8c474417c0e8f75a7035","scripts/system-curator-release.mjs":"b6459e189d8315e09fd4123384982011484a06ebdd968172726b3894d0cc3ad3","scripts/git-isolation-release.mjs":"81c2391117320507d7c817fcc814359bf154f93b09a1a7dca637c01ffdbf8216","scripts/operator-release.mjs":"73303a0d56c4ff45c07d14744ae2d54f1571a771f6e73364c723534468d90efd"},"version":"0740be9937118c32e19f11f2e1b298c5940bc6cca26356df5c3344112aa00078"}
+2026-12-21 22:52:35 UTC
+exit=0

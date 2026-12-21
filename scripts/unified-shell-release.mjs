@@ -6,7 +6,7 @@ import { closeSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, r
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { operatorTransfer, challenge, checkAccess, loginAccount, loginTarget, originalHtml as previous, originalMarkdown as oldMarkdown,
+import { checkTree, exchange, operatorFiles, operatorTransfer, challenge, checkAccess, loginAccount, loginTarget, originalHtml as previous, originalMarkdown as oldMarkdown,
   version as curatorVersion, verify as verifyPackage } from './system-curator-release.mjs';
 import { digest } from './git-isolation-release.mjs';
 import { isDeepStrictEqual as same } from 'node:util';
@@ -28,7 +28,7 @@ function regular(path, mask = 0o022) {
 }
 
 export function build() {
-  const files = ['web/index.html', 'web/markdown.mjs', script];
+  const files = ['web/index.html', 'web/markdown.mjs', script, ...operatorFiles];
   const contents = files.map(name => regular(join(root, name)));
   const [html, markdown] = contents;
   const parts = html.toString().split("from './markdown.mjs'");
@@ -45,19 +45,6 @@ function privateDir(dir) {
   const s = lstatSync(dir);
   check(s.isDirectory() && realpathSync(dir) === dir && s.uid === process.getuid()
     && !(s.mode & 0o077), 'unsafe-directory');
-}
-
-// Linux RENAME_EXCHANGE keeps both inodes even if an editor races the
-// last check. Never truncate a local file or serve a half-written page.
-function exchange(index, slot) {
-  execFileSync('/usr/bin/python3', ['-I', '-c', `
-import ctypes, os, sys
-libc = ctypes.CDLL(None, use_errno=True)
-if libc.renameat2(-100, os.fsencode(sys.argv[1]), -100, os.fsencode(sys.argv[2]), 2):
-    raise OSError(ctypes.get_errno(), "exchange failed")
-`, index, slot], { stdio: 'pipe' });
-  syncDir(dirname(index));
-  if (dirname(slot) !== dirname(index)) syncDir(dirname(slot));
 }
 
 function stage(dir, old, page, manifest) {
@@ -235,6 +222,7 @@ export function verifyBase(dir, hash) {
     && run.delivery.tip === receipt.commit && run.commit === receipt.commit, 'wrong-curator');
   for (const key of ['previous', 'previous-web', 'executor']) verifyPackage(dir, pkg, key);
   const next = join(dir, 'next');
+  checkTree(next);
   const files = readdirSync(next, { recursive: true, withFileTypes: true })
     .filter(entry => !entry.isDirectory()).map(entry => join(entry.parentPath, entry.name).slice(next.length + 1)).sort();
   const hashes = Object.fromEntries(files.map(name => [name, sha(regular(join(next, name)))]));

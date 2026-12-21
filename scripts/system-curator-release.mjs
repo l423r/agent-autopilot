@@ -16,7 +16,7 @@ import { gitSync } from '../lib/worker-resources.mjs';
 import { chatsFree, confirm, digest, drained, fileHashes, finish, gitBusy, guard, preserved, ready, record,
   request as requestRelease, snapshot, space, status } from './git-isolation-release.mjs';
 
-import { operatorBinding, operatorTransfer } from './operator-release.mjs';
+import { operatorBinding, operatorModules, operatorTransfer } from './operator-release.mjs';
 export { operatorTransfer };
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -51,6 +51,7 @@ const runtime = [...pairs, ...Object.keys(beforeCurator), 'lib/git-delivery.mjs'
   'web/index.html', 'web/server.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];
 const executor = [script, 'scripts/git-isolation-release.mjs', 'scripts/operator-release.mjs'];
+export const operatorFiles = [...operatorModules, ...executor];
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const reason = e => /^[a-z-]+$/.test(e.message) ? e.message : 'check-failed';
@@ -70,7 +71,7 @@ function bytes(path, mask) {
   return readFileSync(path);
 }
 const json = path => JSON.parse(bytes(path, 0o077));
-function checkTree(dir) {
+export function checkTree(dir) {
   safe(dir, true);
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
@@ -87,7 +88,7 @@ function historical(revision, name) {
   return gitSync(root, ['show', revision + ':' + name], { encoding: 'buffer' });
 }
 function inputs() {
-  return Object.fromEntries([...runtime, ...executor].map(name =>
+  return Object.fromEntries([...new Set([...runtime, ...operatorFiles])].map(name =>
     [name, name === 'web/index.html' ? originalHtml : sha(bytes(join(root, name)))]));
 }
 const identity = inputs => sha(JSON.stringify({ bases, node: process.version, inputs }));
@@ -163,6 +164,9 @@ export function build(dir, old, expected) {
       writeFileSync(file, data, { mode: 0o600 });
     }
   }
+  // Shared modules not in the overlay must already match the pinned package.
+  for (const file of operatorModules)
+    check(sha(bytes(join(next, file))) === hashes[file], 'incompatible-git');
   check(sha(bytes(join(next, 'web/markdown.mjs'))) === originalMarkdown, 'incompatible-web');
   const versions = { previous: expected.git, 'previous-web': expected.web,
     next: tree(next), executor: tree(join(dir, 'executor')) };
@@ -327,6 +331,11 @@ export async function advance(dir, io) {
       record(dir, 'stopping', { commit });
     });
   } catch (error) {
+    // A refused return has not stopped anything. Retain the active receipt
+    // and its backup so status and a subsequent explicit return remain valid.
+    if (r.undo) return finish(dir, cfg, record(dir, 'applied', {
+      reason: reason(error), undo: false, backup: r.originalBackup,
+    }));
     return finish(dir, cfg, record(dir, 'refused', { reason: reason(error) }));
   }
   try {
@@ -501,21 +510,56 @@ export function stageProxy(dir, host) {
   writeJsonAtomic(dir, 'proxy.json', { previous: before, next: after, gid, mode: mode & 0o777 });
 }
 
+// Linux RENAME_EXCHANGE keeps both inodes even if an editor races the
+// last check. Never truncate a local file or serve a half-written page.
+export function exchange(index, slot) {
+  execFileSync('/usr/bin/python3', ['-I', '-c', `
+import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+if libc.renameat2(-100, os.fsencode(sys.argv[1]), -100, os.fsencode(sys.argv[2]), 2):
+    raise OSError(ctypes.get_errno(), "exchange failed")
+`, index, slot], { stdio: 'pipe' });
+  syncDir(dirname(index));
+  if (dirname(slot) !== dirname(index)) syncDir(dirname(slot));
+}
+
+// A check followed by rename can discard a concurrent operator edit. Exchange
+// first, verify the displaced bytes, and keep both files on an ambiguous race.
+function replaceChecked(path, before, after, code, { gid, mode } = {}) {
+  const slot = path + '.' + randomUUID();
+  const mask = mode === undefined ? 0o077 : 0o022;
+  writeFileSync(slot, after, { flag: 'wx', mode: 0o600, flush: true });
+  let cleanup = true;
+  try {
+    if (mode !== undefined) {
+      chownSync(slot, process.getuid(), gid);
+      chmodSync(slot, mode);
+    }
+    check(bytes(path, mask).equals(before), code);
+    cleanup = false;
+    exchange(path, slot);
+    try {
+      check(bytes(slot, mask).equals(before), code);
+    } catch (error) {
+      if (bytes(path, mask).equals(after)) {
+        exchange(path, slot);
+        cleanup = bytes(slot, mask).equals(after);
+      }
+      throw error;
+    }
+    check(bytes(path, mask).equals(after), code);
+    cleanup = true;
+  } finally {
+    if (cleanup) rmSync(slot, { force: true });
+  }
+}
+
 function replaceProxy(host, saved, key) {
   const path = host.caddyfile;
   const current = bytes(path).toString();
   check(current === saved.previous || current === saved.next, 'proxy-changed');
-  if (current !== saved[key]) {
-    const tmp = path + '.' + randomUUID();
-    try {
-      writeFileSync(tmp, saved[key], { flag: 'wx', mode: 0o600, flush: true });
-      chownSync(tmp, process.getuid(), saved.gid);
-      chmodSync(tmp, saved.mode);
-      check(bytes(path).toString() === current, 'proxy-changed');
-      renameSync(tmp, path);
-      syncDir(dirname(path));
-    } finally { rmSync(tmp, { force: true }); }
-  }
+  if (current !== saved[key])
+    replaceChecked(path, Buffer.from(current), Buffer.from(saved[key]), 'proxy-changed', saved);
   host.control('reload', 'caddy.service');
 }
 
@@ -662,9 +706,7 @@ export async function prepareConfig(repo, { source, owner, proxyGid, verify }, d
     if (!stat(backup)) writeAtomic(dir, name, before);
     check(bytes(backup, 0o077).equals(before), 'backup-corrupt');
     writeJsonAtomic(dir, sha(after) + '.receipt', { prior: sha(before) });
-    check(bytes(file, 0o077).equals(before), 'config-changed');
-    writeAtomic(repo, 'config.json', after);
-    check(bytes(file, 0o077).equals(after), 'config-changed');
+    replaceChecked(file, before, after, 'config-changed');
     return { phase: 'prepared', backup };
   });
 }
@@ -681,9 +723,7 @@ export function restoreConfig(repo, dir) {
     const cfg = JSON.parse(current);
     delete cfg.systemCurator;
     check(sha(original) === prior && same(cfg, JSON.parse(original)), 'backup-corrupt');
-    check(bytes(file, 0o077).equals(current), 'config-changed');
-    writeAtomic(repo, 'config.json', original);
-    check(bytes(file, 0o077).equals(original), 'config-changed');
+    replaceChecked(file, current, original, 'config-changed');
     return { phase: 'restored' };
   });
 }
@@ -869,7 +909,9 @@ async function main(mode, flag) {
   if (mode === 'restore-config') {
     if (stat(journal)) {
       const current = await liveStatus('status');
-      check(['refused', 'rolled-back'].includes(current.phase) && existsSync(join(journal, 'finished')), 'active-release');
+      check((current.phase === 'rolled-back' || (current.phase === 'refused' && !current.undo && !current.active))
+        && bytes(join(journal, 'finished'), 0o077).toString() === current.phase, 'active-release');
+      await serviceAdapter(journal, liveHost(journal)).check('previous');
     }
     return restoreConfig(checkout, configBackup);
   }

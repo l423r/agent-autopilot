@@ -45,7 +45,7 @@ test('pin both installed packages, the verified runtime, timer and external exec
   assert.throws(() => verify(dir, manifest, 'executor'), /unsafe-permissions/);
 });
 
-import { assignRun, loadWorkerState, migrateWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
+import { assignRun, loadWorkerState, migrateWorkerState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { destinationId } from '../lib/git-delivery.mjs';
 
 const planPath = 'docs/plans/2026-12-21-system-curator.md';
@@ -73,6 +73,7 @@ async function fixture(t, proof) {
   git('init', '-qb', 'main');
   git('config', 'user.name', 'test');
   git('config', 'user.email', 'test@example.invalid');
+  git('commit', '--allow-empty', '-qm', 'previous');
   git('add', planPath, progressPath);
   git('commit', '-qm', 'reviewed');
   const head = git('rev-parse', 'HEAD'), branch = 'refs/heads/main';
@@ -552,6 +553,9 @@ test('two actual packages apply and return in reverse order with two slots and u
   assert.equal(applied.phase, 'applied');
   assert.equal(applied.version, page.curator);
   await capture('02-curator', 'next');
+  chmodSync(web, 0o777);
+  try { assert.throws(() => shell.verifyBase(f.dir, page.previous), /unsafe-permissions/); }
+  finally { chmodSync(web, 0o755); }
   const original = read(file), before = f.state();
   const run = mode => shell.release(mode, { dir: join(f.home, 'shell'), web,
     runtime(hash) { shell.verifyBase(f.dir, hash); return 'same processes'; },
@@ -627,6 +631,11 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
   pause(false);
   const prep = await operatorTransfer('preflight', f.gate, ready);
   assert.equal(prep.phase, 'ready');
+  const shared = 'lib/worker-state.mjs';
+  appendFileSync(f.path(shared), '// concurrent edit');
+  await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('operator used edited code')), /source-changed/);
+  assert.match(read(f.path(shared)), /concurrent edit/);
+  f.put(shared, readFileSync(shared));
   const file = 'lib/dispatcher.mjs';
   appendFileSync(f.path(file), 'changed');
   await assert.rejects(handoff(), /source-changed/);
@@ -673,4 +682,85 @@ test('prepare missing systemCurator only after owner verification and return the
   put(file, prepared);
   assert.equal(restoreConfig(repo, backupDir).phase, 'restored');
   assert.equal(read(file), raw);
+});
+
+test('review: a rejected return keeps the active Curator and permits a verified retry', async t => {
+  const f = await fixture(t);
+  f.request();
+  await f.step();
+  f.finish();
+  const installed = await f.step();
+  assert.equal(installed.phase, 'applied');
+  f.prepareReturn(f.dir, f.cfg);
+  f.io.free = () => 0;
+  const rejected = await f.step();
+  assert.equal(rejected.reason, 'no-space');
+  assert.equal(rejected.phase, 'applied');
+  assert.equal(rejected.backup, installed.backup);
+  assert.equal(rejected.active, installed.active);
+  assert.equal(f.io.timerActive(), true);
+  assert.equal(f.state().policyGuard, undefined);
+  delete f.io.free;
+  f.prepareReturn(f.dir, f.cfg);
+  assert.equal((await f.step()).phase, 'rolled-back');
+  assert.equal(f.io.timerActive(), false);
+});
+
+test('review: preserve an operator edit between config validation and replacement', async t => {
+  const { prepareConfig, restoreConfig } = await api();
+  const repo = temp(t), backup = temp(t), file = join(repo, 'config.json');
+  const original = '{"webPublicUrl":"https://141-11-228-55.sslip.io/pult/"}\n';
+  const source = '141-11-228-55.sslip.io {\n handle_path /pult/* {\n basic_auth {\n owner test\n }\n reverse_proxy 127.0.0.1:7690\n }\n}';
+  const data = { source, owner: 'owner', verify: async () => {} };
+  const fs = (await import('node:fs')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const readFile = fs.readFileSync;
+  for (const restore of [false, true]) {
+    put(file, original);
+    if (restore) await prepareConfig(repo, data, backup);
+    const edited = read(file) + '  ';
+    let reads = 0;
+    fs.readFileSync = (path, ...args) => {
+      const result = readFile(path, ...args);
+      if (path === file && ++reads === 2) put(file, edited);
+      return result;
+    };
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(async () => restore ? restoreConfig(repo, backup) : prepareConfig(repo, data, backup),
+        /config-changed/);
+      assert.equal(read(file), edited);
+    } finally {
+      fs.readFileSync = readFile;
+      syncBuiltinESMExports();
+    }
+  }
+});
+
+for (const neighbor of [false, true]) test('review: pending isolated rejection requires a confirmed retry, neighbor=' + neighbor, async t => {
+  const f = await fixture(t);
+  const base = f.git('rev-parse', 'HEAD^');
+  const old = 'c174364f-b75d-4422-9dcf-d49bbba3ebf2', retry = '9db047a3-4f90-4827-9332-f6afdf036e97';
+  f.edit(s => {
+    const run = s.runs[f.runId];
+    const projectDir = neighbor ? temp(t) : f.home;
+    const { planId } = registerPlan(s, { projectDir, planPath, progressPath });
+    const destination = neighbor ? 'a'.repeat(64) : run.reports.destination;
+    s.runs[old] = { ...run, projectDir, planId, runId: old, revision: base, taskId: 'Task 7', result: 'ok', blocker: 'conflict',
+      reports: { ...run.reports, destination, checkout: join(f.home, 'detached') }, finishedAt: run.startedAt };
+  });
+  assert.throws(f.request, /unconfirmed-run/);
+  f.edit(s => {
+    s.runs[retry] = { ...s.runs[old], runId: retry, taskId: 'Task 6', blocker: undefined,
+      commit: f.head, pushStatus: 'sent', delivery: { phase: 'confirmed', attempts: 0, base, tip: f.head } };
+  });
+  assert.throws(f.request, /unconfirmed-run/);
+  f.edit(s => { s.runs[retry].taskId = 'Task 7'; s.runs[retry].reports.destination = 'b'.repeat(64); });
+  assert.throws(f.request, /unconfirmed-run/);
+  f.edit(s => { s.runs[retry].reports.destination = s.runs[old].reports.destination; });
+  f.request();
+  assert.equal((await f.step()).phase, 'waiting');
+  f.finish();
+  assert.equal((await f.step()).phase, 'applied');
+  assert.equal(f.state().runs[old].pushStatus, 'pending');
 });

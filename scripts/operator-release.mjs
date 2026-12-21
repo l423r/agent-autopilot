@@ -11,8 +11,16 @@ import { planIdFor } from '../lib/plan-id.mjs';
 import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { RUN_TMP_BASE, tmpIdentity } from '../lib/tmpclean.mjs';
 import { isolatedTree } from '../lib/worker-budget.mjs';
+import { inspectChanges } from '../lib/worker-git.mjs';
 import { gitSync, workerResources } from '../lib/worker-resources.mjs';
 import { loadWorkerState } from '../lib/worker-state.mjs';
+
+// Local modules loaded by both operator entry points, including indirect imports.
+export const operatorModules = ['accounts', 'codex-limits', 'curator-help', 'decide', 'desktop-control',
+  'desktop-session', 'git-delivery', 'memory-store', 'models', 'pidfile', 'plan-id', 'plan', 'projects',
+  'queue', 'quota-history', 'runner', 'state-files', 'state', 'step-progress', 'tmpclean', 'worker-budget',
+  'worker-git', 'worker-panel', 'worker-quotas', 'worker-resources', 'worker-state', 'worker-transfer']
+  .map(name => 'lib/' + name + '.mjs');
 
 const curator = 'docs/plans/2026-12-21-system-curator.md';
 const shell = 'docs/plans/2026-12-21-unified-shell.md';
@@ -102,6 +110,9 @@ export function operatorBinding(options) {
   const config = sha(safe(join(repo, 'config.json'), false, 0o077));
   check(git('rev-parse', 'HEAD') === head && sha(gitSync(repo, ['ls-files', '-v', '--stage', '-z', '--full-name']))
     === reports.index, 'wrong-head');
+  const status = gitSync(repo, ['status', '--porcelain=v2', '--no-renames', '-z', '--untracked-files=all',
+    '--ignore-submodules=none']);
+  check(inspectChanges(repo, status).dirty === reports.dirty, 'owner-changed');
   assignment(options);
   return { runId, planId, planPath, head, config, destination: reports.destination, version: manifest.version };
 }

@@ -1,0 +1,387 @@
+
+$ TZ=UTC node --test --test-name-pattern='review: a rejected|review: preserve an operator|review: pending isolated|operator receives|operator checks' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs
+2026-12-21 21:42:49 UTC
+TAP version 13
+# Subtest: operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+not ok 1 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+  ---
+  duration_ms: 4824.035113
+  type: 'test'
+  location: '$TREE/test/system-curator-release.test.mjs:596:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /source-changed/. Input:
+
+    'AssertionError [ERR_ASSERTION]: operator used edited code'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'operator used edited code'
+  stack: |-
+    file://$TREE/test/system-curator-release.test.mjs:632:73
+    operatorTransfer (file://$TREE/scripts/operator-release.mjs:133:26)
+    TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:632:24)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:632:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: review: a rejected return keeps the active Curator and permits a verified retry
+not ok 2 - review: a rejected return keeps the active Curator and permits a verified retry
+  ---
+  duration_ms: 2963.775796
+  type: 'test'
+  location: '$TREE/test/system-curator-release.test.mjs:683:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'refused'
+    - 'applied'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'applied'
+  actual: 'refused'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:694:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: review: preserve an operator edit between config validation and replacement
+not ok 3 - review: preserve an operator edit between config validation and replacement
+  ---
+  duration_ms: 46.803198
+  type: 'test'
+  location: '$TREE/test/system-curator-release.test.mjs:705:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:726:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry of that exact task before handoff
+not ok 4 - review: pending isolated rejection requires a confirmed retry of that exact task before handoff
+  ---
+  duration_ms: 1734.034022
+  type: 'test'
+  location: '$TREE/test/system-curator-release.test.mjs:736:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:744:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: operator checks shell base, recovers a lost reply through status only
+not ok 5 - operator checks shell base, recovers a lost reply through status only
+  ---
+  duration_ms: 2041.423121
+  type: 'test'
+  location: '$TREE/test/unified-shell-release.test.mjs:285:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /source-changed/. Input:
+
+    'AssertionError [ERR_ASSERTION]: operator used edited code'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'operator used edited code'
+  stack: |-
+    file://$TREE/test/unified-shell-release.test.mjs:296:73
+    operatorTransfer (file://$TREE/scripts/operator-release.mjs:133:26)
+    TestContext.<anonymous> (file://$TREE/test/unified-shell-release.test.mjs:296:24)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file://$TREE/test/unified-shell-release.test.mjs:296:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9875.593736
+2026-12-21 21:42:59 UTC
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern='two actual packages|changed owner PNG' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs
+2026-12-21 21:43:19 UTC
+TAP version 13
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+not ok 1 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 3058.924412
+  type: 'test'
+  location: '$TREE/test/system-curator-release.test.mjs:532:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:556:16)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: review: changed owner PNG blocks the shell before the switch
+not ok 2 - review: changed owner PNG blocks the shell before the switch
+  ---
+  duration_ms: 1900.584935
+  type: 'test'
+  location: '$TREE/test/unified-shell-release.test.mjs:315:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /owner-changed/. Input:
+
+    'AssertionError [ERR_ASSERTION]: unexpected switch'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'unexpected switch'
+  stack: |-
+    file://$TREE/test/unified-shell-release.test.mjs:323:73
+    operatorTransfer (file://$TREE/scripts/operator-release.mjs:133:26)
+    TestContext.<anonymous> (file://$TREE/test/unified-shell-release.test.mjs:323:24)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file://$TREE/test/unified-shell-release.test.mjs:323:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3555.801099
+2026-12-21 21:43:23 UTC
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern='review: a rejected|review: preserve an operator|review: pending isolated|operator receives|operator checks|two actual packages|changed owner PNG' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs
+2026-12-21 21:44:23 UTC
+TAP version 13
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 1 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 6262.130693
+  type: 'test'
+  ...
+# Subtest: operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+ok 2 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+  ---
+  duration_ms: 9348.369258
+  type: 'test'
+  ...
+# Subtest: review: a rejected return keeps the active Curator and permits a verified retry
+ok 3 - review: a rejected return keeps the active Curator and permits a verified retry
+  ---
+  duration_ms: 3852.644509
+  type: 'test'
+  ...
+# Subtest: review: preserve an operator edit between config validation and replacement
+ok 4 - review: preserve an operator edit between config validation and replacement
+  ---
+  duration_ms: 396.744915
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry of that exact task before handoff
+not ok 5 - review: pending isolated rejection requires a confirmed retry of that exact task before handoff
+  ---
+  duration_ms: 1757.514857
+  type: 'test'
+  location: '$TREE/test/system-curator-release.test.mjs:739:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file://$TREE/lib/worker-state.mjs:27:18)
+    validateDelivery (file://$TREE/lib/worker-state.mjs:58:8)
+    validate (file://$TREE/lib/worker-state.mjs:134:35)
+    file://$TREE/lib/worker-state.mjs:204:57
+    withStateLock (file://$TREE/lib/state-files.mjs:22:20)
+    updateWorkerState (file://$TREE/lib/worker-state.mjs:191:10)
+    Object.edit (file://$TREE/test/system-curator-release.test.mjs:89:48)
+    TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:748:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: operator checks shell base, recovers a lost reply through status only
+ok 6 - operator checks shell base, recovers a lost reply through status only
+  ---
+  duration_ms: 6131.205794
+  type: 'test'
+  ...
+# Subtest: review: changed owner PNG blocks the shell before the switch
+ok 7 - review: changed owner PNG blocks the shell before the switch
+  ---
+  duration_ms: 2943.15042
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21938.239496
+2026-12-21 21:44:45 UTC
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern='review: a rejected|review: preserve an operator|review: pending isolated|operator receives|operator checks|two actual packages|changed owner PNG' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs
+2026-12-21 21:45:00 UTC
+TAP version 13
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 1 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 6859.220323
+  type: 'test'
+  ...
+# Subtest: operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+ok 2 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+  ---
+  duration_ms: 8952.566689
+  type: 'test'
+  ...
+# Subtest: review: a rejected return keeps the active Curator and permits a verified retry
+ok 3 - review: a rejected return keeps the active Curator and permits a verified retry
+  ---
+  duration_ms: 3787.591795
+  type: 'test'
+  ...
+# Subtest: review: preserve an operator edit between config validation and replacement
+ok 4 - review: preserve an operator edit between config validation and replacement
+  ---
+  duration_ms: 404.801551
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry of that exact task before handoff
+ok 5 - review: pending isolated rejection requires a confirmed retry of that exact task before handoff
+  ---
+  duration_ms: 3094.744929
+  type: 'test'
+  ...
+# Subtest: operator checks shell base, recovers a lost reply through status only
+ok 6 - operator checks shell base, recovers a lost reply through status only
+  ---
+  duration_ms: 7060.458618
+  type: 'test'
+  ...
+# Subtest: review: changed owner PNG blocks the shell before the switch
+ok 7 - review: changed owner PNG blocks the shell before the switch
+  ---
+  duration_ms: 2693.473062
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23425.70612
+2026-12-21 21:45:24 UTC
+exit=0
+
+$ TZ=UTC node --test --test-name-pattern='pending isolated rejection.*neighbor=true' test/system-curator-release.test.mjs
+2026-12-21 21:46:15 UTC
+TAP version 13
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=true
+not ok 1 - review: pending isolated rejection requires a confirmed retry, neighbor=true
+  ---
+  duration_ms: 2473.838781
+  type: 'test'
+  location: '$TREE/test/system-curator-release.test.mjs:740:39'
+  failureType: 'testCodeFailure'
+  error: 'unconfirmed-run'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file://$TREE/scripts/git-isolation-release.mjs:28:46)
+    checkPending (file://$TREE/scripts/git-isolation-release.mjs:178:5)
+    file://$TREE/scripts/git-isolation-release.mjs:164:5
+    withStateLock (file://$TREE/lib/state-files.mjs:22:20)
+    request (file://$TREE/scripts/git-isolation-release.mjs:154:10)
+    Module.request (file://$TREE/scripts/system-curator-release.mjs:190:13)
+    Object.request (file://$TREE/test/system-curator-release.test.mjs:122:33)
+    TestContext.<anonymous> (file://$TREE/test/system-curator-release.test.mjs:761:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2844.882576
+2026-12-21 21:46:19 UTC
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern='pending isolated rejection' test/system-curator-release.test.mjs
+2026-12-21 21:46:32 UTC
+TAP version 13
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=false
+ok 1 - review: pending isolated rejection requires a confirmed retry, neighbor=false
+  ---
+  duration_ms: 3686.265723
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=true
+ok 2 - review: pending isolated rejection requires a confirmed retry, neighbor=true
+  ---
+  duration_ms: 3410.445084
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7510.722588
+2026-12-21 21:46:39 UTC
+exit=0

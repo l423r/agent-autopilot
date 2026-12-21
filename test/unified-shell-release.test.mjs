@@ -291,6 +291,11 @@ test('operator checks shell base, recovers a lost reply through status only', as
   options.authorize = () => f.run.runId;
   const invoke = mode => validate => release(mode, { ...options, validate });
   await operatorTransfer('preflight', f.gate, invoke('preflight'));
+  const shared = 'lib/worker-state.mjs';
+  appendFileSync(f.path(shared), '// concurrent edit');
+  await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('operator used edited code')), /source-changed/);
+  assert.match(read(f.path(shared)), /concurrent edit/);
+  f.put(shared, readFileSync(shared));
   const { execFileSync } = await import('node:child_process');
   const ref = (...args) => execFileSync('git', args, { cwd: f.bare, encoding: 'utf8' }).trim();
   ref('update-ref', 'refs/heads/main', 'main^');
@@ -305,4 +310,16 @@ test('operator checks shell base, recovers a lost reply through status only', as
   assert.equal(restored.phase, 'applied');
   assert.equal(restored.active, sha(readFileSync(index)));
   await f.confirmed();
+});
+
+test('review: changed owner PNG blocks the shell before the switch', async t => {
+  const { operatorTransfer } = await import('../scripts/system-curator-release.mjs');
+  const { manifest } = await fixture(t);
+  const f = await assignment(t, 'unified-shell', manifest);
+  await operatorTransfer('preflight', f.gate, () => ({ phase: 'ready', version: manifest.version, runId: f.run.runId }));
+  const file = f.path('local.png');
+  appendFileSync(file, 'changed');
+  const edited = readFileSync(file);
+  await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('unexpected switch')), /owner-changed/);
+  assert.deepEqual(readFileSync(file), edited);
 });
