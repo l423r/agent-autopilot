@@ -569,3 +569,49 @@ test('cross-project development includes local browsers and suites, respects loc
   cfg.limitedDevelopment = [grant(a, development, {taskHash:'stale'})];
   assert.equal(pair(left, profile(a, development)).allowed, false);
 });
+
+test('approved test PostgreSQL reserves container and port; live Docker remains exclusive', async t => {
+  const { cfg, a, b, profile } = fixture(t);
+  const { scopeInstructions } = await import('../lib/step-progress.mjs');
+  cfg.workers.crossProject = true;
+  const local = development + '\n- [ ] node scripts/test-db.mjs, тестовый Docker и миграции тестовой БД';
+  assert.equal(profile(a, local).crossProject, undefined);
+  a.testPostgres = { name:'sits-pg-test', port:55432, script:'a'.repeat(64), helper:'b'.repeat(64) };
+  const granted = profile(a, local);
+  assert.equal(granted.crossProject, true);
+  assert.match(scopeInstructions(granted), /sits-pg-test/);
+  const pair = other => budget.pairDecision(granted, other, {slots:2, developmentPair:true}).allowed;
+  assert.ok(pair(profile(b, development)));
+  assert.ok(!pair(profile(b, development + ' localhost:55432')));
+  b.testPostgres = {...a.testPostgres, port:55433};
+  assert.ok(!pair(profile(b, local)));
+  for (const extra of ['docker compose up', 'миграция рабочей БД', 'выкладка', 'systemctl restart demo']) {
+    assert.equal(profile(a, local + '\n- [ ] ' + extra).crossProject, undefined);
+  }
+  assert.equal(profile(a, local.replace('Обзор','[planner] Обзор')).crossProject, undefined);
+  a.testPostgres.port = 0;
+  assert.equal(profile(a, local).crossProject, undefined);
+});
+
+test('test PostgreSQL checks actual checkout and rejects a shared or misconfigured container', async t => {
+  const { isolatedPostgres } = await import('../lib/test-postgres-guard.mjs');
+  const { createHash } = await import('node:crypto');
+  const { dir } = fixture(t);
+  for (const file of ['scripts/test-db.mjs','test/helpers.mjs']) {
+    mkdirSync(join(dir, file.split('/')[0]));
+    writeFileSync(join(dir, file), 'verified');
+  }
+  const hash = createHash('sha256').update('verified').digest('hex');
+  const db = {name:'pg-test',port:55432,script:hash,helper:hash};
+  const host = { Privileged:false, NetworkMode:'bridge', Tmpfs:{'/var/lib/postgresql/data':''},
+    PortBindings:{'5432/tcp':[{HostIp:'127.0.0.1', HostPort:'55432'}]} };
+  const valid = (changes={}) => isolatedPostgres(dir, db, () => ({status:0, stdout:JSON.stringify([{
+    Name:'/pg-test', State:{Running:true}, Config:{Image:'postgres:17-alpine'}, Mounts:[], HostConfig:{...host,...changes},
+  }])}));
+  assert.ok(valid());
+  for (const bad of [{Privileged:true},{NetworkMode:'host'},{Tmpfs:{}},{Binds:['/data']},
+    {PortBindings:{'5432/tcp':[{HostIp:'0.0.0.0',HostPort:'55432'}]}}]) assert.equal(valid(bad),false);
+  assert.equal(isolatedPostgres(dir, db, () => ({status:1,stderr:'permission denied'})),false);
+  writeFileSync(join(dir, 'test/helpers.mjs'), 'changed');
+  assert.equal(valid(), false);
+});
