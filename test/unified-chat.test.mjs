@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import * as curator from '../scripts/system-curator-release.mjs';
 import * as shell from '../scripts/unified-shell-release.mjs';
 import { progress, rows } from './fixtures/progress-table.mjs';
+import { loadState, saveState } from '../lib/state.mjs';
 
 async function snapshot(page, name) {
   const dir = process.env.UNIFIED_CHAT_SCREENSHOTS;
@@ -237,10 +238,22 @@ test('Прогресс по пульту в чате до обновления, 
   curator.build(dir, old, old.hashes);
   const web = join(dir, 'next/web');
   const { startServer } = await import(join(web, 'server.mjs'));
-  const w = await workspace(t, 'progress', startServer);
+  // Keep the legacy dispatcher busy in the other project throughout the HTML swap.
+  let stateDir;
+  const w = await workspace(t, 'progress', (cfg, options) => {
+    stateDir = cfg.stateDir;
+    const { name, projectDir } = cfg.projects[1];
+    const run = { project: name, projectDir, taskId: 'Task 1', progressPath: 'plan.progress.md', account: 'test' };
+    saveState(stateDir, { status: 'running', currentTask: run.taskId, run });
+    return startServer(cfg, { ...options, chatCapacity: () => ({ slots: 1 }) });
+  });
+  const active = loadState(stateDir);
+  assert.equal((await w.post('chat', { ...w.other, text: 'Занятый проект' })).status, 409);
   w.seed(w.scope, progress);
   const page = await w.tab(w.scope);
   const messages = page.locator('#msgs .msg.assistant').filter({ hasText: 'Прогресс по пульту' });
+  const worker = page.locator('#pill-text').filter({ hasText: 'Мастерская Task 1' });
+  await worker.waitFor();
   await messages.first().waitFor();
   assert.match(await messages.first().innerText(), /\|---\|---:\|/);
   assert.equal(await messages.first().locator('table').count(), 0);
@@ -256,11 +269,31 @@ test('Прогресс по пульту в чате до обновления, 
   assert.ok((await response.body()).equals(shell.build().page));
   await checkProgress(messages.first());
   assert.equal(bytes(), before);
+  await worker.waitFor();
+  // A two-line draft reduces the visible chat height on a narrow phone.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await input(page).fill('Покажи прогресс');
+  for (const heading of await messages.first().locator('h3').all()) {
+    await heading.scrollIntoViewIfNeeded();
+    assert.ok(await heading.evaluate(h => {
+      const chat = document.querySelector('#chat-scroll').getBoundingClientRect();
+      const rect = h.getBoundingClientRect();
+      return rect.top >= chat.top && rect.bottom <= chat.bottom;
+    }));
+  }
+  await input(page).fill('Прогресс');
 
   const sizes = [[360, 800], [390, 844], [1440, 900]];
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
+    assert.ok(await button(page, 'Отправить').isEnabled());
     await messages.first().scrollIntoViewIfNeeded();
+    const headingsFit = await messages.first().locator('h3').evaluateAll(headings => {
+      const chat = document.querySelector('#chat-scroll').getBoundingClientRect();
+      return headings.every(h => h.getBoundingClientRect().top >= chat.top
+        && h.getBoundingClientRect().bottom <= chat.bottom);
+    });
+    assert.ok(headingsFit, 'Оба заголовка видны при ширине ' + width);
     const layout = await messages.first().locator('.table-scroll').evaluate(box => {
       const range = document.createRange();
       range.selectNodeContents(box.querySelector('tbody tr:nth-child(3) td'));
@@ -280,8 +313,9 @@ test('Прогресс по пульту в чате до обновления, 
       await page.screenshot({ path: join(process.env.RELEASE_SCREENS, 'chat-' + width + '.png'), animations: 'disabled' });
   }
 
-  await input(page).fill('Покажи прогресс');
+  const sent = page.waitForResponse(r => hasPath(r, 'chat') && r.request().method() === 'POST');
   await button(page, 'Отправить').click();
+  assert.equal((await sent).status(), 202);
   await page.locator('#msgs .streaming').filter({ hasText: 'Прогресс' }).waitFor();
   w.release(progress);
   await button(page, 'Отправить').waitFor();
@@ -298,6 +332,7 @@ test('Прогресс по пульту в чате до обновления, 
   await checkProgress(messages.nth(1));
   assert.equal(await messages.count(), 2);
   assert.equal(bytes(), after);
+  assert.deepEqual(loadState(stateDir), active);
 
   const columns = Array.from({ length: 16 }, (_, i) => 'Графа ' + (i + 1));
   w.seed(w.other, [columns, columns.map(() => '---'), columns].map(row => row.join('|')).join('\n'));

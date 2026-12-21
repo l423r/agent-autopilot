@@ -1,0 +1,243 @@
+$ node --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs
+TAP version 13
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+not ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 4536.825238
+  type: 'test'
+  location: '<checkout>/test/unified-chat.test.mjs:233:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    202 !== 409
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 202
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<checkout>/test/unified-chat.test.mjs:241:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5783.411395
+exit 1
+
+$ node --import <fixture>/previous.mjs --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs
+TAP version 13
+# Control: loading web/chat-routes.mjs from 5173384 for the temporary package
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+not ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 9024.381227
+  type: 'test'
+  location: '<checkout>/test/unified-chat.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    409 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<checkout>/test/unified-chat.test.mjs:296:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10213.343015
+exit 1
+
+$ env RELEASE_SCREENS=<fixture>/screens node --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs test/web-markdown.test.mjs
+TAP version 13
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 11123.926126
+  type: 'test'
+  ...
+# Subtest: Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+ok 2 - Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+  ---
+  duration_ms: 9.801662
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12482.516461
+exit 0
+
+$ node --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs
+TAP version 13
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+not ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 13374.331437
+  type: 'test'
+  location: '<checkout>/test/unified-chat.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+      - waiting for locator('#pill-text').filter({ hasText: 'Мастерская Task 1' }) to be visible
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (<checkout>/test/unified-chat.test.mjs:269:77)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14765.330658
+exit 1
+
+$ env RELEASE_SCREENS=<fixture>/screens node --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs test/web-markdown.test.mjs
+TAP version 13
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 11800.36015
+  type: 'test'
+  ...
+# Subtest: Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+ok 2 - Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+  ---
+  duration_ms: 10.353859
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13232.243919
+exit 0
+
+$ node --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs
+TAP version 13
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+not ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 10574.092223
+  type: 'test'
+  location: '<checkout>/test/unified-chat.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: 'Оба заголовка видны при ширине 360'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<checkout>/test/unified-chat.test.mjs:285:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12132.987211
+exit 1
+
+$ node --import <fixture>/previous.mjs --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs
+TAP version 13
+# Control: loading web/chat-routes.mjs from 5173384 for the temporary package
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+not ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 8736.33771
+  type: 'test'
+  location: '<checkout>/test/unified-chat.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    409 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<checkout>/test/unified-chat.test.mjs:318:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9994.46119
+exit 1
+
+$ node --test --test-name-pattern=Прогресс по пульту test/unified-chat.test.mjs
+TAP version 13
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+ok 1 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 10814.298797
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11951.018718
+exit 0

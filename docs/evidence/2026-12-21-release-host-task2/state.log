@@ -1,0 +1,882 @@
+$ node --test --test-concurrency=1 test/worker-state.test.mjs test/queue.test.mjs test/git-isolation-release.test.mjs test/system-curator-recovery.test.mjs
+TAP version 13
+# Subtest: the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+  ---
+  duration_ms: 425.316618
+  type: 'test'
+  ...
+# Subtest: only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 2 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+  ---
+  duration_ms: 322.540358
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=false
+ok 3 - preserve queue and run history, apply once, modern=false
+  ---
+  duration_ms: 2060.960831
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=true
+ok 4 - preserve queue and run history, apply once, modern=true
+  ---
+  duration_ms: 1343.746011
+  type: 'test'
+  ...
+# Subtest: wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 5 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+  ---
+  duration_ms: 1567.100246
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-commit
+ok 6 - refuse before stopping for unconfirmed-commit
+  ---
+  duration_ms: 568.560415
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-remote
+ok 7 - refuse before stopping for unconfirmed-remote
+  ---
+  duration_ms: 542.857786
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for no-space
+ok 8 - refuse before stopping for no-space
+  ---
+  duration_ms: 553.322489
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for package-changed
+ok 9 - refuse before stopping for package-changed
+  ---
+  duration_ms: 553.41286
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for config-changed
+ok 10 - refuse before stopping for config-changed
+  ---
+  duration_ms: 378.096614
+  type: 'test'
+  ...
+# Subtest: failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 11 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+  ---
+  duration_ms: 1649.302444
+  type: 'test'
+  ...
+# Subtest: after an interrupted stop the external process recovers once, even across a second interruption
+ok 12 - after an interrupted stop the external process recovers once, even across a second interruption
+  ---
+  duration_ms: 979.104096
+  type: 'test'
+  ...
+# Subtest: legacy pending must predate the handoff and belong to its verified history
+ok 13 - legacy pending must predate the handoff and belong to its verified history
+  ---
+  duration_ms: 2002.076162
+  type: 'test'
+  ...
+# Subtest: a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 14 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+  ---
+  duration_ms: 3078.055696
+  type: 'test'
+  ...
+# Subtest: a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 15 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+  ---
+  duration_ms: 1501.437583
+  type: 'test'
+  ...
+# Subtest: reject a changed executor before taking the pause
+ok 16 - reject a changed executor before taking the pause
+  ---
+  duration_ms: 386.596785
+  type: 'test'
+  ...
+# Subtest: the service adapter checks both processes and restores only its own systemd override
+ok 17 - the service adapter checks both processes and restores only its own systemd override
+  ---
+  duration_ms: 992.080733
+  type: 'test'
+  ...
+# Subtest: the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 18 - the isolated executor rejects live actions from a copy and wrong CLI flags
+  ---
+  duration_ms: 594.074672
+  type: 'test'
+  ...
+# Subtest: reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 19 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+  ---
+  duration_ms: 448.154047
+  type: 'test'
+  ...
+# Subtest: the external worker waits for the Git index lock without removing it
+ok 20 - the external worker waits for the Git index lock without removing it
+  ---
+  duration_ms: 1333.851281
+  type: 'test'
+  ...
+# Subtest: a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 21 - a failed handoff transfer releases only the technical pause, retaining the repository block
+  ---
+  duration_ms: 321.695211
+  type: 'test'
+  ...
+# Subtest: a crash after starting the new package recovers the prior version without a second activation
+ok 22 - a crash after starting the new package recovers the prior version without a second activation
+  ---
+  duration_ms: 1604.749057
+  type: 'test'
+  ...
+# Subtest: review: a changed upstream during the last idle check prevents shutdown
+ok 23 - review: a changed upstream during the last idle check prevents shutdown
+  ---
+  duration_ms: 556.994496
+  type: 'test'
+  ...
+# Subtest: review: the service adapter rechecks the handoff after waiting for children
+ok 24 - review: the service adapter rechecks the handoff after waiting for children
+  ---
+  duration_ms: 846.254278
+  type: 'test'
+  ...
+# Subtest: the backup check rejects losing a worker slot or changing saved settings during start
+ok 25 - the backup check rejects losing a worker slot or changing saved settings during start
+  ---
+  duration_ms: 2812.632563
+  type: 'test'
+  ...
+# Subtest: loadQueue: no file → empty queue, no error
+ok 26 - loadQueue: no file → empty queue, no error
+  ---
+  duration_ms: 4.51944
+  type: 'test'
+  ...
+# Subtest: saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+ok 27 - saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+  ---
+  duration_ms: 8.762138
+  type: 'test'
+  ...
+# Subtest: saveQueue creates the state dir
+ok 28 - saveQueue creates the state dir
+  ---
+  duration_ms: 4.100365
+  type: 'test'
+  ...
+# Subtest: loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+ok 29 - loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+  ---
+  duration_ms: 1.262923
+  type: 'test'
+  ...
+# Subtest: loadQueue: drops malformed entries with an error, keeps valid ones
+ok 30 - loadQueue: drops malformed entries with an error, keeps valid ones
+  ---
+  duration_ms: 1.264368
+  type: 'test'
+  ...
+# Subtest: enqueue appends to the end with addedAt; same plan is not duplicated
+ok 31 - enqueue appends to the end with addedAt; same plan is not duplicated
+  ---
+  duration_ms: 3.243346
+  type: 'test'
+  ...
+# Subtest: enqueue front puts plan first, moving an existing entry and keeping its addedAt
+ok 32 - enqueue front puts plan first, moving an existing entry and keeping its addedAt
+  ---
+  duration_ms: 2.149742
+  type: 'test'
+  ...
+# Subtest: enqueue does not mutate the input
+ok 33 - enqueue does not mutate the input
+  ---
+  duration_ms: 3.463777
+  type: 'test'
+  ...
+# Subtest: removeAt and moveUp use 0-based indices; out of range → unchanged
+ok 34 - removeAt and moveUp use 0-based indices; out of range → unchanged
+  ---
+  duration_ms: 1.022235
+  type: 'test'
+  ...
+# Subtest: pickNext: empty queue → no target, nothing waiting
+ok 35 - pickNext: empty queue → no target, nothing waiting
+  ---
+  duration_ms: 1.072784
+  type: 'test'
+  ...
+# Subtest: pickNext: first plan with a runnable next task wins
+ok 36 - pickNext: first plan with a runnable next task wins
+  ---
+  duration_ms: 0.655663
+  type: 'test'
+  ...
+# Subtest: pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+ok 37 - pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+  ---
+  duration_ms: 0.371285
+  type: 'test'
+  ...
+# Subtest: pickNext: skips finished plans and lists them in doneTargets
+ok 38 - pickNext: skips finished plans and lists them in doneTargets
+  ---
+  duration_ms: 0.24416
+  type: 'test'
+  ...
+# Subtest: pickNext: reports every waiting plan, also those after the target
+ok 39 - pickNext: reports every waiting plan, also those after the target
+  ---
+  duration_ms: 0.31473
+  type: 'test'
+  ...
+# Subtest: pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+ok 40 - pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+  ---
+  duration_ms: 0.413713
+  type: 'test'
+  ...
+# Subtest: pickNext: all finished → no target, no waiting (caller reports done)
+ok 41 - pickNext: all finished → no target, no waiting (caller reports done)
+  ---
+  duration_ms: 0.390936
+  type: 'test'
+  ...
+# Subtest: pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+ok 42 - pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+  ---
+  duration_ms: 0.656164
+  type: 'test'
+  ...
+# Subtest: pickNext: returned target is the queue entry itself
+ok 43 - pickNext: returned target is the queue entry itself
+  ---
+  duration_ms: 0.196504
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: a plan above the current one that became runnable
+ok 44 - shouldPreempt: a plan above the current one that became runnable
+  ---
+  duration_ms: 1.806614
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: only plans above the current one count
+ok 45 - shouldPreempt: only plans above the current one count
+  ---
+  duration_ms: 0.662609
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: done or missing plans above are ignored
+ok 46 - shouldPreempt: done or missing plans above are ignored
+  ---
+  duration_ms: 1.290053
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: current plan not in the queue → null
+ok 47 - shouldPreempt: current plan not in the queue → null
+  ---
+  duration_ms: 0.916811
+  type: 'test'
+  ...
+# Subtest: enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+ok 48 - enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+  ---
+  duration_ms: 1.271183
+  type: 'test'
+  ...
+# Subtest: queue add stores absolute plan and progress paths relative to the project
+ok 49 - queue add stores absolute plan and progress paths relative to the project
+  ---
+  duration_ms: 520.134018
+  type: 'test'
+  ...
+# Subtest: enqueue rejects plans outside the project, including sibling prefixes
+ok 50 - enqueue rejects plans outside the project, including sibling prefixes
+  ---
+  duration_ms: 1.250119
+  type: 'test'
+  ...
+# Subtest: enqueue deduplicates absolute and relative paths in both orders without mutating input
+ok 51 - enqueue deduplicates absolute and relative paths in both orders without mutating input
+  ---
+  duration_ms: 1.326869
+  type: 'test'
+  ...
+# Subtest: loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+ok 52 - loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+  ---
+  duration_ms: 1.851734
+  type: 'test'
+  ...
+# Subtest: queue add rejects an outside path before checking existence and leaves the queue intact
+ok 53 - queue add rejects an outside path before checking existence and leaves the queue intact
+  ---
+  duration_ms: 939.309697
+  type: 'test'
+  ...
+# Subtest: workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+ok 54 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+  ---
+  duration_ms: 256.139535
+  type: 'test'
+  ...
+# Subtest: workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+ok 55 - workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+  ---
+  duration_ms: 342.572038
+  type: 'test'
+  ...
+# Subtest: workers: a background plan ages at one hour and resets its wait after service
+ok 56 - workers: a background plan ages at one hour and resets its wait after service
+  ---
+  duration_ms: 124.976763
+  type: 'test'
+  ...
+# Subtest: workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+ok 57 - workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+  ---
+  duration_ms: 155.649133
+  type: 'test'
+  ...
+# Subtest: workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+ok 58 - workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+  ---
+  duration_ms: 318.20056
+  type: 'test'
+  ...
+# Subtest: workers: auth affects the assigned account without changing attempt or model
+ok 59 - workers: auth affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 167.472108
+  type: 'test'
+  ...
+# Subtest: workers: limit affects the assigned account without changing attempt or model
+ok 60 - workers: limit affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 183.028697
+  type: 'test'
+  ...
+# Subtest: workers: exclude git conflicts through finalization and until review of uncertain changes
+ok 61 - workers: exclude git conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 199.919107
+  type: 'test'
+  ...
+# Subtest: workers: exclude journal conflicts through finalization and until review of uncertain changes
+ok 62 - workers: exclude journal conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 134.034917
+  type: 'test'
+  ...
+# Subtest: workers: exclude nested conflicts through finalization and until review of uncertain changes
+ok 63 - workers: exclude nested conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 140.274497
+  type: 'test'
+  ...
+# Subtest: workers: exclude resource conflicts through finalization and until review of uncertain changes
+ok 64 - workers: exclude resource conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 144.163051
+  type: 'test'
+  ...
+# Subtest: workers: command and completion serialize in either order, stale task selection fails closed
+ok 65 - workers: command and completion serialize in either order, stale task selection fails closed
+  ---
+  duration_ms: 180.184169
+  type: 'test'
+  ...
+# Subtest: workers: private decision report is validated and prompted for both executors
+ok 66 - workers: private decision report is validated and prompted for both executors
+  ---
+  duration_ms: 394.174572
+  type: 'test'
+  ...
+# Subtest: workers: a second limit renews the only account deadline without charging an attempt
+ok 67 - workers: a second limit renews the only account deadline without charging an attempt
+  ---
+  duration_ms: 163.519584
+  type: 'test'
+  ...
+# Subtest: workers: an old switch without a journal promotes once, including across priorities
+ok 68 - workers: an old switch without a journal promotes once, including across priorities
+  ---
+  duration_ms: 135.516356
+  type: 'test'
+  ...
+# Subtest: workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+ok 69 - workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+  ---
+  duration_ms: 52.199356
+  type: 'test'
+  ...
+# Subtest: workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+ok 70 - workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+  ---
+  duration_ms: 211.780258
+  type: 'test'
+  ...
+# Subtest: workers: a concurrent pause and completion preserve both writes on disk
+ok 71 - workers: a concurrent pause and completion preserve both writes on disk
+  ---
+  duration_ms: 249.116224
+  type: 'test'
+  ...
+# Subtest: workers: an imported exhausted counter can be retried only for the first unfinished task
+ok 72 - workers: an imported exhausted counter can be retried only for the first unfinished task
+  ---
+  duration_ms: 77.366692
+  type: 'test'
+  ...
+# Subtest: workers: corrupted resource claims cannot silently allow a second assignment
+ok 73 - workers: corrupted resource claims cannot silently allow a second assignment
+  ---
+  duration_ms: 69.024622
+  type: 'test'
+  ...
+# Subtest: workers: two active runs cannot shorten a shared account limit by finishing out of order
+ok 74 - workers: two active runs cannot shorten a shared account limit by finishing out of order
+  ---
+  duration_ms: 177.905331
+  type: 'test'
+  ...
+# Subtest: workers: old halted and pause-after-task require independent explicit actions
+ok 75 - workers: old halted and pause-after-task require independent explicit actions
+  ---
+  duration_ms: 84.437874
+  type: 'test'
+  ...
+# Subtest: workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+ok 76 - workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+  ---
+  duration_ms: 95.939766
+  type: 'test'
+  ...
+# Subtest: review: promotion and removal cannot resurrect an imported standalone plan
+ok 77 - review: promotion and removal cannot resurrect an imported standalone plan
+  ---
+  duration_ms: 44.189932
+  type: 'test'
+  ...
+# Subtest: review: legacy account wait also applies to the next project
+ok 78 - review: legacy account wait also applies to the next project
+  ---
+  duration_ms: 53.293722
+  type: 'test'
+  ...
+# Subtest: review: an ambiguous task number never gets assigned
+ok 79 - review: an ambiguous task number never gets assigned
+  ---
+  duration_ms: 34.609887
+  type: 'test'
+  ...
+# Subtest: review: phase pause has a direct resume action and no stale reason
+ok 80 - review: phase pause has a direct resume action and no stale reason
+  ---
+  duration_ms: 34.327301
+  type: 'test'
+  ...
+# Subtest: review: old auth blocks the same account across the queue
+ok 81 - review: old auth blocks the same account across the queue
+  ---
+  duration_ms: 41.331208
+  type: 'test'
+  ...
+# Subtest: review: legacy queue missing the active plan keeps its unfinished work
+ok 82 - review: legacy queue missing the active plan keeps its unfinished work
+  ---
+  duration_ms: 41.038055
+  type: 'test'
+  ...
+# Subtest: review: reassignment rejects changed task text even with the same id and state version
+ok 83 - review: reassignment rejects changed task text even with the same id and state version
+  ---
+  duration_ms: 73.391144
+  type: 'test'
+  ...
+# Subtest: live idle dispatcher receives only a queue wake after three minutes, never on dry run
+ok 84 - live idle dispatcher receives only a queue wake after three minutes, never on dry run
+  ---
+  duration_ms: 199.413427
+  type: 'test'
+  ...
+# Subtest: proven failed service can be started once, without changing worker state
+ok 85 - proven failed service can be started once, without changing worker state
+  ---
+  duration_ms: 95.975534
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for manual-stop
+ok 86 - no start and an explicit reason for manual-stop
+  ---
+  duration_ms: 65.444347
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for unknown-failure
+ok 87 - no start and an explicit reason for unknown-failure
+  ---
+  duration_ms: 68.613799
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for owner-disabled
+ok 88 - no start and an explicit reason for owner-disabled
+  ---
+  duration_ms: 64.240437
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for review
+ok 89 - no start and an explicit reason for review
+  ---
+  duration_ms: 58.133532
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for service-busy
+ok 90 - no start and an explicit reason for service-busy
+  ---
+  duration_ms: 59.721508
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for ownership
+ok 91 - no start and an explicit reason for ownership
+  ---
+  duration_ms: 54.956508
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for live-group
+ok 92 - no start and an explicit reason for live-group
+  ---
+  duration_ms: 63.786753
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for maintenance
+ok 93 - no start and an explicit reason for maintenance
+  ---
+  duration_ms: 83.722131
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for release
+ok 94 - no start and an explicit reason for release
+  ---
+  duration_ms: 63.891648
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for paused
+ok 95 - no start and an explicit reason for paused
+  ---
+  duration_ms: 66.016675
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for critical-memory
+ok 96 - no start and an explicit reason for critical-memory
+  ---
+  duration_ms: 60.696896
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of version
+ok 97 - repeat checks under the dispatcher lock reject a concurrent change of version
+  ---
+  duration_ms: 74.578071
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of pause
+ok 98 - repeat checks under the dispatcher lock reject a concurrent change of pause
+  ---
+  duration_ms: 62.004235
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of capacity
+ok 99 - repeat checks under the dispatcher lock reject a concurrent change of capacity
+  ---
+  duration_ms: 57.256242
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of owner
+ok 100 - repeat checks under the dispatcher lock reject a concurrent change of owner
+  ---
+  duration_ms: 66.569452
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of service
+ok 101 - repeat checks under the dispatcher lock reject a concurrent change of service
+  ---
+  duration_ms: 64.488107
+  type: 'test'
+  ...
+# Subtest: intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+ok 102 - intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+  ---
+  duration_ms: 161.080756
+  type: 'test'
+  ...
+# Subtest: idle retries wait five minutes, at most two are requested per hour
+ok 103 - idle retries wait five minutes, at most two are requested per hour
+  ---
+  duration_ms: 358.719369
+  type: 'test'
+  ...
+# Subtest: crash before action leaves durable intent and forbids replay
+ok 104 - crash before action leaves durable intent and forbids replay
+  ---
+  duration_ms: 70.499723
+  type: 'test'
+  ...
+# Subtest: crash after action leaves durable intent and forbids replay
+ok 105 - crash after action leaves durable intent and forbids replay
+  ---
+  duration_ms: 112.084657
+  type: 'test'
+  ...
+# Subtest: a timeout is unresolved until a new daemon owns the lock
+ok 106 - a timeout is unresolved until a new daemon owns the lock
+  ---
+  duration_ms: 102.281589
+  type: 'test'
+  ...
+# Subtest: fd90571 after interruption at checking reconciles without replay
+ok 107 - fd90571 after interruption at checking reconciles without replay
+  ---
+  duration_ms: 3249.034336
+  type: 'test'
+  ...
+# Subtest: fd90571 after interruption at ready reconciles without replay
+ok 108 - fd90571 after interruption at ready reconciles without replay
+  ---
+  duration_ms: 2883.08881
+  type: 'test'
+  ...
+# Subtest: real conflict keeps pending and review intact while independent work proceeds
+ok 109 - real conflict keeps pending and review intact while independent work proceeds
+  ---
+  duration_ms: 2346.487949
+  type: 'test'
+  ...
+# Subtest: both worker and transfer groups must be absent, even with no surviving leader
+ok 110 - both worker and transfer groups must be absent, even with no surviving leader
+  ---
+  duration_ms: 1.110853
+  type: 'test'
+  ...
+# Subtest: dispatcher advertises support for this invocation and consumes wake without polling
+ok 111 - dispatcher advertises support for this invocation and consumes wake without polling
+  ---
+  duration_ms: 750.475525
+  type: 'test'
+  ...
+# Subtest: systemd adapter requires matching dispatcher capability and starts only the fixed unit
+ok 112 - systemd adapter requires matching dispatcher capability and starts only the fixed unit
+  ---
+  duration_ms: 105.128196
+  type: 'test'
+  ...
+# Subtest: pause during intent write wins, cancellation does not consume an attempt
+ok 113 - pause during intent write wins, cancellation does not consume an attempt
+  ---
+  duration_ms: 108.971202
+  type: 'test'
+  ...
+# Subtest: failed unit does not obscure an inconsistent running plan or a missing plan
+ok 114 - failed unit does not obscure an inconsistent running plan or a missing plan
+  ---
+  duration_ms: 122.997434
+  type: 'test'
+  ...
+# Subtest: a change of current run during the final check invalidates the request
+ok 115 - a change of current run during the final check invalidates the request
+  ---
+  duration_ms: 1698.080101
+  type: 'test'
+  ...
+# Subtest: owner opt-out and a changed configuration prevent any recovery
+ok 116 - owner opt-out and a changed configuration prevent any recovery
+  ---
+  duration_ms: 80.94023
+  type: 'test'
+  ...
+# Subtest: blocked Git with no independent work asks for review
+ok 117 - blocked Git with no independent work asks for review
+  ---
+  duration_ms: 1199.955115
+  type: 'test'
+  ...
+# Subtest: inconsistent current task prevents a start with an unfinished run
+ok 118 - inconsistent current task prevents a start with an unfinished run
+  ---
+  duration_ms: 1728.483604
+  type: 'test'
+  ...
+# Subtest: damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+ok 119 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+  ---
+  duration_ms: 2938.086594
+  type: 'test'
+  ...
+# Subtest: review: an incomplete start receipt cannot authorize a pending Git transfer
+ok 120 - review: an incomplete start receipt cannot authorize a pending Git transfer
+  ---
+  duration_ms: 2891.940689
+  type: 'test'
+  ...
+# Subtest: relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 121 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+  ---
+  duration_ms: 7.03385
+  type: 'test'
+  ...
+# Subtest: legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 122 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+  ---
+  duration_ms: 1768.257496
+  type: 'test'
+  ...
+# Subtest: an unverifiable start time cannot authorize killing a process
+ok 123 - an unverifiable start time cannot authorize killing a process
+  ---
+  duration_ms: 2.840714
+  type: 'test'
+  ...
+# Subtest: empty directory imports the configured primary once, without touching the markdown
+ok 124 - empty directory imports the configured primary once, without touching the markdown
+  ---
+  duration_ms: 20.462271
+  type: 'test'
+  ...
+# Subtest: legacy import preserves paused, deadlines, counters, queue order and account data
+ok 125 - legacy import preserves paused, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 25.893619
+  type: 'test'
+  ...
+# Subtest: legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 126 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 25.952117
+  type: 'test'
+  ...
+# Subtest: legacy import preserves auth, deadlines, counters, queue order and account data
+ok 127 - legacy import preserves auth, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 22.073239
+  type: 'test'
+  ...
+# Subtest: legacy import preserves halted, deadlines, counters, queue order and account data
+ok 128 - legacy import preserves halted, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 20.654834
+  type: 'test'
+  ...
+# Subtest: legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 129 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 24.137825
+  type: 'test'
+  ...
+# Subtest: live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 130 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+  ---
+  duration_ms: 54.143034
+  type: 'test'
+  ...
+# Subtest: corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 131 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+  ---
+  duration_ms: 34.61673
+  type: 'test'
+  ...
+# Subtest: concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 132 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+  ---
+  duration_ms: 456.73167
+  type: 'test'
+  ...
+# Subtest: two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 133 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+  ---
+  duration_ms: 86.285506
+  type: 'test'
+  ...
+# Subtest: invalid account data and an inconsistent plan identity cannot silently change the target
+ok 134 - invalid account data and an inconsistent plan identity cannot silently change the target
+  ---
+  duration_ms: 18.99638
+  type: 'test'
+  ...
+# Subtest: legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 135 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+  ---
+  duration_ms: 339.580487
+  type: 'test'
+  ...
+# Subtest: failed rename during import or commit leaves only the previous readable state
+ok 136 - failed rename during import or commit leaves only the previous readable state
+  ---
+  duration_ms: 244.699186
+  type: 'test'
+  ...
+# Subtest: output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 137 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+  ---
+  duration_ms: 28.12384
+  type: 'test'
+  ...
+# Subtest: overlapping writes from the same process cannot overwrite a newer version
+ok 138 - overlapping writes from the same process cannot overwrite a newer version
+  ---
+  duration_ms: 11.613554
+  type: 'test'
+  ...
+# Subtest: review: first CLI addition preserves the active standalone plan
+ok 139 - review: first CLI addition preserves the active standalone plan
+  ---
+  duration_ms: 356.824436
+  type: 'test'
+  ...
+# Subtest: review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 140 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+  ---
+  duration_ms: 373.324535
+  type: 'test'
+  ...
+# Subtest: review: codexOnly import binds the legacy deadline to the actual executor
+ok 141 - review: codexOnly import binds the legacy deadline to the actual executor
+  ---
+  duration_ms: 8.508664
+  type: 'test'
+  ...
+# Subtest: review: invalid legacy auth data must not be coerced into account names
+ok 142 - review: invalid legacy auth data must not be coerced into account names
+  ---
+  duration_ms: 7.794456
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=null has usable status
+ok 143 - legacy completed plan with no next task and currentTask=null has usable status
+  ---
+  duration_ms: 646.611977
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask="" has usable status
+ok 144 - legacy completed plan with no next task and currentTask="" has usable status
+  ---
+  duration_ms: 542.438738
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=undefined has usable status
+ok 145 - legacy completed plan with no next task and currentTask=undefined has usable status
+  ---
+  duration_ms: 551.307668
+  type: 'test'
+  ...
+1..145
+# tests 145
+# suites 0
+# pass 145
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62282.365662
+exit 0
