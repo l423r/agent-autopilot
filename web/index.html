@@ -563,6 +563,13 @@
   #overview-work { container-type: inline-size; }
   #overview-system-monitor:empty { display: none; }
   #overview-system-monitor .overview-card > p + p { margin-top: 7px; }
+  #overview-system-monitor .monitor-time { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+  #overview-system-monitor time { white-space: nowrap; }
+  #overview-system-monitor .monitor-state { border-top: 1px solid var(--ov-line); padding-top: 13px;
+    margin-top: 14px; font-weight: 600; }
+  #overview-system-monitor .monitor-alert { color: var(--ov-amber); }
+  #overview-system-monitor .overview-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  #overview-system-monitor .overview-actions > * { width: 100%; margin: 0; }
   #overview-resources { margin-top: auto; }
   .overview-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; margin-bottom: 15px; }
   .overview-heading > :is(a,button) { margin-inline-start: auto; }
@@ -5812,31 +5819,47 @@ function renderSystemMonitor(status) {
     slot.append(card);
     return;
   }
-  const reason = value => Object.hasOwn(systemReasons, value) ? systemReasons[value] : 'Нужна проверка';
+  const reason = (value, action) => {
+    if (value === 'conflict' && action === 'review') return 'Конфликт Git · Сверьте правки';
+    return Object.hasOwn(systemReasons, value) ? systemReasons[value] : 'Нужна проверка';
+  };
+  const review = status.projects.find(p => p.reason === status.reason && p.action === 'review');
+  const summary = reason(status.reason, review?.action);
+  const single = status.projects.length === 1 && status.projects[0];
+  const inline = single && !single.taskId && single.reason === status.reason;
+  const modeText = el('p', '', status.enabled ? 'Контроль включён' : 'Контроль отключён');
+  if (status.enabled) modeText.append(el('br'), el('span', 'overview-meta',
+    status.recoveryEnabled ? 'Автоматическое восстановление' : 'Наблюдение'));
+  const timed = (label, at) => {
+    const row = el('span', 'monitor-time', label);
+    row.append(at == null ? '—' : overviewWhen(new Date(at).toISOString()));
+    return row;
+  };
   const times = el('p', 'overview-meta');
-  times.append('Последняя проверка: ', status.lastAt === null ? '—' : overviewWhen(new Date(status.lastAt).toISOString()),
-    ' · Следующая проверка: ', status.nextAt === null ? '—' : overviewWhen(new Date(status.nextAt).toISOString()));
-  const modeText = status.enabled ? 'Контроль включён · ' +
-    (status.recoveryEnabled ? 'Автоматическое восстановление' : 'Наблюдение') : 'Контроль отключён';
-  card.append(el('p', '', modeText), times,
-    el('p', 'overview-meta', status.stale ? 'Данные устарели или ещё недоступны' : 'Данные актуальны'),
-    el('p', '', reason(status.reason)));
-  if (status.enabled && !status.checking && status.lastAt !== null)
-    times.append(' · Проверка просрочена');
+  times.append(timed('Последняя проверка: ', status.lastAt), timed('Следующая проверка: ', status.nextAt));
+  if (status.enabled && !status.checking && status.lastAt !== null) times.append('Проверка просрочена');
+  const alert = review || status.reason === 'idle';
+  card.append(modeText, times,
+    el('p', 'overview-meta ' + (status.stale ? 'monitor-alert' : 'overview-good'),
+      status.stale ? 'Данные устарели или ещё недоступны' : 'Данные актуальны'),
+    el('p', alert ? 'monitor-state monitor-alert' : 'monitor-state', inline ? single.project + ' · ' + summary : summary));
   if (status.recovery && status.recovery !== status.reason) card.append(el('p', 'overview-meta', reason(status.recovery)));
-  for (const project of status.projects) {
-    const row = el('p', '', project.project + ' · ' + reason(project.reason) + ' ');
-    if (project.plan && project.taskId) row.append(overviewLink(project.taskId, overviewPlanHash(project), 'arrow-right', 'text', true));
+  for (const project of inline ? [] : status.projects) {
+    const detail = reason(project.reason, project.action);
+    const row = el('p', '', project.project);
+    if (!single || detail !== summary) row.append(' · ', detail);
+    if (project.plan && project.taskId) row.append(' · ', overviewLink(project.taskId, overviewPlanHash(project), 'arrow-right', 'text', true));
     card.append(row);
   }
   const last = status.lastAction;
-  const lastResult = el('p', '', last ? [systemActions[last.action] ?? 'Действие', systemResults[last.result] ?? 'Результат неизвестен'].join(' · ')
-    : 'Действий пока не было');
-  if (last?.at !== null && last?.at !== undefined)
-    lastResult.append(' · ', overviewWhen(new Date(last.at).toISOString()));
-  card.append(lastResult);
+  if (last) {
+    const result = el('p', 'overview-meta');
+    result.append(timed(systemActions[last.action] ?? 'Действие', last.at),
+      systemResults[last.result] ?? 'Результат неизвестен');
+    card.append(result);
+  } else card.append(el('p', 'overview-meta', 'Действий пока не было'));
   const controls = el('div', 'overview-actions');
-  const journal = el('a', 'overview-button', 'Журнал Системного Куратора');
+  const journal = el('a', 'overview-button text', 'Журнал Системного Куратора');
   journal.href = status.journal;
   const mode = action(status.enabled ? 'Отключить контроль' : 'Включить контроль', async event => {
     if (!overviewReady || systemMonitorPending || currentTab !== 'overview' || event.detail > 1) return;

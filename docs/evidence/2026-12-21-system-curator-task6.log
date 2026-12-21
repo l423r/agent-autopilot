@@ -1,0 +1,1177 @@
+Task 6 · base 76d6b87 · 2026-12-21 14:58:58 UTC
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+Temporary HOME, isolated stateDir, file-only Git, local Caddy and Chromium, simulated systemd.
+TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file taskset -c 0,1 (2,3 for regression). Private /tmp bind mount from the task directory.
+
+night-red (exit 1)
+node --test test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: night without web or project curators: recover once across midnight, skip Git conflict and manual step
+not ok 1 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+  ---
+  duration_ms: 2568.863228
+  type: 'test'
+  location: 'test/system-curator-e2e.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'conflict'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'conflict'
+  operator: 'strictEqual'
+  stack: |-
+    conflict (file://test/system-curator-e2e.test.mjs:46:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://test/system-curator-e2e.test.mjs:61:29)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2895.39661
+
+night (exit 0)
+node --test test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: night without web or project curators: recover once across midnight, skip Git conflict and manual step
+ok 1 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+  ---
+  duration_ms: 13761.027976
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14079.755738
+
+browser-red (exit 1)
+node --test --test-name-pattern=Chromium test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+not ok 1 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 8040.60717
+  type: 'test'
+  location: 'test/system-curator-e2e.test.mjs:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /конфликт Git/i. Input:
+
+    'Системный Куратор\n' +
+      '\n' +
+      'Контроль включён · Автоматическое восстановление\n' +
+      '\n' +
+      'Последняя проверка: 22 дек., 00:02 · Следующая проверка: 22 дек., 00:03\n' +
+      '\n' +
+      'Данные актуальны\n' +
+      '\n' +
+      'Второй исполнитель ждёт освобождения общего ресурса\n' +
+      '\n' +
+      'Каталог товаров · Второй исполнитель ждёт освобождения общего ресурса Task 1\n' +
+      '\n' +
+      'Проверка очереди · Результат подтверждён · 22 дек., 00:00\n' +
+      '\n' +
+      'Отключить контроль\n' +
+      'Журнал Системного Куратора'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Системный Куратор
+
+    Контроль включён · Автоматическое восстановление
+
+    Последняя проверка: 22 дек., 00:02 · Следующая проверка: 22 дек., 00:03
+
+    Данные актуальны
+
+    Второй исполнитель ждёт освобождения общего ресурса
+
+    Каталог товаров · Второй исполнитель ждёт освобождения общего ресурса Task 1
+
+    Проверка очереди · Результат подтверждён · 22 дек., 00:00
+
+    Отключить контроль
+    Журнал Системного Куратора
+  operator: 'match'
+  stack: |-
+    overview (file://test/system-curator-e2e.test.mjs:165:12)
+    async TestContext.<anonymous> (file://test/system-curator-e2e.test.mjs:218:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9351.860934
+
+browser-green (exit 0)
+node --test --test-name-pattern=Chromium test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 1 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 8277.929359
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9675.44016
+
+planned (exit 0)
+TZ=UTC node --test test/system-curator*.test.mjs
+1..90
+# tests 90
+# suites 0
+# pass 90
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112979.101002
+
+shots (exit 0)
+SC_SCREENSHOTS=docs/assets/system-curator
+node --test --test-name-pattern=Chromium test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 1 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 9183.657013
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10363.980684
+
+layout-red (exit 1)
+node --test --test-name-pattern=Chromium test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+not ok 1 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 5093.094575
+  type: 'test'
+  location: 'test/system-curator-e2e.test.mjs:147:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    one status per project
+
+    3 !== 2
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    overview (file://test/system-curator-e2e.test.mjs:170:12)
+    async TestContext.<anonymous> (file://test/system-curator-e2e.test.mjs:216:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6311.091135
+
+layout (exit 0)
+node --test --test-name-pattern=Chromium test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 1 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 8925.940884
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10125.334738
+
+shots-final (exit 0)
+SC_SCREENSHOTS=docs/assets/system-curator
+node --test --test-name-pattern=Chromium test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 1 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 10331.621809
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11617.009928
+
+web (exit 1)
+node --test test/system-curator-web.test.mjs
+TAP version 13
+# Subtest: owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 1 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+  ---
+  duration_ms: 452.737387
+  type: 'test'
+  ...
+# Subtest: owner summary projects only the selected catalog and has a safe task or journal destination
+ok 2 - owner summary projects only the selected catalog and has a safe task or journal destination
+  ---
+  duration_ms: 134.340054
+  type: 'test'
+  ...
+# Subtest: Caddy authenticates the owner for global and selected overview, journal and mode
+ok 3 - Caddy authenticates the owner for global and selected overview, journal and mode
+  ---
+  duration_ms: 4018.023381
+  type: 'test'
+  ...
+# Subtest: sending a recovery request does not clear an open queue incident
+ok 4 - sending a recovery request does not clear an open queue incident
+  ---
+  duration_ms: 330.817056
+  type: 'test'
+  ...
+# Subtest: owner can use the monitor on the Overview and guest sees no card
+not ok 5 - owner can use the monitor on the Overview and guest sees no card
+  ---
+  duration_ms: 9874.766188
+  type: 'test'
+  location: 'test/system-curator-web.test.mjs:206:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 4500ms exceeded.
+    Call log:
+      - waiting for getByRole('article', { name: 'Системный Куратор' }).getByText(/^b · /) to be visible
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (test/system-curator-web.test.mjs:230:33)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16252.827214
+
+web-green (exit 0)
+node --test test/system-curator-web.test.mjs
+TAP version 13
+# Subtest: owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 1 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+  ---
+  duration_ms: 444.204787
+  type: 'test'
+  ...
+# Subtest: owner summary projects only the selected catalog and has a safe task or journal destination
+ok 2 - owner summary projects only the selected catalog and has a safe task or journal destination
+  ---
+  duration_ms: 143.422366
+  type: 'test'
+  ...
+# Subtest: Caddy authenticates the owner for global and selected overview, journal and mode
+ok 3 - Caddy authenticates the owner for global and selected overview, journal and mode
+  ---
+  duration_ms: 3916.002441
+  type: 'test'
+  ...
+# Subtest: sending a recovery request does not clear an open queue incident
+ok 4 - sending a recovery request does not clear an open queue incident
+  ---
+  duration_ms: 370.542887
+  type: 'test'
+  ...
+# Subtest: owner can use the monitor on the Overview and guest sees no card
+ok 5 - owner can use the monitor on the Overview and guest sees no card
+  ---
+  duration_ms: 6502.497367
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12648.739829
+
+clock-red (exit 1)
+node --test --test-name-pattern=night test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: night without web or project curators: recover once across midnight, skip Git conflict and manual step
+not ok 1 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+  ---
+  duration_ms: 2748.749159
+  type: 'test'
+  location: 'test/system-curator-e2e.test.mjs:69:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    dispatcher assigns at midnight
+    + actual - expected
+
+    + 1797864852534
+    - 1797897600000
+           ^
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1797897600000
+  actual: 1797864852534
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/system-curator-e2e.test.mjs:122:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3921.932324
+
+clock-green (exit 0)
+node --test --test-name-pattern=night test/system-curator-e2e.test.mjs
+TAP version 13
+# Subtest: night without web or project curators: recover once across midnight, skip Git conflict and manual step
+ok 1 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+  ---
+  duration_ms: 15462.382169
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16716.186964
+
+final (exit 143)
+SC_SCREENSHOTS=docs/assets/system-curator
+TZ=UTC node --test test/system-curator*.test.mjs
+ok 47 - only replace the authenticated panel proxy with an explicitly confirmed owner
+
+regression (exit 0)
+node --test --test-concurrency=1 test/overview-curator.test.mjs test/overview-live.test.mjs test/web-overview.test.mjs
+TAP version 13
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 1 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 4773.334556
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 2 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 4990.103686
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 3 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 6160.390423
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 4 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 5595.528465
+  type: 'test'
+  ...
+# Subtest: на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+ok 5 - на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+  ---
+  duration_ms: 6345.960277
+  type: 'test'
+  ...
+# Subtest: поиск сверяет текущий план в момент выбора проекта
+ok 6 - поиск сверяет текущий план в момент выбора проекта
+  ---
+  duration_ms: 5252.794153
+  type: 'test'
+  ...
+# Subtest: второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+ok 7 - второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+  ---
+  duration_ms: 5441.599673
+  type: 'test'
+  ...
+# Subtest: совпадение имён с недоступным проектом не подменяет выбранный проект
+ok 8 - совпадение имён с недоступным проектом не подменяет выбранный проект
+  ---
+  duration_ms: 5067.030664
+  type: 'test'
+  ...
+# Subtest: выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+ok 9 - выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+  ---
+  duration_ms: 5585.171505
+  type: 'test'
+  ...
+# Subtest: после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+ok 10 - после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+  ---
+  duration_ms: 4961.682834
+  type: 'test'
+  ...
+# Subtest: ревью обзора: остановка назначений из-за конфигурации видна над обеими работами
+ok 11 - ревью обзора: остановка назначений из-за конфигурации видна над обеими работами
+  ---
+  duration_ms: 2225.95753
+  type: 'test'
+  ...
+# Subtest: ревью обзора: потеря привязки выбранного проекта не отключает остальные секции
+ok 12 - ревью обзора: потеря привязки выбранного проекта не отключает остальные секции
+  ---
+  duration_ms: 2067.047008
+  type: 'test'
+  ...
+# Subtest: ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу
+ok 13 - ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу
+  ---
+  duration_ms: 2195.452054
+  type: 'test'
+  ...
+# Subtest: ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса
+ok 14 - ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса
+  ---
+  duration_ms: 2430.747809
+  type: 'test'
+  ...
+# Subtest: видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+ok 15 - видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+  ---
+  duration_ms: 1988.153285
+  type: 'test'
+  ...
+# Subtest: устаревшая команда и запоздалый снимок не переходят к новому исполнителю
+ok 16 - устаревшая команда и запоздалый снимок не переходят к новому исполнителю
+  ---
+  duration_ms: 2080.001366
+  type: 'test'
+  ...
+# Subtest: две работы, повторное нажатие, пауза после задачи и продолжение всех сохраняют чат
+ok 17 - две работы, повторное нажатие, пауза после задачи и продолжение всех сохраняют чат
+  ---
+  duration_ms: 3785.728719
+  type: 'test'
+  ...
+# Subtest: при потере ответа команды сохраняется последний снимок, восстановление без повтора
+ok 18 - при потере ответа команды сохраняется последний снимок, восстановление без повтора
+  ---
+  duration_ms: 1986.551077
+  type: 'test'
+  ...
+# Subtest: до импорта доступна только общая команда прежнего пульта
+ok 19 - до импорта доступна только общая команда прежнего пульта
+  ---
+  duration_ms: 1640.5526
+  type: 'test'
+  ...
+# Subtest: открытие исчезнувшего вопроса без ручного шага не показывает другую задачу
+ok 20 - открытие исчезнувшего вопроса без ручного шага не показывает другую задачу
+  ---
+  duration_ms: 1977.159714
+  type: 'test'
+  ...
+# Subtest: фокус на том же исполнителе после возврата и синхронизации, быстрый разрыв связи
+ok 21 - фокус на том же исполнителе после возврата и синхронизации, быстрый разрыв связи
+  ---
+  duration_ms: 1942.754523
+  type: 'test'
+  ...
+# Subtest: Статус открывает остановленный план без переноса текста причины в адрес
+ok 22 - Статус открывает остановленный план без переноса текста причины в адрес
+  ---
+  duration_ms: 1958.739714
+  type: 'test'
+  ...
+# Subtest: устаревшая общая пауза до импорта не управляет новым диспетчером
+ok 23 - устаревшая общая пауза до импорта не управляет новым диспетчером
+  ---
+  duration_ms: 1690.591586
+  type: 'test'
+  ...
+# Subtest: GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 24 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+  ---
+  duration_ms: 343.985492
+  type: 'test'
+  ...
+# Subtest: temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 25 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+  ---
+  duration_ms: 3649.921948
+  type: 'test'
+  ...
+# Subtest: a replaced project directory cannot take over a different project’s plan or chat binding
+ok 26 - a replaced project directory cannot take over a different project’s plan or chat binding
+  ---
+  duration_ms: 89.798937
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88922.635264
+
+repeat (exit 0)
+TZ=UTC node --test test/system-curator*.test.mjs
+TAP version 13
+# Subtest: night without web or project curators: recover once across midnight, skip Git conflict and manual step
+ok 1 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+  ---
+  duration_ms: 15197.531716
+  type: 'test'
+  ...
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 2 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 9481.372912
+  type: 'test'
+  ...
+# Subtest: live idle dispatcher receives only a queue wake after three minutes, never on dry run
+ok 3 - live idle dispatcher receives only a queue wake after three minutes, never on dry run
+  ---
+  duration_ms: 270.42838
+  type: 'test'
+  ...
+# Subtest: proven failed service can be started once, without changing worker state
+ok 4 - proven failed service can be started once, without changing worker state
+  ---
+  duration_ms: 116.358277
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for manual-stop
+ok 5 - no start and an explicit reason for manual-stop
+  ---
+  duration_ms: 89.256562
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for unknown-failure
+ok 6 - no start and an explicit reason for unknown-failure
+  ---
+  duration_ms: 91.494394
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for owner-disabled
+ok 7 - no start and an explicit reason for owner-disabled
+  ---
+  duration_ms: 90.132816
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for review
+ok 8 - no start and an explicit reason for review
+  ---
+  duration_ms: 96.502343
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for service-busy
+ok 9 - no start and an explicit reason for service-busy
+  ---
+  duration_ms: 97.517796
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for ownership
+ok 10 - no start and an explicit reason for ownership
+  ---
+  duration_ms: 88.767996
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for live-group
+ok 11 - no start and an explicit reason for live-group
+  ---
+  duration_ms: 92.736971
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for maintenance
+ok 12 - no start and an explicit reason for maintenance
+  ---
+  duration_ms: 94.398176
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for release
+ok 13 - no start and an explicit reason for release
+  ---
+  duration_ms: 97.436638
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for paused
+ok 14 - no start and an explicit reason for paused
+  ---
+  duration_ms: 97.009507
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for critical-memory
+ok 15 - no start and an explicit reason for critical-memory
+  ---
+  duration_ms: 87.111879
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of version
+ok 16 - repeat checks under the dispatcher lock reject a concurrent change of version
+  ---
+  duration_ms: 111.704323
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of pause
+ok 17 - repeat checks under the dispatcher lock reject a concurrent change of pause
+  ---
+  duration_ms: 91.517308
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of capacity
+ok 18 - repeat checks under the dispatcher lock reject a concurrent change of capacity
+  ---
+  duration_ms: 103.161415
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of owner
+ok 19 - repeat checks under the dispatcher lock reject a concurrent change of owner
+  ---
+  duration_ms: 95.199656
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of service
+ok 20 - repeat checks under the dispatcher lock reject a concurrent change of service
+  ---
+  duration_ms: 102.239662
+  type: 'test'
+  ...
+# Subtest: intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+ok 21 - intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+  ---
+  duration_ms: 220.571198
+  type: 'test'
+  ...
+# Subtest: idle retries wait five minutes, at most two are requested per hour
+ok 22 - idle retries wait five minutes, at most two are requested per hour
+  ---
+  duration_ms: 584.957571
+  type: 'test'
+  ...
+# Subtest: crash before action leaves durable intent and forbids replay
+ok 23 - crash before action leaves durable intent and forbids replay
+  ---
+  duration_ms: 100.145038
+  type: 'test'
+  ...
+# Subtest: crash after action leaves durable intent and forbids replay
+ok 24 - crash after action leaves durable intent and forbids replay
+  ---
+  duration_ms: 111.498368
+  type: 'test'
+  ...
+# Subtest: a timeout is unresolved until a new daemon owns the lock
+ok 25 - a timeout is unresolved until a new daemon owns the lock
+  ---
+  duration_ms: 139.389551
+  type: 'test'
+  ...
+# Subtest: fd90571 after interruption at checking reconciles without replay
+ok 26 - fd90571 after interruption at checking reconciles without replay
+  ---
+  duration_ms: 3299.525442
+  type: 'test'
+  ...
+# Subtest: fd90571 after interruption at ready reconciles without replay
+ok 27 - fd90571 after interruption at ready reconciles without replay
+  ---
+  duration_ms: 2937.394049
+  type: 'test'
+  ...
+# Subtest: real conflict keeps pending and review intact while independent work proceeds
+ok 28 - real conflict keeps pending and review intact while independent work proceeds
+  ---
+  duration_ms: 2200.738088
+  type: 'test'
+  ...
+# Subtest: both worker and transfer groups must be absent, even with no surviving leader
+ok 29 - both worker and transfer groups must be absent, even with no surviving leader
+  ---
+  duration_ms: 0.932626
+  type: 'test'
+  ...
+# Subtest: dispatcher advertises support for this invocation and consumes wake without polling
+ok 30 - dispatcher advertises support for this invocation and consumes wake without polling
+  ---
+  duration_ms: 1012.859905
+  type: 'test'
+  ...
+# Subtest: systemd adapter requires matching dispatcher capability and starts only the fixed unit
+ok 31 - systemd adapter requires matching dispatcher capability and starts only the fixed unit
+  ---
+  duration_ms: 141.865535
+  type: 'test'
+  ...
+# Subtest: pause during intent write wins, cancellation does not consume an attempt
+ok 32 - pause during intent write wins, cancellation does not consume an attempt
+  ---
+  duration_ms: 162.83539
+  type: 'test'
+  ...
+# Subtest: failed unit does not obscure an inconsistent running plan or a missing plan
+ok 33 - failed unit does not obscure an inconsistent running plan or a missing plan
+  ---
+  duration_ms: 173.403075
+  type: 'test'
+  ...
+# Subtest: a change of current run during the final check invalidates the request
+ok 34 - a change of current run during the final check invalidates the request
+  ---
+  duration_ms: 1805.105128
+  type: 'test'
+  ...
+# Subtest: owner opt-out and a changed configuration prevent any recovery
+ok 35 - owner opt-out and a changed configuration prevent any recovery
+  ---
+  duration_ms: 118.041237
+  type: 'test'
+  ...
+# Subtest: blocked Git with no independent work asks for review
+ok 36 - blocked Git with no independent work asks for review
+  ---
+  duration_ms: 1187.71052
+  type: 'test'
+  ...
+# Subtest: inconsistent current task prevents a start with an unfinished run
+ok 37 - inconsistent current task prevents a start with an unfinished run
+  ---
+  duration_ms: 1669.423173
+  type: 'test'
+  ...
+# Subtest: damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+ok 38 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+  ---
+  duration_ms: 2764.849515
+  type: 'test'
+  ...
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 39 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1661.23329
+  type: 'test'
+  ...
+# Subtest: require the committed review and exact rehearsal version
+ok 40 - require the committed review and exact rehearsal version
+  ---
+  duration_ms: 1496.090361
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 41 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3393.880656
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 42 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 1935.272422
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 43 - fail closed on package-changed
+  ---
+  duration_ms: 1788.159537
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 44 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 1510.513328
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 45 - fail closed on partial
+  ---
+  duration_ms: 2582.968461
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 46 - fail closed on timer
+  ---
+  duration_ms: 2460.21982
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 47 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 2.820252
+  type: 'test'
+  ...
+# Subtest: real Caddy protects the packaged panel during installation and after rollback
+ok 48 - real Caddy protects the packaged panel during installation and after rollback
+  ---
+  duration_ms: 11975.586513
+  type: 'test'
+  ...
+# Subtest: minimal observer rights and a separate, serialized external unit
+ok 49 - minimal observer rights and a separate, serialized external unit
+  ---
+  duration_ms: 29.433457
+  type: 'test'
+  ...
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 50 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 2793.757811
+  type: 'test'
+  ...
+# Subtest: reject ambiguous commands without probing a host or using a caller-supplied path
+ok 51 - reject ambiguous commands without probing a host or using a caller-supplied path
+  ---
+  duration_ms: 1283.591243
+  type: 'test'
+  ...
+# Subtest: a project curator may log a scheduled check while its settings stay intact
+ok 52 - a project curator may log a scheduled check while its settings stay intact
+  ---
+  duration_ms: 2559.471372
+  type: 'test'
+  ...
+# Subtest: restart during switching cannot replay installation or clear a late owner pause
+ok 53 - restart during switching cannot replay installation or clear a late owner pause
+  ---
+  duration_ms: 1749.980183
+  type: 'test'
+  ...
+# Subtest: an unverifiable rollback keeps the queue guarded and never claims success
+ok 54 - an unverifiable rollback keeps the queue guarded and never claims success
+  ---
+  duration_ms: 2477.251364
+  type: 'test'
+  ...
+# Subtest: CLI starts without observer state, dry run and status are read-only, tick writes privately
+ok 55 - CLI starts without observer state, dry run and status are read-only, tick writes privately
+  ---
+  duration_ms: 2686.053004
+  type: 'test'
+  ...
+# Subtest: boot timer is independent of web, bounded oneshot ends before the next minute
+ok 56 - boot timer is independent of web, bounded oneshot ends before the next minute
+  ---
+  duration_ms: 1.534582
+  type: 'test'
+  ...
+# Subtest: active service must own daemon.lock, PID reuse fails closed, text cannot launch commands
+ok 57 - active service must own daemon.lock, PID reuse fails closed, text cannot launch commands
+  ---
+  duration_ms: 1222.548808
+  type: 'test'
+  ...
+# Subtest: dispatcher failure uses dated snapshot even after workers disappear, repeats one incident
+ok 58 - dispatcher failure uses dated snapshot even after workers disappear, repeats one incident
+  ---
+  duration_ms: 228.531073
+  type: 'test'
+  ...
+# Subtest: owner disable persists across a new CLI process and cannot be undone by stale controls
+ok 59 - owner disable persists across a new CLI process and cannot be undone by stale controls
+  ---
+  duration_ms: 638.498652
+  type: 'test'
+  ...
+# Subtest: journal is limited by both size and age, including after clock changes
+ok 60 - journal is limited by both size and age, including after clock changes
+  ---
+  duration_ms: 3649.712696
+  type: 'test'
+  ...
+# Subtest: separate invocations warm up the second slot conservatively and forget it after a gap
+ok 61 - separate invocations warm up the second slot conservatively and forget it after a gap
+  ---
+  duration_ms: 265.377279
+  type: 'test'
+  ...
+# Subtest: week without web, two sessions expire at 10:00 MSK, outage at 12:20 and restart
+ok 62 - week without web, two sessions expire at 10:00 MSK, outage at 12:20 and restart
+  ---
+  duration_ms: 1171.630811
+  type: 'test'
+  ...
+# Subtest: one writer even when a second process ticks during the first probe
+ok 63 - one writer even when a second process ticks during the first probe
+  ---
+  duration_ms: 579.747571
+  type: 'test'
+  ...
+# Subtest: disk pressure is diagnosed, ENOSPC before rename leaves old state and both pauses intact
+ok 64 - disk pressure is diagnosed, ENOSPC before rename leaves old state and both pauses intact
+  ---
+  duration_ms: 591.005996
+  type: 'test'
+  ...
+# Subtest: missing workers never trigger import, unsafe storage or bad state never resets owner mode
+ok 65 - missing workers never trigger import, unsafe storage or bad state never resets owner mode
+  ---
+  duration_ms: 44.531954
+  type: 'test'
+  ...
+# Subtest: clock jumps and delayed timer status cannot authorize a cached queue check
+ok 66 - clock jumps and delayed timer status cannot authorize a cached queue check
+  ---
+  duration_ms: 150.164489
+  type: 'test'
+  ...
+# Subtest: owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 67 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+  ---
+  duration_ms: 428.602727
+  type: 'test'
+  ...
+# Subtest: owner summary projects only the selected catalog and has a safe task or journal destination
+ok 68 - owner summary projects only the selected catalog and has a safe task or journal destination
+  ---
+  duration_ms: 138.689356
+  type: 'test'
+  ...
+# Subtest: Caddy authenticates the owner for global and selected overview, journal and mode
+ok 69 - Caddy authenticates the owner for global and selected overview, journal and mode
+  ---
+  duration_ms: 3746.935468
+  type: 'test'
+  ...
+# Subtest: sending a recovery request does not clear an open queue incident
+ok 70 - sending a recovery request does not clear an open queue incident
+  ---
+  duration_ms: 351.379723
+  type: 'test'
+  ...
+# Subtest: owner can use the monitor on the Overview and guest sees no card
+ok 71 - owner can use the monitor on the Overview and guest sees no card
+  ---
+  duration_ms: 6436.281637
+  type: 'test'
+  ...
+# Subtest: live queue wins over done primary and offline web, idle only after three full minutes
+ok 72 - live queue wins over done primary and offline web, idle only after three full minutes
+  ---
+  duration_ms: 260.670111
+  type: 'test'
+  ...
+# Subtest: empty queue excludes historical primary, standalone work still counts
+ok 73 - empty queue excludes historical primary, standalone work still counts
+  ---
+  duration_ms: 99.266421
+  type: 'test'
+  ...
+# Subtest: quiet long assignment remains healthy and occupies the only slot
+ok 74 - quiet long assignment remains healthy and occupies the only slot
+  ---
+  duration_ms: 78.611912
+  type: 'test'
+  ...
+# Subtest: second slot counts only a real dispatcher candidate, never an observation
+ok 75 - second slot counts only a real dispatcher candidate, never an observation
+  ---
+  duration_ms: 296.889778
+  type: 'test'
+  ...
+# Subtest: owner pauses override readiness, a paused plan leaves its neighbour eligible
+ok 76 - owner pauses override readiness, a paused plan leaves its neighbour eligible
+  ---
+  duration_ms: 115.207371
+  type: 'test'
+  ...
+# Subtest: manual step, explicit question and attempt ceiling require the owner
+ok 77 - manual step, explicit question and attempt ceiling require the owner
+  ---
+  duration_ms: 71.829246
+  type: 'test'
+  ...
+# Subtest: login, account limit, quota, critical disk and retry are distinct waits
+ok 78 - login, account limit, quota, critical disk and retry are distinct waits
+  ---
+  duration_ms: 214.075027
+  type: 'test'
+  ...
+# Subtest: Git review holds its own resources and cannot mask another ready project
+ok 79 - Git review holds its own resources and cannot mask another ready project
+  ---
+  duration_ms: 147.323685
+  type: 'test'
+  ...
+# Subtest: gap, lost readiness or assignment between checks breaks the idle streak
+ok 80 - gap, lost readiness or assignment between checks breaks the idle streak
+  ---
+  duration_ms: 263.302815
+  type: 'test'
+  ...
+# Subtest: failed or stopped service, uncertain ownership, missing or stale pulses allow only diagnostics
+ok 81 - failed or stopped service, uncertain ownership, missing or stale pulses allow only diagnostics
+  ---
+  duration_ms: 140.954366
+  type: 'test'
+  ...
+# Subtest: invalid plans, inconsistent preview and damaged worker data never authorize an action
+ok 82 - invalid plans, inconsistent preview and damaged worker data never authorize an action
+  ---
+  duration_ms: 115.047277
+  type: 'test'
+  ...
+# Subtest: plans in the same project produce one result for the dispatcher candidate
+ok 83 - plans in the same project produce one result for the dispatcher candidate
+  ---
+  duration_ms: 75.794936
+  type: 'test'
+  ...
+# Subtest: changing priority or pausing between samples cannot inherit an old idle interval
+ok 84 - changing priority or pausing between samples cannot inherit an old idle interval
+  ---
+  duration_ms: 196.961693
+  type: 'test'
+  ...
+# Subtest: replaying a frozen snapshot or a corrupt previous interval cannot prove idle
+ok 85 - replaying a frozen snapshot or a corrupt previous interval cannot prove idle
+  ---
+  duration_ms: 133.362045
+  type: 'test'
+  ...
+# Subtest: missing or contradictory ownership and capacity data cannot prove readiness
+ok 86 - missing or contradictory ownership and capacity data cannot prove readiness
+  ---
+  duration_ms: 90.901416
+  type: 'test'
+  ...
+# Subtest: a missed worker signal breaks the idle streak even when the preview still finds a free slot
+ok 87 - a missed worker signal breaks the idle streak even when the preview still finds a free slot
+  ---
+  duration_ms: 164.112406
+  type: 'test'
+  ...
+# Subtest: repeated outages have a duration and do not erase local waits
+ok 88 - repeated outages have a duration and do not erase local waits
+  ---
+  duration_ms: 91.295627
+  type: 'test'
+  ...
+# Subtest: legacy interruption requires review even when the queue is empty
+ok 89 - legacy interruption requires review even when the queue is empty
+  ---
+  duration_ms: 45.133701
+  type: 'test'
+  ...
+# Subtest: a retained manual hold also blocks another plan sharing the resource
+ok 90 - a retained manual hold also blocks another plan sharing the resource
+  ---
+  duration_ms: 61.854275
+  type: 'test'
+  ...
+1..90
+# tests 90
+# suites 0
+# pass 90
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113396.4352
+
+d36c1896eef60d7fb417cd42f19cd7e5eec2be69bce7c32f10479519505f6c01  test/system-curator-e2e.test.mjs
+049493862ee8df9ba8dfe6befa5aabd74a6523e0ca6c303fcd129b6d89ac4255  test/system-curator-recovery.test.mjs
+e1c019580bbc6bbf6302e46375e54e05b51b95c2b454e12ff775dfaf5a03b81b  test/system-curator-release.test.mjs
+68692fab7411a7ba88e379d05a52046ea953b4300e40bbf874524182383eb56d  test/system-curator-service.test.mjs
+33c976d0fe3d1b6280f418a1c93b34af6317a2c1bae8bc91d6280459bc444cc9  test/system-curator-web.test.mjs
+615ed96b0954700c790189764f833583db8818887b20bd7b3c8d4ed2381cca5a  test/system-curator.test.mjs
+1464ed52ad22f425a340ea6d283b9c195c964f510791212ba77558e8ca38b3c1  test/fixtures/system-curator-panel.mjs
+a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4  web/index.html
+4c681d249dee9695eaf30fb4dce6b279339c4cd50d5c3ebabcf86a8a2c30a17c  docs/assets/system-curator/blocked-1440.png
+e9bbe1c47e5c8732cf56c436d1beae3a6167428eca50c5cb5971debb2cc08406  docs/assets/system-curator/blocked-390.png
+2465fc524b710a42bba1d366c599af18f906ac8ef59770b8ac5287eadda42f9a  docs/assets/system-curator/idle-1440.png
+b66986665112959a9d6b6c278a7d2575434f1f7baa3fe249d52d29ad92d7ed60  docs/assets/system-curator/idle-390.png
+01c87a7a640d50e52bf4821eaedeff1b72dd866a36023093e91e4a7622a9eff9  docs/assets/system-curator/normal-1440.png
+5468cbb696de15f46568556c683af94aa2a31df60bda14942f0a21356e5c7860  docs/assets/system-curator/normal-390.png
+1e2927afb6aa5c2b484db4a43bd294345fd2d95ffb388a3977e1925f097f0006  docs/assets/system-curator/recovered-1440.png
+23af162a41eb45f894b28981fbe030805cb6468bb0b28e1fe122eb3c0354c4f7  docs/assets/system-curator/recovered-390.png
+
+node --check for the three test modules
+test/system-curator-e2e.test.mjs (exit 0)
+test/system-curator-web.test.mjs (exit 0)
+test/fixtures/system-curator-panel.mjs (exit 0)
+PNG decode and CRC, viewport size and distinct pixels per state (pngjs)
+normal-390.png 390 844 OK
+idle-390.png 390 844 OK
+blocked-390.png 390 844 OK
+recovered-390.png 390 844 OK
+normal-1440.png 1440 900 OK
+idle-1440.png 1440 900 OK
+blocked-1440.png 1440 900 OK
+recovered-1440.png 1440 900 OK
+SHA-256 compared with the previous capture
+docs/assets/system-curator/blocked-1440.png: OK
+docs/assets/system-curator/blocked-390.png: OK
+docs/assets/system-curator/idle-1440.png: OK
+docs/assets/system-curator/idle-390.png: OK
+docs/assets/system-curator/normal-1440.png: OK
+docs/assets/system-curator/normal-390.png: OK
+docs/assets/system-curator/recovered-1440.png: OK
+docs/assets/system-curator/recovered-390.png: OK

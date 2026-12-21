@@ -2,12 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as observer from '../scripts/system-curator.mjs';
 import { updateWorkerState } from '../lib/worker-state.mjs';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, readFileSync, statSync } from 'node:fs';
 import { request } from 'node:http';
 import { chromium } from 'playwright-core';
-import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
-import { startServer } from '../web/server.mjs';
+import { panel } from './fixtures/system-curator-panel.mjs';
 import { fixture } from './fixtures/parallel.mjs';
 
 const minute = 60_000;
@@ -93,26 +91,6 @@ const overviewPath = 'api/overview';
 const modePath = 'api/system-curator/mode';
 const journalPath = 'api/system-curator/journal';
 const userHeader = 'x-pult-user';
-
-async function panel(t, { desktop = false } = {}) {
-  const f = fixture(t, ['a', 'b'], { workers: { count: 1 } });
-  // Unix socket path length also limits the name of the fixture directory.
-  const socketDir = mkdtempSync(join(process.cwd(), '.sc-'));
-  t.after(() => rmSync(socketDir, { recursive: true, force: true }));
-  const socket = join(socketDir, 'proxy.sock');
-  const origin = await caddyOrigin();
-  f.cfg.systemCurator = { owner: 'owner', proxySocket: socket, proxyOrigin: origin };
-  if (desktop) f.cfg.desktop = { enabled: true, origin: 'https://panel.test',
-    socket: join(socketDir, 'desktop.sock'), acl: [{ subject: 'guest', projectDir: f.cfg.projectDir, role: 'owner' }] };
-  const tcp = await startServer(f.cfg, { port: 0 });
-  t.after(() => tcp.close());
-  const base = `http://127.0.0.1:${tcp.port}/`;
-  const upstream = readFileSync(new URL('../web/system-curator.caddy', import.meta.url), 'utf8');
-  const proxy = await caddy(t, { root: f.path('.'), base, origin, upstream, otherUser: true,
-    env: { AUTOPILOT_OWNER_SOCKET: socket } });
-  const url = origin + '/pult/';
-  return { ...f, ...proxy, socket, tcp: base, url };
-}
 
 const post = (body, origin, headers = {}) => ({ method: 'POST',
   headers: { 'content-type': 'application/json', ...(origin && { origin }), ...headers }, body: JSON.stringify(body) });
