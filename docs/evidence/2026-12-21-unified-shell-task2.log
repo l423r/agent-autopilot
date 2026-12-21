@@ -1,0 +1,666 @@
+Task 2 · Сворачивание меню и выбор проекта
+Node.js v22.23.3 · Chromium 156.0.8078.4 · Caddy 2.6.2 · изолированный стенд
+SHA-256 проверенных файлов
+947922b35bec147cab5139f09cb446c74d543b173c9dc6d444849bcb6a5e064b  web/index.html
+02fd9c043ecf669f39c265786ca0f4cf11e1471231af41e4d6f6538fc9b24174  test/unified-shell.test.mjs
+fc92f184927b26f94589c6c3c66319c5e79018466e9dab8f440b7d1e244c6ec8  test/overview-live.test.mjs
+
+[RED]
+TZ=UTC UNIFIED_SHELL_SCREENSHOTS=logs/unified-shell/task2/before node --test --test-name-pattern='ширина меню|без локального|общий фильтр|пустой список' test/unified-shell.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+not ok 1 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 9786.958734
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:193:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.getAttribute: Timeout 5000ms exceeded.
+    Call log:
+      - waiting for getByRole('navigation', { name: 'Разделы пульта' }).locator('#shell-toggle')
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (test/unified-shell.test.mjs:209:29)
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+not ok 2 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 9498.232674
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:254:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.getAttribute: Timeout 5000ms exceeded.
+    Call log:
+      - waiting for locator('#shell-toggle')
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (test/unified-shell.test.mjs:265:29)
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+not ok 3 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 10159.424287
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:271:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 5000ms exceeded.
+    Call log:
+      - waiting for locator('#shell-toggle')
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (test/unified-shell.test.mjs:291:16)
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+not ok 4 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 4941.213904
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:362:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'false' !== 'true'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'true'
+  actual: 'false'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (test/unified-shell.test.mjs:375:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35571.844275
+
+[RED · длинное имя]
+TZ=UTC UNIFIED_SHELL_SCREENSHOTS=logs/unified-shell/task2/long-name-before node --test --test-name-pattern='ширина меню' test/unified-shell.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+not ok 1 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 7383.385369
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:194:1'
+  failureType: 'testCodeFailure'
+  error: 'длинное имя должно полностью помещаться внутри своей строки'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (test/unified-shell.test.mjs:224:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9230.263018
+
+[RED · наложение ссылок]
+TZ=UTC node --test --test-name-pattern='ширина меню' "$probe"
+Код выхода: 1
+TAP version 13
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+not ok 1 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 5662.908942
+  type: 'test'
+  location: 'test/.unified-shell-overlap-probe.mjs:194:1'
+  failureType: 'testCodeFailure'
+  error: 'быстрые действия перекрывают настройки: {"links":{"x":18,"y":548.9375,"width":208,"height":136},"footer":{"x":18,"y":666,"width":208,"height":46}}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (test/.unified-shell-overlap-probe.mjs:224:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7101.577658
+
+[RED · выбранный проект вне видимой области]
+TZ=UTC node --test --test-name-pattern='ширина меню' test/unified-shell.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+not ok 1 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 10716.9294
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:194:1'
+  failureType: 'testCodeFailure'
+  error: 'выбранный проект должен оставаться видимым после появления быстрых действий'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (test/unified-shell.test.mjs:234:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12357.070125
+
+[Итоговый браузерный прогон со снимками]
+TZ=UTC UNIFIED_SHELL_SCREENSHOTS=logs/unified-shell/task2/accepted node --test --test-name-pattern='ширина меню|без локального|общий фильтр|пустой список' test/unified-shell.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 1 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 16405.351315
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 2 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 14070.501765
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 3 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 19361.222039
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 4 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 12519.834079
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 66175.332742
+
+[Обязательная проверка]
+TZ=UTC node --test test/unified-shell.test.mjs test/project-workspace.test.mjs test/overview-resources.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+ok 1 - overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+  ---
+  duration_ms: 111.832028
+  type: 'test'
+  ...
+# Subtest: same event and touches do not build history or make an old forecast current
+ok 2 - same event and touches do not build history or make an old forecast current
+  ---
+  duration_ms: 268.580815
+  type: 'test'
+  ...
+# Subtest: forecast needs three spaced observations over 24 hours within the same account and reset period
+ok 3 - forecast needs three spaced observations over 24 hours within the same account and reset period
+  ---
+  duration_ms: 380.243752
+  type: 'test'
+  ...
+# Subtest: Claude history discards a drop in usage, stays bounded and tolerates a failed write
+ok 4 - Claude history discards a drop in usage, stays bounded and tolerates a failed write
+  ---
+  duration_ms: 7080.913527
+  type: 'test'
+  ...
+# Subtest: server reports missing, partial and critical metrics without paths or raw errors
+ok 5 - server reports missing, partial and critical metrics without paths or raw errors
+  ---
+  duration_ms: 12.232365
+  type: 'test'
+  ...
+# Subtest: overview uses a live dispatcher restriction but drops an expired heartbeat
+ok 6 - overview uses a live dispatcher restriction but drops an expired heartbeat
+  ---
+  duration_ms: 172.872652
+  type: 'test'
+  ...
+# Subtest: GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+ok 7 - GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+  ---
+  duration_ms: 1253.98682
+  type: 'test'
+  ...
+# Subtest: a successful Codex task records aggregate usage from the session when stdout has no quota
+ok 8 - a successful Codex task records aggregate usage from the session when stdout has no quota
+  ---
+  duration_ms: 866.526135
+  type: 'test'
+  ...
+# Subtest: ветка до реплики и редактируемое продолжение с отменой
+ok 9 - ветка до реплики и редактируемое продолжение с отменой
+  ---
+  duration_ms: 17201.611996
+  type: 'test'
+  ...
+# Subtest: индикатор контекста и уведомление о сжатии
+ok 10 - индикатор контекста и уведомление о сжатии
+  ---
+  duration_ms: 14253.464419
+  type: 'test'
+  ...
+# Subtest: очистка, корзина и восстановление на телефоне
+ok 11 - очистка, корзина и восстановление на телефоне
+  ---
+  duration_ms: 15311.111633
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 12 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 40980.58288
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+ok 13 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 44683.132059
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git
+ok 14 - память сообщения, выборочный импорт и предпросмотр Git
+  ---
+  duration_ms: 6872.362526
+  type: 'test'
+  ...
+# Subtest: маршруты поиска и свойств темы под /pult/
+ok 15 - маршруты поиска и свойств темы под /pult/
+  ---
+  duration_ms: 4499.963506
+  type: 'test'
+  ...
+# Subtest: обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+ok 16 - обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+  ---
+  duration_ms: 5530.23322
+  type: 'test'
+  ...
+# Subtest: ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+ok 17 - ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+  ---
+  duration_ms: 9195.132188
+  type: 'test'
+  ...
+# Subtest: после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+ok 18 - после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+  ---
+  duration_ms: 9244.192569
+  type: 'test'
+  ...
+# Subtest: 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 19 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+  ---
+  duration_ms: 17967.101694
+  type: 'test'
+  ...
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 20 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 31172.168203
+  type: 'test'
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 21 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 14847.587007
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 22 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 9848.431562
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 23 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 12302.732467
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 24 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 8645.231489
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 171022.613927
+
+[Целевые регрессии]
+TZ=UTC node --test --test-concurrency=2 test/overview-navigation.test.mjs test/overview-curator.test.mjs test/overview-live.test.mjs test/web-reports-ui.test.mjs test/web-workers.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 1 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 12737.170518
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 2 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 12185.458195
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 3 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 16432.124814
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 4 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 14887.286644
+  type: 'test'
+  ...
+# Subtest: на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+ok 5 - на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+  ---
+  duration_ms: 12682.002481
+  type: 'test'
+  ...
+# Subtest: поиск сверяет текущий план в момент выбора проекта
+ok 6 - поиск сверяет текущий план в момент выбора проекта
+  ---
+  duration_ms: 8242.797141
+  type: 'test'
+  ...
+# Subtest: второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+ok 7 - второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+  ---
+  duration_ms: 9049.339117
+  type: 'test'
+  ...
+# Subtest: совпадение имён с недоступным проектом не подменяет выбранный проект
+ok 8 - совпадение имён с недоступным проектом не подменяет выбранный проект
+  ---
+  duration_ms: 8407.910508
+  type: 'test'
+  ...
+# Subtest: выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+ok 9 - выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+  ---
+  duration_ms: 7206.141975
+  type: 'test'
+  ...
+# Subtest: после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+ok 10 - после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+  ---
+  duration_ms: 5353.871188
+  type: 'test'
+  ...
+# Subtest: ревью обзора: остановка назначений из-за конфигурации видна над обеими работами
+ok 11 - ревью обзора: остановка назначений из-за конфигурации видна над обеими работами
+  ---
+  duration_ms: 4106.440559
+  type: 'test'
+  ...
+# Subtest: ревью обзора: потеря привязки выбранного проекта не отключает остальные секции
+ok 12 - ревью обзора: потеря привязки выбранного проекта не отключает остальные секции
+  ---
+  duration_ms: 4770.507095
+  type: 'test'
+  ...
+# Subtest: ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу
+ok 13 - ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу
+  ---
+  duration_ms: 3985.429168
+  type: 'test'
+  ...
+# Subtest: ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса
+ok 14 - ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса
+  ---
+  duration_ms: 6260.644988
+  type: 'test'
+  ...
+# Subtest: видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+ok 15 - видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+  ---
+  duration_ms: 3344.386029
+  type: 'test'
+  ...
+# Subtest: устаревшая команда и запоздалый снимок не переходят к новому исполнителю
+ok 16 - устаревшая команда и запоздалый снимок не переходят к новому исполнителю
+  ---
+  duration_ms: 3572.849382
+  type: 'test'
+  ...
+# Subtest: две работы, повторное нажатие, пауза после задачи и продолжение всех сохраняют чат
+ok 17 - две работы, повторное нажатие, пауза после задачи и продолжение всех сохраняют чат
+  ---
+  duration_ms: 9095.922419
+  type: 'test'
+  ...
+# Subtest: при потере ответа команды сохраняется последний снимок, восстановление без повтора
+ok 18 - при потере ответа команды сохраняется последний снимок, восстановление без повтора
+  ---
+  duration_ms: 4515.249579
+  type: 'test'
+  ...
+# Subtest: до импорта доступна только общая команда прежнего пульта
+ok 19 - до импорта доступна только общая команда прежнего пульта
+  ---
+  duration_ms: 2941.18501
+  type: 'test'
+  ...
+# Subtest: открытие исчезнувшего вопроса без ручного шага не показывает другую задачу
+ok 20 - открытие исчезнувшего вопроса без ручного шага не показывает другую задачу
+  ---
+  duration_ms: 3380.109134
+  type: 'test'
+  ...
+# Subtest: фокус на том же исполнителе после возврата и синхронизации, быстрый разрыв связи
+ok 21 - фокус на том же исполнителе после возврата и синхронизации, быстрый разрыв связи
+  ---
+  duration_ms: 4630.055806
+  type: 'test'
+  ...
+# Subtest: Статус открывает остановленный план без переноса текста причины в адрес
+ok 22 - Статус открывает остановленный план без переноса текста причины в адрес
+  ---
+  duration_ms: 3301.168989
+  type: 'test'
+  ...
+# Subtest: устаревшая общая пауза до импорта не управляет новым диспетчером
+ok 23 - устаревшая общая пауза до импорта не управляет новым диспетчером
+  ---
+  duration_ms: 2737.103633
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 1440 px
+ok 24 - обзор и точные переходы при 1440 px
+  ---
+  duration_ms: 18641.487658
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 390 px
+ok 25 - обзор и точные переходы при 390 px
+  ---
+  duration_ms: 17188.281991
+  type: 'test'
+  ...
+# Subtest: обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+ok 26 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+  ---
+  duration_ms: 8449.900908
+  type: 'test'
+  ...
+# Subtest: первый экран обзора на пяти размерах, порядок фокуса и обновление
+ok 27 - первый экран обзора на пяти размерах, порядок фокуса и обновление
+  ---
+  duration_ms: 9165.264963
+  type: 'test'
+  ...
+# Subtest: отчёты и чат через /pult/ при 360 px
+ok 28 - отчёты и чат через /pult/ при 360 px
+  ---
+  duration_ms: 7455.235121
+  type: 'test'
+  ...
+# Subtest: отчёты и чат через /pult/ при 390 px
+ok 29 - отчёты и чат через /pult/ при 390 px
+  ---
+  duration_ms: 6666.73522
+  type: 'test'
+  ...
+# Subtest: отчёты и чат через /pult/ при 1280 px
+ok 30 - отчёты и чат через /pult/ при 1280 px
+  ---
+  duration_ms: 7249.241908
+  type: 'test'
+  ...
+# Subtest: worker cards preserve current and waiting runs, and commands address one version and plan
+ok 31 - worker cards preserve current and waiting runs, and commands address one version and plan
+  ---
+  duration_ms: 850.89012
+  type: 'test'
+  ...
+# Subtest: rejects invalid addresses/settings/methods without writing and applies valid settings
+ok 32 - rejects invalid addresses/settings/methods without writing and applies valid settings
+  ---
+  duration_ms: 285.688245
+  type: 'test'
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 33 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 432.977308
+  type: 'test'
+  ...
+# Subtest: Caddy shields the phone API from guests and forwards only the authenticated owner
+ok 34 - Caddy shields the phone API from guests and forwards only the authenticated owner
+  ---
+  duration_ms: 3656.407732
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 360
+ok 35 - worker dashboard: live updates, addressed taps, outage and chat at 360
+  ---
+  duration_ms: 4600.328013
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 390
+ok 36 - worker dashboard: live updates, addressed taps, outage and chat at 390
+  ---
+  duration_ms: 4452.302845
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 1280
+ok 37 - worker dashboard: live updates, addressed taps, outage and chat at 1280
+  ---
+  duration_ms: 3772.820724
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/70f5bfb3-f90f-4ac3-8064-ecc0c6973ff1-Task_2/ap-workers-web-ahcTzo/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/70f5bfb3-f90f-4ac3-8064-ecc0c6973ff1-Task_2/ap-workers-web-ahcTzo/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: review: a failed manual commit holds the repository until addressed review
+ok 38 - review: a failed manual commit holds the repository until addressed review
+  ---
+  duration_ms: 342.383666
+  type: 'test'
+  ...
+# Subtest: review: legacy manual tick rejects conflicting path fields before writing
+ok 39 - review: legacy manual tick rejects conflicting path fields before writing
+  ---
+  duration_ms: 159.231989
+  type: 'test'
+  ...
+# Subtest: owner policy cannot be widened through the dashboard, saved settings or phone
+ok 40 - owner policy cannot be widened through the dashboard, saved settings or phone
+  ---
+  duration_ms: 243.899367
+  type: 'test'
+  ...
+# Subtest: idle reasons are readable in CLI and status without disclosing private profile or paths
+ok 41 - idle reasons are readable in CLI and status without disclosing private profile or paths
+  ---
+  duration_ms: 428.524848
+  type: 'test'
+  ...
+# Subtest: dashboard saves quota without pinning the light memory floor to the general default
+ok 42 - dashboard saves quota without pinning the light memory floor to the general default
+  ---
+  duration_ms: 2158.318671
+  type: 'test'
+  ...
+# Subtest: dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+ok 43 - dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+  ---
+  duration_ms: 225.414164
+  type: 'test'
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141092.433307

@@ -241,6 +241,10 @@ test('две работы, повторное нажатие, пауза пос�
   const version = state().version;
   const pause = button(work('Бета'), 'Пауза проекта');
   await work('Бета').locator('button:enabled').waitFor();
+  const target = await pause.getAttribute('data-overview-command');
+  await button(page, 'Свернуть меню').click();
+  assert.equal(await pause.getAttribute('data-overview-command'), target);
+  assert.equal(state().version, version);
   const release = gate();
   await page.route('**/api/workers/command', async route => {
     await release.promise;

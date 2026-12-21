@@ -495,6 +495,7 @@
     stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
   .tabs .pult-icon { font-size: 18px; }
   .overview-side-only, nav.tabs .overview-settings { display: none; }
+  #shell-toggle, #shell-toggle .shell-tooltip, #shell-projects { display: none; }
   #overview-scroll { padding: 0 var(--shell-gutter) 36px; }
   #overview-scroll :where(h2,h3,p) { margin: 0; }
   #overview-scroll h2 { font-size: 21px; line-height: 1.25; letter-spacing: -.035em; font-weight: 650; }
@@ -577,7 +578,7 @@
   .overview-button.amber { color: #35240c; background: var(--ov-amber); border-color: var(--ov-amber); }
   .overview-button.text { padding: 0; min-height: 32px; border: 0; background: transparent; color: var(--ov-accent); }
   .overview-button:hover, .overview-row:hover { filter: brightness(1.15); }
-  .overview-button:focus-visible, .overview-row:focus-visible, .overview-picker input:focus-visible,
+  .overview-button:focus-visible, .overview-row:focus-visible, .overview-picker label:has(input:focus-visible),
   nav.tabs button:focus-visible, .shell-header button:focus-visible { outline: 2px solid var(--ov-accent); outline-offset: 3px; }
   .overview-wait { display: flex; align-items: center; gap: 12px; padding: 16px 21px; border-radius: 13px;
     background: #1c1a2a; color: var(--ov-muted); margin-top: 12px !important; }
@@ -593,34 +594,41 @@
   .overview-meter span { display: block; height: 100%; background: #a87bff; }
   #overview-resources .overview-card > p + p { margin-top: 7px; }
   .overview-mobile-resources { display: none; }
-  .overview-picker { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .overview-picker { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; }
   .overview-picker label { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--ov-muted);
-    border: 1px solid var(--ov-line); border-radius: 9px; margin-bottom: 10px; }
+    border: 1px solid var(--ov-line); border-radius: 9px; margin-bottom: 10px; flex: none; }
   .overview-picker input { background: transparent; color: var(--ov-text); font: inherit; font-size: 13px;
     min-width: 0; width: 100%; height: 38px; border: 0; }
+  .overview-picker input:focus-visible { outline: none; }
   .overview-picker input::placeholder { color: var(--ov-muted); }
-  #overview-projects { display: grid; gap: 4px; }
-  #overview-projects .overview-project { flex-direction: row; justify-content: flex-start; gap: 11px; padding: 0 14px; min-height: 46px;
+  #overview-projects { display: flex; flex-direction: column; gap: 4px; min-height: 56px; padding: 5px;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #675a82 transparent; }
+  #overview-projects .overview-project { flex: none; justify-content: flex-start; gap: 11px; padding: 8px 14px;
+    min-width: 0; min-height: 46px;
     border: 0; border-radius: 9px; background: transparent; color: var(--ov-muted); text-align: left; }
   #overview-projects .overview-project[aria-pressed="true"], #overview-projects .overview-project:hover {
     background: #272437; color: var(--ov-text); }
-  .overview-project .project-name { flex: 1; overflow-wrap: anywhere; }
+  .overview-project .project-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .overview-project .dot { width: 8px; height: 8px; }
   #overview-filter-dialog { box-sizing: border-box; width: min(92vw, 360px); max-height: 85dvh;
     padding: 18px; border: 1px solid var(--ov-line); border-radius: 16px;
     color: var(--ov-text); background: var(--ov-panel); }
+  #overview-filter-dialog[open], #overview-dialog-picker { display: flex; flex-direction: column; min-height: 0; }
+  #overview-filter-dialog .overview-heading { flex: none; }
   #overview-filter-dialog::backdrop { background: #0009; }
   #overview-filter-dialog h2 { margin: 0; font-size: 20px; }
   #overview-filter-dialog .overview-heading form { margin-left: auto; }
   #overview-filter-dialog .overview-button { min-height: 44px; }
-  #overview-project-links { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  #overview-project-links { display: flex; flex: none; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
   #tab-chat.active.project-topics-only { grid-template-columns: minmax(0, 1fr); }
   #tab-chat.project-topics-only #topics-panel { display: flex; grid-column: 1 / -1; }
   #tab-chat.project-topics-only :is(#chat-main, #project-panel, #topic-back) { display: none; }
   #worker-plan .focused-step { outline: 1px solid var(--accent2); border-radius: 6px; padding: 4px; }
 
   @media (min-width: 1120px) {
-    body { display: grid; grid-template-columns: 245px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    body { --shell-nav-width: 245px; display: grid; grid-template-columns: var(--shell-nav-width) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr); }
+    body.shell-compact { --shell-nav-width: 72px; }
     main { grid-area: 2 / 2; }
     .shell-header { grid-area: 1 / 2; grid-template: minmax(93px, auto) / auto minmax(0, 1fr) auto; column-gap: 20px; }
     .shell-header h1 { font-size: 30px; }
@@ -629,20 +637,48 @@
     .shell-tools { grid-column: auto; }
     .shell-menu, #overview-filter { display: none; }
     nav.tabs { grid-area: 1 / 1 / 3; height: auto; min-height: 0; flex-direction: column; overflow: auto;
-      border: 0; border-right: 1px solid #302c40; background: #1a1827; padding: 26px 18px 18px; gap: 4px; }
-    nav.tabs button[data-tab], nav.tabs .overview-settings {
+      scrollbar-width: thin; scrollbar-color: #675a82 transparent; border: 0; border-right: 1px solid #302c40;
+      background: #1a1827; padding: 21px 18px 18px; gap: 4px; }
+    nav.tabs button[data-tab], nav.tabs .overview-settings, #shell-projects {
       flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 15px;
       min-height: 46px; border: 0; border-radius: 10px; background: transparent; color: #c6bed8; font: inherit; text-align: left; }
     nav.tabs button[data-tab].active { background: #332754; color: #dcceff; }
     nav.tabs .pult-icon { font-size: 17px; }
-    .overview-brand { display: flex; align-items: center; gap: 11px; padding-left: 10px;
-      font-size: 23px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 30px; }
-    .overview-logo { border-radius: 11px; width: 35px; height: 35px; }
-    .overview-rail { display: block; border-top: 1px solid #302c40; margin-top: 18px; padding-top: 26px; }
-    #overview-project-links:not(.project-selected) { display: none; }
+    .overview-brand { display: flex; flex: none; align-items: center; gap: 11px; padding-left: 10px;
+      font-size: 23px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 26px; }
+    .overview-logo { flex: none; border-radius: 11px; width: 35px; height: 35px; }
+    #shell-toggle { display: grid; place-items: center; margin-inline-start: auto; color: var(--ov-muted); }
+    #shell-toggle:hover { background: #272437; color: var(--ov-text); }
+    #shell-toggle[aria-expanded="false"] .pult-icon { transform: scaleX(-1); }
+    .overview-rail { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid #302c40;
+      margin-top: 18px; padding-top: 26px; }
+    nav.tabs #overview-project-links:not(.project-selected) { display: none; }
+    nav.tabs #overview-project-links .overview-button { padding-inline: 8px; }
     .overview-rail h2 { color: #a79dbd; margin: 0 12px 15px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
     nav.tabs .overview-settings { display: flex; margin-top: auto; align-items: center; }
     nav.tabs .menu { position: fixed; top: auto; bottom: 69px; left: 18px; right: auto; }
+    .shell-compact nav.tabs { padding-inline: 12px; }
+    .shell-compact nav.tabs :is(button[data-tab], .overview-settings, #shell-projects) {
+      justify-content: center; padding-inline: 0;
+    }
+    .shell-compact #shell-projects { display: flex; align-items: center; margin-top: 16px; }
+    .shell-compact #shell-projects:hover, .shell-compact #shell-projects[aria-description] {
+      background: #272437; color: var(--ov-text);
+    }
+    .shell-compact .overview-brand { flex-direction: column; padding: 0; gap: 8px; margin-bottom: 12px; }
+    .shell-compact #shell-toggle { margin: 0; }
+    .shell-compact :is(.overview-brand-label, .overview-rail) { display: none; }
+    #shell-toggle .shell-tooltip, .shell-compact nav.tabs .shell-tooltip {
+      display: none; position: fixed; left: calc(var(--shell-nav-width) - 5px);
+      z-index: 20; align-self: center; max-width: 260px; overflow-wrap: anywhere; pointer-events: none;
+      padding: 7px 10px; border: 1px solid var(--ov-line); border-radius: 8px;
+      background: var(--ov-panel); color: var(--ov-text); font: 13px/1.35 Inter, system-ui, sans-serif; }
+    .shell-compact nav.tabs button:is(:hover, :focus-visible) .shell-tooltip,
+    #shell-toggle:is(:hover, :focus-visible) .shell-tooltip { display: block; }
+  }
+  @media (min-width: 1120px) and (max-height: 710px) {
+    .overview-rail { flex: none; }
+    nav.tabs #overview-projects { max-height: 30dvh; }
   }
   @media (width < 1120px) {
     .overview-grid { padding-top: 12px; }
@@ -695,6 +731,10 @@
     <rect width="7" height="5" x="14" y="3" rx="1" />
     <rect width="7" height="9" x="14" y="12" rx="1" />
     <rect width="7" height="5" x="3" y="16" rx="1" />
+  </symbol>
+  <symbol id="icon-panel-left-close" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16m7-11-3 3 3 3" />
   </symbol>
   <symbol id="icon-message-square" viewBox="0 0 24 24">
     <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />
@@ -1048,12 +1088,23 @@
 </main>
 
 <nav id="shell-nav" class="tabs" aria-label="Разделы пульта">
-  <div class="overview-brand" id="shell-brand"><span class="overview-logo" aria-hidden="true"><svg class="pult-icon" aria-hidden="true"><use href="#icon-navigation"></use></svg></span><span class="overview-brand-label">Пульт</span></div>
-  <button data-tab="overview" class="active" aria-current="page"><svg class="pult-icon" aria-hidden="true"><use href="#icon-layout-dashboard"></use></svg>Обзор</button>
-  <button data-tab="chat"><svg class="pult-icon" aria-hidden="true"><use href="#icon-message-square"></use></svg>Чат</button>
-  <button data-tab="plan"><svg class="pult-icon" aria-hidden="true"><use href="#icon-list-checks"></use></svg>План</button>
-  <button data-tab="status"><svg class="pult-icon" aria-hidden="true"><use href="#icon-activity"></use></svg>Статус</button>
-  <button data-tab="reports"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg>Отчёты</button>
+  <div class="overview-brand" id="shell-brand">
+    <span class="overview-logo" aria-hidden="true"><svg class="pult-icon" aria-hidden="true"><use href="#icon-navigation"></use></svg></span>
+    <span class="overview-brand-label">Пульт</span>
+    <button class="icon-btn" id="shell-toggle" type="button" aria-label="Свернуть меню" aria-controls="overview-rail" aria-expanded="true">
+      <svg class="pult-icon" aria-hidden="true"><use href="#icon-panel-left-close"></use></svg>
+      <span class="shell-tooltip" aria-hidden="true">Свернуть меню</span>
+    </button>
+  </div>
+  <button data-tab="overview" aria-label="Обзор" class="active" aria-current="page"><svg class="pult-icon" aria-hidden="true"><use href="#icon-layout-dashboard"></use></svg><span class="shell-tooltip" aria-hidden="true">Обзор</span></button>
+  <button data-tab="chat" aria-label="Чат"><svg class="pult-icon" aria-hidden="true"><use href="#icon-message-square"></use></svg><span class="shell-tooltip" aria-hidden="true">Чат</span></button>
+  <button data-tab="plan" aria-label="План"><svg class="pult-icon" aria-hidden="true"><use href="#icon-list-checks"></use></svg><span class="shell-tooltip" aria-hidden="true">План</span></button>
+  <button data-tab="status" aria-label="Статус"><svg class="pult-icon" aria-hidden="true"><use href="#icon-activity"></use></svg><span class="shell-tooltip" aria-hidden="true">Статус</span></button>
+  <button data-tab="reports" aria-label="Отчёты"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg><span class="shell-tooltip" aria-hidden="true">Отчёты</span></button>
+  <button id="shell-projects" type="button" aria-label="Фильтр проектов" aria-haspopup="dialog" aria-controls="overview-filter-dialog">
+    <svg class="pult-icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
+    <span class="shell-tooltip" aria-hidden="true">Все проекты</span>
+  </button>
   <div class="overview-rail overview-side-only" id="overview-rail">
     <h2>Проекты</h2>
     <div class="overview-picker" id="overview-picker">
@@ -1062,14 +1113,14 @@
       <div id="overview-project-links"></div>
     </div>
   </div>
-  <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-settings"></use></svg>Настройки</button>
+  <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-label="Настройки" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span class="shell-tooltip" aria-hidden="true">Настройки</span></button>
 </nav>
 <dialog id="overview-filter-dialog" aria-labelledby="overview-filter-title">
   <div class="overview-heading">
     <h2 id="overview-filter-title">Проекты</h2>
     <form method="dialog"><button class="overview-button" type="submit">Закрыть</button></form>
   </div>
-  <div id="overview-mobile-picker"></div>
+  <div id="overview-dialog-picker"></div>
 </dialog>
 
 <dialog id="workspace-dialog" aria-labelledby="workspace-dialog-title">
@@ -1189,7 +1240,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     else button.removeAttribute('aria-current');
   }
   $('section-title').textContent = name === 'limits' ? $('limits-btn').textContent
-    : $('shell-nav').querySelector('[aria-current]').textContent;
+    : $('shell-nav').querySelector('[aria-current]').getAttribute('aria-label');
   const overview = name === 'overview';
   for (const id of ['overview-state', 'overview-time', 'overview-header-actions']) $(id).classList.toggle('hidden', !overview);
   $('pill').classList.toggle('hidden', overview);
@@ -5602,13 +5653,18 @@ function renderOverviewProjects(focus) {
     return button;
   }));
   if (search && options.length === 1) list.append(el('p', 'overview-meta', 'Проекты не найдены'));
-  if (focus) list.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
-  $('overview-filter-label').textContent = overviewProject || 'Все проекты';
+  const filterLabel = overviewProject || all.label;
+  $('overview-filter-label').textContent = filterLabel;
+  const compactFilter = $('shell-projects');
+  compactFilter.querySelector('.shell-tooltip').textContent = filterLabel;
+  if (overviewProject) compactFilter.setAttribute('aria-description', filterLabel);
+  else compactFilter.removeAttribute('aria-description');
   const links = $('overview-project-links');
   links.classList.toggle('project-selected', Boolean(overviewProject));
   links.replaceChildren(overviewLink('Отчёты', tabHash('reports', overviewProject ? { project: overviewProject } : {}), 'files'),
     overviewLink('Лимиты', tabHash('limits'), 'server'));
   if (overviewProject) links.prepend(overviewLink('Чат проекта', tabHash('chat', { project: overviewProject }), 'message-square'));
+  if (focus) list.querySelector('[aria-pressed="true"]')?.focus();
 }
 
 function renderOverview(view) {
@@ -5710,16 +5766,20 @@ async function openOverview({ entering = false } = {}) {
   try {
     const all = await api('api/overview', undefined, signal);
     if (!current()) return;
-    if (overviewProject && !all.projects.items.some(p => p.name === overviewProject && p.status === 'ok')) {
-      overviewProject = '';
-      writeSession('overview-project', '');
-    }
+    validateOverviewProject(all);
     const view = overviewProject
       ? await api('api/overview?' + new URLSearchParams({ project: overviewProject }), undefined, signal)
       : all;
     if (current()) paintOverview(all, view);
   } catch {
     if (current()) overviewOffline();
+  }
+}
+
+function validateOverviewProject(all) {
+  if (overviewProject && !all.projects.items.some(p => p.name === overviewProject && p.status === 'ok')) {
+    overviewProject = '';
+    writeSession('overview-project', '');
   }
 }
 
@@ -5845,6 +5905,7 @@ async function loadShellProjects() {
     const all = await shellProjectsRequest;
     if (overviewAll) return;
     overviewAll = all;
+    validateOverviewProject(all);
     renderOverviewProjects();
   } catch {
     // The Overview retry controls remain available if the initial read fails.
@@ -5854,13 +5915,52 @@ async function loadShellProjects() {
 }
 
 const overviewRail = matchMedia('(min-width: 1120px)');
+const shellWidthKey = 'workspace:shell-compact';
+function inlineProjectPicker() {
+  return overviewRail.matches && !document.body.classList.contains('shell-compact');
+}
+
+function placeOverviewPicker() {
+  const picker = $('overview-picker');
+  const container = $(inlineProjectPicker() ? 'overview-rail' : 'overview-dialog-picker');
+  if (picker.parentElement !== container) container.append(picker);
+}
+
+function setShellCompact(compact) {
+  document.body.classList.toggle('shell-compact', compact);
+  const toggle = $('shell-toggle');
+  const label = compact ? 'Развернуть меню' : 'Свернуть меню';
+  toggle.setAttribute('aria-expanded', String(!compact));
+  toggle.setAttribute('aria-label', label);
+  toggle.querySelector('.shell-tooltip').textContent = label;
+  placeOverviewPicker();
+}
+
+try {
+  if (localStorage.getItem(shellWidthKey) === 'true') {
+    localStorage.setItem(shellWidthKey, 'true');
+    setShellCompact(true);
+  }
+} catch { /* The full menu is the default when storage is disabled. */ }
+
+$('shell-toggle').addEventListener('click', () => {
+  const compact = !document.body.classList.contains('shell-compact');
+  try {
+    localStorage.setItem(shellWidthKey, String(compact));
+    setShellCompact(compact);
+  } catch {
+    setShellCompact(false);
+  }
+});
+
 function placeShellNavigation() {
   const desktop = overviewRail.matches;
+  const focus = document.activeElement;
   const dialog = $('overview-filter-dialog');
-  if (desktop && dialog.open) dialog.close();
+  const dialogOpen = dialog.open;
+  if (dialogOpen) dialog.close();
   const nav = $('shell-nav');
   const header = $('shell-header');
-  const focus = document.activeElement;
   setShellMenu(false);
   if (desktop) {
     header.before(nav);
@@ -5870,13 +5970,18 @@ function placeShellNavigation() {
     header.prepend($('shell-brand'));
   }
   $(desktop ? 'overview-settings' : 'menu-btn').after($('menu'));
-  $(desktop ? 'overview-rail' : 'overview-mobile-picker').append($('overview-picker'));
+  placeOverviewPicker();
   if (focus === $('overview-settings') || focus === $('menu-btn')) {
     $(desktop ? 'overview-settings' : 'menu-btn').focus({ preventScroll: true });
+  } else if (dialogOpen || focus === $('overview-filter') || focus === $('shell-projects') ||
+      $('overview-picker').contains(focus)) {
+    const filter = inlineProjectPicker() ? 'overview-search' : desktop ? 'shell-projects' : 'overview-filter';
+    const target = !dialogOpen && focus.getClientRects().length ? focus : $(filter);
+    target.focus({ preventScroll: true });
+  } else if (!desktop && focus === $('shell-toggle')) {
+    nav.querySelector('[aria-current]').focus({ preventScroll: true });
   } else if (focus.getClientRects().length) {
     focus.focus({ preventScroll: true });
-  } else if (focus === $('overview-filter') || $('overview-picker').contains(focus)) {
-    $(desktop ? 'overview-search' : 'overview-filter').focus({ preventScroll: true });
   }
 }
 overviewRail.addEventListener('change', placeShellNavigation);
@@ -5884,9 +5989,19 @@ placeShellNavigation();
 $('overview-search').addEventListener('input', () => renderOverviewProjects());
 $('overview-filter').prepend(outline('layers'));
 $('overview-filter').append(outline('chevron-down'));
-$('overview-filter').addEventListener('click', () => {
+function openProjectPicker(event) {
   if (currentTab !== 'overview') loadShellProjects();
+  setShellMenu(false);
+  event.currentTarget.focus({ preventScroll: true });
   $('overview-filter-dialog').showModal();
+  if (overviewRail.matches) $('overview-search').focus();
+}
+$('overview-filter').addEventListener('click', openProjectPicker);
+$('shell-projects').addEventListener('click', openProjectPicker);
+$('overview-filter-dialog').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing) return;
+  event.preventDefault();
+  event.currentTarget.close();
 });
 $('overview-curator').addEventListener('click', openOverviewCurator);
 $('overview-scroll').addEventListener('scroll', () => {
