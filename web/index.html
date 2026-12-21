@@ -339,7 +339,8 @@
   #tab-chat.active { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   #chat-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .workspace-panel { display: none; flex-direction: column; gap: 12px; min-width: 0; padding: 14px;
-    background: var(--panel); overflow: auto; overflow-wrap: anywhere; }
+    background: var(--panel); overflow: auto; overflow-wrap: anywhere;
+    scrollbar-width: thin; scrollbar-color: #675a82 transparent; }
   .workspace-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px;
     border-bottom: 1px solid var(--line); background: var(--panel); }
   .workspace-head h2 { flex: 1 1 12ch; min-width: 0; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
@@ -365,11 +366,11 @@
   .workspace-status:empty { display: none; }
   .workspace-status { padding: 6px 10px; overflow-wrap: anywhere; }
   .workspace-status.bad { color: var(--bad); }
+  #chat-context:empty { display: none; }
   #chat-context { align-self: stretch; max-height: 36dvh; overflow-y: auto; overflow-wrap: anywhere;
-    background: var(--panel); padding: 5px 10px; font-size: 13px;
+    background: var(--panel); padding: 0 10px; font-size: 13px;
     color: var(--muted); border-top: 1px solid var(--line); }
   #chat-context p { margin: 3px 0; }
-  #chat-controls { flex-basis: 100%; font-size: 13px; }
   .workspace-panel summary, .msg summary, .workspace-head summary, #chat-context summary { cursor: pointer; min-height: 44px; align-content: center; }
   .msg.assistant, .msg:has(.message-actions) { position: relative; min-height: 44px; padding-right: 47px; }
   .msg .message-actions { font: 13px/1.35 system-ui; white-space: normal; }
@@ -380,10 +381,13 @@
   .message-actions[open] { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -35px 0 0; }
   .message-actions .btn { padding-inline: 10px; }
   .workspace-actions [aria-pressed="true"] { border-color: var(--accent2); }
-  #chat-context progress { accent-color: var(--accent2); height: 9px; vertical-align: middle; }
+  #chat-context summary p { display: inline; }
+  #chat-context summary span { margin-left: 8px; }
+  #chat-context details[open] { padding-bottom: 8px; }
+  #chat-context progress { width: min(18vw, 110px); margin-left: 8px; accent-color: var(--accent2); height: 9px; vertical-align: middle; }
   .msg:focus, .msg.branch-point { outline: 2px solid var(--accent2); outline-offset: 2px; }
   .msg.summary { align-self: flex-start; background: var(--panel2); white-space: pre-wrap; }
-  #topic-actions { position: relative; }
+  #topic-actions { position: relative; margin-left: auto; font-size: 14px; }
   #topic-actions > div { position: absolute; z-index: 4; right: 0; top: 100%; width: min(250px, 85vw);
     background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
   #topic-actions button { display: block; width: 100%; margin-bottom: 4px; text-align: left; }
@@ -434,13 +438,17 @@
   #project-panel { border-left: 1px solid var(--line); }
   .plan-topics { margin-block: 10px; }
   .plan-topics .workspace-link { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
-  @media (min-width: 840px) {
-    #tab-chat.active:not(.topics-closed) { grid-template-columns: 244px minmax(0, 1fr); }
-    #tab-chat:not(.topics-closed) #topics-panel { display: flex; }
+  #tab-chat.active.topics-inline { grid-template-columns: 244px minmax(0, 1fr); }
+  #tab-chat.topics-inline #topics-panel { display: flex; }
+  #tab-chat.view-topics #topics-panel {
+    display: flex; position: absolute; inset: 0; z-index: 6; border: 0;
+  }
+  #tab-chat.view-topics #topic-back {
+    display: block; position: sticky; top: 0; z-index: 1; flex: none;
   }
   @media (min-width: 1100px) {
     #tab-chat.active.project-available:not(.project-closed) { grid-template-columns: minmax(0, 1fr) 320px; }
-    #tab-chat.active.project-available:not(.topics-closed):not(.project-closed) { grid-template-columns: 244px minmax(0, 1fr) 320px; }
+    #tab-chat.active.project-available.topics-inline:not(.project-closed) { grid-template-columns: 244px minmax(0, 1fr) 320px; }
     #tab-chat.project-available:not(.project-closed) #project-panel { display: flex; }
   }
   @media (max-width: 1099px) {
@@ -449,8 +457,6 @@
     #tab-chat.view-project :is(#topics-panel, #chat-main) { display: none; }
   }
   @media (max-width: 839px) {
-    #tab-chat.view-topics #topics-panel, #tab-chat.view-topics #topic-back { display: flex; }
-    #tab-chat.view-topics #chat-main { display: none; }
     #topics-panel, #project-panel { border: 0; }
     .workspace-head h2 { flex-basis: 100%; }
     .workspace-head { gap: 4px; }
@@ -465,10 +471,36 @@
     #chat-scroll { flex-basis: 88px; }
     .workspace-head { padding-inline: 5px; }
     .workspace-head .btn { padding-inline: 5px; }
-    #topic-actions { margin-left: auto; font-size: 14px; }
     #send-btn, #stop-btn { padding-inline: 8px; font-size: 14px; }
     #voice-editor textarea { min-height: calc(3lh + 22px); }
   }
+
+  /* The keyboard can shrink the visible area without resizing the layout viewport. */
+  body:has(#tab-chat.active) {
+    height: var(--chat-height, 100dvh);
+    position: relative; top: var(--chat-offset, 0px);
+  }
+  .chat-short #tab-chat .workspace-head { padding-block: 4px; gap: 4px; }
+  .chat-short .workspace-head .btn { font-size: 12px; min-width: 44px; }
+  .chat-short #chat-title { flex: 1 1 0; font-size: 15px; }
+  .chat-short #chat-title, .chat-short #chat-title small {
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  @media (max-width: 380px) {
+    #tab-chat.project-available #topic-actions { --actions-size: 0px; --actions-icon: '⋯'; }
+  }
+  .chat-short #topic-actions { --actions-size: 0px; --actions-icon: '⋯'; }
+  #topic-actions summary { font-size: var(--actions-size, 14px); min-width: 44px; text-align: center; }
+  #topic-actions summary::after { content: var(--actions-icon, none); font-size: 20px; }
+  .chat-short #topic-menu { max-height: calc(var(--chat-height) - 170px); overflow-y: auto; }
+  .chat-short #chat-scroll { padding-block: 4px; min-height: 44px; }
+  .chat-short #composer { gap: 4px; padding-block: 4px; }
+  .chat-short #input { max-height: 68px; }
+  .chat-short #pending { padding-top: 0; }
+  .chat-short .pending .thumb { width: 44px; height: 44px; }
+  .chat-short #steer-notice { font-size: 13px; }
+  .chat-short #chat-context { max-height: 22%; }
+  .chat-short #voice-panel { max-height: calc(var(--chat-height) * .22); }
 
   /* Overview */
   @font-face {
@@ -684,6 +716,13 @@
   }
   @media (width < 1120px) {
     .overview-grid { padding-top: 12px; }
+    body.chat-short:has(#tab-chat.active) { --tabs-h: 52px; }
+    .chat-short:has(#tab-chat.active) .shell-header {
+      grid-template: 52px / auto auto minmax(0, 1fr) auto auto;
+    }
+    .chat-short:has(#tab-chat.active) .shell-tools { grid-column: auto; }
+    .chat-short:has(#tab-chat.active) #overview-filter { width: 44px; justify-content: center; gap: 0; }
+    .chat-short:has(#tab-chat.active) #overview-filter > :not(:first-child) { display: none; }
   }
   @media (max-width: 760px) {
     body { --shell-gutter: 16px; }
@@ -896,10 +935,10 @@
     <div id="chat-main">
     <div class="workspace-head">
       <h2 id="chat-title">Переписка</h2>
-      <button id="topics-toggle" class="btn ghost" type="button" aria-controls="topics-panel">Темы</button>
+      <button id="topics-toggle" class="btn ghost" type="button" aria-controls="topics-panel" aria-expanded="false">Темы</button>
       <button id="project-plan" class="btn ghost" type="button" aria-controls="project-panel">План проекта</button>
       <button id="project-memory" class="btn ghost" type="button" aria-controls="project-panel">Память</button>
-      <details id="topic-actions"><summary>Действия темы</summary><div id="topic-menu"></div></details>
+      <details id="topic-actions"><summary aria-label="Действия темы">Действия темы</summary><div id="topic-menu"></div></details>
     </div>
     <div class="scroll" id="chat-scroll">
       <button id="older" class="btn ghost hidden" type="button">Загрузить предыдущие сообщения</button>
@@ -911,7 +950,6 @@
     <div id="chat-notice" class="workspace-status" role="status"></div>
     <div id="chat-context" aria-live="polite"></div>
     <form class="composer" id="composer">
-      <div id="chat-controls" class="meta"></div>
       <div class="mentions hidden" id="mentions"></div>
       <div class="pending hidden" id="pending"></div>
       <button class="suggest hidden" id="suggest-btn" type="button"></button>
@@ -1767,7 +1805,16 @@ let streamText = '';
 let renderQueued = false;
 
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
-const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
+// Remember whether the reader was at the end before a width change reflows long messages.
+let followingChatEnd = false;
+const toBottom = () => {
+  if (!scroller.clientHeight) return;
+  followingChatEnd = true;
+  scroller.scrollTop = scroller.scrollHeight;
+};
+new ResizeObserver(() => {
+  if (followingChatEnd) toBottom();
+}).observe(scroller);
 const streamTop = (node = streamBubble) => node?.isConnected
   ? node.getBoundingClientRect().top - scroller.getBoundingClientRect().top : undefined;
 
@@ -1908,7 +1955,7 @@ function setSuggestion(text) {
 }
 function updateSuggestion() {
   const show = Boolean(suggestion && !busy);
-  $('input').placeholder = show ? suggestion : PLACEHOLDER;
+  $('input').placeholder = show ? suggestion : $('input').clientWidth < 390 ? 'Сообщение' : PLACEHOLDER;
   $('suggest-btn').textContent = show ? `↵ ${suggestion}` : '';
   $('suggest-btn').classList.toggle('hidden', !show || Boolean($('input').value));
 }
@@ -1967,7 +2014,6 @@ let catalogError;
 let rightView = 'plan';
 let rightLoad = 0;
 const planChoices = new Map();
-const topicMedia = matchMedia('(min-width: 840px)');
 const projectMedia = matchMedia('(min-width: 1100px)');
 
 function action(text, handler, primary = false) {
@@ -2033,10 +2079,10 @@ function topicFor(scope) {
 function displayChatTitle() {
   const project = catalog.find(p => p.projectId === selected?.projectId);
   workspace.classList.toggle('project-available', Boolean(project && project.projectId !== 'general'));
+  syncTopics();
   const title = topicFor(selected)?.title || (selected?.projectId === 'general' ? 'Общий' : 'Переписка');
   $('chat-title').replaceChildren(document.createTextNode(title));
   if (project?.projectId !== 'general' && project) $('chat-title').append(el('small', '', project.name));
-  $('chat-controls').textContent = project?.projectId !== 'general' ? project?.name || '' : '';
 }
 
 function readSession(key, fallback) {
@@ -2098,6 +2144,7 @@ function preserveFocus() {
 function showChatMain(focus = true) {
   const hidden = workspace.matches('.view-topics, .view-project');
   workspace.classList.remove('view-topics', 'view-project', 'project-topics-only');
+  syncTopics();
   autosize();
   if (!selected) return;
   const draft = stateFor(selected);
@@ -2142,6 +2189,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   source = null;
   historyLoad++;
   selected = target;
+  followingChatEnd = false;
   browseProject = target.projectId;
   $('topic-project').value = browseProject;
   displayedChat = null;
@@ -2181,17 +2229,30 @@ function displayContext(h, scope) {
   const percent = meter?.percent;
   const description = percent == null ? 'Контекст · Нет данных'
     : `Контекст ${Math.round(percent)}%${meter.source === 'estimate' ? ' · оценка' : ''}`;
-  box.replaceChildren(el('p', '', description + (meter?.model ? ' · ' + meter.model : '')));
+  const used = h.entries.findLast(e => e.memory)?.memory;
+  const label = el('p', '', description);
+  box.replaceChildren(label);
+  const details = el('details');
+  const summary = el('summary');
+  const compacted = meter?.lastCompactionAt;
+  if (used || meter?.windowTokens != null || meter?.model || compacted) {
+    details.open = Boolean(expanded);
+    summary.append(label);
+    details.append(summary);
+    box.append(details);
+  }
+  if (meter?.model) details.append(el('p', '', 'Модель · ' + meter.model));
   if (meter?.windowTokens != null) {
     const progress = el('progress');
     progress.max = 100;
     if (percent != null) progress.value = percent;
     progress.setAttribute('aria-label', 'Заполнение контекста');
-    box.append(progress, el('p', '', `Окно ${number.format(meter.windowTokens)} токенов · доступно ${number.format(meter.availableTokens ?? 0)}`));
+    summary.append(progress);
+    details.append(el('p', '', `Окно ${number.format(meter.windowTokens)} токенов · доступно ${number.format(meter.availableTokens ?? 0)}`));
   }
-  const compacted = meter?.lastCompactionAt;
   if (compacted) {
-    box.append(el('p', '', 'Контекст сжат · ' + dateTime(compacted)));
+    summary.append(el('span', '', 'Контекст сжат'));
+    details.append(el('p', '', 'Последнее сжатие · ' + dateTime(compacted)));
     const state = stateFor(scope);
     if (state.compacted && state.compacted !== compacted || !state.compacted && state.initialized && !state.sawCompaction) {
       chatNotice('Контекст сжат. Исходная переписка сохранена.');
@@ -2200,15 +2261,11 @@ function displayContext(h, scope) {
     state.compacted = compacted;
   }
   stateFor(scope).initialized = true;
-  const used = h.entries.findLast(e => e.memory)?.memory;
   if (!used) return;
-  const details = el('details');
   const count = used.used.length;
   const form = new Intl.PluralRules('ru').select(count);
   const noun = { one: 'решение', few: 'решения', many: 'решений' }[form];
-  const summary = el('summary', '', `Учтено ${count} ${noun}${used.conflicts.length ? ' · Есть противоречия' : ''}`);
-  details.append(summary);
-  if (expanded) details.open = true;
+  summary.append(el('span', '', `Учтено ${count} ${noun}${used.conflicts.length ? ' · Есть противоречия' : ''}`));
   for (const item of used.used) {
     details.append(action(item.reason, () => openRight('memory', { id: item.id, scope: item.projectId === 'global' ? 'global' : 'project' })));
   }
@@ -2244,7 +2301,6 @@ function displayContext(h, scope) {
     Object.entries(used.skipped).filter(([, count]) => count).map(([reason, count]) =>
       ({ unrelated: 'другая тема', limit: 'лимит контекста', status: 'ожидают подтверждения',
         private: 'приватные данные', unavailable: 'память недоступна', changed: 'изменённые источники' }[reason] ?? reason) + ' — ' + count).join(', ')));
-  box.append(details);
 }
 
 function displayOrigin(h) {
@@ -2425,6 +2481,23 @@ function autosize() {
   input.style.height = `${Math.min(input.scrollHeight + 2, window.innerHeight * 0.4)}px`;
 }
 input.addEventListener('input', autosize);
+new ResizeObserver(() => {
+  if (!input.clientWidth) return;
+  updateSuggestion();
+  autosize();
+}).observe($('chat-main'));
+
+function fitChatViewport() {
+  const viewport = window.visualViewport;
+  const height = viewport?.scale === 1 ? viewport.height : window.innerHeight;
+  document.body.style.setProperty('--chat-height', height + 'px');
+  document.body.style.setProperty('--chat-offset', (viewport?.scale === 1 ? viewport.offsetTop : 0) + 'px');
+  document.body.classList.toggle('chat-short', height < 600);
+}
+window.visualViewport?.addEventListener('resize', fitChatViewport);
+window.visualViewport?.addEventListener('scroll', fitChatViewport);
+window.addEventListener('resize', fitChatViewport);
+fitChatViewport();
 
 /* ---------- Voice dictation ---------- */
 const voiceTab = newRequestId();
@@ -2767,7 +2840,11 @@ input.addEventListener('input', () => {
 });
 input.addEventListener('focus', () => { if (selected) stateFor(selected).edited = true; });
 input.addEventListener('select', () => saveDraft());
-scroller.addEventListener('scroll', () => { if (displayedChat) saveDraft(); });
+scroller.addEventListener('scroll', () => {
+  if (!scroller.clientHeight) return;
+  followingChatEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
+  if (displayedChat) saveDraft();
+});
 
 // Phone photos weigh megabytes: shrink to MAX_SIDE on the long side, JPEG 0.85.
 async function shrink(file) {
@@ -4148,20 +4225,53 @@ for (const mode of ['archive', 'trash']) $('topic-' + mode).addEventListener('cl
   renderTopics();
 });
 
+// The shell and project materials share horizontal space with the conversation.
+function topicsFit() {
+  const materials = projectMedia.matches && workspace.matches('.project-available:not(.project-closed)');
+  return workspace.clientWidth >= (materials ? 1100 : 840);
+}
+
+function syncTopics() {
+  if (!workspace.clientWidth) return;
+  const only = workspace.classList.contains('project-topics-only');
+  const fits = topicsFit();
+  const inline = fits && !only && !workspace.matches('.topics-closed, .view-project');
+  const overlay = !fits && !only && workspace.classList.contains('view-topics');
+  const focusInTopics = $('topics-panel').contains(document.activeElement);
+  workspace.classList.toggle('topics-inline', inline);
+  workspace.classList.toggle('view-topics', only || overlay);
+  $('topics-toggle').setAttribute('aria-expanded', String(inline || overlay || only));
+  $('chat-main').inert = $('project-panel').inert = overlay;
+  if (focusInTopics && !only && !overlay && (!inline || document.activeElement === $('topic-back')))
+    $('topics-toggle').focus({ preventScroll: true });
+}
+new ResizeObserver(syncTopics).observe(workspace);
+
 $('topics-toggle').addEventListener('click', () => {
   preserveFocus();
-  if (topicMedia.matches) {
+  if (topicsFit()) {
     workspace.classList.toggle('topics-closed');
-    if (workspace.classList.contains('topics-closed')) showChatMain();
-    else $('topic-search').focus();
+    syncTopics();
+    if (workspace.classList.contains('topics-inline'))
+      ($('topic-search').disabled ? $('topic-project') : $('topic-search')).focus();
   } else {
-    workspace.classList.remove('view-project');
     workspace.classList.add('view-topics');
+    syncTopics();
     $('topic-back').focus();
   }
   loadCatalog();
 });
-$('topic-back').addEventListener('click', () => showChatMain());
+function closeTopics() {
+  showChatMain(false);
+  $('topics-toggle').focus({ preventScroll: true });
+}
+$('topic-back').addEventListener('click', closeTopics);
+$('topics-panel').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.isComposing && workspace.matches('.view-topics:not(.project-topics-only)')) {
+    event.preventDefault();
+    closeTopics();
+  }
+});
 
 function chooseProjectField(projectId, allowGeneral = true) {
   const select = el('select');
@@ -4376,6 +4486,7 @@ function openRight(view, options) {
     workspace.classList.add('view-project');
     if (!topicModal.open) $('project-back').focus();
   }
+  syncTopics();
   return loadRight(options);
 }
 
@@ -4388,8 +4499,10 @@ $('project-plan').addEventListener('click', () => openRight('plan'));
 $('project-memory').addEventListener('click', () => openRight('memory'));
 for (const button of workspace.querySelectorAll('[data-workspace]'))
   button.addEventListener('click', () => openRight(button.dataset.workspace));
-projectMedia.addEventListener('change', () => workspace.classList.remove('view-project'));
-topicMedia.addEventListener('change', () => workspace.classList.remove('view-topics'));
+projectMedia.addEventListener('change', () => {
+  workspace.classList.remove('view-project');
+  syncTopics();
+});
 
 function openReleases(project) {
   releaseViewer(project, { el, api, action, dialog, modal: topicModal });
@@ -5962,13 +6075,14 @@ async function openProjectFromOverview(name, address) {
   if (topic) return chooseTopic(topic, { replace: true });
   if (selected) preserveFocus();
   workspace.classList.add('project-topics-only', 'view-topics');
+  syncTopics();
   if (!project) {
     $('topic-list').replaceChildren(el('p', 'bad', 'Чаты проекта недоступны.'));
     return;
   }
   browseProject = project.projectId;
   $('topic-project').value = browseProject;
-  workspace.classList.remove('topics-closed', 'view-project');
+  workspace.classList.remove('view-project');
   topicView = 'topics';
   $('topic-search').value = '';
   $('topic-search').disabled = false;

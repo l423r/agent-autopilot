@@ -1,0 +1,832 @@
+Task 3 · Чат с независимой панелью тем
+Node.js v22.23.3 · Chromium 156.0.8078.4 · Caddy 2.6.2 · изолированный стенд
+SHA-256 итоговых файлов
+38c36d47c040f6f947e9ca755904c42e88db35c5211a47824801e25e13f05cfb  web/index.html
+75d0f141c25a6757749b6207f78985b7654cf3c2aeaceb08b32f3d00bf224baa  test/unified-chat.test.mjs
+d79c63e17b9dc4c49eaabdc175becf982285a96a735db395175c0ea7cab4db81  test/fixtures/chat-steer-workspace.mjs
+
+[red-panels]
+TZ=UTC UNIFIED_CHAT_SCREENSHOTS=logs/unified-shell/task3/before node --test test/unified-chat.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: Темы учитывают место между меню и материалами проекта
+not ok 1 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 5705.650149
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:11:1'
+  failureType: 'testCodeFailure'
+  error: 'Для переписки нужно место после вычета обеих панелей'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-chat.test.mjs:20:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+not ok 2 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 5562.187411
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:57:1'
+  failureType: 'testCodeFailure'
+  error: 'Сведения об окне нужно свернуть'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-chat.test.mjs:69:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12443.896715
+
+[green-panels]
+TZ=UTC UNIFIED_CHAT_SCREENSHOTS=logs/unified-shell/task3/panels node --test test/unified-chat.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 1 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 6337.682814
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 2 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 5461.434479
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13021.488537
+
+[red-active]
+TZ=UTC UNIFIED_CHAT_SCREENSHOTS=logs/unified-shell/task3/active node --test --test-name-pattern='активный|подсказка' test/unified-chat.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: подсказка ввода помещается после сужения переписки
+not ok 1 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5493.562972
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:79:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-chat.test.mjs:84:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+not ok 2 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 6642.349033
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:128:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      {
+        blocked: [],
+        latestVisible: true,
+    +   menuFits: false,
+    -   menuFits: true,
+        noOverflow: true
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    menuFits: true
+    noOverflow: true
+    latestVisible: true
+    blocked:
+  actual:
+    menuFits: false
+    noOverflow: true
+    latestVisible: true
+    blocked:
+  operator: 'deepStrictEqual'
+  stack: |-
+    checkLayout (file://test/unified-chat.test.mjs:125:10)
+    async TestContext.<anonymous> (file://test/unified-chat.test.mjs:163:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+not ok 3 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 6595.20103
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:128:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      {
+        blocked: [],
+        latestVisible: true,
+    +   menuFits: false,
+    -   menuFits: true,
+        noOverflow: true
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    menuFits: true
+    noOverflow: true
+    latestVisible: true
+    blocked:
+  actual:
+    menuFits: false
+    noOverflow: true
+    latestVisible: true
+    blocked:
+  operator: 'deepStrictEqual'
+  stack: |-
+    checkLayout (file://test/unified-chat.test.mjs:125:10)
+    async TestContext.<anonymous> (file://test/unified-chat.test.mjs:163:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19882.574312
+
+[green-active]
+TZ=UTC UNIFIED_CHAT_SCREENSHOTS=logs/unified-shell/task3/active node --test --test-name-pattern='активный|подсказка' test/unified-chat.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 1 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5439.868987
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 2 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 7306.752097
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 3 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 7339.728309
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21300.967323
+
+[red-resize]
+TZ=UTC UNIFIED_CHAT_SCREENSHOTS=logs/unified-shell/task3/active node --test --test-name-pattern='активный' test/unified-chat.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: активный ответ, План и экранная клавиатура · common
+not ok 1 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 6884.188279
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:129:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      {
+        blocked: [],
+    +   latestVisible: false,
+    -   latestVisible: true,
+        menuFits: true,
+        noOverflow: true
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    menuFits: true
+    noOverflow: true
+    latestVisible: true
+    blocked:
+  actual:
+    menuFits: true
+    noOverflow: true
+    latestVisible: false
+    blocked:
+  operator: 'deepStrictEqual'
+  stack: |-
+    checkLayout (file://test/unified-chat.test.mjs:126:10)
+    async TestContext.<anonymous> (file://test/unified-chat.test.mjs:164:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+not ok 2 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 6622.514141
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:129:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      {
+        blocked: [],
+    +   latestVisible: false,
+    -   latestVisible: true,
+        menuFits: true,
+        noOverflow: true
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    menuFits: true
+    noOverflow: true
+    latestVisible: true
+    blocked:
+  actual:
+    menuFits: true
+    noOverflow: true
+    latestVisible: false
+    blocked:
+  operator: 'deepStrictEqual'
+  stack: |-
+    checkLayout (file://test/unified-chat.test.mjs:126:10)
+    async TestContext.<anonymous> (file://test/unified-chat.test.mjs:164:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14900.979339
+
+[green-resize]
+TZ=UTC UNIFIED_CHAT_SCREENSHOTS=logs/unified-shell/task3/active node --test --test-name-pattern='активный' test/unified-chat.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 1 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 8164.745197
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 2 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 7216.244694
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16527.208473
+
+[red-title]
+TZ=UTC node --test --test-name-pattern='активный.*scope' test/unified-chat.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: активный ответ, План и экранная клавиатура · scope
+not ok 1 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 7039.961144
+  type: 'test'
+  location: 'test/unified-chat.test.mjs:131:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Короткое имя темы должно помещаться над клавиатурой
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-chat.test.mjs:172:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8223.635432
+
+[green]
+TZ=UTC UNIFIED_CHAT_SCREENSHOTS=logs/unified-shell/task3/accepted node --test test/unified-chat.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 1 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 6273.340433
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 2 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 5586.550531
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 3 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5139.525692
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 4 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 7705.302979
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 5 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 7390.12234
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33218.109303
+
+[required]
+TZ=UTC node --test test/unified-chat.test.mjs test/chat-steer-ui.test.mjs test/chat-voice-ui.test.mjs test/project-workspace.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: клавиатура, две вкладки, порядок и черновик при позднем подтверждении
+ok 1 - клавиатура, две вкладки, порядок и черновик при позднем подтверждении
+  ---
+  duration_ms: 10800.388837
+  type: 'test'
+  ...
+# Subtest: телефон, диктовка и переключение проектов во время уточнения
+ok 2 - телефон, диктовка и переключение проектов во время уточнения
+  ---
+  duration_ms: 9851.157768
+  type: 'test'
+  ...
+# Subtest: сбой доставки сохраняет черновик · reject
+ok 3 - сбой доставки сохраняет черновик · reject
+  ---
+  duration_ms: 7896.40006
+  type: 'test'
+  ...
+# Subtest: сбой доставки сохраняет черновик · lost
+ok 4 - сбой доставки сохраняет черновик · lost
+  ---
+  duration_ms: 6808.70612
+  type: 'test'
+  ...
+# Subtest: при недоступности уточнений поле и отдельная остановка остаются доступны
+ok 5 - при недоступности уточнений поле и отдельная остановка остаются доступны
+  ---
+  duration_ms: 6635.655157
+  type: 'test'
+  ...
+# Subtest: завершившийся до доставки ход требует явного отдельного сообщения
+ok 6 - завершившийся до доставки ход требует явного отдельного сообщения
+  ---
+  duration_ms: 6347.685499
+  type: 'test'
+  ...
+# Subtest: квитанция без ответа HTTP · перезагрузка
+ok 7 - квитанция без ответа HTTP · перезагрузка
+  ---
+  duration_ms: 6454.435672
+  type: 'test'
+  ...
+# Subtest: квитанция без ответа HTTP · новый черновик
+ok 8 - квитанция без ответа HTTP · новый черновик
+  ---
+  duration_ms: 7047.499824
+  type: 'test'
+  ...
+# Subtest: диктовка, версии, последовательные вставки и явная отправка · 1440
+ok 9 - диктовка, версии, последовательные вставки и явная отправка · 1440
+  ---
+  duration_ms: 12861.832308
+  type: 'test'
+  ...
+# Subtest: диктовка, версии, последовательные вставки и явная отправка · 390
+ok 10 - диктовка, версии, последовательные вставки и явная отправка · 390
+  ---
+  duration_ms: 11375.2309
+  type: 'test'
+  ...
+# Subtest: ожидание, правки, другая тема и удаление исходной темы
+ok 11 - ожидание, правки, другая тема и удаление исходной темы
+  ---
+  duration_ms: 12284.071805
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · denied
+ok 12 - обычный ввод при недоступном микрофоне · denied
+  ---
+  duration_ms: 5219.648545
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · missing
+ok 13 - обычный ввод при недоступном микрофоне · missing
+  ---
+  duration_ms: 4916.708807
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · insecure
+ok 14 - обычный ввод при недоступном микрофоне · insecure
+  ---
+  duration_ms: 4907.496805
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · format
+ok 15 - обычный ввод при недоступном микрофоне · format
+  ---
+  duration_ms: 5402.968491
+  type: 'test'
+  ...
+# Subtest: отмена записи, смена вкладки, прерывание устройства и потеря сети
+ok 16 - отмена записи, смена вкладки, прерывание устройства и потеря сети
+  ---
+  duration_ms: 7038.371017
+  type: 'test'
+  ...
+# Subtest: отмена ожидания разрешения освобождает поздно полученный микрофон
+ok 17 - отмена ожидания разрешения освобождает поздно полученный микрофон
+  ---
+  duration_ms: 4785.756323
+  type: 'test'
+  ...
+# Subtest: распознавание ожидающего запроса можно отменить
+ok 18 - распознавание ожидающего запроса можно отменить
+  ---
+  duration_ms: 7776.512788
+  type: 'test'
+  ...
+# Subtest: спорный фрагмент выделен в обеих версиях
+ok 19 - спорный фрагмент выделен в обеих версиях
+  ---
+  duration_ms: 7070.01734
+  type: 'test'
+  ...
+# Subtest: при отказе очистки доступен оригинал, после тишины остаётся черновик
+ok 20 - при отказе очистки доступен оригинал, после тишины остаётся черновик
+  ---
+  duration_ms: 8745.447611
+  type: 'test'
+  ...
+# Subtest: таймер предупреждает о лимите и останавливает микрофон
+ok 21 - таймер предупреждает о лимите и останавливает микрофон
+  ---
+  duration_ms: 8196.34782
+  type: 'test'
+  ...
+# Subtest: ограничение черновика сохраняет расшифровку и уже набранный текст
+ok 22 - ограничение черновика сохраняет расшифровку и уже набранный текст
+  ---
+  duration_ms: 7785.677593
+  type: 'test'
+  ...
+# Subtest: границы меню темы, подсказка и три строки диктовки на узком экране
+ok 23 - границы меню темы, подсказка и три строки диктовки на узком экране
+  ---
+  duration_ms: 11074.391776
+  type: 'test'
+  ...
+# Subtest: сохранение проверенной диктовки в личные идеи сохраняет черновик чата
+ok 24 - сохранение проверенной диктовки в личные идеи сохраняет черновик чата
+  ---
+  duration_ms: 8364.008984
+  type: 'test'
+  ...
+# Subtest: ветка до реплики и редактируемое продолжение с отменой
+ok 25 - ветка до реплики и редактируемое продолжение с отменой
+  ---
+  duration_ms: 9213.57757
+  type: 'test'
+  ...
+# Subtest: индикатор контекста и уведомление о сжатии
+ok 26 - индикатор контекста и уведомление о сжатии
+  ---
+  duration_ms: 7306.450253
+  type: 'test'
+  ...
+# Subtest: очистка, корзина и восстановление на телефоне
+ok 27 - очистка, корзина и восстановление на телефоне
+  ---
+  duration_ms: 6636.0439
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 28 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 29949.276727
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+ok 29 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 43847.74564
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git
+ok 30 - память сообщения, выборочный импорт и предпросмотр Git
+  ---
+  duration_ms: 9120.827016
+  type: 'test'
+  ...
+# Subtest: маршруты поиска и свойств темы под /pult/
+ok 31 - маршруты поиска и свойств темы под /pult/
+  ---
+  duration_ms: 6061.038442
+  type: 'test'
+  ...
+# Subtest: обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+ok 32 - обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+  ---
+  duration_ms: 6812.587954
+  type: 'test'
+  ...
+# Subtest: ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+ok 33 - ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+  ---
+  duration_ms: 10726.425328
+  type: 'test'
+  ...
+# Subtest: после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+ok 34 - после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+  ---
+  duration_ms: 10384.201396
+  type: 'test'
+  ...
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 35 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 9684.817931
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 36 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 7521.337339
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 37 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5800.663412
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 38 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 9476.767474
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 39 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 8632.470174
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141972.221213
+
+[regression]
+TZ=UTC node --test --test-concurrency=2 test/unified-shell.test.mjs test/chat-steer-e2e.test.mjs test/chat-trash.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: два уточнения до завершения инструмента в одном ходе · 1440
+ok 1 - два уточнения до завершения инструмента в одном ходе · 1440
+  ---
+  duration_ms: 8688.080206
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 1440
+ok 2 - при отказе видны черновик, статус и остановка · 1440
+  ---
+  duration_ms: 6449.018024
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+ok 3 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 6684.424327
+  type: 'test'
+  ...
+# Subtest: два уточнения до завершения инструмента в одном ходе · 390
+ok 4 - два уточнения до завершения инструмента в одном ходе · 390
+  ---
+  duration_ms: 8526.693039
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 390
+ok 5 - при отказе видны черновик, статус и остановка · 390
+  ---
+  duration_ms: 8685.170982
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+ok 6 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 8108.897075
+  type: 'test'
+  ...
+# Subtest: migration, legacy reset on desktop, cancellation, then restore on a separate phone client
+ok 7 - migration, legacy reset on desktop, cancellation, then restore on a separate phone client
+  ---
+  duration_ms: 4241.648576
+  type: 'test'
+  ...
+# Subtest: clear hides history, files, memory source and handles, restore preserves both conversations
+ok 8 - clear hides history, files, memory source and handles, restore preserves both conversations
+  ---
+  duration_ms: 1286.947513
+  type: 'test'
+  ...
+# Subtest: exact UTC cutoff, repeated startup purge of migrated chat, verified rollback and shared attachments
+ok 9 - exact UTC cutoff, repeated startup purge of migrated chat, verified rollback and shared attachments
+  ---
+  duration_ms: 1132.658654
+  type: 'test'
+  ...
+# Subtest: archive survives periodic purge, last second restore wins, another expired topic is purged
+ok 10 - archive survives periodic purge, last second restore wins, another expired topic is purged
+  ---
+  duration_ms: 1071.055306
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ trash matrix includes preview, wrong pair, CSRF, confirmation and stale versions
+ok 11 - Caddy /pult/ trash matrix includes preview, wrong pair, CSRF, confirmation and stale versions
+  ---
+  duration_ms: 4791.032854
+  type: 'test'
+  ...
+# Subtest: busy topic, live PID and substituted paths cannot be removed or restored
+ok 12 - busy topic, live PID and substituted paths cannot be removed or restored
+  ---
+  duration_ms: 676.408063
+  type: 'test'
+  ...
+# Отложена очистка темы 409
+# Subtest: a live PID in one expired directory does not block the rest, restart finishes an interrupted purge
+ok 13 - a live PID in one expired directory does not block the rest, restart finishes an interrupted purge
+  ---
+  duration_ms: 1136.902031
+  type: 'test'
+  ...
+# Subtest: restore holding the web lock just before expiry survives a concurrent sweep at the deadline
+ok 14 - restore holding the web lock just before expiry survives a concurrent sweep at the deadline
+  ---
+  duration_ms: 750.506305
+  type: 'test'
+  ...
+# Subtest: deleting the only Общий creates no successor on stale upload links and remains restartable
+ok 15 - deleting the only Общий creates no successor on stale upload links and remains restartable
+  ---
+  duration_ms: 728.807667
+  type: 'test'
+  ...
+# Subtest: legacy reset respects explicit cancellation
+ok 16 - legacy reset respects explicit cancellation
+  ---
+  duration_ms: 341.395152
+  type: 'test'
+  ...
+# Subtest: a damaged timestamp never authorizes purging
+ok 17 - a damaged timestamp never authorizes purging
+  ---
+  duration_ms: 332.934766
+  type: 'test'
+  ...
+# Subtest: review: unscoped migrated image follows its original Общий through restore only
+ok 18 - review: unscoped migrated image follows its original Общий through restore only
+  ---
+  duration_ms: 517.461026
+  type: 'test'
+  ...
+# Subtest: 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 19 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+  ---
+  duration_ms: 7834.048248
+  type: 'test'
+  ...
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 20 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 14294.308963
+  type: 'test'
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 21 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 7803.288834
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 22 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 5822.185658
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 23 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 7285.49906
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 24 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 4779.784456
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67543.677025

@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { workspace, button, input, hasPath } from './fixtures/chat-steer-workspace.mjs';
+
+async function snapshot(page, name) {
+  const dir = process.env.UNIFIED_CHAT_SCREENSHOTS;
+  if (dir) await page.screenshot({ path: join(dir, name + '.png'), animations: 'disabled' });
+}
+
+test('Темы учитывают место между меню и материалами проекта', async t => {
+  const w = await workspace(t, 'pause');
+  const page = await w.tab(w.scope);
+  const topics = page.locator('#topics-panel');
+  const toggle = button(page, 'Темы');
+  const main = page.locator('#chat-main');
+  await topics.waitFor();
+  await page.setViewportSize({ width: 1120, height: 800 });
+  await topics.waitFor({ state: 'hidden' });
+  await snapshot(page, '1120-project');
+  assert.ok((await main.boundingBox()).width >= 500, 'Для переписки нужно место после вычета обеих панелей');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await topics.isVisible(), false);
+  await toggle.press('Enter');
+  const back = button(page, 'Назад к чату');
+  await back.waitFor();
+  assert.equal(await back.evaluate(n => n === document.activeElement), true);
+  assert.equal(await main.evaluate(n => n.inert), true);
+  assert.equal(await topics.evaluate(n => n.clientWidth), await page.locator('#tab-chat').evaluate(n => n.clientWidth));
+  await page.locator('#topic-search').fill('Машина');
+  await topics.getByRole('link', { name: /Машина/ }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await toggle.evaluate(n => n === document.activeElement), true);
+  await toggle.click();
+  assert.equal(await page.locator('#topic-search').inputValue(), 'Машина');
+  await page.locator('#topic-search').fill('');
+  await button(topics, 'Архив').click();
+  await topics.getByText('Архив пуст').waitFor();
+  await button(topics, 'Корзина').click();
+  await topics.getByText('Корзина пуста').waitFor();
+  await button(topics, 'Корзина').click();
+  await topics.getByRole('link', { name: 'Общий', exact: true }).waitFor();
+  await back.click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await topics.waitFor();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await snapshot(page, '1440-project');
+  await toggle.click();
+  await button(page, 'Свернуть меню').click();
+  assert.equal(await topics.isVisible(), false);
+  await toggle.click();
+  await button(page, 'Развернуть меню').click();
+  assert.equal(await topics.isVisible(), true);
+  await page.locator('#topic-actions summary').click();
+  await button(page, 'Переименовать').waitFor();
+});
+
+test('индикатор контекста занимает одну строку и раскрывается с клавиатуры', async t => {
+  const w = await workspace(t, 'pause');
+  const page = await w.tab(w.common, { mobile: true });
+  await page.route('**/api/history?*', async route => {
+    const history = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...history, meter: { percent: 81, model: 'test-model',
+      windowTokens: 100000, availableTokens: 19000, source: 'estimate' } } });
+  });
+  await page.reload();
+  const context = page.locator('#chat-context');
+  await context.getByText(/Контекст 81%/).waitFor();
+  await snapshot(page, '390-context');
+  assert.ok((await context.boundingBox()).height <= 48, 'Сведения об окне нужно свернуть');
+  assert.equal(await context.getByText(/Окно/).isVisible(), false);
+  const summary = context.locator('summary');
+  await summary.press('Enter');
+  await context.getByText(/Окно.*доступно/).waitFor();
+  await context.getByText(/test-model/).waitFor();
+  await summary.press('Space');
+  assert.equal(await context.getByText(/Окно/).isVisible(), false);
+});
+
+test('подсказка ввода помещается после сужения переписки', async t => {
+  const w = await workspace(t, 'pause');
+  const page = await w.tab(w.scope);
+  await page.setViewportSize({ width: 1120, height: 800 });
+  await page.locator('#topics-panel').waitFor({ state: 'hidden' });
+  assert.equal(await input(page).evaluate(n => n.scrollHeight <= n.clientHeight), true);
+});
+
+async function attach(page) {
+  const data = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
+  const upload = page.waitForResponse(r => hasPath(r, 'upload'));
+  await page.locator('#file-input').setInputFiles({
+    name: 'Фото.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64'),
+  });
+  const { id } = await (await upload).json();
+  assert.ok(id);
+  await page.locator('#pending .thumb:not(.loading):not(.failed)').waitFor();
+  return id;
+}
+
+async function visibleHeight(page, height) {
+  // Mobile keyboards resize the visual viewport while the layout viewport stays unchanged.
+  await page.evaluate(height => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: height });
+    visualViewport.dispatchEvent(new Event('resize'));
+  }, height);
+}
+
+async function checkLayout(page, controls) {
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const layout = await page.evaluate(controls => {
+    const rect = selector => document.querySelector(selector).getBoundingClientRect();
+    const nav = rect('nav.tabs');
+    const scroll = rect('#chat-scroll');
+    const last = rect('#msgs .msg:last-child');
+    return {
+      menuFits: nav.bottom <= visualViewport.height + 1,
+      noOverflow: document.documentElement.scrollWidth === innerWidth,
+      latestVisible: scroll.height >= 44 && last.bottom <= scroll.bottom + 1
+        && last.bottom - Math.max(scroll.top, last.top) >= 43,
+      blocked: controls.filter(id => {
+        const node = document.getElementById(id);
+        const box = node.getBoundingClientRect();
+        return box.width < 44 || box.height < 44 || box.bottom > nav.top || box.top < scroll.bottom
+          || !node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }),
+    };
+  }, controls);
+  assert.deepEqual(layout, { menuFits: true, noOverflow: true, latestVisible: true, blocked: [] });
+}
+
+for (const name of ['common', 'scope']) test('активный ответ, План и экранная клавиатура · ' + name, async t => {
+  const w = await workspace(t, 'pause');
+  const address = w[name];
+  w.seed(address, 'Описание решения. '.repeat(100) + '\n\n```js\nconst code = "' + 'x'.repeat(240) + '";\n```');
+  const page = await w.tab(address);
+  const { runId } = await w.start(page, address);
+  const extraStreams = [];
+  page.on('request', r => { if (hasPath(r, 'events')) extraStreams.push(r); });
+  const draft = 'Проверь фото';
+  await input(page).fill(draft);
+  await input(page).evaluate(n => n.setSelectionRange(2, 6));
+  const image = await attach(page);
+  const scroll = page.locator('#chat-scroll');
+  await scroll.evaluate(n => { n.scrollTop = 100; });
+  await button(page, 'Темы').click();
+  await button(page, 'Свернуть меню').click();
+  const nav = page.locator('nav.tabs');
+  await button(nav, 'План').click();
+  await page.locator('#tab-plan').waitFor();
+  await button(nav, 'Чат').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, 'Темы').click();
+  await snapshot(page, name + '-topics');
+  await button(page, 'Назад к чату').click();
+  assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), address);
+  assert.equal(await scroll.evaluate(n => n.scrollTop), 100);
+  assert.deepEqual(await input(page).evaluate(n => [n.value, n.selectionStart, n.selectionEnd]), [draft, 2, 6]);
+  assert.equal(await page.locator('#pending img[alt="Фото.png"]').count(), 1);
+  assert.equal(await page.locator('#msgs .streaming').count(), 1);
+  assert.equal(await page.locator('#msgs pre').evaluate(n =>
+    n.scrollWidth > n.clientWidth && n.getBoundingClientRect().right <= innerWidth), true);
+  await scroll.evaluate(n => {
+    n.scrollTop = n.scrollHeight;
+    return new Promise(resolve => requestAnimationFrame(resolve));
+  });
+  await input(page).focus();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await snapshot(page, name + '-360');
+  await checkLayout(page, ['input', 'voice-mic', 'steer-btn', 'stop-btn']);
+  await visibleHeight(page, 460);
+  await snapshot(page, name + '-keyboard');
+  assert.equal(await page.locator('#chat-title').evaluate(n => n.scrollWidth <= n.clientWidth), true,
+    'Короткое имя темы должно помещаться над клавиатурой');
+  await checkLayout(page, ['input', 'voice-mic', 'steer-btn', 'stop-btn']);
+  for (const action of ['Уточнить', 'Стоп', 'Диктовать']) assert.ok(await button(page, action).isEnabled());
+  assert.deepEqual(extraStreams, []);
+  assert.equal(w.calls('turn/start').length, 1);
+  await button(page, 'Стоп').click();
+  await button(page, 'Отправить').waitFor();
+  assert.deepEqual(w.posts.find(r => hasPath(r, 'stop')).postDataJSON(), { ...address, runId });
+  await checkLayout(page, ['input', 'voice-mic', 'send-btn']);
+  await visibleHeight(page, 800);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await page.locator('#topics-panel').isVisible(), false);
+  assert.equal(await page.locator('#shell-toggle').getAttribute('aria-expanded'), 'false');
+  const sent = page.waitForResponse(r => hasPath(r, 'chat') && r.request().method() === 'POST');
+  await button(page, 'Отправить').click();
+  const response = await sent;
+  assert.equal(response.status(), 202);
+  const { version, requestId, ...body } = response.request().postDataJSON();
+  assert.deepEqual(body, { ...address, text: draft, images: [image] });
+});

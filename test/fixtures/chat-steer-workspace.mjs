@@ -54,9 +54,9 @@ async function workspace(t, mode) {
   const scope = await create(garage, 'Машина');
   const other = await create(shop, 'Приёмка');
   const common = await create(general, 'Заметки');
-  const seed = () => writeFileSync(join(cfg.stateDir, 'web', 'chats', scope.chatId, 'history.jsonl'),
+  const seed = (address = scope, last) => writeFileSync(join(cfg.stateDir, 'web', 'chats', address.chatId, 'history.jsonl'),
     Array.from({ length: 60 }, (_, i) => JSON.stringify({
-      role: i % 2 ? 'assistant' : 'user', text: 'Предыдущая реплика №' + i,
+      role: i % 2 ? 'assistant' : 'user', text: i === 59 && last ? last : 'Предыдущая реплика №' + i,
     })).join('\n') + '\n');
   const errors = [];
   t.after(async () => {
