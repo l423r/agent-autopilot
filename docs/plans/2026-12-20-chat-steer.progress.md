@@ -100,3 +100,204 @@ Chat-Steer-Package-SHA256: e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a
 ## Task 7
 
 - 2026-12-21 10:45 CET Task 7: сделано — сверены хеши, проверка Codex и версия для отката. После `preflight --live` (`ready`) исполнитель принял единственную передачу `handoff --live` в `2026-12-21T09:45:00.432Z`, ID `2e058e46-1378-4b22-a395-134400b0c52f`, версия `e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa`. Статус `waiting`. Выпуск ещё не подтверждён.
+
+## Task 8
+
+- Сверены AGENTS.md, README, памятка передачи и журналы. Указатель active.json ведёт на [завершённый план отчётов](2026-12-19-reports.progress.md), диспетчер выполняет назначенную Task 8 чата. Отдельная Spec не указана.
+- `node scripts/chat-steer-release.mjs status --live` — `applied`, квитанция Task 7 совпадает с версией активного процесса, [лог](../../logs/2026-12-20-chat-steer-task8/release.log), [код 0](../../logs/2026-12-20-chat-steer-task8/release.exit). `systemctl is-active agent-autopilot-web agent-autopilot` — обе службы `active`, [лог](../../logs/2026-12-20-chat-steer-task8/services.log), [код 0](../../logs/2026-12-20-chat-steer-task8/services.exit). `node autopilot.mjs status` — диспетчер отвечает и показывает Task 8, [лог](../../logs/2026-12-20-chat-steer-task8/autopilot.log), [код 0](../../logs/2026-12-20-chat-steer-task8/autopilot.exit).
+- `node logs/2026-12-20-chat-steer-task8/live.mjs` через реальный Caddy — 401 без входа, 200 для HTML проверенной версии с входом, 403 при записи с чужого Origin. В одноразовой теме история вернула 200, обычная отправка 202, уточнение 200 с подтверждением того же запуска. История после завершения содержит уточнение и итог с новым цветом. Тема перенесена в корзину, история темы возвращает 404. [Лог без переписки](../../logs/2026-12-20-chat-steer-task8/live.log), [код 0](../../logs/2026-12-20-chat-steer-task8/live.exit).
+- TDD. `node logs/2026-12-20-chat-steer-task8/artifact.mjs` — ожидаемое [отсутствие итогового файла](../../logs/2026-12-20-chat-steer-task8/artifact-red.log), затем ожидаемое [отсутствие блока результата](../../logs/2026-12-20-chat-steer-task8/report-red.log) после добавления [инструкции](../chat-steer-result.md).
+- Все восемь PNG открыты через view_image. На 390 и 1440 px проверены ввод, доставка, отказ с сохранённым черновиком и результат. Полный прогон относится к Task 6. Сверены [1383/1383 тестов и 11/11 сценариев репетиции](../../logs/2026-12-20-chat-steer-task6/full.log), [код 0](../../logs/2026-12-20-chat-steer-task6/full.exit), версия в логе репетиции совпадает с рабочей квитанцией. Task 8 добавляет документацию и отчёт, код пакета не менялся.
+
+- `node logs/2026-12-20-chat-steer-task8/artifact.mjs` — штатный сборщик принял JSON, проверены ссылки, квитанция, хеши и размеры PNG, [лог](../../logs/2026-12-20-chat-steer-task8/artifact-green.log), [код 0](../../logs/2026-12-20-chat-steer-task8/artifact-green.exit). `node logs/2026-12-20-chat-steer-task8/report-export.mjs` во временном каталоге — сохранены восемь копий PNG для приёмки, предпросмотр одной страницы, извлечённый текст PDF содержит только клиентский итог и доступность, изображений нет. [Лог](../../logs/2026-12-20-chat-steer-task8/report-export.log), [код 0](../../logs/2026-12-20-chat-steer-task8/report-export.exit).
+- `node logs/2026-12-20-chat-steer-task8/artifact.mjs --closed` и `git diff --cached --check` — [итоговая проверка](../../logs/2026-12-20-chat-steer-task8/final.log), [код выхода](../../logs/2026-12-20-chat-steer-task8/final.exit).
+
+```report-result
+{
+  "version": 1,
+  "planId": "021b3fe65361cecb596d42c2d8ee8f7cac6791f504164f74d72940c044d9aa0d",
+  "at": "2026-12-21T09:50:18.023Z",
+  "results": [
+    {
+      "key": "steer-current-turn",
+      "text": "Уточнение доставлено в текущем запуске. Итоговый ответ учёл уточнение и сохранился в истории."
+    },
+    {
+      "key": "chat-steer-production",
+      "text": "В рабочем Пульте подтверждены новая версия, защищённый вход, история и отправка сообщений."
+    },
+    {
+      "key": "chat-steer-guide",
+      "text": "Подготовлена инструкция со ссылкой на чат и восемью снимками стенда."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Квитанция выпуска, активный пакет и обе службы сверены.",
+      "status": "passed"
+    },
+    {
+      "text": "HTTPS: доступ с входом, отказ без входа и отказ при записи с чужого источника.",
+      "status": "passed"
+    },
+    {
+      "text": "Рабочая тестовая тема: история, обычное сообщение, подтверждённое уточнение, итоговый ответ.",
+      "status": "passed"
+    },
+    {
+      "text": "Заключительное ревью, два уточнения в одном ходе Codex, 1383 теста и 11 сценариев изолированной репетиции.",
+      "status": "passed"
+    },
+    {
+      "text": "Восемь снимков стенда просмотрены на ширинах 390 и 1440 px.",
+      "status": "passed"
+    },
+    {
+      "text": "Сборщик сохранил восемь снимков для приёмки. В проверенном клиентском PDF только клиентские формулировки и доступность.",
+      "status": "passed"
+    }
+  ],
+  "findings": [
+    "В одноразовой рабочей теме итоговый ответ учёл уточнение. Тема перенесена в корзину после проверки.",
+    "Визуальная приёмка использует изолированный стенд. Возврат предыдущей версии проверен в репетиции."
+  ],
+  "nextSteps": [],
+  "links": [
+    {
+      "text": "Инструкция и итоговый артефакт",
+      "href": "docs/chat-steer-result.md"
+    },
+    {
+      "text": "Квитанция рабочего выпуска",
+      "href": "logs/2026-12-20-chat-steer-task8/release.log"
+    },
+    {
+      "text": "Проверка рабочего чата через HTTPS",
+      "href": "logs/2026-12-20-chat-steer-task8/live.log"
+    },
+    {
+      "text": "Состояние служб",
+      "href": "logs/2026-12-20-chat-steer-task8/services.log"
+    },
+    {
+      "text": "Состояние диспетчера",
+      "href": "logs/2026-12-20-chat-steer-task8/autopilot.log"
+    },
+    {
+      "text": "Заключительный полный прогон и репетиция",
+      "href": "logs/2026-12-20-chat-steer-task6/full.log"
+    },
+    {
+      "text": "Контроль живого протокола Codex",
+      "href": "logs/2026-12-20-chat-steer-task6/control.log"
+    },
+    {
+      "text": "Чат · Ввод, 390 px",
+      "href": "docs/assets/chat-steer/input-390.png"
+    },
+    {
+      "text": "Чат · Ввод, 1440 px",
+      "href": "docs/assets/chat-steer/input-1440.png"
+    },
+    {
+      "text": "Чат · Доставка, 390 px",
+      "href": "docs/assets/chat-steer/delivery-390.png"
+    },
+    {
+      "text": "Чат · Доставка, 1440 px",
+      "href": "docs/assets/chat-steer/delivery-1440.png"
+    },
+    {
+      "text": "Чат · Отказ, 390 px",
+      "href": "docs/assets/chat-steer/error-390.png"
+    },
+    {
+      "text": "Чат · Отказ, 1440 px",
+      "href": "docs/assets/chat-steer/error-1440.png"
+    },
+    {
+      "text": "Чат · Результат, 390 px",
+      "href": "docs/assets/chat-steer/result-390.png"
+    },
+    {
+      "text": "Чат · Результат, 1440 px",
+      "href": "docs/assets/chat-steer/result-1440.png"
+    },
+    {
+      "text": "Проверка сборки отчёта и клиентского PDF",
+      "href": "logs/2026-12-20-chat-steer-task8/report-export.log"
+    }
+  ],
+  "deployments": [
+    {
+      "environment": "prod",
+      "version": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "status": "confirmed",
+      "at": "2026-12-21T09:45:46.060Z",
+      "evidence": [
+        "logs/2026-12-20-chat-steer-task8/release.log",
+        "logs/2026-12-20-chat-steer-task8/live.log"
+      ]
+    }
+  ],
+  "client": {
+    "results": [
+      "Уточнения можно отправлять прямо во время ответа в чате. История показывает уточнение и его статус доставки.",
+      "На рабочем Пульте проверено, что агент получает уточнение и учитывает его в ответе."
+    ],
+    "nextSteps": []
+  },
+  "visuals": [
+    {
+      "page": "Чат · Ввод",
+      "width": 390,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 7
+    },
+    {
+      "page": "Чат · Ввод",
+      "width": 1440,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 8
+    },
+    {
+      "page": "Чат · Доставка",
+      "width": 390,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 9
+    },
+    {
+      "page": "Чат · Доставка",
+      "width": 1440,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 10
+    },
+    {
+      "page": "Чат · Отказ",
+      "width": 390,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 11
+    },
+    {
+      "page": "Чат · Отказ",
+      "width": 1440,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 12
+    },
+    {
+      "page": "Чат · Результат",
+      "width": 390,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 13
+    },
+    {
+      "page": "Чат · Результат",
+      "width": 1440,
+      "build": "e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa",
+      "after": 14
+    }
+  ]
+}
+```
+
+- 2026-12-21 10:50 CET Task 8: сделано — подтверждён рабочий выпуск, проверены вход, история и уточнение, добавлены инструкция и итоговый блок отчёта.
