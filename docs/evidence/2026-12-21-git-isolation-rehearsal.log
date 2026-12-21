@@ -1,0 +1,157 @@
+TAP version 13
+# Subtest: the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+  ---
+  duration_ms: 424.635274
+  type: 'test'
+  ...
+# Subtest: only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 2 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+  ---
+  duration_ms: 869.908848
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=false
+ok 3 - preserve queue and run history, apply once, modern=false
+  ---
+  duration_ms: 5265.240254
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=true
+ok 4 - preserve queue and run history, apply once, modern=true
+  ---
+  duration_ms: 2413.741689
+  type: 'test'
+  ...
+# Subtest: wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 5 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+  ---
+  duration_ms: 2032.026834
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-commit
+ok 6 - refuse before stopping for unconfirmed-commit
+  ---
+  duration_ms: 767.611762
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-remote
+ok 7 - refuse before stopping for unconfirmed-remote
+  ---
+  duration_ms: 714.587785
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for no-space
+ok 8 - refuse before stopping for no-space
+  ---
+  duration_ms: 603.378161
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for package-changed
+ok 9 - refuse before stopping for package-changed
+  ---
+  duration_ms: 609.337833
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for config-changed
+ok 10 - refuse before stopping for config-changed
+  ---
+  duration_ms: 590.283354
+  type: 'test'
+  ...
+# Subtest: failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 11 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+  ---
+  duration_ms: 2851.087783
+  type: 'test'
+  ...
+# Subtest: after an interrupted stop the external process recovers once, even across a second interruption
+ok 12 - after an interrupted stop the external process recovers once, even across a second interruption
+  ---
+  duration_ms: 930.288825
+  type: 'test'
+  ...
+# Subtest: legacy pending must predate the handoff and belong to its verified history
+ok 13 - legacy pending must predate the handoff and belong to its verified history
+  ---
+  duration_ms: 2817.811056
+  type: 'test'
+  ...
+# Subtest: a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 14 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+  ---
+  duration_ms: 3893.700154
+  type: 'test'
+  ...
+# Subtest: a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 15 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+  ---
+  duration_ms: 1915.881948
+  type: 'test'
+  ...
+# Subtest: reject a changed executor before taking the pause
+ok 16 - reject a changed executor before taking the pause
+  ---
+  duration_ms: 392.535109
+  type: 'test'
+  ...
+# Subtest: the service adapter checks both processes and restores only its own systemd override
+ok 17 - the service adapter checks both processes and restores only its own systemd override
+  ---
+  duration_ms: 1428.788131
+  type: 'test'
+  ...
+# Subtest: the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 18 - the isolated executor rejects live actions from a copy and wrong CLI flags
+  ---
+  duration_ms: 1304.04677
+  type: 'test'
+  ...
+# Subtest: reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 19 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+  ---
+  duration_ms: 675.653787
+  type: 'test'
+  ...
+# Subtest: the external worker waits for the Git index lock without removing it
+ok 20 - the external worker waits for the Git index lock without removing it
+  ---
+  duration_ms: 1452.863823
+  type: 'test'
+  ...
+# Subtest: a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 21 - a failed handoff transfer releases only the technical pause, retaining the repository block
+  ---
+  duration_ms: 500.732528
+  type: 'test'
+  ...
+# Subtest: a crash after starting the new package recovers the prior version without a second activation
+ok 22 - a crash after starting the new package recovers the prior version without a second activation
+  ---
+  duration_ms: 1880.656703
+  type: 'test'
+  ...
+# Subtest: review: a changed upstream during the last idle check prevents shutdown
+ok 23 - review: a changed upstream during the last idle check prevents shutdown
+  ---
+  duration_ms: 616.733253
+  type: 'test'
+  ...
+# Subtest: review: the service adapter rechecks the handoff after waiting for children
+ok 24 - review: the service adapter rechecks the handoff after waiting for children
+  ---
+  duration_ms: 802.952167
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36062.354175
+{"phase":"rehearsed","version":"def2a921d9d6e18a33d56d18c36a4fe2d0bb4721ca3017d8e5bf6d87e93b2c38","liveBase":"4f077261e0285d0bd5c0bc838124d5bc9463bf832fb0c3199e449056827a6ef2","fixture":{"previous":"c42f31f7e968f773e038656dd96fefacd27461760f55e423b56e0ed74b9c0648","next":"eb50a98ba9ccda69ce81e7334ffb7a69f43d6d2211e23f86aaa45d26cd1168f8","executor":"9c307c7e07dcd80efb56c4faf1d339f426f361379dc246657b64a1e42efc5dc2"}}
+
+Exit: 0
