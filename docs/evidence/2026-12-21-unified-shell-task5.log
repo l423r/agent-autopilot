@@ -1,0 +1,302 @@
+Task 5 · Node v22.23.3 · isolated · TMPDIR=$PWD · GIT_CONFIG_NOSYSTEM=1 · GIT_ALLOW_PROTOCOL=file
+TAP excerpts omit stacks, paths and timings. SHA-256 covers each raw log.
+
+2379f288f7b097966c8205daf273b109c864f44a019dcc2a5299023c15bbe425 scripts/unified-shell-release.mjs
+0352730e0326d6a8da7575300c9883c34ff53b31e3f94490de944afff4a4452f test/unified-shell-release.test.mjs
+74786f7074f0673a98432aced54959bf0123f5c7178b2b5f9f18674464cd2dc0 test/fixtures/chat-steer-workspace.mjs
+738b34e298a7a3707350b3190fc607c797724e24b538c73d5d917cc6d42b2cea web/index.html
+bbc51c96d8459ab230ef7e1728f93bf96193d99c4a5008f717f3eced2fe59ed1 web/markdown.mjs
+
+$ TZ=UTC node --test test/unified-shell-release.test.mjs
+exit 1 · SHA-256 252b1d19d1ea135113edae893ebecbef8b95ee9a92d2959a3b161e71db41b04a
+TAP version 13
+not ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  error: 'missing unified shell release CLI'
+# tests 1
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test test/unified-shell-release.test.mjs
+exit 0 · SHA-256 2a3194cdf5b3892d508a79670031d98ad0ea1b1ce51a87a74bcd0b0438bd792e
+TAP version 13
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+# tests 1
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test test/unified-shell-release.test.mjs
+exit 1 · SHA-256 6f4e875879e8f9f36f01290089216ea14617680496c64489a8cdd6d18a9144e2
+TAP version 13
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+not ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  error: 'release is not a function'
+not ok 3 - reject changed page or module, including a local edit during the HTTP check
+  error: 'release is not a function'
+not ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  error: 'release is not a function'
+not ok 5 - never overwrite an edited active file or trust a damaged backup on return
+  error: 'release is not a function'
+not ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  error: 'release is not a function'
+# tests 6
+# pass 1
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test test/unified-shell-release.test.mjs
+exit 1 · SHA-256 a8f4d9585182f58040425a10e5c4eed7a4e863a68731e831545f6f8cd613b0e7
+TAP version 13
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+not ok 5 - never overwrite an edited active file or trust a damaged backup on return
+  error: |-
+  error: |-
+    + '44de757deb9630f2aa181d929d76630ee925b09cba1e657fb77af0b17b83af40'
+    - '0e45980eda705303ae3a9d9131aaa519b0bb1b9324c2fd8496050f80acf78bd8'
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+# tests 6
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test test/unified-shell-release.test.mjs
+exit 0 · SHA-256 7e827e2c737dbbc039f70874f6a3c5f0b8674c6642cd9235caf400b6f1f7add5
+TAP version 13
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 5 - never overwrite an edited active file or trust a damaged backup on return
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+# tests 6
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test --test-name-pattern='Task 8|Curator receipt|Chromium|isolated mode' test/unified-shell-release.test.mjs
+exit 1 · SHA-256 3ed9a1a53d7721262955e6fa8c47f908ca04469fcebb67bcc8a1a27157b0a774
+TAP version 13
+not ok 1 - only Task 8 on the reviewed commit and package may hand off
+  error: 'authorize is not a function'
+not ok 2 - reject a different Curator receipt, server or installed tree even with valid HTML
+  error: 'verifyBase is not a function'
+not ok 3 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  error: |-
+    missing protected cache check
+not ok 4 - isolated mode rejects all live operations
+  error: 'Missing expected exception.'
+# tests 4
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test --test-name-pattern='Task 8|Curator receipt|Chromium' test/unified-shell-release.test.mjs
+exit 0 · SHA-256 11573eacbebfde0246dc4f7a35852c4e2154ffada0ff6bf9c7fe3b761d60d5c7
+TAP version 13
+ok 1 - only Task 8 on the reviewed commit and package may hand off
+ok 2 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 3 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test test/unified-shell-release.test.mjs
+exit 0 · SHA-256 0ce84e727f360d3275e2946fd6dd1089bde9d91a0a6e1a9a9e00c59ec07aa88f
+TAP version 13
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 5 - never overwrite an edited active file or trust a damaged backup on return
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 7 - only Task 8 on the reviewed commit and package may hand off
+ok 8 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 9 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 10 - isolated mode rejects all live operations
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test --test-name-pattern='preflight verifies|interrupted switch' test/unified-shell-release.test.mjs
+exit 1 · SHA-256 cc928a8ccb4e1353b64cd9805210ef03b62b31061028da2d9592547130e35c63
+TAP version 13
+not ok 1 - preflight verifies a disposable backup and exchange, status checks the retained original
+  error: |-
+    + undefined
+    - 'a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4'
+ok 2 - an interrupted switch can only return, and failed verification does not claim a rollback
+# tests 2
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test --test-name-pattern='preflight verifies|interrupted switch|changed page|failed post|simultaneous|edited active|one switch' test/unified-shell-release.test.mjs
+exit 0 · SHA-256 e3968210c4385ee644238a453e6df6b97ab0627367569827cb827e148eab7782
+TAP version 13
+ok 1 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 2 - reject changed page or module, including a local edit during the HTTP check
+ok 3 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 4 - never overwrite an edited active file or trust a damaged backup on return
+ok 5 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 6 - preflight verifies a disposable backup and exchange, status checks the retained original
+ok 7 - an interrupted switch can only return, and failed verification does not claim a rollback
+# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test --test-name-pattern='process change|Curator receipt' test/unified-shell-release.test.mjs
+exit 1 · SHA-256 878f8c6a41cb9bc693f6e5a7f141cdc91939dfec2ff434d6b0d080dca2733ea8
+TAP version 13
+not ok 1 - reject a different Curator receipt, server or installed tree even with valid HTML
+  error: 'Missing expected exception.'
+not ok 2 - a process change during preparation prevents any exposure of the new page
+  error: 'Missing expected rejection.'
+# tests 2
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test --test-name-pattern='process change|Curator receipt' test/unified-shell-release.test.mjs
+exit 0 · SHA-256 963daa0febf12e601fdd79be65d7ee5d68ebfe11a32568661fbb67bc26bfc26f
+TAP version 13
+ok 1 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 2 - a process change during preparation prevents any exposure of the new page
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test --test-concurrency=1 test/unified-chat.test.mjs test/chat-steer-ui.test.mjs test/web-markdown.test.mjs
+exit 0 · SHA-256 f46a5495132b4936614eea854cfdd9c6e37e869461ba9b754977e34cc737a6f9
+TAP version 13
+ok 1 - клавиатура, две вкладки, порядок и черновик при позднем подтверждении
+ok 2 - телефон, диктовка и переключение проектов во время уточнения
+ok 3 - сбой доставки сохраняет черновик · reject
+ok 4 - сбой доставки сохраняет черновик · lost
+ok 5 - при недоступности уточнений поле и отдельная остановка остаются доступны
+ok 6 - завершившийся до доставки ход требует явного отдельного сообщения
+ok 7 - квитанция без ответа HTTP · перезагрузка
+ok 8 - квитанция без ответа HTTP · новый черновик
+ok 9 - Темы учитывают место между меню и материалами проекта
+ok 10 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 11 - подсказка ввода помещается после сужения переписки
+ok 12 - активный ответ, План и экранная клавиатура · common
+ok 13 - активный ответ, План и экранная клавиатура · scope
+ok 14 - heading → h3
+ok 15 - bold, italic, inline code
+ok 16 - inline code is not further formatted
+ok 17 - unordered list
+ok 18 - ordered list
+ok 19 - checkbox items
+ok 20 - code block keeps indentation and escapes contents
+ok 21 - code block is not formatted as markdown
+ok 22 - https link
+ok 23 - paragraphs split by blank line, lines joined with <br>
+ok 24 - XSS: script tag stays text
+ok 25 - XSS: img onerror stays text
+ok 26 - XSS: javascript: link is not a link
+ok 27 - XSS: quotes in link url cannot break out of href
+ok 28 - XSS: html inside headings, lists and links stays text
+ok 29 - 200 KB renders under 200 ms
+ok 30 - pathological input renders fast
+ok 31 - markdown: код внутри ссылки
+ok 32 - suggestion: last line is cut, text trimmed
+ok 33 - suggestion: line in the middle → no suggestion, line hidden, text kept
+ok 34 - suggestion: no line → null
+ok 35 - suggestion: empty → null
+ok 36 - suggestion: longer than 200 chars → null
+ok 37 - suggestion: service line never reaches rendered chat
+ok 38 - suggestion: markup stays plain text
+ok 39 - upload image → clickable thumbnail
+ok 40 - upload link → link
+ok 41 - upload image: every supported extension
+ok 42 - XSS: image urls other than uploads are not rendered
+ok 43 - XSS: quotes in image caption are escaped
+ok 44 - image caption carries no markup
+ok 45 - bare http(s) urls become links
+ok 46 - bare url: trailing punctuation stays outside the link
+ok 47 - bare url in bold or italic: the closing asterisks stay outside the link
+ok 48 - bare url does not break [text](url) links or images
+ok 49 - XSS: bare urls with quotes, angle brackets and javascript: scheme
+ok 50 - markdown table preserves escaped pipes and stops before the next heading
+# tests 50
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+$ TZ=UTC node --test test/unified-shell-release.test.mjs && node scripts/unified-shell-release.mjs rehearse --isolated
+exit 0 · SHA-256 01623cfe066ccf9b2d741282052924a82b8d7ca485a05cc86aa73c8427b41be4
+TAP version 13
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 5 - never overwrite an edited active file or trust a damaged backup on return
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 7 - only Task 8 on the reviewed commit and package may hand off
+ok 8 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 9 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 10 - isolated mode rejects all live operations
+ok 11 - preflight verifies a disposable backup and exchange, status checks the retained original
+ok 12 - an interrupted switch can only return, and failed verification does not claim a rollback
+ok 13 - a process change during preparation prevents any exposure of the new page
+# tests 13
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+TAP version 13
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 5 - never overwrite an edited active file or trust a damaged backup on return
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 7 - only Task 8 on the reviewed commit and package may hand off
+ok 8 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 9 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 10 - isolated mode rejects all live operations
+ok 11 - preflight verifies a disposable backup and exchange, status checks the retained original
+ok 12 - an interrupted switch can only return, and failed verification does not claim a rollback
+ok 13 - a process change during preparation prevents any exposure of the new page
+# tests 13
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+{"phase":"rehearsed","curator":"006eebbdfa9cb12a334c1a6df3f661e9cd2ed3e5a5e0825a2d3d56776bdc7825","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"0e45980eda705303ae3a9d9131aaa519b0bb1b9324c2fd8496050f80acf78bd8","node":"v22.23.3","inputs":{"web/index.html":"738b34e298a7a3707350b3190fc607c797724e24b538c73d5d917cc6d42b2cea","web/markdown.mjs":"bbc51c96d8459ab230ef7e1728f93bf96193d99c4a5008f717f3eced2fe59ed1","scripts/unified-shell-release.mjs":"2379f288f7b097966c8205daf273b109c864f44a019dcc2a5299023c15bbe425"},"version":"8aa1ffe768cb20f18728c21a187fd540eae83fc2e96bcbcf144d8f08053608c6"}

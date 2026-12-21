@@ -17,7 +17,7 @@ const history = (page, text) => page.locator('#msgs').getByText(text, { exact: t
 const delivery = (page, text, label) => page.locator('#msgs .msg.user').filter({ hasText: text })
   .getByText(label, { exact: true });
 
-async function workspace(t, mode) {
+async function workspace(t, mode, serve = startServer) {
   const root = mkdtempSync(join(tmpdir(), 'steer-ui-'));
   const home = join(root, 'home');
   mkdirSync(home);
@@ -33,7 +33,7 @@ async function workspace(t, mode) {
     readFileSync(new URL('./chat-app-server', import.meta.url)), { mode: 0o700 });
   const cfg = { ...projects[0], projects, autopilotDir: root, stateDir: join(root, 'state'), planPath: 'plan.md',
     codexOnly: true, executor: 'codex', accounts: [{ name: 'test', kind: 'codex', codexHome: home }] };
-  const server = await startServer(cfg, { port: 0, codexBin, chatCapacity: () => ({ slots: 2 }),
+  const server = await serve(cfg, { port: 0, codexBin, chatCapacity: () => ({ slots: 2 }),
     limitsFetch: () => assert.fail('unexpected limits request') });
   heartbeat(cfg.stateDir);
   const base = 'http://127.0.0.1:' + server.port;
@@ -98,7 +98,7 @@ async function workspace(t, mode) {
   }
   const calls = method => (existsSync(callsFile) ? readFileSync(callsFile, 'utf8').trim().split('\n') : [])
     .map(JSON.parse).filter(call => call.method === method);
-  return { scope, other, common, tab, start, get, post, posts, calls, seed, release: () => writeFileSync(callsFile + '.release', '') };
+  return { origin, authorization, scope, other, common, tab, start, get, post, posts, calls, seed, release: () => writeFileSync(callsFile + '.release', '') };
 }
 
 export { workspace, button, input, history, delivery, hasPath };

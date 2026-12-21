@@ -27,8 +27,8 @@
 
 ### Task 5: Подготовить воспроизводимый выпуск и откат · model: advanced
 
-- [ ] По актуальному образцу scripts/chat-steer-release.mjs подготовить scripts/unified-shell-release.mjs и test/unified-shell-release.test.mjs. Обновлять только ресурсы пульта, проверить кеш старой страницы, согласованность версий, сохранение активной беседы, резервную копию и возврат. Исключить перезапуск диспетчера и потерю локальных правок. При несовпадении версии прекратить выпуск.
-- [ ] TZ=UTC node --test test/unified-shell-release.test.mjs && node scripts/unified-shell-release.mjs rehearse --isolated — подтвердить успешную замену, отказ при изменённой базе, возврат после искусственного сбоя и отсутствие повторной передачи.
+- [x] По актуальному образцу scripts/chat-steer-release.mjs подготовить scripts/unified-shell-release.mjs и test/unified-shell-release.test.mjs. Обновлять только ресурсы пульта, проверить кеш старой страницы, согласованность версий, сохранение активной беседы, резервную копию и возврат. Исключить перезапуск диспетчера и потерю локальных правок. При несовпадении версии прекратить выпуск.
+- [x] TZ=UTC node --test test/unified-shell-release.test.mjs && node scripts/unified-shell-release.mjs rehearse --isolated — подтвердить успешную замену, отказ при изменённой базе, возврат после искусственного сбоя и отсутствие повторной передачи.
 
 ### Task 6: Проверка результата · model: advanced
 
