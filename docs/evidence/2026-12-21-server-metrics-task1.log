@@ -1,0 +1,436 @@
+RED — TZ=UTC node --test test/server-metrics.test.mjs
+exit 1
+  code: 'ERR_MODULE_NOT_FOUND'
+# tests 7
+# pass 0
+# fail 7
+
+GREEN — TZ=UTC node --test test/server-metrics.test.mjs
+
+exit 0
+# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+
+Первый запуск регрессий с TMPDIR внутри дерева пульта
+
+TZ=UTC node --test --test-concurrency=2 test/overview.test.mjs test/worker-budget.test.mjs
+
+exit 1
+not ok 14 - one slot by default, explicit observation can recommend but never assign a neighbour
+not ok 21 - weekly primary only, remaining 20% allows 2
+not ok 22 - weekly primary only, remaining 89% allows 2
+not ok 23 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+not ok 24 - shared capacity and explicit refusal follow the quota key, login follows the account
+not ok 25 - only two approved light projects, including the already running one
+not ok 27 - a private solo request yields without penalty, drains and resumes before new light work
+not ok 34 - unknown data on either account cannot authorize a parallel fallback
+not ok 37 - owner settings take effect in admission without rewriting the configuration file
+not ok 39 - review: enabling parallel work waits for a run started without the solo signal
+# tests 45
+# pass 35
+# fail 10
+
+Проверка из плана, TMPDIR — отдельный каталог тестов
+
+TZ=UTC node --test test/server-metrics.test.mjs test/overview-resources.test.mjs
+
+exit 0
+TAP version 13
+# Subtest: overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+ok 1 - overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+  ---
+  duration_ms: 69.255127
+  type: 'test'
+  ...
+# Subtest: same event and touches do not build history or make an old forecast current
+ok 2 - same event and touches do not build history or make an old forecast current
+  ---
+  duration_ms: 122.085393
+  type: 'test'
+  ...
+# Subtest: forecast needs three spaced observations over 24 hours within the same account and reset period
+ok 3 - forecast needs three spaced observations over 24 hours within the same account and reset period
+  ---
+  duration_ms: 166.497872
+  type: 'test'
+  ...
+# Subtest: Claude history discards a drop in usage, stays bounded and tolerates a failed write
+ok 4 - Claude history discards a drop in usage, stays bounded and tolerates a failed write
+  ---
+  duration_ms: 3181.074333
+  type: 'test'
+  ...
+# Subtest: server reports missing, partial and critical metrics without paths or raw errors
+ok 5 - server reports missing, partial and critical metrics without paths or raw errors
+  ---
+  duration_ms: 11.225017
+  type: 'test'
+  ...
+# Subtest: overview uses a live dispatcher restriction but drops an expired heartbeat
+ok 6 - overview uses a live dispatcher restriction but drops an expired heartbeat
+  ---
+  duration_ms: 63.411244
+  type: 'test'
+  ...
+# Subtest: GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+ok 7 - GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+  ---
+  duration_ms: 177.73036
+  type: 'test'
+  ...
+# Subtest: a successful Codex task records aggregate usage from the session when stdout has no quota
+ok 8 - a successful Codex task records aggregate usage from the session when stdout has no quota
+  ---
+  duration_ms: 538.561338
+  type: 'test'
+  ...
+# Subtest: collects only while clients are present and shares a single timer and history
+ok 9 - collects only while clients are present and shares a single timer and history
+  ---
+  duration_ms: 30.551489
+  type: 'test'
+  ...
+# Subtest: keeps at most 150 points within five monotonic minutes, including after a pause
+ok 10 - keeps at most 150 points within five monotonic minutes, including after a pause
+  ---
+  duration_ms: 31.937852
+  type: 'test'
+  ...
+# Subtest: the panel listener owns one collector and clears its timer at close
+ok 11 - the panel listener owns one collector and clears its timer at close
+  ---
+  duration_ms: 19.127156
+  type: 'test'
+  ...
+# Subtest: reports exact values, excludes guest double counting and container and loopback traffic
+ok 12 - reports exact values, excludes guest double counting and container and loopback traffic
+  ---
+  duration_ms: 2.672353
+  type: 'test'
+  ...
+# Subtest: preserves independent values when reads fail and distinguishes zero swap from missing swap
+ok 13 - preserves independent values when reads fail and distinguishes zero swap from missing swap
+  ---
+  duration_ms: 2.096722
+  type: 'test'
+  ...
+# Subtest: breaks CPU and network deltas on individual counter resets, source changes and long intervals
+ok 14 - breaks CPU and network deltas on individual counter resets, source changes and long intervals
+  ---
+  duration_ms: 1.468263
+  type: 'test'
+  ...
+# Subtest: uses the parent for a missing working path and inserts a gap when the selected disk changes
+ok 15 - uses the parent for a missing working path and inserts a gap when the selected disk changes
+  ---
+  duration_ms: 4.967017
+  type: 'test'
+  ...
+# Subtest: uses exact network deltas beyond Number precision and breaks on a missing interface
+ok 16 - uses exact network deltas beyond Number precision and breaks on a missing interface
+  ---
+  duration_ms: 1.626861
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4743.718713
+
+Регрессии, TMPDIR — отдельный каталог тестов
+
+TZ=UTC node --test --test-concurrency=2 test/overview.test.mjs test/worker-budget.test.mjs
+
+exit 0
+TAP version 13
+# Subtest: empty installation needs no migration, chosen project, chat or report service
+ok 1 - empty installation needs no migration, chosen project, chat or report service
+  ---
+  duration_ms: 34.751218
+  type: 'test'
+  ...
+# Subtest: legacy run, real positions, first pending manual step, duplicate targets and private data
+ok 2 - legacy run, real positions, first pending manual step, duplicate targets and private data
+  ---
+  duration_ms: 32.388336
+  type: 'test'
+  ...
+# Subtest: two live assignments use one version, separate task counts, pauses, stops and timed retries
+ok 3 - two live assignments use one version, separate task counts, pauses, stops and timed retries
+  ---
+  duration_ms: 88.674264
+  type: 'test'
+  ...
+# Subtest: broken queue, optional readers and unsafe text cannot spoil the other sections
+ok 4 - broken queue, optional readers and unsafe text cannot spoil the other sections
+  ---
+  duration_ms: 18.805834
+  type: 'test'
+  ...
+# Subtest: damaged imported snapshot never resurrects legacy work
+ok 5 - damaged imported snapshot never resurrects legacy work
+  ---
+  duration_ms: 11.68853
+  type: 'test'
+  ...
+# Subtest: one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+ok 6 - one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+  ---
+  duration_ms: 56.687868
+  type: 'test'
+  ...
+# Subtest: bad legacy target cannot hide a valid row or transfer its question to another project
+ok 7 - bad legacy target cannot hide a valid row or transfer its question to another project
+  ---
+  duration_ms: 16.246876
+  type: 'test'
+  ...
+# Subtest: a removed active file does not make the worker disappear or disclose its private data
+ok 8 - a removed active file does not make the worker disappear or disclose its private data
+  ---
+  duration_ms: 14.762617
+  type: 'test'
+  ...
+# Subtest: overview review: configured notification credential is hidden even in a short label
+ok 9 - overview review: configured notification credential is hidden even in a short label
+  ---
+  duration_ms: 7.937201
+  type: 'test'
+  ...
+# Subtest: private paths, configured command token and opaque reasons stay out of public fields
+ok 10 - private paths, configured command token and opaque reasons stay out of public fields
+  ---
+  duration_ms: 62.877955
+  type: 'test'
+  ...
+# Subtest: missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+ok 11 - missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+  ---
+  duration_ms: 10.745647
+  type: 'test'
+  ...
+# Subtest: unreadable legacy state does not hide plans, queue or reports
+ok 12 - unreadable legacy state does not hide plans, queue or reports
+  ---
+  duration_ms: 12.062753
+  type: 'test'
+  ...
+# Subtest: light requires a separate line immediately after the heading and stays out of task text
+ok 13 - light requires a separate line immediately after the heading and stays out of task text
+  ---
+  duration_ms: 15.918305
+  type: 'test'
+  ...
+# Subtest: one slot by default, explicit observation can recommend but never assign a neighbour
+ok 14 - one slot by default, explicit observation can recommend but never assign a neighbour
+  ---
+  duration_ms: 239.070231
+  type: 'test'
+  ...
+# Subtest: validate settings, fail closed on invalid thresholds
+ok 15 - validate settings, fail closed on invalid thresholds
+  ---
+  duration_ms: 1.430939
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 0% allows 0
+ok 16 - weekly primary only, remaining 0% allows 0
+  ---
+  duration_ms: 72.099987
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 4% allows 0
+ok 17 - weekly primary only, remaining 4% allows 0
+  ---
+  duration_ms: 116.453992
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 5% allows 1
+ok 18 - weekly primary only, remaining 5% allows 1
+  ---
+  duration_ms: 120.009393
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 11% allows 1
+ok 19 - weekly primary only, remaining 11% allows 1
+  ---
+  duration_ms: 123.657436
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 19.9% allows 1
+ok 20 - weekly primary only, remaining 19.9% allows 1
+  ---
+  duration_ms: 111.555129
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 20% allows 2
+ok 21 - weekly primary only, remaining 20% allows 2
+  ---
+  duration_ms: 143.122544
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 89% allows 2
+ok 22 - weekly primary only, remaining 89% allows 2
+  ---
+  duration_ms: 147.543726
+  type: 'test'
+  ...
+# Subtest: smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+ok 23 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+  ---
+  duration_ms: 273.294676
+  type: 'test'
+  ...
+# Subtest: shared capacity and explicit refusal follow the quota key, login follows the account
+ok 24 - shared capacity and explicit refusal follow the quota key, login follows the account
+  ---
+  duration_ms: 298.764903
+  type: 'test'
+  ...
+# Subtest: only two approved light projects, including the already running one
+ok 25 - only two approved light projects, including the already running one
+  ---
+  duration_ms: 170.022732
+  type: 'test'
+  ...
+# Subtest: solo tasks drain the other slot even with a light marker and a third light project
+ok 26 - solo tasks drain the other slot even with a light marker and a third light project
+  ---
+  duration_ms: 331.563637
+  type: 'test'
+  ...
+# Subtest: a private solo request yields without penalty, drains and resumes before new light work
+ok 27 - a private solo request yields without penalty, drains and resumes before new light work
+  ---
+  duration_ms: 287.00713
+  type: 'test'
+  ...
+# Subtest: host needs stable samples, idle swap for 60s, and current measurements on all disks
+ok 28 - host needs stable samples, idle swap for 60s, and current measurements on all disks
+  ---
+  duration_ms: 107.826685
+  type: 'test'
+  ...
+# Subtest: completed work and uncertain writes cannot swallow a refusal for another plan
+ok 29 - completed work and uncertain writes cannot swallow a refusal for another plan
+  ---
+  duration_ms: 191.629774
+  type: 'test'
+  ...
+# Subtest: Claude panel data is reused without a model call and the plan API hides the marker
+ok 30 - Claude panel data is reused without a model call and the plan API hides the marker
+  ---
+  duration_ms: 321.037589
+  type: 'test'
+  ...
+# Subtest: exhausted window stays blocked until reset, even if sample ages, then only one
+ok 31 - exhausted window stays blocked until reset, even if sample ages, then only one
+  ---
+  duration_ms: 70.661797
+  type: 'test'
+  ...
+# Subtest: codexOnly never falls back to Claude and permits a solo planner on Codex
+ok 32 - codexOnly never falls back to Claude and permits a solo planner on Codex
+  ---
+  duration_ms: 121.306916
+  type: 'test'
+  ...
+# Subtest: reducing the configured maximum prevents a second start without interrupting the first
+ok 33 - reducing the configured maximum prevents a second start without interrupting the first
+  ---
+  duration_ms: 112.019972
+  type: 'test'
+  ...
+# Subtest: unknown data on either account cannot authorize a parallel fallback
+ok 34 - unknown data on either account cannot authorize a parallel fallback
+  ---
+  duration_ms: 147.57169
+  type: 'test'
+  ...
+# Subtest: a late or invalid host sample cannot keep a previous authorization
+ok 35 - a late or invalid host sample cannot keep a previous authorization
+  ---
+  duration_ms: 1.271207
+  type: 'test'
+  ...
+# Subtest: heavy shell commands in Markdown cannot override the solo requirement
+ok 36 - heavy shell commands in Markdown cannot override the solo requirement
+  ---
+  duration_ms: 0.847615
+  type: 'test'
+  ...
+# Subtest: owner settings take effect in admission without rewriting the configuration file
+ok 37 - owner settings take effect in admission without rewriting the configuration file
+  ---
+  duration_ms: 188.167634
+  type: 'test'
+  ...
+# Subtest: review: saved dashboard settings cannot override a reduced configuration maximum
+ok 38 - review: saved dashboard settings cannot override a reduced configuration maximum
+  ---
+  duration_ms: 117.474111
+  type: 'test'
+  ...
+# Subtest: review: enabling parallel work waits for a run started without the solo signal
+ok 39 - review: enabling parallel work waits for a run started without the solo signal
+  ---
+  duration_ms: 225.311381
+  type: 'test'
+  ...
+# Subtest: review: settings above the configured maximum are rejected without a write
+ok 40 - review: settings above the configured maximum are rejected without a write
+  ---
+  duration_ms: 43.570591
+  type: 'test'
+  ...
+# Subtest: vmstat sample includes both counters and the actual page size
+ok 41 - vmstat sample includes both counters and the actual page size
+  ---
+  duration_ms: 5.668397
+  type: 'test'
+  ...
+# Subtest: swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+ok 42 - swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+  ---
+  duration_ms: 1.374458
+  type: 'test'
+  ...
+# Subtest: swap window expires entire intervals and uses non-4K pages
+ok 43 - swap window expires entire intervals and uses non-4K pages
+  ---
+  duration_ms: 0.429855
+  type: 'test'
+  ...
+# Subtest: light monitor needs a full new window after invalid samples, discontinuities and restart
+ok 44 - light monitor needs a full new window after invalid samples, discontinuities and restart
+  ---
+  duration_ms: 2.796528
+  type: 'test'
+  ...
+# Subtest: light monitor keeps implicit memory separate from saved settings and owner limits
+ok 45 - light monitor keeps implicit memory separate from saved settings and owner limits
+  ---
+  duration_ms: 113.07674
+  type: 'test'
+  ...
+1..45
+# tests 45
+# suites 0
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4573.120243
+
+node --check web/server-metrics.mjs && node --check test/server-metrics.test.mjs
+
+exit 0
