@@ -1,0 +1,487 @@
+Task 1 | 2026-12-21 | isolated | Node v22.23.3 | starting revision 6d664d6
+env -i HOME=<private> PATH=<tools> LANG=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file TZ=UTC xvfb-run -a
+Temporary projects, loopback Caddy, Chromium, simulated systemd, local Git only.
+Selected TAP lines and exit codes. No live probes or releases.
+
+TMPDIR = isolated checkout
+
+[login-red]
+$ TZ=UTC node --test --test-name-pattern='both releases|both probes' test/system-curator-release.test.mjs
+not ok 1 - both releases pin the exact TLS login and the authenticated route on that site
+  error: 'loginTarget is not a function'
+not ok 2 - both probes reject a missing challenge or redirect before sending credentials
+  error: 'wrong-interface'
+# tests 2
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 324.292889
+exit=1
+
+[login-green]
+$ TZ=UTC node --test --test-name-pattern='both releases|both probes|real Caddy|Chromium and protected' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs
+ok 1 - real Caddy protects the packaged panel during installation and after rollback
+ok 2 - both releases pin the exact TLS login and the authenticated route on that site
+ok 3 - both probes reject a missing challenge or redirect before sending credentials
+ok 4 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+# tests 4
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16917.109273
+exit=0
+
+[packages-red]
+$ TZ=UTC node --test --test-name-pattern='parallel package|two actual|losing a worker|reproducible page|different Curator' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs test/git-isolation-release.test.mjs
+not ok 1 - the backup check rejects losing a worker slot or changing saved settings during start
+  expected: 'rollback-failed'
+  actual: 'applied'
+not ok 2 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+  error: 'pairBase is not a function'
+not ok 3 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  expected: '006eebbdfa9cb12a334c1a6df3f661e9cd2ed3e5a5e0825a2d3d56776bdc7825'
+  actual: '7ae449557eae1dbd158f31fe241df9fb514e5a87266ce20416d97eb5460196f1'
+not ok 4 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  expected: '7ae449557eae1dbd158f31fe241df9fb514e5a87266ce20416d97eb5460196f1'
+  actual: '006eebbdfa9cb12a334c1a6df3f661e9cd2ed3e5a5e0825a2d3d56776bdc7825'
+not ok 5 - reject a different Curator receipt, server or installed tree even with valid HTML
+  error: 'Missing expected exception.'
+# tests 5
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3221.122452
+exit=1
+
+[packages-green]
+$ TZ=UTC node --test --test-name-pattern='parallel package|two actual|losing a worker|reproducible page|different Curator' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs test/git-isolation-release.test.mjs
+ok 1 - the backup check rejects losing a worker slot or changing saved settings during start
+ok 2 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 3 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 4 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 5 - reject a different Curator receipt, server or installed tree even with valid HTML
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8328.470085
+exit=0
+
+[browser-pair-red]
+$ TZ=UTC node --test --test-name-pattern='Chromium and protected|rewritten receipt' test/unified-shell-release.test.mjs
+not ok 1 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  expected: 202
+  actual: 409
+not ok 2 - a rewritten receipt cannot authorize a different page even with a matching digest
+  error: 'Missing expected rejection.'
+# tests 2
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9152.250589
+exit=1
+
+[browser-chat-only]
+$ TZ=UTC node --test --test-name-pattern='Chromium and protected' test/unified-shell-release.test.mjs
+not ok 1 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  expected: 202
+  actual: 409
+# tests 1
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9246.140166
+exit=1
+
+[browser-pair-green]
+$ TZ=UTC node --test --test-name-pattern='Chromium and protected|rewritten receipt' test/unified-shell-release.test.mjs
+ok 1 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 2 - a rewritten receipt cannot authorize a different page even with a matching digest
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12208.346633
+exit=0
+
+[status-red]
+$ TZ=UTC node --test --test-name-pattern='two actual|both releases' test/system-curator-release.test.mjs
+not ok 2 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  error: 'f.checkActivePackage is not a function'
+# tests 2
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4715.024734
+exit=1
+
+[status-green]
+$ TZ=UTC node --test --test-name-pattern='two actual|both releases|rollback uses verified' test/system-curator-release.test.mjs
+ok 1 - review: rollback uses verified readers even when the installed package is damaged
+ok 2 - both releases pin the exact TLS login and the authenticated route on that site
+ok 3 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9936.631651
+exit=0
+
+[planned]
+$ TZ=UTC node --test test/system-curator-release.test.mjs test/unified-shell-release.test.mjs test/git-isolation-release.test.mjs
+# tests 60
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 60617.495387
+exit=0
+
+[regression]
+$ TZ=UTC node --test --test-concurrency=2 test/control-access.test.mjs test/system-curator-web.test.mjs test/parallel-policy.test.mjs test/worker-budget.test.mjs test/worker-state.test.mjs test/git-isolation.test.mjs test/web-chat.test.mjs
+not ok 51 - only local owner config grants development for an exact project, plan, task and scope
+not ok 53 - the external matrix is symmetric, missing profiles and missing measurements fail closed
+not ok 54 - two development tasks need sustained extra memory, a drop resets only the extra reserve
+not ok 55 - common Git, nested roots, common or cross-project journals, ports and named locks veto either order
+not ok 56 - mixed plan isolates the selected task but heavy shared rules veto all grants and markers
+not ok 57 - panel requires an isolated temporary Git worktree, web-only changes and an external analysis
+not ok 59 - explicit checks must be bounded and included in the owner grant
+not ok 60 - fixed ports in task instructions also conflict with configured resource locks
+not ok 63 - assignment rechecks grant, plan, locks and host under lock, first development
+not ok 64 - assignment rechecks grant, plan, locks and host under lock, first analysis
+not ok 65 - assignment needs extra memory for development, legacy live profiles drain, ports persist
+not ok 66 - assignment can pass an incompatible pair but drains for a long-waiting solo task
+not ok 67 - assignment never pairs two focused test runs
+not ok 69 - light memory floor and locked assignment: analysis + analysis
+not ok 70 - light memory floor and locked assignment: analysis + tests
+not ok 71 - light memory floor and locked assignment: tests + analysis
+not ok 72 - light memory floor and locked assignment: analysis + development
+not ok 73 - light memory floor and locked assignment: development + analysis
+not ok 74 - light memory floor and locked assignment: tests + tests
+not ok 75 - light memory respects explicit config and dashboard floors and critical boundaries
+not ok 76 - swap window separates light and strict candidates, repeats under lock and can be disabled
+not ok 77 - light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload
+not ok 78 - review: ambiguous source edits and builds cannot pass as light analysis
+not ok 80 - cross-project development includes local browsers and suites, respects locks, grants and reserve
+not ok 81 - approved test PostgreSQL reserves container and port; live Docker remains exclusive
+not ok 83 - experimental restore locks and instructions require owner hashes and a local test scope
+not ok 112 - Codex chat starts with prior panel history and resumes its own thread with images
+not ok 114 - one slot by default, explicit observation can recommend but never assign a neighbour
+not ok 121 - weekly primary only, remaining 20% allows 2
+not ok 122 - weekly primary only, remaining 89% allows 2
+not ok 123 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+not ok 124 - shared capacity and explicit refusal follow the quota key, login follows the account
+not ok 125 - only two approved light projects, including the already running one
+not ok 127 - a private solo request yields without penalty, drains and resumes before new light work
+not ok 134 - unknown data on either account cannot authorize a parallel fallback
+not ok 137 - owner settings take effect in admission without rewriting the configuration file
+not ok 139 - review: enabling parallel work waits for a run started without the solo signal
+# tests 170
+# pass 133
+# fail 37
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 64683.823475
+exit=1
+
+TMPDIR = task temporary directory outside the checkout
+
+[environment]
+$ TZ=UTC node --test --test-concurrency=2 --test-name-pattern='only local owner config|Codex chat starts|one slot by default' test/parallel-policy.test.mjs test/web-chat.test.mjs test/worker-budget.test.mjs
+ok 1 - only local owner config grants development for an exact project, plan, task and scope
+ok 2 - Codex chat starts with prior panel history and resumes its own thread with images
+ok 3 - one slot by default, explicit observation can recommend but never assign a neighbour
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6630.37984
+exit=0
+
+[regression-final]
+$ TZ=UTC node --test --test-concurrency=2 test/control-access.test.mjs test/system-curator-web.test.mjs test/parallel-policy.test.mjs test/worker-budget.test.mjs test/worker-state.test.mjs test/git-isolation.test.mjs test/web-chat.test.mjs
+ok 1 - empty startup creates one private snapshot, repeated migration preserves it
+ok 2 - additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+ok 3 - stable IDs isolate namesakes, runs, releases and existing task conversations
+ok 4 - Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+ok 5 - control routes reject symlink substitutions, including after a valid write
+ok 6 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 7 - Caddy protects curator settings, freezes the series and serializes owner actions
+ok 8 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 9 - chat-steer Task 6: seven disjoint hunks, shared brace = true
+ok 10 - chat-steer Task 6: seven disjoint hunks, shared brace = false
+ok 11 - chat-steer Task 6: competing edits of the same return statement
+ok 12 - shifted launcher next to a shared env result needs evidence of the original comment removal
+ok 13 - several insertions break exact three-line context but round-trip in both directions
+ok 14 - removing the local line leaves a clean checkout but loses the initial bytes
+ok 15 - intermediate capture and undo pollute history even with an exact final tree
+ok 16 - mixed-only success fails the clean test before integration
+ok 17 - exact ranges distinguish repeated text from competing substitutions
+ok 18 - private checkout before execution, missing dependency = false
+ok 19 - private checkout before execution, missing dependency = true
+ok 20 - no transfer or overwrite after missing journal entry
+ok 21 - no transfer or overwrite after journal rewrite
+ok 22 - no transfer or overwrite after plan rewrite
+ok 23 - no transfer or overwrite after journal capture and reversal
+ok 24 - no transfer or overwrite after mode
+ok 25 - no transfer or overwrite after binary
+ok 26 - no transfer or overwrite after link
+ok 27 - no transfer or overwrite after rename
+ok 28 - no transfer or overwrite after submodule
+ok 29 - no transfer or overwrite after foreign history
+ok 30 - no transfer or overwrite after uncommitted work
+ok 31 - owner edits the same file while the clean check is running
+ok 32 - foreign staged version of the destination survives unchanged
+ok 33 - the shim receives only the verified commit, mismatching proofs fail closed
+ok 34 - transfer interruption or edit at before ref keeps both versions
+ok 35 - transfer interruption or edit at after ref keeps both versions
+ok 36 - transfer interruption or edit at mode before send keeps both versions
+ok 37 - transfer interruption or edit at index at gate keeps both versions
+ok 38 - failed clean check after commit cannot authorize integration
+ok 39 - missing local import of a declared test is identified before expensive execution
+ok 40 - known chat dependency is checked in the committed tree before startup
+ok 41 - no local bytes enter Git objects through a successful transfer
+ok 42 - private index must contain exactly the expected entries and flags
+ok 43 - review: no shared execution with unreadable Git status
+ok 44 - review: no shared execution with index changed after reservation
+ok 45 - review: revoked project cannot integrate the private commit
+ok 46 - review: swapping a parent at link time cannot redirect a transfer
+ok 47 - review: repository diff settings cannot hide an intermediate gitlink
+ok 48 - new PNG and large append-only journal survive isolated delivery
+ok 49 - light remains for analysis and documentation, a misleading marker cannot authorize code changes
+ok 50 - scope covers shared requirements, phase, title, fenced text and steps, without unrelated tasks
+ok 51 - only local owner config grants development for an exact project, plan, task and scope
+ok 52 - fail closed on ambiguous grants, path escapes, aliases and unbounded checks
+ok 53 - the external matrix is symmetric, missing profiles and missing measurements fail closed
+ok 54 - two development tasks need sustained extra memory, a drop resets only the extra reserve
+ok 55 - common Git, nested roots, common or cross-project journals, ports and named locks veto either order
+ok 56 - mixed plan isolates the selected task but heavy shared rules veto all grants and markers
+ok 57 - panel requires an isolated temporary Git worktree, web-only changes and an external analysis
+ok 58 - a copy of a worktree pointer is not a registered temporary checkout
+ok 59 - explicit checks must be bounded and included in the owner grant
+ok 60 - fixed ports in task instructions also conflict with configured resource locks
+ok 61 - declared code changes cannot hide behind analysis or escape the approved path list
+ok 62 - a focused name and owner grant cannot override browser use in a test file
+ok 63 - assignment rechecks grant, plan, locks and host under lock, first development
+ok 64 - assignment rechecks grant, plan, locks and host under lock, first analysis
+ok 65 - assignment needs extra memory for development, legacy live profiles drain, ports persist
+ok 66 - assignment can pass an incompatible pair but drains for a long-waiting solo task
+ok 67 - assignment never pairs two focused test runs
+ok 68 - an aged solo task drains even when its resource is held by the live neighbour
+ok 69 - light memory floor and locked assignment: analysis + analysis
+ok 70 - light memory floor and locked assignment: analysis + tests
+ok 71 - light memory floor and locked assignment: tests + analysis
+ok 72 - light memory floor and locked assignment: analysis + development
+ok 73 - light memory floor and locked assignment: development + analysis
+ok 74 - light memory floor and locked assignment: tests + tests
+ok 75 - light memory respects explicit config and dashboard floors and critical boundaries
+ok 76 - swap window separates light and strict candidates, repeats under lock and can be disabled
+ok 77 - light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload
+ok 78 - review: ambiguous source edits and builds cannot pass as light analysis
+ok 79 - review: development requires Git to verify the approved commit
+ok 80 - cross-project development includes local browsers and suites, respects locks, grants and reserve
+ok 81 - approved test PostgreSQL reserves container and port; live Docker remains exclusive
+ok 82 - test PostgreSQL checks actual checkout and rejects a shared or misconfigured container
+ok 83 - experimental restore locks and instructions require owner hashes and a local test scope
+ok 84 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 85 - owner summary projects only the selected catalog and has a safe task or journal destination
+ok 86 - Caddy authenticates the owner for global and selected overview, journal and mode
+ok 87 - sending a recovery request does not clear an open queue incident
+ok 88 - owner can use the monitor on the Overview and guest sees no card
+ok 89 - review: a gap in observations does not resolve or duplicate an idle alert
+ok 90 - ok: three deltas then done, history and session saved
+ok 91 - separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+ok 92 - чат: ошибка до запуска Claude в истории
+ok 93 - history survives a new chat instance (read from history.jsonl)
+ok 94 - spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+ok 95 - second message resumes the saved session
+ok 96 - busy during slow answer; second send throws busy
+ok 97 - answer is saved even if the listener throws (client gone)
+ok 98 - stop during slow kills the process and records "остановлено"
+ok 99 - badresume: error in history, session dropped, next send starts fresh
+ok 100 - limit: error entry carries the limit text
+ok 101 - missing binary: error entry, not busy, no crash
+ok 102 - history returns the last 500 entries without rewriting the original records
+ok 103 - appending after a missing final newline keeps the last record intact
+ok 104 - reset clears history and session
+ok 105 - send: исключение до запуска снимает занятость
+ok 106 - stop: таймер SIGKILL снимается после выхода
+ok 107 - stop после готового result не выбрасывает ответ
+ok 108 - прерванный ответ отмечается при создании чата
+ok 109 - правила: в планах нет шага git push (planner-prompt и README)
+ok 110 - правила: [planner]/[manual] и очередь (planner-prompt и README)
+ok 111 - claude runs with the env of the current account, read at each send
+ok 112 - Codex chat starts with prior panel history and resumes its own thread with images
+ok 113 - light requires a separate line immediately after the heading and stays out of task text
+ok 114 - one slot by default, explicit observation can recommend but never assign a neighbour
+ok 115 - validate settings, fail closed on invalid thresholds
+ok 116 - weekly primary only, remaining 0% allows 0
+ok 117 - weekly primary only, remaining 4% allows 0
+ok 118 - weekly primary only, remaining 5% allows 1
+ok 119 - weekly primary only, remaining 11% allows 1
+ok 120 - weekly primary only, remaining 19.9% allows 1
+ok 121 - weekly primary only, remaining 20% allows 2
+ok 122 - weekly primary only, remaining 89% allows 2
+ok 123 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+ok 124 - shared capacity and explicit refusal follow the quota key, login follows the account
+ok 125 - only two approved light projects, including the already running one
+ok 126 - solo tasks drain the other slot even with a light marker and a third light project
+ok 127 - a private solo request yields without penalty, drains and resumes before new light work
+ok 128 - host needs stable samples, idle swap for 60s, and current measurements on all disks
+ok 129 - completed work and uncertain writes cannot swallow a refusal for another plan
+ok 130 - Claude panel data is reused without a model call and the plan API hides the marker
+ok 131 - exhausted window stays blocked until reset, even if sample ages, then only one
+ok 132 - codexOnly never falls back to Claude and permits a solo planner on Codex
+ok 133 - reducing the configured maximum prevents a second start without interrupting the first
+ok 134 - unknown data on either account cannot authorize a parallel fallback
+ok 135 - a late or invalid host sample cannot keep a previous authorization
+ok 136 - heavy shell commands in Markdown cannot override the solo requirement
+ok 137 - owner settings take effect in admission without rewriting the configuration file
+ok 138 - review: saved dashboard settings cannot override a reduced configuration maximum
+ok 139 - review: enabling parallel work waits for a run started without the solo signal
+ok 140 - review: settings above the configured maximum are rejected without a write
+ok 141 - vmstat sample includes both counters and the actual page size
+ok 142 - swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+ok 143 - swap window expires entire intervals and uses non-4K pages
+ok 144 - light monitor needs a full new window after invalid samples, discontinuities and restart
+ok 145 - light monitor keeps implicit memory separate from saved settings and owner limits
+ok 146 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 147 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 148 - an unverifiable start time cannot authorize killing a process
+ok 149 - empty directory imports the configured primary once, without touching the markdown
+ok 150 - legacy import preserves paused, deadlines, counters, queue order and account data
+ok 151 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 152 - legacy import preserves auth, deadlines, counters, queue order and account data
+ok 153 - legacy import preserves halted, deadlines, counters, queue order and account data
+ok 154 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 155 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 156 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 157 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 158 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 159 - invalid account data and an inconsistent plan identity cannot silently change the target
+ok 160 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 161 - failed rename during import or commit leaves only the previous readable state
+ok 162 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 163 - overlapping writes from the same process cannot overwrite a newer version
+ok 164 - review: first CLI addition preserves the active standalone plan
+ok 165 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 166 - review: codexOnly import binds the legacy deadline to the actual executor
+ok 167 - review: invalid legacy auth data must not be coerced into account names
+ok 168 - legacy completed plan with no next task and currentTask=null has usable status
+ok 169 - legacy completed plan with no next task and currentTask="" has usable status
+ok 170 - legacy completed plan with no next task and currentTask=undefined has usable status
+# tests 170
+# pass 170
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68377.325282
+exit=0
+
+[planned-final]
+$ TZ=UTC node --test test/system-curator-release.test.mjs test/unified-shell-release.test.mjs test/git-isolation-release.test.mjs
+ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 2 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 3 - preserve queue and run history, apply once, modern=false
+ok 4 - preserve queue and run history, apply once, modern=true
+ok 5 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 6 - refuse before stopping for unconfirmed-commit
+ok 7 - refuse before stopping for unconfirmed-remote
+ok 8 - refuse before stopping for no-space
+ok 9 - refuse before stopping for package-changed
+ok 10 - refuse before stopping for config-changed
+ok 11 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 12 - after an interrupted stop the external process recovers once, even across a second interruption
+ok 13 - legacy pending must predate the handoff and belong to its verified history
+ok 14 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 15 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 16 - reject a changed executor before taking the pause
+ok 17 - the service adapter checks both processes and restores only its own systemd override
+ok 18 - the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 19 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 20 - the external worker waits for the Git index lock without removing it
+ok 21 - a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 22 - a crash after starting the new package recovers the prior version without a second activation
+ok 23 - review: a changed upstream during the last idle check prevents shutdown
+ok 24 - review: the service adapter rechecks the handoff after waiting for children
+ok 25 - the backup check rejects losing a worker slot or changing saved settings during start
+ok 26 - pin both installed packages, the verified runtime, timer and external executor
+ok 27 - require the committed review and exact rehearsal version
+ok 28 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 29 - fail closed on unconfirmed-remote
+ok 30 - fail closed on package-changed
+ok 31 - fail closed on owner-unconfirmed
+ok 32 - fail closed on partial
+ok 33 - fail closed on timer
+ok 34 - only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 35 - real Caddy protects the packaged panel during installation and after rollback
+ok 36 - minimal observer rights and a separate, serialized external unit
+ok 37 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 38 - reject ambiguous commands without probing a host or using a caller-supplied path
+ok 39 - a project curator may log a scheduled check while its settings stay intact
+ok 40 - restart during switching cannot replay installation or clear a late owner pause
+ok 41 - an unverifiable rollback keeps the queue guarded and never claims success
+ok 42 - review: rollback uses verified readers even when the installed package is damaged
+ok 43 - both releases pin the exact TLS login and the authenticated route on that site
+ok 44 - both probes reject a missing challenge or redirect before sending credentials
+ok 45 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 46 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 47 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 48 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 49 - reject changed page or module, including a local edit during the HTTP check
+ok 50 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 51 - never overwrite an edited active file or trust a damaged backup on return
+ok 52 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 53 - only Task 8 on the reviewed commit and package may hand off
+ok 54 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 55 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 56 - isolated mode rejects all live operations
+ok 57 - preflight verifies a disposable backup and exchange, status checks the retained original
+ok 58 - an interrupted switch can only return, and failed verification does not claim a rollback
+ok 59 - a process change during preparation prevents any exposure of the new page
+ok 60 - a rewritten receipt cannot authorize a different page even with a matching digest
+# tests 60
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 60008.342648
+exit=0
+
+SHA-256 of tested scripts and tests
+d1cb9d8c3a42c6241e397458dda81077558c90c87b657bdee1aba9aee8a90c21  scripts/git-isolation-release.mjs
+9b45f310236aabaa8888dd001d3a6a1bb9d79684ccd8c5ba079792ba406f7635  scripts/system-curator-release.mjs
+befa73ff9c91d84cc819cf082f740d6ac6d9ba1423122799bb5870843ea78097  scripts/unified-shell-release.mjs
+61d612dd612480e16b1e48219826f383cf30adeee04c0c49507f339089eacf2c  test/git-isolation-release.test.mjs
+2fe9e7ffd0f113b8e9c53cbff5857147302119bc2128d47ccb9722ed814aec38  test/system-curator-release.test.mjs
+034d8b34240adc7670d4dc5b0a3cac97c510716d910835ed8c97000d960c3d05  test/unified-shell-release.test.mjs
+
+Local build identities (not release approvals)
+Curator de42e505e1c9478f5d17f2224f315088e7dd5dbbc60bba2ba5ba3ce0f767a392
+Shell 052a0d551f24ceeb435f696bcd7bae177a5f622fe24ec50f1a655af2d4f84b16
+Previous HTML a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4
+Next HTML 64a061dd0006148dc7a0b9f888081556bd143eab9fd1b3193a5caa7cbd752804

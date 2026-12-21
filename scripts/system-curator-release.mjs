@@ -13,7 +13,7 @@ import { livePid } from '../lib/pidfile.mjs';
 import { syncDir, withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 import { loadWorkerState, updateWorkerState } from '../lib/worker-state.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
-import { chatsFree, confirm, digest, drained, finish, gitBusy, guard, preserved, ready, record,
+import { chatsFree, confirm, digest, drained, fileHashes, finish, gitBusy, guard, preserved, ready, record,
   request as requestRelease, snapshot, space, status } from './git-isolation-release.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -21,15 +21,29 @@ const checkout = '/root/agent-autopilot';
 const journal = '/var/lib/agent-autopilot-system-curator';
 const script = 'scripts/system-curator-release.mjs';
 const release = { plan: 'docs/plans/2026-12-21-system-curator.md', proof: 'System-Curator-Verified' };
-const installed = { git: '/var/lib/agent-autopilot-git-isolation/next', web: '/var/lib/agent-autopilot-chat-steer/next' };
+const installed = {
+  git: '/var/lib/agent-autopilot-cross-project/pairs-ONDylZ/package',
+  web: '/var/lib/agent-autopilot-chat-steer/next',
+};
+const isolation = '2caed3316d7b155f30f742aebeb510a4533693f0';
+const panelRevision = '41eb0555ea0acdb8203e7b33547968a25a11e4d6';
+export const originalHtml = 'a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4';
+export const originalMarkdown = '0bd3205abdce7ebc6ea91608020bbdd477a11f63eed95e577fee93aea7f07429';
 const bases = {
-  git: 'c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31',
+  isolation: 'c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31',
   web: 'e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa',
 };
 const daemon = 'agent-autopilot.service', panel = 'agent-autopilot-web.service';
 const observer = 'agent-autopilot-system-curator.service', timer = 'agent-autopilot-system-curator.timer';
 const worker = 'agent-autopilot-system-curator-release.service';
-const runtime = ['lib/dispatcher.mjs', 'lib/test-postgres-guard.mjs', 'lib/git-delivery.mjs', 'lib/runner.mjs', 'lib/overview.mjs',
+const pairs = ['plan', 'queue', 'step-progress', 'worker-budget', 'worker-git', 'worker-transfer',
+  'test-postgres-guard'].map(name => 'lib/' + name + '.mjs');
+// Before Curator, these two modules include the parallel patches only.
+const beforeCurator = {
+  'lib/dispatcher.mjs': 'cb83a85c443666bba8f9b52ca166f9cc06bb6dfaf5e61a18902d1969657804f2',
+  'lib/runner.mjs': '353506bb495a7cc75452392795aa1e1e034d61a8e546bb4ce19350094b831af7',
+};
+const runtime = [...pairs, ...Object.keys(beforeCurator), 'lib/git-delivery.mjs', 'lib/overview.mjs',
   'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
   'web/index.html', 'web/server.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];
@@ -66,17 +80,37 @@ function tree(dir) {
   return digest(dir);
 }
 
+function historical(revision, name) {
+  return gitSync(root, ['show', revision + ':' + name], { encoding: 'buffer' });
+}
 function inputs() {
-  return Object.fromEntries([...runtime, ...executor].map(name => [name, sha(bytes(join(root, name)))]));
+  return Object.fromEntries([...runtime, ...executor].map(name =>
+    [name, name === 'web/index.html' ? originalHtml : sha(bytes(join(root, name)))]));
 }
 const identity = inputs => sha(JSON.stringify({ bases, node: process.version, inputs }));
 export const version = () => identity(inputs());
 
+// The parallel package has no Git-isolation receipt of its own. Verify
+// its exact delta, then reconstruct the predecessor digest in memory.
+// Only the digest of the actual, unchanged tree is used for rollback.
+export function pairBase(dir, predecessor = bases.isolation) {
+  checkTree(dir);
+  const files = fileHashes(dir);
+  const actual = sha(JSON.stringify(files));
+  for (const name of [...pairs, ...Object.keys(beforeCurator)]) {
+    check(files[name] === (beforeCurator[name] ?? sha(bytes(join(root, name)))), 'incompatible-git');
+    if (name === 'lib/test-postgres-guard.mjs') delete files[name];
+    else files[name] = sha(historical(isolation, name));
+  }
+  check(sha(JSON.stringify(files)) === predecessor, 'incompatible-git');
+  return actual;
+}
+
 // The pinned host trees include private local changes. Use only repository
 // history and local dependencies to exercise the overlay in isolation.
 export function previousFixture(home) {
-  const git = join(home, 'git'), web = join(home, 'web');
-  for (const [dir, revision] of [[git, '2caed3316d7b155f30f742aebeb510a4533693f0'],
+  const git = join(home, 'pairs-ONDylZ/package'), web = join(home, 'chat-steer/next');
+  for (const [dir, revision] of [[git, isolation],
     [web, 'fd905718c8cc8f54dc136687284bd8e9c516cabc']]) {
     mkdir(dir);
     const input = gitSync(root, ['archive', revision, '--', 'lib', 'web', 'autopilot.mjs', 'package.json',
@@ -84,10 +118,21 @@ export function previousFixture(home) {
     command('tar', ['--no-same-permissions', '-xf', '-', '-C', dir], { input });
     cpSync(join(root, 'node_modules/ws'), join(dir, 'node_modules/ws'), { recursive: true });
   }
-  return { git, web, hashes: { git: digest(git), web: digest(web) } };
+  // The installed packages already had the owner's Codex integration.
+  // Its public Git snapshot was committed later than both archives.
+  const codex = '4136634646f106650a89d222b7934679edaffa80';
+  for (const dir of [git, web]) writeFileSync(join(dir, 'lib/accounts.mjs'), historical(codex, 'lib/accounts.mjs'));
+  writeFileSync(join(web, 'web/chat.mjs'), historical(codex, 'web/chat.mjs'));
+  const prior = digest(git);
+  for (const commit of ['cc7005798c380ddf8ccd1d15a8e40e1b704381e1', 'd978122aecd279c11032f799c297afc6fd037fa1',
+    '6571a2e27df7beae36659272cd257374c228fcc4']) {
+    const input = gitSync(root, ['diff', '--no-ext-diff', commit + '^', commit, '--', 'lib']);
+    command('patch', ['-p1', '--batch', '--fuzz=0'], { cwd: git, input });
+  }
+  return { git, web, isolation: prior, hashes: { git: pairBase(git, prior), web: digest(web) } };
 }
 
-export function build(dir, old, expected = bases) {
+export function build(dir, old, expected) {
   const previous = join(dir, 'previous'), web = join(dir, 'previous-web'), next = join(dir, 'next');
   mkdir(dir);
   safe(dir, true, 0o077);
@@ -110,11 +155,12 @@ export function build(dir, old, expected = bases) {
     for (const name of names) {
       const file = join(dest, name);
       mkdir(dirname(file));
-      const data = bytes(join(root, name));
+      const data = name === 'web/index.html' ? historical(panelRevision, name) : bytes(join(root, name));
       check(sha(data) === hashes[name], 'source-changed');
       writeFileSync(file, data, { mode: 0o600 });
     }
   }
+  check(sha(bytes(join(next, 'web/markdown.mjs'))) === originalMarkdown, 'incompatible-web');
   const versions = { previous: expected.git, 'previous-web': expected.web,
     next: tree(next), executor: tree(join(dir, 'executor')) };
   const manifest = { version: identity(hashes), node: process.version, versions, inputs: hashes };
@@ -149,10 +195,26 @@ function inspect(dir, r, keys) {
   for (const key of keys) verify(dir, manifest, key);
 }
 
+// The shell may exchange only index.html. Its own status verifies the
+// immutable Curator manifest, normalized tree, page, backup and services.
+export async function checkActivePackage(dir, receipt, shellStatus) {
+  const page = sha(bytes(join(dir, 'next/web/index.html')));
+  if (page === originalHtml) return inspect(dir, receipt, ['next']);
+  const shell = await shellStatus();
+  check(shell.phase === 'applied' && shell.curator === receipt.version && shell.active === page
+    && shell.previous === originalHtml && shell.next === page, 'interface-changed');
+}
+
 export function prepareReturn(dir, cfg) {
-  return withStateLock(dir, () => {
+  const web = join(dir, 'next/web');
+  safe(web, true);
+  // Serialize against the shell's flock through the receipt transition.
+  return withStateLock(web, () => withStateLock(dir, () => {
     const r = status(dir);
-    check(r.phase === 'applied' && existsSync(join(dir, 'finished')), 'inactive');
+    check(r.phase === 'applied' && !r.undo && r.active === r.versions.next && r.web === r.active
+      && bytes(join(dir, 'finished'), 0o077).toString() === 'applied'
+      && bytes(join(dir, 'opened'), 0o077).toString() === r.id, 'inactive');
+    check(sha(bytes(join(dir, 'next/web/index.html'))) === originalHtml, 'interface-changed');
     inspect(dir, r, ['previous', 'previous-web', 'executor']);
     check(digest(join(dir, 'backup')) === r.backup, 'backup-corrupt');
     const config = sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
@@ -160,7 +222,7 @@ export function prepareReturn(dir, cfg) {
     rmSync(join(dir, 'finished'));
     syncDir(dir);
     return result;
-  });
+  }));
 }
 
 function pause(cfg, r) {
@@ -309,7 +371,7 @@ WantedBy=multi-user.target
 }
 
 const socket = '/var/lib/agent-autopilot-owner/proxy.sock';
-const drop = '99-zz-system-curator.conf';
+const drop = 'zz-system-curator.conf';
 export function unitFiles(dir) {
   const template = name => bytes(join(root, 'systemd', name)).toString();
   const service = template(observer), schedule = template(timer);
@@ -334,6 +396,11 @@ ExecStart=/usr/bin/node ${args}
   };
 }
 
+function ownerProxy(path) {
+  return bytes(join(root, 'web/system-curator.caddy')).toString().trim()
+    .replace('{$AUTOPILOT_OWNER_SOCKET}', path);
+}
+
 export function proxyConfig(source, policy, account) {
   // Accept only the layout installed by setup-web.sh. No guessing an owner
   // from the order of accounts or rewriting other sites on the same host.
@@ -344,9 +411,53 @@ export function proxyConfig(source, policy, account) {
     && source.match(/handle_path\s+\/pult\/\*/g)?.length === 1 && match
     && match[2].trim().split('\n').filter(line => line.trim().split(/\s+/)[0] === owner).length === 1,
   'owner-unconfirmed');
-  const upstream = bytes(join(root, 'web/system-curator.caddy')).toString().trim()
-    .replace('{$AUTOPILOT_OWNER_SOCKET}', policy.proxySocket);
+  const upstream = ownerProxy(policy.proxySocket);
   return source.replace(block, () => match[1] + match[2] + match[3] + upstream);
+}
+
+const approved = 'https://141-11-228-55.sslip.io/pult/';
+function loginUrl(cfg) {
+  check(cfg.webPublicUrl === approved && process.env.NODE_TLS_REJECT_UNAUTHORIZED !== '0', 'unexpected-login-url');
+  const policy = cfg.systemCurator;
+  check(policy?.proxyOrigin === new URL(approved).origin && policy.proxySocket === socket && policy.recovery === true,
+    'owner-unconfirmed');
+  return approved;
+}
+
+// Check the site enclosing handle_path, not a possibly unrelated hostname
+// somewhere else in the Caddyfile. Only accept the two known proxy layouts.
+export function loginTarget(cfg, source, owner, key) {
+  const base = loginUrl(cfg), url = new URL(base), policy = cfg.systemCurator;
+  const stack = [];
+  for (const raw of source.split('\n')) {
+    const line = raw.trim().replace(/\s+#.*$/, '');
+    if (line.startsWith('#')) continue;
+    if (/^handle_path\s+\/pult\/\*/.test(line)) break;
+    if (line === '}') stack.pop();
+    else if (line === '{' || line.endsWith(' {')) stack.push(line);
+  }
+  check(stack.length === 1 && [url.hostname + ' {', url.origin + ' {'].includes(stack[0]), 'owner-unconfirmed');
+  const upstream = ownerProxy(socket);
+  const original = key === 'next' ? source.replace(upstream, 'reverse_proxy 127.0.0.1:7690') : source;
+  const updated = proxyConfig(original, policy, owner);
+  check(key === 'previous' || (key === 'next' && source === updated), 'owner-unconfirmed');
+  return base;
+}
+
+export function loginAccount(cfg) {
+  loginUrl(cfg);
+  check(root === checkout || root === join(journal, 'executor'), 'wrong-checkout');
+  const accounts = bytes('/root/.config/ntfy-credentials', 0o077).toString().split('\n')
+    .map(line => line.trim().split(/\s+/)).filter(([kind]) => kind === 'terminal');
+  const [, owner, password] = accounts[0] ?? [];
+  check(accounts.length === 1 && accounts[0].length === 3 && password && owner && cfg.systemCurator.owner === owner,
+    'owner-unconfirmed');
+  return { owner, authorization: 'Basic ' + Buffer.from(owner + ':' + password).toString('base64') };
+}
+
+export async function challenge(response) {
+  await response.body?.cancel();
+  check(response.status === 401 && /^Basic\s/i.test(response.headers.get('www-authenticate')), 'login-unprotected');
 }
 
 const get = (url, headers) => fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(8000) });
@@ -356,7 +467,7 @@ export async function checkAccess({ base, tcp, owner, authorization, html, probe
   const auth = { ...forged, authorization, 'x-pult-user': 'unconfirmed' };
   const log = 'api/system-curator/journal';
   for (const path of ['', log])
-    check((await get(base + path, forged)).status === 401, 'login-unprotected');
+    await challenge(await get(base + path, forged));
   const response = await get(base, auth);
   check(response.ok && bytes(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
   const summary = await get(base + 'api/overview', auth);
@@ -498,12 +609,19 @@ const system = (...args) => command('/usr/bin/systemctl', args, { timeout: 12000
 const property = (unit, key) => system('show', unit, '-p' + key, '--value');
 const pid = unit => Number(property(unit, 'MainPID'));
 const gate = join(dirname(installed.web), 'previous/scripts/pult-gate.mjs');
-function checkBases() {
-  for (const [key, path] of Object.entries(installed)) {
-    const saved = json(join(dirname(path), 'receipt.json'));
-    check(saved.phase === 'applied' && saved.active === bases[key] && tree(path) === bases[key], 'incompatible-' + key);
-  }
+function checkBases(previous) {
+  const dir = dirname(installed.web);
+  const data = bytes(join(dir, 'receipt.json'), 0o077);
+  const saved = JSON.parse(data);
+  check(sha(data) === '702cce828402f8757c4063705325a85a45d33b95efd8e6ac1ecdbadeb393678c'
+    && saved.phase === 'applied' && saved.active === bases.web && saved.versions.next === bases.web
+    && bytes(join(dir, 'opened'), 0o077).toString() === saved.id
+    && bytes(join(dir, 'finished'), 0o077).toString() === 'applied'
+    && tree(installed.web) === bases.web, 'incompatible-web');
   check(sha(bytes(gate)) === '0e513bacdf870a4c417fc1bd3d0ae29e87dd71c29453363bb65af9d852dd2573', 'web-changed');
+  const git = previous ?? pairBase(installed.git);
+  check(tree(installed.git) === git, 'incompatible-git');
+  return { git, web: bases.web };
 }
 
 function liveHost(dir) {
@@ -511,15 +629,9 @@ function liveHost(dir) {
   check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web') && cfg.codexOnly
     && cfg.ntfyCommands && cfg.ntfyTopic && (cfg.webPort ?? 7690) === 7690, 'unsupported-config');
   safe(cfg.stateDir, true);
-  // Same pinned HTTPS entry and existing account as setup-web and chat-steer.
-  const base = new URL(cfg.webPublicUrl);
-  check(sha(base.href) === '41a31b9441eac2cc41b485480c5e4bce4f34a7762348224e09a5c70658a3cd38', 'unexpected-login-url');
-  const accounts = bytes('/root/.config/ntfy-credentials', 0o077).toString().split('\n')
-    .filter(line => line.startsWith('terminal '));
-  const [, owner, password] = accounts[0]?.trim().split(/\s+/) ?? [];
+  const { owner, authorization } = loginAccount(cfg);
   const policy = cfg.systemCurator;
-  check(accounts.length === 1 && password && owner && policy?.owner === owner && policy.proxyOrigin === base.origin
-    && policy.proxySocket === socket && policy.recovery === true, 'owner-unconfirmed');
+  const caddyfile = '/etc/caddy/Caddyfile';
   const user = property('caddy.service', 'User') || 'root';
   if (user === 'root') check(policy.proxyGid === undefined, 'unsafe-proxy');
   else {
@@ -529,7 +641,6 @@ function liveHost(dir) {
     check(group[0] === user && ['', user].includes(group[3]) && command('/usr/bin/getent', ['passwd'])
       .split('\n').every(row => Number(row.split(':')[3]) !== policy.proxyGid || row.startsWith(user + ':')), 'unsafe-proxy');
   }
-  const authorization = 'Basic ' + Buffer.from(owner + ':' + password).toString('base64');
   const tcp = 'http://127.0.0.1:7690/';
   const next = join(journal, 'next');
   const argv = (name, key) => {
@@ -564,7 +675,7 @@ function liveHost(dir) {
     }
   }
   return {
-    cfg, owner, units, running, alone, control: system, caddyfile: '/etc/caddy/Caddyfile',
+    cfg, owner, units, running, alone, control: system, caddyfile,
     unused() {
       check(!system('list-unit-files', '--no-legend', observer, timer)
         && !system('list-units', '--all', '--no-legend', observer, timer)
@@ -576,7 +687,7 @@ function liveHost(dir) {
       return alone(daemon) && alone(panel);
     },
     async check(key) {
-      checkBases();
+      checkBases(status(dir).versions.previous);
       for (let i = 0; ; i++) {
         try { assertRunning(key); return; }
         catch (error) {
@@ -588,7 +699,8 @@ function liveHost(dir) {
     access(key) {
       const html = join(key === 'next' ? next : installed.web, 'web/index.html');
       const probe = key === 'next' && !existsSync(join(dir, 'opened')) && bytes(join(dir, 'probe'), 0o077).toString();
-      return checkAccess({ base: base.href, tcp, owner, authorization, html, probe }, key);
+      const base = loginTarget(cfg, bytes(caddyfile).toString(), owner, key);
+      return checkAccess({ base, tcp, owner, authorization, html, probe }, key);
     },
     async firstTick() {
       // OnBootSec fires immediately on an already running host. A timer
@@ -610,6 +722,10 @@ function liveHost(dir) {
 
 function checkSources(manifest, head) {
   for (const [path, hash] of Object.entries(manifest.inputs)) {
+    if (path === 'web/index.html') {
+      check(hash === originalHtml && sha(historical(panelRevision, path)) === hash, 'source-changed');
+      continue;
+    }
     const data = gitSync(checkout, ['show', head + ':' + path], { encoding: 'buffer' });
     check(sha(data) === hash && bytes(join(checkout, path)).equals(data), 'source-changed');
   }
@@ -622,8 +738,7 @@ async function submit(mode) {
   try {
     const host = liveHost(dir);
     space(parent, host.cfg);
-    checkBases();
-    const manifest = build(dir, installed);
+    const manifest = build(dir, installed, checkBases());
     stageProxy(dir, host);
     const r = request(dir, host.cfg, manifest);
     checkSources(manifest, r.head);
@@ -651,7 +766,8 @@ async function execute() {
   check(root === join(journal, 'executor') && pid(worker) === process.pid, 'external-worker-required');
   const r = status(journal);
   inspect(journal, r, ['executor']);
-  check(r.versions.previous === bases.git && r.versions['previous-web'] === bases.web, 'base-changed');
+  check(r.versions['previous-web'] === bases.web, 'base-changed');
+  checkBases(r.versions.previous);
   const io = serviceAdapter(journal, liveHost(journal));
   for (;;) {
     const result = await advance(journal, io);
@@ -684,13 +800,18 @@ async function main(mode, flag) {
   const r = json(join(journal, 'receipt.json'));
   if (mode === 'rollback') {
     check(bytes(join(units, worker)).toString() === unitFor(journal) && !pid(worker), 'wrong-worker');
+    checkBases(r.versions.previous);
     const request = prepareReturn(journal, liveHost(journal).cfg);
     system('start', worker);
     return request;
   }
   if (['applied', 'rolled-back'].includes(r.phase)) {
     const next = r.phase === 'applied';
-    inspect(journal, r, next ? ['next'] : ['previous', 'previous-web']);
+    if (next) await checkActivePackage(journal, r, async () => {
+      const { shellStatus } = await import('./unified-shell-release.mjs');
+      return shellStatus();
+    });
+    else inspect(journal, r, ['previous', 'previous-web']);
     check(existsSync(join(journal, 'finished')) && r.active === r.versions[next ? 'next' : 'previous']
       && r.web === r.versions[next ? 'next' : 'previous-web'] && (!next && !r.backup ||
         digest(join(backupRoot(journal, r), 'backup')) === r.backup), 'unconfirmed');

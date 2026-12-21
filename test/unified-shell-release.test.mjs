@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,8 @@ test('reproducible page carries the reviewed Markdown module, old module URL rem
   assert.deepEqual(build().manifest, manifest);
   assert.match(manifest.version, /^[a-f0-9]{64}$/);
   assert.equal(manifest.previous, sha(previous('index.html')));
+  const curator = await import('../scripts/system-curator-release.mjs');
+  assert.equal(manifest.curator, curator.version());
   assert.equal(manifest.next, sha(page));
   assert.equal(manifest.inputs[script], sha(readFileSync(join(root, script))));
   const spec = page.toString().match(/from '(data:text\/javascript;base64,[^']+)'/)[1];
@@ -155,7 +157,7 @@ test('reject a different Curator receipt, server or installed tree even with val
   const home = temp(t), next = join(home, 'next'), web = join(next, 'web');
   mkdirSync(web, { recursive: true });
   const put = (name, value) => writeFileSync(join(home, name), JSON.stringify(value), { mode: 0o600 });
-  const { manifest, page } = build();
+  const { manifest } = build();
   writeFileSync(join(web, 'index.html'), previous('index.html'));
   writeFileSync(join(web, 'server.mjs'), previous('server.mjs'));
   const hash = digest(next);
@@ -168,26 +170,18 @@ test('reject a different Curator receipt, server or installed tree even with val
   writeFileSync(join(home, 'opened'), 'another-id', { mode: 0o600 });
   assert.throws(() => verifyBase(home, manifest.previous), /wrong-curator/);
   writeFileSync(join(home, 'opened'), receipt.id);
-  verifyBase(home, manifest.previous);
-  put('receipt.json', { ...receipt, version: manifest.version });
+  // Self-consistent hashes on an invented two-file package are insufficient.
   assert.throws(() => verifyBase(home, manifest.previous), /wrong-curator/);
-  put('receipt.json', receipt);
-  writeFileSync(join(web, 'index.html'), page);
-  verifyBase(home, manifest.next);
-  appendFileSync(join(web, 'server.mjs'), 'changed');
-  assert.throws(() => verifyBase(home, manifest.next), /base-changed/);
 });
 
 test('Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback',
   { timeout: 45000 }, async t => {
     const { release, probePage, build } = await api();
     assert.equal(typeof probePage, 'function', 'missing protected cache check');
-    const home = temp(t), web = join(home, 'web');
-    const inputArchive = execFileSync('git', ['archive', revision, '--', 'lib', 'web', 'scripts/system-curator.mjs'],
-      { cwd: root, maxBuffer: 8 << 20 });
-    execFileSync('tar', ['--no-same-permissions', '-xf', '-', '-C', home], { input: inputArchive });
-    for (const dep of ['pngjs', 'ws']) cpSync(join(root, 'node_modules', dep), join(home, 'node_modules', dep),
-      { recursive: true });
+    const curator = await import('../scripts/system-curator-release.mjs');
+    const home = temp(t), dir = join(home, 'curator'), web = join(dir, 'next/web');
+    const old = curator.previousFixture(home);
+    curator.build(dir, old, old.hashes);
     const { startServer } = await import(join(web, 'server.mjs'));
     const w = await workspace(t, 'paint', startServer);
     const url = w.origin + '/pult/';
@@ -272,4 +266,16 @@ test('a process change during preparation prevents any exposure of the new page'
   await assert.rejects(run('handoff'), /process-changed/);
   assert.deepEqual(served, [manifest.previous]);
   assert.equal(sha(readFileSync(index)), manifest.previous);
+});
+
+test('a rewritten receipt cannot authorize a different page even with a matching digest', async t => {
+  const { run, index, dir } = await fixture(t);
+  const receipt = await run('handoff');
+  appendFileSync(index, 'different');
+  const next = sha(readFileSync(index));
+  const { curator, previous, node, inputs } = receipt;
+  const version = sha(JSON.stringify({ curator, previous, next, node, inputs }));
+  writeFileSync(join(dir, 'receipt.json'), JSON.stringify({ ...receipt, next, active: next, version }));
+  for (const mode of ['status', 'rollback']) await assert.rejects(run(mode), /wrong-release/);
+  assert.equal(sha(readFileSync(index)), next);
 });

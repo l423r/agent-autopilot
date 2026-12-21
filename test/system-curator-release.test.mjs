@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -6,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { digest } from '../scripts/git-isolation-release.mjs';
 
+const sha = data => createHash('sha256').update(data).digest('hex');
 const read = file => readFileSync(file, 'utf8');
 const put = (file, data) => {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
@@ -242,6 +244,7 @@ test('real Caddy protects the packaged panel during installation and after rollb
   const f = projects(t, ['a'], { workers: { count: 1 } });
   const socketDir = mkdtempSync(join(process.cwd(), '.sc-'));
   t.after(() => rmSync(socketDir, { recursive: true, force: true }));
+  let revoked;
   for (const key of ['previous-web', 'next', 'previous-web']) {
     const { startServer } = await import(join(dir, key, 'web/server.mjs'));
     const origin = await caddyOrigin();
@@ -256,6 +259,14 @@ test('real Caddy protects the packaged panel during installation and after rollb
       const base = origin + '/pult/', owner = 'owner';
       const html = join(dir, key, 'web/index.html');
       await checkAccess({ ...auth, base, tcp, owner, html }, key);
+      if (revoked) {
+        for (const path of ['api/overview', 'api/system-curator/journal'])
+          assert.equal((await fetch(base + path, { headers: { authorization: revoked, 'x-pult-user': owner } })).status, 401);
+        assert.equal((await fetch(base + 'api/system-curator/mode', { method: 'POST',
+          headers: { authorization: revoked, 'x-pult-user': owner, origin },
+          body: JSON.stringify({ enabled: false, version: 0 }) })).status, 401);
+      }
+      revoked = auth.authorization;
       const forged = { 'x-pult-user': owner, authorization: auth.guestAuthorization };
       for (const path of ['api/overview', 'api/chats', 'api/projects', 'api/workers']) {
         const response = await fetch(base + path, { headers: forged });
@@ -417,4 +428,149 @@ test('review: rollback uses verified readers even when the installed package is 
   assert.equal(existsSync(marker), false, 'unverified module executed during backup');
   assert.equal(result.phase, 'rolled-back');
   assert.equal(result.backup, digest(join(f.dir, 'return/backup')));
+});
+
+test('both releases pin the exact TLS login and the authenticated route on that site', async () => {
+  const { loginTarget, proxyConfig, loginAccount } = await api();
+  const base = 'https://141-11-228-55.sslip.io/pult/';
+  const policy = { owner: 'owner', proxyOrigin: new URL(base).origin, recovery: true,
+    proxySocket: '/var/lib/agent-autopilot-owner/proxy.sock' };
+  const cfg = { webPublicUrl: base, systemCurator: policy };
+  const source = `141-11-228-55.sslip.io {
+  redir /pult /pult/
+  handle_path /pult/* {
+    basic_auth {
+      owner hash
+      other hash2
+    }
+    reverse_proxy 127.0.0.1:7690
+  }
+  handle {
+    respond 404
+  }
+}`;
+  const next = proxyConfig(source, policy, 'owner');
+  assert.throws(() => loginAccount({ ...cfg, systemCurator: { ...policy, proxySocket: '/tmp/p' } }), /owner-unconfirmed/);
+  const setting = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+  try {
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+    assert.throws(() => loginTarget(cfg, source, 'owner', 'previous'), /unexpected-login-url/);
+  } finally {
+    if (setting === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+    else process.env.NODE_TLS_REJECT_UNAUTHORIZED = setting;
+  }
+  for (const [key, file] of [['previous', source], ['next', next]]) {
+    const target = (config = cfg, text = file, owner = 'owner') => loginTarget(config, text, owner, key);
+    assert.equal(target(), base);
+    for (const url of [base.replace('https:', 'http:'), base.replace('.io/', '.io.bad/'), base + '?', base + '#',
+      base + '../pult/', base.replace('://', '://user@'), base.replace('.io/', '.io:443/'), base.slice(0, -1)])
+      assert.throws(() => target({ ...cfg, webPublicUrl: url }), /unexpected-login-url/);
+    for (const change of [{ owner: 'other' }, { proxyOrigin: 'https://other.invalid' }, { proxySocket: '/tmp/p' }])
+      assert.throws(() => target({ ...cfg, systemCurator: { ...policy, ...change } }), /owner-unconfirmed/);
+    assert.throws(() => target(cfg, file, 'other'), /owner-unconfirmed/);
+    for (const invalid of [file.replace('141-11-228-55.sslip.io', 'other.invalid'),
+      file.replace('redir', '}\nother.invalid {\n  redir'), file.replace('basic_auth', 'handle'),
+      file.replace('owner hash', 'wrong hash'), key === 'next' ? source : next])
+      assert.throws(() => target(cfg, invalid), /owner-unconfirmed/);
+  }
+  assert.throws(() => loginTarget(cfg, next.replace('{http.auth.user.id}', 'owner'), 'owner', 'next'),
+    /owner-unconfirmed/);
+});
+
+test('both probes reject a missing challenge or redirect before sending credentials', async t => {
+  const { checkAccess } = await api();
+  const { probePage } = await import('../scripts/unified-shell-release.mjs');
+  const base = 'https://141-11-228-55.sslip.io/pult/';
+  let attempts = 0, redirected = false;
+  t.mock.method(globalThis, 'fetch', async (url, { headers, redirect }) => {
+    assert.equal(redirect, 'error');
+    if (headers?.authorization) attempts++;
+    return new Response('', { status: redirected ? 302 : 401, headers: { location: 'https://other.invalid' } });
+  });
+  for (redirected of [false, true]) {
+    const authorization = 'test';
+    await assert.rejects(checkAccess({ base, authorization, owner: 'owner' }, 'next'), /login-unprotected/);
+    await assert.rejects(probePage(base, authorization, 'unused'), /login-unprotected/);
+    assert.equal(attempts, 0);
+  }
+});
+
+test('parallel package has a distinct digest and only the reviewed changes over Git isolation', async t => {
+  const { previousFixture, pairBase, build } = await api();
+  const home = temp(t), old = previousFixture(home);
+  assert.notEqual(old.hashes.git, old.isolation);
+  assert.equal(pairBase(old.git, old.isolation), old.hashes.git);
+  const dir = join(home, 'release');
+  const manifest = build(dir, old, old.hashes);
+  for (const name of ['plan', 'queue', 'step-progress', 'worker-budget', 'worker-git', 'worker-transfer',
+    'test-postgres-guard']) {
+    const file = 'lib/' + name + '.mjs';
+    assert.equal(read(join(dir, 'next', file)), read(file));
+    assert.ok(manifest.inputs[file]);
+  }
+  for (const key of ['previous', 'next']) {
+    const { laneCpus } = await import(join(dir, key, 'lib/runner.mjs'));
+    assert.equal(laneCpus(0, 'Cpus_allowed_list: 0-4'), '0,1,2');
+    assert.equal(laneCpus(1, 'Cpus_allowed_list: 0-4'), '3,4');
+  }
+  for (const name of ['lib/runner.mjs', 'lib/test-postgres-guard.mjs', 'lib/worker-git.mjs', 'autopilot.mjs']) {
+    const file = join(old.git, name), saved = read(file);
+    appendFileSync(file, '// unexpected change');
+    assert.throws(() => pairBase(old.git, old.isolation), /incompatible-git/);
+    put(file, saved);
+  }
+});
+
+test('two actual packages apply and return in reverse order with two slots and unchanged receipts', async t => {
+  const f = await fixture(t);
+  const shell = await import('../scripts/unified-shell-release.mjs');
+  const web = join(f.dir, 'next/web'), index = join(web, 'index.html');
+  const page = shell.build().manifest;
+  const file = join(f.dir, 'receipt.json');
+  f.edit(s => { s.workerCount = 2; s.settings = { count: 2, observe: false }; }, 'workers');
+  Object.assign(f.cfg.workers, { count: 2, crossProject: true, cpuPairs: true });
+  put(join(f.home, 'config.json'), f.cfg);
+  const local = join(f.home, 'private.txt');
+  put(local, 'local edit');
+  const config = read(join(f.home, 'config.json'));
+  f.request();
+  assert.equal((await f.step()).phase, 'waiting');
+  f.finish();
+  const applied = await f.step();
+  assert.equal(applied.phase, 'applied');
+  assert.equal(applied.version, page.curator);
+  const original = read(file), before = f.state();
+  const run = mode => shell.release(mode, { dir: join(f.home, 'shell'), web,
+    runtime(hash) { shell.verifyBase(f.dir, hash); return 'same processes'; },
+    authorize: () => 'shell', probe: async hash => assert.equal(sha(read(index)), hash) });
+  for (const patch of [{ phase: 'rolled-back' }, { versions: { ...applied.versions, previous: applied.active } },
+    { backup: '0'.repeat(64) }, { manifest: '0'.repeat(64) }]) {
+    put(file, { ...applied, ...patch });
+    await assert.rejects(run('preflight'), /wrong-curator/);
+  }
+  put(file, original);
+  assert.equal((await run('preflight')).phase, 'ready');
+  assert.equal((await run('handoff')).active, page.next);
+  assert.equal((await run('status')).phase, 'applied');
+  const checkActive = () => f.checkActivePackage(f.dir, applied, () => run('status'));
+  await checkActive();
+  const server = join(web, 'server.mjs'), saved = read(server);
+  appendFileSync(server, '// changed');
+  await assert.rejects(checkActive(), /base-changed/);
+  put(server, saved);
+  assert.throws(() => f.prepareReturn(f.dir, f.cfg), /interface-changed/);
+  assert.equal((await run('rollback')).active, page.previous);
+  assert.equal(read(file), original);
+  await f.checkActivePackage(f.dir, applied, () => assert.fail('original page needs no shell receipt'));
+  assert.equal(digest(join(f.dir, 'next')), applied.active);
+  f.prepareReturn(f.dir, f.cfg);
+  const restored = await f.step();
+  assert.equal(restored.phase, 'rolled-back');
+  assert.equal(restored.active, f.old.hashes.git);
+  assert.equal(restored.web, f.old.hashes.web);
+  assert.equal(f.state().workerCount, 2);
+  for (const key of ['settings', 'plans', 'queue', 'runs']) assert.deepEqual(f.state()[key], before[key]);
+  assert.equal(read(join(f.home, 'config.json')), config);
+  assert.equal(read(local), 'local edit');
+  assert.equal(read(join(f.stateDir, 'web/history.jsonl')), 'private history\n');
 });

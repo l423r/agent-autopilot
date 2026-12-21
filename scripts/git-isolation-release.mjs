@@ -45,8 +45,11 @@ function files(dir) {
     return lstatSync(path).isDirectory() ? files(path).map(child => join(name, child)) : [name];
   }).sort();
 }
+export function fileHashes(dir) {
+  return Object.fromEntries(files(dir).map(name => [name, sha(regular(join(dir, name)))]));
+}
 export function digest(dir) {
-  return sha(JSON.stringify(Object.fromEntries(files(dir).map(name => [name, sha(regular(join(dir, name)))]))));
+  return sha(JSON.stringify(fileHashes(dir)));
 }
 
 // Historical stand-in for the private installation. No live paths, config or credentials.
@@ -283,6 +286,7 @@ function preserved(dir, cfg, receipt, repair = false) {
   check(after.version >= before.version && same(before.events, after.events.slice(0, before.events.length))
     && same(before.runs, after.runs) && same(before.planIntakes, after.planIntakes)
     && same(before.policyPause, after.policyPause), 'state-changed');
+  check(before.workerCount === after.workerCount && same(before.settings, after.settings), 'workers-changed');
   const changes = after.events.slice(before.events.length);
   // Only repair an unjournaled queue mutation while stopped. Never replace
   // a fresh snapshot, command, run, pause or web history with an older copy.

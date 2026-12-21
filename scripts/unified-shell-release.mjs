@@ -6,6 +6,10 @@ import { closeSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, r
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { challenge, checkAccess, loginAccount, loginTarget, originalHtml as previous, originalMarkdown as oldMarkdown,
+  version as curatorVersion, verify as verifyPackage } from './system-curator-release.mjs';
+import { digest } from './git-isolation-release.mjs';
+import { isDeepStrictEqual as same } from 'node:util';
 import { parsePlan, nextTask } from '../lib/plan.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
 import { loadWorkerState } from '../lib/worker-state.mjs';
@@ -13,9 +17,6 @@ import { syncDir, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = 'scripts/unified-shell-release.mjs';
-const curator = '006eebbdfa9cb12a334c1a6df3f661e9cd2ed3e5a5e0825a2d3d56776bdc7825';
-const previous = 'a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4';
-const oldMarkdown = '0bd3205abdce7ebc6ea91608020bbdd477a11f63eed95e577fee93aea7f07429';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
 
@@ -34,7 +35,7 @@ export function build() {
   check(parts.length === 2, 'unexpected-import');
   const page = Buffer.from(parts.join("from 'data:text/javascript;base64," + markdown.toString('base64') + "'"));
   const inputs = Object.fromEntries(files.map((name, i) => [name, sha(contents[i])]));
-  const data = { curator, previous, next: sha(page), node: process.version, inputs };
+  const data = { curator: curatorVersion(), previous, next: sha(page), node: process.version, inputs };
   return { page, manifest: { ...data, version: sha(JSON.stringify(data)) } };
 }
 
@@ -132,8 +133,9 @@ async function transact(mode, { dir, web, runtime, authorize, probe }) {
     check(stat(receipt), 'unknown-status');
     saved = JSON.parse(regular(receipt, 0o077));
     const { curator: base, previous: old, next, node, inputs, version } = saved;
-    check(saved.id && old === previous && base === curator && /^[a-f0-9]{64}$/.test(next)
-      && version === sha(JSON.stringify({ curator: base, previous: old, next, node, inputs })), 'wrong-release');
+    check(saved.id && old === previous && base === curatorVersion() && /^[a-f0-9]{64}$/.test(next)
+      && version === sha(JSON.stringify({ curator: base, previous: old, next, node, inputs }))
+      && version === build().manifest.version, 'wrong-release');
     verifyBackup(saved.active);
     if (mode === 'rollback') {
       check(['applied', 'switching', 'rolling-back', 'rollback-failed'].includes(saved.phase), 'inactive');
@@ -216,16 +218,23 @@ export function verifyBase(dir, hash) {
   const receipt = JSON.parse(regular(join(dir, 'receipt.json'), 0o077));
   const data = regular(join(dir, 'manifest.json'), 0o077);
   const pkg = JSON.parse(data);
-  check(receipt.phase === 'applied' && receipt.version === curator && pkg.version === curator
+  const curator = curatorVersion();
+  check(receipt.phase === 'applied' && !receipt.undo && receipt.version === curator && pkg.version === curator
+    && pkg.inputs?.['web/index.html'] === previous && same(receipt.versions, pkg.versions)
+    && receipt.commit && receipt.runId && receipt.backup && digest(join(dir, 'backup')) === receipt.backup
     && pkg.node === process.version && receipt.manifest === sha(data) && receipt.active === pkg.versions.next
     && receipt.web === receipt.active && regular(join(dir, 'finished'), 0o077).toString() === 'applied'
     && receipt.id && regular(join(dir, 'opened'), 0o077).toString() === receipt.id, 'wrong-curator');
+  for (const key of ['previous', 'previous-web', 'executor']) verifyPackage(dir, pkg, key);
   const next = join(dir, 'next');
   const files = readdirSync(next, { recursive: true, withFileTypes: true })
     .filter(entry => !entry.isDirectory()).map(entry => join(entry.parentPath, entry.name).slice(next.length + 1)).sort();
   const hashes = Object.fromEntries(files.map(name => [name, sha(regular(join(next, name)))]));
   check(hashes['web/index.html'] === hash, 'base-changed');
   hashes['web/index.html'] = previous;
+  for (const [file, input] of Object.entries(pkg.inputs)) {
+    if (!file.endsWith('-release.mjs')) check(hashes[file] === input, 'base-changed');
+  }
   check(sha(JSON.stringify(hashes)) === receipt.active, 'base-changed');
 }
 
@@ -234,9 +243,7 @@ export async function probePage(url, authorization, hash) {
     headers, redirect: 'error', signal: AbortSignal.timeout(10000),
   });
   for (const [name, expected, type] of [['', hash, 'text/html'], ['markdown.mjs', oldMarkdown, 'text/javascript']]) {
-    const guest = await get(name);
-    await guest.body?.cancel();
-    check(guest.status === 401, 'login-unprotected');
+    await challenge(await get(name));
     const response = await get(name, { authorization });
     check(response.status === 200 && response.headers.get('content-type')?.startsWith(type)
       && sha(Buffer.from(await response.arrayBuffer())) === expected, 'wrong-interface');
@@ -253,20 +260,19 @@ function liveOptions() {
   const cfg = JSON.parse(regular(join(root, 'config.json'), 0o077));
   check(cfg.autopilotDir === checkout && cfg.stateDir === join(root, 'state-web')
     && realpathSync(cfg.stateDir) === cfg.stateDir, 'unsupported-config');
-  const url = new URL(cfg.webPublicUrl);
-  // Only the pinned protected origin may receive the existing login.
-  check(sha(url.href) === '41a31b9441eac2cc41b485480c5e4bce4f34a7762348224e09a5c70658a3cd38',
-    'unexpected-login-url');
-  const accounts = regular('/root/.config/ntfy-credentials', 0o077).toString().split('\n')
-    .filter(line => line.startsWith('terminal '));
-  const [, owner, password] = accounts[0]?.trim().split(/\s+/) ?? [];
-  check(accounts.length === 1 && password && owner && cfg.systemCurator?.owner === owner, 'login-unavailable');
-  const authorization = 'Basic ' + Buffer.from(owner + ':' + password).toString('base64');
+  const { owner, authorization } = loginAccount(cfg);
   return {
     dir: journal, web: join(next, 'web'),
-    probe: hash => probePage(url, authorization, hash),
+    async probe(hash) {
+      const base = loginTarget(cfg, regular('/etc/caddy/Caddyfile').toString(), owner, 'next');
+      await checkAccess({ base, tcp: 'http://127.0.0.1:7690/', owner, authorization,
+        html: join(next, 'web/index.html') }, 'next');
+      await probePage(base, authorization, hash);
+    },
     runtime(hash) {
       verifyBase(installed, hash);
+      execFileSync('/usr/bin/systemctl', ['is-active', '--quiet', 'agent-autopilot-system-curator.timer'],
+        { stdio: 'pipe', timeout: 5000 });
       const pid = (name, args) => {
         const id = Number(execFileSync('/usr/bin/systemctl', ['show', name, '-pMainPID', '--value'],
           { stdio: 'pipe', timeout: 5000 }));
@@ -288,6 +294,11 @@ function liveOptions() {
         committed(plan.replace('.md', '.progress.md')), manifest.version);
     },
   };
+}
+
+export function shellStatus() {
+  check(root === checkout && process.cwd() === checkout && process.getuid() === 0, 'invalid-mode');
+  return release('status', liveOptions());
 }
 
 async function main(mode, flag) {

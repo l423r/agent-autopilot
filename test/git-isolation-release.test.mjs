@@ -471,3 +471,25 @@ test('review: the service adapter rechecks the handoff after waiting for childre
   assert.equal(result.active, f.manifest.versions.previous);
   assert.equal(f.state().policyGuard, undefined);
 });
+
+test('the backup check rejects losing a worker slot or changing saved settings during start', async t => {
+  for (const key of ['workerCount', 'settings']) {
+    const f = await fixture(t);
+    f.edit(s => { s.workerCount = 2; s.settings = { count: 2, observe: false }; }, 'workers');
+    f.request();
+    await f.step();
+    f.finish();
+    const start = f.io.start;
+    f.io.start = name => {
+      start(name);
+      if (name === 'next') f.edit(s => {
+        if (key === 'workerCount') s.workerCount = 1;
+        else s.settings.observe = true;
+      }, 'workers');
+    };
+    const result = await f.step();
+    assert.equal(result.phase, 'rollback-failed');
+    assert.equal(result.reason, 'workers-changed');
+    assert.equal(f.state().policyGuard, result.id);
+  }
+});
