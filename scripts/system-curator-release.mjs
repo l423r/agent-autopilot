@@ -29,7 +29,7 @@ const bases = {
 const daemon = 'agent-autopilot.service', panel = 'agent-autopilot-web.service';
 const observer = 'agent-autopilot-system-curator.service', timer = 'agent-autopilot-system-curator.timer';
 const worker = 'agent-autopilot-system-curator-release.service';
-const runtime = ['lib/dispatcher.mjs', 'lib/git-delivery.mjs', 'lib/runner.mjs', 'lib/overview.mjs',
+const runtime = ['lib/dispatcher.mjs', 'lib/test-postgres-guard.mjs', 'lib/git-delivery.mjs', 'lib/runner.mjs', 'lib/overview.mjs',
   'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
   'web/index.html', 'web/server.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];

@@ -1,0 +1,2289 @@
+System Curator · Task 7 · 2026-12-21 UTC
+Base d978122aecd279c11032f799c297afc6fd037fa1 · Node v22.23.3 · npm 10.9.9
+Temporary HOME, /tmp and /var/tmp inside the task. Private mount and network namespaces.
+No external route. GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file TZ=UTC.
+Local Caddy, Chromium, simulated service manager. CLI test bare repositories fetch locally.
+TAP results below omit timing blocks and stack traces. SHA-256 refers to the original output.
+
+[package-red] node --test --test-name-pattern=pin\ both test/system-curator-release.test.mjs
+exit 1 · sha256 4d06dfe5cacaab80a171e9126c5d06447ed178f072cdc31eb0ac54d6d8e0ed8c
+not ok 1 - pin both installed packages, the verified runtime, timer and external executor
+    Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/…/release/next/lib/test-postgres-guard.mjs' imported from /tmp/…/release/next/lib/dispatcher.mjs
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1152.418537
+
+[package-green] node --test --test-name-pattern=pin\ both test/system-curator-release.test.mjs
+exit 0 · sha256 237374546a07aa3e63cfe0c5be095ae794572f4580056645acdcfd3be5fd77cb
+ok 1 - pin both installed packages, the verified runtime, timer and external executor
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1798.758146
+
+[review-red] node --test --test-name-pattern=review: test/system-curator-web.test.mjs test/system-curator-release.test.mjs test/system-curator-recovery.test.mjs
+exit 1 · sha256 af08a3c37fc6a1fa0aae71db9441be805e62aab61f9c9f98a3e34dec4f8e2566
+not ok 1 - review: an incomplete start receipt cannot authorize a pending Git transfer
+    + undefined
+not ok 2 - review: rollback uses verified readers even when the installed package is damaged
+    unverified module executed during backup
+not ok 3 - review: a gap in observations does not resolve or duplicate an idle alert
+    same task still ready without an assignment
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9110.828599
+
+[review-green] node --test --test-name-pattern=review: test/system-curator-web.test.mjs test/system-curator-release.test.mjs test/system-curator-recovery.test.mjs
+exit 0 · sha256 2d477cbc2599ea252001555cb846b239ea38901707094f4e516c2e84f2c5a78e
+ok 1 - review: an incomplete start receipt cannot authorize a pending Git transfer
+ok 2 - review: rollback uses verified readers even when the installed package is damaged
+ok 3 - review: a gap in observations does not resolve or duplicate an idle alert
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8933.1427
+
+[chat-red] node --test --test-name-pattern=build\ binds\ server test/chat-steer-release.test.mjs
+exit 1 · sha256 1555a13fa5284e4f45c999d5a183282c281c1f1e5cd773ecabc2ade5036bf51f
+not ok 1 - build binds server, transport, UI and installer, keeps the Curator overlay for rollback
+    Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/…/release/next/scripts/system-curator.mjs' imported from /tmp/…/release/next/web/server.mjs
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2042.127546
+
+[chat-green] node --test test/chat-steer-release.test.mjs
+exit 0 · sha256 9902488e5deaac0b0106bac5ae90ccbe40e64ed45c2b774a3ac8862c41adfbd7
+ok 1 - build binds server, transport, UI and installer, keeps the Curator overlay for rollback
+ok 2 - only reviewed Task 7 with confirmed Codex proof can start the external unit
+ok 3 - wait for completion and every chat, then switch once without clearing a user pause
+ok 4 - reject a wrong commit and changed inputs before stopping the panel
+ok 5 - an interrupted switch never applies again, a corrupt backup is reported
+ok 6 - missing or incompatible Codex blocks the switch, invalid modes never submit
+ok 7 - loopback panel with Caddy / login
+ok 8 - loopback panel with Caddy / failed-start
+ok 9 - loopback panel with Caddy / apply
+ok 10 - restore damaged chat or Curator settings from this switch, keep newer dispatcher events
+ok 11 - a refused return before stopping leaves the applied package eligible for manual rollback
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42005.783614
+
+[desktop] node --test test/desktop-session.test.mjs
+exit 0 · sha256 c3a61c7d5fa1ca653af7acdca3b2de261c04155003ae79f4c9672b1d56f3f30c
+ok 1 - each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+ok 2 - disabled flag and tasks not explicitly configured keep the existing executor environment
+ok 3 - registration failure cannot release an agent or leave a desktop or socket
+ok 4 - a process without a registered identity cannot claim a desktop
+ok 5 - private bus, inaccessible host state and step reports survive an isolated mount
+ok 6 - failed graphical startup also cleans the assignment temporary directory
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2635.102304
+
+[cli-smoke] node --test --test-name-pattern=a\ failed\ push\|pushAfterTask\|an\ unfinished\ task\ is\ not\ pushed test/cli.test.mjs
+exit 0 · sha256 8ee1955b65d5a1a11f9c538f0019d687c8c81ea8f9047c115dc1a8c7fa89113d
+ok 1 - pushAfterTask pushes the project after each finished task
+ok 2 - without pushAfterTask nothing is pushed
+ok 3 - a failed push is logged and does not stop the autopilot
+ok 4 - an unfinished task is not pushed
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3867.457971
+
+[git-red] node --test --test-name-pattern=daemon\ package test/git-isolation-release.test.mjs
+exit 1 · sha256 2b8327fc09f500b6d95a1bed82c796bba87e50341977283605e1c752ff3aad53
+not ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+  error: "ENOENT: no such file or directory, open '/tmp/…/release/next/lib/test-postgres-guard.mjs'"
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 587.931814
+
+[git-green] node --test --test-name-pattern=daemon\ package test/git-isolation-release.test.mjs
+exit 0 · sha256 707ea52073176b0d4e811a0ce534640491aead336c71fbac03a67c7ba0ae66be
+ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 968.957625
+
+[regressions] node --test test/system-curator-e2e.test.mjs test/system-curator-recovery.test.mjs test/system-curator-release.test.mjs test/system-curator-service.test.mjs test/system-curator-web.test.mjs test/system-curator.test.mjs test/git-isolation-release.test.mjs test/git-delivery.test.mjs test/worker-state.test.mjs test/control-access.test.mjs test/desktop-access.test.mjs
+exit 1 · sha256 3432ec352fd2314ba7b2ee3a0db929676d5eb0bfdb0a19eb3efcaf2409233ffb
+Initial Git package was missing lib/test-postgres-guard.mjs. See git-red and git-final.
+ok 1 - empty startup creates one private snapshot, repeated migration preserves it
+ok 2 - additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+ok 3 - stable IDs isolate namesakes, runs, releases and existing task conversations
+ok 4 - Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+ok 5 - control routes reject symlink substitutions, including after a valid write
+ok 6 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 7 - Caddy protects curator settings, freezes the series and serializes owner actions
+ok 8 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 9 - disabled desktop does not register routes
+ok 10 - only the private panel socket authenticates a subject, never Basic, TCP headers or client flags
+ok 11 - two actual displays, filtered frames, owner snapshot, no input even across split or joined messages
+ok 12 - upgrade, reconnect and idle revocation bind origin, login, ACL, generation and current task
+ok 13 - view-only parser drops all input, clipboard, resize and extension bytes before upstream
+ok 14 - screen-specific ACL, stale process identity and disabling desktop revoke live access
+ok 15 - an expired panel session is refused without relying on the browser to discard its cookie
+ok 16 - confirm the actual branch after lost
+ok 17 - confirm the actual branch after retry
+ok 18 - exit zero and a local tracking ref are insufficient to confirm receipt
+ok 19 - do not send a local commit outside the verified chain
+ok 20 - restart at verified never replays the release
+ok 21 - restart at ready never replays the release
+ok 22 - restart at sending never replays the release
+ok 23 - restart at checking never replays the release
+ok 24 - restart at retry never replays the release
+ok 25 - restart at confirmed never replays the release
+ok 26 - restart at blocked never replays the release
+ok 27 - restart after acceptance confirms a descendant on the server without a second transfer
+ok 28 - two verified plan intake receipts bridge the remote base and assigned revision
+ok 29 - delivery retry budget is durable and never consumes a task attempt
+ok 30 - one actionable blocker in status, journal and notification: network
+ok 31 - one actionable blocker in status, journal and notification: unknown
+ok 32 - one actionable blocker in status, journal and notification: reject
+ok 33 - one actionable blocker in status, journal and notification: diverged
+ok 34 - one actionable blocker in status, journal and notification: upstream
+ok 35 - one actionable blocker in status, journal and notification: conflict
+ok 36 - one actionable blocker in status, journal and notification: dependency
+ok 37 - legacy pending with checked boxes has no permission to send or replay
+ok 38 - disabled transfer and changed endpoint after restart cannot grant a retry
+ok 39 - new blocker survives a crash after finalization and is announced only once
+ok 40 - history graft cannot hide an unknown parent from delivery checks
+ok 41 - registration revoked before the transfer, unrelated project still finishes
+ok 42 - a concurrent remote advance invalidates the previously authorized retry
+ok 43 - no delivery probes or retries when automatic transfer is off
+ok 44 - confirmed transfer cannot complete a task reopened before finalization
+ok 45 - a late state report cannot replace evidence or bypass the retry delay
+ok 46 - a changed upstream fetch URL also invalidates a pinned push URL
+ok 47 - a transfer cannot proceed after a parallel edit at the last upstream check
+ok 48 - review: hidden index edits during the upstream check stop a shared transfer
+ok 49 - review: a shared task cannot deliver an ignored submodule
+ok 50 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 51 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+not ok 52 - preserve queue and run history, apply once, modern=false
+not ok 53 - preserve queue and run history, apply once, modern=true
+not ok 54 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 55 - refuse before stopping for unconfirmed-commit
+ok 56 - refuse before stopping for unconfirmed-remote
+ok 57 - refuse before stopping for no-space
+ok 58 - refuse before stopping for package-changed
+ok 59 - refuse before stopping for config-changed
+ok 60 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 61 - after an interrupted stop the external process recovers once, even across a second interruption
+not ok 62 - legacy pending must predate the handoff and belong to its verified history
+not ok 63 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 64 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 65 - reject a changed executor before taking the pause
+ok 66 - the service adapter checks both processes and restores only its own systemd override
+ok 67 - the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 68 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+not ok 69 - the external worker waits for the Git index lock without removing it
+ok 70 - a failed handoff transfer releases only the technical pause, retaining the repository block
+not ok 71 - a crash after starting the new package recovers the prior version without a second activation
+ok 72 - review: a changed upstream during the last idle check prevents shutdown
+ok 73 - review: the service adapter rechecks the handoff after waiting for children
+ok 74 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+ok 75 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 76 - live idle dispatcher receives only a queue wake after three minutes, never on dry run
+ok 77 - proven failed service can be started once, without changing worker state
+ok 78 - no start and an explicit reason for manual-stop
+ok 79 - no start and an explicit reason for unknown-failure
+ok 80 - no start and an explicit reason for owner-disabled
+ok 81 - no start and an explicit reason for review
+ok 82 - no start and an explicit reason for service-busy
+ok 83 - no start and an explicit reason for ownership
+ok 84 - no start and an explicit reason for live-group
+ok 85 - no start and an explicit reason for maintenance
+ok 86 - no start and an explicit reason for release
+ok 87 - no start and an explicit reason for paused
+ok 88 - no start and an explicit reason for critical-memory
+ok 89 - repeat checks under the dispatcher lock reject a concurrent change of version
+ok 90 - repeat checks under the dispatcher lock reject a concurrent change of pause
+ok 91 - repeat checks under the dispatcher lock reject a concurrent change of capacity
+ok 92 - repeat checks under the dispatcher lock reject a concurrent change of owner
+ok 93 - repeat checks under the dispatcher lock reject a concurrent change of service
+ok 94 - intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+ok 95 - idle retries wait five minutes, at most two are requested per hour
+ok 96 - crash before action leaves durable intent and forbids replay
+ok 97 - crash after action leaves durable intent and forbids replay
+ok 98 - a timeout is unresolved until a new daemon owns the lock
+ok 99 - fd90571 after interruption at checking reconciles without replay
+ok 100 - fd90571 after interruption at ready reconciles without replay
+ok 101 - real conflict keeps pending and review intact while independent work proceeds
+ok 102 - both worker and transfer groups must be absent, even with no surviving leader
+ok 103 - dispatcher advertises support for this invocation and consumes wake without polling
+ok 104 - systemd adapter requires matching dispatcher capability and starts only the fixed unit
+ok 105 - pause during intent write wins, cancellation does not consume an attempt
+ok 106 - failed unit does not obscure an inconsistent running plan or a missing plan
+ok 107 - a change of current run during the final check invalidates the request
+ok 108 - owner opt-out and a changed configuration prevent any recovery
+ok 109 - blocked Git with no independent work asks for review
+ok 110 - inconsistent current task prevents a start with an unfinished run
+ok 111 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+ok 112 - review: an incomplete start receipt cannot authorize a pending Git transfer
+ok 113 - pin both installed packages, the verified runtime, timer and external executor
+ok 114 - require the committed review and exact rehearsal version
+ok 115 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 116 - fail closed on unconfirmed-remote
+ok 117 - fail closed on package-changed
+ok 118 - fail closed on owner-unconfirmed
+ok 119 - fail closed on partial
+ok 120 - fail closed on timer
+ok 121 - only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 122 - real Caddy protects the packaged panel during installation and after rollback
+ok 123 - minimal observer rights and a separate, serialized external unit
+ok 124 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 125 - reject ambiguous commands without probing a host or using a caller-supplied path
+ok 126 - a project curator may log a scheduled check while its settings stay intact
+ok 127 - restart during switching cannot replay installation or clear a late owner pause
+ok 128 - an unverifiable rollback keeps the queue guarded and never claims success
+ok 129 - review: rollback uses verified readers even when the installed package is damaged
+ok 130 - CLI starts without observer state, dry run and status are read-only, tick writes privately
+ok 131 - boot timer is independent of web, bounded oneshot ends before the next minute
+ok 132 - active service must own daemon.lock, PID reuse fails closed, text cannot launch commands
+ok 133 - dispatcher failure uses dated snapshot even after workers disappear, repeats one incident
+ok 134 - owner disable persists across a new CLI process and cannot be undone by stale controls
+ok 135 - journal is limited by both size and age, including after clock changes
+ok 136 - separate invocations warm up the second slot conservatively and forget it after a gap
+ok 137 - week without web, two sessions expire at 10:00 MSK, outage at 12:20 and restart
+ok 138 - one writer even when a second process ticks during the first probe
+ok 139 - disk pressure is diagnosed, ENOSPC before rename leaves old state and both pauses intact
+ok 140 - missing workers never trigger import, unsafe storage or bad state never resets owner mode
+ok 141 - clock jumps and delayed timer status cannot authorize a cached queue check
+ok 142 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 143 - owner summary projects only the selected catalog and has a safe task or journal destination
+ok 144 - Caddy authenticates the owner for global and selected overview, journal and mode
+ok 145 - sending a recovery request does not clear an open queue incident
+ok 146 - owner can use the monitor on the Overview and guest sees no card
+ok 147 - review: a gap in observations does not resolve or duplicate an idle alert
+ok 148 - live queue wins over done primary and offline web, idle only after three full minutes
+ok 149 - empty queue excludes historical primary, standalone work still counts
+ok 150 - quiet long assignment remains healthy and occupies the only slot
+ok 151 - second slot counts only a real dispatcher candidate, never an observation
+ok 152 - owner pauses override readiness, a paused plan leaves its neighbour eligible
+ok 153 - manual step, explicit question and attempt ceiling require the owner
+ok 154 - login, account limit, quota, critical disk and retry are distinct waits
+ok 155 - Git review holds its own resources and cannot mask another ready project
+ok 156 - gap, lost readiness or assignment between checks breaks the idle streak
+ok 157 - failed or stopped service, uncertain ownership, missing or stale pulses allow only diagnostics
+ok 158 - invalid plans, inconsistent preview and damaged worker data never authorize an action
+ok 159 - plans in the same project produce one result for the dispatcher candidate
+ok 160 - changing priority or pausing between samples cannot inherit an old idle interval
+ok 161 - replaying a frozen snapshot or a corrupt previous interval cannot prove idle
+ok 162 - missing or contradictory ownership and capacity data cannot prove readiness
+ok 163 - a missed worker signal breaks the idle streak even when the preview still finds a free slot
+ok 164 - repeated outages have a duration and do not erase local waits
+ok 165 - legacy interruption requires review even when the queue is empty
+ok 166 - a retained manual hold also blocks another plan sharing the resource
+ok 167 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 168 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 169 - an unverifiable start time cannot authorize killing a process
+ok 170 - empty directory imports the configured primary once, without touching the markdown
+ok 171 - legacy import preserves paused, deadlines, counters, queue order and account data
+ok 172 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 173 - legacy import preserves auth, deadlines, counters, queue order and account data
+ok 174 - legacy import preserves halted, deadlines, counters, queue order and account data
+ok 175 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 176 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 177 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 178 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 179 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 180 - invalid account data and an inconsistent plan identity cannot silently change the target
+ok 181 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 182 - failed rename during import or commit leaves only the previous readable state
+ok 183 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 184 - overlapping writes from the same process cannot overwrite a newer version
+ok 185 - review: first CLI addition preserves the active standalone plan
+ok 186 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 187 - review: codexOnly import binds the legacy deadline to the actual executor
+ok 188 - review: invalid legacy auth data must not be coerced into account names
+ok 189 - legacy completed plan with no next task and currentTask=null has usable status
+ok 190 - legacy completed plan with no next task and currentTask="" has usable status
+ok 191 - legacy completed plan with no next task and currentTask=undefined has usable status
+1..191
+# tests 191
+# suites 0
+# pass 184
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 291687.887591
+
+[git-final] node --test test/git-isolation-release.test.mjs
+exit 0 · sha256 e0387ff205ba4683e1df084fdb1091c75b7cba197c6001eef7b88a07892e2776
+ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 2 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 3 - preserve queue and run history, apply once, modern=false
+ok 4 - preserve queue and run history, apply once, modern=true
+ok 5 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 6 - refuse before stopping for unconfirmed-commit
+ok 7 - refuse before stopping for unconfirmed-remote
+ok 8 - refuse before stopping for no-space
+ok 9 - refuse before stopping for package-changed
+ok 10 - refuse before stopping for config-changed
+ok 11 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 12 - after an interrupted stop the external process recovers once, even across a second interruption
+ok 13 - legacy pending must predate the handoff and belong to its verified history
+ok 14 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 15 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 16 - reject a changed executor before taking the pause
+ok 17 - the service adapter checks both processes and restores only its own systemd override
+ok 18 - the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 19 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 20 - the external worker waits for the Git index lock without removing it
+ok 21 - a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 22 - a crash after starting the new package recovers the prior version without a second activation
+ok 23 - review: a changed upstream during the last idle check prevents shutdown
+ok 24 - review: the service adapter rechecks the handoff after waiting for children
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32785.248731
+
+[full] node --check scripts/system-curator.mjs && TZ=UTC npm test && node scripts/system-curator-release.mjs rehearse --isolated
+exit 0 · sha256 661b0ab1e47108204090880bc90325d794aabecc5cfa52c4bf88f04f985b684b
+START 2026-12-21T15:27:18Z
+ok 1 - lib/test-postgres-guard.mjs
+ok 2 - no accounts in config → one primary account without configDir
+ok 3 - accounts keep config order; missing configDir is null
+ok 4 - empty or repeated account names are a config error
+ok 5 - accountEnv: no configDir → empty env, else CLAUDE_CONFIG_DIR
+ok 6 - one account, no limits → stays on it, no switch
+ok 7 - old state without account fields → primary, no switch
+ok 8 - primary in limit → fallback to spare
+ok 9 - already on spare while primary still limited → no switch
+ok 10 - both in limit → null; earliestReset is the nearest reset
+ok 11 - earliestReset without limits → null
+ok 12 - primary reset has passed → back to primary
+ok 13 - reset exactly now counts as passed
+ok 14 - spare marked auth and primary limited → null
+ok 15 - spare marked auth, primary free → primary
+ok 16 - current account gone from config → treated as primary, no switch
+ok 17 - codex account: kind codex, codexHome kept, configDir null
+ok 18 - accounts with only codex: the primary Claude account is added first, Claude stays the head
+ok 19 - a codex account named like the implicit primary is a config error
+ok 20 - unknown account kind is a config error
+ok 21 - accountEnv: codex account → CODEX_HOME only; codex without home → empty
+ok 22 - executor codex: ordinary task → codex
+ok 23 - executor codex: [planner] task → Claude primary, never codex
+ok 24 - executor codex: [planner] task with all Claude accounts out → null even if codex is free
+ok 25 - codex in limit → Claude primary, switched fallback
+ok 26 - codex not logged in → Claude, switched fallback
+ok 27 - codex and Claude primary in limit → Claude spare
+ok 28 - already on Claude while codex still limited → no switch
+ok 29 - all executors in limit → null; earliestReset is the nearest of them
+ok 30 - codex limit reset has passed → back to codex
+ok 31 - [planner] task while on codex → Claude without a switch
+ok 32 - no executor field → codex account is never picked, Claude as before
+ok 33 - executor codex without a codex account → Claude as before
+ok 34 - without executor pickExecutor matches pickAccount on old states
+ok 35 - executor: Codex reset offset -1 ms from now
+ok 36 - executor: Codex reset offset 0 ms from now
+ok 37 - executor: Codex reset offset 1 ms from now
+ok 38 - branch at first, middle and last user and assistant messages copies exactly the inclusive prefix
+ok 39 - branch before a compaction boundary excludes later messages, state and duplicate commands
+ok 40 - branch owns only prefix uploads and Markdown images even after clear and permanent purge
+ok 41 - unsafe or missing uploads fail without publishing a partial branch
+ok 42 - a branch of Общий never becomes the destination for unscoped legacy requests
+ok 43 - 1200 original messages page backwards by stable ID, including across byte boundaries
+ok 44 - local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+ok 45 - failed atomic write rejects before accepting the draft, retry starts fresh only once
+ok 46 - revoked decision and assistant echoes stay out of both summary and tail across restart
+ok 47 - unsafe summary path cannot expose data or replace a file
+ok 48 - current memory permits the complete exchange in the tail, revocation invalidates it
+ok 49 - restart between summary publication and new run never resumes the old prefix
+ok 50 - damaged summary blocks unsafe replay but original messages remain readable via API
+ok 51 - page reads do not load the full file or materialize all older messages
+ok 52 - the prompt and full last turn must fit the usable window before accepting the next draft
+ok 53 - local editable preview has five sections, cancels without writes and excludes private material
+ok 54 - only approved text and reference survive restart, parent expiry and the first fresh provider session
+ok 55 - assistant echoes of revoked memory stay out of previews and branched replay
+ok 56 - source changes after preview invalidate confirmation and branch, including restore
+ok 57 - Caddy /pult/ enforces owner, origin, project, version, PID and safe paths on all three POSTs
+ok 58 - confirmation binds the preview to its source even with identical legacy versions in two projects
+ok 59 - approved free-form summary and reference still reach a fresh session after local compaction
+ok 60 - latest request at 79% of usable window controls next resume across restart
+ok 61 - latest request at 80% of usable window controls next resume across restart
+ok 62 - latest request at 81% of usable window controls next resume across restart
+ok 63 - custom threshold uses unrounded values, meter and session are isolated by model and topic
+ok 64 - missing telemetry uses a labelled estimate only with a known capacity, never totals or quota
+ok 65 - last_token_usage counts cached input once and ignores cumulative and weekly values
+ok 66 - same model retains the measured capacity without reusing stale usage on a later run
+ok 67 - reject a draft that cannot fit with a full exchange and the response reserve
+ok 68 - a configured capacity can change, only a measured window overrides it
+ok 69 - review: a final assistant request without usage must not inherit a tool turn measurement
+ok 70 - empty installation has one empty Общий topic and no project history
+ok 71 - verified byte copies, both sessions and links survive import, restart and rollback
+ok 72 - invalid history reports the line and leaves every original available for retry
+ok 73 - migration refuses a live PID (including old format), unknown PID or linked files
+ok 74 - disk full, copy mismatch or new process before publication never exposes a partial store
+ok 75 - rollback refuses a running topic and detects backup or legacy corruption
+ok 76 - project and topic pairs isolate files, history, PID, recovery and sessions
+ok 77 - open handles cannot modify the old tree after a transition or access a detached project
+ok 78 - a live legacy-format PID cannot be overwritten by topic recovery
+ok 79 - a malformed session, symlinked uploads directory or topic must fail closed
+ok 80 - a panel with no configured projects still opens Общий
+ok 81 - refused import keeps the old panel readable and preserves the bad line verbatim
+ok 82 - a change of directory needs an explicit binding to recover the same topic
+ok 83 - review: migrated session cannot resume over a newer run by another provider
+ok 84 - only an absent pair selects Общий, reset retires the old ID and keeps old files
+ok 85 - two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+ok 86 - project context, mentions and resume are independent of active plan and restart
+ok 87 - uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+ok 88 - resource limits, quota and executor reservations prevent conflicting starts
+ok 89 - late reply after disconnect stays in its topic and old request IDs survive the page limit
+ok 90 - dispatcher reservations count towards resources and quota for project chats
+ok 91 - Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+ok 92 - reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+ok 93 - symlink or hard link cannot serve, attach, publish or overwrite another chat file
+ok 94 - a second server must not mistake a live topic for an orphan
+ok 95 - legacy stop cannot ignore a stale run ID in the query string
+ok 96 - a substituted web root cannot receive images or chat history during migration
+ok 97 - dispatcher locks and normal quota apply without changing the queue or active plan
+ok 98 - a live PID outside the server cannot be reset or overwritten
+ok 99 - steers have their own ordered history and SSE entries, search hits and branch point
+ok 100 - restart preserves legacy IDs and resolves interrupted delivery once without replay
+ok 101 - compaction keeps whole turns, short clarifications and the original question’s memory boundary
+ok 102 - two devices share one pending request, serialize the next, and replay receipts across runs
+ok 103 - stop with a pending and a queued request cannot forward either into another topic or turn
+ok 104 - delivery result survives retries without another RPC: lost
+ok 105 - delivery result survives retries without another RPC: ended
+ok 106 - delivery result survives retries without another RPC: wrong
+ok 107 - delivery result survives retries without another RPC: reject
+ok 108 - delivery result survives retries without another RPC: unsupported
+ok 109 - delivery result survives retries without another RPC: internal
+ok 110 - /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+ok 111 - /pult/ general chat exposes unsupported steering without retrying as a new message
+ok 112 - completed general turn offers a separate message while the process is still closing
+ok 113 - steering in general requires an explicit address even for legacy chat
+ok 114 - confirmed steer has the same message version in worker memory and panel history
+ok 115 - два уточнения до завершения инструмента в одном ходе · 1440
+ok 116 - при отказе видны черновик, статус и остановка · 1440
+ok 117 - позиция при чтении длинного ответа сохраняется до результата · 1440
+ok 118 - два уточнения до завершения инструмента в одном ходе · 390
+ok 119 - при отказе видны черновик, статус и остановка · 390
+ok 120 - позиция при чтении длинного ответа сохраняется до результата · 390
+ok 121 - build binds server, transport, UI and installer, keeps the Curator overlay for rollback
+ok 122 - only reviewed Task 7 with confirmed Codex proof can start the external unit
+ok 123 - wait for completion and every chat, then switch once without clearing a user pause
+ok 124 - reject a wrong commit and changed inputs before stopping the panel
+ok 125 - an interrupted switch never applies again, a corrupt backup is reported
+ok 126 - missing or incompatible Codex blocks the switch, invalid modes never submit
+ok 127 - loopback panel with Caddy / login
+ok 128 - loopback panel with Caddy / failed-start
+ok 129 - loopback panel with Caddy / apply
+ok 130 - restore damaged chat or Curator settings from this switch, keep newer dispatcher events
+ok 131 - a refused return before stopping leaves the applied package eligible for manual rollback
+ok 132 - two clarifications reach the same suspended turn in one private process
+ok 133 - steer never reports delivery or retries on wrong
+ok 134 - steer never reports delivery or retries on reject
+ok 135 - steer never reports delivery or retries on lost
+ok 136 - steer never reports delivery or retries on timeout
+ok 137 - steer never reports delivery or retries on ended
+ok 138 - stop interrupts only the active turn and reaps the process, pause
+ok 139 - stop interrupts only the active turn and reaps the process, stuck
+ok 140 - older protocol keeps exec chat, legacy session and image input, without steering
+ok 141 - legacy resume with images, then a different profile or directory gets a fresh thread and context
+ok 142 - failure without a second request, then explicit recovery, wrong-home
+ok 143 - failure without a second request, then explicit recovery, wrong-cwd
+ok 144 - failure without a second request, then explicit recovery, limit
+ok 145 - failure without a second request, then explicit recovery, lost-start
+ok 146 - notifications racing the start acknowledgement are filtered by its eventual turn id
+ok 147 - stop after turn/completed while the child is closing preserves the answer
+ok 148 - method missing during a turn disables steering without sending again
+ok 149 - another engine never exposes a steering channel
+ok 150 - early rejection cannot be retried after turn/start with the same request ID
+ok 151 - stop while the incompatible app-server closes cancels the fallback
+ok 152 - stop reaps a background tool after its parent exits
+ok 153 - rollback reader excludes refused and ambiguous instructions and respects revoked memory
+ok 154 - клавиатура, две вкладки, порядок и черновик при позднем подтверждении
+ok 155 - телефон, диктовка и переключение проектов во время уточнения
+ok 156 - сбой доставки сохраняет черновик · reject
+ok 157 - сбой доставки сохраняет черновик · lost
+ok 158 - при недоступности уточнений поле и отдельная остановка остаются доступны
+ok 159 - завершившийся до доставки ход требует явного отдельного сообщения
+ok 160 - квитанция без ответа HTTP · перезагрузка
+ok 161 - квитанция без ответа HTTP · новый черновик
+ok 162 - migration, legacy reset on desktop, cancellation, then restore on a separate phone client
+ok 163 - clear hides history, files, memory source and handles, restore preserves both conversations
+ok 164 - exact UTC cutoff, repeated startup purge of migrated chat, verified rollback and shared attachments
+ok 165 - archive survives periodic purge, last second restore wins, another expired topic is purged
+ok 166 - Caddy /pult/ trash matrix includes preview, wrong pair, CSRF, confirmation and stale versions
+ok 167 - busy topic, live PID and substituted paths cannot be removed or restored
+ok 168 - a live PID in one expired directory does not block the rest, restart finishes an interrupted purge
+ok 169 - restore holding the web lock just before expiry survives a concurrent sweep at the deadline
+ok 170 - deleting the only Общий creates no successor on stale upload links and remains restartable
+ok 171 - legacy reset respects explicit cancellation
+ok 172 - a damaged timestamp never authorizes purging
+ok 173 - review: unscoped migrated image follows its original Общий through restore only
+ok 174 - local Russian editor, example 1
+ok 175 - local Russian editor, example 2
+ok 176 - local Russian editor, example 3
+ok 177 - local Russian editor, example 4
+ok 178 - local Russian editor, example 5
+ok 179 - local Russian editor, example 6
+ok 180 - local Russian editor, example 7
+ok 181 - local Russian editor, example 8
+ok 182 - local Russian editor, example 9
+ok 183 - local Russian editor, example 10
+ok 184 - local Russian editor, example 11
+ok 185 - local Russian editor, example 12
+ok 186 - local Russian editor, example 13
+ok 187 - local Russian editor, example 14
+ok 188 - local Russian editor, example 15
+ok 189 - local Russian editor, example 16
+ok 190 - local Russian editor, example 17
+ok 191 - local Russian editor, example 18
+ok 192 - local Russian editor, example 19
+ok 193 - local Russian editor, example 20
+ok 194 - local Russian editor, example 21
+ok 195 - local Russian editor, example 22
+ok 196 - local Russian editor, example 23
+ok 197 - local Russian editor, example 24
+ok 198 - local Russian editor, example 25
+ok 199 - local Russian editor, example 26
+ok 200 - local Russian editor, example 27
+ok 201 - local Russian editor, example 28
+ok 202 - local Russian editor, example 29
+ok 203 - local Russian editor, example 30
+ok 204 - local Russian editor, example 31
+ok 205 - local Russian editor, example 32
+ok 206 - local Russian editor, example 33
+ok 207 - local Russian editor, example 34
+ok 208 - local Russian editor, example 35
+ok 209 - local Russian editor, example 36
+ok 210 - local Russian editor, example 37
+ok 211 - local Russian editor, example 38
+ok 212 - local Russian editor, example 39
+ok 213 - local Russian editor, example 40
+ok 214 - local Russian editor, example 41
+ok 215 - local Russian editor, example 42
+ok 216 - local Russian editor, example 43
+ok 217 - local Russian editor, example 44
+ok 218 - local Russian editor, example 45
+ok 219 - local Russian editor, example 46
+ok 220 - local Russian editor, example 47
+ok 221 - local Russian editor, example 48
+ok 222 - local Russian editor, example 49
+ok 223 - local Russian editor, example 50
+ok 224 - local Russian editor, example 51
+ok 225 - local Russian editor, example 52
+ok 226 - local Russian editor, example 53
+ok 227 - local Russian editor, example 54
+ok 228 - mark unclear speech in both versions without guessing or losing nearby edits
+ok 229 - real editor leaves ambiguous negation for review between two safe edits
+ok 230 - reject changes to meaning, polarity, emphasis, identities and literal data per sentence
+ok 231 - bounded input, including a long token and punctuation without word breaks
+ok 232 - editor failure leaves an exact usable transcript and does not expose errors
+ok 233 - spoken instructions are plain data, including shell syntax
+ok 234 - review: preserve the connection between a prerequisite and the action that follows
+ok 235 - local decoder accepts microphone containers, feeds WAV over stdin, never writes audio
+ok 236 - local decoder rejects playlists, mismatches, corrupt streams and excess bytes or decoded samples
+ok 237 - local decoder handles unavailable model, failure, timeout and cancellation without exposing output
+ok 238 - local decoder ignores linked files and cuts off runaway output
+ok 239 - Caddy /pult/ voice matrix, scoped cancellation, limits and no persistence
+ok 240 - voice returns both versions in the same scope without executing or saving dictation
+ok 241 - one worker, bounded queue, cancellation while waiting and recovery when capacity returns
+ok 242 - disconnect, restart and removal kill the worker and discard pending audio
+ok 243 - failure, unavailable model and chunked overload leave no audio, transcripts or stuck queue
+ok 244 - cancel an incomplete upload and reject ambiguous or missing scope
+ok 245 - SIGKILL of the server does not leave an orphan or recover a recording on restart
+ok 246 - диктовка, версии, последовательные вставки и явная отправка · 1440
+ok 247 - диктовка, версии, последовательные вставки и явная отправка · 390
+ok 248 - ожидание, правки, другая тема и удаление исходной темы
+ok 249 - обычный ввод при недоступном микрофоне · denied
+ok 250 - обычный ввод при недоступном микрофоне · missing
+ok 251 - обычный ввод при недоступном микрофоне · insecure
+ok 252 - обычный ввод при недоступном микрофоне · format
+ok 253 - отмена записи, смена вкладки, прерывание устройства и потеря сети
+ok 254 - отмена ожидания разрешения освобождает поздно полученный микрофон
+ok 255 - распознавание ожидающего запроса можно отменить
+ok 256 - спорный фрагмент выделен в обеих версиях
+ok 257 - при отказе очистки доступен оригинал, после тишины остаётся черновик
+ok 258 - таймер предупреждает о лимите и останавливает микрофон
+ok 259 - ограничение черновика сохраняет расшифровку и уже набранный текст
+ok 260 - границы меню темы, подсказка и три строки диктовки на узком экране
+ok 261 - сохранение проверенной диктовки в личные идеи сохраняет черновик чата
+ok 262 - epoch format
+ok 263 - pm today
+ok 264 - time already passed today → tomorrow
+ok 265 - zone in parens
+ok 266 - minutes with am/pm
+ok 267 - date + time
+ok 268 - garbage → null
+ok 269 - unknown limit text → limit без resetAt
+ok 270 - resetAt in the past is dropped
+ok 271 - resetAt more than 8 days ahead is dropped
+ok 272 - limit with valid reset keeps resetAt
+ok 273 - auth wins over limit
+ok 274 - timeout
+ok 275 - ok
+ok 276 - nonzero without patterns → error
+ok 277 - successful run whose text mentions limits stays ok
+ok 278 - failed run mentioning another service authentication is an error, not auth
+ok 279 - claude login prompt is auth
+ok 280 - codex: turn.completed is ok, even with limit/auth words in the agent text and a transient error
+ok 281 - codex: turn.failed without limit or auth → error with the failure message
+ok 282 - codex: usage limit takes resetAt from the exhausted rate_limits window
+ok 283 - codex: both windows exhausted → the later reset
+ok 284 - codex: a date without a timezone is not a trustworthy reset
+ok 285 - codex: usage limit without a time → limit without resetAt
+ok 286 - codex: time-only retry always uses the fallback delay
+ok 287 - codex: 401 Unauthorized → auth
+ok 288 - codex: exit 0 but turn.failed → not ok
+ok 289 - codex: crash without JSON → error with the output tail
+ok 290 - codex: killed mid-turn — limit/auth words in the agent output are not the failure
+ok 291 - codex: JSON events plus a plain-text failure line on stderr → still matched
+ok 292 - codex: plain-text «Not logged in» without JSON → auth
+ok 293 - codex: timeout
+ok 294 - codex: a 401 for Claude stays under Claude patterns (no codex auth rules)
+ok 295 - codex usage: tokens from turn.completed, no cost
+ok 296 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=UTC
+ok 297 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=Europe/Warsaw
+ok 298 - codex: structured run events select the latest valid future reset: both exhausted
+ok 299 - codex: structured run events select the latest valid future reset: weekly only
+ok 300 - codex: structured run events select the latest valid future reset: weekly as sole primary
+ok 301 - codex: structured run events select the latest valid future reset: weekly window without primary
+ok 302 - codex: structured run events select the latest valid future reset: past window and future window
+ok 303 - codex: structured run events select the latest valid future reset: invalid reset alongside valid reset
+ok 304 - codex: structured run events select the latest valid future reset: invalid utilization alongside valid reset
+ok 305 - codex: structured run events select the latest valid future reset: one second ahead
+ok 306 - codex: last structured run snapshot supersedes older session telemetry
+ok 307 - codex: session source belongs to the running account
+ok 308 - codex: missing/invalid/past telemetry and refusal just after reset use a short retry
+ok 309 - codex: successful, auth, error and timeout runs never consult session telemetry
+ok 310 - codex: run ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 311 - codex: session ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 312 - codex: run ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 313 - codex: session ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 314 - once: limit uses the running account's CODEX_HOME (configured)
+ok 315 - once: limit uses the running account's CODEX_HOME (inherited)
+ok 316 - once: limit uses the running account's CODEX_HOME (empty config)
+ok 317 - status: an incomplete Codex snapshot shows its available window
+ok 318 - once with FAKE_MODE=limit → status sleeping
+ok 319 - run stops with halted after 3 failures
+ok 320 - run completes when fake ticks boxes
+ok 321 - second daemon exits immediately
+ok 322 - status prints progress and APK line
+ok 323 - status: executor codex → limits line from the sessions log; no data → понятная строка
+ok 324 - status with an old config without projects prints the plan from planPath
+ok 325 - resume clears halted state
+ok 326 - stale lock from a previous boot does not block the daemon
+ok 327 - daemon killed mid-iteration still counts the attempt
+ok 328 - pushAfterTask pushes the project after each finished task
+ok 329 - without pushAfterTask nothing is pushed
+ok 330 - a failed push is logged and does not stop the autopilot
+ok 331 - an unfinished task is not pushed
+ok 332 - ntfy: a notification per finished task and one when the plan is done
+ok 333 - ntfy: a restart of an already stopped autopilot does not notify again
+ok 334 - ntfy: halting after repeated failures notifies once
+ok 335 - ntfy: hitting a usage limit notifies with the resume time
+ok 336 - commands: status during an iteration is answered before it ends, state.json untouched
+ok 337 - commands: pause during an iteration lets it finish, then pauses before the next task
+ok 338 - commands: a halted autopilot stays up and resume runs the task again
+ok 339 - commands: resume while sleeping after a limit runs without waiting for nextAttemptAt
+ok 340 - commands: a restart does not replay a command already handled
+ok 341 - commands: CLI resume wakes a daemon waiting in a stopped state
+ok 342 - commands: resume during an iteration cancels an earlier pause
+ok 343 - commands: a pause acknowledged during an iteration survives a daemon restart
+ok 344 - switch: status читает active.json
+ok 345 - switch: между задачами — текущая задача A доходит до конца, дальше план B
+ok 346 - switch: «пауза» после запроса переключения — план B выбран, но автопилот на паузе
+ok 347 - switch: запрос на несуществующий план не роняет демон и не меняет active.json
+ok 348 - switch: запись projects без projectDir не роняет демон при переключении
+ok 349 - switch: из остановленного состояния демон сразу начинает план B
+ok 350 - model: restart after a counted attempt runs the next step up and logs it
+ok 351 - model: unmarked task without defaultModel uses standard
+ok 352 - model: invalid defaultModel stops the autopilot from starting
+ok 353 - task models end to end: once ×3 with fake-claude.sh → run log, runs.jsonl, stats
+ok 354 - planner: [planner] task runs with the planner role and rules, standard by default
+ok 355 - planner: an ordinary task keeps the usual prompt
+ok 356 - planner: «НУЖЕН ЧЕЛОВЕК» without ticks → failed attempts, then halted with the reason from the log
+ok 357 - queue: A до [manual] → B, C убран, галочка в A → A после текущей задачи B → done
+ok 358 - queue: два плана ждут, третий завершён → waiting-user с обоими, без переключений, «Ждёт вас» по разу
+ok 359 - queue: switch.json во время работы ставит план первым в очередь
+ok 360 - queue: пропавший план пропускается с уведомлением, битый queue.json — работа без очереди
+ok 361 - queue: current plan deleted, the other plan waits for the user → waiting-user, no crash
+ok 362 - queue: an edit to queue.json while a notification is being sent is kept
+ok 363 - queue: the active plan missing from the queue goes to its end, not first
+ok 364 - waiting-user: a tick of the manual task in the current plan continues it without resume
+ok 365 - waiting-user: the next task is [manual] too → waiting-user for it, «ждёт вас» once per task, no loop
+ok 366 - waiting-user: the tick finishes the current plan → «План выполнен» and the next plan of the queue, no resume
+ok 367 - waiting-user only: paused with a runnable next task stays put
+ok 368 - waiting-user only: halted with a runnable next task stays put
+ok 369 - queue switch: a plan that had halted gets its task run again (attempt 1), not halted
+ok 370 - switch.json: a plan that had halted gets its task run again (attempt 1), not halted
+ok 371 - plan warnings go to the log once
+ok 372 - queue add with a missing plan fails and writes nothing
+ok 373 - queue add appends plans and keeps duplicates out
+ok 374 - queue list shows numbers, plan, progress and the task it waits for
+ok 375 - queue list on an empty queue says so
+ok 376 - queue up and remove work by number
+ok 377 - status shows the queue and what waits for you
+ok 378 - status without a queue has no queue blocks
+ok 379 - accounts: a limit on the primary → the same task on the spare in the same run, no sleeping, attempt 1
+ok 380 - accounts: the primary reset has passed → the next task runs on the primary, «Вернулся» logged once
+ok 381 - accounts: a limit on both → one sleeping until the earliest reset, no switch loop
+ok 382 - accounts: idle with every account limited (after «продолжить») → state saved as sleeping until the earliest reset
+ok 383 - accounts: a retry keeps its deadline until it expires, then shows the limit reset
+ok 384 - accounts: without accounts a limit sleeps and state.json has no account fields (old state.json reads)
+ok 385 - accounts: status prints the account and its active limits; resume keeps a limit not yet reset
+ok 386 - promptTemplate: ordinary task on codex gets prompt-codex.md, planner and claude keep theirs
+ok 387 - codex: ordinary, [planner], ordinary → codex, claude, codex; runs record executors and stats group by level
+ok 388 - codex: a limit on the 1st task → the same task on Claude at once, attempt 1, one notification; reset passed → next task back on codex
+ok 389 - codex: not logged in → the task goes on on Claude, the autopilot does not stop with auth
+ok 390 - codex: a crash without JSON is an ordinary error with the output tail in the log
+ok 391 - status CLI starts with now title/details for waiting-user, sleeping, halted and legacy state
+ok 392 - workers CLI lists stable targets and applies an addressed command once
+ok 393 - real limits card in Europe/Warsaw: reset boundary and partial telemetry
+ok 394 - isolated refusal → persisted sleep → reset → short retry (UTC)
+ok 395 - isolated refusal → persisted sleep → reset → short retry (Europe/Warsaw)
+ok 396 - review: once and the real card share the account reset (relative config)
+ok 397 - review: once and the real card share the account reset (relative inherited)
+ok 398 - review: once and the real card share the account reset (default HOME)
+ok 399 - review: once and the real card share the account reset (stdout)
+ok 400 - review: once and the real card share the account reset (long stdout)
+ok 401 - review: once and the real card share the account reset (stderr)
+ok 402 - review: real API resets Codex at the boundary while Claude requests stay cached
+ok 403 - review: application items and malformed containers cannot override genuine telemetry
+ok 404 - review: saved run telemetry stays with its account and cannot regress to an older event
+ok 405 - parseCommand recognises whitelisted words, case and edge spaces ignored
+ok 406 - parseCommand rejects everything else
+ok 407 - pause when idle stops now
+ok 408 - pause while a task runs waits for the task
+ok 409 - pause when already stopped changes nothing
+ok 410 - resume clears halted attempts
+ok 411 - resume wakes a sleeping autopilot
+ok 412 - resume while busy changes nothing
+ok 413 - resume while busy cancels a pending pause
+ok 414 - status replies with the summary
+ok 415 - unknown command lists the known ones
+ok 416 - statusText shows progress and next task
+ok 417 - statusText: модель текущей задачи
+ok 418 - statusText starts with now title and details, then retains the old summary
+ok 419 - empty startup creates one private snapshot, repeated migration preserves it
+ok 420 - additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+ok 421 - stable IDs isolate namesakes, runs, releases and existing task conversations
+ok 422 - Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+ok 423 - control routes reject symlink substitutions, including after a valid write
+ok 424 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 425 - Caddy protects curator settings, freezes the series and serializes owner actions
+ok 426 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 427 - Сквозная репетиция пульта на двух устройствах
+ok 428 - one anonymous diagnosis per failed run, only the scheduled retry receives advice
+ok 429 - budget and loop guard escalate once, decision disappears on the next run
+ok 430 - busy session costs nothing, untrusted reply becomes a single concrete question
+ok 431 - late answers cannot reach a changed, completed or stopped plan
+ok 432 - no intervention when disabled, paused, auth, quota, manual decision or deployment
+ok 433 - final inspection distinguishes tests, review, local artifact and deployment evidence
+ok 434 - web scheduler uses the planner in an isolated session, respecting quota and login
+ok 435 - legacy retry receipt and missing proof, no stale help after plan change or owner stop
+ok 436 - same receipt cannot trigger a second request after re-enabling, including in the same millisecond
+ok 437 - approved diff pauses, waits for a writer, commits only the open step and preserves owner staging
+ok 438 - owner pause survives, completed or replaced plan, changed HEAD and disabled watch invalidate preview
+ok 439 - while waiting for writer, recheck completion and never release an intervening owner pause
+ok 440 - Caddy and Chromium protect curator plan preview, cancellation and explicit commit
+ok 441 - both CLI loops deliver a single hint in the actual retry prompt
+ok 442 - reopened plan cannot borrow the previous completion report while its own is being written
+ok 443 - legacy plan edit preserves the original retry and pauses before the final writer check
+ok 444 - project watch never fills decisions with old finished plans, stop removes its own issues
+ok 445 - disabled assistance cannot be reactivated by a malformed budget in storage
+ok 446 - a late planner response after a new assignment is discarded even with unchanged plan bytes
+ok 447 - disabled by default, series stops once after its fixed members finish, project expires
+ok 448 - healthy intervals survive a restart and overdue checks run once without a browser
+ok 449 - legacy attempts between polls, stale service and recovery each reset to ten minutes
+ok 450 - two workers are isolated, quiet tests stay live, duplicate failures count once without calls or interventions
+ok 451 - a final checkbox during a run is provisional, local report artifacts are checked at completion
+ok 452 - a stale worker cannot be reported as testing and a blocked result cannot close observation
+ok 453 - project watch includes later plans, detects retry without a run log, leaves pauses alone
+ok 454 - fresh state runs next task
+ok 455 - limit sleeps until resetAt and does not count attempt
+ok 456 - limit without resetAt sleeps retryMinutes
+ok 457 - third failure halts
+ok 458 - ok without ticked boxes counts as failure
+ok 459 - failure waits retryMinutes before the next attempt
+ok 460 - crash-time bump: state saved as running already holds the attempt
+ok 461 - markRunning saves the model of the run
+ok 462 - done task resets attempts
+ok 463 - auth stops with auth status
+ok 464 - manual task stops with waiting-user
+ok 465 - pauseAfterPhase pauses after last task of phase
+ok 466 - all done → stop done
+ok 467 - resume after done re-runs when plan gained new task
+ok 468 - [planner] task runs like an ordinary one
+ok 469 - a failure note from the run is kept and becomes the halted reason
+ok 470 - a finished task clears the failure note
+ok 471 - resume forgets the failure note
+ok 472 - accounts: limit on the primary → idle on the spare, reset noted, attempts unchanged
+ok 473 - accounts: limit without resetAt notes now + retryMinutes
+ok 474 - accounts: repeated limits without resetAt double the mark (up to 5 h) instead of switching back every retryMinutes
+ok 475 - accounts: a run on the account that is not a limit forgets its doubled mark
+ok 476 - accounts: a limit with resetAt uses it and keeps no doubled mark
+ok 477 - accounts: one account — a limit sleeps as before, no new fields
+ok 478 - accounts: limit on the spare while the primary is limited → sleeping until the earliest reset
+ok 479 - accounts: the primary reset has passed → the next task goes back to the primary
+ok 480 - accounts: the primary still limited → stays on the spare, no switch
+ok 481 - accounts: idle with every account limited (e.g. after resume) → sleep until the earliest reset
+ok 482 - accounts: auth on the spare while the primary is limited → sleeping until its reset, spare marked
+ok 483 - accounts: auth on the spare with the primary free → idle on the primary
+ok 484 - accounts: auth on the primary stops with auth as before
+ok 485 - accounts: a spare marked auth is skipped after a primary limit → sleeping
+ok 486 - accounts: resume clears the auth mark and keeps the limits
+ok 487 - accounts: resume while sleeping on an auth mark drops the mark only
+ok 488 - codex: an ordinary task runs on codex, a [planner] task on claude
+ok 489 - codex: preRun keeps the account of the last ordinary task in taskAccount; a [planner] run does not touch it
+ok 490 - codex: without executor preRun adds no taskAccount (state.json as before)
+ok 491 - codex: a limit on codex → the same task on claude at once, the attempt not counted
+ok 492 - codex: a limit on claude during a [planner] task never moves it to codex → sleeping
+ok 493 - codex: everything limited → one sleep until the earliest reset
+ok 494 - codex: not logged in → codex marked, claude goes on (also when codex is listed first)
+ok 495 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in UTC
+ok 496 - codex: structured reset schedules 13:24 UTC and an immediate repeated refusal uses retryMinutes in Europe/Warsaw
+ok 497 - model escalation follows task failures, not limits or auth account switches
+ok 498 - disabled desktop does not register routes
+ok 499 - only the private panel socket authenticates a subject, never Basic, TCP headers or client flags
+ok 500 - two actual displays, filtered frames, owner snapshot, no input even across split or joined messages
+ok 501 - upgrade, reconnect and idle revocation bind origin, login, ACL, generation and current task
+ok 502 - view-only parser drops all input, clipboard, resize and extension bytes before upstream
+ok 503 - screen-specific ACL, stale process identity and disabling desktop revoke live access
+ok 504 - an expired panel session is refused without relying on the browser to discard its cookie
+ok 505 - control waits for a safe boundary, blocks the whole executor and returns only once
+ok 506 - separate pause button never requests control and return addresses the confirmed pause
+ok 507 - two tabs race, only one can inject, another worker continues, X sees one press and release before resume
+ok 508 - queue or plan pause cannot confirm a stop, replace or be removed by a desktop pause
+ok 509 - timeout leaves the external action running and a late acknowledgement never grants input
+ok 510 - no cooperative protocol means view only with a reason, even for an owner
+ok 511 - disconnect revokes the lease, restart keeps the barrier until an explicit return by the same subject
+ok 512 - owner-only channel checks Origin, CSRF, logout and loss of rights during the barrier
+ok 513 - run replacement never inherits a pause, channel, lease or input from the old generation
+ok 514 - lease expires without resuming the agent and a missing input sequence closes the channel
+ok 515 - wrong acknowledgement never stops the agent or grants a lease
+ok 516 - disconnect while stopping cannot turn into a delayed takeover
+ok 517 - a stalled key release cannot block other connections or resume the worker on failure
+ok 518 - disabling control for the live assignment revokes the channel without losing the display or pause
+ok 519 - each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+ok 520 - disabled flag and tasks not explicitly configured keep the existing executor environment
+ok 521 - registration failure cannot release an agent or leave a desktop or socket
+ok 522 - a process without a registered identity cannot claim a desktop
+ok 523 - private bus, inaccessible host state and step reports survive an isolated mount
+ok 524 - failed graphical startup also cleans the assignment temporary directory
+ok 525 - config.example.json accounts parse with the real loader
+ok 526 - config.example.json shows the codex executor
+ok 527 - README has the codex executor section
+ok 528 - planner prompt tells the planner how to write steps for Codex
+ok 529 - README has the spare-account section with its setup, login and status lines
+ok 530 - README documents the current status view and temporary-file cleanup
+ok 531 - README covers the panel release, controls and recovery with working local references
+ok 34 - test/fixtures/caddy.mjs
+ok 35 - test/fixtures/chat-context.mjs
+ok 36 - test/fixtures/chat-forks.mjs
+ok 37 - test/fixtures/chat-steer-workspace.mjs
+ok 38 - test/fixtures/desktop.mjs
+ok 39 - test/fixtures/fake-claude-stream.mjs
+ok 40 - test/fixtures/fake-claude.mjs
+ok 41 - test/fixtures/fake-tmp.mjs
+ok 42 - test/fixtures/panel-page.mjs
+ok 43 - test/fixtures/parallel.mjs
+ok 44 - test/fixtures/process.mjs
+ok 45 - test/fixtures/system-curator-panel.mjs
+ok 544 - confirm the actual branch after lost
+ok 545 - confirm the actual branch after retry
+ok 546 - exit zero and a local tracking ref are insufficient to confirm receipt
+ok 547 - do not send a local commit outside the verified chain
+ok 548 - restart at verified never replays the release
+ok 549 - restart at ready never replays the release
+ok 550 - restart at sending never replays the release
+ok 551 - restart at checking never replays the release
+ok 552 - restart at retry never replays the release
+ok 553 - restart at confirmed never replays the release
+ok 554 - restart at blocked never replays the release
+ok 555 - restart after acceptance confirms a descendant on the server without a second transfer
+ok 556 - two verified plan intake receipts bridge the remote base and assigned revision
+ok 557 - delivery retry budget is durable and never consumes a task attempt
+ok 558 - one actionable blocker in status, journal and notification: network
+ok 559 - one actionable blocker in status, journal and notification: unknown
+ok 560 - one actionable blocker in status, journal and notification: reject
+ok 561 - one actionable blocker in status, journal and notification: diverged
+ok 562 - one actionable blocker in status, journal and notification: upstream
+ok 563 - one actionable blocker in status, journal and notification: conflict
+ok 564 - one actionable blocker in status, journal and notification: dependency
+ok 565 - legacy pending with checked boxes has no permission to send or replay
+ok 566 - disabled transfer and changed endpoint after restart cannot grant a retry
+ok 567 - new blocker survives a crash after finalization and is announced only once
+ok 568 - history graft cannot hide an unknown parent from delivery checks
+ok 569 - registration revoked before the transfer, unrelated project still finishes
+ok 570 - a concurrent remote advance invalidates the previously authorized retry
+ok 571 - no delivery probes or retries when automatic transfer is off
+ok 572 - confirmed transfer cannot complete a task reopened before finalization
+ok 573 - a late state report cannot replace evidence or bypass the retry delay
+ok 574 - a changed upstream fetch URL also invalidates a pinned push URL
+ok 575 - a transfer cannot proceed after a parallel edit at the last upstream check
+ok 576 - review: hidden index edits during the upstream check stop a shared transfer
+ok 577 - review: a shared task cannot deliver an ignored submodule
+ok 578 - fd90571, expired Curator, 1/1, restart=false, conflict=false
+ok 579 - fd90571, expired Curator, 1/1, restart=false, conflict=true
+ok 580 - fd90571, expired Curator, 1/1, restart=true, conflict=false
+ok 581 - fd90571, expired Curator, 1/1, restart=true, conflict=true
+ok 582 - night queue: normal
+ok 583 - night queue: conflict
+ok 584 - night queue: offline
+ok 585 - night queue: lost
+ok 586 - night queue: stalled
+ok 587 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 588 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 589 - preserve queue and run history, apply once, modern=false
+ok 590 - preserve queue and run history, apply once, modern=true
+ok 591 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 592 - refuse before stopping for unconfirmed-commit
+ok 593 - refuse before stopping for unconfirmed-remote
+ok 594 - refuse before stopping for no-space
+ok 595 - refuse before stopping for package-changed
+ok 596 - refuse before stopping for config-changed
+ok 597 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 598 - after an interrupted stop the external process recovers once, even across a second interruption
+ok 599 - legacy pending must predate the handoff and belong to its verified history
+ok 600 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 601 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 602 - reject a changed executor before taking the pause
+ok 603 - the service adapter checks both processes and restores only its own systemd override
+ok 604 - the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 605 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 606 - the external worker waits for the Git index lock without removing it
+ok 607 - a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 608 - a crash after starting the new package recovers the prior version without a second activation
+ok 609 - review: a changed upstream during the last idle check prevents shutdown
+ok 610 - review: the service adapter rechecks the handoff after waiting for children
+ok 611 - chat-steer Task 6: seven disjoint hunks, shared brace = true
+ok 612 - chat-steer Task 6: seven disjoint hunks, shared brace = false
+ok 613 - chat-steer Task 6: competing edits of the same return statement
+ok 614 - shifted launcher next to a shared env result needs evidence of the original comment removal
+ok 615 - several insertions break exact three-line context but round-trip in both directions
+ok 616 - removing the local line leaves a clean checkout but loses the initial bytes
+ok 617 - intermediate capture and undo pollute history even with an exact final tree
+ok 618 - mixed-only success fails the clean test before integration
+ok 619 - exact ranges distinguish repeated text from competing substitutions
+ok 620 - private checkout before execution, missing dependency = false
+ok 621 - private checkout before execution, missing dependency = true
+ok 622 - no transfer or overwrite after missing journal entry
+ok 623 - no transfer or overwrite after journal rewrite
+ok 624 - no transfer or overwrite after plan rewrite
+ok 625 - no transfer or overwrite after journal capture and reversal
+ok 626 - no transfer or overwrite after mode
+ok 627 - no transfer or overwrite after binary
+ok 628 - no transfer or overwrite after link
+ok 629 - no transfer or overwrite after rename
+ok 630 - no transfer or overwrite after submodule
+ok 631 - no transfer or overwrite after foreign history
+ok 632 - no transfer or overwrite after uncommitted work
+ok 633 - owner edits the same file while the clean check is running
+ok 634 - foreign staged version of the destination survives unchanged
+ok 635 - the shim receives only the verified commit, mismatching proofs fail closed
+ok 636 - transfer interruption or edit at before ref keeps both versions
+ok 637 - transfer interruption or edit at after ref keeps both versions
+ok 638 - transfer interruption or edit at mode before send keeps both versions
+ok 639 - transfer interruption or edit at index at gate keeps both versions
+ok 640 - failed clean check after commit cannot authorize integration
+ok 641 - missing local import of a declared test is identified before expensive execution
+ok 642 - known chat dependency is checked in the committed tree before startup
+ok 643 - no local bytes enter Git objects through a successful transfer
+ok 644 - private index must contain exactly the expected entries and flags
+ok 645 - review: no shared execution with unreadable Git status
+ok 646 - review: no shared execution with index changed after reservation
+ok 647 - review: revoked project cannot integrate the private commit
+ok 648 - review: swapping a parent at link time cannot redirect a transfer
+ok 649 - review: repository diff settings cannot hide an intermediate gitlink
+ok 650 - new PNG and large append-only journal survive isolated delivery
+ok 651 - intake keeps a private commit, installs only the plan and records a durable queue receipt
+ok 652 - only registered projects, new basenames, readable syntax and unambiguous tasks
+ok 653 - same request is stable, conflicting bytes and requeue after removal are refused
+ok 654 - CLI validates inherited topic, project binding and state directory for submit and status
+ok 655 - absent directory, dangling link, substituted parent, changed project and name collision fail closed
+ok 656 - old and empty snapshots, owner pauses, history and priorities survive replay and migration
+ok 657 - detached or changed branch, new HEAD, foreign index lock and low disk preserve the request
+ok 658 - restart at draft publishes one commit and one queue entry
+ok 659 - restart at waiting publishes one commit and one queue entry
+ok 660 - restart at prepared publishes one commit and one queue entry
+ok 661 - restart at lock publishes one commit and one queue entry
+ok 662 - restart at file publishes one commit and one queue entry
+ok 663 - restart at index publishes one commit and one queue entry
+ok 664 - restart at committed publishes one commit and one queue entry
+ok 665 - restart at full publishes one commit and one queue entry
+ok 666 - restart at queued publishes one commit and one queue entry
+ok 667 - lost lock protects the competing writer and holds only the affected project
+ok 668 - substitution during installation cannot create a plan in another directory
+ok 669 - reject corrupt recovery metadata and registration bypass while a commit awaits replay
+ok 670 - simultaneous submissions serialize duplicates and conflicting names without losing another plan
+ok 671 - missing branch history, a shared repository hold and a policy guard prevent publication
+ok 672 - run drains two concurrent submissions after a slow job, preserving its baseline
+ok 673 - once drains two concurrent submissions after a slow job, preserving its baseline
+ok 674 - a switch request cannot bypass or crash registration replay
+ok 675 - registration rechecks the published file after dropping the private ref
+ok 676 - release uses verified package and only three overlays
+ok 677 - dispatcher-only release with active web chat confirmed
+ok 678 - dispatcher-only release with active web chat failed
+ok 679 - dispatcher-only release with active web chat busy
+ok 680 - dispatcher-only release with active web chat unpaused
+ok 681 - dispatcher-only release with active web chat duplicate
+ok 682 - dispatcher-only release with active web chat changed
+ok 683 - a concurrent resume prohibits a second restart
+ok 684 - personal capture, local duplicates, versioned tags, merge, search, archive and restore
+ok 685 - confirmation saves one commit, queue-only retry survives failure and removal
+ok 686 - planner runs on request and records a validated review draft
+ok 687 - stopping curator leaves a requested idea review in the same project running
+ok 688 - chat attachments are copied only from the addressed open topic
+ok 689 - Caddy enforces idea scope and Chromium supports personal capture and cancel on phone and desktop
+ok 690 - legacy keeps the queue receipt if state write fails before removal
+ok 691 - dispatcher keeps the queue receipt if state write fails before removal
+ok 692 - recovers the original commit after interrupted receipt, preserves staged files and exposes the commit
+ok 693 - rejects stale previews and allows cancelling an uncommitted confirmation
+ok 694 - delivers message events, ignores open/keepalive and broken lines
+ok 695 - reconnects after a drop with since=<last id> and never delivers twice
+ok 696 - uses the stored id from sinceFile on the first request
+ok 697 - without a sinceFile the first request starts from now (unix seconds)
+ok 698 - on 403 logs and retries no sooner than the delay, doubling it
+ok 699 - a successful connection resets the delay
+ok 700 - stop() closes the connection and stops reconnecting
+ok 701 - a throwing onMessage does not kill the subscription
+ok 702 - Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+ok 703 - message link survives pagination, reset keeps the rule with an unavailable source
+ok 704 - document versions flag drift and reject unsafe sources, global preferences require explicit scope
+ok 705 - Git preview bound to HEAD and exact rule, excludes private metadata and preserves the index
+ok 706 - Git rejects private text, busy workers, locked index and substituted directories
+ok 707 - Git remains authoritative until a reviewed replacement is published, failed ref update rolls back
+ok 708 - dispatcher assignment blocks Git publication without mutating worker state
+ok 709 - Git never copies the source message or older private revisions
+ok 710 - large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+ok 711 - unsafe source and Git paths are rejected, private file links never enter a preview
+ok 712 - failed local snapshot write cannot leave a commit or change the index
+ok 713 - executor and planner select relevant pinned rules, shared preferences and current task paths only
+ok 714 - chat explains sources, conflicts and omissions without copying hidden text into history
+ok 715 - model and provider switches, changed source and deletion invalidate resume and stale assistant echoes
+ok 716 - same provider revocation restarts with a bounded history and no inserted rules
+ok 717 - a task with a partial configuration never detaches a neighbouring project
+ok 718 - Запомни exposes an editable source reference, with no automatic rule or secret suggestion
+ok 719 - a new requirement shows a conflict and untrusted commands stay in a data record
+ok 720 - long Cyrillic history after revocation fits a CLI argument and preserves the current message
+ok 721 - bounded selection skips proposals, includes usable card links and never serializes private source metadata
+ok 722 - a replaced source message invalidates an otherwise unchanged rule and the old session
+ok 723 - review: fraction 3/4 matches words, while a repository path keeps its priority
+ok 724 - completion collects scoped journal decisions, review and results once even without report storage
+ok 725 - Caddy selective preview and apply bind project, sources, version and selected IDs
+ok 726 - client fields and served Chromium PDF exclude private memory, hidden hints and secrets
+ok 727 - replay after deletion and a new review keep erasure, even if the report journal is unavailable
+ok 728 - once supplies memory and collects a review before the final task, workers=false
+ok 729 - once supplies memory and collects a review before the final task, workers=true
+ok 730 - preview filters a multi-line private key and rejects changing a selected source to another project
+ok 731 - identical file versions cannot transfer a preview selection between projects
+ok 732 - imported Запомни wording cannot publish verbatim private conversation to Git
+ok 733 - empty database, editable proposal, owner confirmation, pin, search, replacement and erasure
+ok 734 - two writers cannot overwrite each other, including after restore
+ok 735 - versioned backup restores revisions, repeated import is idempotent, corruption fails closed
+ok 736 - global memory accepts only explicitly selected preferences, rejects forged fields and unsafe storage
+ok 737 - neutral Codex levels through CLI: legacy mark, new config priority, retry, default and manual
+ok 738 - MODELS is the neutral escalation ladder
+ok 739 - new and historical marks escalate one step per failed attempt, capped at advanced
+ok 740 - unmarked auto and planner tasks default to standard and escalate only on retry
+ok 741 - manual tasks do not select a model, even with a mark, default or retry
+ok 742 - new and old defaultModel apply to unmarked tasks; explicit mark wins
+ok 743 - restart mid-attempt: persisted attempt makes the next run one step higher
+ok 744 - codexModelFor reads mixed configs with the new key taking precedence in either direction
+ok 745 - validateModelConfig accepts new, historical and mixed configs without rewriting them
+ok 746 - validateModelConfig rejects unknown keys, empty models and invalid efforts
+ok 747 - notify posts the message to <server>/<topic> with title, tags and priority as params
+ok 748 - notify without a topic does nothing
+ok 749 - notify never throws when the server is unreachable
+ok 750 - stopMessage describes each stop status
+ok 751 - notify sends ntfyToken as a Bearer token
+ok 752 - notify with actions sends ntfy http buttons that post the command to <topic>-cmd
+ok 753 - notify sends no actions without ntfyCommandToken or ntfyCommands
+ok 754 - buttonsFor gives each notification kind its buttons, never more than 3
+ok 755 - every button command is understood by parseCommand
+ok 756 - notify adds click=<webPublicUrl> so a tap opens the panel, and nothing without it
+ok 757 - linksIn takes up to 3 distinct links from markdown and bare urls, without trailing punctuation
+ok 758 - waitingMessage lists the task links and keeps the plain line without them
+ok 759 - waitingMessage adds an «Открыть в пульте» view button with webPublicUrl, at most 3 buttons
+ok 760 - notify renders a view action, works without command token, and caps buttons at 3 keeping the view
+ok 761 - nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+ok 762 - nowView: legacy state without new fields and invalid heartbeat do not throw
+ok 763 - nowView: working text shows the level and recorded Codex settings, duration and output age
+ok 764 - nowView: a Codex model name can match a level or a historical mark
+ok 765 - nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+ok 766 - nowView: sleeping names the active next task, skips waiting and finished plans
+ok 767 - nowView: local time on another date includes literal Russian date
+ok 768 - nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+ok 769 - nowView: halted and paused ignore stale run, offer resume; auth shows reason
+ok 770 - nowView: done/idle empty queue and transition states never claim work
+ok 771 - nowShort: all header variants
+ok 772 - nowView is pure: frozen inputs can be reused
+ok 773 - overview release / review
+ok 774 - overview release / switch
+ok 775 - overview release / drift
+ok 776 - overview release / busy
+ok 777 - overview release / namespace
+ok 778 - overview release / covered
+ok 779 - overview release / recovery
+ok 780 - overview release / ownership
+ok 781 - overview release / unconfirmed
+ok 782 - overview release / receipt
+ok 783 - overview release / concurrent
+ok 784 - overview release / readers
+ok 785 - Куратор виден в шапке Обзора при 1440 px
+ok 786 - Куратор виден в шапке Обзора при 390 px
+ok 787 - длинное имя проекта в обоих входах в Куратор при 390 px
+ok 788 - длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 789 - на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+ok 790 - поиск сверяет текущий план в момент выбора проекта
+ok 791 - второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+ok 792 - совпадение имён с недоступным проектом не подменяет выбранный проект
+ok 793 - выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+ok 794 - после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+ok 795 - ревью обзора: остановка назначений из-за конфигурации видна над обеими работами
+ok 796 - ревью обзора: потеря привязки выбранного проекта не отключает остальные секции
+ok 797 - ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу
+ok 798 - ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса
+ok 799 - видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+ok 800 - устаревшая команда и запоздалый снимок не переходят к новому исполнителю
+ok 801 - две работы, повторное нажатие, пауза после задачи и продолжение всех сохраняют чат
+ok 802 - при потере ответа команды сохраняется последний снимок, восстановление без повтора
+ok 803 - до импорта доступна только общая команда прежнего пульта
+ok 804 - открытие исчезнувшего вопроса без ручного шага не показывает другую задачу
+ok 805 - фокус на том же исполнителе после возврата и синхронизации, быстрый разрыв связи
+ok 806 - Статус открывает остановленный план без переноса текста причины в адрес
+ok 807 - устаревшая общая пауза до импорта не управляет новым диспетчером
+ok 808 - обзор и точные переходы при 1440 px
+ok 809 - обзор и точные переходы при 390 px
+ok 810 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+ok 811 - первый экран обзора на пяти размерах, порядок фокуса и обновление
+ok 812 - overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+ok 813 - same event and touches do not build history or make an old forecast current
+ok 814 - forecast needs three spaced observations over 24 hours within the same account and reset period
+ok 815 - Claude history discards a drop in usage, stays bounded and tolerates a failed write
+ok 816 - server reports missing, partial and critical metrics without paths or raw errors
+ok 817 - overview uses a live dispatcher restriction but drops an expired heartbeat
+ok 818 - GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+ok 819 - a successful Codex task records aggregate usage from the session when stdout has no quota
+ok 820 - empty installation needs no migration, chosen project, chat or report service
+ok 821 - legacy run, real positions, first pending manual step, duplicate targets and private data
+ok 822 - two live assignments use one version, separate task counts, pauses, stops and timed retries
+ok 823 - broken queue, optional readers and unsafe text cannot spoil the other sections
+ok 824 - damaged imported snapshot never resurrects legacy work
+ok 825 - one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+ok 826 - bad legacy target cannot hide a valid row or transfer its question to another project
+ok 827 - a removed active file does not make the worker disappear or disclose its private data
+ok 828 - overview review: configured notification credential is hidden even in a short label
+ok 829 - private paths, configured command token and opaque reasons stay out of public fields
+ok 830 - missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+ok 831 - unreadable legacy state does not hide plans, queue or reports
+ok 832 - CLI only reads files, reports JSON without free text, never starts jobs or assumes stability
+ok 833 - only the nearest open task in the queue, no skipping a decision or a retry
+ok 834 - two actual grants need stable double reserve, known quota and two enabled slots in either order
+ok 835 - unknown, ambiguous and heavy profiles stay solo even with owner grants
+ok 836 - unresolved dependencies veto only the affected task, without reading unrelated plans
+ok 837 - a prerequisite reopened during quota reads or awaiting an answer cannot unlock a task
+ok 838 - reserve quota in dispatcher order when only an urgent task can use the spare account
+ok 839 - missing or stale running profile never confers light-pair privileges
+ok 840 - owner examples require pinned hashes and explicit bounds and never change either input
+ok 841 - project data, duplicate proposals, unsafe checks, aliases and incomplete bounds grant nothing
+ok 842 - both sides expose a safe conflict code for shared git
+ok 843 - both sides expose a safe conflict code for shared directory
+ok 844 - both sides expose a safe conflict code for shared journal
+ok 845 - both sides expose a safe conflict code for shared port
+ok 846 - both sides expose a safe conflict code for shared resource
+ok 847 - panel needs real existing isolation and external analysis, never external development
+ok 848 - a concurrent edit during quota reads invalidates both actual grants and examples
+ok 849 - missing owner inputs and invalid CLI data cannot leak secrets, create files or execute checks
+ok 850 - use the ratio of median wall times, count only the common interval
+ok 851 - one failed check leaves its task open and preserves its successful neighbour
+ok 852 - recheck the second assignment when free memory drops from 3072 to 3071 MiB
+ok 853 - recover both commits after dispatcher SIGKILL, then select one slot without replay
+ok 854 - a shared resource serializes two otherwise eligible developments
+ok 855 - two repositories: simulated 4 GiB, queue a,b
+ok 856 - two repositories: simulated 4 GiB, queue b,a
+ok 857 - two repositories: simulated 8 GiB, queue a,b
+ok 858 - two repositories: simulated 8 GiB, queue b,a
+ok 859 - isolated preflight fingerprints both runtime packages including the external worker
+ok 860 - repeated handoff waits for finish and send, restores a private backup, starts once
+ok 861 - restart during switching rolls back without a second activation or lost entries
+ok 862 - failed launch keeps new records and pre-existing manual pause
+ok 863 - failed launch keeps new records and later manual pause
+ok 864 - fail closed before stopping on send mismatch
+ok 865 - fail closed before stopping on package mismatch
+ok 866 - fail closed before stopping on config mismatch
+ok 867 - systemd refuses frozen stop during switch
+ok 868 - systemd refuses frozen stop during rollback
+ok 869 - both packages run behind the service adapter on loopback with exactly one daemon lock
+ok 870 - only the reviewed package and the active planner handoff can request switching
+ok 871 - the daemon must observe the technical pause before any stop
+ok 872 - failed rollback keeps the pause and one receipt without repeated service starts
+ok 873 - an owner resume cancels the transition without stopping anything
+ok 874 - startup verifies the activated package again before releasing the pause
+ok 875 - busy panel refuses a handoff without waiting indefinitely or stopping a service
+ok 876 - failed stop of agent-autopilot-web.service leaves original daemon and recovers only missing services
+ok 877 - failed stop of agent-autopilot.service leaves original daemon and recovers only missing services
+ok 878 - unconfirmed first stop never retries or claims rollback when config changed
+ok 879 - late chat before stop is preserved even before its child PID is written
+ok 880 - guard blocks new chat and assignment through startup, then admits chat again
+ok 881 - timeout waiting for a confirmed drain frees only the technical pause
+ok 882 - restart before first stop resumes only the suspended original, verifies it and refuses
+ok 883 - later owner pause and priority survive a partial launch and verified rollback
+ok 884 - restart after rollback launch verifies the existing pair without a second launch
+ok 885 - a late child blocks stop and keeps its PID file
+ok 886 - worker does not resume a unit frozen by another operator
+ok 887 - recovery requires Task 8 commit, upstream, reviewed hashes and Task 9 next
+ok 888 - one recovery directory and worker, legacy receipt stays readable and cannot be replayed
+ok 889 - partial rollback pins web to the reviewed previous package even without an existing override
+ok 890 - partial rollback never launches a changed previous package
+ok 891 - two competing submissions publish only one recovery ID
+ok 892 - review: never execute a rollback package changed while stopping the new pair
+ok 893 - review: a priority command during current startup stays effective without false failure
+ok 894 - review: a priority command during previous startup stays effective without false failure
+ok 895 - review: reject a lost command even if the latest snapshot has the same priorities
+ok 896 - review: partial rollback pins both next starts without restarting the surviving daemon
+ok 897 - review: reboot in stopping recovers the previous package instead of trusting new PIDs
+ok 898 - review: guarded current panel without a responding API can be rolled back
+ok 899 - review: a daemon parked by its owner is neither resumed nor reported as healthy
+ok 900 - review: recheck the package before the second service starts
+ok 901 - review: first phone command during the stop is replayed across the listener gap
+ok 902 - temporary systemd trial: applied
+ok 903 - temporary systemd trial: refused
+ok 904 - temporary systemd trial: rolled-back
+ok 905 - release fixture stops its writers before removing the sandbox
+ok 906 - light remains for analysis and documentation, a misleading marker cannot authorize code changes
+ok 907 - scope covers shared requirements, phase, title, fenced text and steps, without unrelated tasks
+ok 908 - only local owner config grants development for an exact project, plan, task and scope
+ok 909 - fail closed on ambiguous grants, path escapes, aliases and unbounded checks
+ok 910 - the external matrix is symmetric, missing profiles and missing measurements fail closed
+ok 911 - two development tasks need sustained extra memory, a drop resets only the extra reserve
+ok 912 - common Git, nested roots, common or cross-project journals, ports and named locks veto either order
+ok 913 - mixed plan isolates the selected task but heavy shared rules veto all grants and markers
+ok 914 - panel requires an isolated temporary Git worktree, web-only changes and an external analysis
+ok 915 - a copy of a worktree pointer is not a registered temporary checkout
+ok 916 - explicit checks must be bounded and included in the owner grant
+ok 917 - fixed ports in task instructions also conflict with configured resource locks
+ok 918 - declared code changes cannot hide behind analysis or escape the approved path list
+ok 919 - a focused name and owner grant cannot override browser use in a test file
+ok 920 - assignment rechecks grant, plan, locks and host under lock, first development
+ok 921 - assignment rechecks grant, plan, locks and host under lock, first analysis
+ok 922 - assignment needs extra memory for development, legacy live profiles drain, ports persist
+ok 923 - assignment can pass an incompatible pair but drains for a long-waiting solo task
+ok 924 - assignment never pairs two focused test runs
+ok 925 - an aged solo task drains even when its resource is held by the live neighbour
+ok 926 - light memory floor and locked assignment: analysis + analysis
+ok 927 - light memory floor and locked assignment: analysis + tests
+ok 928 - light memory floor and locked assignment: tests + analysis
+ok 929 - light memory floor and locked assignment: analysis + development
+ok 930 - light memory floor and locked assignment: development + analysis
+ok 931 - light memory floor and locked assignment: tests + tests
+ok 932 - light memory respects explicit config and dashboard floors and critical boundaries
+ok 933 - swap window separates light and strict candidates, repeats under lock and can be disabled
+ok 934 - light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload
+ok 935 - review: ambiguous source edits and builds cannot pass as light analysis
+ok 936 - review: development requires Git to verify the approved commit
+ok 937 - cross-project development includes local browsers and suites, respects locks, grants and reserve
+ok 938 - approved test PostgreSQL reserves container and port; live Docker remains exclusive
+ok 939 - test PostgreSQL checks actual checkout and rejects a shared or misconfigured container
+ok 940 - once after import records one assignment, its Git revision, process, progress and result
+ok 941 - two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+ok 942 - one timeout preserves its later neighbour, output and TMPDIR
+ok 943 - SIGKILL before commit: reconcile once, never replay a task or transfer
+ok 944 - SIGKILL after commit: reconcile once, never replay a task or transfer
+ok 945 - SIGKILL sending commit: reconcile once, never replay a task or transfer
+ok 946 - SIGTERM drains both groups and leaves neither task eligible for blind retry
+ok 947 - a stale identity cannot kill an unrelated PID or clean another temporary directory
+ok 948 - an unfinished dirty tree blocks its shared resource, independent work continues
+ok 949 - a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+ok 950 - phone pause during two runs holds the third, notifications identify the correct plan and task
+ok 951 - manual wait persists and rechecks, a decision parks only its own plan
+ok 952 - a light task can yield for a solo run without losing an attempt
+ok 953 - autopilot tasks hold both slots even from a linked worktree
+ok 954 - cleanup never follows a replacement of the worker TMPDIR
+ok 955 - a failed task leaving a partial commit requires review even with clean status
+ok 956 - existing unrelated local edits are preserved on successful completion
+ok 957 - partial commit with an owner edit: preserved
+ok 958 - partial commit with an owner edit: damaged
+ok 959 - partial commit with an owner edit: unrelated
+ok 960 - a commit with a required but unconfirmed transfer remains blocked across config changes
+ok 961 - recovery stops an owned descendant when the group leader has already exited
+ok 962 - two legacy callers with the same timestamp and task keep independent logs and temporary files
+ok 963 - once refreshes an overdue heartbeat without taking a second assignment
+ok 964 - isolated queue: each Task 1 commits exactly once, mode legacy
+ok 965 - isolated queue: each Task 1 commits exactly once, mode 1
+ok 966 - isolated queue: each Task 1 commits exactly once, mode 2
+ok 967 - exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+ok 968 - review: a commit deleting an open checkbox must not trigger a transfer or advance the plan
+ok 969 - review: a commit marking another task cannot skip that task on restart
+ok 970 - limited assignment prompt bounds checks and yields before heavy work without penalty
+ok 971 - limited assignment stops admitting neighbours after local config revocation
+ok 972 - limited assignment with an unapproved commit requires review before transfer
+ok 973 - panel isolation keeps the live checkout untouched until verified and preserves staged hunks
+ok 974 - panel isolation preserves work on conflict with extra and never sends
+ok 975 - panel isolation preserves work on conflict with foreign and never sends
+ok 976 - panel isolation preserves work on conflict with head and never sends
+ok 977 - panel isolation preserves work on conflict with revoked and never sends
+ok 978 - panel isolation preserves work on conflict with merge and never sends
+ok 979 - panel isolation falls back to solo on an already changed destination
+ok 980 - panel isolation cannot overwrite a change hidden by assume-unchanged
+ok 981 - panel isolation refuses swapped checkboxes belonging to a different task
+ok 982 - panel isolation falls back once when Git cannot create a worktree
+ok 983 - panel recovery: simultaneous completion and owner pause, first panel
+ok 984 - panel recovery: simultaneous completion and owner pause, first a
+ok 985 - panel recovery: crash before commit or transfer, no second assignment
+ok 986 - panel recovery: crash after commit or transfer, no second assignment
+ok 987 - panel recovery: crash sending commit or transfer, no second assignment
+ok 988 - panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+ok 989 - panel refuses a dirty initial checkout before the executor starts
+ok 990 - panel keeps its bounded prompt even when the owner enables just one slot
+ok 991 - policy trial: concurrent executors, first analysis
+ok 992 - policy trial: concurrent executors, first panel
+ok 993 - policy trial: swap, recovery, low memory, solo exclusions and drain
+ok 994 - policy trial: light processes overlap at 1024 MiB after a small read, first analysis
+ok 995 - policy trial: light processes overlap at 1024 MiB after a small read, first tests
+ok 996 - policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues
+ok 997 - panel isolation checks local changes to read-only test inputs before preparing a worktree
+ok 998 - review: development commit protects plan and journal, next task
+ok 999 - review: development commit protects plan and journal, journal
+ok 1000 - review: development commit protects plan and journal, append
+ok 1001 - two consecutive partial commits preserve owner bytes and release the repository
+ok 1002 - two consecutive partial commits preserve owner bytes and release the repository with multiple hunks
+ok 1003 - owner proof rejects captured
+ok 1004 - owner proof rejects staged
+ok 1005 - owner proof rejects transient
+ok 1006 - owner proof rejects untracked
+ok 1007 - owner proof rejects binary
+ok 1008 - owner proof rejects symlink
+ok 1009 - owner proof rejects rename
+ok 1010 - owner proof rejects deleted
+ok 1011 - owner proof rejects mode
+ok 1012 - owner proof rejects same-stat capture
+ok 1013 - owner proof rejects ambiguous context
+ok 1014 - cross-project dispatcher runs two unmarked development tasks concurrently
+ok 1015 - parses tasks with phases
+ok 1016 - nextTask returns first unfinished
+ok 1017 - allDone true when every box checked
+ok 1018 - checkboxes in fenced code blocks are ignored
+ok 1019 - task without checkboxes counts as done
+ok 1020 - tasks report their step counts
+ok 1021 - model mark in task heading
+ok 1022 - model mark before [manual] is also parsed
+ok 1023 - task kind: planner, user, auto
+ok 1024 - kind marks in any order
+ok 1025 - [planner] with restart of autopilot becomes user with a warning
+ok 1026 - kind marks inside backticks are plain text
+ok 1027 - mixed old and new plan marks preserve titles, checked steps and source
+ok 1028 - ветка до реплики и редактируемое продолжение с отменой
+ok 1029 - индикатор контекста и уведомление о сжатии
+ok 1030 - очистка, корзина и восстановление на телефоне
+ok 1031 - темы, черновики, поиск и план при 1440 px
+ok 1032 - темы, черновики, поиск и план при 390 px
+ok 1033 - память сообщения, выборочный импорт и предпросмотр Git
+ok 1034 - маршруты поиска и свойств темы под /pult/
+ok 1035 - обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+ok 1036 - ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+ok 1037 - после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+ok 1038 - listProjects без projects → один проект из старых полей
+ok 1039 - listProjects с projects → name по умолчанию из папки
+ok 1040 - progressPathFor: progressPath проекта или <план>.progress.md
+ok 1041 - listPlans пропускает *.progress.md, progressPath, подпапки и не-.md; считает прогресс
+ok 1042 - listPlans: нет папки → пустой список
+ok 1043 - findPlan: найденный план и защита от чужих путей
+ok 1044 - effectiveConfig: без active.json — исходные пути, с ним — новые
+ok 1045 - requestSwitch дважды → takeSwitch отдаёт второй, повторный → null
+ok 1046 - applySwitch пишет active.json и сбрасывает состояние
+ok 1047 - mentionContext: два проекта в одном сообщении → две строки
+ok 1048 - mentionContext: одно имя дважды → одна строка; знаки препинания после имени
+ok 1049 - mentionContext: адрес почты, неизвестное имя, имя-префикс → null
+ok 1050 - mentionContext: регистр не важен
+ok 1051 - projectError: нет plansDir, нет projectDir, нет папки → текст; исправный → null
+ok 1052 - битая запись в projects не ломает findPlan и mentionContext для остальных
+ok 1053 - effectiveConfig: active.json без progressPath
+ok 1054 - projectByDir: запись без projectDir не роняет поиск (переключение плана в демоне)
+ok 1055 - applySwitch с from хранит попытки по плану: возврат к плану не сбрасывает счётчики
+ok 1056 - applySwitch с maxAttempts: исчерпанный счётчик плана не возвращается, остальные — да
+ok 1057 - queueSwitch ставит план первым, только если очередь есть
+ok 1058 - chat projects use canonical directories and keep identity through a rename
+ok 1059 - a removed project stays detached even when its name or path is reused
+ok 1060 - the historical control fixture uses the same revision for the daemon and web
+ok 1061 - reproducible runtime, both previous services, no config, private data or extra dependency files
+ok 1062 - only reviewed Task 11 can hand off, only its committed tick permits switching
+ok 1063 - status reads a durable receipt without side effects, unknown modes fail closed
+ok 1064 - external transfer, busy chat, verified restore and replay, empty=true
+ok 1065 - external transfer, busy chat, verified restore and replay, empty=false
+ok 1066 - owner pause before or after acceptance survives release
+ok 1067 - no space or unconfirmed commit refuses before any service change
+ok 1068 - broken migration never publishes partial chats
+ok 1069 - new API fails, restores data with accepted command and cursor, no repeat
+ok 1070 - power loss after switching never starts the candidate twice
+ok 1071 - rollback failure keeps writes closed and alerts once
+ok 1072 - waits for daemon acknowledgement, preserves owner resume and refuses a changed package
+ok 1073 - loopback services use one tree for HTML and API, reject writes until verified, rollback=false
+ok 1074 - loopback services use one tree for HTML and API, reject writes until verified, rollback=true
+ok 1075 - healthy API cannot conceal missing data, changed config or truncated log
+ok 1076 - healthy API cannot conceal a lost attachment in the migrated general chat
+ok 1077 - loss in both trial and running data cannot weaken the original verification
+ok 1078 - healthy API with corrupted rollback backup cannot reopen writes
+ok 1079 - damaged backup prevents unsafe restore and reopening, alert survives a failed notification
+ok 1080 - a late resume prevents service stop
+ok 1081 - waits for the actual worker process even after the journal is finalized
+ok 1082 - loadQueue: no file → empty queue, no error
+ok 1083 - saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+ok 1084 - saveQueue creates the state dir
+ok 1085 - loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+ok 1086 - loadQueue: drops malformed entries with an error, keeps valid ones
+ok 1087 - enqueue appends to the end with addedAt; same plan is not duplicated
+ok 1088 - enqueue front puts plan first, moving an existing entry and keeping its addedAt
+ok 1089 - enqueue does not mutate the input
+ok 1090 - removeAt and moveUp use 0-based indices; out of range → unchanged
+ok 1091 - pickNext: empty queue → no target, nothing waiting
+ok 1092 - pickNext: first plan with a runnable next task wins
+ok 1093 - pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+ok 1094 - pickNext: skips finished plans and lists them in doneTargets
+ok 1095 - pickNext: reports every waiting plan, also those after the target
+ok 1096 - pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+ok 1097 - pickNext: all finished → no target, no waiting (caller reports done)
+ok 1098 - pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+ok 1099 - pickNext: returned target is the queue entry itself
+ok 1100 - shouldPreempt: a plan above the current one that became runnable
+ok 1101 - shouldPreempt: only plans above the current one count
+ok 1102 - shouldPreempt: done or missing plans above are ignored
+ok 1103 - shouldPreempt: current plan not in the queue → null
+ok 1104 - enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+ok 1105 - queue add stores absolute plan and progress paths relative to the project
+ok 1106 - enqueue rejects plans outside the project, including sibling prefixes
+ok 1107 - enqueue deduplicates absolute and relative paths in both orders without mutating input
+ok 1108 - loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+ok 1109 - queue add rejects an outside path before checking existence and leaves the queue intact
+ok 1110 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+ok 1111 - workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+ok 1112 - workers: a background plan ages at one hour and resets its wait after service
+ok 1113 - workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+ok 1114 - workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+ok 1115 - workers: auth affects the assigned account without changing attempt or model
+ok 1116 - workers: limit affects the assigned account without changing attempt or model
+ok 1117 - workers: exclude git conflicts through finalization and until review of uncertain changes
+ok 1118 - workers: exclude journal conflicts through finalization and until review of uncertain changes
+ok 1119 - workers: exclude nested conflicts through finalization and until review of uncertain changes
+ok 1120 - workers: exclude resource conflicts through finalization and until review of uncertain changes
+ok 1121 - workers: command and completion serialize in either order, stale task selection fails closed
+ok 1122 - workers: private decision report is validated and prompted for both executors
+ok 1123 - workers: a second limit renews the only account deadline without charging an attempt
+ok 1124 - workers: an old switch without a journal promotes once, including across priorities
+ok 1125 - workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+ok 1126 - workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+ok 1127 - workers: a concurrent pause and completion preserve both writes on disk
+ok 1128 - workers: an imported exhausted counter can be retried only for the first unfinished task
+ok 1129 - workers: corrupted resource claims cannot silently allow a second assignment
+ok 1130 - workers: two active runs cannot shorten a shared account limit by finishing out of order
+ok 1131 - workers: old halted and pause-after-task require independent explicit actions
+ok 1132 - workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+ok 1133 - review: promotion and removal cannot resurrect an imported standalone plan
+ok 1134 - review: legacy account wait also applies to the next project
+ok 1135 - review: an ambiguous task number never gets assigned
+ok 1136 - review: phase pause has a direct resume action and no stale reason
+ok 1137 - review: old auth blocks the same account across the queue
+ok 1138 - review: legacy queue missing the active plan keeps its unfinished work
+ok 1139 - review: reassignment rejects changed task text even with the same id and state version
+ok 1140 - Caddy reads development and imports old releases without treating a report as a server probe
+ok 1141 - later rollback updates only the matching version in report history
+ok 1142 - Chromium opens read-only releases via project menu and card with retry and draft return
+ok 1143 - Caddy authorizes only explicit project-bound confirmations and rechecks the entire preview
+ok 1144 - one dispatch per confirmation, independent environment locks, rollback and health verification
+ok 1145 - lost response keeps the environment locked until the exact receipt and actual version are reconciled
+ok 1146 - Chromium previews, cancels and explicitly confirms each operation, then reconciles without resending
+ok 1147 - both executors get a valid example only for the opted-in final task
+ok 1148 - an old completed plan and prose about successful production have no confirmed results
+ok 1149 - shared journals only contribute valid blocks for the canonical plan identifier
+ok 1150 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 1151 - deployment errors and rollbacks follow dated evidence by environment and version
+ok 1152 - an earlier journal block can record a newer deployment event for the same version
+ok 1153 - review: production aliases share rollback evidence, test and staging remain distinct
+ok 1154 - legacy restart before queue removal recovers one report and one notification
+ok 1155 - legacy restart after queue removal recovers one report and one notification
+ok 1156 - standalone once includes the final run and retains history across a reopen
+ok 1157 - last manual tick saves immediately, daemon recheck is idempotent, workers=false
+ok 1158 - last manual tick saves immediately, daemon recheck is idempotent, workers=true
+ok 1159 - failed report write preserves completion, error and explicit retry, without rerunning
+ok 1160 - old done state imports only on request, no writes to the plan, queue, runs or notifications
+ok 1161 - two processes complete same-named plans and replay each event without collisions
+ok 1162 - old run replay cannot close a reopened cycle or overwrite its current report
+ok 1163 - dispatcher restart after committing done state, before writing the report
+ok 1164 - journal write failure keeps the completed queue entry until it can be recorded
+ok 1165 - standalone done retains a fallback when the completion journal is unavailable
+ok 1166 - missing report remains addressable for retry without changing history
+ok 1167 - configured shared journal contributes only the completed plan’s result
+ok 1168 - standalone daemon observes a reopened plan closed on disk without resume or queue
+ok 1169 - preview pages come from the downloadable PDF, with Cyrillic, wrapping, only approved text and stripped pixels
+ok 1170 - rejects unsafe copy, external or arbitrary files, malformed images and cross-project references
+ok 1171 - a hard link cannot import a raster belonging to a different project
+ok 1172 - rejects internal hosts, log lines and model statistics even in the edited next steps
+ok 1173 - phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+ok 1174 - review: PDF excludes model usage, private chat identifiers and internal host names
+ok 1175 - buildPrompt substitutes placeholders
+ok 1176 - captures output and exit code
+ok 1177 - step report channel streams complete records for both executors independently of stdout
+ok 1178 - step report reader keeps counting after 64 KiB and skips an oversized partial record
+ok 1179 - optional step report failure (open) preserves the executor result and cleanup
+ok 1180 - optional step report failure (read) preserves the executor result and cleanup
+ok 1181 - optional step report failure (handler) preserves the executor result and cleanup
+ok 1182 - model adds --model to claude arguments
+ok 1183 - no model → no --model
+ok 1184 - timeout kills process
+ok 1185 - killOrphan kills leftover child
+ok 1186 - killOrphan ignores a pid recorded in another boot
+ok 1187 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 1188 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 1189 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 1190 - claude: private TMPDIR is removed after ok
+ok 1191 - claude: private TMPDIR is removed after error
+ok 1192 - claude: private TMPDIR is removed after signal
+ok 1193 - claude: private TMPDIR is removed after timeout
+ok 1194 - codex: private TMPDIR is removed after ok
+ok 1195 - codex: private TMPDIR is removed after error
+ok 1196 - codex: private TMPDIR is removed after signal
+ok 1197 - codex: private TMPDIR is removed after timeout
+ok 1198 - spawn failure also removes private TMPDIR
+ok 1199 - pid record failure stops the spawned process and removes its TMPDIR
+ok 1200 - TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 1201 - claude: timeout stops a stubborn descendant with closed output before returning
+ok 1202 - claude: group signal stops a stubborn descendant with closed output before returning
+ok 1203 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 1204 - codex: timeout stops a stubborn descendant with closed output before returning
+ok 1205 - codex: group signal stops a stubborn descendant with closed output before returning
+ok 1206 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 1207 - neutral levels keep Claude fallback arguments compatible
+ok 1208 - Codex receives new-key model and effort for both new and old plan marks
+ok 1209 - descendant check handles a PID reaped during stat but propagates other read errors
+ok 1210 - usageOf reads tokens and cost from the result JSON
+ok 1211 - usageOf without JSON → nulls
+ok 1212 - summarizeRuns groups by model and skips broken lines
+ok 1213 - appendRun writes one JSON line to runs.jsonl
+ok 1214 - stats on an empty log → «Запусков пока нет»
+ok 1215 - stats reports an unreadable history without a CLI failure
+ok 1216 - once writes a run line, also when the run fails; stats shows it
+ok 1217 - summarizeRuns normalizes history and counts each attempt once
+ok 1218 - creates symlinks to SRC and leaves credentials alone
+ok 1219 - does not touch an existing DST credentials file
+ok 1220 - second run is safe and adds nothing
+ok 1221 - existing non-symlink in DST is not overwritten: clear error
+ok 1222 - missing file → idle
+ok 1223 - state roundtrip leaves no temp files
+ok 1224 - legacy state without heartbeat/run remains readable
+ok 1225 - heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+ok 1226 - legacy model marks in state normalize on read without rewriting history or actual model
+ok 1227 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+ok 1228 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 1229 - live idle dispatcher receives only a queue wake after three minutes, never on dry run
+ok 1230 - proven failed service can be started once, without changing worker state
+ok 1231 - no start and an explicit reason for manual-stop
+ok 1232 - no start and an explicit reason for unknown-failure
+ok 1233 - no start and an explicit reason for owner-disabled
+ok 1234 - no start and an explicit reason for review
+ok 1235 - no start and an explicit reason for service-busy
+ok 1236 - no start and an explicit reason for ownership
+ok 1237 - no start and an explicit reason for live-group
+ok 1238 - no start and an explicit reason for maintenance
+ok 1239 - no start and an explicit reason for release
+ok 1240 - no start and an explicit reason for paused
+ok 1241 - no start and an explicit reason for critical-memory
+ok 1242 - repeat checks under the dispatcher lock reject a concurrent change of version
+ok 1243 - repeat checks under the dispatcher lock reject a concurrent change of pause
+ok 1244 - repeat checks under the dispatcher lock reject a concurrent change of capacity
+ok 1245 - repeat checks under the dispatcher lock reject a concurrent change of owner
+ok 1246 - repeat checks under the dispatcher lock reject a concurrent change of service
+ok 1247 - intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+ok 1248 - idle retries wait five minutes, at most two are requested per hour
+ok 1249 - crash before action leaves durable intent and forbids replay
+ok 1250 - crash after action leaves durable intent and forbids replay
+ok 1251 - a timeout is unresolved until a new daemon owns the lock
+ok 1252 - fd90571 after interruption at checking reconciles without replay
+ok 1253 - fd90571 after interruption at ready reconciles without replay
+ok 1254 - real conflict keeps pending and review intact while independent work proceeds
+ok 1255 - both worker and transfer groups must be absent, even with no surviving leader
+ok 1256 - dispatcher advertises support for this invocation and consumes wake without polling
+ok 1257 - systemd adapter requires matching dispatcher capability and starts only the fixed unit
+ok 1258 - pause during intent write wins, cancellation does not consume an attempt
+ok 1259 - failed unit does not obscure an inconsistent running plan or a missing plan
+ok 1260 - a change of current run during the final check invalidates the request
+ok 1261 - owner opt-out and a changed configuration prevent any recovery
+ok 1262 - blocked Git with no independent work asks for review
+ok 1263 - inconsistent current task prevents a start with an unfinished run
+ok 1264 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+ok 1265 - review: an incomplete start receipt cannot authorize a pending Git transfer
+ok 1266 - pin both installed packages, the verified runtime, timer and external executor
+ok 1267 - require the committed review and exact rehearsal version
+ok 1268 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 1269 - fail closed on unconfirmed-remote
+ok 1270 - fail closed on package-changed
+ok 1271 - fail closed on owner-unconfirmed
+ok 1272 - fail closed on partial
+ok 1273 - fail closed on timer
+ok 1274 - only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 1275 - real Caddy protects the packaged panel during installation and after rollback
+ok 1276 - minimal observer rights and a separate, serialized external unit
+ok 1277 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 1278 - reject ambiguous commands without probing a host or using a caller-supplied path
+ok 1279 - a project curator may log a scheduled check while its settings stay intact
+ok 1280 - restart during switching cannot replay installation or clear a late owner pause
+ok 1281 - an unverifiable rollback keeps the queue guarded and never claims success
+ok 1282 - review: rollback uses verified readers even when the installed package is damaged
+ok 1283 - CLI starts without observer state, dry run and status are read-only, tick writes privately
+ok 1284 - boot timer is independent of web, bounded oneshot ends before the next minute
+ok 1285 - active service must own daemon.lock, PID reuse fails closed, text cannot launch commands
+ok 1286 - dispatcher failure uses dated snapshot even after workers disappear, repeats one incident
+ok 1287 - owner disable persists across a new CLI process and cannot be undone by stale controls
+ok 1288 - journal is limited by both size and age, including after clock changes
+ok 1289 - separate invocations warm up the second slot conservatively and forget it after a gap
+ok 1290 - week without web, two sessions expire at 10:00 MSK, outage at 12:20 and restart
+ok 1291 - one writer even when a second process ticks during the first probe
+ok 1292 - disk pressure is diagnosed, ENOSPC before rename leaves old state and both pauses intact
+ok 1293 - missing workers never trigger import, unsafe storage or bad state never resets owner mode
+ok 1294 - clock jumps and delayed timer status cannot authorize a cached queue check
+ok 1295 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 1296 - owner summary projects only the selected catalog and has a safe task or journal destination
+ok 1297 - Caddy authenticates the owner for global and selected overview, journal and mode
+ok 1298 - sending a recovery request does not clear an open queue incident
+ok 1299 - owner can use the monitor on the Overview and guest sees no card
+ok 1300 - review: a gap in observations does not resolve or duplicate an idle alert
+ok 1301 - live queue wins over done primary and offline web, idle only after three full minutes
+ok 1302 - empty queue excludes historical primary, standalone work still counts
+ok 1303 - quiet long assignment remains healthy and occupies the only slot
+ok 1304 - second slot counts only a real dispatcher candidate, never an observation
+ok 1305 - owner pauses override readiness, a paused plan leaves its neighbour eligible
+ok 1306 - manual step, explicit question and attempt ceiling require the owner
+ok 1307 - login, account limit, quota, critical disk and retry are distinct waits
+ok 1308 - Git review holds its own resources and cannot mask another ready project
+ok 1309 - gap, lost readiness or assignment between checks breaks the idle streak
+ok 1310 - failed or stopped service, uncertain ownership, missing or stale pulses allow only diagnostics
+ok 1311 - invalid plans, inconsistent preview and damaged worker data never authorize an action
+ok 1312 - plans in the same project produce one result for the dispatcher candidate
+ok 1313 - changing priority or pausing between samples cannot inherit an old idle interval
+ok 1314 - replaying a frozen snapshot or a corrupt previous interval cannot prove idle
+ok 1315 - missing or contradictory ownership and capacity data cannot prove readiness
+ok 1316 - a missed worker signal breaks the idle streak even when the preview still finds a free slot
+ok 1317 - repeated outages have a duration and do not erase local waits
+ok 1318 - legacy interruption requires review even when the queue is empty
+ok 1319 - a retained manual hold also blocks another plan sharing the resource
+ok 1320 - tickStep ticks one step of a manual task, rest byte for byte
+ok 1321 - tickStep on the last step reports taskDone
+ok 1322 - tickStep refuses planner and auto tasks
+ok 1323 - tickStep: unknown task and step
+ok 1324 - tickStep: already ticked step
+ok 1325 - tickStep keeps CRLF line endings
+ok 1326 - tickStep numbers nested boxes like parsePlan and skips fenced ones
+ok 1327 - tickStep treats [planner] with autopilot restart as manual, like parsePlan
+ok 1328 - planTitle strips implementation suffix and falls back to filename
+ok 1329 - each daemon cycle writes heartbeat in every status
+ok 1330 - waiting-user and sleeping keep heartbeating while waiting between cycles
+ok 1331 - run describes actual executor/model and clears after success, error, timeout and setup rejection
+ok 1332 - plan switch keeps heartbeat present before the first timer fires
+ok 1333 - step reports count only the current attempt without accepting the task
+ok 1334 - retry of the same task starts without the previous attempt’s steps, action or results
+ok 1335 - signal to executor group clears run and private TMPDIR
+ok 1336 - planTitle does not borrow the next line after an empty heading
+ok 1337 - 75%: removes old top-level entries, preserves exclusions, fresh files and sockets
+ok 1338 - 60% and exactly 70%: no cleanup
+ok 1339 - chmod 000: inaccessible entry is skipped, cleanup continues
+ok 1340 - runTmpDir creates a private directory beneath base, sanitizing task ID
+ok 1341 - removeStale removes only directories older than one day without following symlinks
+ok 1342 - old parent containing fresh files, protected profiles or a socket is preserved
+ok 1343 - statfs or directory read failure is nonfatal
+ok 1344 - daemon removes stale run dirs at startup and cleans tmp before each attempt
+ok 1345 - 12-hour boundary survives filesystem sub-millisecond rounding
+ok 1346 - dryRun lists only eligible candidates without deleting or logging removals
+ok 1347 - tmpfiles preserves every protected prefix, including arbitrary .ICE names
+ok 1348 - Темы учитывают место между меню и материалами проекта
+ok 1349 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 1350 - подсказка ввода помещается после сужения переписки
+ok 1351 - активный ответ, План и экранная клавиатура · common
+ok 1352 - активный ответ, План и экранная клавиатура · scope
+ok 1353 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 1354 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 1355 - ширина меню, подсказки и независимая прокрутка проектов
+ok 1356 - без локального хранилища меню остаётся полным
+ok 1357 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 1358 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 1359 - report pairs explicit builds and widths, keeps originals, and reads only confirmed demo evidence
+ok 1360 - annotation is bounded by the original image, replay is safe and the history is append-only
+ok 1361 - Chromium opens comparison from the report and keeps original coordinates across zoom and rotation
+ok 1362 - two devices record one decision, keep the linked remark on retry, and review a new build independently
+ok 1363 - owner can request changes, open the exact project topic and return to the comparison
+ok 1364 - a topic publication failure preserves the decision and retry creates one topic for the original remark
+ok 1365 - ok: three deltas then done, history and session saved
+ok 1366 - separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+ok 1367 - чат: ошибка до запуска Claude в истории
+ok 1368 - history survives a new chat instance (read from history.jsonl)
+ok 1369 - spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+ok 1370 - second message resumes the saved session
+ok 1371 - busy during slow answer; second send throws busy
+ok 1372 - answer is saved even if the listener throws (client gone)
+ok 1373 - stop during slow kills the process and records "остановлено"
+ok 1374 - badresume: error in history, session dropped, next send starts fresh
+ok 1375 - limit: error entry carries the limit text
+ok 1376 - missing binary: error entry, not busy, no crash
+ok 1377 - history returns the last 500 entries without rewriting the original records
+ok 1378 - appending after a missing final newline keeps the last record intact
+ok 1379 - reset clears history and session
+ok 1380 - send: исключение до запуска снимает занятость
+ok 1381 - stop: таймер SIGKILL снимается после выхода
+ok 1382 - stop после готового result не выбрасывает ответ
+ok 1383 - прерванный ответ отмечается при создании чата
+ok 1384 - правила: в планах нет шага git push (planner-prompt и README)
+ok 1385 - правила: [planner]/[manual] и очередь (planner-prompt и README)
+ok 1386 - claude runs with the env of the current account, read at each send
+ok 1387 - Codex chat starts with prior panel history and resumes its own thread with images
+ok 1388 - fetchLimits: normal answer → percent and reset time of both windows
+ok 1389 - fetchLimits: 401 → error without the token
+ok 1390 - fetchLimits: not JSON → error
+ok 1391 - fetchLimits: other format → error
+ok 1392 - fetchLimits: no credentials file → error, no request
+ok 1393 - fetchLimits: network error mentioning the token → error without the token
+ok 1394 - /api/limits: cached for 60 s — two requests, one fetch
+ok 1395 - /api/limits: error → 200 { error }, other API still works
+ok 1396 - /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row
+ok 1397 - /api/limits: no state.json → the primary is active
+ok 1398 - fetchCodexLimits: newest session, last event with rate_limits
+ok 1399 - fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration
+ok 1400 - fetchCodexLimits: newest file without events → falls back to an older one
+ok 1401 - fetchCodexLimits: no directory / no events → «нет данных», no throw
+ok 1402 - /api/limits: codex account → its own row, marked as executor, no network call
+ok 1403 - Claude windows: reset offset -1 ms from now
+ok 1404 - Codex windows: reset offset -1 seconds from now
+ok 1405 - Claude windows: reset offset 0 ms from now
+ok 1406 - Codex windows: reset offset 0 seconds from now
+ok 1407 - Claude windows: reset offset 1 ms from now
+ok 1408 - Codex windows: reset offset 1 seconds from now
+ok 1409 - panel: reset window displays zero and «сброшен», unknown time stays distinct
+ok 1410 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC
+ok 1411 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw
+ok 1412 - fetchCodexLimits: invalid reset in one window preserves the valid exhausted window
+ok 1413 - fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows
+ok 1414 - fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable
+ok 1415 - fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable
+ok 1416 - heading → h3
+ok 1417 - bold, italic, inline code
+ok 1418 - inline code is not further formatted
+ok 1419 - unordered list
+ok 1420 - ordered list
+ok 1421 - checkbox items
+ok 1422 - code block keeps indentation and escapes contents
+ok 1423 - code block is not formatted as markdown
+ok 1424 - https link
+ok 1425 - paragraphs split by blank line, lines joined with <br>
+ok 1426 - XSS: script tag stays text
+ok 1427 - XSS: img onerror stays text
+ok 1428 - XSS: javascript: link is not a link
+ok 1429 - XSS: quotes in link url cannot break out of href
+ok 1430 - XSS: html inside headings, lists and links stays text
+ok 1431 - 200 KB renders under 200 ms
+ok 1432 - pathological input renders fast
+ok 1433 - markdown: код внутри ссылки
+ok 1434 - suggestion: last line is cut, text trimmed
+ok 1435 - suggestion: line in the middle → no suggestion, line hidden, text kept
+ok 1436 - suggestion: no line → null
+ok 1437 - suggestion: empty → null
+ok 1438 - suggestion: longer than 200 chars → null
+ok 1439 - suggestion: service line never reaches rendered chat
+ok 1440 - suggestion: markup stays plain text
+ok 1441 - upload image → clickable thumbnail
+ok 1442 - upload link → link
+ok 1443 - upload image: every supported extension
+ok 1444 - XSS: image urls other than uploads are not rendered
+ok 1445 - XSS: quotes in image caption are escaped
+ok 1446 - image caption carries no markup
+ok 1447 - bare http(s) urls become links
+ok 1448 - bare url: trailing punctuation stays outside the link
+ok 1449 - bare url in bold or italic: the closing asterisks stay outside the link
+ok 1450 - bare url does not break [text](url) links or images
+ok 1451 - XSS: bare urls with quotes, angle brackets and javascript: scheme
+ok 1452 - now panel: mobile states, titles, resume and visible-only polling
+ok 1453 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 1454 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 1455 - a replaced project directory cannot take over a different project’s plan or chat binding
+ok 1456 - three completed plans reach their project PDFs through the panel
+ok 1457 - отчёты и чат через /pult/ при 360 px
+ok 1458 - отчёты и чат через /pult/ при 390 px
+ok 1459 - отчёты и чат через /pult/ при 1280 px
+ok 1460 - list and summary use inclusive UTC completion dates, project and canonical plan IDs
+ok 1461 - one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+ok 1462 - pending and unreadable cards allow retry without a new completion
+ok 1463 - current work stays separate from period, scoped by project, workers=false
+ok 1464 - current work stays separate from period, scoped by project, workers=true
+ok 1465 - latest cycle updates the summary, the earlier card and period remain readable
+ok 1466 - a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+ok 1467 - Caddy /pult/ enforces the full report matrix with the installed proxy rules
+ok 1468 - rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+ok 1469 - report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+ok 1470 - only report-linked raster images and a PDF belonging to this card can be read
+ok 1471 - a configured shared journal updates only the selected project, including after import and retry
+ok 1472 - a damaged stored card is retryable in the list and does not break other results
+ok 1473 - replacing a project directory with a symlink cannot reassign foreign cards or imports
+ok 1474 - review: import cannot consume the live cycle between the last checkbox and the final run record
+ok 1475 - review: a future journal entry cannot turn a failed deployment into available software
+ok 1476 - review: a stored deployment without a matching result cannot add a release to the summary
+ok 1477 - review: hard-linked plans and journals cannot supply another project’s data
+ok 1478 - GET / serves index.html, GET /markdown.mjs serves the module
+ok 1479 - chat: 202, SSE delivers deltas and done, history has the answer
+ok 1480 - chat: 400 for empty or too long text or bad json, 409 while busy
+ok 1481 - client disconnecting mid-answer does not lose the answer
+ok 1482 - reconnecting during an answer gets busy state and the text so far
+ok 1483 - stop kills the answer; reset clears history
+ok 1484 - GET /api/plan returns markdown and task counts
+ok 1485 - GET /api/projects: все проекты, активный со статусом и текущим планом
+ok 1486 - /api/projects: битая запись
+ok 1487 - POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+ok 1488 - POST /api/chat без упоминаний: промпт — ровно текст
+ok 1489 - GET /api/projects без projects в конфиге → один активный проект
+ok 1490 - GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+ok 1491 - GET /api/status читает active.json
+ok 1492 - POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+ok 1493 - GET /api/status returns statusText and state
+ok 1494 - POST /api/command publishes пауза/продолжить with the bearer token
+ok 1495 - command: предупреждение при выключенных ntfyCommands
+ok 1496 - history: не больше 1 МБ
+ok 1497 - POST /api/command reports failure when ntfy is not reachable
+ok 1498 - startup kills an orphaned answer process and is not busy
+ok 1499 - the real panel page: accessible navigation tabs and relative paths
+ok 1500 - upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+ok 1501 - upload: чужие пути и расширения в /uploads → 404
+ok 1502 - chat с картинкой без текста: путь в -p, images в истории; 6 картинок → 400, чужой id → 404
+ok 1503 - chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+ok 1504 - uploads: старые файлы сохраняются, reset закрывает доступ
+ok 1505 - a malformed request URL gets 400 and does not bring the server down
+ok 1506 - GET /api/plan: модель из пометки, в названии её нет
+ok 1507 - GET /api/queue: пусто без queue.json
+ok 1508 - GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+ok 1509 - GET /api/queue: битый queue.json — error, не падение
+ok 1510 - POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+ok 1511 - POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+ok 1512 - POST /api/switch при очереди ставит план первым
+ok 1513 - POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+ok 1514 - POST /api/tick: отметка последнего шага последней задачи → planDone
+ok 1515 - POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+ok 1516 - POST /api/tick без git: commit: false, отметка на месте, сервер жив
+ok 1517 - POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+ok 1518 - POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+ok 1519 - GET /api/now: legacy state gives down and the exact response shape
+ok 1520 - GET /api/now: task progress changes action before completion and stays with the active run
+ok 1521 - GET /api/now: manual task progress reads fresh plan checkboxes, not old reports
+ok 1522 - GET /api/now: manual progress belongs to the single displayed queue row
+ok 1523 - GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+ok 1524 - GET /api/now: active sleeping plan without queue.json and title fallback
+ok 1525 - GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+ok 1526 - panel markup: now comes first, queue sections and API header
+ok 1527 - panel APIs provide plan titles for queue and project cards
+ok 1528 - panel API tests leave shared plan fixtures unchanged
+ok 1529 - POST /api/tick accepts a legacy absolute plan path from the queue
+ok 1530 - GET /api/status shows active Codex settings and mixed run statistics
+ok 1531 - GET /api/status keeps the status available if the run history cannot be read
+ok 1532 - share-image: копирует картинку в загрузки и печатает Markdown-строку
+ok 1533 - share-image: .JPEG сохраняется как .jpg — такие пути понимает пульт
+ok 1534 - share-image: скобки и переводы строк в подписи не ломают Markdown
+ok 1535 - share-image: не картинка, пустой и слишком большой файл — код 1 и сообщение
+ok 1536 - share-image: сохраняет старые загрузки после 200 файлов
+ok 1537 - правила: планировщик показывает картинки через share-image (planner-prompt и README)
+ok 1538 - share-image: испорченная привязка темы не переводит загрузку в Общий
+ok 1539 - worker cards preserve current and waiting runs, and commands address one version and plan
+ok 1540 - rejects invalid addresses/settings/methods without writing and applies valid settings
+ok 1541 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 1542 - Caddy shields the phone API from guests and forwards only the authenticated owner
+ok 1543 - worker dashboard: live updates, addressed taps, outage and chat at 360
+ok 1544 - worker dashboard: live updates, addressed taps, outage and chat at 390
+ok 1545 - worker dashboard: live updates, addressed taps, outage and chat at 1280
+ok 1546 - review: a failed manual commit holds the repository until addressed review
+ok 1547 - review: legacy manual tick rejects conflicting path fields before writing
+ok 1548 - owner policy cannot be widened through the dashboard, saved settings or phone
+ok 1549 - idle reasons are readable in CLI and status without disclosing private profile or paths
+ok 1550 - dashboard saves quota without pinning the light memory floor to the general default
+ok 1551 - dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+ok 1552 - light requires a separate line immediately after the heading and stays out of task text
+ok 1553 - one slot by default, explicit observation can recommend but never assign a neighbour
+ok 1554 - validate settings, fail closed on invalid thresholds
+ok 1555 - weekly primary only, remaining 0% allows 0
+ok 1556 - weekly primary only, remaining 4% allows 0
+ok 1557 - weekly primary only, remaining 5% allows 1
+ok 1558 - weekly primary only, remaining 11% allows 1
+ok 1559 - weekly primary only, remaining 19.9% allows 1
+ok 1560 - weekly primary only, remaining 20% allows 2
+ok 1561 - weekly primary only, remaining 89% allows 2
+ok 1562 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+ok 1563 - shared capacity and explicit refusal follow the quota key, login follows the account
+ok 1564 - only two approved light projects, including the already running one
+ok 1565 - solo tasks drain the other slot even with a light marker and a third light project
+ok 1566 - a private solo request yields without penalty, drains and resumes before new light work
+ok 1567 - host needs stable samples, idle swap for 60s, and current measurements on all disks
+ok 1568 - completed work and uncertain writes cannot swallow a refusal for another plan
+ok 1569 - Claude panel data is reused without a model call and the plan API hides the marker
+ok 1570 - exhausted window stays blocked until reset, even if sample ages, then only one
+ok 1571 - codexOnly never falls back to Claude and permits a solo planner on Codex
+ok 1572 - reducing the configured maximum prevents a second start without interrupting the first
+ok 1573 - unknown data on either account cannot authorize a parallel fallback
+ok 1574 - a late or invalid host sample cannot keep a previous authorization
+ok 1575 - heavy shell commands in Markdown cannot override the solo requirement
+ok 1576 - owner settings take effect in admission without rewriting the configuration file
+ok 1577 - review: saved dashboard settings cannot override a reduced configuration maximum
+ok 1578 - review: enabling parallel work waits for a run started without the solo signal
+ok 1579 - review: settings above the configured maximum are rejected without a write
+ok 1580 - vmstat sample includes both counters and the actual page size
+ok 1581 - swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+ok 1582 - swap window expires entire intervals and uses non-4K pages
+ok 1583 - light monitor needs a full new window after invalid samples, discontinuities and restart
+ok 1584 - light monitor keeps implicit memory separate from saved settings and owner limits
+ok 1585 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 1586 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 1587 - an unverifiable start time cannot authorize killing a process
+ok 1588 - empty directory imports the configured primary once, without touching the markdown
+ok 1589 - legacy import preserves paused, deadlines, counters, queue order and account data
+ok 1590 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 1591 - legacy import preserves auth, deadlines, counters, queue order and account data
+ok 1592 - legacy import preserves halted, deadlines, counters, queue order and account data
+ok 1593 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 1594 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 1595 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 1596 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 1597 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 1598 - invalid account data and an inconsistent plan identity cannot silently change the target
+ok 1599 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 1600 - failed rename during import or commit leaves only the previous readable state
+ok 1601 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 1602 - overlapping writes from the same process cannot overwrite a newer version
+ok 1603 - review: first CLI addition preserves the active standalone plan
+ok 1604 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 1605 - review: codexOnly import binds the legacy deadline to the actual executor
+ok 1606 - review: invalid legacy auth data must not be coerced into account names
+ok 1607 - legacy completed plan with no next task and currentTask=null has usable status
+ok 1608 - legacy completed plan with no next task and currentTask="" has usable status
+ok 1609 - legacy completed plan with no next task and currentTask=undefined has usable status
+1..1609
+# tests 1625
+# suites 0
+# pass 1625
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1018389.149556
+ok 1 - pin both installed packages, the verified runtime, timer and external executor
+ok 2 - require the committed review and exact rehearsal version
+ok 3 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 4 - fail closed on unconfirmed-remote
+ok 5 - fail closed on package-changed
+ok 6 - fail closed on owner-unconfirmed
+ok 7 - fail closed on partial
+ok 8 - fail closed on timer
+ok 9 - only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 10 - real Caddy protects the packaged panel during installation and after rollback
+ok 11 - minimal observer rights and a separate, serialized external unit
+ok 12 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 13 - reject ambiguous commands without probing a host or using a caller-supplied path
+ok 14 - a project curator may log a scheduled check while its settings stay intact
+ok 15 - restart during switching cannot replay installation or clear a late owner pause
+ok 16 - an unverifiable rollback keeps the queue guarded and never claims success
+ok 17 - review: rollback uses verified readers even when the installed package is damaged
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 44828.618855
+{"phase":"rehearsed","version":"006eebbdfa9cb12a334c1a6df3f661e9cd2ed3e5a5e0825a2d3d56776bdc7825","bases":{"git":"c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31","web":"e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa"}}
+chain exit 0 at 2026-12-21T15:45:03Z
+
+Final input list · SHA-256 111fc58a52148e954427bd4fffad11c19113e912d78c81996cbb225ccba0a371
+74199f04e9cc4e2b1402a4ccf5fb22f05196b1fb9bc29862f6fc95ea510ea058  autopilot.mjs
+285a0d22c22ad1bb2ff8cf60951a50803cc7c0659b2640f65d74cbf70306d81a  config.example.json
+6f1d21c9dc86480a6dd36b3e6c68e5a68b18134b543853ef6c3d7702da1587b4  install.sh
+068059dd8513382828474a906a5f15c3e05fe99b7c3914a2086a66064a2cc789  lib/accounts.mjs
+f07d93885e9355537b5d1789fd00eda4c6ee1ba603785edbac2f8e7b04b33947  lib/classify.mjs
+5ba4ad5841042f8e85cc3a255004118838c1b0d6d3e59c53e75cc1f09c4d1dc2  lib/codex-limits.mjs
+d05a6ab25c19b32587eebd241a451cc408a62bf5915a618f046af1883237c4e9  lib/commands.mjs
+ca008592f41edce3ce4e32abe8b5e41b3698386eb91d805ae835f1e2311a15e8  lib/curator-help.mjs
+f3b4cccfbec9ab8b521c7bad910a2ec3388b39f9a82b68bca9d08d72ed9c3279  lib/decide.mjs
+2f2c5b52dd00aeb6a13a26e784b0ebfa7b9338d1ece3e8e6b5831e04863ff024  lib/desktop-control.mjs
+abc5868a0b168c46a87b685810cf4339973e5e6e979d92a945c4a6ea8611697b  lib/desktop-session.mjs
+8e544325f583f7e12f5ad3dc11487d8ecc8859e9a4d0eb6492f02a762374c5cd  lib/dispatcher.mjs
+7156be858e5ba65a406aa4b03391575621379f06f960071e714cb21652c1b071  lib/git-delivery.mjs
+f7e1c0f6147c45010f527318e3d772f7ec200c328daa6236028c0ff8df3f0360  lib/listen.mjs
+2fd142c3e84192d12316358949919e752fff12b51fad756ed5a05fdf7ce66b31  lib/memory-context.mjs
+795ad1467473ad5ac66c3ba4b7a06f075781019877b3a351c9944229a0a8e4d3  lib/memory-git.mjs
+0df3cd0d05d381da9c08e9a96639c5333c9db5e0e1f751e28c4bd50ab1444515  lib/memory-import.mjs
+9c09de6fd145eb64842e088b7e79f56e58cb5c543728cf18323a01c33ee9361c  lib/memory-sources.mjs
+0df840f92f292d717d5f5404e5a6b20883038382d0edc2a2be6ae8fb2596a18e  lib/memory-store.mjs
+98f7eedcab4fa5ce9a46e1f7bd785e7509921859674e817f7f047f5d60e8ed57  lib/models.mjs
+b05931824cbf4293d391dff4bd2e399b3248beb15769cf078e61dca2e690f8f2  lib/notify.mjs
+7c4cb92d99039dcbcaa6eed81a193f3a4949f09d05a5b2afc01559739c8b7fd0  lib/now.mjs
+8cf9aaceb4e7f8adb541671378e546fe6ae3485ee84ba46e707058b9b262e872  lib/overview.mjs
+16dae9b26065f2ebc8c73956e3c5678e18ed2481013063756613b8592e2f018a  lib/pidfile.mjs
+e53a44be853d11f453110a3887763ad782cc26bd9405b2ad1bef92d9b967e2b0  lib/plan-id.mjs
+f657d3752d7a8caf9491e0e796f2b9ec32e63e028b757c45f4e3720d6d26c827  lib/plan-intake.mjs
+cb3e70fcca7ff37b217cdddc009450ce6f4d47607741a5ae477b70bf8a316a58  lib/plan.mjs
+b23bfe8222f530d1878eaa4dae0fd9b2ae03203b2ac51fa4f1e7e1e8ed8b1525  lib/projects.mjs
+cbbb394bbbf973a77060694736154d1bebb2bf658ed314735583e993514acdd0  lib/prompt.mjs
+77cd2d15d1884faed469dba12b4d2fa903056c07f15b3b65e4fba842b3ef2f35  lib/queue.mjs
+b3000a37e8730746c810910716a054547378238c616bb7bb93d5ae13e8b031e8  lib/quota-history.mjs
+c584115574c3246b9eddf16b52cc2b948e22429d72a48919bb2acb24e9d65c89  lib/report-data.mjs
+db27924ceafd46307f9066ac13ebad569a27d9db2be301b67505ac3a197c509c  lib/report-events.mjs
+4a36e1359cef476355deb1c6722c337e9e7b647b655f666adb4369c5c2168137  lib/runner.mjs
+88b8e3c2787f4871e963723fd87767792bc2c24aa2f179f48c1e66c94dcea322  lib/runs.mjs
+0718536f9ddb3fff6e1dbaa623c4eef222b3100f8138081eab3a755f8f48b573  lib/state-files.mjs
+a988e86b1c17fb4b633d51873f34601d6b8dec915793f9f56d4408e19d3783c6  lib/state.mjs
+4500dd8db8f725c886ac852cef4e501503c011507c19bad3a569296dd1b1b9bf  lib/step-progress.mjs
+994c2b3503755cf654f35081430758030da86ed8d4714d6b1d689424bb3a9959  lib/system-curator-recovery.mjs
+a4afdb68c996beda69cf474fb5efe30d6d790ed209095dc2498e734230a47382  lib/system-curator.mjs
+971433069498d5e5d67bd77c3d578ffad3efbed278f8dd897822168461b46b67  lib/test-postgres-guard.mjs
+cfae3047270952ce94b2f32b3fa97240986cbcd5d73a8d9472a234296202d40e  lib/tmpclean.mjs
+8e51b2b5119bd3c91ff1000c7bfd2bd744eeace1ce7a9d07396df8248c4b0164  lib/worker-budget.mjs
+15b01247fdb2695746d434b4e056deaa686831d90a32a01ccb1dd68bcc1094ff  lib/worker-controls.mjs
+670658248c08064dd05745366c9d7b403504f574113c25b842065c442512f674  lib/worker-git.mjs
+173d704fb1646b098619f14d59d76f6f1c10871d8530f19ddd7ac560e594cf52  lib/worker-panel.mjs
+f950851db9bcbba161accb606beb25887bd11144bb4e0a3db643fbb2bad8e162  lib/worker-quotas.mjs
+f1c6e4fea855608ac344c4080ec15c81d10e3db069b644cdadfd7748c6bd3c66  lib/worker-resources.mjs
+b2213fd88bf0e1fbd8390a6c29a07c0aaa5fd2c384eb9dc25eb62d039c8672e3  lib/worker-state.mjs
+1ea1f59148b952176dec109517b3ac91affe5d60b3734e73744b03ea2bc89a20  lib/worker-transfer.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+855bf24488da9cb00c10ee13cfaf62a28b5b0fe729b75f91f8c848f84b2785b3  package.json
+01596ec57441e5275ae6343058ffc126368a82eabbb843a837669d42e1ca9aaf  planner-task-prompt.md
+f8fdb4a46efea2d6ee502bb0cf2959648e65ed91cabaaa597d2e8cf8971814c0  prompt-codex.md
+6571663e0df95924daf6855be96a81c9501a4b6c742103e06d74108d5e259b89  prompt.md
+99d6227cddbd426597d073b0002feb1f6cac55e49c4791c839a08753e34d7786  scripts/chat-steer-release.mjs
+d7f32f3acfb18e9d792051b9011ac7a5025deabd871cea1ac7353594a78ac572  scripts/check-model-tiers.mjs
+caf651e9da0e8b691d50a7d378f08572f6322099e4427c139bc31e50f1f69785  scripts/check-task-progress.mjs
+7f98f5bd0e96aa5c0e0fc4e920fe8e2c0ab4d7112295de158ee3dc13e1f4e84b  scripts/fixtures/gated-codex.mjs
+026bf710f18dc2996eae895b8199ab4b71bd874c5353f9355807591eea6f4342  scripts/fixtures/policy-proxy.mjs
+e2b97d140e685b244de8a0a3f3fb3ce9b4850f7038eaebde2bd108b407b056d4  scripts/fixtures/policy-systemd.mjs
+f58107c23fe613109f388dbe015b159a8ebef9c144930ca73c840052dc7cba9e  scripts/git-isolation-release.mjs
+1703ff8f758e21cb95f89cf8b8564a5b9e26093b936960b47c931d7c1ba33eb0  scripts/git-reconcile-release.mjs
+77e3bc3edbf12f675ef0b40317e7114fadae5ff9c187b790f2dbc05e02e53198  scripts/install-voice.sh
+e066c1083b85c1d66fd4564314f4e56f8f17bdea60acbf8d7e218e2c70512ed4  scripts/live-check.mjs
+efd47c6ef32ba5dfbee0bdca0dafb3692853bf1cba8c7a46db91b21498174fd4  scripts/overview-curator-release.mjs
+cdb291c114940e7ce98a33c16da3543e0d91c49aaa1118a352f1246ffc0e0572  scripts/parallel-candidates.mjs
+28ff0e9574a76b930b9fa0fe75c24c3a5adc7ddfaf2d05bebed1958b17470ce4  scripts/parallel-policy-release.mjs
+0e513bacdf870a4c417fc1bd3d0ae29e87dd71c29453363bb65af9d852dd2573  scripts/pult-gate.mjs
+664334523e352e81be6d760ff8347035eb46707763e7bac2a5dd3b44415037dd  scripts/pult-release.mjs
+071c7fce949efe480eeef97f6aa16b9cdef454a48b404c2c70e1c8e7d055f476  scripts/setup-alt-account.sh
+0d0fb748933a2066255d1affcbadfefde6a16b55fa4ed1d0738c0d74cbc50bd3  scripts/setup-web.sh
+c1b55a6cb23808ce0a07cf28da7f0f33f4eba04e3737a145ba6cb3ebc13a63ba  scripts/system-curator-release.mjs
+fa825af4b1728400dcb802a4f8ac8b1a5070143209e00a8660f10e07eafea694  scripts/system-curator.mjs
+c87712ca13b401d1a07ce1455ffb97347909ff7fb420cc1db85ec022ced5730a  scripts/web-screenshots.mjs
+3c5ca8ef442b6d1a342f424d589b017048cc8c3c963502f14e618b4116f6d211  systemd/agent-autopilot-system-curator.service
+0a620de78cde80abe1b0238a7ff39078a46fc3d23e5f3ecbd3ddb04abfa8455c  systemd/agent-autopilot-system-curator.timer
+cff93d35daac645e43eb5a675f4f6d9997e364d616ce4665cefbd8681519f742  systemd/agent-autopilot-web.service
+92c1827d628f0d369954d707d8cda9a3536f219b52c88601ddb2211b0ccbda49  systemd/agent-autopilot.service
+c8c67ed9476c154691882567cfb9f14a31a5aba9b6e1a7e436e342171a8499e5  test/accounts.test.mjs
+ca42d5eb94ac58449ebfc36d112a61e6765aca206e6674215d6c291cac011c5b  test/chat-branch.test.mjs
+dfb44e0b520e6e6723125f0a97fd0f78e8048d989d9c94f991800d59f70eae6a  test/chat-compaction.test.mjs
+a59087bca22850497a11ae355cee155d9590ab21b93ad7b15723a72f170ec31d  test/chat-continue.test.mjs
+8332025e25b5445ac026b7fac4ac5e2d8bea4743d41332846343c44fdd01a0fc  test/chat-meter.test.mjs
+2f9e297ecfdbeee7f5813ca50bb341e97f3378fa76f5ae4adb9a0bc4c04675c6  test/chat-migration.test.mjs
+e28d71c4cda72ce6ef063086e9da31a5f220c9eebf02856e9c4a9e319bd6b73a  test/chat-scope.test.mjs
+f77d007a22815e2c52f6e108ec5e8c16c6abb2946cd46a0c28857c6a6dbcc3d5  test/chat-steer-api.test.mjs
+d63a6317cf125d26e56549764025c862041572d8529242d9e8cd551111c7332e  test/chat-steer-e2e.test.mjs
+b2f567584e5fe31b767cce316b1bb16586986efc212dd1c058d0cfda45b89f37  test/chat-steer-release.test.mjs
+d81bad888c82dd4b190257cfef51e8a153ad75fa6170158e227fc66bea5bb400  test/chat-steer-transport.test.mjs
+48ca473edb06a8b298d8b4d43fb51a1ae46c75d6807a7aa13f9c9b617b7e371e  test/chat-steer-ui.test.mjs
+fda2a8432a32627f4d64b65cc7a9509effe479ed19844796bcdbe34b1a67c544  test/chat-trash.test.mjs
+569ed8481fc0471cec61ab15388309d3e2c8b40a6cdd4e62464bc32047ec840b  test/chat-voice-cleanup.test.mjs
+314911feb51822ccaa4c25f933a4382794b6055948f5602112ffc153ea350900  test/chat-voice-server.test.mjs
+b5470d15ee5edfa2d6ea82fdb0ebd86d65cfe5dee11154d66dafb86076f38677  test/chat-voice-ui.test.mjs
+51797945965c8922caba00f6120ea492ae1e6521a20f508559c8465f01373729  test/classify.test.mjs
+12f7ed1e3ac87131d9b66a769fd8b2322dcb5835aa709386f98441f6f5486b48  test/cli-codex-limits.test.mjs
+0e44e43805c5edda6496904188960513ff8a15a97dbe68ce53fba969eb2a320e  test/cli.test.mjs
+3b61fa22c8b40e243126c13c5715c26fc0f8dbcd5062dec9cbf9e224572b7f7f  test/codex-limit-card.test.mjs
+ac0704896371e96cf8e33607c997778bd0a66b3fd2d38000d2fb54a2b62465b4  test/codex-limit-lifecycle.test.mjs
+da01faece03cee38ac3065891a311340b378d8a3d6bc6cc00f28f24ac106616c  test/codex-limit-review.test.mjs
+c308cd5cfc42d0c7de20756317f83d1a53cab4111852ff26cc4943811b46a0e5  test/commands.test.mjs
+207511ea1468b94fbbcee38dd54853d0cd1b6181d9853aaf89a31c32cc7b517f  test/control-access.test.mjs
+764537564be43adc5de8a165eaea662ea6a9175eb0b10d34aa33834a4fb681ff  test/control-e2e.test.mjs
+80c84fd6b1e748bef550b63aca8914cf77c733145088b9587056c2183731bcd9  test/curator-help.test.mjs
+4a8359bf1eff88655516cd3cef4f8b26c3cfd1108a93fcd144b7b778ccee0c5d  test/curator-schedule.test.mjs
+5c4806d8738e61be4141dd181ba4159326f1b3c388c1f4f970c687af88530417  test/decide.test.mjs
+ebabf7336b509df68d425462658da6650ef169b7c060ba2610f35c0c1fe90d65  test/desktop-access.test.mjs
+cfd48ab6b04c928728e6bce73f87e6de47955fed1be5a02bef058d5be83f2f3b  test/desktop-control.test.mjs
+c4e6a94be292b1adbf535f445c8da6213ab8e4287e7ef10f8998b1476448f175  test/desktop-session.test.mjs
+3a63a8571b2d7fa95eb3b5d09f5050696b5f7b179a4f05d8099b7c45fcb2e26a  test/docs.test.mjs
+4bbf6617e537d1cc3d54e1b6b927f6ecadb334218985391134bcc17fc609774f  test/fixtures/caddy.mjs
+f6103b8d54726a79e106e0a777cab34cb9024cf74ac1e93f780ec3ef61ad3bc3  test/fixtures/chat-context.mjs
+61cca771fe4ccf9969f923b23599877121cb9bfbc23d69a7becc283782d40375  test/fixtures/chat-forks.mjs
+d79c63e17b9dc4c49eaabdc175becf982285a96a735db395175c0ea7cab4db81  test/fixtures/chat-steer-workspace.mjs
+eb9d92c91589ebc9a088a9f7e9f902d54df6ca1c1436e7adccbe71375e647b4d  test/fixtures/desktop.mjs
+0249e968c4ec866b88c17301bc74991ac228da534bd63cb080192a48f3035e95  test/fixtures/fake-claude-stream.mjs
+8ecc04ddf8838d92edbad19b30b39116c232e30780dbf062f6df86590f40b541  test/fixtures/fake-claude.mjs
+f68b62f43826b31c21406712ebadcc88cf922a158f1c1b43426d4447811b6ad1  test/fixtures/fake-claude.sh
+f821aa234331a5623de395ab2f13790390a0339de7a5de2ea9bd876e453e89d4  test/fixtures/fake-codex.sh
+b52503cdebc1444dfe528652d827c6ddcf95eac3fd35badf9938160373465a5c  test/fixtures/fake-tmp.mjs
+cefb671148568c0097a5dce1b181813ecea71f2adaf057ed400372f1a59d437d  test/fixtures/panel-page.mjs
+22f5d5dd40f7597a208cc56bc1827e1d703405fb0afc4d69cc33fd115782795e  test/fixtures/parallel.mjs
+7b91ec93737e2d0920cd235ad157cbda198707a77f65100316416c0986440b6a  test/fixtures/process.mjs
+1464ed52ad22f425a340ea6d283b9c195c964f510791212ba77558e8ca38b3c1  test/fixtures/system-curator-panel.mjs
+0b68eb6ba35117d391f273a3f05017bad6049c481964c99dad90598384d63d17  test/git-delivery.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+cfb81613b03c6ea237ffe1ddcb1694fdbb11e1486b9c6af966f21429a031190b  test/git-isolation-release.test.mjs
+62f149d51381d55d05a5dbcf26c691ef607de14da89474258811c165c3967e7b  test/git-isolation.test.mjs
+324dfe27323530d7eee8f437c171840381735b74c62aa8b8646322b5eee7072c  test/git-plan-intake.test.mjs
+db0f9cb61225440023f42cb1a4fcfbbd0945f6af414514e75947892770537b13  test/git-reconcile-release.test.mjs
+789925a88c8a8f01884c774435f53e652232bb9e6d5cb449474ecdca0a8735ad  test/ideas.test.mjs
+cbf1eac9b60c421bad1ed3548f98de5023114dff67add14f2839132515466316  test/listen.test.mjs
+f4a78f99020fc79d599f99bbdc75dd5d3431b832c8b4cb46d7baf1b1b0725f06  test/memory-api.test.mjs
+47e03e8ff75527cb10cd2ae949d331ebd99edf33041f7847795850100f2ff162  test/memory-context.test.mjs
+ba5183bdf971c9bec8d91b77012a493cf8d6309779dd399b8f3f4a67dad5b2e8  test/memory-import.test.mjs
+8efd56c9e9f108659f3b1b442c5e057986a3fa1fdf84f341e2488bdcaf74a817  test/memory-store.test.mjs
+e3aa656c4d56b85694f19b18c0b1e90facf76076369cc6d122aafad8ef70451a  test/model-tiers-cli.test.mjs
+5a44efef3f81e0fb7db91e7197c417d72f062e6dece1bfaa52af67f462339115  test/models.test.mjs
+6d3cd14d21d0dc3d4c43aa4677c5d6042275b64f683d0fb157f81661b5694228  test/notify.test.mjs
+6e2c4bd5c21131521ce0d0997453a1e7f4e6c785312bd4ad5932dc878e30302d  test/now.test.mjs
+83cd64a4e385e053ad01cb02cdb928feea7f656e28ec80602a54641ff680c8fc  test/overview-curator-release.test.mjs
+76397ade1f8bf27d1cb5888dffb1cfdcd673ddd0ea0333f6ff6d930ed98a2015  test/overview-curator.test.mjs
+fc92f184927b26f94589c6c3c66319c5e79018466e9dab8f440b7d1e244c6ec8  test/overview-live.test.mjs
+3d030f4d6c3187c69f769692337bd5920f31528c061b1145fb8e683bc12e0f72  test/overview-navigation.test.mjs
+fd1b14e8d33d5014ba26e20c718c5e37611ef25784a3bba6aadf264e5d01bf65  test/overview-resources.test.mjs
+2b96fdceb59281fb97637ca32c761abbb6f1e587d681d869db40f66857bcdfdb  test/overview.test.mjs
+af15a8746b9c40d0e5205d879717b8c204546efa5d3e8820cbd44fe7bbc10c3d  test/parallel-candidates.test.mjs
+45b3a45bf8d200e63db5bdef91961edfb965c87320a44038e245fc3ccc435fc3  test/parallel-development.test.mjs
+b8baa6f2ac2349e757f4d686705a597960578c7bfa7690972447d17c5754e724  test/parallel-policy-release.test.mjs
+0cee3a8cfda58af36e813cefabf5b9ad84bc21d8a4271fed2fd79b9c4feefd89  test/parallel-policy.test.mjs
+d71e8c4cb01711400f5bdbe82a144c617fb514b2dbf8b8557bce0d2e2e71e444  test/parallel-runner.test.mjs
+1624cc0edc4c56a2710f3702c1f5066e68388b5f70b0ab98ef856487600bbf8b  test/plan.test.mjs
+0f6c47421d97133ba65206fed0775115804761be37f7b4c79251c41e745ac899  test/project-workspace.test.mjs
+52c4939f94370fef139532b97676fc8be49fcdd68d32986cfc3deee0a7a95fb1  test/projects.test.mjs
+2b001081db2e9a0fb9734f1d0467af06b7dfe62229cc8ce73e9fd1023f9ca816  test/pult-release.test.mjs
+8601426f4657f7e1cd2245d632512af009e7e846c0a4cfc0947f8261589680d5  test/queue.test.mjs
+a5defe91e0dea8b0f2f0878c41fa72c87730c30fe195667cb702b387215acb39  test/release-center.test.mjs
+2c43eb705a783390c6eee1d94d49c38c268880334197b361de8bb1a646f6dea1  test/report-data.test.mjs
+030703565c14d81699a57cf9933ca56b7b27f7ed7ba48223a4c22a2775c6295c  test/report-events.test.mjs
+62aec0992ff0cf978622216d29d77e42839a91c73473ba01e768e17eb9dba9f5  test/report-pdf.test.mjs
+8844b085a0e8e979e5222a3de443e49ecf3371e345aa881b69080aad68ff93d7  test/runner.test.mjs
+32422dd2a48d40973678bb5e38187b40fe69f4169b7264bd6ad4eeb93a1d355b  test/runs.test.mjs
+a2b343e566eae072744c58f3b37010ba48f7007d1d9068ed571806222d187fd2  test/setup-alt-account.test.mjs
+0599bb8b79abb4e8f2e939a222cf9ce2759671b0593a8886570b4f066a151d0f  test/state.test.mjs
+d36c1896eef60d7fb417cd42f19cd7e5eec2be69bce7c32f10479519505f6c01  test/system-curator-e2e.test.mjs
+09c1591cff5c913ebed2bb59333ee021bc7df491414f982c19b57023fee57c3d  test/system-curator-recovery.test.mjs
+d14712443f91d5163323c8a5556b47315e97c6d1f78d2587f2d1fa3d02a03452  test/system-curator-release.test.mjs
+68692fab7411a7ba88e379d05a52046ea953b4300e40bbf874524182383eb56d  test/system-curator-service.test.mjs
+36c4b2b1d663f2c72a60f5f6c1bf36b173c1338a88a52d035db6243f2ddf7d29  test/system-curator-web.test.mjs
+615ed96b0954700c790189764f833583db8818887b20bd7b3c8d4ed2381cca5a  test/system-curator.test.mjs
+a3a3ce05fdee0057433f3904596ed9fdb169e6f7162f2d798d1df9b7e6fab654  test/tick.test.mjs
+9b1a5823add5f3936d673bf206564767a7562cce85316718931e77ff95e24fc0  test/tmpclean.test.mjs
+0cde82a46088d6f292abcf713730f8e4dc9ce5934ee84074639ad0d1f170a969  test/tmpfiles.test.mjs
+75d0f141c25a6757749b6207f78985b7654cf3c2aeaceb08b32f3d00bf224baa  test/unified-chat.test.mjs
+02fd9c043ecf669f39c265786ca0f4cf11e1471231af41e4d6f6538fc9b24174  test/unified-shell.test.mjs
+5a9f4f12a0c95e033995cc8e71dea00bb087a5e3773277966d9aa54d0fc42118  test/visual-acceptance.test.mjs
+d668a2b4174a6e9d5ed5373f20f4411106948d268a4dbd64357c8881c1a1015b  test/web-chat.test.mjs
+086e76b1c8028c57740dc71492ce55a2f19022687d4ce554e7fcea202a7822db  test/web-limits.test.mjs
+5f3257d468b00ed99f34d5348719b699c84bcdf522ebceb72472cb3bcd6533b9  test/web-markdown.test.mjs
+b7aad5ac58c4608856505c8f1f395dadd41eaff67303e90036f5ce0fa20d87f9  test/web-now.test.mjs
+c2d62b2827605b4c91ff78fa8aff2b6812c412463aa76a48b6a5c7e86d04e3f4  test/web-overview.test.mjs
+3f039d77552f25a5ae41ac026a4f838f3d0a2fea94b61cd16112f3b58754b019  test/web-reports-flow.test.mjs
+d2aa542554c8b4841509d2bd13956c7443c8fb06441bbcfbd3cb0c0c7a768cfe  test/web-reports-ui.test.mjs
+db40f6e82c25b1be234eb33b759e903eb6cbaba61b1935e1f629e0df2e5fd0f1  test/web-reports.test.mjs
+ecabddbefcbb8a488c577671dde471103a6a0ba5032b503e2aee05727d5ab2b9  test/web-server.test.mjs
+e4a9c0d1494e7bf9766d48ab1ed8365e3fbc89d2fa8f114c02f89e1e3677b998  test/web-share-image.test.mjs
+3845d97fd8231e0f1bc208781c6919c4223b77636e5494f1aea8746520cdf1aa  test/web-workers.test.mjs
+725397070128a5b38e2669eb839f9882b363cdd1e43c5d0b066ed8ac8e4540ba  test/worker-budget.test.mjs
+773d2df9b28df50e555efcab4de6701da8024f6c6762f91e42055ba10f01ec2c  test/worker-state.test.mjs
+b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57  web/Lucide-LICENSE.txt
+c940b4f5851332434d51a57b4c66d6017e5d4e772abfecc70b1013cc8d0ba605  web/chat-compaction.mjs
+40726110c3f90770f65a9d6a11e70c5dc5dfff33b4faab232f92a291bd97ef5b  web/chat-forks.mjs
+82d81cd844162402c7eb45428fd8921d03bea4aea2c70bb03fc6e4a2817f1be8  web/chat-history.mjs
+b09825e6b6a342ed0f07c8b1b87f14682460df7c9e9a87f122d2d872321caed2  web/chat-meter.mjs
+62f18dc9202e1898234a3a4970c6d16088346c10156cbabedf39287859fae090  web/chat-migration.mjs
+4bc19af76c977a359ea2ca022b10ee76d340dbef7d5f6dec185ab5afd5cd55c2  web/chat-routes.mjs
+4fdee8b0922ca0a59c0443a15461bb6b7fe43019c9efbdb3d34b115d0c6860e7  web/chat-trash.mjs
+63ec205025310576d88fdad936574ec9e46b3ace3f450e86ee3cbea07ad14d71  web/chat.mjs
+a3458ecb396654bc959e84dda59bb3e3dafc64706b689f2539fc92f97cffbc6f  web/codex-transport.mjs
+7d0587549074057a44419828b745e7a7961f502e2636dcf5ad625ac9124436b3  web/control.mjs
+c11a41a29bd5e9d07e91c9813abc1bdf6c383573959b3c71c78f98b361b278bf  web/curator-planner.mjs
+b8a4a7fec76301a760d0f8fa7be41e144680235680130d8f65c44069e08b2ac3  web/curator-signals.mjs
+65b52cd39b5adfd7771057e5691c3dbf2c26ec0606949f8a0cf66e2ba1e9e425  web/curator.mjs
+5fc4f8259e4b7137a20b1287ccfe08cb4af9804df23d533677386b6c00b865e8  web/desktop-controls.mjs
+52aceccd6950a3c1735de0c15177132b93ef245a768a65298a5c5c9a928600a3  web/desktop-rfb.mjs
+64c14f25ff24b0530e1617bec07fd7503813ba7a0bee55bb763f9cd5c98748f2  web/desktop.mjs
+3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345  web/fonts/Inter-OFL.txt
+1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c  web/fonts/inter-cyrillic.woff2
+7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90  web/fonts/inter-latin.woff2
+220b5c264de8c732e42e440358dc222413e643fb1eaf1c7b7ce95b50258267d6  web/ideas-plan.mjs
+0c1708f1f6a8a988dd0f9fdef62d9cb4ee1a073c5ff06b530d4bba0299f0d724  web/ideas.mjs
+a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4  web/index.html
+1db0212d12c8ca01ed77ff2cba5f4a3dd224c7283e883c01ff5a62db425942cf  web/limits.mjs
+0bd3205abdce7ebc6ea91608020bbdd477a11f63eed95e577fee93aea7f07429  web/markdown.mjs
+0b58a774b3deb054fedaceee0add581fe7a71b8fe91d8a5e0bb99dce70a0eef9  web/memory-routes.mjs
+9825fb3e8e397d9636b0a40e9ca82bf87f99810b3ba8cf4a9d032009564b8cc9  web/planner-prompt.md
+475bdbbea44fbc482d2587dbeeda62452b3ef35b2c2914bfba4c5377dda53e69  web/release-center.mjs
+19800609a4906b93e770df2f6c96c8fb4c0ccdef50710d4214142bf441b7256f  web/release-operations.mjs
+b4b5ce89f0580d08731b9cf4c4da24a47378ce3e2e9c65bcbb75be14e8398ef6  web/release-view.mjs
+4d8ed8d022ec0ea3131f056d0b0a9a759522d5f64600a010dc8c9a03bee9e75c  web/report-files.mjs
+c2124196a2d2a24d57144c81ecb6a51d2d8b588ca1351a4637fefde5d6b789de  web/report-pdf.mjs
+b9214b960a6541bd150ecb794e64bea1e2fb25ea0f89bdeb15d5efdd15dc5a78  web/reports.mjs
+e8b0e9549bab976d610490980f38c72573eb0b3d0ab455e1682e0902fda6a510  web/server.mjs
+bbc61458e597b9528606010c0a1644faef5d896603ae600d79826515ae017043  web/share-image.mjs
+bc8941ab526f7d23f088987373216609eb4769360d84cbbf7c7a1fd9e37669ea  web/system-curator.caddy
+d5c16704908701745d8b5cc7a89691898aebd70872b6cf5c7c1fe90ef8f73b60  web/system-curator.mjs
+7ec73ee97b5e576f83dcb335f233765fd4490276a3cb54f2f133cbcf9acd53f9  web/uploads.mjs
+b04156e1738fa2198a10521aeeecc5b3015241b395471714574f49cf7f16f413  web/visual-acceptance.mjs
+779a19e94f159d52aa9a5978caa0e6658811069622a8d0040f6b97e13bc7614c  web/visual-view.mjs
+0887dc7e88d5929504ecab211f93ad23f1cc0770877a683891601a9e92ce52f5  web/voice-cleanup.mjs
+8513c693d6544af9c9866dd7f766a8badc3998dad3c97b4fa842602199ea2a0b  web/voice-routes.mjs
+a8dec548d8a28236402f50da6899d74d682f450a97c2bc31b93bda4bca17c94e  web/voice.mjs

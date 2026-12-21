@@ -23,7 +23,7 @@ const checkout = '/root/agent-autopilot';
 const journal = '/var/lib/agent-autopilot-git-isolation';
 const installed = '/var/lib/agent-autopilot-control-launch/package/next';
 const base = '4f077261e0285d0bd5c0bc838124d5bc9463bf832fb0c3199e449056827a6ef2';
-const overlays = ['dispatcher', 'git-delivery', 'now', 'plan-intake', 'queue', 'runner', 'worker-git',
+const overlays = ['dispatcher', 'test-postgres-guard', 'git-delivery', 'now', 'plan-intake', 'queue', 'runner', 'worker-git',
   'worker-panel', 'worker-resources', 'worker-state', 'worker-transfer'].map(name => 'lib/' + name + '.mjs');
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -264,8 +264,9 @@ function snapshot(dir, cfg, receipt, packages = dir) {
   cpSync(backup, trial, { recursive: true });
   check(digest(trial) === hash && same(loadWorkerState(join(trial, 'state')), loadWorkerState(cfg.stateDir)),
     'restore-mismatch');
-  // Both readers must accept the restored queue before the first switch.
-  for (const key of ['previous', 'next']) {
+  // On return the installed package may be damaged. Its verified copy
+  // in the external executor has the same queue reader.
+  for (const key of ['previous', receipt.undo ? 'executor' : 'next']) {
     command(process.execPath, ['--input-type=module', '-e',
       "import {loadWorkerState} from './lib/worker-state.mjs'; if (!loadWorkerState(process.argv[1])) process.exit(1)",
       join(trial, 'state')], { cwd: join(packages, key) });

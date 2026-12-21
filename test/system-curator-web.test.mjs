@@ -245,3 +245,24 @@ test('owner can use the monitor on the Overview and guest sees no card', async t
   assert.equal(await guest.getByRole('heading', { name: 'Системный Куратор' }).count(), 0);
   assert.equal(await guest.getByRole('link', { name: 'Журнал Системного Куратора' }).count(), 0);
 });
+
+test('review: a gap in observations does not resolve or duplicate an idle alert', async t => {
+  const { cfg, put } = fixture(t, ['a'], { workers: { count: 1 }, ntfyTopic: 'test-owner-channel' });
+  const sent = [];
+  const check = async i => {
+    const now = epoch + i * minute;
+    updateWorkerState(cfg.stateDir, null, 'heartbeat', s => { s.heartbeatAt = new Date(now).toISOString(); });
+    return observer.tickAndNotify(cfg, { now, sample, send: async (_, msg) => sent.push(msg),
+      inspect: () => ({ services: { dispatcher: 'active' }, daemonLock: 'held' }) });
+  };
+  for (const i of [0, 1, 2, 3]) await check(i);
+  assert.equal(sent.length, 1);
+  assert.equal((await check(6)).reason, 'ready');
+  assert.equal(sent.length, 1, 'same task still ready without an assignment');
+  for (const i of [7, 8, 9]) await check(i);
+  assert.equal(sent.length, 1);
+  put('a/plan.md', '### Task 1: Notes\n- [x] text\n');
+  assert.equal((await check(10)).reason, 'done');
+  assert.equal(sent.length, 2);
+  assert.match(sent[1].title, /восстановлена/);
+});

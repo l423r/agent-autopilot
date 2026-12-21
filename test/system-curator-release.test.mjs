@@ -34,7 +34,7 @@ test('pin both installed packages, the verified runtime, timer and external exec
   assert.equal(digest(join(dir, 'previous-web')), old.hashes.web);
   assert.equal(read(join(dir, 'next/web/chat.mjs')), read(join(old.web, 'web/chat.mjs')));
   assert.equal(read(join(dir, 'next/autopilot.mjs')), read(join(old.git, 'autopilot.mjs')));
-  for (const name of ['lib/dispatcher.mjs', 'web/server.mjs', 'scripts/system-curator.mjs'])
+  for (const name of ['lib/dispatcher.mjs', 'lib/test-postgres-guard.mjs', 'web/server.mjs', 'scripts/system-curator.mjs'])
     assert.equal(read(join(dir, 'next', name)), read(name));
   for (const key of ['previous', 'previous-web', 'next', 'executor']) verify(dir, manifest, key);
   appendFileSync(join(dir, 'next/systemd/agent-autopilot-system-curator.timer'), 'changed');
@@ -401,4 +401,20 @@ test('an unverifiable rollback keeps the queue guarded and never claims success'
   assert.equal(f.state().policyGuard, result.id);
   assert.ok(f.state().paused);
   assert.deepEqual(await f.step(), result);
+});
+
+test('review: rollback uses verified readers even when the installed package is damaged', async t => {
+  const f = await fixture(t);
+  f.request();
+  await f.step();
+  f.finish();
+  assert.equal((await f.step()).phase, 'applied');
+  const marker = join(f.home, 'unverified-reader');
+  appendFileSync(join(f.dir, 'next/lib/worker-state.mjs'),
+    "\nimport { writeFileSync as mark } from 'node:fs'; mark(" + JSON.stringify(marker) + ", 'read');\n");
+  f.prepareReturn(f.dir, f.cfg);
+  const result = await f.step();
+  assert.equal(existsSync(marker), false, 'unverified module executed during backup');
+  assert.equal(result.phase, 'rolled-back');
+  assert.equal(result.backup, digest(join(f.dir, 'return/backup')));
 });

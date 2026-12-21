@@ -393,3 +393,16 @@ test('damaged intent cannot grant a transfer or stop unrelated work on dispatche
   assert.equal(read(f.path('sent')), 'b\n');
   assert.equal(read(f.path('a/chat.mjs')), source(true, true));
 });
+
+test('review: an incomplete start receipt cannot authorize a pending Git transfer', async t => {
+  const f = await interrupted(t, 'ready');
+  const [run] = f.runs();
+  const status = f.check();
+  assert.deepEqual(status.lastAction.runIds, [run.runId]);
+  const receipt = saved(f);
+  receipt.lastAction.runIds = [];
+  f.put('state/system-curator/state.json', JSON.stringify(receipt));
+  await f.start('once').success();
+  assert.equal(f.state().blocks[run.planId], run.runId);
+  assert.equal(read(f.path('sent')), 'b\n');
+});

@@ -259,8 +259,9 @@ function notificationChanges(state, messages) {
     if (Object.hasOwn(incidentText, observation.reason))
       active.set('dispatcher', observation.reason);
   } else {
-    for (const { planId, reason, action } of observation.projects) {
-      if (['review', 'login'].includes(action) || ['idle', 'critical-disk', 'critical-memory'].includes(reason))
+    for (const { planId, taskId, reason, action } of observation.projects) {
+      if (reason === 'idle') active.set(planId + '/' + taskId, reason);
+      else if (['review', 'login'].includes(action) || ['critical-disk', 'critical-memory'].includes(reason))
         active.set(planId, reason);
     }
   }
@@ -268,8 +269,11 @@ function notificationChanges(state, messages) {
   // A stale snapshot or a pause cannot prove that the underlying issue cleared.
   if (!state.stale && observation.action !== 'diagnose') {
     const paused = new Set(observation.projects.filter(p => p.reason === 'paused').map(p => p.planId));
+    // A missed tick resets the idle clock, but the same ready task
+    // still has no assignment. Keep its alert until the wait changes.
+    const ready = new Set(observation.projects.filter(p => p.reason === 'ready').map(p => p.planId + '/' + p.taskId));
     for (const key of open) {
-      if (active.has(key) || paused.has(key)) continue;
+      if (active.has(key) || paused.has(key.split('/')[0]) || ready.has(key)) continue;
       open.delete(key);
       messages.push({ title: 'Системный Куратор: работа восстановлена',
         message: 'Условие, требовавшее вмешательства, больше не наблюдается. Проверьте Обзор.', tags: 'white_check_mark' });

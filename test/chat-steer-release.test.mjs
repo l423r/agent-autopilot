@@ -22,12 +22,14 @@ function temp(t) {
   return dir;
 }
 
-// The chat release changed the web layer and its installer. Its fixed file
-// list cannot run the later dispatcher with additional Git modules.
+// This one-shot release predates Git isolation and the system curator.
+// Its fixed package list can only load the web layer from that release.
+const chatRevision = 'fd905718c8cc8f54dc136687284bd8e9c516cabc';
 function chatSource(t, old) {
   const source = join(temp(t), 'source');
   cpSync(old, source, { recursive: true, filter: path => path !== join(old, 'web') });
-  cpSync(join(root, 'web'), join(source, 'web'), { recursive: true });
+  const input = execFileSync('git', ['archive', chatRevision, '--', 'web'], { cwd: root, maxBuffer: 8 << 20 });
+  execFileSync('tar', ['-xf', '-', '-C', source], { input });
   cpSync(script, join(source, 'scripts/chat-steer-release.mjs'));
   return source;
 }
@@ -44,8 +46,11 @@ test('build binds server, transport, UI and installer, keeps the Curator overlay
   assert.match(manifest.version, /^[a-f0-9]{64}$/);
   assert.equal(manifest.previousHtml, 'aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e');
   assert.equal(read(join(dir, 'previous/web/index.html')), read(join(old, 'web/index.html')));
-  for (const file of ['web/index.html', 'web/server.mjs', 'web/codex-transport.mjs', 'web/chat.mjs',
-    'scripts/chat-steer-release.mjs']) assert.equal(read(join(dir, 'next', file)), read(join(root, file)));
+  for (const file of ['web/index.html', 'web/server.mjs', 'web/codex-transport.mjs', 'web/chat.mjs']) {
+    const expected = execFileSync('git', ['show', chatRevision + ':' + file], { cwd: root });
+    assert.ok(readFileSync(join(dir, 'next', file)).equals(expected), file);
+  }
+  assert.equal(read(join(dir, 'next/scripts/chat-steer-release.mjs')), read(script));
   assert.ok(!existsSync(join(dir, 'next/config.json')));
   verify(dir, manifest, 'next');
   verify(dir, manifest, 'previous');
