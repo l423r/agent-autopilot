@@ -15,7 +15,7 @@ import { withStateLock } from '../lib/state-files.mjs';
 import { requestSwitch } from '../lib/projects.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { inspectTree, reconcile } from '../lib/worker-git.mjs';
-import { executor, fixture, git, plan, read, treeRSS } from './fixtures/parallel.mjs';
+import { deliveryExecutor, executor, fixture, git, plan, read, treeRSS } from './fixtures/parallel.mjs';
 
 test('once after import records one assignment, its Git revision, process, progress and result', async t => {
   const f = fixture(t, ['a', 'b']);
@@ -118,6 +118,7 @@ const active = pid => {
 for (const stage of ['before', 'after', 'sending']) {
   test('SIGKILL ' + stage + ' commit: reconcile once, never replay a task or transfer', async t => {
     const f = fixture(t, ['a'], { pushAfterTask: stage === 'sending' });
+    if (stage === 'sending') f.connect('a');
     const file = { before: 'started-a', after: 'committed-a', sending: 'sent' }[stage];
     f.put(({ before: 'hold', after: 'after', sending: 'sending' })[stage] + '-a');
     const p = f.start();
@@ -126,6 +127,7 @@ for (const stage of ['before', 'after', 'sending']) {
     assert.equal(run.finishedAt, null);
     p.child.kill('SIGKILL');
     assert.equal(await p.exit, 'SIGKILL');
+    if (stage === 'sending') f.put('unavailable');
     await f.start('once').success();
     await f.start('once').success();
     const [r] = f.runs();
@@ -200,6 +202,7 @@ test('a slow failed transfer holds its resource until reconciliation without del
   const f = fixture(t, ['a', 'b', 'c'], { pushAfterTask: true });
   for (const project of f.cfg.projects.slice(0, 2)) project.resources = ['shared'];
   f.put('config.json', JSON.stringify(f.cfg));
+  for (const name of ['a', 'b', 'c']) f.connect(name);
   f.put('sending-a');
   f.put('fail-a');
   const p = f.start();
@@ -693,9 +696,6 @@ function panelFixture(t, names = ['panel'], options) {
   const f = fixture(t, names, options);
   const root = f.path('panel');
   const g = (...args) => git(root, ...args);
-  g('remote', 'add', 'origin', f.path('origin.git'));
-  g('config', 'branch.main.remote', 'origin');
-  g('config', 'branch.main.merge', 'refs/heads/main');
   f.cfg.autopilotDir = root;
   mkdirSync(f.path('panel/web'));
   f.put('panel/web/server.mjs', 'original\n');
@@ -703,13 +703,14 @@ function panelFixture(t, names = ['panel'], options) {
   g('add', 'web', 'other');
   g('commit', '-qm', 'website');
   approve(f, 'panel', 'web/server.mjs');
+  for (const name of names) f.connect(name);
   f.put('panel/other', 'staged\n');
   g('add', 'other');
   f.put('panel/other', 'unstaged\n');
   const base = g('rev-parse', 'HEAD');
   const scratch = f.path('evidence');
   mkdirSync(scratch);
-  f.put('fake', executor.replace('name=$(basename "$PWD")', `if test -f web/server.mjs; then
+  f.put('fake', deliveryExecutor.replace('name=$(basename "$PWD")', `if test -f web/server.mjs; then
   evidence=${scratch}
   pwd > "$evidence/cwd"
   printf '%s\\n' "$HOME" "\${XDG_DATA_HOME-}" "$AUTOPILOT_CONFIG" "\${PORT-}" "\${WEB_PORT-}" "\${INHERITED_TEST_ONLY-}" > "$evidence/env"
@@ -881,6 +882,7 @@ for (const stage of ['before', 'after', 'sending']) {
     await f.wait(() => existsSync(f.path({ before: 'evidence/started', after: 'evidence/committed', sending: 'sent' }[stage])));
     p.child.kill('SIGKILL');
     assert.equal(await p.exit, 'SIGKILL');
+    if (stage === 'sending') f.put('unavailable');
     await f.start('once').success();
     await f.start('once').success();
     assert.equal(f.runs().length, 1);
@@ -1186,6 +1188,7 @@ for (const change of ['next task', 'journal', 'append']) {
     f.put('a/progress.md', 'previous\n');
     git(f.path('a'), 'add', 'plan.md', 'progress.md');
     git(f.path('a'), 'commit', '-qm', 'more work');
+    f.connect('a');
     f.put('fake', `#!/bin/sh
 set -eu
 sed -i '2s/\\[ \\]/[x]/' plan.md

@@ -50,6 +50,9 @@ while test -e "../after-$name"; do sleep 0.02; done
 printf '{"type":"done","step":1,"text":"done-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
 `;
 
+const deliveryExecutor = executor.replace('git commit -qm done -- plan.md',
+  'echo done >> progress.md; git add progress.md plan.md; git commit -qm done');
+
 function fixture(t, names, options = {}, memoryKiB = 9999999, base = tmpdir()) {
   const root = mkdtempSync(join(base, 'ap-dispatch-'));
   const stateDir = join(root, 'state');
@@ -72,14 +75,18 @@ function fixture(t, names, options = {}, memoryKiB = 9999999, base = tmpdir()) {
   const put = (name, value = '') => writeFileSync(path(name), value, { mode: 0o700 });
   put('config.json', JSON.stringify(cfg));
   put('state/queue.json', JSON.stringify(projects));
-  put('fake', executor);
+  put('fake', cfg.pushAfterTask ? deliveryExecutor : executor);
   mkdirSync(path('bin'));
   put('bin/git', `#!/bin/sh
+if test "$1" = ls-remote && test -e ../unavailable; then exit 128; fi
 if test "$1" != push; then exec /usr/bin/git "$@"; fi
 name=$(basename "$PWD")
 echo "$name" >> ../sent
 while test -e "../sending-$name"; do sleep 0.02; done
-test ! -e "../fail-$name"
+if test -e "../fail-$name"; then echo '[remote rejected]' >&2; exit 1; fi
+for spec do :; done
+case "$spec" in *:refs/heads/main) ;; *) exit 1;; esac
+exec /usr/bin/git -C "$GIT_CONFIG_VALUE_0" fetch -q "$PWD" "$spec"
 `);
   if (cfg.workers) migrateWorkerState(cfg);
   recordClaudeUsage(stateDir, { name: 'local', configDir: null }, { week: { percent: 11 } });
@@ -129,7 +136,16 @@ test ! -e "../fail-$name"
       await sleep(20);
     }
   };
-  return { cfg, path, put, start, state, runs, wait, release: name => rmSync(path('hold-' + name)) };
+  function connect(name) {
+    const dir = path(name);
+    const bare = path(name + '.git');
+    git(dir, 'clone', '-q', '--bare', '.', bare);
+    git(dir, 'remote', 'add', 'origin', bare);
+    git(dir, 'config', 'branch.main.remote', 'origin');
+    git(dir, 'config', 'branch.main.merge', 'refs/heads/main');
+    return bare;
+  }
+  return { cfg, path, put, start, state, runs, wait, connect, release: name => rmSync(path('hold-' + name)) };
 }
 
 function treeRSS(pid) {
@@ -144,4 +160,4 @@ function treeRSS(pid) {
   }
 }
 
-export { executor, fixture, git, plan, read, treeRSS };
+export { deliveryExecutor, executor, fixture, git, plan, read, treeRSS };

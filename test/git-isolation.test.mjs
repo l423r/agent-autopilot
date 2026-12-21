@@ -14,7 +14,7 @@ assert.equal(answer(), 42);
 `;
 
 // The executor sees only the committed input. A second writer can change
-// the original in parallel. The shim records attempts without sending.
+// the original in parallel. The local bare repository imports only the requested SHA.
 async function runCase(t, { base, owner, task, mixed, capture = false, dependent = false,
   conflict = false, action = '', before = '', after = '', expired = true, live = owner, setup, success = false }) {
   const f = fixture(t, ['a'], { pushAfterTask: true });
@@ -66,11 +66,11 @@ ${after}
   const state = f.state();
   const [run] = Object.values(state.runs);
   assert.equal(run.revision, revision);
-  assert.equal(git(origin, 'rev-parse', 'main'), revision);
   if (run.reports.ownerV1[0].text || !setup) assert.equal(run.reports.ownerV1[0].text, hash(owner));
   assert.notEqual(read(f.path('cwd')).trim(), dir);
   const result = await reconcile(f.cfg, run, false, run.result);
   const blocked = conflict || capture || dependent || (!!action || !!before || !!after || !!setup) && !success;
+  assert.equal(git(origin, 'rev-parse', 'main'), blocked ? revision : run.commit);
   assert.equal(read(f.path('a/' + file)), blocked ? live : mixed);
   if (blocked) {
     assert.equal(git(dir, 'rev-parse', 'HEAD'), revision);
@@ -399,9 +399,7 @@ for (const stage of ['before ref', 'after ref', 'mode before send', 'index at ga
     f.put('a/source', c.base);
     git(dir, 'add', '.');
     git(dir, 'commit', '-qm', 'inputs');
-    git(dir, 'remote', 'add', 'origin', f.path('origin.git'));
-    git(dir, 'config', 'branch.main.remote', 'origin');
-    git(dir, 'config', 'branch.main.merge', 'refs/heads/main');
+    f.connect('a');
     f.put('a/source', c.owner);
     f.put('fake', `#!/bin/sh
 set -eu
