@@ -427,3 +427,47 @@ test('a crash after starting the new package recovers the prior version without 
   assert.deepEqual(await f.step(), result);
   assert.deepEqual(f.calls, ['stop', 'next', 'stop', 'previous']);
 });
+
+test('review: a changed upstream during the last idle check prevents shutdown', async t => {
+  const f = await fixture(t);
+  f.request();
+  await f.step();
+  f.finish();
+  let calls = 0;
+  f.io.idle = () => {
+    if (++calls === 2) f.git('remote', 'set-url', 'origin', '../elsewhere');
+    return true;
+  };
+  const result = await f.step();
+  assert.equal(result.phase, 'refused');
+  assert.equal(result.reason, 'wrong-upstream');
+  assert.deepEqual(f.calls, []);
+  assert.equal(f.state().policyGuard, undefined);
+});
+
+test('review: the service adapter rechecks the handoff after waiting for children', async t => {
+  const f = await fixture(t);
+  const calls = [];
+  let running = 'previous';
+  const io = f.serviceAdapter(f.dir, {
+    cfg: f.cfg, units: join(f.home, 'units'), active: () => running, web: () => 45,
+    idle() {
+      if (f.status(f.dir).phase === 'stopping') f.git('remote', 'set-url', 'origin', '../elsewhere');
+      return true;
+    },
+    control(action) {
+      calls.push(action);
+      if (action === 'stop') running = null;
+      if (action === 'start') running = 'next';
+    },
+  });
+  f.request();
+  await f.advance(f.dir, io);
+  f.finish();
+  const result = await f.advance(f.dir, io);
+  assert.deepEqual(calls, []);
+  assert.equal(result.phase, 'rolled-back');
+  assert.equal(result.reason, 'wrong-upstream');
+  assert.equal(result.active, f.manifest.versions.previous);
+  assert.equal(f.state().policyGuard, undefined);
+});

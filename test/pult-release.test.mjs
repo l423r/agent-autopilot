@@ -21,16 +21,25 @@ function temp(t) {
   return dir;
 }
 
-// The installed control bundle predates chat steering and its transport.
+// The installed control bundle predates both chat steering and Git isolation.
+const controlRevision = 'edc60700712f66d2b25c71669582041523e50d08';
 function controlFixture(src) {
-  for (const name of ['autopilot.mjs', 'lib', 'scripts', 'node_modules', 'package.json', 'package-lock.json',
+  for (const name of ['scripts', 'node_modules', 'package.json', 'package-lock.json',
     'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md', 'claude-settings.json'])
     cpSync(join(root, name), join(src, name), { recursive: true });
-  const web = execFileSync('git', ['archive', 'edc60700712f66d2b25c71669582041523e50d08', '--', 'web'],
+  const runtime = execFileSync('git', ['archive', controlRevision, '--', 'web', 'lib', 'autopilot.mjs'],
     { cwd: root, maxBuffer: 8 << 20 });
-  execFileSync('tar', ['-xf', '-', '-C', src], { input: web });
+  execFileSync('tar', ['-xf', '-', '-C', src], { input: runtime });
   return src;
 }
+
+test('the historical control fixture uses the same revision for the daemon and web', t => {
+  const src = controlFixture(join(temp(t), 'source'));
+  for (const name of ['autopilot.mjs', 'lib/dispatcher.mjs', 'lib/worker-panel.mjs', 'web/server.mjs']) {
+    const expected = execFileSync('git', ['show', controlRevision + ':' + name], { cwd: root });
+    assert.ok(readFileSync(join(src, name)).equals(expected), name);
+  }
+});
 
 test('reproducible runtime, both previous services, no config, private data or extra dependency files', async t => {
   const script = join(root, 'scripts/pult-release.mjs');

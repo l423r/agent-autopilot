@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -22,12 +22,25 @@ function temp(t) {
   return dir;
 }
 
+// The chat release changed the web layer and its installer. Its fixed file
+// list cannot run the later dispatcher with additional Git modules.
+function chatSource(t, old) {
+  const source = join(temp(t), 'source');
+  cpSync(old, source, { recursive: true, filter: path => path !== join(old, 'web') });
+  cpSync(join(root, 'web'), join(source, 'web'), { recursive: true });
+  cpSync(script, join(source, 'scripts/chat-steer-release.mjs'));
+  return source;
+}
+
 test('build binds server, transport, UI and installer, keeps the Curator overlay for rollback', async t => {
   assert.ok(existsSync(script), 'missing chat release CLI');
   const { build, previousFixture, verify } = await api();
   const base = temp(t), dir = join(base, 'release');
   const old = previousFixture(base);
-  const manifest = build(root, old, dir);
+  const source = chatSource(t, old);
+  for (const name of ['autopilot.mjs', 'lib/worker-panel.mjs', 'lib/dispatcher.mjs'])
+    assert.ok(readFileSync(join(source, name)).equals(readFileSync(join(old, name))), name);
+  const manifest = build(source, old, dir);
   assert.match(manifest.version, /^[a-f0-9]{64}$/);
   assert.equal(manifest.previousHtml, 'aae1ff221d45c21836db8fff00f6a5cb39041054b2c353f27fb57bd0b1fbc77e');
   assert.equal(read(join(dir, 'previous/web/index.html')), read(join(old, 'web/index.html')));
@@ -40,7 +53,7 @@ test('build binds server, transport, UI and installer, keeps the Curator overlay
   assert.throws(() => verify(dir, manifest, 'next'), /package-changed/);
   verify(dir, manifest, 'previous');
   appendFileSync(join(old, 'web/chat-routes.mjs'), 'changed');
-  assert.throws(() => build(root, old, join(base, 'other')), /base-changed/);
+  assert.throws(() => build(source, old, join(base, 'other')), /base-changed/);
 });
 
 const planPath = 'docs/plans/2026-12-20-chat-steer.md';
@@ -193,7 +206,7 @@ async function loopback(t, f) {
   assert.equal(typeof serviceAdapter, 'function', 'missing web service adapter');
   const { dir, cfg, home } = f;
   const old = previousFixture(home);
-  const manifest = build(root, old, dir);
+  const manifest = build(chatSource(t, old), old, dir);
   put(join(dir, 'manifest.json'), manifest);
   request(dir, f.runId, manifest.version, manifest);
   const units = join(home, 'units'), bin = join(home, 'codex');
@@ -328,7 +341,8 @@ test('a refused return before stopping leaves the applied package eligible for m
   assert.equal(applied.phase, 'applied');
   // Use the verified previous tree for prepareReturn, with the simulated worker.
   const { build, previousFixture } = await api();
-  const manifest = build(root, previousFixture(f.home), f.dir);
+  const old = previousFixture(f.home);
+  const manifest = build(chatSource(t, old), old, f.dir);
   put(join(f.dir, 'manifest.json'), manifest);
   prepareReturn(f.dir);
   f.io.check = () => { throw Error('login-failed'); };

@@ -380,3 +380,31 @@ case "$1" in`));
   assert.equal(f.runs()[0].blocker, 'conflict');
   assert.equal(read(f.path('a/local')), 'updated\n');
 });
+
+test('review: hidden index edits during the upstream check stop a shared transfer', async t => {
+  const f = setup(t, 'ok');
+  f.put('bin/git', read(f.path('bin/git')).replace('case "$1" in', `
+if test "$1" = ls-remote; then
+  /usr/bin/git update-index --assume-unchanged progress.md
+  echo owner >> progress.md
+fi
+case "$1" in`));
+  await f.start('once').success();
+  assert.match(read(f.path('a/progress.md')), /owner/);
+  assert.equal(f.attempts().length, 0);
+  assert.equal(f.head(), f.base);
+  assert.equal(f.runs()[0].blocker, 'conflict');
+});
+
+test('review: a shared task cannot deliver an ignored submodule', async t => {
+  const f = setup(t, 'ok');
+  git(f.dir, 'config', 'diff.ignoreSubmodules', 'all');
+  f.put('fake', read(f.path('fake')).replace('git commit -qm done', `mkdir module
+git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),module"
+git commit -qm done`));
+  await f.start('once').success();
+  assert.match(git(f.dir, 'ls-tree', 'HEAD', 'module'), /^160000 /);
+  assert.equal(f.attempts().length, 0);
+  assert.equal(f.head(), f.base);
+  assert.equal(f.runs()[0].blocker, 'conflict');
+});

@@ -360,7 +360,6 @@ export async function advance(dir, io) {
     if (!drained(s, r.runId) || s.waitReason !== 'paused' || gitBusy(cfg.autopilotDir)
       || !chatsFree(stateDir) || !await io.idle()) return r;
     ready(s, r);
-    commit = confirm(cfg.autopilotDir, s, r);
     check(sha(regular(join(cfg.autopilotDir, 'config.json'))) === r.config, 'config-changed');
     inspectPackage(dir, r, 'previous');
     inspectPackage(dir, r, 'next');
@@ -368,7 +367,7 @@ export async function advance(dir, io) {
     inspectPackage(dir, r, 'executor');
     space(dir, cfg, io.free);
     if (!await io.idle() || !chatsFree(stateDir) || gitBusy(cfg.autopilotDir)) return r;
-    check(git(cfg.autopilotDir, 'rev-parse', 'HEAD') === commit, 'unconfirmed-commit');
+    commit = confirm(cfg.autopilotDir, s, r);
     withStateLock(stateDir, () => {
       const current = state();
       ready(current, r);
@@ -421,6 +420,13 @@ export function serviceAdapter(dir, host) {
       ensure();
       if (!active()) return;
       check(await host.idle() && chatsFree(cfg.stateDir), 'busy');
+      // The final wait for child processes is asynchronous too. Only the
+      // forward switch depends on Git. Recovery must remain possible offline.
+      const receipt = status(dir);
+      if (receipt.phase === 'stopping') {
+        check(confirm(cfg.autopilotDir, loadWorkerState(cfg.stateDir), receipt) === receipt.commit, 'unconfirmed-commit');
+        check(!gitBusy(cfg.autopilotDir), 'busy');
+      }
       ensure();
       control('stop', daemon);
       check(!active(), 'stop-failed');

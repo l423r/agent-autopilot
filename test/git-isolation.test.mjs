@@ -510,3 +510,85 @@ esac
 if test "$1"`));
   } }));
 });
+
+for (const when of ['unreadable Git status', 'index changed after reservation']) {
+  test('review: no shared execution with ' + when, async t => {
+    const f = fixture(t, ['a'], { pushAfterTask: true });
+    const bare = f.connect('a');
+    const base = git(bare, 'rev-parse', 'main');
+    if (when === 'unreadable Git status') {
+      f.put('a/private', 'owner');
+      f.put('bin/git', read(f.path('bin/git')).replace('#!/bin/sh', `#!/bin/sh
+if test "$1" = status; then exit 128; fi`));
+    } else {
+      f.put('host.mjs', read(f.path('host.mjs')) + `
+        import { execFileSync } from 'node:child_process';
+        const rename = fs.renameSync;
+        fs.renameSync = (src, dest) => {
+          rename(src, dest);
+          if (dest.endsWith('/workers/state.json') && JSON.parse(read(dest)).events.at(-1).type === 'assigned') {
+            fs.writeFileSync('a/private', 'owner');
+            execFileSync('git', ['-C', 'a', 'add', 'private']);
+          }
+        };
+        syncBuiltinESMExports();
+      `);
+    }
+    await f.start('once').success();
+    const [run] = f.runs();
+    assert.equal(read(f.path('a/private')), 'owner');
+    assert.equal(existsSync(f.path('calls')), false);
+    assert.equal(run.process, null);
+    assert.equal(f.state().blocks[run.planId], run.runId);
+    assert.equal(git(f.path('a'), 'rev-parse', 'HEAD'), base);
+    assert.equal(git(bare, 'rev-parse', 'main'), base);
+    assert.ok(!existsSync(run.tmpDir));
+  });
+}
+
+test('review: revoked project cannot integrate the private commit', async t => {
+  blocked(await runCase(t, { ...separate(), setup(f) {
+    f.put('revoked', JSON.stringify({ ...f.cfg, projects: [] }));
+  }, after: 'cp "$d/revoked" "$d/config.json"' }));
+});
+
+test('review: swapping a parent at link time cannot redirect a transfer', async t => {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const dir = f.path('a');
+  mkdirSync(f.path('a/out'));
+  mkdirSync(f.path('elsewhere'));
+  f.put('a/out/keep', 'tracked\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-qm', 'inputs');
+  const bare = f.connect('a');
+  const base = git(bare, 'rev-parse', 'main');
+  f.put('a/private', 'owner');
+  f.put('fake', read(f.path('fake')).replace('git commit -qm done',
+    'echo task > out/new; git add out/new; git commit -qm done'));
+  f.put('host.mjs', read(f.path('host.mjs')) + `
+    const link = fs.linkSync;
+    fs.linkSync = (src, dest) => {
+      if (dest.endsWith('/new')) {
+        fs.renameSync('a/out', 'a/saved');
+        fs.symlinkSync('../elsewhere', 'a/out');
+      }
+      link(src, dest);
+    };
+    syncBuiltinESMExports();
+  `);
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(read(f.path('a/saved/keep')), 'tracked\n');
+  assert.equal(existsSync(f.path('elsewhere/new')), false);
+  assert.equal(f.state().blocks[run.planId], run.runId);
+  assert.equal(git(dir, 'rev-parse', 'HEAD'), base);
+  assert.equal(git(bare, 'rev-parse', 'main'), base);
+});
+
+test('review: repository diff settings cannot hide an intermediate gitlink', async t => {
+  blocked(await runCase(t, { ...separate(), setup(f, dir) {
+    git(dir, 'config', 'diff.ignoreSubmodules', 'all');
+  }, before: `git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),module"
+git commit -qm gitlink
+git update-index --force-remove module` }));
+});
