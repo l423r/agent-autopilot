@@ -529,6 +529,8 @@
   .overview-main, .overview-context { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
   .overview-main > div, .overview-context > div { min-width: 0; }
   #overview-work { container-type: inline-size; }
+  #overview-system-monitor:empty { display: none; }
+  #overview-system-monitor .overview-card > p + p { margin-top: 7px; }
   #overview-resources { margin-top: auto; }
   .overview-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; margin-bottom: 15px; }
   .overview-heading > :is(a,button) { margin-inline-start: auto; }
@@ -870,6 +872,7 @@
         </div>
         <div class="overview-context">
           <div id="overview-decisions"></div>
+          <div id="overview-system-monitor"></div>
           <div id="overview-results"></div>
           <div id="overview-resources"></div>
         </div>
@@ -5355,12 +5358,13 @@ document.addEventListener('focusin', () => { suspendedCommand = null; });
 function updateOverviewControls() {
   const disabled = !overviewReady || workerActionPending;
   for (const button of document.querySelectorAll('[data-overview-command]')) {
-    if (disabled && button === document.activeElement) suspendedCommand = button.dataset.overviewCommand;
-    button.disabled = disabled;
-    if (!disabled && currentTab === 'overview' && document.activeElement === document.body &&
+    const commandDisabled = disabled || (button.dataset.overviewCommand === 'system-curator-mode' && systemMonitorPending);
+    if (commandDisabled && button === document.activeElement) suspendedCommand = button.dataset.overviewCommand;
+    button.disabled = commandDisabled;
+    if (!commandDisabled && currentTab === 'overview' && document.activeElement === document.body &&
         suspendedCommand === button.dataset.overviewCommand) button.focus({ preventScroll: true });
   }
-  if (!disabled) suspendedCommand = null;
+  if (!disabled && !systemMonitorPending) suspendedCommand = null;
 }
 
 let lastOverviewTarget;
@@ -5667,6 +5671,80 @@ function renderOverviewProjects(focus) {
   if (focus) list.querySelector('[aria-pressed="true"]')?.focus();
 }
 
+const systemReasons = { ...overviewSkip, ...overviewWait, unobserved: 'Ожидается первая проверка',
+  empty: 'Нет задач для наблюдения', queued: 'В очереди', ready: 'Задача готова к запуску', running: 'Задача выполняется',
+  idle: 'Готовая задача простаивает', inactive: 'Диспетчер остановлен', failed: 'Сбой диспетчера',
+  down: 'Диспетчер не обновляет данные', 'worker-lost': 'Потеряна связь с исполнителем',
+  lock: 'Владение диспетчера не подтверждено', invalid: 'Данные недоступны или повреждены',
+  config: 'Нужна проверка настроек', metrics: 'Замеры ресурсов недоступны',
+  budget: 'Исчерпаны попытки восстановления', cooldown: 'Ожидается интервал перед повтором',
+  'manual-stop': 'Диспетчер остановлен вручную', 'already-requested': 'Запрос уже передан',
+  'critical-memory': 'Недостаточно памяти', 'critical-disk': 'Недостаточно места' };
+const systemActions = { 'check-queue': 'Проверка очереди', 'start-service': 'Запуск диспетчера' };
+const systemResults = { requested: 'Запрос передан', reconciled: 'Результат подтверждён',
+  cancelled: 'Отменено', intent: 'Записано намерение', unknown: 'Исход требует сверки' };
+let systemMonitorPending = false;
+
+function renderSystemMonitor(status) {
+  const slot = $('overview-system-monitor');
+  slot.replaceChildren();
+  if (!status) return;
+  const card = el('article', 'overview-card');
+  const heading = overviewHeading('Системный Куратор');
+  heading.firstElementChild.id = 'system-monitor-title';
+  card.setAttribute('aria-labelledby', 'system-monitor-title');
+  card.append(heading);
+  if (status.unavailable) {
+    card.append(el('p', 'overview-meta', 'Состояние Системного Куратора недоступно.'));
+    slot.append(card);
+    return;
+  }
+  const reason = value => Object.hasOwn(systemReasons, value) ? systemReasons[value] : 'Нужна проверка';
+  const times = el('p', 'overview-meta');
+  times.append('Последняя проверка: ', status.lastAt === null ? '—' : overviewWhen(new Date(status.lastAt).toISOString()),
+    ' · Следующая проверка: ', status.nextAt === null ? '—' : overviewWhen(new Date(status.nextAt).toISOString()));
+  const modeText = status.enabled ? 'Контроль включён · ' +
+    (status.recoveryEnabled ? 'Автоматическое восстановление' : 'Наблюдение') : 'Контроль отключён';
+  card.append(el('p', '', modeText), times,
+    el('p', 'overview-meta', status.stale ? 'Данные устарели или ещё недоступны' : 'Данные актуальны'),
+    el('p', '', reason(status.reason)));
+  if (status.enabled && !status.checking && status.lastAt !== null)
+    times.append(' · Проверка просрочена');
+  if (status.recovery && status.recovery !== status.reason) card.append(el('p', 'overview-meta', reason(status.recovery)));
+  for (const project of status.projects) {
+    const row = el('p', '', project.project + ' · ' + reason(project.reason) + ' ');
+    if (project.plan && project.taskId) row.append(overviewLink(project.taskId, overviewPlanHash(project), 'arrow-right', 'text', true));
+    card.append(row);
+  }
+  const last = status.lastAction;
+  const lastResult = el('p', '', last ? [systemActions[last.action] ?? 'Действие', systemResults[last.result] ?? 'Результат неизвестен'].join(' · ')
+    : 'Действий пока не было');
+  if (last?.at !== null && last?.at !== undefined)
+    lastResult.append(' · ', overviewWhen(new Date(last.at).toISOString()));
+  card.append(lastResult);
+  const controls = el('div', 'overview-actions');
+  const journal = el('a', 'overview-button', 'Журнал Системного Куратора');
+  journal.href = status.journal;
+  const mode = action(status.enabled ? 'Отключить контроль' : 'Включить контроль', async event => {
+    if (!overviewReady || systemMonitorPending || currentTab !== 'overview' || event.detail > 1) return;
+    systemMonitorPending = true;
+    updateOverviewControls();
+    try {
+      await api('api/system-curator/mode', { enabled: !status.enabled, version: status.version }, AbortSignal.timeout(12000));
+    } catch (error) {
+      $('overview-note').textContent = error.message;
+    } finally {
+      systemMonitorPending = false;
+      if (currentTab === 'overview') await openOverview();
+    }
+  });
+  mode.className = 'overview-button';
+  mode.dataset.overviewCommand = 'system-curator-mode';
+  controls.append(mode, journal);
+  card.append(controls);
+  slot.append(card);
+}
+
 function renderOverview(view) {
   const { now, generatedAt } = view;
   const state = $('overview-state');
@@ -5695,6 +5773,7 @@ function renderOverview(view) {
   renderOverviewWork(view);
   renderOverviewQueue(view);
   renderOverviewDecisions(view);
+  renderSystemMonitor(view.systemCurator);
   renderOverviewResults(view);
   renderOverviewResources(view);
 }
@@ -5745,6 +5824,7 @@ function overviewOffline() {
   ++overviewRequest;
   overviewReady = false;
   updateOverviewControls();
+  renderSystemMonitor();
   if (!overviewView) $('overview-summary').textContent = 'Не удалось загрузить обзор.';
   $('overview-connection').replaceChildren('Нет связи. ',
     action('Повторить загрузку', () => openOverview()));

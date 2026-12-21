@@ -1,0 +1,4 @@
+reverse_proxy unix/{$AUTOPILOT_OWNER_SOCKET} {
+    header_up X-Pult-User {http.auth.user.id}
+    header_up -Authorization
+}

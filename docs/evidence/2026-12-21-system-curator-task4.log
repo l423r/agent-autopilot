@@ -1,0 +1,139 @@
+Task 4 · base da404c7 · 2026-12-21 13:55:09 UTC
+v22.23.3
+2.6.2
+Temporary HOME, stateDir, local Git and mock observer notifications. TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file.
+Private mount namespace: bind local scratch directories to /tmp and /var/tmp. Caddy and Chromium run on the isolated panel.
+For desktop tests, extracted x11-utils 7.7+6build2, x11-xserver-utils 7.7+10build2 and libxxf86dga1 into the test tree, mounted read-only inside the namespace.
+
+notifications-red (exit 1)
+not ok 1 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+# tests 1
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+
+notifications-green (exit 0)
+# tests 1
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+
+summary-red (exit 1)
+not ok 2 - owner summary projects only the selected catalog and has a safe task or journal destination
+# tests 2
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+
+summary-green (exit 0)
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+
+access-red (exit 1)
+not ok 1 - Caddy authenticates the owner for global and selected overview, journal and mode
+# tests 1
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+
+access-green (exit 0)
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+
+recovery-alert-red (exit 1)
+not ok 1 - sending a recovery request does not clear an open queue incident
+# tests 1
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+
+planned (exit 1)
+TZ=UTC node --test test/system-curator-web.test.mjs test/web-workers.test.mjs test/overview-curator.test.mjs test/control-access.test.mjs test/desktop-access.test.mjs
+not ok 11 - two actual displays, filtered frames, owner snapshot, no input even across split or joined messages
+not ok 12 - upgrade, reconnect and idle revocation bind origin, login, ACL, generation and current task
+not ok 14 - screen-specific ACL, stale process identity and disabling desktop revoke live access
+# tests 43
+# pass 40
+# fail 3
+# cancelled 0
+# skipped 0
+
+desktop (exit 0)
+TZ=UTC node --test test/desktop-access.test.mjs
+# tests 7
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+
+baseline-tab (exit 1)
+TZ=UTC node --test --test-name-pattern=the\ real\ panel\ page /var/tmp/autopilot/task-465401a6-2535-401b-9f11-f57f21bd7be2/logs/2026-12-21-system-curator-task4/base/test/web-server.test.mjs
+not ok 1 - the real panel page: three tabs, relative markdown.mjs, no absolute /api paths
+# tests 1
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+
+corrected-tab (exit 0)
+TZ=UTC node --test --test-name-pattern=the\ real\ panel\ page test/web-server.test.mjs
+# tests 1
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+
+final-planned (exit 0)
+TZ=UTC node --test test/system-curator-web.test.mjs test/web-workers.test.mjs test/overview-curator.test.mjs test/control-access.test.mjs test/desktop-access.test.mjs
+# tests 43
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+
+final-observer (exit 0)
+TZ=UTC node --test test/system-curator.test.mjs test/system-curator-service.test.mjs test/system-curator-recovery.test.mjs test/notify.test.mjs test/worker-state.test.mjs
+# tests 106
+# pass 106
+# fail 0
+# cancelled 0
+# skipped 0
+
+final-overview (exit 0)
+TZ=UTC node --test --test-concurrency=2 test/web-overview.test.mjs test/overview.test.mjs test/overview-live.test.mjs test/web-server.test.mjs
+# tests 82
+# pass 82
+# fail 0
+# cancelled 0
+# skipped 0
+
+TDD red: absent notification entry point and summary module, missing Unix backend (Caddy 502), premature recovery when only a wake request was accepted.
+Desktop first run: three tests could not start the X11 services because helper programs were absent. All desktop scenarios pass with the extracted helper packages.
+Baseline panel failure: old navigation assertion expected a label immediately before </button>. Failed with the same assertion on an archive of da404c7.
+
+Static checks: node --check on changed .mjs files, git diff --check and systemd-analyze --root=<temporary fixture> --man=no verify agent-autopilot-system-curator.service agent-autopilot-system-curator.timer.
+Static fixture exit 0; node --check test/web-server.test.mjs exit 0.
+
+SHA-256 of changed product and test files
+a0cec4a9c6843d0714272f9473e97b49e5d9d0d8f55cd35043fbb22c7bac6ef9  README.md
+8cf9aaceb4e7f8adb541671378e546fe6ae3485ee84ba46e707058b9b262e872  lib/overview.mjs
+990e5c0f00d8764157c5d34ec5cab0f2db90a40f213d57d55c0f7fdfe3e73019  scripts/system-curator.mjs
+3c5ca8ef442b6d1a342f424d589b017048cc8c3c963502f14e618b4116f6d211  systemd/agent-autopilot-system-curator.service
+4bbf6617e537d1cc3d54e1b6b927f6ecadb334218985391134bcc17fc609774f  test/fixtures/caddy.mjs
+824554ce349f399e312626129146cb1b1993d83401276639cf8f3cbe05bc528d  test/system-curator-web.test.mjs
+ecabddbefcbb8a488c577671dde471103a6a0ba5032b503e2aee05727d5ab2b9  test/web-server.test.mjs
+33c1729a2f6f1a267c0738d9bf41e24f2ccdfeb7c9bf8b14bd0a685d8572a929  web/index.html
+664ee1a209feb32bf08a73f16c42c43d4673477dc20dd65df3fea5f692274127  web/server.mjs
+bc8941ab526f7d23f088987373216609eb4769360d84cbbf7c7a1fd9e37669ea  web/system-curator.caddy
+d5c16704908701745d8b5cc7a89691898aebd70872b6cf5c7c1fe90ef8f73b60  web/system-curator.mjs

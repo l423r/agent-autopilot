@@ -11,6 +11,7 @@ import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { evaluateSystemCurator, readSystemSnapshot } from '../lib/system-curator.mjs';
 import { createHostMonitor, sampleHost, workerPaths, workerSettings } from '../lib/worker-budget.mjs';
 import { loadWorkerState } from '../lib/worker-state.mjs';
+import { notify } from '../lib/notify.mjs';
 
 const minute = 60_000;
 const directory = cfg => join(cfg.stateDir, 'system-curator');
@@ -35,6 +36,8 @@ function load(dir) {
   const state = JSON.parse(readFileSync(path, 'utf8'));
   if (state?.schemaVersion !== 1 || !Number.isSafeInteger(state.version) || state.version < 1
     || typeof state.enabled !== 'boolean' || !Array.isArray(state.incidents) || !Array.isArray(state.journal)
+    || (state.notified !== undefined && (!Array.isArray(state.notified) || state.notified.length > 128
+      || !state.notified.every(key => typeof key === 'string')))
     || !state.limits || typeof state.limits !== 'object' || Array.isArray(state.limits))
     throw Error('Invalid observer state');
   return state;
@@ -126,9 +129,10 @@ export function recordObservation(state, snapshot, signals, now) {
 function view(state, now) {
   if (state.busy) return state;
   const { enabled, version, lastAt, snapshotAt, observation } = state;
-  const stale = !enabled || state.stale !== false || now < lastAt || now - lastAt > 90_000
+  const checking = enabled && Number.isSafeInteger(lastAt) && now >= lastAt && now - lastAt <= 90_000;
+  const stale = !checking || state.stale !== false
     || snapshotAt === null || now < snapshotAt || now - snapshotAt > 3 * minute;
-  return { enabled, version, dispatcher: state.dispatcher ?? 'unknown',
+  return { enabled, version, checking, dispatcher: state.dispatcher ?? 'unknown',
     lastAt, nextAt: enabled && lastAt !== null ? lastAt + minute : null,
     snapshotAt, ageMs: snapshotAt === null || now < snapshotAt ? null : now - snapshotAt, stale,
     reason: observation?.reason ?? 'unobserved', action: stale ? 'diagnose' : observation.action,
@@ -137,14 +141,23 @@ function view(state, now) {
 }
 
 export function systemCuratorStatus(cfg, now = Date.now()) {
-  return view(load(directory(cfg)), now);
+  return { ...view(load(directory(cfg)), now), recoveryEnabled: cfg.systemCurator?.recovery === true };
+}
+
+export function readSystemCuratorJournal(cfg) {
+  const now = Date.now();
+  return load(directory(cfg)).journal.filter(entry => entry?.at <= now && now - entry.at < 7 * 86400_000).slice(-128);
 }
 
 export function setSystemCuratorEnabled(cfg, enabled, version) {
   if (typeof enabled !== 'boolean') throw Error('Invalid observer mode');
   return view(locked(cfg, state => {
     if (version !== state.version) throw Object.assign(Error('Observer version conflict'), { code: 'STALE_VERSION' });
-    return { ...state, version: version + 1, enabled, stale: true };
+    if (enabled === state.enabled) return state;
+    const now = Date.now();
+    const journal = state.journal.filter(entry => entry.at <= now && now - entry.at < 7 * 86400_000).slice(-127);
+    journal.push({ at: now, action: enabled ? 'enable' : 'disable', result: 'applied' });
+    return { ...state, version: version + 1, enabled, stale: true, journal };
   }), Date.now());
 }
 
@@ -219,17 +232,83 @@ function recover(cfg, previous, first, options) {
   });
 }
 
-export function tick(cfg, { now = Date.now(), dryRun = false, ...options } = {}) {
+const incidentText = {
+  failed: 'Служба диспетчера завершилась со сбоем.',
+  down: 'Диспетчер перестал обновлять состояние.',
+  lock: 'Владение диспетчера не подтверждено.',
+  'worker-lost': 'Потеряна связь с исполнителем.',
+  config: 'Нужна проверка настроек диспетчера.',
+  idle: 'Готовая задача не получила исполнителя.',
+  auth: 'Нужен вход в учётную запись исполнителя.',
+  review: 'Нужна сверка состояния задачи.',
+  conflict: 'Нужна сверка конфликта Git.',
+  halted: 'Задача остановлена.',
+  blocked: 'Задача заблокирована.',
+  'legacy-halted': 'Нужна сверка остановленного плана.',
+  'legacy-interrupted': 'Нужна сверка прерванного запуска.',
+  'critical-disk': 'Недостаточно места для работы очереди.',
+  'critical-memory': 'Недостаточно памяти для работы очереди.',
+};
+
+function notificationChanges(state, messages) {
+  const { observation, recovery } = state;
+  if (observation.reason === 'paused') return state;
+  const active = new Map();
+  const automatic = ['intent', 'requested'].includes(recovery?.result) || recovery?.reason === 'cooldown';
+  if (observation.action === 'diagnose') {
+    if (Object.hasOwn(incidentText, observation.reason))
+      active.set('dispatcher', observation.reason);
+  } else {
+    for (const { planId, reason, action } of observation.projects) {
+      if (['review', 'login'].includes(action) || ['idle', 'critical-disk', 'critical-memory'].includes(reason))
+        active.set(planId, reason);
+    }
+  }
+  const open = new Set(state.notified ?? []);
+  // A stale snapshot or a pause cannot prove that the underlying issue cleared.
+  if (!state.stale && observation.action !== 'diagnose') {
+    const paused = new Set(observation.projects.filter(p => p.reason === 'paused').map(p => p.planId));
+    for (const key of open) {
+      if (active.has(key) || paused.has(key)) continue;
+      open.delete(key);
+      messages.push({ title: 'Системный Куратор: работа восстановлена',
+        message: 'Условие, требовавшее вмешательства, больше не наблюдается. Проверьте Обзор.', tags: 'white_check_mark' });
+    }
+  }
+  for (const [key, reason] of active) {
+    if (automatic && (reason === 'idle' || reason === 'failed')) continue;
+    if (open.has(key) || open.size >= 128) continue;
+    open.add(key);
+    messages.push({ title: 'Системный Куратор: требуется вмешательство',
+      message: (incidentText[reason] ?? 'Нужна проверка очереди.') + ' Подробности на Обзоре.', tags: 'warning', priority: 4 });
+  }
+  return { ...state, notified: [...open] };
+}
+
+function runTick(cfg, { now = Date.now(), dryRun = false, ...options } = {}, messages) {
   const check = state => {
     if (!state.enabled) return state;
     const inputs = { now, ...options };
     const first = observe(cfg, state, inputs);
-    if (dryRun || cfg.systemCurator?.recovery !== true) return first.state;
-    return recover(cfg, state, first, inputs);
+    const next = dryRun || cfg.systemCurator?.recovery !== true ? first.state : recover(cfg, state, first, inputs);
+    return !dryRun && messages && cfg.ntfyTopic ? notificationChanges(next, messages) : next;
   };
   if (!dryRun) return view(locked(cfg, check), now);
   const saved = load(directory(cfg));
   return { ...view(check(saved), now), dryRun: true, version: saved.version };
+}
+
+export function tick(cfg, options) {
+  return runTick(cfg, options);
+}
+
+export async function tickAndNotify(cfg, { send = notify, ...options } = {}) {
+  const messages = [];
+  // Claim the transitions in the same atomic write as the observation. An
+  // ambiguous delivery must not cause another send on the next timer tick.
+  const status = runTick(cfg, options, messages);
+  await Promise.allSettled(messages.map(message => send(cfg, message)));
+  return status;
 }
 
 function loadConfig() {
@@ -245,13 +324,13 @@ function loadConfig() {
 function main(args) {
   const cfg = loadConfig();
   if (args.length === 1 && args[0] === 'status') return systemCuratorStatus(cfg);
-  if (args.length === 1 && args[0] === 'tick') return tick(cfg, { loadConfig });
+  if (args.length === 1 && args[0] === 'tick') return tickAndNotify(cfg, { loadConfig });
   if (args.length === 2 && args[0] === 'check' && args[1] === '--dry-run') return tick(cfg, { dryRun: true });
   throw Error('Unknown command');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { console.log(JSON.stringify(main(process.argv.slice(2)))); }
+  try { console.log(JSON.stringify(await main(process.argv.slice(2)))); }
   catch (error) {
     console.error(error.code === 'ENOSPC' ? 'Observer storage full' : 'System curator check failed');
     process.exitCode = 1;

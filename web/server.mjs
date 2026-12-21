@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Browser control panel: static page, chat with the planner (answers stream over SSE), plan and status,
-// pause/resume through the ntfy command topic. Listens on 127.0.0.1 only; Caddy adds the password.
+// pause/resume through the ntfy command topic. Caddy adds the password.
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { execFile, execFileSync } from 'node:child_process';
@@ -34,6 +34,8 @@ import { controlRoutes, migrateControl } from './control.mjs';
 import { ideasRoutes } from './ideas.mjs';
 import { releaseRoutes } from './release-center.mjs';
 import { visualRoutes } from './visual-acceptance.mjs';
+import { readSystemCuratorJournal, setSystemCuratorEnabled, systemCuratorStatus } from '../scripts/system-curator.mjs';
+import { listenForOwner, systemCuratorJournal, systemCuratorOverview } from './system-curator.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -227,7 +229,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /visual-view.mjs': (req, res) => sendFile(res, join(HERE, 'visual-view.mjs'), 'text/javascript; charset=utf-8'),
 
     ...chats.routes,
-    'GET /api/overview': (req, res) => {
+    'GET /api/overview': (req, res, owner) => {
       const query = new URL(req.url, 'http://x').searchParams;
       for (const key of query.keys()) {
         if (!['project', 'plan', 'planId'].includes(key) || query.getAll(key).length !== 1)
@@ -236,10 +238,33 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       try {
         const view = overview(currentPolicy(), {
           reports: overviewReports, chats: chats.activity, filter: Object.fromEntries(query),
+          ...(owner && { systemCurator: (plans, filtered) => {
+            try { return systemCuratorOverview(systemCuratorStatus({ stateDir: cfg.stateDir, systemCurator: owner }), plans, filtered); }
+            catch { return { unavailable: true }; }
+          } }),
         });
         return view ? sendJson(res, 200, view) : sendJson(res, 404, { error: 'Не найдено' });
       } catch {
         return sendJson(res, 503, { error: 'Обзор временно недоступен' });
+      }
+    },
+    'GET /api/system-curator/journal': (req, res) => {
+      try { return sendJson(res, 200, { entries: systemCuratorJournal(readSystemCuratorJournal(cfg)) }); }
+      catch { return sendJson(res, 503, { error: 'Журнал Системного Куратора недоступен' }); }
+    },
+    'POST /api/system-curator/mode': async (req, res, owner, confirmOwner) => {
+      const body = await readJson(req);
+      if (!body || Object.keys(body).length !== 2 || typeof body.enabled !== 'boolean' ||
+          !Number.isSafeInteger(body.version) || body.version < 0)
+        return sendJson(res, 400, { error: 'Неверный режим или версия' });
+      if (!confirmOwner()) return sendJson(res, 403, { error: 'Нет доступа' });
+      try {
+        const state = setSystemCuratorEnabled(cfg, body.enabled, body.version);
+        if (state.busy) return sendJson(res, 409, { error: 'Идёт проверка. Обновите Обзор' });
+        return sendJson(res, 200, { enabled: state.enabled, version: state.version });
+      } catch (error) {
+        return error.code === 'STALE_VERSION' ? sendJson(res, 409, { error: 'Состояние изменилось. Обновите Обзор' })
+          : sendJson(res, 503, { error: 'Режим Системного Куратора недоступен' });
       }
     },
     'GET /api/limits': async (req, res) => sendJson(res, 200, await cachedLimits()),
@@ -420,12 +445,31 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     },
   };
 
-  const server = createServer(async (req, res) => {
+  const proxyConfig = cfg.systemCurator && { ...cfg.systemCurator };
+  let ownerProxy, trustedSocket;
+  function confirmedOwner(req, viaProxy) {
+    if (!viaProxy || !trustedSocket?.() || req.headers['x-pult-user'] !== proxyConfig.owner) return null;
+    try {
+      const current = cfg.reloadWorkers ? cfg.reloadWorkers() : cfg;
+      if (current.stateDir === cfg.stateDir && ['owner', 'proxySocket', 'proxyOrigin', 'proxyGid']
+        .every(key => current.systemCurator?.[key] === proxyConfig[key])) return current.systemCurator;
+    } catch { /* An unreadable identity policy denies owner routes. */ }
+    return null;
+  }
+  const handle = async (req, res, viaProxy = false) => {
     let path;
     try { path = new URL(req.url, 'http://x').pathname; } catch { return sendJson(res, 400, { error: 'Неверный адрес' }); }
     if (path !== req.url.split('?', 1)[0]) return sendJson(res, 404, { error: 'Не найдено' });
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
+    const confirmOwner = () => confirmedOwner(req, viaProxy);
+    const owner = (path === '/api/overview' || path.startsWith('/api/system-curator/')) && confirmOwner();
+    if (path.startsWith('/api/system-curator/')) {
+      if (!owner) return sendJson(res, 403, { error: 'Нет доступа' });
+      if (req.url !== path) return sendJson(res, 400, { error: 'Неверные параметры запроса' });
+      if (req.method === 'POST' && req.headers.origin !== proxyConfig.proxyOrigin)
+        return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
+    }
     // Caddy preserves Host and supplies the public scheme on the loopback hop.
     const origin = req.headers.origin;
     const scheme = req.headers['x-forwarded-proto'] ?? 'http';
@@ -433,12 +477,13 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       || (origin !== undefined && origin !== scheme + '://' + req.headers.host)))
       return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
     try {
-      await route(req, res);
+      await route(req, res, owner, confirmOwner);
     } catch (err) {
       if (!res.headersSent) sendJson(res, err.status ?? 500, { error: err.status ? err.message : `Ошибка сервера: ${err.message}` });
       else res.end();
     }
-  });
+  };
+  const server = createServer(handle);
 
   await new Promise((ok, fail) => {
     server.once('error', fail);
@@ -456,15 +501,25 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       throw error;
     }
   }
+  if (proxyConfig?.proxySocket !== undefined) {
+    ownerProxy = createServer((req, res) => handle(req, res, true));
+    try { trustedSocket = await listenForOwner(ownerProxy, proxyConfig); }
+    catch {
+      ownerProxy = null;
+      console.error('Доверенный вход Системного Куратора недоступен');
+    }
+  }
   const stopCurators = startCurators(currentPolicy, chats.planner);
   return {
     port: server.address().port,
-    close: () => new Promise(r => {
+    close: () => {
       stopCurators();
       chats.close();
-      server.close(() => r(closeDesktop?.()));
-      server.closeAllConnections();
-    }),
+      return Promise.all([closeDesktop?.(), ...[server, ownerProxy].filter(Boolean).map(listener => new Promise(r => {
+        listener.close(r);
+        listener.closeAllConnections();
+      }))]);
+    },
   };
 }
 

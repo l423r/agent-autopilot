@@ -6,12 +6,17 @@ import { createServer } from 'node:net';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export async function caddy(t, { root, base }) {
+export async function caddyOrigin() {
   const socket = createServer();
   socket.listen(0, '127.0.0.1');
   await once(socket, 'listening');
   const origin = 'http://127.0.0.1:' + socket.address().port;
   await new Promise(resolve => socket.close(resolve));
+  return origin;
+}
+
+export async function caddy(t, { root, base, origin = null, upstream, env, otherUser = false }) {
+  origin ??= await caddyOrigin();
   const password = randomUUID();
   const hash = execFileSync('caddy', ['hash-password', '--plaintext', password], { encoding: 'utf8' }).trim();
   const file = join(root, 'Caddyfile');
@@ -37,9 +42,10 @@ ${origin} {
   });
   const config = readFileSync(file, 'utf8');
   assert.match(config, /reverse_proxy 127\.0\.0\.1:7690/);
-  writeFileSync(file, config.replace('127.0.0.1:7690', new URL(base).host));
+  const secondUser = otherUser ? config.replaceAll(`owner ${hash}`, `owner ${hash}\n      guest ${hash}`) : config;
+  writeFileSync(file, secondUser.replace('reverse_proxy 127.0.0.1:7690', upstream ?? 'reverse_proxy ' + new URL(base).host));
   const proxy = spawn('caddy', ['run', '--config', file, '--adapter', 'caddyfile'], {
-    env: { PATH: process.env.PATH, HOME: root, XDG_CONFIG_HOME: root, XDG_DATA_HOME: root },
+    env: { PATH: process.env.PATH, HOME: root, XDG_CONFIG_HOME: root, XDG_DATA_HOME: root, ...env },
     stdio: 'ignore',
   });
   const closed = once(proxy, 'close');
@@ -47,7 +53,8 @@ ${origin} {
   const authorization = 'Basic ' + Buffer.from('owner:' + password).toString('base64');
   for (let i = 0; i < 100; i++) {
     const response = await fetch(origin + '/pult/').catch(() => null);
-    if (response?.status === 401) return { origin, authorization };
+    if (response?.status === 401) return { origin, authorization,
+      guestAuthorization: 'Basic ' + Buffer.from('guest:' + password).toString('base64') };
     await new Promise(resolve => setTimeout(resolve, 25));
   }
   assert.fail('Caddy did not start');
