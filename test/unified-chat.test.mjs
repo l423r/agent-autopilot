@@ -55,6 +55,31 @@ test('Темы учитывают место между меню и матери
   await button(page, 'Переименовать').waitFor();
 });
 
+test('открытие панелей сразу после прокрутки сохраняет конец ответа или место чтения', async t => {
+  const w = await workspace(t, 'pause');
+  w.seed(w.scope, 'Сверьте номер на снимке с номером в форме. '.repeat(60));
+  const page = await w.tab(w.scope);
+  const scroll = page.locator('#chat-scroll');
+  await page.locator('#msgs .msg:last-child').waitFor();
+  const gaps = {};
+  for (const [close, open] of [['project-collapse', 'project-plan'], ['topics-toggle', 'topics-toggle'],
+    ['shell-toggle', 'shell-toggle']]) {
+    for (const end of [false, true]) {
+      await page.locator('#' + close).click();
+      const position = await scroll.evaluate(async (node, { end, open }) => {
+        // Reflow can precede delivery of the scroll event in the same frame.
+        node.scrollTop = end ? node.scrollHeight : 100;
+        document.getElementById(open).click();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return end ? node.scrollHeight - node.clientHeight - node.scrollTop : node.scrollTop;
+      }, { end, open });
+      if (end) gaps[open] = position;
+      else assert.equal(position, 100, open);
+    }
+  }
+  assert.deepEqual(gaps, { 'project-plan': 0, 'topics-toggle': 0, 'shell-toggle': 0 });
+});
+
 test('индикатор контекста занимает одну строку и раскрывается с клавиатуры', async t => {
   const w = await workspace(t, 'pause');
   const page = await w.tab(w.common, { mobile: true });

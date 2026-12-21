@@ -215,6 +215,35 @@ test('единая шапка, порядок фокуса и меню по об
     nodes.map(button => [button.dataset.tab, button.getAttribute('aria-current')])), [['status', 'location']]);
 });
 
+test('перенос открытого меню возвращает фокус на новую кнопку настроек', async t => {
+  const { url, browser, authorization } = await fixture(t);
+  const page = await browser.newPage({ viewport: { width: 1120, height: 800 }, extraHTTPHeaders: { authorization } });
+  await page.goto(url);
+  for (const [from, width, to] of [['overview-settings', 1119, 'menu-btn'], ['menu-btn', 1120, 'overview-settings']]) {
+    await page.locator('#' + from).press('Enter');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'ideas-btn');
+    await page.setViewportSize({ width, height: 800 });
+    await page.locator('#menu').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement.id), to);
+    assert.equal(await page.locator('#' + to).getAttribute('aria-expanded'), 'false');
+  }
+});
+
+test('повторный переход в Лимиты закрывает окно проектов и сохраняет историю', async t => {
+  const { url, browser, authorization } = await fixture(t);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { authorization } });
+  await page.goto(url + '#tab=limits');
+  await page.locator('#limits-refresh').waitFor();
+  const before = await page.evaluate(() => [location.href, history.length]);
+  await page.locator('#overview-filter').press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Проекты' });
+  await dialog.getByRole('link', { name: 'Лимиты' }).press('Enter');
+  assert.equal(await dialog.isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'overview-filter');
+  assert.deepEqual(await page.evaluate(() => [location.href, history.length]), before);
+});
+
 test('ширина меню, подсказки и независимая прокрутка проектов', async t => {
   const longName = 'Я' + 'ОченьДлинноеИмяПроекта'.repeat(5);
   const { url, browser, authorization } = await fixture(t, [

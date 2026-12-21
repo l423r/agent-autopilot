@@ -1824,6 +1824,7 @@ let streamText = '';
 let renderQueued = false;
 
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+const atChatEnd = () => scroller.clientHeight > 0 && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
 // Remember whether the reader was at the end before a width change reflows long messages.
 let followingChatEnd = false;
 const toBottom = () => {
@@ -1834,6 +1835,12 @@ const toBottom = () => {
 new ResizeObserver(() => {
   if (followingChatEnd) toBottom();
 }).observe(scroller);
+// Measure before reflow, since the latest scroll event may still be pending.
+function resizeChatPanels(change) {
+  const stick = atChatEnd();
+  change();
+  if (stick) toBottom();
+}
 const streamTop = (node = streamBubble) => node?.isConnected
   ? node.getBoundingClientRect().top - scroller.getBoundingClientRect().top : undefined;
 
@@ -2864,7 +2871,7 @@ input.addEventListener('focus', () => { if (selected) stateFor(selected).edited 
 input.addEventListener('select', () => saveDraft());
 scroller.addEventListener('scroll', () => {
   if (!scroller.clientHeight) return;
-  followingChatEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
+  followingChatEnd = atChatEnd();
   if (displayedChat) saveDraft();
 });
 
@@ -4272,8 +4279,10 @@ new ResizeObserver(syncTopics).observe(workspace);
 $('topics-toggle').addEventListener('click', () => {
   preserveFocus();
   if (topicsFit()) {
-    workspace.classList.toggle('topics-closed');
-    syncTopics();
+    resizeChatPanels(() => {
+      workspace.classList.toggle('topics-closed');
+      syncTopics();
+    });
     if (workspace.classList.contains('topics-inline'))
       ($('topic-search').disabled ? $('topic-project') : $('topic-search')).focus();
   } else {
@@ -4503,12 +4512,14 @@ async function discardTopic(mode, { legacy = false } = {}) {
 function openRight(view, options) {
   preserveFocus();
   rightView = view;
-  workspace.classList.remove('project-closed', 'view-topics');
-  if (!projectMedia.matches) {
-    workspace.classList.add('view-project');
-    if (!topicModal.open) $('project-back').focus();
-  }
-  syncTopics();
+  resizeChatPanels(() => {
+    workspace.classList.remove('project-closed', 'view-topics');
+    if (!projectMedia.matches) {
+      workspace.classList.add('view-project');
+      if (!topicModal.open) $('project-back').focus();
+    }
+    syncTopics();
+  });
   return loadRight(options);
 }
 
@@ -5434,6 +5445,8 @@ function overviewLink(label, href, glyph, style = '', arrowLast = false) {
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
     event.preventDefault();
+    // The current URL won't trigger showTab, but the picker still needs to close.
+    if ($('overview-filter-dialog').open) $('overview-filter-dialog').close();
     navigate(href);
   });
   if (glyph) link[arrowLast ? 'append' : 'prepend'](outline(glyph));
@@ -6159,7 +6172,7 @@ function placeOverviewPicker() {
 }
 
 function setShellCompact(compact) {
-  document.body.classList.toggle('shell-compact', compact);
+  resizeChatPanels(() => document.body.classList.toggle('shell-compact', compact));
   const toggle = $('shell-toggle');
   const label = compact ? 'Развернуть меню' : 'Свернуть меню';
   toggle.setAttribute('aria-expanded', String(!compact));
@@ -6203,7 +6216,7 @@ function placeShellNavigation() {
   }
   $(desktop ? 'overview-settings' : 'menu-btn').after($('menu'));
   placeOverviewPicker();
-  if (focus === $('overview-settings') || focus === $('menu-btn')) {
+  if (focus === $('overview-settings') || focus === $('menu-btn') || $('menu').contains(focus)) {
     $(desktop ? 'overview-settings' : 'menu-btn').focus({ preventScroll: true });
   } else if (dialogOpen || focus === $('overview-filter') || focus === $('shell-projects') ||
       $('overview-picker').contains(focus)) {
