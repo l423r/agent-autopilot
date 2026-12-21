@@ -43,6 +43,18 @@ function listItem(text) {
     : `<li class="task done"><input type="checkbox" checked disabled> ${inline(m[2])}</li>`;
 }
 
+function tableCells(line) {
+  const cells = line.trim().split(/(?<!\\)\|/);
+  if (cells[0] === '') cells.shift();
+  if (cells.at(-1) === '') cells.pop();
+  return cells.map(cell => cell.trim().replaceAll('\\|', '|'));
+}
+
+function tableRow(cells, tag) {
+  const attrs = tag === 'th' ? ' scope="col"' : '';
+  return '<tr>' + cells.map(cell => `<${tag}${attrs}>${inline(cell)}</${tag}>`).join('') + '</tr>';
+}
+
 // The planner ends a reply with `<!-- suggest: … -->` — the user's likely answer.
 // Only the last non-empty line counts; the suggestion is plain text (≤ 200 chars).
 // Service lines anywhere else (or invalid ones) are still removed from the body.
@@ -56,6 +68,11 @@ export function splitSuggestion(text) {
     .trimEnd();
   return { body, suggestion: suggestion && suggestion.length <= 200 ? suggestion : null };
 }
+
+const CODE_FENCE = /^\s*```/;
+const HEADING = /^#{1,6}\s+(.*)$/;
+const BULLET = /^\s*[-*+]\s+(.*)$/;
+const ORDERED = /^\s*\d+[.)]\s+(.*)$/;
 
 export function renderMarkdown(src) {
   const lines = String(src ?? '').replace(/\r\n?/g, '\n').split('\n');
@@ -82,20 +99,40 @@ export function renderMarkdown(src) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     let m;
-    if (/^\s*```/.test(line)) {
+    if (CODE_FENCE.test(line)) {
       flush();
       const code = [];
       for (i++; i < lines.length && !/^\s*```\s*$/.test(lines[i]); i++) code.push(lines[i]);
       out.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);
-    } else if ((m = /^#{1,6}\s+(.*)$/.exec(line))) {
+    } else if ((m = HEADING.exec(line))) {
       flush();
       out.push(`<h3>${inline(m[1])}</h3>`);
-    } else if ((m = /^\s*[-*+]\s+(.*)$/.exec(line))) {
+    } else if ((m = BULLET.exec(line))) {
       addItem('ul', m[1]);
-    } else if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) {
+    } else if ((m = ORDERED.exec(line))) {
       addItem('ol', m[1]);
     } else if (!line.trim()) {
       flush();
+    } else if (line.includes('|') && /^(?:\|\s*)?:?-{3}/.test(lines[i + 1]?.trimStart() ?? '')) {
+      const headings = tableCells(line);
+      const divider = tableCells(lines[i + 1]);
+      if (headings.length !== divider.length || !divider.every(cell => /^:?-{3,}:?$/.test(cell))) {
+        flushList();
+        para.push(line);
+        continue;
+      }
+      flush();
+      const rows = [];
+      for (i += 2; i < lines.length && lines[i].includes('|'); i++) {
+        const row = lines[i];
+        if ([CODE_FENCE, HEADING, BULLET, ORDERED].some(pattern => pattern.test(row))) break;
+        const cells = tableCells(row);
+        if (cells.length !== headings.length) break;
+        rows.push(tableRow(cells, 'td'));
+      }
+      i--;
+      out.push('<div class="table-scroll" role="region" aria-label="Таблица" tabindex="0"><table><thead>' +
+        tableRow(headings, 'th') + '</thead><tbody>' + rows.join('') + '</tbody></table></div>');
     } else {
       flushList();
       para.push(line);

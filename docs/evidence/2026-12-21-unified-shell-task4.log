@@ -1,0 +1,1418 @@
+RED
+$ TZ=UTC node --test --test-name-pattern='общие стили|широкая таблица' test/unified-shell.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+not ok 1 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 5053.627887
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:436:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat: шрифт Обзора
+    + actual - expected
+
+      [
+    +   'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+    -   'Inter, system-ui, sans-serif'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Inter, system-ui, sans-serif'
+  actual:
+    0: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-shell.test.mjs:449:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: широкая таблица выбранного плана прокручивается с клавиатуры внутри задачи
+not ok 2 - широкая таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 7781.244696
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:475:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 3000ms exceeded.
+    Call log:
+      - waiting for locator('#worker-plan').getByRole('table').getByRole('columnheader', { name: 'Образец 8' }) to be visible
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (test/unified-shell.test.mjs:485:64)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14197.982575
+
+RED — граница Markdown-блока
+$ TZ=UTC node --test --test-name-pattern='markdown table' test/web-markdown.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: markdown table preserves escaped pipes and stops before the next heading
+not ok 1 - markdown table preserves escaped pipes and stops before the next heading
+  ---
+  duration_ms: 7.516678
+  type: 'test'
+  location: 'test/web-markdown.test.mjs:180:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /<\/table><\/div><h3>Дальше \| Проверки<\/h3>$/. Input:
+
+    '<div class="table-scroll" role="region" aria-label="Таблица" tabindex="0"><table><thead><tr><th scope="col">Образец</th><th scope="col">Комментарий</th></tr></thead><tbody><tr><td>&lt;img src=x&gt;</td><td><code>да|нет</code></td></tr><tr><td>### Дальше</td><td>Проверки</td></tr></tbody></table></div>'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '<div class="table-scroll" role="region" aria-label="Таблица" tabindex="0"><table><thead><tr><th scope="col">Образец</th><th scope="col">Комментарий</th></tr></thead><tbody><tr><td>&lt;img src=x&gt;</td><td><code>да|нет</code></td></tr><tr><td>### Дальше</td><td>Проверки</td></tr></tbody></table></div>'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://test/web-markdown.test.mjs:189:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 172.90284
+
+RED — вертикальная прокрутка
+$ TZ=UTC node --test --test-name-pattern='длинная таблица' test/unified-shell.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+not ok 1 - длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 6944.868681
+  type: 'test'
+  location: 'test/unified-shell.test.mjs:471:1'
+  failureType: 'testCodeFailure'
+  error: 'есть вертикальная прокрутка таблицы'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://test/unified-shell.test.mjs:501:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9692.829338
+
+RED — позиция чтения после уточнения
+$ TZ=UTC node --test --test-name-pattern='позиция при чтении' test/chat-steer-e2e.test.mjs
+Код выхода: 1
+TAP version 13
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+not ok 1 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 7461.054275
+  type: 'test'
+  location: 'test/chat-steer-e2e.test.mjs:104:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    после первого уточнения
+
+    475 !== 474
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 474
+  actual: 475
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/chat-steer-e2e.test.mjs:113:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+not ok 2 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 6784.680897
+  type: 'test'
+  location: 'test/chat-steer-e2e.test.mjs:104:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    после первого уточнения
+
+    420 !== 419
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 419
+  actual: 420
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://test/chat-steer-e2e.test.mjs:113:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15623.905771
+
+GREEN — позиция чтения после уточнения
+$ TZ=UTC node --test --test-name-pattern='позиция при чтении' test/chat-steer-e2e.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+ok 1 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 7367.334232
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+ok 2 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 8445.639652
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17238.7938
+
+GREEN — браузерные сценарии Task 4
+$ TZ=UTC UNIFIED_SHELL_SCREENSHOTS=logs/unified-shell/task4/complete node --test --test-name-pattern='общие стили|длинная таблица|защищённые ссылки' test/unified-shell.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+ok 1 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 5884.512084
+  type: 'test'
+  ...
+# Subtest: длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+ok 2 - длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 4721.231624
+  type: 'test'
+  ...
+# Subtest: защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+ok 3 - защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+  ---
+  duration_ms: 8574.359968
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20438.050406
+
+Обязательная команда
+$ TZ=UTC node --test test/unified-shell.test.mjs test/web-reports*.test.mjs test/web-limits.test.mjs test/web-workers.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 1 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+  ---
+  duration_ms: 8978.531059
+  type: 'test'
+  ...
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+ok 2 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 14988.966085
+  type: 'test'
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 3 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 8460.060841
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 4 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 5663.661208
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 5 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 6899.795039
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 6 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 4686.384857
+  type: 'test'
+  ...
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+ok 7 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 5377.323164
+  type: 'test'
+  ...
+# Subtest: длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+ok 8 - длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 4748.263622
+  type: 'test'
+  ...
+# Subtest: защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+ok 9 - защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+  ---
+  duration_ms: 8039.185748
+  type: 'test'
+  ...
+# Subtest: fetchLimits: normal answer → percent and reset time of both windows
+ok 10 - fetchLimits: normal answer → percent and reset time of both windows
+  ---
+  duration_ms: 13.598655
+  type: 'test'
+  ...
+# Subtest: fetchLimits: 401 → error without the token
+ok 11 - fetchLimits: 401 → error without the token
+  ---
+  duration_ms: 2.159053
+  type: 'test'
+  ...
+# Subtest: fetchLimits: not JSON → error
+ok 12 - fetchLimits: not JSON → error
+  ---
+  duration_ms: 2.83527
+  type: 'test'
+  ...
+# Subtest: fetchLimits: other format → error
+ok 13 - fetchLimits: other format → error
+  ---
+  duration_ms: 2.495061
+  type: 'test'
+  ...
+# Subtest: fetchLimits: no credentials file → error, no request
+ok 14 - fetchLimits: no credentials file → error, no request
+  ---
+  duration_ms: 1.475492
+  type: 'test'
+  ...
+# Subtest: fetchLimits: network error mentioning the token → error without the token
+ok 15 - fetchLimits: network error mentioning the token → error without the token
+  ---
+  duration_ms: 1.425372
+  type: 'test'
+  ...
+# Subtest: /api/limits: cached for 60 s — two requests, one fetch
+ok 16 - /api/limits: cached for 60 s — two requests, one fetch
+  ---
+  duration_ms: 266.103763
+  type: 'test'
+  ...
+# Subtest: /api/limits: error → 200 { error }, other API still works
+ok 17 - /api/limits: error → 200 { error }, other API still works
+  ---
+  duration_ms: 297.108459
+  type: 'test'
+  ...
+# Subtest: /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row
+ok 18 - /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row
+  ---
+  duration_ms: 164.594368
+  type: 'test'
+  ...
+# Subtest: /api/limits: no state.json → the primary is active
+ok 19 - /api/limits: no state.json → the primary is active
+  ---
+  duration_ms: 161.775768
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: newest session, last event with rate_limits
+ok 20 - fetchCodexLimits: newest session, last event with rate_limits
+  ---
+  duration_ms: 4.267167
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration
+ok 21 - fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration
+  ---
+  duration_ms: 15.573743
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: newest file without events → falls back to an older one
+ok 22 - fetchCodexLimits: newest file without events → falls back to an older one
+  ---
+  duration_ms: 11.003628
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: no directory / no events → «нет данных», no throw
+ok 23 - fetchCodexLimits: no directory / no events → «нет данных», no throw
+  ---
+  duration_ms: 2.326407
+  type: 'test'
+  ...
+# Subtest: /api/limits: codex account → its own row, marked as executor, no network call
+ok 24 - /api/limits: codex account → its own row, marked as executor, no network call
+  ---
+  duration_ms: 135.388548
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset -1 ms from now
+ok 25 - Claude windows: reset offset -1 ms from now
+  ---
+  duration_ms: 2.959473
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset -1 seconds from now
+ok 26 - Codex windows: reset offset -1 seconds from now
+  ---
+  duration_ms: 2.526391
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset 0 ms from now
+ok 27 - Claude windows: reset offset 0 ms from now
+  ---
+  duration_ms: 1.432672
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset 0 seconds from now
+ok 28 - Codex windows: reset offset 0 seconds from now
+  ---
+  duration_ms: 2.351264
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset 1 ms from now
+ok 29 - Claude windows: reset offset 1 ms from now
+  ---
+  duration_ms: 1.209293
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset 1 seconds from now
+ok 30 - Codex windows: reset offset 1 seconds from now
+  ---
+  duration_ms: 1.832531
+  type: 'test'
+  ...
+# Subtest: panel: reset window displays zero and «сброшен», unknown time stays distinct
+ok 31 - panel: reset window displays zero and «сброшен», unknown time stays distinct
+  ---
+  duration_ms: 8.275034
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC
+ok 32 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC
+  ---
+  duration_ms: 2.298001
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw
+ok 33 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw
+  ---
+  duration_ms: 2.368588
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: invalid reset in one window preserves the valid exhausted window
+ok 34 - fetchCodexLimits: invalid reset in one window preserves the valid exhausted window
+  ---
+  duration_ms: 2.115583
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows
+ok 35 - fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows
+  ---
+  duration_ms: 2.522146
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable
+ok 36 - fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable
+  ---
+  duration_ms: 1.863677
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable
+ok 37 - fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable
+  ---
+  duration_ms: 2.578047
+  type: 'test'
+  ...
+# Subtest: three completed plans reach their project PDFs through the panel
+ok 38 - three completed plans reach their project PDFs through the panel
+  ---
+  duration_ms: 34072.625583
+  type: 'test'
+  ...
+# Subtest: отчёты и чат через /pult/ при 360 px
+ok 39 - отчёты и чат через /pult/ при 360 px
+  ---
+  duration_ms: 9031.181603
+  type: 'test'
+  ...
+# Subtest: отчёты и чат через /pult/ при 390 px
+ok 40 - отчёты и чат через /pult/ при 390 px
+  ---
+  duration_ms: 9157.236715
+  type: 'test'
+  ...
+# Subtest: отчёты и чат через /pult/ при 1280 px
+ok 41 - отчёты и чат через /pult/ при 1280 px
+  ---
+  duration_ms: 8583.418254
+  type: 'test'
+  ...
+# Subtest: list and summary use inclusive UTC completion dates, project and canonical plan IDs
+ok 42 - list and summary use inclusive UTC completion dates, project and canonical plan IDs
+  ---
+  duration_ms: 722.455983
+  type: 'test'
+  ...
+# Subtest: one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+ok 43 - one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+  ---
+  duration_ms: 416.190562
+  type: 'test'
+  ...
+# Subtest: pending and unreadable cards allow retry without a new completion
+ok 44 - pending and unreadable cards allow retry without a new completion
+  ---
+  duration_ms: 270.23626
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=false
+ok 45 - current work stays separate from period, scoped by project, workers=false
+  ---
+  duration_ms: 113.499386
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=true
+ok 46 - current work stays separate from period, scoped by project, workers=true
+  ---
+  duration_ms: 145.343508
+  type: 'test'
+  ...
+# Subtest: latest cycle updates the summary, the earlier card and period remain readable
+ok 47 - latest cycle updates the summary, the earlier card and period remain readable
+  ---
+  duration_ms: 202.650104
+  type: 'test'
+  ...
+# Subtest: a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+ok 48 - a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+  ---
+  duration_ms: 163.945489
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ enforces the full report matrix with the installed proxy rules
+ok 49 - Caddy /pult/ enforces the full report matrix with the installed proxy rules
+  ---
+  duration_ms: 8866.846826
+  type: 'test'
+  ...
+# Subtest: rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+ok 50 - rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+  ---
+  duration_ms: 177.642542
+  type: 'test'
+  ...
+# Subtest: report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+ok 51 - report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+  ---
+  duration_ms: 180.406509
+  type: 'test'
+  ...
+# Subtest: only report-linked raster images and a PDF belonging to this card can be read
+ok 52 - only report-linked raster images and a PDF belonging to this card can be read
+  ---
+  duration_ms: 173.815407
+  type: 'test'
+  ...
+# Subtest: a configured shared journal updates only the selected project, including after import and retry
+ok 53 - a configured shared journal updates only the selected project, including after import and retry
+  ---
+  duration_ms: 263.521959
+  type: 'test'
+  ...
+# Subtest: a damaged stored card is retryable in the list and does not break other results
+ok 54 - a damaged stored card is retryable in the list and does not break other results
+  ---
+  duration_ms: 259.975217
+  type: 'test'
+  ...
+# Subtest: replacing a project directory with a symlink cannot reassign foreign cards or imports
+ok 55 - replacing a project directory with a symlink cannot reassign foreign cards or imports
+  ---
+  duration_ms: 169.258953
+  type: 'test'
+  ...
+# Subtest: review: import cannot consume the live cycle between the last checkbox and the final run record
+ok 56 - review: import cannot consume the live cycle between the last checkbox and the final run record
+  ---
+  duration_ms: 207.767092
+  type: 'test'
+  ...
+# Subtest: review: a future journal entry cannot turn a failed deployment into available software
+ok 57 - review: a future journal entry cannot turn a failed deployment into available software
+  ---
+  duration_ms: 175.858172
+  type: 'test'
+  ...
+# Subtest: review: a stored deployment without a matching result cannot add a release to the summary
+ok 58 - review: a stored deployment without a matching result cannot add a release to the summary
+  ---
+  duration_ms: 345.999614
+  type: 'test'
+  ...
+# Subtest: review: hard-linked plans and journals cannot supply another project’s data
+ok 59 - review: hard-linked plans and journals cannot supply another project’s data
+  ---
+  duration_ms: 276.93055
+  type: 'test'
+  ...
+# Subtest: worker cards preserve current and waiting runs, and commands address one version and plan
+ok 60 - worker cards preserve current and waiting runs, and commands address one version and plan
+  ---
+  duration_ms: 960.519153
+  type: 'test'
+  ...
+# Subtest: rejects invalid addresses/settings/methods without writing and applies valid settings
+ok 61 - rejects invalid addresses/settings/methods without writing and applies valid settings
+  ---
+  duration_ms: 785.195519
+  type: 'test'
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 62 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 1045.406916
+  type: 'test'
+  ...
+# Subtest: Caddy shields the phone API from guests and forwards only the authenticated owner
+ok 63 - Caddy shields the phone API from guests and forwards only the authenticated owner
+  ---
+  duration_ms: 4323.69398
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 360
+ok 64 - worker dashboard: live updates, addressed taps, outage and chat at 360
+  ---
+  duration_ms: 5715.984798
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 390
+ok 65 - worker dashboard: live updates, addressed taps, outage and chat at 390
+  ---
+  duration_ms: 5569.321186
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 1280
+ok 66 - worker dashboard: live updates, addressed taps, outage and chat at 1280
+  ---
+  duration_ms: 4324.06156
+  type: 'test'
+  ...
+# Отметка Task 1 в <временный каталог>/ap-workers-web-Vq7HMR/alpha/plan.md не закоммичена: fatal: Unable to create '<временный каталог>/ap-workers-web-Vq7HMR/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: review: a failed manual commit holds the repository until addressed review
+ok 67 - review: a failed manual commit holds the repository until addressed review
+  ---
+  duration_ms: 324.850416
+  type: 'test'
+  ...
+# Subtest: review: legacy manual tick rejects conflicting path fields before writing
+ok 68 - review: legacy manual tick rejects conflicting path fields before writing
+  ---
+  duration_ms: 175.207299
+  type: 'test'
+  ...
+# Subtest: owner policy cannot be widened through the dashboard, saved settings or phone
+ok 69 - owner policy cannot be widened through the dashboard, saved settings or phone
+  ---
+  duration_ms: 175.297652
+  type: 'test'
+  ...
+# Subtest: idle reasons are readable in CLI and status without disclosing private profile or paths
+ok 70 - idle reasons are readable in CLI and status without disclosing private profile or paths
+  ---
+  duration_ms: 367.017556
+  type: 'test'
+  ...
+# Subtest: dashboard saves quota without pinning the light memory floor to the general default
+ok 71 - dashboard saves quota without pinning the light memory floor to the general default
+  ---
+  duration_ms: 2228.045988
+  type: 'test'
+  ...
+# Subtest: dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+ok 72 - dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+  ---
+  duration_ms: 182.012548
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69499.688722
+
+Целевые регрессии
+$ TZ=UTC node --test --test-concurrency=2 test/unified-chat.test.mjs test/chat-steer-e2e.test.mjs test/chat-voice-ui.test.mjs test/project-workspace.test.mjs test/overview-live.test.mjs test/overview-curator.test.mjs test/overview-resources.test.mjs test/system-curator-web.test.mjs test/visual-acceptance.test.mjs test/web-markdown.test.mjs
+Код выхода: 0
+TAP version 13
+# Subtest: два уточнения до завершения инструмента в одном ходе · 1440
+ok 1 - два уточнения до завершения инструмента в одном ходе · 1440
+  ---
+  duration_ms: 7599.191422
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 1440
+ok 2 - при отказе видны черновик, статус и остановка · 1440
+  ---
+  duration_ms: 6439.673393
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+ok 3 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 6505.038991
+  type: 'test'
+  ...
+# Subtest: два уточнения до завершения инструмента в одном ходе · 390
+ok 4 - два уточнения до завершения инструмента в одном ходе · 390
+  ---
+  duration_ms: 7292.608493
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 390
+ok 5 - при отказе видны черновик, статус и остановка · 390
+  ---
+  duration_ms: 6203.188323
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+ok 6 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 6923.021154
+  type: 'test'
+  ...
+# Subtest: диктовка, версии, последовательные вставки и явная отправка · 1440
+ok 7 - диктовка, версии, последовательные вставки и явная отправка · 1440
+  ---
+  duration_ms: 10385.034693
+  type: 'test'
+  ...
+# Subtest: диктовка, версии, последовательные вставки и явная отправка · 390
+ok 8 - диктовка, версии, последовательные вставки и явная отправка · 390
+  ---
+  duration_ms: 9850.833664
+  type: 'test'
+  ...
+# Subtest: ожидание, правки, другая тема и удаление исходной темы
+ok 9 - ожидание, правки, другая тема и удаление исходной темы
+  ---
+  duration_ms: 11419.2535
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · denied
+ok 10 - обычный ввод при недоступном микрофоне · denied
+  ---
+  duration_ms: 5068.820012
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · missing
+ok 11 - обычный ввод при недоступном микрофоне · missing
+  ---
+  duration_ms: 5251.846365
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · insecure
+ok 12 - обычный ввод при недоступном микрофоне · insecure
+  ---
+  duration_ms: 5103.060723
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · format
+ok 13 - обычный ввод при недоступном микрофоне · format
+  ---
+  duration_ms: 4915.910763
+  type: 'test'
+  ...
+# Subtest: отмена записи, смена вкладки, прерывание устройства и потеря сети
+ok 14 - отмена записи, смена вкладки, прерывание устройства и потеря сети
+  ---
+  duration_ms: 6835.945912
+  type: 'test'
+  ...
+# Subtest: отмена ожидания разрешения освобождает поздно полученный микрофон
+ok 15 - отмена ожидания разрешения освобождает поздно полученный микрофон
+  ---
+  duration_ms: 5280.104435
+  type: 'test'
+  ...
+# Subtest: распознавание ожидающего запроса можно отменить
+ok 16 - распознавание ожидающего запроса можно отменить
+  ---
+  duration_ms: 7686.74802
+  type: 'test'
+  ...
+# Subtest: спорный фрагмент выделен в обеих версиях
+ok 17 - спорный фрагмент выделен в обеих версиях
+  ---
+  duration_ms: 6943.588802
+  type: 'test'
+  ...
+# Subtest: при отказе очистки доступен оригинал, после тишины остаётся черновик
+ok 18 - при отказе очистки доступен оригинал, после тишины остаётся черновик
+  ---
+  duration_ms: 8852.561586
+  type: 'test'
+  ...
+# Subtest: таймер предупреждает о лимите и останавливает микрофон
+ok 19 - таймер предупреждает о лимите и останавливает микрофон
+  ---
+  duration_ms: 7695.133478
+  type: 'test'
+  ...
+# Subtest: ограничение черновика сохраняет расшифровку и уже набранный текст
+ok 20 - ограничение черновика сохраняет расшифровку и уже набранный текст
+  ---
+  duration_ms: 8149.78233
+  type: 'test'
+  ...
+# Subtest: границы меню темы, подсказка и три строки диктовки на узком экране
+ok 21 - границы меню темы, подсказка и три строки диктовки на узком экране
+  ---
+  duration_ms: 10075.486211
+  type: 'test'
+  ...
+# Subtest: сохранение проверенной диктовки в личные идеи сохраняет черновик чата
+ok 22 - сохранение проверенной диктовки в личные идеи сохраняет черновик чата
+  ---
+  duration_ms: 8128.138563
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 23 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 4950.406684
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 24 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 4569.355564
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 25 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 6087.475531
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 26 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 5410.36709
+  type: 'test'
+  ...
+# Subtest: на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+ok 27 - на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+  ---
+  duration_ms: 6242.009984
+  type: 'test'
+  ...
+# Subtest: поиск сверяет текущий план в момент выбора проекта
+ok 28 - поиск сверяет текущий план в момент выбора проекта
+  ---
+  duration_ms: 4531.636582
+  type: 'test'
+  ...
+# Subtest: второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+ok 29 - второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+  ---
+  duration_ms: 5135.97754
+  type: 'test'
+  ...
+# Subtest: совпадение имён с недоступным проектом не подменяет выбранный проект
+ok 30 - совпадение имён с недоступным проектом не подменяет выбранный проект
+  ---
+  duration_ms: 5195.098602
+  type: 'test'
+  ...
+# Subtest: выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+ok 31 - выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+  ---
+  duration_ms: 5640.736302
+  type: 'test'
+  ...
+# Subtest: после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+ok 32 - после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+  ---
+  duration_ms: 4720.701179
+  type: 'test'
+  ...
+# Subtest: ревью обзора: остановка назначений из-за конфигурации видна над обеими работами
+ok 33 - ревью обзора: остановка назначений из-за конфигурации видна над обеими работами
+  ---
+  duration_ms: 2300.594965
+  type: 'test'
+  ...
+# Subtest: ревью обзора: потеря привязки выбранного проекта не отключает остальные секции
+ok 34 - ревью обзора: потеря привязки выбранного проекта не отключает остальные секции
+  ---
+  duration_ms: 1876.040003
+  type: 'test'
+  ...
+# Subtest: ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу
+ok 35 - ревью обзора: прежняя ссылка ручного шага не открывает заменившую его автоматическую задачу
+  ---
+  duration_ms: 2200.108469
+  type: 'test'
+  ...
+# Subtest: ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса
+ok 36 - ревью обзора: ручная отметка привязана к версии открытого вопроса даже после обновления статуса
+  ---
+  duration_ms: 2049.067096
+  type: 'test'
+  ...
+# Subtest: видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+ok 37 - видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+  ---
+  duration_ms: 2073.810562
+  type: 'test'
+  ...
+# Subtest: устаревшая команда и запоздалый снимок не переходят к новому исполнителю
+ok 38 - устаревшая команда и запоздалый снимок не переходят к новому исполнителю
+  ---
+  duration_ms: 1779.925063
+  type: 'test'
+  ...
+# Subtest: две работы, повторное нажатие, пауза после задачи и продолжение всех сохраняют чат
+ok 39 - две работы, повторное нажатие, пауза после задачи и продолжение всех сохраняют чат
+  ---
+  duration_ms: 3200.395079
+  type: 'test'
+  ...
+# Subtest: при потере ответа команды сохраняется последний снимок, восстановление без повтора
+ok 40 - при потере ответа команды сохраняется последний снимок, восстановление без повтора
+  ---
+  duration_ms: 1639.764601
+  type: 'test'
+  ...
+# Subtest: до импорта доступна только общая команда прежнего пульта
+ok 41 - до импорта доступна только общая команда прежнего пульта
+  ---
+  duration_ms: 1594.92469
+  type: 'test'
+  ...
+# Subtest: открытие исчезнувшего вопроса без ручного шага не показывает другую задачу
+ok 42 - открытие исчезнувшего вопроса без ручного шага не показывает другую задачу
+  ---
+  duration_ms: 1534.406935
+  type: 'test'
+  ...
+# Subtest: фокус на том же исполнителе после возврата и синхронизации, быстрый разрыв связи
+ok 43 - фокус на том же исполнителе после возврата и синхронизации, быстрый разрыв связи
+  ---
+  duration_ms: 1611.99328
+  type: 'test'
+  ...
+# Subtest: Статус открывает остановленный план без переноса текста причины в адрес
+ok 44 - Статус открывает остановленный план без переноса текста причины в адрес
+  ---
+  duration_ms: 1600.780028
+  type: 'test'
+  ...
+# Subtest: устаревшая общая пауза до импорта не управляет новым диспетчером
+ok 45 - устаревшая общая пауза до импорта не управляет новым диспетчером
+  ---
+  duration_ms: 1195.480159
+  type: 'test'
+  ...
+# Subtest: overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+ok 46 - overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+  ---
+  duration_ms: 63.733683
+  type: 'test'
+  ...
+# Subtest: same event and touches do not build history or make an old forecast current
+ok 47 - same event and touches do not build history or make an old forecast current
+  ---
+  duration_ms: 107.913291
+  type: 'test'
+  ...
+# Subtest: forecast needs three spaced observations over 24 hours within the same account and reset period
+ok 48 - forecast needs three spaced observations over 24 hours within the same account and reset period
+  ---
+  duration_ms: 163.197409
+  type: 'test'
+  ...
+# Subtest: Claude history discards a drop in usage, stays bounded and tolerates a failed write
+ok 49 - Claude history discards a drop in usage, stays bounded and tolerates a failed write
+  ---
+  duration_ms: 3324.866661
+  type: 'test'
+  ...
+# Subtest: server reports missing, partial and critical metrics without paths or raw errors
+ok 50 - server reports missing, partial and critical metrics without paths or raw errors
+  ---
+  duration_ms: 9.122294
+  type: 'test'
+  ...
+# Subtest: overview uses a live dispatcher restriction but drops an expired heartbeat
+ok 51 - overview uses a live dispatcher restriction but drops an expired heartbeat
+  ---
+  duration_ms: 64.751538
+  type: 'test'
+  ...
+# Subtest: GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+ok 52 - GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+  ---
+  duration_ms: 169.916009
+  type: 'test'
+  ...
+# Subtest: a successful Codex task records aggregate usage from the session when stdout has no quota
+ok 53 - a successful Codex task records aggregate usage from the session when stdout has no quota
+  ---
+  duration_ms: 547.715175
+  type: 'test'
+  ...
+# Subtest: ветка до реплики и редактируемое продолжение с отменой
+ok 54 - ветка до реплики и редактируемое продолжение с отменой
+  ---
+  duration_ms: 6738.939139
+  type: 'test'
+  ...
+# Subtest: индикатор контекста и уведомление о сжатии
+ok 55 - индикатор контекста и уведомление о сжатии
+  ---
+  duration_ms: 5297.197571
+  type: 'test'
+  ...
+# Subtest: очистка, корзина и восстановление на телефоне
+ok 56 - очистка, корзина и восстановление на телефоне
+  ---
+  duration_ms: 6220.43375
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 57 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 28212.090773
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+ok 58 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 41286.063824
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git
+ok 59 - память сообщения, выборочный импорт и предпросмотр Git
+  ---
+  duration_ms: 6595.490259
+  type: 'test'
+  ...
+# Subtest: маршруты поиска и свойств темы под /pult/
+ok 60 - маршруты поиска и свойств темы под /pult/
+  ---
+  duration_ms: 4850.20227
+  type: 'test'
+  ...
+# Subtest: обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+ok 61 - обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+  ---
+  duration_ms: 6540.775686
+  type: 'test'
+  ...
+# Subtest: ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+ok 62 - ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+  ---
+  duration_ms: 9650.745421
+  type: 'test'
+  ...
+# Subtest: после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+ok 63 - после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+  ---
+  duration_ms: 10232.964553
+  type: 'test'
+  ...
+# Subtest: owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 64 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+  ---
+  duration_ms: 450.937525
+  type: 'test'
+  ...
+# Subtest: owner summary projects only the selected catalog and has a safe task or journal destination
+ok 65 - owner summary projects only the selected catalog and has a safe task or journal destination
+  ---
+  duration_ms: 155.775764
+  type: 'test'
+  ...
+# Subtest: Caddy authenticates the owner for global and selected overview, journal and mode
+ok 66 - Caddy authenticates the owner for global and selected overview, journal and mode
+  ---
+  duration_ms: 4247.390738
+  type: 'test'
+  ...
+# Subtest: sending a recovery request does not clear an open queue incident
+ok 67 - sending a recovery request does not clear an open queue incident
+  ---
+  duration_ms: 443.794519
+  type: 'test'
+  ...
+# Subtest: owner can use the monitor on the Overview and guest sees no card
+ok 68 - owner can use the monitor on the Overview and guest sees no card
+  ---
+  duration_ms: 6270.712985
+  type: 'test'
+  ...
+# Subtest: review: a gap in observations does not resolve or duplicate an idle alert
+ok 69 - review: a gap in observations does not resolve or duplicate an idle alert
+  ---
+  duration_ms: 492.651537
+  type: 'test'
+  ...
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 70 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 6734.564921
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 71 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 5843.619971
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 72 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5013.402324
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 73 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 7536.139342
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 74 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 8113.54572
+  type: 'test'
+  ...
+# Subtest: report pairs explicit builds and widths, keeps originals, and reads only confirmed demo evidence
+ok 75 - report pairs explicit builds and widths, keeps originals, and reads only confirmed demo evidence
+  ---
+  duration_ms: 4059.866869
+  type: 'test'
+  ...
+# Subtest: annotation is bounded by the original image, replay is safe and the history is append-only
+ok 76 - annotation is bounded by the original image, replay is safe and the history is append-only
+  ---
+  duration_ms: 4181.472054
+  type: 'test'
+  ...
+# Subtest: Chromium opens comparison from the report and keeps original coordinates across zoom and rotation
+ok 77 - Chromium opens comparison from the report and keeps original coordinates across zoom and rotation
+  ---
+  duration_ms: 8477.463389
+  type: 'test'
+  ...
+# Subtest: two devices record one decision, keep the linked remark on retry, and review a new build independently
+ok 78 - two devices record one decision, keep the linked remark on retry, and review a new build independently
+  ---
+  duration_ms: 4474.39171
+  type: 'test'
+  ...
+# Subtest: owner can request changes, open the exact project topic and return to the comparison
+ok 79 - owner can request changes, open the exact project topic and return to the comparison
+  ---
+  duration_ms: 8992.547209
+  type: 'test'
+  ...
+# Subtest: a topic publication failure preserves the decision and retry creates one topic for the original remark
+ok 80 - a topic publication failure preserves the decision and retry creates one topic for the original remark
+  ---
+  duration_ms: 4026.131851
+  type: 'test'
+  ...
+# Subtest: heading → h3
+ok 81 - heading → h3
+  ---
+  duration_ms: 5.539658
+  type: 'test'
+  ...
+# Subtest: bold, italic, inline code
+ok 82 - bold, italic, inline code
+  ---
+  duration_ms: 1.118705
+  type: 'test'
+  ...
+# Subtest: inline code is not further formatted
+ok 83 - inline code is not further formatted
+  ---
+  duration_ms: 1.599051
+  type: 'test'
+  ...
+# Subtest: unordered list
+ok 84 - unordered list
+  ---
+  duration_ms: 0.936214
+  type: 'test'
+  ...
+# Subtest: ordered list
+ok 85 - ordered list
+  ---
+  duration_ms: 0.77629
+  type: 'test'
+  ...
+# Subtest: checkbox items
+ok 86 - checkbox items
+  ---
+  duration_ms: 0.625084
+  type: 'test'
+  ...
+# Subtest: code block keeps indentation and escapes contents
+ok 87 - code block keeps indentation and escapes contents
+  ---
+  duration_ms: 0.695299
+  type: 'test'
+  ...
+# Subtest: code block is not formatted as markdown
+ok 88 - code block is not formatted as markdown
+  ---
+  duration_ms: 0.54764
+  type: 'test'
+  ...
+# Subtest: https link
+ok 89 - https link
+  ---
+  duration_ms: 1.056156
+  type: 'test'
+  ...
+# Subtest: paragraphs split by blank line, lines joined with <br>
+ok 90 - paragraphs split by blank line, lines joined with <br>
+  ---
+  duration_ms: 1.138433
+  type: 'test'
+  ...
+# Subtest: XSS: script tag stays text
+ok 91 - XSS: script tag stays text
+  ---
+  duration_ms: 2.977658
+  type: 'test'
+  ...
+# Subtest: XSS: img onerror stays text
+ok 92 - XSS: img onerror stays text
+  ---
+  duration_ms: 0.384388
+  type: 'test'
+  ...
+# Subtest: XSS: javascript: link is not a link
+ok 93 - XSS: javascript: link is not a link
+  ---
+  duration_ms: 0.578825
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in link url cannot break out of href
+ok 94 - XSS: quotes in link url cannot break out of href
+  ---
+  duration_ms: 0.637239
+  type: 'test'
+  ...
+# Subtest: XSS: html inside headings, lists and links stays text
+ok 95 - XSS: html inside headings, lists and links stays text
+  ---
+  duration_ms: 0.473482
+  type: 'test'
+  ...
+# Subtest: 200 KB renders under 200 ms
+ok 96 - 200 KB renders under 200 ms
+  ---
+  duration_ms: 239.764264
+  type: 'test'
+  ...
+# Subtest: pathological input renders fast
+ok 97 - pathological input renders fast
+  ---
+  duration_ms: 3.541496
+  type: 'test'
+  ...
+# Subtest: markdown: код внутри ссылки
+ok 98 - markdown: код внутри ссылки
+  ---
+  duration_ms: 0.621865
+  type: 'test'
+  ...
+# Subtest: suggestion: last line is cut, text trimmed
+ok 99 - suggestion: last line is cut, text trimmed
+  ---
+  duration_ms: 1.710837
+  type: 'test'
+  ...
+# Subtest: suggestion: line in the middle → no suggestion, line hidden, text kept
+ok 100 - suggestion: line in the middle → no suggestion, line hidden, text kept
+  ---
+  duration_ms: 0.397028
+  type: 'test'
+  ...
+# Subtest: suggestion: no line → null
+ok 101 - suggestion: no line → null
+  ---
+  duration_ms: 0.205568
+  type: 'test'
+  ...
+# Subtest: suggestion: empty → null
+ok 102 - suggestion: empty → null
+  ---
+  duration_ms: 0.231684
+  type: 'test'
+  ...
+# Subtest: suggestion: longer than 200 chars → null
+ok 103 - suggestion: longer than 200 chars → null
+  ---
+  duration_ms: 0.325892
+  type: 'test'
+  ...
+# Subtest: suggestion: service line never reaches rendered chat
+ok 104 - suggestion: service line never reaches rendered chat
+  ---
+  duration_ms: 0.629705
+  type: 'test'
+  ...
+# Subtest: suggestion: markup stays plain text
+ok 105 - suggestion: markup stays plain text
+  ---
+  duration_ms: 0.251389
+  type: 'test'
+  ...
+# Subtest: upload image → clickable thumbnail
+ok 106 - upload image → clickable thumbnail
+  ---
+  duration_ms: 0.301166
+  type: 'test'
+  ...
+# Subtest: upload link → link
+ok 107 - upload link → link
+  ---
+  duration_ms: 0.193873
+  type: 'test'
+  ...
+# Subtest: upload image: every supported extension
+ok 108 - upload image: every supported extension
+  ---
+  duration_ms: 0.591041
+  type: 'test'
+  ...
+# Subtest: XSS: image urls other than uploads are not rendered
+ok 109 - XSS: image urls other than uploads are not rendered
+  ---
+  duration_ms: 0.540181
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in image caption are escaped
+ok 110 - XSS: quotes in image caption are escaped
+  ---
+  duration_ms: 0.292013
+  type: 'test'
+  ...
+# Subtest: image caption carries no markup
+ok 111 - image caption carries no markup
+  ---
+  duration_ms: 0.242144
+  type: 'test'
+  ...
+# Subtest: bare http(s) urls become links
+ok 112 - bare http(s) urls become links
+  ---
+  duration_ms: 0.325774
+  type: 'test'
+  ...
+# Subtest: bare url: trailing punctuation stays outside the link
+ok 113 - bare url: trailing punctuation stays outside the link
+  ---
+  duration_ms: 0.221356
+  type: 'test'
+  ...
+# Subtest: bare url in bold or italic: the closing asterisks stay outside the link
+ok 114 - bare url in bold or italic: the closing asterisks stay outside the link
+  ---
+  duration_ms: 0.329244
+  type: 'test'
+  ...
+# Subtest: bare url does not break [text](url) links or images
+ok 115 - bare url does not break [text](url) links or images
+  ---
+  duration_ms: 0.395399
+  type: 'test'
+  ...
+# Subtest: XSS: bare urls with quotes, angle brackets and javascript: scheme
+ok 116 - XSS: bare urls with quotes, angle brackets and javascript: scheme
+  ---
+  duration_ms: 0.341931
+  type: 'test'
+  ...
+# Subtest: markdown table preserves escaped pipes and stops before the next heading
+ok 117 - markdown table preserves escaped pipes and stops before the next heading
+  ---
+  duration_ms: 1.032034
+  type: 'test'
+  ...
+1..117
+# tests 117
+# suites 0
+# pass 117
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 249665.630372

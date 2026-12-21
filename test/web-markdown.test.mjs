@@ -176,3 +176,15 @@ test('XSS: bare urls with quotes, angle brackets and javascript: scheme', () => 
   assert.ok(!/href="[^"]*"[^>]*onmouseover/.test(out), out);
   assert.match(out, /<a href="https:\/\/e\.com\/" target="_blank" rel="noopener">/);
 });
+
+test('markdown table preserves escaped pipes and stops before the next heading', () => {
+  const html = renderMarkdown([
+    '| Образец | Комментарий |',
+    '| --- | --- |',
+    '| <img src=x> | `да\\|нет` |',
+    '### Дальше | Проверки',
+  ].join('\n'));
+  assert.match(html, /<th scope="col">Образец<\/th>/);
+  assert.match(html, /<td>&lt;img src=x&gt;<\/td><td><code>да\|нет<\/code><\/td>/);
+  assert.match(html, /<\/table><\/div><h3>Дальше \| Проверки<\/h3>$/);
+});

@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { caddy } from './fixtures/caddy.mjs';
+import { completeReport } from '../lib/report-events.mjs';
+import { planIdFor } from '../lib/plan-id.mjs';
 import { startServer } from '../web/server.mjs';
 
 const sections = [
@@ -12,7 +15,7 @@ const sections = [
   ['status', 'Статус'], ['reports', 'Отчёты'],
 ];
 
-async function fixture(t, extraProjects = []) {
+async function fixture(t, extraProjects = [], { prepare, limitsFetch = async () => ({}) } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'unified-shell-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const projects = ['Осмотр', 'Архив', ...extraProjects]
@@ -21,10 +24,12 @@ async function fixture(t, extraProjects = []) {
     mkdirSync(join(projectDir, 'plans'), { recursive: true });
     writeFileSync(join(projectDir, 'plans', 'main.md'), '# Проверка\n\n### Task 1: Подготовка\n- [ ] Сверить форму\n');
   }
-  const server = await startServer({
+  const cfg = {
     projects, projectDir: projects[0].projectDir, planPath: 'plans/main.md', progressPath: 'plans/main.progress.md',
     autopilotDir: root, stateDir: join(root, 'state'), logDir: join(root, 'logs'),
-  }, { port: 0, limitsFetch: async () => ({}) });
+  };
+  const data = prepare?.(cfg);
+  const server = await startServer(cfg, { port: 0, limitsFetch });
   t.after(() => server.close());
   const { origin, authorization } = await caddy(t, { root, base: 'http://127.0.0.1:' + server.port });
   const url = origin + '/pult/';
@@ -44,7 +49,7 @@ async function fixture(t, extraProjects = []) {
     ignoreDefaultArgs: process.env.UNIFIED_SHELL_SCREENSHOTS ? ['--hide-scrollbars'] : undefined,
     args: ['--no-sandbox'] });
   t.after(() => browser.close());
-  return { url, chatUrl, browser, authorization };
+  return { url, chatUrl, browser, authorization, data };
 }
 
 async function shot(page, name) {
@@ -421,4 +426,217 @@ test('пустой список сбрасывает исчезнувший вы
   await page.getByRole('searchbox', { name: 'Поиск проекта' }).fill('арх');
   await page.getByText('Проекты не найдены', { exact: true }).waitFor();
   assert.equal(page.url(), chatUrl);
+});
+
+test('общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус', async t => {
+  const { url, browser, authorization } = await fixture(t);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { authorization } });
+  page.setDefaultTimeout(5000);
+  await page.goto(url);
+  const nav = page.locator('nav.tabs');
+  const styles = (locator, ...keys) => locator.evaluate((node, names) =>
+    names.map(key => getComputedStyle(node).getPropertyValue(key)), keys);
+  const font = await styles(page.locator('#tab-overview'), 'font-family');
+  assert.match(font[0], /^Inter/);
+  for (const [tab] of sections.slice(1).concat([['limits']])) {
+    const section = page.locator('#tab-' + tab);
+    assert.deepEqual(await styles(section, 'font-family'), font, tab + ': шрифт Обзора');
+  }
+
+  await nav.locator('[data-tab=chat]').click();
+  const input = page.locator('#input');
+  await page.locator('#input:enabled').waitFor();
+  await input.focus();
+  assert.deepEqual(await styles(input, 'outline-color', 'outline-width', 'outline-offset'), ['rgb(187, 154, 255)', '2px', '3px']);
+  assert.equal(await page.getByLabel('Прикрепить картинку').getAttribute('type'), 'file');
+  const field = await styles(input, 'background-color', 'border-color', 'border-radius', 'font-family');
+  const button = await styles(page.locator('#topics-toggle'), 'background-color', 'border-color', 'border-radius', 'font-weight');
+  await shot(page, 'chat-style-1440');
+
+  await nav.locator('[data-tab=reports]').click();
+  const filter = page.locator('#report-period');
+  await filter.waitFor();
+  await page.getByText('Подтверждённых результатов за период нет.', { exact: true }).waitFor();
+  assert.equal(await page.locator('#report-pdf-edit').isVisible(), false);
+  assert.deepEqual(await styles(filter, 'background-color', 'border-color', 'border-radius', 'font-family'), field);
+  const panel = await styles(page.locator('#report-filters'), 'background-color', 'border-color');
+  assert.deepEqual(panel, ['rgb(29, 27, 44)', 'rgb(57, 52, 76)']);
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.getByRole('button', { name: 'Лимиты', exact: true }).click();
+  await page.getByText('Нет данных о лимитах', { exact: true }).waitFor();
+  assert.deepEqual(await styles(page.locator('#limits-refresh'), 'border-color', 'border-radius', 'font-weight'), button.slice(1));
+  assert.deepEqual(await styles(page.locator('#limits .limit').first(), 'background-color', 'border-color'), panel);
+});
+
+test('длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи', async t => {
+  const { url, browser, authorization } = await fixture(t, [], {
+    prepare({ projects }) {
+      const row = cells => '| ' + cells.join(' | ') + ' |';
+      const table = [
+        row(Array.from({ length: 8 }, (_, index) => 'Образец ' + (index + 1))),
+        row(Array(8).fill('---')),
+        row(['<img src=x>', ...Array(7).fill('Проверено')]),
+        ...Array.from({ length: 24 }, (_, index) =>
+          row(['Строка ' + (index + 2), ...Array(7).fill('Проверено')])),
+      ].join('\n');
+      writeFileSync(join(projects[1].projectDir, 'plans', 'main.md'),
+        '# Проверка\n\n### Task 1: Подготовка\n- [ ] Сверить форму\n\n' + table + '\n');
+    },
+  });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { authorization } });
+  page.setDefaultTimeout(5000);
+  await page.goto(url + '#' + new URLSearchParams({
+    tab: 'plan', project: 'Архив', plan: 'plans/main.md', task: 'Task 1',
+  }));
+  const plan = page.locator('#worker-plan');
+  await plan.getByRole('heading', { name: 'Архив / Проверка' }).waitFor();
+  const table = plan.getByRole('table');
+  await table.getByRole('columnheader', { name: 'Образец 8' }).waitFor();
+  const region = plan.getByRole('region', { name: 'Таблица', exact: true });
+  assert.equal(await region.getByRole('table').count(), 1);
+  assert.equal(await table.getByRole('cell').count(), 25 * 8);
+  assert.equal(await plan.getByText('<img src=x>', { exact: true }).count(), 1);
+  assert.equal(await table.locator('img').count(), 0);
+  assert.ok(await region.evaluate(node => node.scrollWidth > node.clientWidth), 'есть горизонтальная прокрутка таблицы');
+  assert.ok(await region.evaluate(node => node.scrollHeight > node.clientHeight), 'есть вертикальная прокрутка таблицы');
+  assert.equal(await page.locator('html').evaluate(node => node.scrollWidth), 390);
+  await region.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.activeElement.scrollLeft > 0);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.activeElement.scrollTop > 0);
+  await shot(page, 'plan-table-390');
+});
+
+test('защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде', { timeout: 45_000 }, async t => {
+  const { url, browser, authorization, data } = await fixture(t, [], {
+    limitsFetch: async () => ({ week: { percent: 35, resetsAt: new Date().toISOString() } }),
+    prepare(cfg) {
+      const git = (...args) => execFileSync('git', args, { cwd: cfg.projectDir });
+      git('init', '-q');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      const manual = join(cfg.projectDir, 'plans', 'manual.md');
+      writeFileSync(manual, '# Осмотр автомобиля\n\n### Task 1: [manual] Осмотр\n- [ ] Сверить номер\n- [ ] Сверить дату\n');
+      const target = { projectDir: cfg.projectDir, planPath: 'plans/report.md', progressPath: 'plans/report.progress.md' };
+      writeFileSync(join(target.projectDir, target.planPath), '# Сверка формы\n\n### Task 1: Сверка\n- [x] Сверить поля\n');
+      const at = new Date().toISOString();
+      const result = 'Поля формы сверены.';
+      const block = { version: 1, planId: planIdFor(target), at, results: [{ key: 'form', text: result }],
+        checks: [], findings: [], nextSteps: [], links: [], deployments: [], client: { results: [result], nextSteps: [] } };
+      writeFileSync(join(target.projectDir, target.progressPath), '```report-result\n' + JSON.stringify(block) + '\n```\n');
+      git('add', 'plans');
+      git('commit', '-qm', 'Установить тестовые данные');
+      return { manual, report: completeReport(cfg, target, { completedAt: at }), root: cfg.projectDir };
+    },
+  });
+  const planHash = '#' + new URLSearchParams({ tab: 'plan', project: 'Осмотр', plan: 'plans/manual.md', task: 'Task 1', step: '1' });
+  const reportHash = '#report=' + data.report.id;
+  const origin = new URL(url).origin;
+  for (const path of [planHash, reportHash, '#tab=limits', 'api/plan', 'api/reports?project=Осмотр', 'api/limits']) {
+    assert.equal((await fetch(new URL(path, url))).status, 401, path);
+  }
+  for (const path of ['api/tick', 'api/workers/command', 'api/reports/pdf']) {
+    assert.equal((await fetch(url + path, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: '{}' })).status, 401, path);
+  }
+
+  const [username, password] = Buffer.from(authorization.slice('Basic '.length), 'base64').toString().split(':');
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, httpCredentials: { origin, username, password } });
+  page.setDefaultTimeout(6500);
+  const errors = [];
+  const posts = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('request', request => {
+    if (request.method() === 'POST') posts.push({ path: new URL(request.url()).pathname, body: request.postDataJSON() });
+  });
+  const worker = { planId: 'manual-plan', project: 'Осмотр', projectDir: data.root, planPath: 'plans/manual.md',
+    planTitle: 'Осмотр автомобиля', queued: true, priority: 'normal', paused: false };
+  const workerState = { version: 1, active: [], plans: [worker], queue: [worker.planId], count: 1, paused: false,
+    primaryPlanId: worker.planId, settings: { count: 1, criticalMemoryMiB: 500, minMemoryMiB: 900, criticalDiskGiB: 1,
+      minDiskGiB: 2, maxLoadPerCpu: 1, minQuota: 10, parallelQuota: 20, observe: false, projects: [data.root] } };
+  await page.route('**/api/now', route => route.fulfill({ json: {
+    kind: 'idle', short: 'ожидает', title: 'Ожидает', details: [], workers: workerState,
+  } }));
+  await page.route('**/api/workers/command', route => {
+    const { type, version, planId } = route.request().postDataJSON();
+    if (version !== workerState.version || (type === 'pause' && planId !== worker.planId))
+      return route.fulfill({ status: 409, json: { error: 'Состояние изменилось' } });
+    if (type === 'pause') worker.paused = true;
+    if (type === 'pause-all') workerState.paused = true;
+    workerState.version++;
+    return route.fulfill({ json: { ok: true } });
+  });
+
+  await page.goto(url + planHash);
+  const plan = page.locator('#worker-plan');
+  await plan.getByRole('heading', { name: 'Осмотр / Осмотр автомобиля' }).waitFor();
+  const firstStep = plan.getByRole('checkbox', { name: 'Отметить шаг 1' });
+  assert.equal(await firstStep.evaluate(node => node === document.activeElement), true);
+  assert.deepEqual(posts, []);
+  const ticked = page.waitForResponse('**/api/tick');
+  await firstStep.check();
+  const tickResponse = await ticked;
+  assert.equal(tickResponse.status(), 200);
+  assert.ok((await tickResponse.json()).commit);
+  assert.match(readFileSync(data.manual, 'utf8'), /- \[x\] Сверить номер\n- \[ \] Сверить дату/);
+  const nav = page.locator('nav.tabs');
+  await nav.locator('[data-tab=reports]').click();
+  const reports = page.locator('#tab-reports');
+  await reports.getByRole('list', { name: 'Последние завершения' }).getByRole('link', { name: 'Сверка формы' }).click();
+  const title = reports.getByRole('heading', { name: 'Сверка формы', exact: true });
+  await title.waitFor();
+  assert.equal(new URL(page.url()).hash, reportHash);
+  await page.reload();
+  await title.waitFor();
+  await reports.getByRole('button', { name: 'К плану', exact: true }).click();
+  await plan.getByRole('heading', { name: 'Осмотр / Сверка формы' }).waitFor();
+  await page.goBack();
+  await title.waitFor();
+  await page.goForward();
+  await plan.getByRole('heading', { name: 'Осмотр / Сверка формы' }).waitFor();
+  await page.locator('#report-plan-return button').click();
+  await title.waitFor();
+  await reports.getByRole('button', { name: 'PDF для заказчика', exact: true }).click();
+  await reports.getByRole('button', { name: 'Предпросмотр PDF', exact: true }).click();
+  await reports.getByAltText('Страница 1', { exact: true }).waitFor();
+  const download = reports.getByRole('link', { name: 'Скачать PDF', exact: true });
+  const downloadUrl = new URL(await download.getAttribute('href'), url);
+  assert.equal((await fetch(downloadUrl)).status, 401);
+  const downloaded = page.waitForEvent('download');
+  await download.click();
+  const bytes = readFileSync(await (await downloaded).path());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  await shot(page, 'report-pdf-390');
+
+  const menu = page.getByRole('button', { name: 'Меню', exact: true });
+  await menu.click();
+  await page.getByRole('button', { name: 'Входящие идеи', exact: true }).click();
+  const settingsDialog = page.getByRole('dialog');
+  await settingsDialog.waitFor();
+  assert.match(await settingsDialog.evaluate(node => getComputedStyle(node).fontFamily), /^Inter/);
+  await page.keyboard.press('Escape');
+  await settingsDialog.waitFor({ state: 'hidden' });
+  await menu.click();
+  await page.getByRole('button', { name: 'Лимиты', exact: true }).click();
+  await page.getByText('За неделю использовано 35%, осталось 65%', { exact: true }).waitFor();
+  await nav.locator('[data-tab=status]').click();
+  const queue = page.locator('#workers-queue');
+  await queue.getByRole('button', { name: 'Пауза проекта', exact: true }).click();
+  await queue.getByRole('button', { name: 'Продолжить проект', exact: true }).waitFor();
+  await page.locator('#workers-pause').click();
+  await page.locator('#workers-pause:disabled').waitFor();
+  await page.locator('#workers-resume:enabled').waitFor();
+  await page.getByText('Допуск исполнителей', { exact: true }).click();
+  assert.equal(await page.getByRole('spinbutton', { name: 'Число мест' }).inputValue(), '1');
+  await page.getByRole('button', { name: 'Сохранить настройки' }).waitFor();
+  await shot(page, 'worker-settings-390');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(posts.map(({ path }) => path), [
+    '/pult/api/tick', '/pult/api/reports/pdf', '/pult/api/workers/command', '/pult/api/workers/command',
+  ]);
+  assert.deepEqual(posts[0].body, { project: 'Осмотр', plan: 'plans/manual.md', task: 'Task 1', step: 1 });
+  assert.deepEqual(posts.slice(2).map(({ body }) => body), [
+    { type: 'pause', planId: worker.planId, version: 1 }, { type: 'pause-all', version: 2 },
+  ]);
 });
