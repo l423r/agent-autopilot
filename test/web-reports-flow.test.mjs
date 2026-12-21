@@ -241,8 +241,8 @@ test('three completed plans reach their project PDFs through the panel', { timeo
     await fits(reports, width);
     await snap(page, 'card', width);
     const next = await reports.getByText(agreed, { exact: true }).boundingBox();
-    const tabs = await page.locator('nav.tabs').boundingBox();
-    assert.ok(next && next.y + next.height <= tabs.y, width + ' px: следующее действие видно на первом экране');
+    const contentBottom = await page.locator('main').evaluate(node => node.getBoundingClientRect().bottom);
+    assert.ok(next && next.y + next.height <= contentBottom, width + ' px: следующее действие видно на первом экране');
     const proof = reports.getByText('Подтверждения выкладок', { exact: true });
     await proof.click();
     assert.ok(await reports.getByText(marker + '.log', { exact: true }).first().isVisible());

@@ -111,7 +111,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     }, { times: 1 });
     await page.goto(url);
     const overview = page.locator('#tab-overview');
-    await overview.getByRole('heading', { name: 'Обзор', exact: true }).waitFor({ timeout: 2000 });
+    const header = page.getByRole('banner');
+    await header.getByRole('heading', { name: 'Обзор', exact: true }).waitFor({ timeout: 2000 });
     await overview.getByText('Загружаю обзор…').waitFor();
     release();
     const question = overview.getByRole('link', { name: 'Открыть вопрос' });
@@ -124,7 +125,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await overview.getByRole('button', { name: 'Свернуть', exact: true }).click();
       await overview.locator('#overview-scroll').evaluate(node => { node.scrollTop = 0; });
     }
-    const pauseAll = overview.getByRole('button', { name: 'Пауза всех' });
+    const pauseAll = header.getByRole('button', { name: 'Пауза всех' });
     const pauseProject = overview.getByRole('button', { name: 'Пауза проекта' });
     await pauseAll.waitFor();
     await pauseProject.waitFor();
@@ -132,8 +133,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     assert.ok(mobile ? q.y < w.y : q.x > w.x);
     assert.ok(await overview.evaluate(node => node.scrollWidth <= node.clientWidth));
     const nav = page.locator('nav.tabs');
-    assert.equal(await nav.evaluate(node => node.getBoundingClientRect().bottom), viewport.height);
-    if (mobile) assert.deepEqual(await nav.getByRole('button').allTextContents(), ['Обзор', 'Чат', 'План', 'Статус']);
+    const navBox = await nav.boundingBox();
+    assert.equal(navBox.y + navBox.height, viewport.height);
+    assert.equal(navBox.width, mobile ? viewport.width : 245);
+    assert.deepEqual(await nav.locator('button[data-tab]').allTextContents(), ['Обзор', 'Чат', 'План', 'Статус', 'Отчёты']);
     if (process.env.OVERVIEW_UI_SCREENSHOTS) {
       await page.screenshot({ path: join(process.env.OVERVIEW_UI_SCREENSHOTS, (mobile ? 'mobile' : 'desktop') + '.png') });
     }
@@ -162,7 +165,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await work.waitFor();
 
     async function filter(name) {
-      if (mobile) await overview.getByRole('button', { name: 'Фильтр проектов' }).click();
+      if (mobile) await page.getByRole('banner').getByRole('button', { name: 'Фильтр проектов' }).click();
       const search = page.getByRole('searchbox', { name: 'Поиск проекта' });
       await search.fill(name);
       await page.getByRole('button', { name: name, exact: true }).click();
@@ -200,7 +203,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     await filter('autopilot');
     await overview.getByText('Открытых вопросов нет').waitFor();
-    if (mobile) await overview.getByRole('button', { name: 'Фильтр проектов' }).click();
+    if (mobile) await page.getByRole('banner').getByRole('button', { name: 'Фильтр проектов' }).click();
     await page.getByRole('link', { name: 'Чат проекта', exact: true }).click();
     const projectTopics = page.locator('#tab-chat .workspace-panel').first();
     await projectTopics.getByText('Тем пока нет', { exact: true }).waitFor();
@@ -226,7 +229,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.waitForURL(url + '#report=' + report.id);
     await page.locator('#tab-reports').getByRole('heading', { name: 'Список фото по категориям ТС' }).waitFor();
     await page.goBack();
-    await overview.locator('[data-overview-command="all"]:enabled').waitFor();
+    await header.locator('[data-overview-command="all"]:enabled').waitFor();
     await overview.getByRole('link', { name: 'Чат', exact: true }).click();
     assert.equal(await input.inputValue(), 'Черновик осмотра');
     await page.reload();
@@ -294,7 +297,7 @@ test('обзор и статус согласованы для трёх прое
   assert.deepEqual(after.workers.plans.filter(plan => plan.paused).map(plan => plan.planId),
     [running.now.active[1].planId]);
 
-  await overview.getByRole('button', { name: 'Фильтр проектов' }).tap();
+  await page.getByRole('banner').getByRole('button', { name: 'Фильтр проектов' }).tap();
   await page.getByRole('button', { name: 'autopilot', exact: true }).tap();
   await overview.getByText('Открытых вопросов нет', { exact: true }).waitFor();
   assert.ok((await cards.first().boundingBox()).y <
@@ -390,7 +393,13 @@ test('первый экран обзора на пяти размерах, по�
       check(q.height >= 44 && q.y < screen.work.y, 'главное действие должно быть крупным и выше работы');
       await page.getByRole('button', { name: 'Фильтр проектов' }).focus();
       await page.keyboard.press('Tab');
-      check(await question.evaluate(node => node === document.activeElement), 'после фильтра фокус должен перейти к вопросу');
+      check(await page.locator('#overview-curator').evaluate(node => node === document.activeElement),
+        'после фильтра фокус должен перейти к Куратору');
+      await page.keyboard.press('Tab');
+      check(await page.locator('#overview-global button').evaluate(node => node === document.activeElement),
+        'после Куратора фокус должен перейти к общей паузе');
+      await page.keyboard.press('Tab');
+      check(await question.evaluate(node => node === document.activeElement), 'после общей паузы фокус должен перейти к вопросу');
     } else {
       check(screen.decision.x > screen.work.x, 'вопрос должен оставаться справа от работы');
     }

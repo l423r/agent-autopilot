@@ -75,7 +75,7 @@ test('migration, legacy reset on desktop, cancellation, then restore on a separa
   await pc.getByText('Прежняя запись').first().waitFor();
   for (const accept of [false, true]) {
     const dialog = pc.waitForEvent('dialog', { timeout: 5000 });
-    await pc.click('#menu-btn');
+    await pc.click('#overview-settings');
     const clicked = pc.click('#reset-btn');
     const prompt = await dialog;
     const message = prompt.message();

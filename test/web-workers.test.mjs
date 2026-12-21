@@ -322,9 +322,10 @@ for (const width of [360, 390, 1280]) {
       assert.ok(state().paused);
       await top();
       const resume = await button(active('beta'), 'Продолжить проект').boundingBox();
-      assert.ok(resume.y + resume.height <= (await page.locator('nav.tabs').boundingBox()).y,
-        'both projects must be controllable above the tab bar');
+      const contentBottom = await page.locator('main').evaluate(node => node.getBoundingClientRect().bottom);
       await screen('paused');
+      assert.ok(resume.y + resume.height <= contentBottom,
+        `both projects must be controllable in the status viewport (${resume.y + resume.height} > ${contentBottom})`);
       await page.tap('#workers-resume');
       await page.locator('#workers-pause:enabled').waitFor();
       assert.equal(state().paused, false);

@@ -404,8 +404,8 @@ function layout(root) {
     fail('Горизонтальная прокрутка');
   if (root.matches('dialog') && !root.contains(document.activeElement)) fail('Потерян фокус диалога');
   if (innerWidth < 600 &&
-    [...document.querySelectorAll('nav.tabs button[data-tab]')].filter(b => b.offsetHeight).length !== 4)
-    fail('Нужны четыре нижние вкладки');
+    [...document.querySelectorAll('nav.tabs button[data-tab]')].filter(b => b.offsetHeight).length !== 5)
+    fail('Нужны пять нижних вкладок');
   if (root.id === 'project-panel') {
     const [a, b] = [...root.querySelectorAll('.plan-topics button')].map(n => n.getBoundingClientRect());
     if (b && Math.max(b.left - a.right, b.top - a.bottom) < 4) fail('Соседние кнопки плана касаются друг друга');

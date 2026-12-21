@@ -55,21 +55,23 @@ async function openPage(t, { url, authorization }, width = 390) {
   return page;
 }
 
-const curator = page => page.locator('#tab-overview').getByRole('button', { name: 'Куратор', exact: true });
+const curator = page => page.getByRole('banner').getByRole('button', { name: 'Куратор', exact: true });
 
 for (const width of [1440, 390]) {
   test('Куратор виден в шапке Обзора при ' + width + ' px', async t => {
     const page = await openPage(t, await fixture(t), width);
-    const header = page.locator('#overview-title').locator('..');
+    const header = page.getByRole('banner');
     const trigger = header.getByRole('button', { name: 'Куратор', exact: true });
     await trigger.waitFor({ timeout: 2000 });
     const pause = header.getByRole('button', { name: 'Пауза всех', exact: true });
     await pause.waitFor();
     const box = await trigger.boundingBox();
-    assert.ok(box.y >= 0 && box.x >= 0 && box.x + box.width <= width && box.y + box.height <= 100);
+    const headerBox = await header.boundingBox();
+    assert.ok(box.y >= headerBox.y && box.x >= headerBox.x && box.x + box.width <= headerBox.x + headerBox.width &&
+      box.y + box.height <= headerBox.y + headerBox.height);
     if (width === 390) {
       assert.ok(box.height >= 44);
-      assert.deepEqual(await page.locator('nav.tabs button:visible').allTextContents(), ['Обзор', 'Чат', 'План', 'Статус']);
+      assert.deepEqual(await page.locator('nav.tabs button:visible').allTextContents(), ['Обзор', 'Чат', 'План', 'Статус', 'Отчёты']);
     }
   });
 }
@@ -101,7 +103,7 @@ for (const width of [390, 1440]) {
     const trigger = curator(page);
     const plan = modal.getByLabel('План для наблюдения');
     const checkLayout = async name => {
-      const overflow = await page.locator('html, nav.tabs, #overview-scroll, .overview-header, .overview-tools, ' +
+      const overflow = await page.locator('html, nav.tabs, #overview-scroll, .shell-header, .shell-tools, ' +
         'dialog[open], .curator-projects, .curator-projects button').evaluateAll(nodes =>
         nodes.filter(node => node.scrollWidth > node.clientWidth).map(node => node.id || node.className));
       assert.deepEqual(overflow, [], name);
@@ -117,6 +119,7 @@ for (const width of [390, 1440]) {
     await button(page, 'Пауза всех').waitFor();
     if (mobile) await trigger.tap();
     else {
+      await page.locator('#overview-settings').focus();
       await page.keyboard.press('Tab');
       assert.ok(await assertFocused(trigger));
       await page.keyboard.press('Enter');

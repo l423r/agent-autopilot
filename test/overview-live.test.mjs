@@ -247,7 +247,7 @@ test('две работы, повторное нажатие, пауза пос�
     await route.continue();
   }, { times: 1 });
   await pause.evaluate(node => { node.click(); node.click(); });
-  assert.ok(await button(overview, 'Пауза всех').isDisabled());
+  assert.ok(await button(page.getByRole('banner'), 'Пауза всех').isDisabled());
   release.resolve();
   const resume = button(work('Бета'), 'Продолжить проект');
   await resume.waitFor();
@@ -255,12 +255,12 @@ test('две работы, повторное нажатие, пауза пос�
   await resume.dispatchEvent('click', { detail: 2 });
   assert.match(await work('Бета').innerText(), /после (текущей )?задачи/);
   assert.equal(state().plans[ids[0]].paused, false);
-  await button(overview, 'Пауза всех').click();
-  await button(overview, 'Продолжить все').waitFor();
+  await button(page.getByRole('banner'), 'Пауза всех').click();
+  await button(page.getByRole('banner'), 'Продолжить все').waitFor();
   assert.match(await page.innerText('#overview-summary'), /обе|обоих|две|2/i);
   assert.equal(state().paused, true);
-  await button(overview, 'Продолжить все').click();
-  await button(overview, 'Пауза всех').waitFor();
+  await button(page.getByRole('banner'), 'Продолжить все').click();
+  await button(page.getByRole('banner'), 'Пауза всех').waitFor();
   assert.equal(state().paused, false);
   assert.equal(state().plans[ids[1]].paused, true);
   await button(work('Бета'), 'Продолжить проект').click();
@@ -279,21 +279,21 @@ test('две работы, повторное нажатие, пауза пос�
 
 test('при потере ответа команды сохраняется последний снимок, восстановление без повтора', async t => {
   const { page, overview, work, state, posts, update } = await fixture(t);
-  const time = await overview.locator('#overview-time').innerText();
+  const time = await page.getByRole('banner').locator('#overview-time').innerText();
   await page.route('**/api/overview', route => route.abort(), { times: 1 });
   await page.route('**/api/workers/command', async route => {
     await route.fetch();
     await route.abort();
   }, { times: 1 });
-  await button(overview, 'Пауза всех').click();
+  await button(page.getByRole('banner'), 'Пауза всех').click();
   await overview.getByText(/Нет связи/).waitFor();
   assert.equal(state().paused, true);
-  assert.ok(await button(overview, 'Пауза всех').isDisabled());
+  assert.ok(await button(page.getByRole('banner'), 'Пауза всех').isDisabled());
   assert.ok(await button(work('Альфа'), 'Пауза проекта').isDisabled());
-  assert.equal(await overview.locator('#overview-time').innerText(), time);
+  assert.equal(await page.getByRole('banner').locator('#overview-time').innerText(), time);
   await tick(page);
-  await button(overview, 'Продолжить все').waitFor();
-  assert.ok(await button(overview, 'Продолжить все').isEnabled());
+  await button(page.getByRole('banner'), 'Продолжить все').waitFor();
+  assert.ok(await button(page.getByRole('banner'), 'Продолжить все').isEnabled());
   assert.equal(await overview.getByText(/Нет связи/).count(), 0);
   update(s => {
     for (const run of Object.values(s.runs)) {
@@ -302,7 +302,7 @@ test('при потере ответа команды сохраняется п�
     }
   });
   await tick(page);
-  await overview.getByText('Автопилот на паузе').waitFor();
+  await page.getByRole('banner').getByText('Автопилот на паузе').waitFor();
   assert.match(await page.innerText('#overview-summary'), /Новые задачи на общей паузе/);
   assert.equal(posts.length, 1);
 });
@@ -311,9 +311,9 @@ test('до импорта доступна только общая команд�
   const { page, overview, posts } = await fixture(t, { legacy: true });
   await page.route('**/api/command', route => route.fulfill({ json: { ok: true } }));
   assert.equal(await button(overview, 'Пауза проекта').count(), 0);
-  await button(overview, 'Пауза всех').click();
+  await button(page.getByRole('banner'), 'Пауза всех').click();
   await overview.getByText(/отправлена/).waitFor();
-  await overview.locator('#overview-global button:enabled').waitFor();
+  await page.getByRole('banner').locator('#overview-global button:enabled').waitFor();
   assert.deepEqual(posts, [{ path: '/api/command', body: { cmd: 'pause', legacy: true } }]);
 });
 
@@ -335,7 +335,7 @@ test('фокус на том же исполнителе после возвра
   await visibility(page, 'hidden');
   update(s => { s.paused = true; });
   await visibility(page, 'visible');
-  await button(overview, 'Продолжить все').waitFor();
+  await button(page.getByRole('banner'), 'Продолжить все').waitFor();
   assert.ok(await focused(pause), 'после возврата фокус должен остаться на Альфе');
   await page.context().setOffline(true);
   await overview.getByText(/Нет связи/).waitFor();
@@ -362,10 +362,10 @@ test('устаревшая общая пауза до импорта не упр
   const { page, overview, migrate, state, posts } = await fixture(t, { legacy: true });
   const { version } = migrate();
   const result = page.waitForResponse('**/api/command');
-  await button(overview, 'Пауза всех').click();
+  await button(page.getByRole('banner'), 'Пауза всех').click();
   assert.equal((await result).status(), 409);
   await overview.getByText(/Режим работы изменился/).waitFor();
-  await overview.locator('#overview-global button:enabled').waitFor();
+  await page.getByRole('banner').locator('#overview-global button:enabled').waitFor();
   assert.equal(state().paused, false);
   assert.equal(state().version, version);
   assert.equal(posts.length, 1);

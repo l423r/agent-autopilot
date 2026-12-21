@@ -11,7 +11,7 @@
     --bg: #14121f; --panel: #1e1b2e; --panel2: #262238; --line: #332e4a;
     --text: #ece9f5; --muted: #9a94b3; --accent: #7b3cff; --accent2: #9a6bff;
     --ok: #3ecf8e; --warn: #f5b942; --bad: #ff5c7a;
-    --tabs-h: 64px;
+    --tabs-h: 68px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
@@ -19,11 +19,8 @@
   body { display: flex; flex-direction: column; overflow-x: hidden; }
   button { font: inherit; color: inherit; cursor: pointer; }
 
-  header { display: flex; align-items: center; gap: 10px; padding: 10px 14px;
-    padding-top: max(10px, env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--line); }
-  header h1 { font-size: 20px; margin: 0; flex: 1; }
-  .pill { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted);
-    max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { display: flex; align-items: center; gap: 6px; color: var(--ov-muted);
+    min-width: 0; white-space: nowrap; }
   #pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
   .dot.working { background: var(--ok); } .dot.paused, .dot.limit, .dot.sleeping, .dot.user { background: var(--warn); }
@@ -36,12 +33,12 @@
   section.active { display: flex; }
   .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 12px 16px; -webkit-overflow-scrolling: touch; }
 
-  nav.tabs { display: flex; height: var(--tabs-h); background: var(--panel); border-top: 1px solid var(--line);
-    padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box; }
-  nav.tabs button { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 15px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; }
-  nav.tabs button .ico { font-size: 20px; }
-  nav.tabs button.active { color: var(--text); box-shadow: inset 0 3px 0 var(--accent); }
+  nav.tabs { display: flex; flex: none; height: var(--tabs-h); background: #1d1a2d;
+    border-top: 1px solid var(--ov-line); padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box; }
+  nav.tabs button[data-tab] { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0;
+    border: 0; background: transparent; color: var(--ov-muted); font: inherit; font-size: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  nav.tabs button[data-tab].active { color: var(--ov-accent); }
 
   /* Chat */
   .msgs { display: flex; flex-direction: column; gap: 10px; }
@@ -124,11 +121,10 @@
   .suggest:active { background: var(--line); }
   .msg.user .mention { color: #fff; background: #ffffff2e; border-radius: 5px; padding: 0 3px; }
 
-  .menu { position: absolute; right: 10px; top: 58px; z-index: 10; background: var(--panel2); border: 1px solid var(--line);
+  .menu { position: absolute; right: 0; top: 100%; z-index: 10; background: var(--panel2); border: 1px solid var(--line);
     border-radius: 12px; padding: 6px; box-shadow: 0 8px 24px #0008; }
   .menu button { display: block; width: 100%; min-height: 44px; padding: 0 16px; text-align: left; border: none; background: none; border-radius: 8px; }
   .menu button[hidden] { display: none; }
-  @media (min-width: 1120px) { #menu-reports { display: none; } }
   .menu button:active { background: var(--line); }
 
   /* Plan */
@@ -280,6 +276,7 @@
   #workers-panel[inert] #workers-note { visibility: hidden; }
   @media (max-width: 420px) {
     .worker-actions .btn { padding: 0 8px; }
+    #workers-active .worker-actions .btn { font-size: 14px; }
   }
   .worker-name { margin: 0 0 6px; font-size: 16px; }
   .worker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
@@ -484,32 +481,45 @@
     src: url('./fonts/inter-latin.woff2') format('woff2');
     unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
   }
-  body.show-overview {
-    --ov-bg: #14121f; --ov-panel: #1d1b2c; --ov-line: #39344c;
+  body {
+    --ov-panel: #1d1b2c; --ov-line: #39344c;
     --ov-text: #f4f0ff; --ov-muted: #b6aecb; --ov-accent: #bb9aff;
     --ov-green: #51ddb7; --ov-amber: #ffca76;
-    background: var(--ov-bg); color: var(--ov-text); font: 14px/1.45 Inter, system-ui, sans-serif;
+    --shell-gutter: clamp(20px, 3vw, 42px);
   }
-  .show-overview > header { display: none; }
-  .show-overview .menu { z-index: 4; }
+  #tab-overview, .shell-header, .tabs, #overview-filter-dialog {
+    color: var(--ov-text); font: 14px/1.45 Inter, system-ui, sans-serif;
+  }
   .pult-icons { position: absolute; width: 0; height: 0; pointer-events: none; }
   .pult-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor;
     stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-  .tabs .pult-icon { font-size: 15px; }
+  .tabs .pult-icon { font-size: 18px; }
   .overview-side-only, nav.tabs .overview-settings { display: none; }
-  #overview-scroll { padding: 0 clamp(20px, 3vw, 42px) 36px; }
-  #overview-scroll :where(h1,h2,h3,p) { margin: 0; }
-  #overview-scroll h1 { font-size: 30px; letter-spacing: -.045em; }
+  #overview-scroll { padding: 0 var(--shell-gutter) 36px; }
+  #overview-scroll :where(h2,h3,p) { margin: 0; }
   #overview-scroll h2 { font-size: 21px; line-height: 1.25; letter-spacing: -.035em; font-weight: 650; }
-  .overview-header { min-height: 94px; display: flex; flex-wrap: wrap; align-items: center;
-    gap: 12px 20px; border-bottom: 1px solid var(--ov-line); }
-  .overview-state { display: inline-flex; gap: 10px; align-items: center; color: var(--ov-muted); }
+  .shell-header { flex: none; min-width: 0; margin-inline: var(--shell-gutter);
+    padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--ov-line);
+    display: grid; grid-template: 63px 48px / auto auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; }
+  .shell-header h1 { margin: 0; font-size: 20px; letter-spacing: -.045em; }
+  .shell-status { display: flex; min-width: 0; gap: 6px; flex-direction: column; font-size: 12px; }
+  .overview-state { display: flex; gap: 8px; align-items: center; color: var(--ov-muted); }
   .overview-state.working, .overview-good { color: var(--ov-green); }
   .overview-state.blocked { color: var(--ov-amber); }
-  .overview-state .dot { width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 0 4px #4ccba513; }
-  .overview-time { margin-inline-start: auto; font-size: 13px; color: var(--ov-muted); }
+  .overview-state .dot { width: 7px; height: 7px; background: currentColor; box-shadow: 0 0 0 4px #4ccba513; }
+  .overview-time { color: var(--ov-muted); white-space: nowrap; }
   .overview-time:empty { display: none; }
-  .overview-tools { display: none; }
+  .shell-tools { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+  .shell-actions { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; }
+  .shell-tools .overview-button { min-height: 44px; }
+  .shell-tools > button:not(#overview-filter) { margin-inline-start: auto; }
+  #overview-filter { min-width: 0; justify-content: flex-start; }
+  #overview-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shell-menu { position: relative; }
+  .shell-header .overview-brand-label { display: none; }
+  .overview-logo { display: inline-grid; place-items: center; background: linear-gradient(135deg,#aa7dff,#6e31f7);
+    border-radius: 9px; width: 28px; height: 28px; }
+  .overview-logo .pult-icon { fill: currentColor; }
   #overview-summary, #overview-connection { margin-block: 16px 0; }
   #overview-connection { color: var(--ov-amber); }
   #overview-summary:empty, #overview-connection:empty, #overview-note:empty { display: none; }
@@ -562,15 +572,13 @@
   .overview-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 40px; padding: 8px 15px; border: 1px solid #49425e; border-radius: 10px;
     background: #282539; color: var(--ov-text); font: inherit; font-weight: 550; text-decoration: none; }
-  .overview-header .overview-button { background: transparent; }
-  #overview-curator { min-height: 44px; }
-  #overview-filter-label { overflow-wrap: anywhere; }
+  .shell-header .overview-button { background: transparent; }
   .overview-button.primary { background: #723de6; border-color: #9c6aff; }
   .overview-button.amber { color: #35240c; background: var(--ov-amber); border-color: var(--ov-amber); }
   .overview-button.text { padding: 0; min-height: 32px; border: 0; background: transparent; color: var(--ov-accent); }
   .overview-button:hover, .overview-row:hover { filter: brightness(1.15); }
   .overview-button:focus-visible, .overview-row:focus-visible, .overview-picker input:focus-visible,
-  .show-overview nav button:focus-visible { outline: 2px solid var(--ov-accent); outline-offset: 3px; }
+  nav.tabs button:focus-visible, .shell-header button:focus-visible { outline: 2px solid var(--ov-accent); outline-offset: 3px; }
   .overview-wait { display: flex; align-items: center; gap: 12px; padding: 16px 21px; border-radius: 13px;
     background: #1c1a2a; color: var(--ov-muted); margin-top: 12px !important; }
   .overview-list { display: grid; list-style: none; margin: 0; padding: 0 22px; }
@@ -612,51 +620,38 @@
   #worker-plan .focused-step { outline: 1px solid var(--accent2); border-radius: 6px; padding: 4px; }
 
   @media (min-width: 1120px) {
-    body.show-overview { display: grid; grid-template-columns: 245px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-    .show-overview main { grid-area: 1 / 2; }
-    .show-overview nav.tabs { grid-area: 1 / 1; height: auto; min-height: 0; flex-direction: column; overflow: auto;
+    body { display: grid; grid-template-columns: 245px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    main { grid-area: 2 / 2; }
+    .shell-header { grid-area: 1 / 2; grid-template: minmax(93px, auto) / auto minmax(0, 1fr) auto; column-gap: 20px; }
+    .shell-header h1 { font-size: 30px; }
+    .shell-status { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; font-size: 14px; }
+    .overview-time { font-size: 13px; }
+    .shell-tools { grid-column: auto; }
+    .shell-menu, #overview-filter { display: none; }
+    nav.tabs { grid-area: 1 / 1 / 3; height: auto; min-height: 0; flex-direction: column; overflow: auto;
       border: 0; border-right: 1px solid #302c40; background: #1a1827; padding: 26px 18px 18px; gap: 4px; }
-    .show-overview nav.tabs button[data-tab], .show-overview .overview-settings {
+    nav.tabs button[data-tab], nav.tabs .overview-settings {
       flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 15px;
-      min-height: 46px; border-radius: 10px; color: #c6bed8; font: inherit; text-align: left; }
-    .show-overview nav.tabs button.active { background: #332754; color: #dcceff; box-shadow: none; }
-    .show-overview nav.tabs .pult-icon { font-size: 17px; }
-    .show-overview nav.tabs [data-tab="status"] { order: 0; }
-    .show-overview nav.tabs [data-tab="reports"] { order: 1; }
-    .show-overview .overview-brand { display: flex; align-items: center; gap: 11px; padding-left: 10px;
+      min-height: 46px; border: 0; border-radius: 10px; background: transparent; color: #c6bed8; font: inherit; text-align: left; }
+    nav.tabs button[data-tab].active { background: #332754; color: #dcceff; }
+    nav.tabs .pult-icon { font-size: 17px; }
+    .overview-brand { display: flex; align-items: center; gap: 11px; padding-left: 10px;
       font-size: 23px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 30px; }
-    .overview-logo { display: inline-grid; place-items: center; background: linear-gradient(135deg,#aa7dff,#6e31f7);
-      border-radius: 11px; width: 35px; height: 35px; }
-    .overview-logo .pult-icon { fill: currentColor; }
-    .show-overview .overview-rail { display: block; order: 2; border-top: 1px solid #302c40; margin-top: 18px; padding-top: 26px; }
+    .overview-logo { border-radius: 11px; width: 35px; height: 35px; }
+    .overview-rail { display: block; border-top: 1px solid #302c40; margin-top: 18px; padding-top: 26px; }
     #overview-project-links:not(.project-selected) { display: none; }
     .overview-rail h2 { color: #a79dbd; margin: 0 12px 15px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
-    .show-overview nav.tabs .overview-settings { display: flex; order: 3; margin-top: auto; align-items: center; }
-    .show-overview .menu { position: fixed; top: auto; bottom: 69px; left: 18px; right: auto; }
+    nav.tabs .overview-settings { display: flex; margin-top: auto; align-items: center; }
+    nav.tabs .menu { position: fixed; top: auto; bottom: 69px; left: 18px; right: auto; }
   }
-  @media (max-width: 1119px) {
-    .show-overview nav.tabs { flex: none; background: #1d1a2d; border-color: var(--ov-line); }
-    .show-overview nav.tabs button { font: 12px Inter, system-ui, sans-serif; color: var(--ov-muted); gap: 6px; }
-    .show-overview nav.tabs button.active { color: var(--ov-accent); box-shadow: none; }
-    nav.tabs button[data-tab="reports"] { display: none; }
-    .show-overview nav.tabs .pult-icon { font-size: 18px; }
-    .overview-tools { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 4px; }
-    .overview-tools .overview-button { min-height: 44px; justify-content: flex-start; text-align: left; color: var(--ov-text); }
-    .overview-header .overview-time { display: none; }
-    .overview-header > :last-child { margin-inline-start: auto; }
+  @media (width < 1120px) {
     .overview-grid { padding-top: 12px; }
   }
   @media (max-width: 760px) {
-    .show-overview nav.tabs { height: 68px; }
-    #overview-scroll { padding: 0 16px 28px; }
-    .overview-header { min-height: 65px; gap: 8px 12px; padding: 9px 0; }
-    .overview-header .overview-button { font-size: 12px; }
-    .overview-tools .overview-button { gap: 12px; }
-    #overview-scroll h1 { font-size: 20px; }
+    body { --shell-gutter: 16px; }
+    #overview-scroll { padding-bottom: 28px; }
+    .shell-tools .overview-button { font-size: 12px; }
     #overview-scroll h2 { font-size: 18px; }
-    .overview-state { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; gap: 7px; }
-    .overview-state .dot { width: 6px; height: 6px; flex: none; }
-    .overview-time { font-size: 14px; }
     .overview-grid { display: flex; flex-direction: column; reading-flow: flex-visual; gap: 21px; padding-top: 4px; }
     .overview-main, .overview-context { display: contents; }
     #overview-decisions { order: -1; }
@@ -688,13 +683,12 @@
     #overview-resources:not(.expanded) .overview-card { display: none; }
   }
   @media (max-width: 370px) {
-    .overview-header { column-gap: 8px; }
-    .overview-header .overview-button { padding-inline: 7px; font-size: 11px; }
+    .shell-tools .overview-button { padding-inline: 7px; }
     .overview-actions .overview-button { gap: 5px; padding-inline: 7px; }
   }
 </style>
 </head>
-<body class="show-overview">
+<body>
 <svg class="pult-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="icon-layout-dashboard" viewBox="0 0 24 24">
     <rect width="7" height="9" x="3" y="3" rx="1" />
@@ -793,35 +787,39 @@
     <line x1="6" x2="6.01" y1="18" y2="18" />
   </symbol>
 </svg>
-<header>
-  <h1>Пульт</h1>
-  <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pill-text">…</span></div>
-  <button class="icon-btn" id="menu-btn" aria-label="Меню">⋮</button>
+<header class="shell-header" id="shell-header">
+  <h1 id="section-title">Обзор</h1>
+  <div class="shell-status">
+    <div class="pill hidden" id="pill" role="status"><span class="dot" id="dot" aria-hidden="true"></span><span id="pill-text">…</span></div>
+    <span class="overview-state" id="overview-state" role="status"></span>
+    <time class="overview-time" id="overview-time"></time>
+  </div>
+  <div class="shell-menu">
+    <button class="icon-btn" id="menu-btn" type="button" aria-label="Меню" aria-controls="menu" aria-expanded="false">⋮</button>
+    <div class="menu hidden" id="menu">
+      <button id="ideas-btn">Входящие идеи</button>
+      <button id="draft-idea-btn" hidden>Черновик в идеи</button>
+      <button id="limits-btn">Лимиты</button>
+      <button id="reset-btn">Новый разговор</button>
+    </div>
+  </div>
+  <div class="shell-tools">
+    <button class="overview-button text" id="overview-filter" type="button" aria-label="Фильтр проектов"
+      aria-haspopup="dialog" aria-controls="overview-filter-dialog"><span id="overview-filter-label">Все проекты</span></button>
+    <div class="shell-actions" id="overview-header-actions">
+      <button class="overview-button" id="overview-curator" type="button" aria-haspopup="dialog"
+        aria-controls="workspace-dialog">Куратор</button>
+      <div id="overview-global"></div>
+    </div>
+    <button class="overview-button hidden" id="plan-refresh" type="button">Обновить</button>
+    <button class="overview-button hidden" id="status-refresh" type="button">Обновить</button>
+    <button class="overview-button hidden" id="limits-refresh" type="button">Обновить</button>
+  </div>
 </header>
-<div class="menu hidden" id="menu">
-  <button id="ideas-btn">Входящие идеи</button>
-  <button id="draft-idea-btn" hidden>Черновик в идеи</button>
-  <button id="menu-reports">Отчёты</button>
-  <button id="limits-btn">Лимиты</button>
-  <button id="reset-btn">Новый разговор</button>
-</div>
 
 <main>
-  <section id="tab-overview" class="active" aria-labelledby="overview-title">
+  <section id="tab-overview" class="active" aria-labelledby="section-title">
     <div class="scroll" id="overview-scroll">
-      <div class="overview-header">
-        <h1 id="overview-title">Обзор</h1>
-        <button class="overview-button" id="overview-curator" type="button" aria-haspopup="dialog"
-          aria-controls="workspace-dialog">Куратор</button>
-        <span class="overview-state" id="overview-state" role="status"></span>
-        <time class="overview-time" id="overview-time"></time>
-        <div id="overview-global"></div>
-      </div>
-      <div class="overview-tools">
-        <button class="overview-button text" id="overview-filter" type="button" aria-label="Фильтр проектов"
-          aria-haspopup="dialog" aria-controls="overview-filter-dialog"><span id="overview-filter-label">Все проекты</span></button>
-        <time class="overview-time" id="overview-time-mobile"></time>
-      </div>
       <div id="overview-summary" role="status">Загружаю обзор…</div>
       <div id="overview-connection" role="status"></div>
       <div id="overview-note" role="status"></div>
@@ -925,7 +923,6 @@
     <div class="scroll">
       <div class="plan-head">
         <div class="name">Проекты</div>
-        <button class="btn ghost" id="plan-refresh" type="button">Обновить</button>
       </div>
       <div class="note hidden" id="switch-note"></div>
       <div class="worker-card hidden" id="worker-plan"></div>
@@ -942,7 +939,6 @@
     <div class="scroll">
       <div class="report-wrap">
         <div id="report-overview">
-          <h2>Отчёты</h2>
           <div class="report-panel hidden" id="report-filters">
             <div class="report-filters">
               <label><span id="report-project-label">Проект</span><select id="report-project" aria-labelledby="report-project-label"></select></label>
@@ -987,10 +983,6 @@
 
   <section id="tab-limits">
     <div class="scroll">
-      <div class="plan-head">
-        <div class="name">Лимиты</div>
-        <button class="btn ghost" id="limits-refresh" type="button">Обновить</button>
-      </div>
       <div id="limits"></div>
     </div>
   </section>
@@ -1049,20 +1041,19 @@
       <div class="actions">
         <button class="btn" id="pause-btn" type="button">⏸ Пауза</button>
         <button class="btn ghost" id="resume-btn" type="button">▶ Продолжить</button>
-        <button class="btn ghost" id="status-refresh" type="button">Обновить</button>
       </div>
       <div class="note" id="cmd-note"></div>
     </div>
   </section>
 </main>
 
-<nav class="tabs" aria-label="Разделы пульта">
-  <div class="overview-brand overview-side-only"><span class="overview-logo"><svg class="pult-icon" aria-hidden="true"><use href="#icon-navigation"></use></svg></span>Пульт</div>
+<nav id="shell-nav" class="tabs" aria-label="Разделы пульта">
+  <div class="overview-brand" id="shell-brand"><span class="overview-logo" aria-hidden="true"><svg class="pult-icon" aria-hidden="true"><use href="#icon-navigation"></use></svg></span><span class="overview-brand-label">Пульт</span></div>
   <button data-tab="overview" class="active" aria-current="page"><svg class="pult-icon" aria-hidden="true"><use href="#icon-layout-dashboard"></use></svg>Обзор</button>
   <button data-tab="chat"><svg class="pult-icon" aria-hidden="true"><use href="#icon-message-square"></use></svg>Чат</button>
   <button data-tab="plan"><svg class="pult-icon" aria-hidden="true"><use href="#icon-list-checks"></use></svg>План</button>
-  <button data-tab="reports"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg>Отчёты</button>
   <button data-tab="status"><svg class="pult-icon" aria-hidden="true"><use href="#icon-activity"></use></svg>Статус</button>
+  <button data-tab="reports"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg>Отчёты</button>
   <div class="overview-rail overview-side-only" id="overview-rail">
     <h2>Проекты</h2>
     <div class="overview-picker" id="overview-picker">
@@ -1071,7 +1062,7 @@
       <div id="overview-project-links"></div>
     </div>
   </div>
-  <button class="overview-settings overview-side-only" id="overview-settings" type="button"><svg class="pult-icon" aria-hidden="true"><use href="#icon-settings"></use></svg>Настройки</button>
+  <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-settings"></use></svg>Настройки</button>
 </nav>
 <dialog id="overview-filter-dialog" aria-labelledby="overview-filter-title">
   <div class="overview-heading">
@@ -1186,16 +1177,29 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     interruptRecording('Запись прервана при смене вкладки.');
   }
   if (currentTab === 'reports' && name !== 'reports') leaveReports();
+  const leavingOverview = currentTab === 'overview' && name !== 'overview';
   currentTab = name;
-  document.body.classList.toggle('show-overview', name === 'overview');
-  if (name !== 'overview' && $('overview-filter-dialog').open) $('overview-filter-dialog').close();
-  for (const b of document.querySelectorAll('nav.tabs button[data-tab]')) {
-    b.classList.toggle('active', b.dataset.tab === name);
-    if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
-    else b.removeAttribute('aria-current');
+  setShellMenu(false);
+  if ($('overview-filter-dialog').open) $('overview-filter-dialog').close();
+  const activeSection = name === 'limits' ? 'status' : name;
+  for (const button of $('shell-nav').querySelectorAll('button[data-tab]')) {
+    const active = button.dataset.tab === activeSection;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', name === 'limits' ? 'location' : 'page');
+    else button.removeAttribute('aria-current');
   }
-  for (const s of document.querySelectorAll('main section')) s.classList.toggle('active', s.id === `tab-${name}`);
+  $('section-title').textContent = name === 'limits' ? $('limits-btn').textContent
+    : $('shell-nav').querySelector('[aria-current]').textContent;
+  const overview = name === 'overview';
+  for (const id of ['overview-state', 'overview-time', 'overview-header-actions']) $(id).classList.toggle('hidden', !overview);
+  $('pill').classList.toggle('hidden', overview);
+  for (const tab of ['plan', 'status', 'limits']) $(tab + '-refresh').classList.toggle('hidden', name !== tab);
+  for (const section of document.querySelectorAll('main section')) section.classList.toggle('active', section.id === `tab-${name}`);
   $('report-plan-return').classList.toggle('hidden', !fromReport);
+  if (!overview) {
+    loadShellProjects();
+    if (name !== 'status' && (leavingOverview || !nowRequest)) loadNow();
+  }
   if (name === 'chat' && restore) showChatMain();
   if (name === 'plan') return loadPlan();
   if (name === 'reports') return openReports();
@@ -3011,14 +3015,28 @@ $('stop-btn').addEventListener('click', async () => {
 });
 
 /* ---------- Menu ---------- */
-$('menu-btn').addEventListener('click', ev => {
-  ev.stopPropagation();
+function setShellMenu(open) {
+  $('menu').classList.toggle('hidden', !open);
+  const expanded = String(open);
+  for (const id of ['menu-btn', 'overview-settings']) $(id).setAttribute('aria-expanded', expanded);
+}
+
+function toggleShellMenu(event) {
+  event.stopPropagation();
   $('draft-idea-btn').hidden = currentTab !== 'chat' || !displayedChat;
-  $('menu').classList.toggle('hidden');
+  setShellMenu($('menu').classList.contains('hidden'));
+}
+
+$('menu-btn').addEventListener('click', toggleShellMenu);
+$('overview-settings').addEventListener('click', toggleShellMenu);
+document.addEventListener('click', () => setShellMenu(false));
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || $('menu').classList.contains('hidden')) return;
+  setShellMenu(false);
+  $(overviewRail.matches ? 'overview-settings' : 'menu-btn').focus();
 });
-document.addEventListener('click', () => $('menu').classList.add('hidden'));
 $('reset-btn').addEventListener('click', async () => {
-  $('menu').classList.add('hidden');
+  setShellMenu(false);
   await goToTab('chat');
   discardTopic('clear', { legacy: true });
 });
@@ -3069,8 +3087,7 @@ async function loadLimits() {
   }
   box.replaceChildren(...blocks);
 }
-$('limits-btn').addEventListener('click', () => { $('menu').classList.add('hidden'); goToTab('limits'); });
-$('menu-reports').addEventListener('click', () => goToTab('reports'));
+$('limits-btn').addEventListener('click', () => goToTab('limits'));
 $('limits-refresh').addEventListener('click', loadLimits);
 
 /* ---------- Plan ---------- */
@@ -5204,6 +5221,7 @@ const overviewSkip = { ...workerStates, ...PROJECT_WAIT, missing: 'План не
 const overviewResult = { ready: 'Отчёт готов', pending: 'Отчёт готовится', error: 'Ошибка сборки отчёта', plan: 'План выполнен' };
 let overviewProject = readSession('overview-project', '');
 let overviewAll;
+let shellProjectsRequest;
 let overviewView;
 let overviewRequest = 0;
 let overviewReady = false;
@@ -5285,7 +5303,7 @@ let suspendedCommand;
 document.addEventListener('focusin', () => { suspendedCommand = null; });
 function updateOverviewControls() {
   const disabled = !overviewReady || workerActionPending;
-  for (const button of $('tab-overview').querySelectorAll('[data-overview-command]')) {
+  for (const button of document.querySelectorAll('[data-overview-command]')) {
     if (disabled && button === document.activeElement) suspendedCommand = button.dataset.overviewCommand;
     button.disabled = disabled;
     if (!disabled && currentTab === 'overview' && document.activeElement === document.body &&
@@ -5600,11 +5618,9 @@ function renderOverview(view) {
   state.firstElementChild.setAttribute('aria-hidden', 'true');
   state.className = 'overview-state ' + (now.kind === 'working' ? 'working' : now.kind === 'idle' ? '' : 'blocked');
   const updated = overviewWhen(generatedAt);
-  for (const [id, prefix] of [['overview-time', 'Обновлено в '], ['overview-time-mobile', '']]) {
-    const node = $(id);
-    node.dateTime = updated.dateTime;
-    node.textContent = updated.dateTime ? prefix + overviewClock.format(Date.parse(updated.dateTime)) : '';
-  }
+  const time = $('overview-time');
+  time.dateTime = updated.dateTime;
+  time.textContent = updated.dateTime ? 'Обновлено в ' + overviewClock.format(Date.parse(updated.dateTime)) : '';
   const paused = now.paused || now.pauseAfterTask;
   $('overview-global').replaceChildren(...(now.status === 'error' ? [] : [overviewControl(paused)]));
   const notes = [];
@@ -5636,7 +5652,7 @@ function overviewFocusKey(node) {
 
 function paintOverview(all, view) {
   const focus = document.activeElement;
-  const key = focus.matches('button, a, summary') && focus.closest('#tab-overview, #overview-picker')
+  const key = focus.matches('button, a, summary') && focus.closest('#tab-overview, #overview-picker, #overview-global')
     && overviewFocusKey(focus);
   const scroll = $('overview-scroll');
   const top = focus.getBoundingClientRect().top;
@@ -5660,7 +5676,7 @@ function paintOverview(all, view) {
   updateOverviewControls();
   scroll.scrollTop = initial ? Number(readSession('overview-top', 0)) || 0 : oldTop;
   if (key && !focus.isConnected) {
-    const target = [...document.querySelectorAll(':is(#tab-overview, #overview-picker) :is(button, a, summary)')]
+    const target = [...document.querySelectorAll(':is(#tab-overview, #overview-picker, #overview-global) :is(button, a, summary)')]
       .find(node => overviewFocusKey(node) === key);
     if (target) {
       target.focus({ preventScroll: true });
@@ -5717,7 +5733,7 @@ function selectOverviewProject(name) {
   writeSession('overview-project', name);
   writeSession('overview-top', 0);
   renderOverviewProjects(!dialogOpen);
-  openOverview();
+  if (currentTab === 'overview') openOverview();
 }
 
 function openOverviewCurator(event) {
@@ -5822,24 +5838,57 @@ async function openProjectFromOverview(name, address) {
   $('topic-new').focus();
 }
 
-const overviewRail = matchMedia('(min-width: 1120px)');
-function placeOverviewPicker() {
-  const dialog = $('overview-filter-dialog');
-  if (overviewRail.matches && dialog.open) dialog.close();
-  $(overviewRail.matches ? 'overview-rail' : 'overview-mobile-picker').append($('overview-picker'));
+async function loadShellProjects() {
+  if (overviewAll || shellProjectsRequest) return;
+  shellProjectsRequest = api('api/overview', undefined, AbortSignal.timeout(12000));
+  try {
+    const all = await shellProjectsRequest;
+    if (overviewAll) return;
+    overviewAll = all;
+    renderOverviewProjects();
+  } catch {
+    // The Overview retry controls remain available if the initial read fails.
+  } finally {
+    shellProjectsRequest = null;
+  }
 }
-overviewRail.addEventListener('change', placeOverviewPicker);
-placeOverviewPicker();
+
+const overviewRail = matchMedia('(min-width: 1120px)');
+function placeShellNavigation() {
+  const desktop = overviewRail.matches;
+  const dialog = $('overview-filter-dialog');
+  if (desktop && dialog.open) dialog.close();
+  const nav = $('shell-nav');
+  const header = $('shell-header');
+  const focus = document.activeElement;
+  setShellMenu(false);
+  if (desktop) {
+    header.before(nav);
+    nav.prepend($('shell-brand'));
+  } else {
+    document.querySelector('main').after(nav);
+    header.prepend($('shell-brand'));
+  }
+  $(desktop ? 'overview-settings' : 'menu-btn').after($('menu'));
+  $(desktop ? 'overview-rail' : 'overview-mobile-picker').append($('overview-picker'));
+  if (focus === $('overview-settings') || focus === $('menu-btn')) {
+    $(desktop ? 'overview-settings' : 'menu-btn').focus({ preventScroll: true });
+  } else if (focus.getClientRects().length) {
+    focus.focus({ preventScroll: true });
+  } else if (focus === $('overview-filter') || $('overview-picker').contains(focus)) {
+    $(desktop ? 'overview-search' : 'overview-filter').focus({ preventScroll: true });
+  }
+}
+overviewRail.addEventListener('change', placeShellNavigation);
+placeShellNavigation();
 $('overview-search').addEventListener('input', () => renderOverviewProjects());
 $('overview-filter').prepend(outline('layers'));
 $('overview-filter').append(outline('chevron-down'));
-$('overview-filter').addEventListener('click', () => $('overview-filter-dialog').showModal());
-$('overview-curator').addEventListener('click', openOverviewCurator);
-$('overview-settings').addEventListener('click', event => {
-  event.stopPropagation();
-  $('draft-idea-btn').hidden = true;
-  $('menu').classList.toggle('hidden');
+$('overview-filter').addEventListener('click', () => {
+  if (currentTab !== 'overview') loadShellProjects();
+  $('overview-filter-dialog').showModal();
 });
+$('overview-curator').addEventListener('click', openOverviewCurator);
 $('overview-scroll').addEventListener('scroll', () => {
   if (currentTab === 'overview' && overviewView) writeSession('overview-top', $('overview-scroll').scrollTop);
 });
@@ -5853,7 +5902,10 @@ window.addEventListener('online', () => {
 });
 function refreshPanel() {
   if (currentTab === 'overview') openOverview();
-  else loadStatus();
+  else {
+    loadStatus();
+    loadShellProjects();
+  }
   loadCatalog(true);
   refreshReportOverview();
 }

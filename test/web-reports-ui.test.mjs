@@ -122,12 +122,10 @@ for (const width of [360, 390, 1280]) {
     try {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
       const openReports = async () => {
-        if (width < 1120) {
-          assert.deepEqual(await page.locator('nav.tabs button[data-tab]:visible').allTextContents(),
-            ['Обзор', 'Чат', 'План', 'Статус']);
-          await page.getByRole('button', { name: 'Меню', exact: true }).click();
-        }
-        await page.getByRole('button', { name: 'Отчёты', exact: true }).click();
+        const nav = page.locator('nav.tabs');
+        assert.deepEqual(await nav.locator('button[data-tab]:visible').allTextContents(),
+          ['Обзор', 'Чат', 'План', 'Статус', 'Отчёты']);
+        await nav.getByRole('button', { name: 'Отчёты', exact: true }).click();
       };
       page.setDefaultTimeout(4500);
       const failures = [];
