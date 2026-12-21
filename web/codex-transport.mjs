@@ -44,7 +44,9 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
 
   function finish(result) {
     if (outcome) return;
+    const wasAvailable = canSteer();
     outcome = result;
+    if (wasAvailable) emit({ type: 'steering', canSteer: false });
     clearTimeout(shutdownTimer);
     for (const { timer, reject } of requests.values()) {
       clearTimeout(timer);
@@ -100,6 +102,7 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
     if (outcome || stopping) return false;
     stopping = true;
     if (turnId) {
+      emit({ type: 'steering', canSteer: false });
       request('turn/interrupt', { threadId, turnId }, () => {});
       shutdownTimer = setTimeout(() => fail('Остановлено.'), killGraceMs);
     } else fail('Остановлено.');
@@ -125,6 +128,7 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
         const turn = response?.turn;
         if (!turn?.id || turn.status !== 'inProgress') return fail(turn?.error?.message || 'Ход Codex не начат.');
         turnId = turn.id;
+        if (canSteer()) emit({ type: 'steering', canSteer: true });
         for (const [method, params] of early) notification(method, params);
         early.length = 0;
       });
@@ -186,7 +190,10 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
     clearTimeout(pending.timer);
     if (!error) return pending.accept(result);
     if (pending.reject) {
-      if (error.code === -32601) available = false;
+      if (error.code === -32601) {
+        available = false;
+        emit({ type: 'steering', canSteer: false });
+      }
       pending.reject(available ? Object.assign(new Error('Codex отклонил уточнение.'), { code: 'STEER_REJECTED' }) : unavailable());
     } else if (initializing) finish({ fallback: true });
     else fail(error.message || 'Ошибка запроса Codex.');
@@ -211,5 +218,5 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
     resolve(outcome);
   }));
   request('initialize', { clientInfo: { name: 'autopilot_chat', version: '1.0.0' } }, startThread);
-  return { pid: child.pid, canSteer, steer, stop, done };
+  return { pid: child.pid, canSteer, ended: () => stopping || !!outcome, steer, stop, done };
 }

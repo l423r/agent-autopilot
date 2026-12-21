@@ -203,7 +203,7 @@ function fileChat({
   let stopped = false;
   let killTimer = null;
 
-  const { history, page } = chatHistory(historyFile);
+  const { history, page, steers } = chatHistory(historyFile);
   function readSession(previous, summary) {
     try {
       const saved = JSON.parse(readFileSync(sessionFile, 'utf8'));
@@ -231,7 +231,12 @@ function fileChat({
     }
   }
 
-  let runId;
+  let runId, sequence, steerTokens, steerTail;
+  const pendingSteers = new Map();
+
+  function record(data) {
+    appendFileSync(historyFile, separator(historyFile) + JSON.stringify(data) + '\n', { mode: 0o600 });
+  }
 
   function append(role, text, fields = {}) {
     const entry = { id: randomUUID(), runId, role, text, ...fields, at: new Date().toISOString() };
@@ -239,7 +244,62 @@ function fileChat({
         /^запомни[,:]?\s+\S/iu.test(text) && !sensitive(text)) {
       entry.proposalSource = { kind: 'message', projectId: topic.projectId, chatId: topic.chatId, messageId: entry.id };
     }
-    appendFileSync(historyFile, separator(historyFile) + JSON.stringify(entry) + '\n', { mode: 0o600 });
+    record(entry);
+    return entry;
+  }
+
+  function delivery(entry, status, reason) {
+    record({ steerId: entry.id, status, reason });
+    return { ...entry, status, reason };
+  }
+
+  // Capture this turn's channel before waiting. A queued request must never
+  // follow the mutable transport reference into another answer.
+  function clarify(expectedRun, text, requestId, notify) {
+    const previous = guard(() => {
+      for (const entry of steers(expectedRun)) if (entry.requestId === requestId) return entry;
+    });
+    if (previous) {
+      if (previous.text !== text)
+        throw Object.assign(new Error('Идентификатор уже использован для другого уточнения'), { status: 409 });
+      return pendingSteers.get(previous.id) ?? previous;
+    }
+    const channel = transport;
+    if (expectedRun !== runId || !running || stopped || channel?.ended()) return { status: 'not_sent', reason: 'ENDED' };
+    if (!channel?.canSteer()) return { status: 'not_sent', reason: 'STEER_UNAVAILABLE' };
+
+    const before = steerTail;
+    const entry = guard(() => append('user', text, {
+      kind: 'steer', sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
+    }));
+    function update(status, reason) {
+      const result = guard(() => delivery(entry, status, reason));
+      notify(result);
+      return result;
+    }
+    async function send() {
+      if (before) {
+        await before;
+        if (!channel.canSteer()) return update('not_sent', channel.ended() ? 'ENDED' : 'STEER_UNAVAILABLE');
+        update('pending');
+      }
+      try {
+        await channel.steer(text, entry.id);
+      } catch (error) {
+        if (['STEER_REJECTED', 'STEER_UNAVAILABLE'].includes(error.code)) return update('not_sent', error.code);
+        return update('unconfirmed');
+      }
+      steerTokens += estimateTokens(text);
+      return update('acknowledged');
+    }
+    notify(entry);
+    const result = send().finally(() => {
+      pendingSteers.delete(entry.id);
+      if (steerTail === result) steerTail = null;
+    });
+    steerTail = result;
+    pendingSteers.set(entry.id, result);
+    return result;
   }
 
   // The previous server died mid-answer: its question is the last entry and nobody will answer it.
@@ -247,6 +307,10 @@ function fileChat({
   // A fork can intentionally end at a saved question, without a pending run.
   if (last?.role === 'user' && last.id !== topic?.branchPointId && livePid(pidFile) === null) {
     runId = last.runId;
+    for (const entry of steers(runId)) {
+      if (entry.status === 'pending') delivery(entry, 'unconfirmed');
+      if (entry.status === 'queued') delivery(entry, 'not_sent', 'ENDED');
+    }
     rmSync(pidFile, { force: true });
     append('error', INTERRUPTED);
   }
@@ -259,6 +323,7 @@ function fileChat({
     const begin = () => guard(() => {
       requireIdle(dir);
       runId = id;
+      sequence = steerTokens = 0;
       const previous = history(1)[0];
       const project = topic && { projectId: topic.projectId,
         projectDir: topic.projectId === GENERAL.projectId ? undefined : projectDir };
@@ -365,6 +430,7 @@ function fileChat({
       try {
         if (transport.pid) writeFileSync(pidFile, pidRecord(transport.pid));
         outcome = await transport.done;
+        await steerTail;
       } catch (error) {
         transport.stop();
         await transport.done;
@@ -402,7 +468,7 @@ function fileChat({
     child = null;
     rmSync(pidFile, { force: true });
     if (startedSession) {
-      const estimate = base + estimateTokens([systemPrompt, input, reply || result?.result || ''].join('\n\n'));
+      const estimate = base + steerTokens + estimateTokens([systemPrompt, input, reply || result?.result || ''].join('\n\n'));
       writeJsonAtomic(dir, basename(sessionFile), { sessionId: startedSession, key, runId, profile,
         modelKey: modelKey(), summaryVersion: summary?.version ?? 0, usage: { windowTokens: measuredWindow, ...usage.snapshot, estimate } });
     }
@@ -457,6 +523,7 @@ function fileChat({
     page: before => guard(() => page(before)),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
+    clarify,
     canSteer: () => transport?.canSteer() ?? false,
     steer: async (text, clientUserMessageId) => {
       if (!transport) throw unavailable();

@@ -240,12 +240,40 @@ async function openRoutes(cfg, dir, {
       broadcast(chat, { runId, ...event });
     }, { id: runId, requestId, extra, images });
     active.set(chat.chatId, run);
-    broadcast(chat, { type: 'busy', busy: true, runId, text: '' });
+    broadcast(chat, { type: 'busy', busy: true, runId, canSteer: false, text: '' });
     done.catch(() => broadcast(chat, { type: 'error', runId, text: 'Не удалось сохранить ответ' })).finally(() => {
       active.delete(chat.chatId);
-      broadcast(chat, { type: 'busy', busy: false, runId, text: '' });
+      broadcast(chat, { type: 'busy', busy: false, runId, canSteer: false, text: '' });
     });
     accepted(runId);
+  }
+
+  async function steer(req, res) {
+    const body = await readJson(req);
+    const field = fields(req, body);
+    const ids = ['projectId', 'chatId', 'runId', 'requestId'];
+    if (Object.keys(body).some(key => key !== 'text' && !ids.includes(key))
+      || [...query(req).keys()].some(key => !ids.includes(key))) fail(400, 'Недопустимое поле уточнения');
+    const runId = field('runId');
+    const requestId = field('requestId');
+    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    if (!text || text.length > MAX_TEXT || [runId, requestId].some(id =>
+      typeof id !== 'string' || !id.trim() || id.length > 128)) fail(400, 'Проверьте текст и идентификаторы уточнения');
+    const { chat } = resolveChat(req, body);
+    const current = active.get(chat.chatId);
+    if (current?.runId !== runId && [...active.values()].some(run => run.runId === runId)) fail(404);
+    const result = await chat.clarify(runId, text, requestId, entry => {
+      broadcast(chat, { type: 'steer', runId, entry, version: version(chat) });
+    });
+    const data = { ...address(chat), runId, requestId, messageId: result.id, status: result.status };
+    if (result.status === 'acknowledged') return sendJson(res, 200, data);
+    if (result.status === 'unconfirmed') return sendJson(res, 202, {
+      ...data, text, error: 'Доставка не подтверждена. Проверьте ответ перед повторной отправкой.',
+    });
+    const error = result.reason === 'STEER_UNAVAILABLE' ? 'Уточнения сейчас недоступны.'
+      : result.reason === 'STEER_REJECTED' ? 'Уточнение отклонено.'
+      : 'Этот запуск завершён или сменился. Отправьте текст отдельным сообщением.';
+    sendJson(res, 409, { ...data, text, error });
   }
 
   function events(req, res) {
@@ -254,7 +282,7 @@ async function openRoutes(cfg, dir, {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
     });
-    res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, text: run?.text ?? '' }));
+    res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(), text: run?.text ?? '' }));
     const group = clients.get(chat.chatId) ?? new Set();
     clients.set(chat.chatId, group);
     group.add(res);
@@ -356,7 +384,7 @@ async function openRoutes(cfg, dir, {
       const before = fields(req)('before');
       const { entries, nextBefore } = chat.page(before);
       const run = active.get(chat.chatId);
-      sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId,
+      sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
         nextBefore, meter: chat.meter(), ...chat.origin(),
         ...(before === undefined && chat.taskKey?.startsWith('visual:') && {
@@ -364,6 +392,7 @@ async function openRoutes(cfg, dir, {
         }) });
     },
     'POST /api/chat': send,
+    'POST /api/chat/steer': steer,
     'GET /api/events': events,
     'POST /api/upload': async (req, res) => {
       const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();

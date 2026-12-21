@@ -56,6 +56,7 @@ function copyPrefix(entries, path, target, child) {
     });
     if (runId && !runs.has(runId)) runs.set(runId, randomUUID());
     return { id, role, text, at, images, memory, memoryKey, runId: runs.get(runId),
+      ...(entry.kind === 'steer' && { kind: 'steer', sequence: entry.sequence, status: entry.status, reason: entry.reason }),
       ...(role === 'summary' && { source: entry.source }),
       ...(entry.proposalSource && { proposalSource: { kind: 'message', projectId, chatId, messageId: id } }) };
   });

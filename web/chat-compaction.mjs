@@ -25,10 +25,17 @@ function boundary(entries, summary) {
   return index + 1;
 }
 
+function questionIndex(entries, answer) {
+  let index = answer - 1;
+  while (entries[index]?.kind === 'steer' && entries[index].runId === entries[answer].runId) index--;
+  return index;
+}
+
 // Answers can quote an injected rule which has since been revoked. Neither
 // the saved summary nor the replay may become another copy of that memory.
 function visible(entry, i, entries, memoryKey) {
-  const question = entries[i - 1];
+  if (entry.kind === 'steer') return entry.status === 'acknowledged';
+  const question = entry.role === 'assistant' && entries[questionIndex(entries, i)];
   return entry.role === 'summary' || entry.role === 'user' || (entry.role === 'assistant' && question?.role === 'user' &&
     question.runId === entry.runId &&
     (!question.memory?.used?.length || (memoryKey && question.memoryKey === memoryKey)));
@@ -60,7 +67,8 @@ function summarize(prefix, continuation = false) {
         : /вопрос|уточнить|\?$/iu.test(text) ? 'questions'
         : /решени|решили|согласован|выбра|утверд/iu.test(text) ? 'decisions'
         : /цель|задача|нужно|требуется/iu.test(text) ? 'goals' : null;
-      const fallback = continuation && entry.role === 'assistant' ? 'results'
+      const fallback = entry.kind === 'steer' ? 'goals'
+        : continuation && entry.role === 'assistant' ? 'results'
         : (entry.role === 'user' || entry.role === 'summary') && !sections.goals.length ? 'goals' : null;
       if (!group && !fallback) continue;
       const list = sections[group ?? fallback];
@@ -121,7 +129,9 @@ export function prepareContext({ dir, sessionId, summary, meter, history, memory
   if (full || !fits(text)) {
     const turns = [];
     for (let i = entries.length - 1; i > start && turns.length < 2; i--) {
-      if (entries[i].role === 'assistant' && entries[i - 1].role === 'user') turns.push(i - 1);
+      if (entries[i].role !== 'assistant') continue;
+      const question = questionIndex(entries, i);
+      if (question >= start && entries[question].role === 'user') turns.push(question);
     }
     while (turns.length) {
       const end = turns.pop();

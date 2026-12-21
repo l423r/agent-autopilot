@@ -28,6 +28,9 @@ export function chatHistory(file) {
         index.size += n;
       }
       index.mtimeMs = mtimeMs;
+      // Delivery updates follow their message. Fold them in reverse without
+      // rewriting old records, shifting legacy IDs or paging over receipts.
+      const deliveries = new Map();
       for (let i = offsets.length - 1; i >= 0; i--) {
         const length = (offsets[i + 1] ?? size) - offsets[i];
         if (!length) continue;
@@ -40,6 +43,12 @@ export function chatHistory(file) {
         let entry;
         try { entry = JSON.parse(bytes.toString('utf8', 0, length)); }
         catch { continue; } // Keep the legacy panel readable after a malformed line.
+        if (entry?.steerId && !deliveries.has(entry.steerId)) deliveries.set(entry.steerId, entry);
+        if (entry?.kind === 'steer' && deliveries.has(entry.id)) {
+          const { status, reason } = deliveries.get(entry.id);
+          Object.assign(entry, { status, reason });
+          deliveries.delete(entry.id);
+        }
         if (typeof entry?.text === 'string') yield { ...entry, id: entry.id ?? 'legacy-' + (i + 1) };
       }
     } finally { closeSync(fd); }
@@ -48,7 +57,7 @@ export function chatHistory(file) {
   function history(limit = PAGE_SIZE, requestId, messageId) {
     const entries = [];
     for (const entry of newest()) {
-      if (requestId && (entry.role !== 'user' || entry.requestId !== requestId)) continue;
+      if (requestId && (entry.role !== 'user' || entry.kind === 'steer' || entry.requestId !== requestId)) continue;
       if (messageId !== undefined && messageId !== entry.id) continue;
       entries.push(entry);
       if (entries.length >= limit) break;
@@ -81,7 +90,15 @@ export function chatHistory(file) {
     }
   }
 
-  return { history, page, search };
+  function* steers(runId) {
+    for (const entry of newest()) {
+      if (entry.runId !== runId) continue;
+      if (entry.kind === 'steer') yield entry;
+      else if (entry.role === 'user') break;
+    }
+  }
+
+  return { history, page, search, steers };
 }
 
 export function chatVersion(chat, latest = chat.latest()) {
