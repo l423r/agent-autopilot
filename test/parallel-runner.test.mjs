@@ -1323,6 +1323,7 @@ git commit -qm task
 test('cross-project dispatcher runs two unmarked development tasks concurrently', async t => {
   const f = fixture(t, ['a', 'b']);
   f.cfg.workers.crossProject = true;
+  f.cfg.workers.cpuPairs = true;
   f.put('config.json', JSON.stringify(f.cfg));
   for (const name of ['a','b']) {
     f.put('hold-' + name);
@@ -1332,8 +1333,31 @@ test('cross-project dispatcher runs two unmarked development tasks concurrently'
   const p = f.start();
   await f.wait(() => f.runs().filter(r => r.taskProgress.currentAction).length === 2);
   assert.ok(f.runs().every(r => r.allowSolo && r.profile.crossProject && !r.finishedAt));
+  assert.deepEqual(f.runs().map(r => r.cpuLane).sort(),[0,1]);
+  const { laneCpus } = await import("../lib/runner.mjs");
+  for (const r of f.runs()) {
+    const mask = pid => read('/proc/' + pid + '/status').match(/^Cpus_allowed_list:.*$/m)[0];
+    const actual = mask(r.process.pid);
+    const expected = execFileSync('taskset', ['-c', laneCpus(r.cpuLane), 'grep', '^Cpus_allowed_list:', '/proc/self/status'], {encoding:'utf8'});
+    assert.equal(actual, expected.trimEnd());
+  }
   f.release('a');
   f.release('b');
   await p.success();
+  for (const r of f.runs()) {
+    const stats = JSON.parse(read(r.reports.log).split('[parallel-stats] ').at(-1));
+    assert.ok(stats.durationMs > 0 && stats.minAvailableMiB > 0 && !stats.timedOut);
+    assert.equal(stats.lane, r.cpuLane);
+  }
   assert.ok(f.runs().every(r => r.result === 'ok' && r.finishedAt));
+});
+
+test('experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged', async () => {
+  const { laneCpus } = await import('../lib/runner.mjs');
+  const status = 'Cpus_allowed_list:\t0-2,5,7';
+  assert.equal(laneCpus(0,status),'0,1,2');
+  assert.equal(laneCpus(1,status),'5,7');
+  assert.equal(laneCpus(1,'Cpus_allowed_list: 7'),'7');
+  assert.equal(laneCpus(undefined,status),null);
+  assert.equal(laneCpus(1,'Cpus_allowed_list: 1-4'),'3,4');
 });

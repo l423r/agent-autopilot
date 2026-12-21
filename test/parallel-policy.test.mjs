@@ -609,9 +609,34 @@ test('test PostgreSQL checks actual checkout and rejects a shared or misconfigur
     Name:'/pg-test', State:{Running:true}, Config:{Image:'postgres:17-alpine'}, Mounts:[], HostConfig:{...host,...changes},
   }])}));
   assert.ok(valid());
+  db.restore = {test:hash, backup:hash};
+  assert.equal(valid(), false);
+  mkdirSync(join(dir,'deploy'));
+  for (const f of ['test/deploy.test.mjs','deploy/backup.sh']) writeFileSync(join(dir,f),'verified');
+  assert.ok(valid());
+  writeFileSync(join(dir,'deploy/backup.sh'),'changed');
+  assert.equal(valid(),false);
+  delete db.restore;
   for (const bad of [{Privileged:true},{NetworkMode:'host'},{Tmpfs:{}},{Binds:['/data']},
     {PortBindings:{'5432/tcp':[{HostIp:'0.0.0.0',HostPort:'55432'}]}}]) assert.equal(valid(bad),false);
   assert.equal(isolatedPostgres(dir, db, () => ({status:1,stderr:'permission denied'})),false);
   writeFileSync(join(dir, 'test/helpers.mjs'), 'changed');
   assert.equal(valid(), false);
+});
+
+test('experimental restore locks and instructions require owner hashes and a local test scope', async t => {
+  const { cfg, a, b, profile } = fixture(t);
+  const { scopeInstructions } = await import('../lib/step-progress.mjs');
+  cfg.workers.crossProject = true;
+  const local = development + '\n- [ ] node scripts/test-db.mjs и npm test';
+  a.testPostgres = { name:'sits-pg-test', port:55432, script:'a'.repeat(64), helper:'b'.repeat(64) };
+  assert.doesNotMatch(scopeInstructions(profile(a,local)), /sits_restore_check/);
+  a.testPostgres.restore = {test:'c'.repeat(64), backup:'d'.repeat(64)};
+  const left = profile(a, local);
+  assert.match(scopeInstructions(left), /sits_restore_check/);
+  assert.ok(left.locks.resources.includes('database:sits_restore_check'));
+  assert.ok(budget.pairDecision(left,profile(b,development),{slots:2,developmentPair:true}).allowed);
+  assert.equal(profile(a,local+' systemctl restart app').crossProject, undefined);
+  a.testPostgres.restore.test = 'bad';
+  assert.equal(profile(a,local).crossProject,undefined);
 });
