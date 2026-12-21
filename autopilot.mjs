@@ -14,6 +14,7 @@ import { decide, applyResult, resume, markRunning, preRun, STOPPED } from './lib
 import { pidRecord, livePid } from './lib/pidfile.mjs';
 import { withStateLock, writeAtomic } from './lib/state-files.mjs';
 import { loadState, saveState, heartbeat, recordOutput, loadWorkerState, updateWorkerState } from './lib/state.mjs';
+import { intakeCommand } from './lib/plan-intake.mjs';
 import { dispatchWorkers } from './lib/dispatcher.mjs';
 import { promptTemplate } from './lib/prompt.mjs';
 import { planIdFor } from './lib/plan-id.mjs';
@@ -814,10 +815,36 @@ if (cmd === 'run') await runLoop(cfg, false);
 else if (cmd === 'once') await runLoop(cfg, true);
 else if (cmd === 'status') status(cfg);
 else if (cmd === 'resume') doResume(cfg);
+else if (cmd === 'intake') {
+  try {
+    const args = process.argv.slice(3);
+    const bytes = args[0] === 'submit' ? readFileSync(0) : null;
+    let authorize;
+    if (process.env.AUTOPILOT_CHAT_SCOPE !== undefined) {
+      const { chatRegistry, GENERAL } = await import('./web/chat-migration.mjs');
+      const scope = JSON.parse(process.env.AUTOPILOT_CHAT_SCOPE);
+      const dir = join(cfg.stateDir, 'web');
+      authorize = root => withStateLock(dir, () => {
+        const chats = join(dir, 'chats');
+        if (scope?.dir === dir && chatRegistry(chats).some(t =>
+          !t.trashedAt && t.chatId === scope.chatId && t.projectId === scope.projectId)) {
+          if (scope.projectId === GENERAL.projectId) return;
+          const registry = JSON.parse(readFileSync(join(chats, 'projects.json'), 'utf8'));
+          if (registry.some(p => p.active && p.projectId === scope.projectId && p.projectDir === root)) return;
+        }
+        throw Object.assign(Error('scope'), { reason: 'scope' });
+      });
+    }
+    console.log(JSON.stringify(intakeCommand(cfg, args, bytes, authorize)));
+  } catch (error) {
+    console.error('intake: ' + (error.reason ?? 'git'));
+    process.exitCode = 2;
+  }
+}
 else if (cmd === 'workers') workersCommand(cfg, process.argv.slice(3));
 else if (cmd === 'stats') stats(cfg, process.argv.slice(3));
 else if (cmd === 'queue') withStateLock(cfg.stateDir, () => queueCommand(cfg, process.argv.slice(3)));
 else {
-  console.log('Использование: autopilot.mjs run | once | status | resume | stats [--plan <файл плана>] | queue list|add|remove|up | workers [list|command]');
+  console.log('Использование: autopilot.mjs run | once | status | resume | stats [--plan <файл плана>] | queue list|add|remove|up | intake submit|status <project> <file.md> | workers [list|command]');
   process.exitCode = 2;
 }
