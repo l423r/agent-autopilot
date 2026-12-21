@@ -367,8 +367,14 @@ test('a failed task leaving a partial commit requires review even with clean sta
   assert.equal(f.state().blocks[r.planId], r.runId);
 });
 
+// A detached task must also record its journal entry. The common clean
+// repository fixture only commits plan.md.
+const isolatedExecutor = executor.replace('git commit -qm done -- plan.md',
+  'echo done >> progress.md; git add progress.md plan.md; git commit -qm done');
+
 test('existing unrelated local edits are preserved on successful completion', async t => {
   const f = fixture(t, ['a']);
+  f.put('fake', isolatedExecutor);
   f.put('a/other', 'owner');
   await f.start('once').success();
   assert.equal(f.state().plans[f.state().queue[0]].status, 'done');
@@ -394,6 +400,8 @@ for (const [scenario, blocked] of [
     git(dir, 'commit', '-qm', 'base');
     git(dir, 'clone', '-q', '--bare', '.', origin);
     git(dir, 'remote', 'add', 'origin', origin);
+    git(dir, 'config', 'branch.main.remote', 'origin');
+    git(dir, 'config', 'branch.main.merge', 'refs/heads/main');
     const revision = git(dir, 'rev-parse', 'HEAD');
     f.put('a/' + ownerFile, base.replace('original', 'owner'));
 
@@ -413,7 +421,7 @@ blob=$(git show HEAD:shared | sed 's/^before$/after/' | git hash-object -w --std
 git update-index --cacheinfo "100644,$blob,shared"
 git add plan.md progress.md
 git commit -qm done
-${scenario === 'damaged' ? "sed -i 's/^owner$/wrong/' shared" : ''}
+${scenario === 'damaged' ? "sed -i 's/^original$/wrong/' shared" : ''}
 `);
     await f.start('once').success();
     const [r] = f.runs();
@@ -422,6 +430,20 @@ ${scenario === 'damaged' ? "sed -i 's/^owner$/wrong/' shared" : ''}
     const committed = base.replace('before', 'after');
     assert.equal(r.result, 'ok');
     assert.equal(r.revision, revision);
+    if (blocked) {
+      assert.equal(head, revision);
+      assert.equal(read(f.path('a/shared')), base.replace('original', 'owner'));
+      assert.equal(read(join(r.reports.checkout, 'shared')), committed.replace('original', 'wrong'));
+      assert.equal(git(dir, 'diff', '--cached'), '');
+      assert.equal(state.plans[r.planId].status, 'halted');
+      assert.equal(state.blocks[r.planId], r.runId);
+      assert.equal(r.pushStatus, 'pending');
+      assert.equal(!!r.pushProcess, false);
+      assert.equal(existsSync(f.path('sent')), false);
+      assert.equal(git(origin, 'rev-parse', 'main'), revision);
+      assert.equal((await reconcile(f.cfg, r, false)).uncertain, true);
+      return;
+    }
     assert.equal(r.commit, head);
     assert.equal(git(dir, 'rev-parse', 'HEAD^'), revision);
     assert.equal(git(dir, 'diff', '--name-only', revision, head), 'plan.md\nprogress.md\nshared');
@@ -429,7 +451,7 @@ ${scenario === 'damaged' ? "sed -i 's/^owner$/wrong/' shared" : ''}
     assert.equal(git(dir, 'diff', '--cached'), '');
     assert.equal(git(dir, 'status', '--porcelain'), 'M ' + ownerFile);
     const expected = ownerFile === 'shared' ? committed : base;
-    assert.equal(read(f.path('a/' + ownerFile)), expected.replace('original', scenario === 'damaged' ? 'wrong' : 'owner'));
+    assert.equal(read(f.path('a/' + ownerFile)), expected.replace('original', 'owner'));
 
     const tree = await inspectTree(r, r.locks);
     const result = await reconcile(f.cfg, r, false, r.result);
@@ -440,16 +462,10 @@ ${scenario === 'damaged' ? "sed -i 's/^owner$/wrong/' shared" : ''}
       calls: existsSync(f.path('sent')) ? read(f.path('sent')) : '', origin: git(origin, 'rev-parse', 'main'),
     };
     t.diagnostic(JSON.stringify(outcome));
-    if (blocked) {
-      assert.equal(state.plans[r.planId].status, 'halted');
-      assert.deepEqual(outcome, { dirtyChanged: true, uncertain: true, blocked: true,
-        pushStatus: 'pending', pushProcess: false, calls: '', origin: revision });
-    } else {
-      assert.equal(state.blocks[r.planId], undefined);
-      assert.equal(state.plans[r.planId].status, 'done');
-      assert.deepEqual(outcome, { dirtyChanged: scenario === 'preserved', uncertain: false, blocked: false,
+    assert.equal(state.blocks[r.planId], undefined);
+    assert.equal(state.plans[r.planId].status, 'done');
+    assert.deepEqual(outcome, { dirtyChanged: scenario === 'preserved', uncertain: false, blocked: false,
         pushStatus: 'sent', pushProcess: true, calls: 'sent\n', origin: head });
-    }
   });
 }
 
@@ -677,6 +693,9 @@ function panelFixture(t, names = ['panel'], options) {
   const f = fixture(t, names, options);
   const root = f.path('panel');
   const g = (...args) => git(root, ...args);
+  g('remote', 'add', 'origin', f.path('origin.git'));
+  g('config', 'branch.main.remote', 'origin');
+  g('config', 'branch.main.merge', 'refs/heads/main');
   f.cfg.autopilotDir = root;
   mkdirSync(f.path('panel/web'));
   f.put('panel/web/server.mjs', 'original\n');
@@ -781,7 +800,7 @@ for (const conflict of ['extra', 'foreign', 'head', 'revoked', 'merge']) {
 test('panel isolation falls back to solo on an already changed destination', async t => {
   const f = panelFixture(t);
   f.put('panel/web/server.mjs', 'local\n');
-  f.put('fake', executor);
+  f.put('fake', isolatedExecutor);
   const p = f.start('once');
   await p.success();
   assert.match(p.output, /локальные изменения/i);
@@ -796,7 +815,7 @@ test('panel isolation cannot overwrite a change hidden by assume-unchanged', asy
   const f = panelFixture(t);
   f.g('update-index', '--assume-unchanged', 'web/server.mjs');
   f.put('panel/web/server.mjs', 'private\n');
-  f.put('fake', executor);
+  f.put('fake', isolatedExecutor);
   await f.start('once').success();
   assert.equal(f.runs()[0].profile.reason, 'panel-dirty');
   assert.equal(read(f.path('panel/web/server.mjs')), 'private\n');
@@ -892,7 +911,7 @@ test('panel recovery: needs-solo moves allowed work once, waits for neighbour an
   assert.equal(f.g('show', 'HEAD:web/server.mjs'), 'changed');
   assert.deepEqual(f.state().plans[panel.planId].attempts, {});
   assert.equal(f.runs().length, 2);
-  f.put('fake', executor);
+  f.put('fake', isolatedExecutor);
   f.release('a');
   await p.success();
   const [a, , retry] = f.runs();
@@ -918,7 +937,9 @@ exec /usr/bin/git "$@"
   await f.start('once').success();
   assert.equal(f.runs().length, 1);
   assert.equal(f.runs()[0].profile.reason, 'isolation');
-  assert.equal(read(f.path('calls')), 'panel\n');
+  assert.equal(existsSync(f.path('calls')), false);
+  assert.equal(f.runs()[0].process, null);
+  assert.equal(f.state().blocks[f.state().queue[0]], f.runs()[0].runId);
 });
 
 test('panel keeps its bounded prompt even when the owner enables just one slot', async t => {
@@ -1148,7 +1169,7 @@ test('panel isolation checks local changes to read-only test inputs before prepa
   f.put('panel/' + input, '// local edit\n');
   const choice = pickWorker(f.state(), f.cfg, new Date(), { host: () => ({ slots: 2 }) });
   assert.equal(choice.target.profile.reason, 'panel-dirty');
-  f.put('fake', executor);
+  f.put('fake', isolatedExecutor);
   await f.start('once').success();
   assert.equal(f.runs()[0].workload, 'solo');
   assert.equal(read(f.path('panel/' + input)), '// local edit\n');
@@ -1191,15 +1212,21 @@ for (const multi of [false, true]) test('two consecutive partial commits preserv
   git(dir, 'commit', '-qm', 'base');
   git(dir, 'clone', '-q', '--bare', '.', '../origin.git');
   git(dir, 'remote', 'add', 'origin', '../origin.git');
+  git(dir, 'config', 'branch.main.remote', 'origin');
+  git(dir, 'config', 'branch.main.merge', 'refs/heads/main');
   f.put('a/shared', base.replace('original', 'owner'));
-  f.put('bin/git', '#!/bin/sh\nexec /usr/bin/git "$@"\n');
+  f.put('bin/git', `#!/bin/sh
+if test "$1" != push; then exec /usr/bin/git "$@"; fi
+exec /usr/bin/git -C ../origin.git fetch -q ../a refs/heads/main:refs/heads/main
+`);
   f.put('fake', `#!/bin/sh
 set -eu
 sed -i '0,/\\[ \\]/s//[x]/' plan.md
 sed -i '${multi ? "s/^first/first!/;" : ""}s/^last/last!/' shared
 blob=$(git show HEAD:shared | sed '${multi ? "s/^first/first!/;" : ""}s/^last/last!/' | git hash-object -w --stdin)
 git update-index --cacheinfo "100644,$blob,shared"
-git add plan.md
+echo done >> progress.md
+git add plan.md progress.md
 git commit -qm done
 `);
   for (const suffix of ['!', '!!']) {
@@ -1218,9 +1245,9 @@ git commit -qm done
 });
 
 for (const [scenario, action] of Object.entries({
-  captured: 'git add shared',
-  staged: 'git add shared; git commit -qm partial; echo staged >> shared; git add shared',
-  transient: 'git add shared; git commit -qm capture; git restore --source HEAD^ --staged shared; git commit -qm undo',
+  captured: "sed -i 's/^first$/owner/' shared; git add shared",
+  staged: "sed -i 's/^first$/owner/' shared; git add shared; git commit -qm partial; echo staged >> shared; git add shared",
+  transient: "sed -i 's/^first$/owner/' shared; git add shared; git commit -qm capture; git restore --source HEAD^ --staged shared; git commit -qm undo",
   untracked: 'touch unrelated',
   binary: 'printf "\\000" >> shared',
   symlink: 'mv shared saved; ln -s saved shared',
@@ -1242,12 +1269,15 @@ sed -i 's/^last$/done/' shared
 blob=$(git show HEAD:shared | sed 's/^last$/done/' | git hash-object -w --stdin)
 git update-index --cacheinfo "100644,$blob,shared"
 ${action}
-git add plan.md
+echo done >> progress.md
+git add plan.md progress.md
 git commit -qm task
 `);
   await f.start('once').success();
   const [r] = f.runs();
   assert.equal(r.result, 'ok');
+  assert.equal(git(dir, 'rev-parse', 'HEAD'), r.revision);
+  assert.equal(read(f.path('a/shared')), 'owner\na\nb\nc\nd\ne\nf\nlast\n');
   assert.equal(f.state().blocks[r.planId], r.runId);
   assert.equal(existsSync(f.path('sent')), false);
 });
@@ -1264,9 +1294,10 @@ for (const scenario of ['same-stat capture', 'ambiguous context']) {
     git(dir,'commit','-qm','base');
     f.put('a/shared',original.replace('line','owner'));
     const edit = scenario === 'same-stat capture' ? `
+sed -i '4s/line/owner/' shared
 git add shared
 git commit -qm capture
-git restore --source HEAD^ --staged shared` : `
+git restore --source HEAD^ --staged --worktree shared` : `
 sed -i '11d' shared
 blob=$(git show HEAD:shared | sed '4d' | git hash-object -w --stdin)
 git update-index --cacheinfo "100644,$blob,shared"`;
@@ -1274,7 +1305,8 @@ git update-index --cacheinfo "100644,$blob,shared"`;
 set -eu
 ${edit}
 sed -i 's/\\[ \\]/[x]/' plan.md
-git add plan.md
+echo done >> progress.md
+git add plan.md progress.md
 git commit -qm task
 `);
     await f.start('once').success();
