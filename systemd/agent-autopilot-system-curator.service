@@ -1,0 +1,17 @@
+[Unit]
+Description=Observe the autopilot dispatcher
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/agent-autopilot
+Environment=HOME=/root PATH=/usr/bin:/bin AUTOPILOT_CONFIG=/root/agent-autopilot/config.json
+ExecStart=/usr/bin/node /root/agent-autopilot/scripts/system-curator.mjs tick
+TimeoutStartSec=45s
+TimeoutStopSec=5s
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+# The installer creates this private directory before enabling the timer.
+ReadWritePaths=/root/agent-autopilot/state-web/system-curator
+RestrictAddressFamilies=AF_UNIX
+StandardOutput=null
