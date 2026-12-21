@@ -1319,3 +1319,21 @@ git commit -qm task
     assert.equal(existsSync(f.path('sent')), false);
   });
 }
+
+test('cross-project dispatcher runs two unmarked development tasks concurrently', async t => {
+  const f = fixture(t, ['a', 'b']);
+  f.cfg.workers.crossProject = true;
+  f.put('config.json', JSON.stringify(f.cfg));
+  for (const name of ['a','b']) {
+    f.put('hold-' + name);
+    f.put(name + '/plan.md', '### Task 1: Develop\n- [ ] Implement feature and run npm test\n');
+    git(f.path(name), 'commit', '-qm', 'development', '--', 'plan.md');
+  }
+  const p = f.start();
+  await f.wait(() => f.runs().filter(r => r.taskProgress.currentAction).length === 2);
+  assert.ok(f.runs().every(r => r.allowSolo && r.profile.crossProject && !r.finishedAt));
+  f.release('a');
+  f.release('b');
+  await p.success();
+  assert.ok(f.runs().every(r => r.result === 'ok' && r.finishedAt));
+});

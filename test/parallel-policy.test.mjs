@@ -549,3 +549,23 @@ test('review: development requires Git to verify the approved commit', t => {
   rmSync(join(a.projectDir, '.git'), { recursive: true });
   assert.equal(profile(a, development).kind, 'solo');
 });
+
+test('cross-project development includes local browsers and suites, respects locks, grants and reserve', t => {
+  const { cfg, a, b, panel, profile, grant } = fixture(t);
+  const local = development + '\n- [ ] Chromium и npm test';
+  assert.equal(profile(panel, local).crossProject, undefined);
+  cfg.workers.crossProject = true;
+  const left = profile(panel, local), right = profile(a, development);
+  const pair = (p, q, developmentPair = true) => budget.pairDecision(p, q, { slots: 2, developmentPair });
+  assert.equal(pair(left, right).allowed, true);
+  assert.equal(pair(right, left).allowed, true);
+  assert.equal(pair(right, profile(b, local)).allowed, true);
+  assert.equal(pair(left, right, false).allowed, false);
+  assert.equal(pair(left, left).allowed, false);
+  assert.equal(pair(profile(a, local + ' localhost:8080'), profile(b, local + ' localhost:8080')).allowed, false);
+  for (const text of ['[planner] Обзор', 'Выкладка', 'Миграция БД', 'systemctl restart demo', 'docker compose up']) {
+    assert.equal(pair(left, profile(a, development.replace('Обзор', text))).allowed, false);
+  }
+  cfg.limitedDevelopment = [grant(a, development, {taskHash:'stale'})];
+  assert.equal(pair(left, profile(a, development)).allowed, false);
+});

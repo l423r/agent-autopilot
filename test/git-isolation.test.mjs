@@ -16,7 +16,7 @@ assert.equal(answer(), 42);
 // The executor sees only the committed input. A second writer can change
 // the original in parallel. The local bare repository imports only the requested SHA.
 async function runCase(t, { base, owner, task, mixed, capture = false, dependent = false,
-  conflict = false, action = '', before = '', after = '', expired = true, live = owner, setup, success = false }) {
+  conflict = false, action = '', before = '', after = '', expired = true, live = owner, setup, largeJournal = false, success = false }) {
   const f = fixture(t, ['a'], { pushAfterTask: true });
   const dir = f.path('a');
   mkdirSync(f.path('a/web'));
@@ -24,7 +24,7 @@ async function runCase(t, { base, owner, task, mixed, capture = false, dependent
   f.put('a/plan.md', markdown);
   writeFileSync(f.path('a/' + file), base);
   f.put('a/check.mjs', check);
-  f.put('a/progress.md', 'prior\n');
+  const prior = largeJournal ? 'a'.repeat(1100000) + '\n' : 'prior\n'; f.put('a/progress.md', prior);
   git(dir, 'add', '.');
   git(dir, 'commit', '-qm', 'base');
   const revision = git(dir, 'rev-parse', 'HEAD');
@@ -84,7 +84,7 @@ ${after}
     assert.match(read(run.reports.log), /# pass 1/);
     assert.equal(run.commit, git(dir, 'rev-parse', 'HEAD'));
     assert.equal(git(dir, 'show', 'HEAD:plan.md'), markdown.replaceAll('[ ]', '[x]').trimEnd());
-    assert.equal(git(dir, 'show', 'HEAD:progress.md'), 'prior\npassed');
+    assert.ok(execFileSync('git', ['show','HEAD:progress.md'], {cwd:dir,maxBuffer:2**22,encoding:'utf8'}) === prior + 'passed\n');
     assert.equal(execFileSync('git', ['show', 'HEAD:' + file], { cwd: dir, encoding: 'utf8' }), task);
     assert.equal(git(dir, 'diff', '--cached'), '');
     assert.equal(existsSync(run.reports.checkout), false);
@@ -591,4 +591,9 @@ test('review: repository diff settings cannot hide an intermediate gitlink', asy
   }, before: `git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),module"
 git commit -qm gitlink
 git update-index --force-remove module` }));
+});
+
+test('new PNG and large append-only journal survive isolated delivery', async t => {
+  await runCase(t, { ...braces('    }'), success: true, largeJournal: true,
+    action: 'printf "\\211PNG\\015\\012\\032\\012\\000" > preview.png; git add preview.png' });
 });
