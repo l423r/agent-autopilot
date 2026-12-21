@@ -21,14 +21,23 @@ function temp(t) {
   return dir;
 }
 
+// The installed control bundle predates chat steering and its transport.
+function controlFixture(src) {
+  for (const name of ['autopilot.mjs', 'lib', 'scripts', 'node_modules', 'package.json', 'package-lock.json',
+    'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md', 'claude-settings.json'])
+    cpSync(join(root, name), join(src, name), { recursive: true });
+  const web = execFileSync('git', ['archive', 'edc60700712f66d2b25c71669582041523e50d08', '--', 'web'],
+    { cwd: root, maxBuffer: 8 << 20 });
+  execFileSync('tar', ['-xf', '-', '-C', src], { input: web });
+  return src;
+}
+
 test('reproducible runtime, both previous services, no config, private data or extra dependency files', async t => {
   const script = join(root, 'scripts/pult-release.mjs');
   assert.ok(existsSync(script), 'missing pult release CLI');
   const { build, verify, previousFixture } = await api();
   const dir = temp(t), src = join(dir, 'src'), dest = join(dir, 'release');
-  for (const name of ['autopilot.mjs', 'lib', 'web', 'scripts', 'node_modules', 'package.json', 'package-lock.json',
-    'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md', 'claude-settings.json'])
-    cpSync(join(root, name), join(src, name), { recursive: true });
+  controlFixture(src);
   const old = previousFixture(dir);
   appendFileSync(join(old.panel, 'web/index.html'), '<!-- old local -->');
   appendFileSync(join(src, 'web/index.html'), '<!-- new local -->');
@@ -373,7 +382,8 @@ for (const fail of [false, true]) test('loopback services use one tree for HTML 
   const f = await fixture(t, { paused: true });
   const old = previousFixture(f.dir);
   const pkg = join(f.dir, 'package');
-  const manifest = build(root, old, pkg);
+  const src = controlFixture(join(f.dir, 'source'));
+  const manifest = build(src, old, pkg);
   cpSync(join(pkg, 'next'), join(f.dir, 'executor'), { recursive: true });
   const { units, control, address, output } = await processes(t, f);
   const svc = serviceAdapter(f.dir, f.config, units, control, manifest);
@@ -397,7 +407,7 @@ for (const fail of [false, true]) test('loopback services use one tree for HTML 
   const history = (await (await fetch(address + '/api/history')).json()).entries;
   assert.equal(history[0].text, 'message');
   if (fail) assert.equal(history.at(-1).role, 'error');
-  assert.equal(await (await fetch(address)).text(), read(join(fail ? old.panel : root, 'web/index.html')));
+  assert.equal(await (await fetch(address)).text(), read(join(fail ? old.panel : src, 'web/index.html')));
   assert.equal((await (await fetch(address + '/api/workers')).json()).active.length, 0);
   assert.equal(Object.keys(f.state().runs).length, 1);
 });

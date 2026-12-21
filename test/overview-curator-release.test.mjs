@@ -28,7 +28,7 @@ async function fixture(t) {
   const index = join(root, 'web/index.html'), source = join(root, 'candidate.html');
   mkdirSync(join(root, 'web'));
   writeFileSync(index, execFileSync('git', ['show', 'edc60700712f66d2b25c71669582041523e50d08:web/index.html']));
-  writeFileSync(source, readFileSync(new URL('../web/index.html', import.meta.url)));
+  writeFileSync(source, execFileSync('git', ['show', '55b542e1242b0f62a42398c42722d99c744944c4:web/index.html']));
   assert.equal(sha(readFileSync(index)), original);
   assert.equal(sha(readFileSync(source)), target);
   const cfg = { projectDir: root, stateDir, projects: [], planPath: 'plan.md', logDir: join(root, 'logs') };
