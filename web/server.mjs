@@ -50,13 +50,14 @@ const TICK_ERRORS = {
 };
 const COMMANDS_OFF = 'У автопилота выключены команды (ntfyCommands) — команду никто не выполнит';
 
-export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, claudeBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
+export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, claudeBin, codexBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
   workerSettings(cfg);
+  listAccounts(cfg);
   // The planner talks on the account the daemon currently uses; with several accounts the primary has no
   // CLAUDE_CONFIG_DIR (same rule as the daemon's claude runs).
   const chatAccount = () => {
     const accounts = listAccounts(cfg);
-    const current = accounts.find(a => a.name === loadState(cfg.stateDir).account) ?? accounts[0];
+    const current = cfg.codexOnly ? accounts[0] : accounts.find(a => a.name === loadState(cfg.stateDir).account) ?? accounts[0];
     return current;
   };
   const currentPolicy = () => {
@@ -67,8 +68,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
   migrateControl(cfg.stateDir);
   const chats = await chatRoutes(cfg, {
-    currentPolicy, chatAccount, chatRetention, chatCapacity, claudeBin,
-    attachmentLabel: 'Вложения (открой инструментом Read):',
+    currentPolicy, chatAccount, chatRetention, chatCapacity, claudeBin, codexBin,
+    attachmentLabel: cfg.codexOnly ? 'Вложения (изображения также переданы в Codex):' : 'Вложения (открой инструментом Read):',
     readJson, readBody, sendJson, sendFile,
   });
 

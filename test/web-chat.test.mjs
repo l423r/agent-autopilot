@@ -294,3 +294,35 @@ test('claude runs with the env of the current account, read at each send', async
     delete process.env.FAKE_ENV_OUT;
   }
 });
+
+test('Codex chat starts with prior panel history and resumes its own thread with images', async () => {
+  await sendCollect(make(), 'Старый диалог');
+  const originalSession = session();
+  const codex = join(root, 'codex');
+  writeFileSync(codex, `#!/usr/bin/env node
+const fs = require('node:fs');
+fs.writeFileSync(process.env.FAKE_ARGV, JSON.stringify({
+  args: process.argv.slice(2), prompt: fs.readFileSync(0, 'utf8'),
+}));
+for (const event of [
+  { type: 'thread.started', thread_id: 'codex-thread' },
+  { type: 'item.completed', item: { type: 'agent_message', text: 'Привет из Codex' } },
+  { type: 'turn.completed' },
+]) console.log(JSON.stringify(event));
+`, { mode: 0o700 });
+
+  const open = () => createChat({ cfg: { codexOnly: true }, dir, codexBin: codex, claudeBin: '/nonexistent' });
+  const events = await sendCollect(open(), 'Продолжим');
+  assert.deepEqual(events.map(e => e.type), ['delta', 'done']);
+  assert.equal(events.at(-1).text, 'Привет из Codex');
+  assert.equal(argv().args[0], 'exec');
+  assert.match(argv().prompt, /Старый диалог/);
+  assert.deepEqual(session(), originalSession);
+
+  await open().send('Посмотри', () => {}, { images: ['example.png'] });
+  const { args, prompt } = argv();
+  assert.deepEqual(args.slice(0, 2), ['exec', 'resume']);
+  assert.deepEqual(args.slice(-3), ['--', 'codex-thread', '-']);
+  assert.equal(args[args.indexOf('--image') + 1], join(dir, 'uploads', 'example.png'));
+  assert.doesNotMatch(prompt, /Старый диалог/);
+});

@@ -1,4 +1,4 @@
-// Planner chat: each message is one `claude -p` that resumes the same planner session; the answer streams
+// Planner chat resumes a CLI session for each message; the answer streams
 // to a listener and is written to history.jsonl when the process ends, whether or not anyone still listens.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -192,10 +192,12 @@ export function createChat(options) {
 function fileChat({
   codexRpcTimeoutMs,
   cfg, dir, topic, now = Date.now, projectDir = '/root', claudeBin = process.env.AUTOPILOT_CLAUDE ?? 'claude',
-  promptFile = PROMPT_FILE, accountEnv = () => ({}), killGraceMs = KILL_GRACE_MS, kill = process.kill.bind(process),
+  codexBin = process.env.AUTOPILOT_CODEX ?? 'codex', promptFile = PROMPT_FILE, accountEnv = () => ({}), killGraceMs = KILL_GRACE_MS, kill = process.kill.bind(process),
 }, guard) {
   const historyFile = join(dir, 'history.jsonl');
-  const sessionFile = join(dir, 'session.json');
+  const codex = cfg.codexOnly === true;
+  const engine = codex ? 'Codex' : 'Claude';
+  const sessionFile = join(dir, codex ? 'codex-session.json' : 'session.json');
   const pidFile = join(dir, 'child.pid');
   let transport;
   let child = null;
@@ -376,7 +378,7 @@ function fileChat({
 
     if (promptError) {
       const err = promptError;
-      const error = `Не удалось запустить Claude: ${err.message}`;
+      const error = `Не удалось запустить ${engine}: ${err.message}`;
       append('error', error);
       emit({ type: 'error', text: error });
       return;
@@ -386,7 +388,14 @@ function fileChat({
     const saveSession = id => { startedSession = id; };
     const input = [memory.prompt, replay, (memory.prompt || replay) && 'Текущее сообщение пользователя:', text, extra]
       .filter(Boolean).join('\n\n');
-    const args = [
+    const prompt = [systemPrompt, input].join('\n\n');
+    const args = codex ? [
+      'exec', ...(sessionId ? ['resume'] : []), '--json', '--skip-git-repo-check',
+      '-c', 'sandbox_mode="danger-full-access"', '-c', 'approval_policy="never"',
+      ...(cfg.chatModel ? ['--model', cfg.chatModel] : []),
+      ...(images ?? []).flatMap(id => ['--image', join(dir, 'uploads', id)]),
+      '--', ...(sessionId ? [sessionId] : []), '-',
+    ] : [
       '-p', input,
       ...(cfg.chatModel ? ['--model', cfg.chatModel] : []),
       '--output-format', 'stream-json', '--verbose',
@@ -394,7 +403,7 @@ function fileChat({
       '--settings', join(cfg.autopilotDir, 'claude-settings.json'),
       '--append-system-prompt', systemPrompt,
     ];
-    if (sessionId) args.push('--resume', sessionId);
+    if (!codex && sessionId) args.push('--resume', sessionId);
 
     let reply = '';
     let result = null;
@@ -402,26 +411,42 @@ function fileChat({
     let stderr = '';
     let buffered = '';
     let spawnError = null;
+    let exitCode = null;
 
     const onLine = line => {
       let msg;
       try { msg = JSON.parse(line); } catch { return; }
       usage.observe(msg);
+      if (codex) {
+        if (msg.type === 'thread.started' && msg.thread_id) {
+          initSeen = true;
+          saveSession(msg.thread_id);
+        } else if (msg.type === 'item.completed' && msg.item?.type === 'agent_message') {
+          addReply(msg.item.text);
+        } else if (msg.type === 'turn.completed') {
+          result = {};
+        } else if (msg.type === 'turn.failed' || msg.type === 'error') {
+          result = { is_error: true, result: msg.error?.message ?? msg.message };
+        }
+        return;
+      }
       if (msg.type === 'system' && msg.subtype === 'init' && msg.session_id) {
         initSeen = true;
         saveSession(msg.session_id);
       } else if (msg.type === 'assistant') {
         // Each assistant message is a whole turn (text before and after tool calls): keep them apart.
-        let delta = (msg.message?.content ?? []).filter(c => c.type === 'text').map(c => c.text).join('');
-        if (delta) {
-          if (reply) delta = '\n\n' + delta;
-          reply += delta;
-          emit({ type: 'delta', text: delta });
-        }
+        addReply((msg.message?.content ?? []).filter(c => c.type === 'text').map(c => c.text).join(''));
       } else if (msg.type === 'result') {
         result = msg;
       }
     };
+
+    function addReply(text) {
+      if (!text) return;
+      const delta = reply ? '\n\n' + text : text;
+      reply += delta;
+      emit({ type: 'delta', text: delta });
+    }
 
     const { env, profile } = context;
     if (profile) {
@@ -457,13 +482,18 @@ function fileChat({
     }
 
     if (!result) await new Promise(resolve => {
-      child = spawn(claudeBin, args, {
+      child = spawn(codex ? codexBin : claudeBin, args, {
         cwd: projectDir,
         env,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        detached: true, // own process group, so «Стоп» kills everything claude started
+        stdio: [codex ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+        detached: true, // own process group, so «Стоп» kills the whole process tree
       });
       if (child.pid) writeFileSync(pidFile, pidRecord(child.pid));
+      if (codex) {
+        child.stdin.on('error', () => {}); // The process may exit before consuming the prompt.
+        child.stdin.end(prompt);
+      }
+      child.stdout.setEncoding('utf8');
       child.stdout.on('data', chunk => {
         buffered += chunk.toString();
         const lines = buffered.split('\n');
@@ -472,7 +502,7 @@ function fileChat({
       });
       child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-STDERR_TAIL); });
       child.on('error', err => { spawnError = err; resolve(); });
-      child.on('close', () => { if (buffered) onLine(buffered); resolve(); });
+      child.on('close', code => { exitCode = code; if (buffered) onLine(buffered); resolve(); });
     });
 
     clearTimeout(killTimer);
@@ -485,16 +515,16 @@ function fileChat({
         modelKey: modelKey(), summaryVersion: summary?.version ?? 0, usage: { windowTokens: measuredWindow, ...usage.snapshot, estimate } });
     }
     let error = null;
-    if (stopped && !result) {
+    if (stopped && (!result || codex)) {
       error = 'Остановлено кнопкой «Стоп».';
-    } else if (result && !result.is_error) {
+    } else if (result && !result.is_error && (!codex || (exitCode === 0 && reply))) {
       const full = reply || String(result.result ?? '');
       append('assistant', full);
       emit({ type: 'done', text: full });
     } else if (result?.is_error) {
-      error = `Ошибка Claude: ${result.result ?? 'без текста'}`;
+      error = `Ошибка ${engine}: ${result.result ?? 'без текста'}`;
     } else {
-      error = `Claude завершился без ответа: ${spawnError?.message ?? (stderr.trim() || 'без вывода')}`;
+      error = `${engine} завершился без ответа: ${spawnError?.message ?? (stderr.trim() || 'без вывода')}`;
     }
     if (error) {
       // No init means the session could not even start (bad --resume, login): begin anew next time.
