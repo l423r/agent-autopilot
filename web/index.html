@@ -69,6 +69,8 @@
   .md .img-gone { display: inline-block; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); color: var(--muted); font-size: 14px; }
 
   .composer { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); }
+  #steer-notice { flex-basis: 100%; padding: 0; }
+  .steer-delivery { margin-top: 4px; font-size: 13px; white-space: normal; }
   .attach { flex: none; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
     border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); font-size: 20px; cursor: pointer; }
   .pending { flex-basis: 100%; display: flex; gap: 8px; overflow-x: auto; padding-top: 2px; }
@@ -888,10 +890,12 @@
           <button id="voice-undo" class="btn ghost" type="button" hidden>Отменить вставку</button>
         </div>
       </div>
+      <div id="steer-notice" class="workspace-status" role="status"></div>
       <label class="attach" aria-label="Прикрепить картинку">📎<input type="file" id="file-input" accept="image/*" multiple></label>
       <button id="voice-mic" class="btn ghost" type="button" aria-label="Диктовать" aria-controls="voice-panel" aria-expanded="false" title="Диктовать" disabled>🎙</button>
       <textarea id="input" rows="1" placeholder="Сообщение" maxlength="20000" disabled></textarea>
       <button class="btn" id="send-btn" type="submit">Отправить</button>
+      <button class="btn hidden" id="steer-btn" type="button">Уточнить</button>
       <button class="btn stop hidden" id="stop-btn" type="button">Стоп</button>
     </form>
     </div>
@@ -1693,12 +1697,22 @@ $('workers-settings-form').addEventListener('submit', event => {
 const msgs = $('msgs');
 const scroller = $('chat-scroll');
 let busy = false;
+let canSteer = false;
 let streamBubble = null;
 let streamText = '';
 let renderQueued = false;
 
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
 const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
+const streamTop = () => streamBubble?.isConnected
+  ? streamBubble.getBoundingClientRect().top - scroller.getBoundingClientRect().top : undefined;
+
+function restoreChatScroll(top, previousStreamTop) {
+  scroller.scrollTop = top;
+  // An inserted clarification must not move the passage currently being read.
+  if (previousStreamTop < 0 && streamBubble?.isConnected)
+    scroller.scrollTop += streamTop() - previousStreamTop;
+}
 
 function bubble(role, text, at, images) {
   const n = el('div', `msg ${role}`);
@@ -1763,8 +1777,15 @@ function paintMarkdown(node, text) {
   }
 }
 
+const steerDelivery = {
+  queued: 'Отправляется', pending: 'Отправляется', acknowledged: 'Передано агенту',
+  unconfirmed: 'Доставка не подтверждена', not_sent: 'Не отправлено',
+};
+
 function messageBubble(entry) {
   const n = bubble(entry.role, entry.text, entry.at, entry.images);
+  if (entry.kind === 'steer' && Object.hasOwn(steerDelivery, entry.status))
+    n.append(el('div', 'meta steer-delivery', steerDelivery[entry.status]));
   if (!entry.id) return n;
   const content = el('div', 'message-content');
   content.append(...n.childNodes);
@@ -1785,18 +1806,22 @@ function messageBubble(entry) {
   return n;
 }
 
-function renderHistory(entries) {
+function renderHistory(entries, keepStream = false) {
   msgs.replaceChildren();
   if (!entries.length) msgs.append(el('div', 'empty', 'Спросите планировщика о проектах и планах. Он может читать и менять планы автопилота.'));
   for (const e of entries) msgs.append(messageBubble(e));
-  streamBubble = null;
+  if (!keepStream) streamBubble = null;
+  paintSteerDraft();
+  if (streamBubble) msgs.append(streamBubble);
   const last = entries.at(-1);
   setSuggestion(last?.role === 'assistant' ? splitSuggestion(last.text).suggestion : null);
 }
 
-function setBusy(on) {
+function setBusy(on, available = false) {
   busy = on;
+  canSteer = Boolean(on && available && runId);
   $('send-btn').classList.toggle('hidden', on);
+  $('steer-btn').classList.toggle('hidden', !canSteer);
   $('stop-btn').classList.toggle('hidden', !on);
   $('typing').classList.toggle('on', on && !streamText);
   if (!on && streamBubble) { streamBubble.remove(); streamBubble = null; }
@@ -1848,6 +1873,7 @@ const queuePaint = () => { if (!renderQueued) { renderQueued = true; requestAnim
 let displayedChat;
 let selected;
 let runId;
+let runUpdate = 0;
 let historyLoad = 0;
 let nextBefore;
 let olderEntries = [];
@@ -1961,7 +1987,7 @@ function stateFor(scope) {
   if (!topicStates.has(key)) {
     const saved = readSession(key, {});
     topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
-      edited: saved.edited, target: saved.target, request: saved.request, version: 0,
+      edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: 0,
       attachments: (saved.images ?? []).map(({ id, name }) => makeAttachment(scope, {
         id, name, url: 'uploads/' + encodeURIComponent(id) + '?' + new URLSearchParams(pair(scope)), state: 'ready',
       })) });
@@ -1982,7 +2008,7 @@ function saveDraft(scope = selected) {
       draft.top = scroller.scrollTop;
   }
   writeSession(keyOf(scope), { value: draft.value, start: draft.start, end: draft.end, top: draft.top,
-    edited: draft.edited, target: draft.target, request: draft.request,
+    edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest,
     images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
 }
 
@@ -2186,6 +2212,7 @@ function displayOrigin(h) {
 async function loadHistory({ scope = selected, initialize = false, messageId, top } = {}) {
   if (!scope) return;
   const request = ++historyLoad;
+  const observedRun = runUpdate;
   try {
     let h = await api(chatPath('history', scope));
     if (!current(scope) || request !== historyLoad) return;
@@ -2199,17 +2226,28 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     displayedChat = { ...pair(scope), version: h.version };
     const sticking = nearBottom();
     const previousTop = scroller.scrollTop;
+    const previousStreamTop = streamTop();
     const entries = new Map([...olderEntries, ...h.entries].map(e => [e.id, e]));
     if (!olderEntries.length) nextBefore = h.nextBefore;
     if (messageId || olderEntries.length) olderEntries = [...entries.values()];
     renderedEntries = [...entries.values()];
-    renderHistory(renderedEntries);
+    const draft = stateFor(scope);
+    if (draft.steerNotice && renderedEntries.some(e => e.requestId === draft.steerRequest?.id && e.status === 'acknowledged'))
+      delete draft.steerNotice;
+    if (observedRun === runUpdate) {
+      if (runId !== h.runId) {
+        streamText = '';
+        streamBubble?.remove();
+        streamBubble = null;
+      }
+      runId = h.runId;
+      setBusy(h.busy, h.canSteer);
+    } else updateSend();
+    renderHistory(renderedEntries, busy);
     $('older').classList.toggle('hidden', !nextBefore);
     displayOrigin(h);
     displayContext(h, scope);
-    runId = h.runId;
-    setBusy(h.busy);
-    if (h.busy && streamText) queuePaint();
+    if (busy && streamText && !streamBubble) queuePaint();
     if (messageId) {
       const match = document.getElementById('message-' + messageId);
       if (match) {
@@ -2218,7 +2256,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       } else chatNotice('Сообщение недоступно', true);
     } else if (initialize && top !== undefined) scroller.scrollTop = top;
     else if (sticking || initialize) toBottom();
-    else scroller.scrollTop = previousTop;
+    else restoreChatScroll(previousTop, previousStreamTop);
     markRead(scope);
     refreshTopicMenu();
   } catch (error) {
@@ -2261,18 +2299,37 @@ function connect(scope = selected) {
   const stream = new EventSource(chatPath('events', scope));
   source = stream;
   const live = () => current(scope) && source === stream;
+  let reconnecting = false;
   stream.addEventListener('busy', ev => {
     if (!live()) return;
     const d = JSON.parse(ev.data);
     const changed = runId !== d.runId || busy !== d.busy;
+    runUpdate++;
+    if (runId !== d.runId) {
+      streamBubble?.remove();
+      streamBubble = null;
+    }
     runId = d.runId;
     streamText = d.text ?? '';
-    setBusy(d.busy);
+    setBusy(d.busy, d.canSteer);
     if (d.busy) queuePaint();
-    if (changed) {
-      loadHistory({ scope });
-      if (!d.busy) { loadStatus(); loadCatalog(); }
-    }
+    if (changed || d.busy || reconnecting) loadHistory({ scope });
+    reconnecting = false;
+    if (changed && !d.busy) { loadStatus(); loadCatalog(); }
+  });
+  stream.addEventListener('steering', ev => {
+    const d = JSON.parse(ev.data);
+    if (!live() || d.runId !== runId) return;
+    runUpdate++;
+    setBusy(busy, d.canSteer);
+  });
+  stream.addEventListener('steer', ev => {
+    if (!live()) return;
+    const { entry } = JSON.parse(ev.data);
+    const draft = stateFor(scope);
+    if (draft.steering?.requestId === entry.requestId && draft.steering.runId === entry.runId)
+      draft.steering.receipt = entry;
+    loadHistory({ scope });
   });
   stream.addEventListener('delta', ev => {
     const d = JSON.parse(ev.data);
@@ -2284,6 +2341,7 @@ function connect(scope = selected) {
     if (!live()) return;
     if (ev.data) chatNotice(JSON.parse(ev.data).text, true);
     else if (stream.readyState !== EventSource.CLOSED) {
+      reconnecting = true;
       chatNotice('Связь с чатом прервалась. Восстанавливаем…');
       stream.addEventListener('open', () => {
         if (live() && $('chat-notice').textContent.startsWith('Связь с чатом')) chatNotice('');
@@ -2623,7 +2681,12 @@ function updateSend() {
   const draft = selected && stateFor(selected);
   const blocked = !displayedChat || draft?.sending || files.some(a => a.state !== 'ready');
   $('send-btn').disabled = Boolean(blocked || !(input.value.trim() || files.length));
+  $('steer-btn').disabled = !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
   $('stop-btn').disabled = !runId;
+  const notice = draft?.steerNotice;
+  const availability = !busy ? '' : !canSteer ? 'Уточнения сейчас недоступны.'
+    : files.length ? 'Картинки останутся в черновике.' : '';
+  status($('steer-notice'), displayedChat ? notice || availability : '', Boolean(notice));
   pendingBox.classList.toggle('hidden', !files.length);
   paintVoice();
 }
@@ -2806,6 +2869,8 @@ $('composer').addEventListener('submit', async ev => {
       if (active) input.value = '';
     }
     delete draft.request;
+    delete draft.steerNotice;
+    delete draft.steerRequest;
     for (const attachment of sent) removeAttachment(scope, attachment);
     if (active) {
       chatNotice('');
@@ -2824,8 +2889,93 @@ $('composer').addEventListener('submit', async ev => {
     if (showing(scope)) updateSend();
   }
 });
+
+function paintSteerDraft(keepScroll = false) {
+  const stick = keepScroll && nearBottom();
+  const top = keepScroll && scroller.scrollTop;
+  const previousStreamTop = keepScroll && streamTop();
+  $('steer-draft')?.remove();
+  const attempt = selected && stateFor(selected).steering;
+  if (attempt && !renderedEntries.some(e => e.requestId === attempt.requestId && e.runId === attempt.runId)) {
+    const pending = messageBubble({ role: 'user', kind: 'steer', text: attempt.text,
+      status: attempt.receipt?.status ?? 'pending' });
+    pending.id = 'steer-draft';
+    msgs.insertBefore(pending, streamBubble?.parentNode === msgs ? streamBubble : null);
+  }
+  if (stick) toBottom();
+  else if (keepScroll) restoreChatScroll(top, previousStreamTop);
+}
+
+async function sendSteer() {
+  if ($('steer-btn').disabled) return;
+  const scope = selected;
+  const draft = stateFor(scope);
+  const text = input.value.trim();
+  const signature = JSON.stringify([runId, text]);
+  // An explicit retry with the same text and run can retrieve its receipt.
+  const requestId = draft.steerRequest?.signature === signature ? draft.steerRequest.id : newRequestId();
+  draft.steerRequest = { id: requestId, signature };
+  saveDraft(scope);
+  const version = draft.version;
+  const attempt = { ...pair(scope), runId, requestId, text };
+  draft.steering = attempt;
+  draft.sending = true;
+  delete draft.steerNotice;
+  updateSend();
+  mentionBox.classList.add('hidden');
+  paintSteerDraft(true);
+  let outcome = 'unconfirmed';
+  let detail = '';
+  try {
+    const response = await fetch('api/chat/steer', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(attempt) });
+    const data = await response.json().catch(() => ({}));
+    const matches = ['projectId', 'chatId', 'runId', 'requestId'].every(key => data[key] === attempt[key]);
+    if (response.status === 200 && matches && data.status === 'acknowledged') outcome = data.status;
+    else if (response.status >= 400 && response.status < 500) {
+      outcome = 'not_sent';
+      detail = data.error || 'Проверьте связь и состояние чата.';
+    }
+  } catch { /* The server may have received the request before the connection failed. */ }
+  const receipt = attempt.receipt?.status;
+  if (['acknowledged', 'not_sent', 'unconfirmed'].includes(receipt)) outcome = receipt;
+  if (outcome === 'acknowledged') {
+    delete draft.steerRequest;
+    if (draft.version === version) {
+      draft.value = '';
+      draft.version++;
+      delete draft.voiceUndo;
+      if (showing(scope)) {
+        input.value = '';
+        autosize();
+      }
+    }
+  } else {
+    draft.steerNotice = outcome === 'not_sent'
+      ? 'Не отправлено. ' + (detail || 'Дождитесь окончания ответа, чтобы отправить текст отдельно.')
+      : 'Доставка не подтверждена. Проверьте ответ перед повторной отправкой.';
+  }
+  delete draft.steering;
+  draft.sending = false;
+  saveDraft(scope);
+  if (showing(scope)) {
+    paintSteerDraft(true);
+    updateSuggestion();
+    updateSend();
+    loadHistory({ scope: selected });
+  }
+}
+
+$('steer-btn').addEventListener('click', sendSteer);
+let composing = false;
+input.addEventListener('compositionstart', () => { composing = true; });
+input.addEventListener('compositionend', () => { composing = false; });
 input.addEventListener('keydown', ev => {
-  if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) $('composer').requestSubmit();
+  if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || composing || ev.keyCode === 229) return;
+  ev.preventDefault();
+  if (ev.repeat) return;
+  if (busy) sendSteer();
+  else $('composer').requestSubmit();
 });
 
 $('stop-btn').addEventListener('click', async () => {
