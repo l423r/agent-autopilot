@@ -1,0 +1,365 @@
+Task 3 · Node.js v22.23.3 · TAP results (durations and stack traces omitted)
+GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file · temporary HOME, TMPDIR and stateDir
+From layout-isolated onwards, /tmp is a private bind mount of the fixture directory.
+
+[guards-red] TZ=UTC node --test test/system-curator-recovery.test.mjs
+not ok 1 - live idle dispatcher receives only a queue wake after three minutes, never on dry run
+not ok 2 - proven failed service can be started once, without changing worker state
+not ok 3 - no start and an explicit reason for manual-stop
+not ok 4 - no start and an explicit reason for unknown-failure
+not ok 5 - no start and an explicit reason for owner-disabled
+not ok 6 - no start and an explicit reason for service-busy
+not ok 7 - no start and an explicit reason for ownership
+not ok 8 - no start and an explicit reason for live-group
+not ok 9 - no start and an explicit reason for maintenance
+not ok 10 - no start and an explicit reason for release
+not ok 11 - no start and an explicit reason for paused
+not ok 12 - no start and an explicit reason for critical-memory
+not ok 13 - repeat checks under the dispatcher lock reject a concurrent change of version
+not ok 14 - repeat checks under the dispatcher lock reject a concurrent change of pause
+not ok 15 - repeat checks under the dispatcher lock reject a concurrent change of capacity
+not ok 16 - repeat checks under the dispatcher lock reject a concurrent change of owner
+not ok 17 - repeat checks under the dispatcher lock reject a concurrent change of service
+tests 17 | pass 0 | fail 17 | cancelled 0 | skipped 0 | exit 1
+
+[guards] TZ=UTC node --test test/system-curator-recovery.test.mjs
+tests 17 | pass 17 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[receipts-red] TZ=UTC node --test test/system-curator-recovery.test.mjs
+not ok 6 - no start and an explicit reason for review
+not ok 19 - intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+not ok 20 - idle retries wait five minutes, at most two are requested per hour
+not ok 21 - crash before action leaves durable intent and forbids replay
+not ok 22 - crash after action leaves durable intent and forbids replay
+not ok 23 - a timeout is unresolved until a new daemon owns the lock
+not ok 24 - fd90571 after interruption at checking reconciles without replay
+not ok 25 - fd90571 after interruption at ready reconciles without replay
+not ok 26 - real conflict keeps pending and review intact while independent work proceeds
+tests 26 | pass 17 | fail 9 | cancelled 0 | skipped 0 | exit 1
+
+[receipts] TZ=UTC node --test test/system-curator-recovery.test.mjs
+not ok 25 - fd90571 after interruption at ready reconciles without replay
+tests 26 | pass 25 | fail 1 | cancelled 0 | skipped 0 | exit 1
+
+[protocol-red] TZ=UTC node --test --test-name-pattern='systemd adapter|advertises support|both worker' test/system-curator-recovery.test.mjs
+not ok 2 - dispatcher advertises support for this invocation and consumes wake without polling
+not ok 3 - systemd adapter requires matching dispatcher capability and starts only the fixed unit
+tests 3 | pass 1 | fail 2 | cancelled 0 | skipped 0 | exit 1
+
+[protocol] TZ=UTC node --test test/system-curator-recovery.test.mjs
+tests 29 | pass 29 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[race-red] TZ=UTC node --test --test-name-pattern='during|inconsistent|opt-out|blocked Git' test/system-curator-recovery.test.mjs
+not ok 1 - pause during intent write wins, cancellation does not consume an attempt
+not ok 2 - failed unit does not obscure an inconsistent running plan or a missing plan
+not ok 5 - blocked Git with no independent work asks for review
+tests 5 | pass 2 | fail 3 | cancelled 0 | skipped 0 | exit 1
+
+[race] TZ=UTC node --test test/system-curator-recovery.test.mjs
+tests 34 | pass 34 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[nested] TZ=UTC node --test test/system-curator-recovery.test.mjs test/queue.test.mjs test/worker-state.test.mjs
+not ok 29 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+not ok 30 - workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+not ok 32 - workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+not ok 36 - workers: exclude git conflicts through finalization and until review of uncertain changes
+not ok 37 - workers: exclude journal conflicts through finalization and until review of uncertain changes
+not ok 38 - workers: exclude nested conflicts through finalization and until review of uncertain changes
+not ok 39 - workers: exclude resource conflicts through finalization and until review of uncertain changes
+not ok 45 - workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+not ok 49 - workers: two active runs cannot shorten a shared account limit by finishing out of order
+tests 117 | pass 108 | fail 9 | cancelled 0 | skipped 0 | exit 1
+
+[layout] TZ=UTC node --test --test-name-pattern='afan1 stays running' test/queue.test.mjs
+Error: Invalid Git directory
+not ok 1 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+Error: Invalid Git directory
+not ok 1 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+tests 1 | pass 0 | fail 1 | cancelled 0 | skipped 0 | tests 1 | pass 0 | fail 1 | cancelled 0 | skipped 0 | exit 1
+
+[layout-isolated] TZ=UTC node --test --test-name-pattern='afan1 stays running' test/queue.test.mjs
+git false light true
+git true light false
+ok 1 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+tests 1 | pass 1 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[final-before] TZ=UTC node --test test/system-curator-recovery.test.mjs test/queue.test.mjs test/worker-state.test.mjs
+tests 117 | pass 117 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[regression-before] TZ=UTC node --test --test-concurrency=2 test/system-curator.test.mjs test/system-curator-service.test.mjs test/runner.test.mjs test/git-delivery.test.mjs test/git-isolation-e2e.test.mjs
+tests 109 | pass 109 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[parallel-before] TZ=UTC node --test --test-name-pattern='recovery|restart|orphan|SIGTERM|stale identity|uncertain|manual wait|pending work|dirty tree|unconfirmed|another daemon' test/parallel-runner.test.mjs
+tests 16 | pass 16 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[damage-red] TZ=UTC node --test --test-name-pattern='damaged intent|inconsistent current task' test/system-curator-recovery.test.mjs
+not ok 1 - inconsistent current task prevents a start with an unfinished run
+not ok 2 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+tests 2 | pass 0 | fail 2 | cancelled 0 | skipped 0 | exit 1
+
+[damage] TZ=UTC node --test --test-name-pattern='damaged intent|inconsistent current task' test/system-curator-recovery.test.mjs
+ok 1 - inconsistent current task prevents a start with an unfinished run
+ok 2 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+tests 2 | pass 2 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[final] TZ=UTC node --test test/system-curator-recovery.test.mjs test/queue.test.mjs test/worker-state.test.mjs
+ok 1 - loadQueue: no file → empty queue, no error
+ok 2 - saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+ok 3 - saveQueue creates the state dir
+ok 4 - loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+ok 5 - loadQueue: drops malformed entries with an error, keeps valid ones
+ok 6 - enqueue appends to the end with addedAt; same plan is not duplicated
+ok 7 - enqueue front puts plan first, moving an existing entry and keeping its addedAt
+ok 8 - enqueue does not mutate the input
+ok 9 - removeAt and moveUp use 0-based indices; out of range → unchanged
+ok 10 - pickNext: empty queue → no target, nothing waiting
+ok 11 - pickNext: first plan with a runnable next task wins
+ok 12 - pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+ok 13 - pickNext: skips finished plans and lists them in doneTargets
+ok 14 - pickNext: reports every waiting plan, also those after the target
+ok 15 - pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+ok 16 - pickNext: all finished → no target, no waiting (caller reports done)
+ok 17 - pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+ok 18 - pickNext: returned target is the queue entry itself
+ok 19 - shouldPreempt: a plan above the current one that became runnable
+ok 20 - shouldPreempt: only plans above the current one count
+ok 21 - shouldPreempt: done or missing plans above are ignored
+ok 22 - shouldPreempt: current plan not in the queue → null
+ok 23 - enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+ok 24 - queue add stores absolute plan and progress paths relative to the project
+ok 25 - enqueue rejects plans outside the project, including sibling prefixes
+ok 26 - enqueue deduplicates absolute and relative paths in both orders without mutating input
+ok 27 - loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+ok 28 - queue add rejects an outside path before checking existence and leaves the queue intact
+ok 29 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+ok 30 - workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+ok 31 - workers: a background plan ages at one hour and resets its wait after service
+ok 32 - workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+ok 33 - workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+ok 34 - workers: auth affects the assigned account without changing attempt or model
+ok 35 - workers: limit affects the assigned account without changing attempt or model
+ok 36 - workers: exclude git conflicts through finalization and until review of uncertain changes
+ok 37 - workers: exclude journal conflicts through finalization and until review of uncertain changes
+ok 38 - workers: exclude nested conflicts through finalization and until review of uncertain changes
+ok 39 - workers: exclude resource conflicts through finalization and until review of uncertain changes
+ok 40 - workers: command and completion serialize in either order, stale task selection fails closed
+ok 41 - workers: private decision report is validated and prompted for both executors
+ok 42 - workers: a second limit renews the only account deadline without charging an attempt
+ok 43 - workers: an old switch without a journal promotes once, including across priorities
+ok 44 - workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+ok 45 - workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+ok 46 - workers: a concurrent pause and completion preserve both writes on disk
+ok 47 - workers: an imported exhausted counter can be retried only for the first unfinished task
+ok 48 - workers: corrupted resource claims cannot silently allow a second assignment
+ok 49 - workers: two active runs cannot shorten a shared account limit by finishing out of order
+ok 50 - workers: old halted and pause-after-task require independent explicit actions
+ok 51 - workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+ok 52 - review: promotion and removal cannot resurrect an imported standalone plan
+ok 53 - review: legacy account wait also applies to the next project
+ok 54 - review: an ambiguous task number never gets assigned
+ok 55 - review: phase pause has a direct resume action and no stale reason
+ok 56 - review: old auth blocks the same account across the queue
+ok 57 - review: legacy queue missing the active plan keeps its unfinished work
+ok 58 - review: reassignment rejects changed task text even with the same id and state version
+ok 59 - live idle dispatcher receives only a queue wake after three minutes, never on dry run
+ok 60 - proven failed service can be started once, without changing worker state
+ok 61 - no start and an explicit reason for manual-stop
+ok 62 - no start and an explicit reason for unknown-failure
+ok 63 - no start and an explicit reason for owner-disabled
+ok 64 - no start and an explicit reason for review
+ok 65 - no start and an explicit reason for service-busy
+ok 66 - no start and an explicit reason for ownership
+ok 67 - no start and an explicit reason for live-group
+ok 68 - no start and an explicit reason for maintenance
+ok 69 - no start and an explicit reason for release
+ok 70 - no start and an explicit reason for paused
+ok 71 - no start and an explicit reason for critical-memory
+ok 72 - repeat checks under the dispatcher lock reject a concurrent change of version
+ok 73 - repeat checks under the dispatcher lock reject a concurrent change of pause
+ok 74 - repeat checks under the dispatcher lock reject a concurrent change of capacity
+ok 75 - repeat checks under the dispatcher lock reject a concurrent change of owner
+ok 76 - repeat checks under the dispatcher lock reject a concurrent change of service
+ok 77 - intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+ok 78 - idle retries wait five minutes, at most two are requested per hour
+ok 79 - crash before action leaves durable intent and forbids replay
+ok 80 - crash after action leaves durable intent and forbids replay
+ok 81 - a timeout is unresolved until a new daemon owns the lock
+ok 82 - fd90571 after interruption at checking reconciles without replay
+ok 83 - fd90571 after interruption at ready reconciles without replay
+ok 84 - real conflict keeps pending and review intact while independent work proceeds
+ok 85 - both worker and transfer groups must be absent, even with no surviving leader
+ok 86 - dispatcher advertises support for this invocation and consumes wake without polling
+ok 87 - systemd adapter requires matching dispatcher capability and starts only the fixed unit
+ok 88 - pause during intent write wins, cancellation does not consume an attempt
+ok 89 - failed unit does not obscure an inconsistent running plan or a missing plan
+ok 90 - a change of current run during the final check invalidates the request
+ok 91 - owner opt-out and a changed configuration prevent any recovery
+ok 92 - blocked Git with no independent work asks for review
+ok 93 - inconsistent current task prevents a start with an unfinished run
+ok 94 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+ok 95 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 96 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 97 - an unverifiable start time cannot authorize killing a process
+ok 98 - empty directory imports the configured primary once, without touching the markdown
+ok 99 - legacy import preserves paused, deadlines, counters, queue order and account data
+ok 100 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 101 - legacy import preserves auth, deadlines, counters, queue order and account data
+ok 102 - legacy import preserves halted, deadlines, counters, queue order and account data
+ok 103 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 104 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 105 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 106 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 107 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 108 - invalid account data and an inconsistent plan identity cannot silently change the target
+ok 109 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 110 - failed rename during import or commit leaves only the previous readable state
+ok 111 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 112 - overlapping writes from the same process cannot overwrite a newer version
+ok 113 - review: first CLI addition preserves the active standalone plan
+ok 114 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 115 - review: codexOnly import binds the legacy deadline to the actual executor
+ok 116 - review: invalid legacy auth data must not be coerced into account names
+ok 117 - legacy completed plan with no next task and currentTask=null has usable status
+ok 118 - legacy completed plan with no next task and currentTask="" has usable status
+ok 119 - legacy completed plan with no next task and currentTask=undefined has usable status
+tests 119 | pass 119 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[regression] TZ=UTC node --test --test-concurrency=2 test/system-curator.test.mjs test/system-curator-service.test.mjs test/runner.test.mjs test/git-delivery.test.mjs test/git-isolation-e2e.test.mjs
+ok 1 - confirm the actual branch after lost
+ok 2 - confirm the actual branch after retry
+ok 3 - exit zero and a local tracking ref are insufficient to confirm receipt
+ok 4 - do not send a local commit outside the verified chain
+ok 5 - restart at verified never replays the release
+ok 6 - restart at ready never replays the release
+ok 7 - restart at sending never replays the release
+ok 8 - restart at checking never replays the release
+ok 9 - restart at retry never replays the release
+ok 10 - restart at confirmed never replays the release
+ok 11 - restart at blocked never replays the release
+ok 12 - restart after acceptance confirms a descendant on the server without a second transfer
+ok 13 - two verified plan intake receipts bridge the remote base and assigned revision
+ok 14 - delivery retry budget is durable and never consumes a task attempt
+ok 15 - one actionable blocker in status, journal and notification: network
+ok 16 - one actionable blocker in status, journal and notification: unknown
+ok 17 - one actionable blocker in status, journal and notification: reject
+ok 18 - one actionable blocker in status, journal and notification: diverged
+ok 19 - one actionable blocker in status, journal and notification: upstream
+ok 20 - one actionable blocker in status, journal and notification: conflict
+ok 21 - one actionable blocker in status, journal and notification: dependency
+ok 22 - legacy pending with checked boxes has no permission to send or replay
+ok 23 - disabled transfer and changed endpoint after restart cannot grant a retry
+ok 24 - new blocker survives a crash after finalization and is announced only once
+ok 25 - history graft cannot hide an unknown parent from delivery checks
+ok 26 - registration revoked before the transfer, unrelated project still finishes
+ok 27 - a concurrent remote advance invalidates the previously authorized retry
+ok 28 - no delivery probes or retries when automatic transfer is off
+ok 29 - confirmed transfer cannot complete a task reopened before finalization
+ok 30 - a late state report cannot replace evidence or bypass the retry delay
+ok 31 - a changed upstream fetch URL also invalidates a pinned push URL
+ok 32 - a transfer cannot proceed after a parallel edit at the last upstream check
+ok 33 - review: hidden index edits during the upstream check stop a shared transfer
+ok 34 - review: a shared task cannot deliver an ignored submodule
+ok 35 - fd90571, expired Curator, 1/1, restart=false, conflict=false
+ok 36 - fd90571, expired Curator, 1/1, restart=false, conflict=true
+ok 37 - fd90571, expired Curator, 1/1, restart=true, conflict=false
+ok 38 - fd90571, expired Curator, 1/1, restart=true, conflict=true
+ok 39 - night queue: normal
+ok 40 - night queue: conflict
+ok 41 - night queue: offline
+ok 42 - night queue: lost
+ok 43 - night queue: stalled
+ok 44 - buildPrompt substitutes placeholders
+ok 45 - captures output and exit code
+ok 46 - step report channel streams complete records for both executors independently of stdout
+ok 47 - step report reader keeps counting after 64 KiB and skips an oversized partial record
+ok 48 - optional step report failure (open) preserves the executor result and cleanup
+ok 49 - optional step report failure (read) preserves the executor result and cleanup
+ok 50 - optional step report failure (handler) preserves the executor result and cleanup
+ok 51 - model adds --model to claude arguments
+ok 52 - no model → no --model
+ok 53 - timeout kills process
+ok 54 - killOrphan kills leftover child
+ok 55 - killOrphan ignores a pid recorded in another boot
+ok 56 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 57 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 58 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 59 - claude: private TMPDIR is removed after ok
+ok 60 - claude: private TMPDIR is removed after error
+ok 61 - claude: private TMPDIR is removed after signal
+ok 62 - claude: private TMPDIR is removed after timeout
+ok 63 - codex: private TMPDIR is removed after ok
+ok 64 - codex: private TMPDIR is removed after error
+ok 65 - codex: private TMPDIR is removed after signal
+ok 66 - codex: private TMPDIR is removed after timeout
+ok 67 - spawn failure also removes private TMPDIR
+ok 68 - pid record failure stops the spawned process and removes its TMPDIR
+ok 69 - TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 70 - claude: timeout stops a stubborn descendant with closed output before returning
+ok 71 - claude: group signal stops a stubborn descendant with closed output before returning
+ok 72 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 73 - codex: timeout stops a stubborn descendant with closed output before returning
+ok 74 - codex: group signal stops a stubborn descendant with closed output before returning
+ok 75 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 76 - neutral levels keep Claude fallback arguments compatible
+ok 77 - Codex receives new-key model and effort for both new and old plan marks
+ok 78 - descendant check handles a PID reaped during stat but propagates other read errors
+ok 79 - CLI starts without observer state, dry run and status are read-only, tick writes privately
+ok 80 - boot timer is independent of web, bounded oneshot ends before the next minute
+ok 81 - active service must own daemon.lock, PID reuse fails closed, text cannot launch commands
+ok 82 - dispatcher failure uses dated snapshot even after workers disappear, repeats one incident
+ok 83 - owner disable persists across a new CLI process and cannot be undone by stale controls
+ok 84 - journal is limited by both size and age, including after clock changes
+ok 85 - separate invocations warm up the second slot conservatively and forget it after a gap
+ok 86 - week without web, two sessions expire at 10:00 MSK, outage at 12:20 and restart
+ok 87 - one writer even when a second process ticks during the first probe
+ok 88 - disk pressure is diagnosed, ENOSPC before rename leaves old state and both pauses intact
+ok 89 - missing workers never trigger import, unsafe storage or bad state never resets owner mode
+ok 90 - clock jumps and delayed timer status cannot authorize a cached queue check
+ok 91 - live queue wins over done primary and offline web, idle only after three full minutes
+ok 92 - empty queue excludes historical primary, standalone work still counts
+ok 93 - quiet long assignment remains healthy and occupies the only slot
+ok 94 - second slot counts only a real dispatcher candidate, never an observation
+ok 95 - owner pauses override readiness, a paused plan leaves its neighbour eligible
+ok 96 - manual step, explicit question and attempt ceiling require the owner
+ok 97 - login, account limit, quota, critical disk and retry are distinct waits
+ok 98 - Git review holds its own resources and cannot mask another ready project
+ok 99 - gap, lost readiness or assignment between checks breaks the idle streak
+ok 100 - failed or stopped service, uncertain ownership, missing or stale pulses allow only diagnostics
+ok 101 - invalid plans, inconsistent preview and damaged worker data never authorize an action
+ok 102 - plans in the same project produce one result for the dispatcher candidate
+ok 103 - changing priority or pausing between samples cannot inherit an old idle interval
+ok 104 - replaying a frozen snapshot or a corrupt previous interval cannot prove idle
+ok 105 - missing or contradictory ownership and capacity data cannot prove readiness
+ok 106 - a missed worker signal breaks the idle streak even when the preview still finds a free slot
+ok 107 - repeated outages have a duration and do not erase local waits
+ok 108 - legacy interruption requires review even when the queue is empty
+ok 109 - a retained manual hold also blocks another plan sharing the resource
+tests 109 | pass 109 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[parallel] TZ=UTC node --test --test-name-pattern='recovery|restart|orphan|SIGTERM|stale identity|uncertain|manual wait|pending work|dirty tree|unconfirmed|another daemon' test/parallel-runner.test.mjs
+ok 1 - two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+ok 2 - SIGTERM drains both groups and leaves neither task eligible for blind retry
+ok 3 - a stale identity cannot kill an unrelated PID or clean another temporary directory
+ok 4 - an unfinished dirty tree blocks its shared resource, independent work continues
+ok 5 - manual wait persists and rechecks, a decision parks only its own plan
+ok 6 - a commit with a required but unconfirmed transfer remains blocked across config changes
+ok 7 - recovery stops an owned descendant when the group leader has already exited
+ok 8 - exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+ok 9 - review: a commit marking another task cannot skip that task on restart
+ok 10 - panel recovery: simultaneous completion and owner pause, first panel
+ok 11 - panel recovery: simultaneous completion and owner pause, first a
+ok 12 - panel recovery: crash before commit or transfer, no second assignment
+ok 13 - panel recovery: crash after commit or transfer, no second assignment
+ok 14 - panel recovery: crash sending commit or transfer, no second assignment
+ok 15 - panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+ok 16 - policy trial: swap, recovery, low memory, solo exclusions and drain
+tests 16 | pass 16 | fail 0 | cancelled 0 | skipped 0 | exit 0
+
+[syntax] node --check and sha256sum for each file below
+a1a3232b02469f5c131ac9c7fb764736dc6db8fbf47e4464803af7472a7be303  lib/dispatcher.mjs
+7156be858e5ba65a406aa4b03391575621379f06f960071e714cb21652c1b071  lib/git-delivery.mjs
+53d90b517fc16ca469e88da45faecb806cebb46ff14efa551dba172ebb0b9b01  lib/runner.mjs
+994c2b3503755cf654f35081430758030da86ed8d4714d6b1d689424bb3a9959  lib/system-curator-recovery.mjs
+ffa32874e3491416b39c11dc301c59e80958c99c7e4c81661184c527a8d46b1d  scripts/system-curator.mjs
+049493862ee8df9ba8dfe6befa5aabd74a6523e0ca6c303fcd129b6d89ac4255  test/system-curator-recovery.test.mjs
+exit 0
