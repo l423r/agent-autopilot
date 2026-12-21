@@ -297,3 +297,11 @@ Git-Isolation-Verified: review full rehearse def2a921d9d6e18a33d56d18c36a4fe2d0b
 ```
 
 - 2026-12-21 12:55:15 UTC Task 9: НЕ СДЕЛАНО — рабочая сверка требует данных вне изолированного дерева; нужен локальный снимок квитанции, версии, служб, очереди, блокировок и удалённой ветки.
+
+### Task 9. Ответ планировщика и снимок рабочей сверки 2026-12-21 13:13 UTC
+
+Сверка на рабочем узле выполнена планировщиком. Использовать эту запись как доказательство для финального артефакта и нового report-result. В изолированной копии повторять обращения к рабочим службам и передачу выпуска не нужно.
+
+- node scripts/git-isolation-release.mjs status --live вернул applied в 2026-12-21T12:50:40.248Z. Квитанция 8d22b7d5-52dd-4f50-a940-69a8b360dff2, runId 2d154ceb-7e4f-4c6c-b0e8-7f5f98e9fe2c, commit 2caed3316d7b155f30f742aebeb510a4533693f0, version def2a921d9d6e18a33d56d18c36a4fe2d0bb4721ca3017d8e5bf6d87e93b2c38. История requested → waiting → stopping → switching → applied. Ошибки установки и отката в ней нет.
+- Независимый пересчёт digest из scripts/git-isolation-release.mjs по установленным каталогам git-isolation/next и previous совпал с active и versions.next c41c110d2c4e24a502d83c0e70704dbd2d039601484b67f04049dcf1ddd5cc31 и versions.previous 4f077261e0285d0bd5c0bc838124d5bc9463bf832fb0c3199e449056827a6ef2 соответственно. Обе службы active, MainPID совпадают с daemon.lock и web/server.pid. Диспетчер PID 112207 выполняет git-isolation/next/autopilot.mjs run. Пульт PID 38175 остался на chat-steer/next, digest совпал с его квитанцией e751e81287c38839927c6c3908b25c56d45253dbacabee910c91a29a18f10afa.
+- node autopilot.mjs status и queue list показывают 28 планов, первые два Git 8/9 и Куратор 3/9. Общей паузы нет. Единственная блокировка ресурса при сверке относится к запуску Куратора 14506f26-9a73-4b81-8efe-36e84c1648a2, diverged до первой попытки отправки. Причина — локальный a06cebb от остановленной с вопросом Task 9 (pushStatus skipped). По журналу запусков и Git подтверждена цепочка 2caed33 → a06cebb → 851e231 без расхождения. После обычной отправки планировщиком git ls-remote origin refs/heads/main подтвердил 851e2310f473a85baf52c59a575241dca302aa81 в 13:13:05 UTC. Для снятия ожидания используются адресные answer и review. Запуск повторной Task 9 диспетчером после сверки подтверждает продолжение очереди. Внешнюю операцию Task 8 не повторять.
