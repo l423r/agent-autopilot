@@ -55,7 +55,8 @@
   .typing { align-self: flex-start; color: var(--muted); font-size: 14px; display: none; }
   .typing.on { display: block; }
 
-  .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+  .md > :first-child, .md > .message-content > :first-child { margin-top: 0; }
+  .md > :last-child, .md > .message-content > :last-child { margin-bottom: 0; }
   .md h3 { font-size: 17px; margin: 10px 0 6px; }
   .md p { margin: 6px 0; }
   .md ul, .md ol { margin: 6px 0; padding-left: 22px; }
@@ -373,7 +374,7 @@
   #chat-context p { margin: 3px 0; }
   #chat-controls { flex-basis: 100%; font-size: 13px; }
   .workspace-panel summary, .msg summary, .workspace-head summary, #chat-context summary { cursor: pointer; min-height: 44px; align-content: center; }
-  .msg:has(.message-actions) { position: relative; min-height: 44px; padding-right: 47px; }
+  .msg.assistant, .msg:has(.message-actions) { position: relative; min-height: 44px; padding-right: 47px; }
   .msg .message-actions { font: 13px/1.35 system-ui; white-space: normal; }
   .msg .message-actions summary { position: absolute; top: 0; right: 0; display: grid; place-items: center;
     width: 44px; height: 44px; list-style: none; font-size: 19px; border-radius: 12px; }
@@ -457,6 +458,11 @@
     .workspace-head h2 { flex-basis: 100%; }
     .workspace-head { gap: 4px; }
     .workspace-head .btn { padding-inline: 8px; }
+  }
+  @media (max-width: 480px) {
+    .composer:has(#steer-btn:not(.hidden)) #input { flex-basis: 100%; }
+    .composer:has(#steer-btn:not(.hidden)) :is(.attach, #voice-mic, #steer-btn, #stop-btn) { order: 1; }
+    #steer-btn { margin-left: auto; }
   }
   @media (max-width: 420px) {
     #chat-scroll { flex-basis: 88px; }
@@ -1704,14 +1710,14 @@ let renderQueued = false;
 
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
 const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
-const streamTop = () => streamBubble?.isConnected
-  ? streamBubble.getBoundingClientRect().top - scroller.getBoundingClientRect().top : undefined;
+const streamTop = (node = streamBubble) => node?.isConnected
+  ? node.getBoundingClientRect().top - scroller.getBoundingClientRect().top : undefined;
 
-function restoreChatScroll(top, previousStreamTop) {
+function restoreChatScroll(top, previousStreamTop, node = streamBubble) {
   scroller.scrollTop = top;
   // An inserted clarification must not move the passage currently being read.
-  if (previousStreamTop < 0 && streamBubble?.isConnected)
-    scroller.scrollTop += streamTop() - previousStreamTop;
+  if (previousStreamTop < 0 && node?.isConnected)
+    scroller.scrollTop += streamTop(node) - previousStreamTop;
 }
 
 function bubble(role, text, at, images) {
@@ -1824,7 +1830,9 @@ function setBusy(on, available = false) {
   $('steer-btn').classList.toggle('hidden', !canSteer);
   $('stop-btn').classList.toggle('hidden', !on);
   $('typing').classList.toggle('on', on && !streamText);
-  if (!on && streamBubble) { streamBubble.remove(); streamBubble = null; }
+  // Keep the text in place until history replaces it. Removing it here
+  // collapses a long reply and clamps the reader's scroll position.
+  if (!on) streamBubble?.classList.remove('streaming');
   updateSuggestion();
   updateSend();
 }
@@ -2227,6 +2235,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     const sticking = nearBottom();
     const previousTop = scroller.scrollTop;
     const previousStreamTop = streamTop();
+    const previousRun = runId;
     const entries = new Map([...olderEntries, ...h.entries].map(e => [e.id, e]));
     if (!olderEntries.length) nextBefore = h.nextBefore;
     if (messageId || olderEntries.length) olderEntries = [...entries.values()];
@@ -2256,7 +2265,11 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       } else chatNotice('Сообщение недоступно', true);
     } else if (initialize && top !== undefined) scroller.scrollTop = top;
     else if (sticking || initialize) toBottom();
-    else restoreChatScroll(previousTop, previousStreamTop);
+    else {
+      const last = renderedEntries.at(-1);
+      const completed = !busy && last?.role === 'assistant' && last.runId === previousRun;
+      restoreChatScroll(previousTop, previousStreamTop, completed ? msgs.lastElementChild : streamBubble);
+    }
     markRead(scope);
     refreshTopicMenu();
   } catch (error) {

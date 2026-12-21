@@ -12,7 +12,10 @@ if (args[0] === 'exec') {
 } else {
   let threadId = 'thread-A';
   const turnId = 'turn-A';
-  const notify = (method, data) => send({ method, params: { threadId, turnId, ...data } });
+  const notify = (method, data) => {
+    if (mode === 'paint' && data.item === tool) log({ method, turnId, tool: tool.type });
+    send({ method, params: { threadId, turnId, ...data } });
+  };
   const tool = { id: 'tool', type: 'commandExecution', command: 'private' };
   const finish = text => {
     notify('item/completed', { item: tool });
@@ -45,6 +48,10 @@ if (args[0] === 'exec') {
         notify('item/agentMessage/delta', { itemId: 'intro', delta: 'На' });
         notify('item/agentMessage/delta', { itemId: 'intro', delta: 'чал' });
         notify('item/completed', { item: { type: 'agentMessage', id: 'intro', text: 'Начал' } });
+        if (mode === 'long') {
+          const text = Array.from({ length: 60 }, (_, i) => 'Образец №' + i).join('\n\n');
+          notify('item/completed', { item: { type: 'agentMessage', id: 'samples', text } });
+        }
         notify('item/started', { item: tool });
         if (mode === 'normal' || mode === 'early') finish('ответ');
         if (mode === 'linger') {
@@ -81,7 +88,10 @@ if (args[0] === 'exec') {
         }
         if (mode === 'ended') return finish('закончил');
         ok({ turnId });
-        if (++count === 2) finish(params.input[0].text);
+        if (++count === 2) {
+          const text = params.input[0].text;
+          finish(mode === 'paint' ? 'Цвет машины — ' + text.toLowerCase() + '.' : text);
+        }
         break;
     }
   });
