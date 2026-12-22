@@ -1,0 +1,39 @@
+TAP version 13
+# Subtest: refused shell permits Curator return only with the verified previous page
+not ok 1 - refused shell permits Curator return only with the verified previous page
+  ---
+  duration_ms: 13329.245455
+  type: 'test'
+  location: '/worktree/test/curator-recovery.test.mjs:349:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/tmp/recovery-XXXXXX/shell/backup.html'"
+  code: 'ENOENT'
+  stack: |-
+    lstatSync (node:fs:1722:25)
+    regular (file:///worktree/scripts/unified-shell-release.mjs:26:16)
+    verifyBackup (file:///worktree/scripts/unified-shell-release.mjs:85:15)
+    transact (file:///worktree/scripts/unified-shell-release.mjs:129:5)
+    Module.release (file:///worktree/scripts/unified-shell-release.mjs:72:18)
+    TestContext.<anonymous> (file:///worktree/test/curator-recovery.test.mjs:363:29)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"20648fa1407ecda31a0e5514b07e657d6fa82828c01c943eb185cebbfee40bb7","matched":["id","runId","planId","head"]}
+1..0
+# Subtest: test/system-curator-release.test.mjs
+ok 2 - test/system-curator-release.test.mjs
+  ---
+  duration_ms: 298.32018
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13870.192659
+exit=1

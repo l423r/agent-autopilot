@@ -126,6 +126,15 @@ async function transact(mode, { dir, web, runtime, authorize, probe, validate })
     check(saved.id && old === previous && base === curatorVersion() && /^[a-f0-9]{64}$/.test(next)
       && version === sha(JSON.stringify({ curator: base, previous: old, next, node, inputs }))
       && version === build().manifest.version, 'wrong-release');
+    // A refused stage never exchanged the served page. Its private backup
+    // may not exist yet. Confirm the original package and page directly.
+    if (mode === 'status' && saved.phase === 'refused') {
+      check(saved.history?.length === 1 && saved.history[0].phase === 'refused'
+        && saved.active === undefined && saved.backup === previous, 'wrong-release');
+      verify(previous);
+      await confirm(previous, runtime(previous));
+      return saved;
+    }
     verifyBackup(saved.active);
     if (mode === 'rollback') {
       check(['applied', 'switching', 'rolling-back', 'rollback-failed'].includes(saved.phase), 'inactive');

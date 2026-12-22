@@ -316,9 +316,59 @@ test('applied evidence goes only to assigned final tasks without config, chats, 
     const data = JSON.parse(read(file));
     assert.equal(data.assignment.runId, runId);
     assert.equal(data.checking, true);
+    const gap = { ...obs, journal: [...obs.journal.slice(0, -1), { at: now - 5000, stale: true }, obs.journal.at(-1)] };
+    op.publishEvidence(cfg, r, gap);
+    assert.equal(JSON.parse(read(file)).checking, false);
     assert.equal(data.id, r.id);
     assert.deepEqual(data.ticks, [now - 80000, now - 1000].map(n => new Date(n).toISOString()));
     chmodSync(tmpDir, 0o755);
     assert.throws(() => op.publishEvidence(cfg, r, obs), /unsafe-permissions/);
   }
+});
+
+test('interruption before systemd start requires verified requested package and resumes once', async t => {
+  const f = await stand(t);
+  const { host, op, run, cfg, dir } = f;
+  host.start = () => { throw Error('interrupted'); };
+  await f.invoke('preflight');
+  await assert.rejects(f.invoke('handoff'), /interrupted/);
+  const current = () => op.reconcile(dir, cfg, run.runId, status(dir));
+  const pending = await current();
+  assert.equal(pending.phase, 'requested');
+  const file = join(dir, 'executor/scripts/curator-recovery.mjs');
+  const before = read(file);
+  appendFileSync(file, '// change');
+  await assert.rejects(current(), /package-changed/);
+  put(file, before);
+  await assert.rejects(f.invoke('handoff'), /already-requested/);
+  assert.equal((await f.advance()).phase, 'waiting');
+  assert.equal((await current()).id, pending.id);
+  await f.confirmed(pending.id);
+});
+
+test('refused shell permits Curator return only with the verified previous page', async t => {
+  const f = await stand(t);
+  const { op, host, dir, page } = f;
+  await f.invoke('preflight');
+  const accepted = await f.invoke('handoff');
+  await f.confirmed(accepted.id);
+  updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.paused = true; s.waitReason = 'paused'; });
+  assert.equal((await f.advance()).phase, 'applied');
+  const options = { dir: host.shellDir, web: join(dir, 'next/web'), authorize: () => 'shell',
+    runtime(hash) { shell.verifyBase(dir, hash); return 'pid'; }, probe() {}, validate() { throw Error('refused'); } };
+  await assert.rejects(shell.release('handoff', options), /refused/);
+  const verify = () => op.checkShellReturn(() => shell.release('status', options));
+  assert.equal((await shell.release('status', options)).phase, 'refused');
+  rmSync(join(host.shellDir, 'backup.html'));
+  assert.equal((await shell.release('status', options)).phase, 'refused');
+  await verify();
+  await assert.rejects(op.checkShellReturn(async () => ({ phase: 'switching' })), /interface-changed/);
+  const file = join(options.web, 'index.html');
+  const old = read(file);
+  assert.equal(sha(old), page.previous);
+  appendFileSync(file, 'changed');
+  await assert.rejects(verify(), /base-changed/);
+  put(file, old);
+  curator.prepareReturn(dir, f.cfg);
+  assert.equal((await f.advance()).phase, 'rolled-back');
 });

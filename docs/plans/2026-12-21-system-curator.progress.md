@@ -293,3 +293,9 @@ System-Curator-Verified: review full rehearse db1b132aac991235a39ae24cb4330ffed0
 ```
 
 - 2026-12-22 16:10:59 UTC Task 9: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: доверенному оператору установить причину check-failed и подтвердить следующий шаг выпуска.
+
+## Восстановление после отката
+
+22 декабря 2026 года. [Независимое ревью и повторная проверка](2026-12-22-curator-recovery.progress.md#task-3-независимое-ревью-и-итоговые-тесты). `TZ=UTC npm test` — [1737/1737](../evidence/2026-12-22-curator-recovery-task3/curator.log#L10752). `node scripts/system-curator-release.mjs rehearse --isolated` — [41/41](../evidence/2026-12-22-curator-recovery-task3/rehearsal-curator.log#L251), `rehearsed`. Оба кода 0, ошибок, отмен и пропусков нет. [Сверка версий](../evidence/2026-12-22-curator-recovery-task3/after.log) и [репетиция восстановления](../evidence/2026-12-22-curator-recovery-task3/rehearsal-recovery.log) относятся только к стенду. Рабочая установка этой версии не подтверждена.
+
+System-Curator-Verified: review full rehearse a96793f6e91e5f631020a66dcab3adcf31a3a93733b464a3f1884ad596f3a770

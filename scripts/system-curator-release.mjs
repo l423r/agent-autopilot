@@ -264,10 +264,12 @@ export function prepareReturn(dir, cfg) {
     inspect(dir, r, ['previous', 'previous-web', 'executor']);
     check(digest(join(dir, 'backup')) === r.backup, 'backup-corrupt');
     const config = sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
-    const result = record(dir, 'requested', { undo: true, config, originalBackup: r.backup, backup: null });
+    // Drop the systemd stop marker first. A crash here leaves an applied
+    // receipt that advance can seal again, never a blocked return request.
     rmSync(join(dir, 'finished'));
     syncDir(dir);
-    return result;
+    return record(dir, 'requested', { undo: true, config, originalConfig: r.config,
+      originalBackup: r.backup, backup: null });
   }));
 }
 
@@ -390,7 +392,7 @@ export async function advance(dir, io) {
     // A refused return has not stopped anything. Retain the active receipt
     // and its backup so status and a subsequent explicit return remain valid.
     if (r.undo) return finish(dir, cfg, record(dir, 'applied', {
-      ...failure(error, stage), undo: false, backup: r.originalBackup,
+      ...failure(error, stage), undo: false, backup: r.originalBackup, config: r.originalConfig ?? r.config,
     }));
     return finish(dir, cfg, record(dir, 'refused', failure(error, stage)));
   }

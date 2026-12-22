@@ -148,6 +148,12 @@ export async function reconcile(dir, cfg, runId, r) {
   }
   check(r.recovery && (!runId || runId === r.runId), 'wrong-receipt');
   verifyRecovery(dir, cfg, r);
+  if (r.phase === 'requested') {
+    inspect(dir, r, ['previous', 'previous-web', 'executor', ...(!r.undo ? ['next'] : [])]);
+    check(!stat(join(dir, 'finished')) && same(json(join(dir, 'receipt.json')), r)
+      && sha(bytes(join(dir, 'proxy.json'), 0o077)) === r.proxy
+      && sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077)) === r.config, 'source-changed');
+  }
   if (!runId || r.undo || r.phase !== 'waiting') return r;
   const manifest = json(join(dir, 'manifest.json'));
   inspect(dir, r, ['previous', 'previous-web', 'executor', 'next']);
@@ -166,10 +172,11 @@ export function publishEvidence(cfg, r, obs) {
       .every(hash => /^[a-f0-9]{64}$/.test(hash))
     && [r.head, r.commit].every(hash => /^[a-f0-9]{40}$/.test(hash)), 'wrong-receipt');
   const now = Date.now();
-  const ticks = [...new Set(obs.journal.filter(e => Number.isSafeInteger(e.at) && e.stale === false
-    && e.at >= Date.parse(r.at) && e.at <= now).map(e => e.at))].sort((a, b) => a - b).slice(-2);
+  const ticks = obs.journal.filter(e => typeof e.stale === 'boolean').slice(-2)
+    .filter(e => Number.isSafeInteger(e.at) && e.stale === false && e.at >= Date.parse(r.at) && e.at <= now)
+    .map(e => e.at);
   const checking = obs.enabled === true && obs.stale === false && ticks.length === 2
-    && ticks[1] === obs.lastAt && now - obs.lastAt <= 90000;
+    && ticks[0] < ticks[1] && ticks[1] === obs.lastAt && now - obs.lastAt <= 90000;
   return withStateLock(cfg.stateDir, () => {
     const state = loadWorkerState(cfg.stateDir);
     const runs = Object.values(state.runs).filter(run => !run.finishedAt && run.projectDir === cfg.autopilotDir
@@ -197,6 +204,10 @@ export function publishEvidence(cfg, r, obs) {
 
 const shellDir = '/var/lib/agent-autopilot-unified-shell';
 
+export async function checkShellReturn(shellStatus) {
+  check(['rolled-back', 'refused'].includes((await shellStatus()).phase), 'interface-changed');
+}
+
 async function main(mode, flag) {
   check(process.argv.length === 4, 'invalid-mode');
   if (mode === 'rehearse' && flag === '--isolated') {
@@ -218,6 +229,12 @@ async function main(mode, flag) {
   if (mode === 'status') {
     const current = await liveStatus('status');
     const r = await reconcile(journal, cfg, runId, current);
+    if (r.phase === 'requested' && r.recovery && property(worker, 'ActiveState') === 'inactive') {
+      checkWorker(journal, units, property);
+      checkBases(r.versions.previous);
+      check(same(json(join(journal, 'receipt.json')), r), 'wrong-receipt');
+      return { ...r, workerStartRequired: true };
+    }
     if (r.phase !== 'applied') return r;
     const { verifyBase } = await import('./unified-shell-release.mjs');
     verifyBase(journal, sha(bytes(join(journal, 'next/web/index.html'))));
@@ -232,7 +249,7 @@ async function main(mode, flag) {
     verifyRecovery(journal, cfg, r);
     if (stat(shellDir)) {
       const { shellStatus } = await import('./unified-shell-release.mjs');
-      check((await shellStatus()).phase === 'rolled-back', 'interface-changed');
+      await checkShellReturn(shellStatus);
     }
     return liveStatus('rollback');
   }

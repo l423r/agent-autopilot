@@ -1142,6 +1142,34 @@ test('prepare missing systemCurator only after owner verification and return the
   assert.equal(read(file), raw);
 });
 
+test('interruption removing finished never leaves a blocked return request', async t => {
+  const f = await fixture(t);
+  f.request();
+  await f.step();
+  f.finish();
+  const installed = await f.step();
+  const fs = (await import('node:fs')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const remove = fs.rmSync;
+  try {
+    fs.rmSync = (file, ...args) => {
+      if (file === join(f.dir, 'finished')) throw Error('interrupted');
+      return remove(file, ...args);
+    };
+    syncBuiltinESMExports();
+    assert.throws(() => f.prepareReturn(f.dir, f.cfg), /interrupted/);
+  } finally {
+    fs.rmSync = remove;
+    syncBuiltinESMExports();
+  }
+  assert.equal((await f.step()).phase, 'applied');
+  rmSync(join(f.dir, 'finished'));
+  assert.deepEqual(await f.step(), installed);
+  assert.equal(read(join(f.dir, 'finished')), 'applied');
+  f.prepareReturn(f.dir, f.cfg);
+  assert.equal((await f.step()).phase, 'rolled-back');
+});
+
 test('review: a rejected return keeps the active Curator and permits a verified retry', async t => {
   const f = await fixture(t);
   f.request();
@@ -1149,12 +1177,14 @@ test('review: a rejected return keeps the active Curator and permits a verified 
   f.finish();
   const installed = await f.step();
   assert.equal(installed.phase, 'applied');
+  appendFileSync(join(f.home, 'config.json'), ' ');
   f.prepareReturn(f.dir, f.cfg);
   f.io.free = () => 0;
   const rejected = await f.step();
   assert.equal(rejected.reason, 'no-space');
   assert.equal(rejected.phase, 'applied');
   assert.equal(rejected.backup, installed.backup);
+  assert.equal(rejected.config, installed.config);
   assert.equal(rejected.active, installed.active);
   assert.equal(f.io.timerActive(), true);
   assert.equal(f.state().policyGuard, undefined);

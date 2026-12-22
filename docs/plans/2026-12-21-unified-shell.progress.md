@@ -135,3 +135,9 @@ Unified-Shell-Verified: review full rehearse 4166abb190902fa84b24164da6e9b8af0da
 - `node scripts/unified-shell-release.mjs rehearse --isolated` — [17/17, rehearsed](../evidence/2026-12-22-release-history-task3/rehearsal-shell.log#L108), код 0. Ошибок, пропусков и отмен нет. Проверены замена страницы и возврат на базу Куратора `db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412` с сохранением ответа и черновика. Все переходы выполнены на стенде. Установки на сервер не было.
 
 Unified-Shell-Verified: review full rehearse 6adff8c7a096cf995a7b44ba9f1cf826b6367e91480a7cfa3b64a9360c15c62d
+
+## Восстановление после отката
+
+22 декабря 2026 года. [Независимое ревью и повторная проверка](2026-12-22-curator-recovery.progress.md#task-3-независимое-ревью-и-итоговые-тесты). `TZ=UTC npm test` — [1737/1737](../evidence/2026-12-22-curator-recovery-task3/shell.log#L10752). `node scripts/unified-shell-release.mjs rehearse --isolated` — [17/17](../evidence/2026-12-22-curator-recovery-task3/rehearsal-shell.log#L107), `rehearsed`. Оба кода 0, ошибок, отмен и пропусков нет. [Сверка версий](../evidence/2026-12-22-curator-recovery-task3/after.log) и [репетиция восстановления](../evidence/2026-12-22-curator-recovery-task3/rehearsal-recovery.log) относятся только к стенду. Рабочая установка этой версии не подтверждена.
+
+Unified-Shell-Verified: review full rehearse 14eab81c931eb13eb12aeb613c2e29373acab6407fe070424c8610438ef8b837
