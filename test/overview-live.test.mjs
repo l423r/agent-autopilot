@@ -129,7 +129,7 @@ test('ревью обзора: прежняя ссылка ручного шаг
   const path = join(projects[0].projectDir, 'plan.md');
   writeFileSync(path, '### Task 1: [manual] Согласование\n- [ ] Разрешить?');
   await page.reload();
-  await button(overview, 'Все решения (3)').click();
+  await button(overview, 'Ручные проверки · 1').click();
   const link = overview.locator('.overview-card-question').filter({ hasText: 'Разрешить?' }).getByRole('link');
   await link.waitFor();
   writeFileSync(path, '### Task 1: Новая работа\n- [ ] Новый шаг');
@@ -147,7 +147,7 @@ test('ревью обзора: ручная отметка привязана к
   writeFileSync(path, '### Task 1: [manual] Согласование\n- [ ] Разрешить?');
   update(s => Object.assign(s.plans[ids[2]], { question: null }));
   await page.reload();
-  await button(overview, 'Все решения (2)').click();
+  await button(overview, 'Ручные проверки · 1').click();
   await overview.locator('.overview-card-question').filter({ hasText: 'Разрешить?' }).getByRole('link').click();
   const step = page.locator('#worker-plan').getByRole('checkbox');
   await step.waitFor();
@@ -167,7 +167,6 @@ test('ревью обзора: ручная отметка привязана к
 
 test('видимый цикл, перестановка очереди, фокус и исчезновение вопроса', async t => {
   const { page, overview, update, snapshots, posts, ids } = await fixture(t);
-  await button(overview, 'Все решения (2)').click();
   const limitWindows = overview.locator('#overview-limit-details');
   await limitWindows.locator('summary').click();
   const queue = overview.locator('#overview-queue a.overview-row');
@@ -325,7 +324,6 @@ test('до импорта доступна только общая команд�
 test('открытие исчезнувшего вопроса без ручного шага не показывает другую задачу', async t => {
   const { page, overview, update, ids, posts } = await fixture(t);
   const question = overview.locator('.overview-card-question').filter({ hasText: 'Гамма' });
-  await button(overview, 'Все решения (2)').click();
   update(s => { Object.assign(s.plans[ids[2]], { status: 'idle', question: null }); });
   await question.getByRole('link').click();
   await page.locator('#worker-plan').getByText('Уже решено').waitFor();

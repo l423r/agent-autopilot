@@ -92,7 +92,7 @@ test('two live assignments use one version, separate task counts, pauses, stops 
     Object.assign(s.plans[retry], { status: 'sleeping', waitReason: 'retry', nextAttemptAt: at(-3) });
     Object.assign(s.plans[ask], { status: 'waiting-user', waitingTask: 'Task 7', question: 'Отправлять?', waitingSince: at(20) });
     Object.assign(s.plans[m], { status: 'waiting-user', waitingTask: 'Task 7', waitingUser: { task: 'Task 7', since: at(10) } });
-    Object.assign(s.plans[stop], { status: 'halted', reason: 'NONPUBLIC', updatedAt: at(1) });
+    Object.assign(s.plans[stop], { status: 'halted', reason: 'Сбой /root/NONPUBLIC', updatedAt: at(1) });
     s.plans[paused].paused = true;
     s.plans[a].paused = true;
     s.heartbeatAt = at(0);

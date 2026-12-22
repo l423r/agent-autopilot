@@ -465,7 +465,7 @@ async function inspectScreens(f, target, first, second) {
     };
     await page.goto(f.base);
     await page.locator('#overview-work').getByText('Проверяет фильтр цены').waitFor();
-    await page.locator('#overview-decisions').getByRole('link', { name: 'Открыть вопрос' }).waitFor();
+    await page.locator('#overview-decisions').getByRole('link', { name: 'К ручному шагу' }).waitFor();
     await shot('overview', page.locator('#tab-overview'));
 
     await page.goto(f.topic);

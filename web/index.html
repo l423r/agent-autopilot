@@ -609,6 +609,10 @@
   .overview-project-icon[data-color="2"] { background: #173d3c; color: #65decf; }
   .overview-card-question { background: linear-gradient(120deg, #2a2429, #241f2b); border-color: #594431; padding-block: 22px; }
   .overview-card-question .overview-button { margin-top: 16px; }
+  .attention-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .attention-types .overview-button { min-height: 44px; }
+  .attention-types [aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+  .attention-plan { min-width: 0; overflow-wrap: anywhere; }
   .overview-card-result .overview-button { margin-top: 9px; }
   .overview-card-result h3 + p { margin-top: 7px !important; }
   .overview-card-work { position: relative; isolation: isolate; overflow: hidden; padding: 28px;
@@ -1385,7 +1389,7 @@ async function showLocation() {
     restoreQueueFocus(saved);
   } else if (tab === 'status' && fragment.has('target')) {
     await showing;
-    if (address === renderedAddress) focusStatusTarget(fragment.get('target'), planId);
+    if (address === renderedAddress) focusStatusTarget(fragment.get('target'), planId, taskId);
   }
   return showing;
 }
@@ -1761,11 +1765,13 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
   const address = renderedAddress;
   try {
     let decisionVersion;
+    let attention;
     if (decision) {
       const { decisions, version } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
       if (renderedAddress !== address) return;
-      if (!decisions.items.some(item => item.taskId === taskId && item.reason === decision && (item.step ?? 0) === step)) {
-        tasks.replaceChildren(el('li', 'note', decisions.status === 'ok' ? 'Уже решено' : 'Вопрос недоступен'));
+      attention = decisions.items.find(item => item.taskId === taskId && item.reason === decision && (item.step ?? 0) === step);
+      if (!attention) {
+        tasks.replaceChildren(el('li', 'note', decisions.status === 'ok' ? 'Уже решено' : 'Часть данных недоступна'));
         title.focus();
         return;
       }
@@ -1777,7 +1783,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     if (renderedAddress !== address) return;
     title.textContent = project + ' / ' + (data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
     const target = data.tasks.find(task => task.id === taskId);
-    if (taskId && (!target || target.done || (step && !target.manual)) && (step || decision)) {
+    if (step && (!target || target.done || !target.manual)) {
       tasks.replaceChildren(el('li', 'note', 'Уже решено'));
       title.focus();
       return;
@@ -1789,6 +1795,15 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       address: () => ({ project, plan, version }),
     }) };
     renderTasks(tasks, data, new Set(target ? [taskId] : []), context);
+    if (attention && decision !== 'manual') {
+      const notice = el('li', 'note', attention.text);
+      if (taskId && (!target || target.done)) notice.append(el('p', 'meta', 'Указанная задача недоступна.'));
+      if (decision === 'question' && decisionVersion != null) {
+        notice.append(' ', overviewLink('К вопросу в Статусе',
+          tabHash('status', { target: 'question', planId, ...(taskId && { task: taskId }) }), 'arrow-up-right', 'text', true));
+      }
+      tasks.prepend(notice);
+    }
     const stepRow = step > 0 && [...tasks.children].find(row => row.dataset.id === taskId)
       ?.querySelectorAll('.body li.task')[step - 1];
     if (stepRow && !stepRow.classList.contains('done')) {
@@ -1827,7 +1842,8 @@ function workerCard(plan, run) {
       : `Готово ${step.completed} из ${step.total} шагов`));
   } else {
     if (plan.next) card.append(el('p', 'meta', `${plan.next.id} · ${plan.next.title}`));
-    const state = plan.reason ?? workerStates[plan.status];
+    const state = plan.reason ?? (plan.next?.manual && !plan.question && ['idle', 'waiting-user'].includes(plan.status)
+      ? 'Ручная проверка' : workerStates[plan.status]);
     if (state) card.append(el('p', plan.status === 'halted' ? 'worker-error' : 'meta', state));
     if (plan.nextAttemptAt) card.append(el('p', 'meta', `Следующая попытка в ${reportTime.format(new Date(plan.nextAttemptAt))}`));
   }
@@ -1909,24 +1925,29 @@ function renderWorkers(view) {
     return node;
   }));
   const extra = view.plans.filter(p => !p.queued && !activePlan(p.planId)
-    && (p.question || p.retry || p.review || p.planId === view.standalonePlanId));
+    && (p.question || p.retry || p.review || p.status === 'halted' || p.status === 'auth' || p.planId === view.standalonePlanId));
   const pending = queued.filter(p => !activePlan(p.planId));
   queueGroups($('workers-queue'), pending, plan => workerCard(plan), queued.length ? 'Нет предстоящих планов' : 'Очередь пуста', 'div');
   if (extra.length) $('workers-queue').append(el('div', 'phase', 'Вне очереди'), ...extra.map(plan => workerCard(plan)));
-  $('workers-questions').replaceChildren(...view.plans.filter(p => p.question).map(p => {
+  const questions = view.plans.filter(p => p.question);
+  const questionCards = questions.map(p => {
     const card = el('article', 'worker-card');
     card.tabIndex = -1;
     card.dataset.planId = p.planId;
+    card.dataset.taskId = p.taskId ?? '';
     card.id = `worker-question-${p.planId}`;
-    card.append(el('h3', 'worker-name', `Нужно решение · ${p.project} / ${p.planTitle}`),
+    card.append(el('h3', 'worker-name', `Вопрос · ${p.project} / ${p.planTitle}`),
       el('p', '', p.question),
       workerButton('Решение принято', button => workerAction({ type: 'answer', planId: p.planId, taskId: p.taskId }, button)));
     return card;
-  }));
+  });
+  if (questionCards.length) questionCards.unshift(el('h2', '', 'Вопросы · ' + questions.length));
+  $('workers-questions').replaceChildren(...questionCards);
 
   // Polling must not freeze the dashboard or move focus to a different project.
   if (card) {
-    const next = [...group.querySelectorAll('article')].find(node => node.dataset.planId === card.dataset.planId);
+    const next = [...group.querySelectorAll('article')].find(node =>
+      node.dataset.planId === card.dataset.planId && node.dataset.taskId === card.dataset.taskId);
     const target = focus === card ? next : [...(next?.querySelectorAll('button, select, summary') ?? [])]
       .find(node => node.tagName === focus.tagName && node.textContent === focus.textContent);
     if (target) {
@@ -4752,7 +4773,7 @@ $('project-releases').addEventListener('click', () => {
   if (project) openReleases(project);
 });
 
-function openCurator(project, choice, { requirePlanChoice = false } = {}) {
+function openCurator(project, choice, { requirePlanChoice = false, issuePlanId } = {}) {
   const { projectId } = project;
   const body = el('div', 'curator');
   body.tabIndex = -1;
@@ -4781,6 +4802,7 @@ function openCurator(project, choice, { requirePlanChoice = false } = {}) {
       body.replaceChildren(el('p', 'bad', error.message), action('Повторить', refresh));
     }
   }
+  let focusIssue = Boolean(issuePlanId);
   function render(data) {
     const { plans, version, enabled, scope, planIds, log } = data;
     const state = el('div', 'memory-card');
@@ -4835,6 +4857,8 @@ function openCurator(project, choice, { requirePlanChoice = false } = {}) {
         action('Посмотреть разницу', () => edit()));
       body.append(card);
     }
+    let addressed;
+    if (data.issues.length) body.append(el('h3', '', 'Обращения по завершённым планам · ' + data.issues.length));
     for (const issue of data.issues) {
       const plan = plans.find(p => p.planId === issue.planId);
       if (!plan) continue;
@@ -4842,7 +4866,9 @@ function openCurator(project, choice, { requirePlanChoice = false } = {}) {
       card.append(el('strong', '', displayPlan(plan)), el('p', '', issue.text),
         action('Вопрос рассмотрен', () => submit({ action: 'acknowledge', planId: plan.planId })));
       body.append(card);
+      if (issue.planId === issuePlanId) addressed = card;
     }
+    if (issuePlanId && !addressed) body.append(el('p', 'note', 'Обращение уже закрыто или недоступно.'));
     if (!enabled) {
       if (!plans.length) body.append(el('p', '', 'У проекта пока нет планов.'));
       const kind = el('select');
@@ -4897,6 +4923,11 @@ function openCurator(project, choice, { requirePlanChoice = false } = {}) {
     if (!log.length) history.append(el('p', '', 'Действий пока нет.'));
     for (const item of [...log].reverse()) history.append(el('p', '', time(item.at) + ' · ' + item.text));
     body.append(actions, history);
+    if (addressed && focusIssue) {
+      addressed.tabIndex = -1;
+      addressed.focus();
+      focusIssue = false;
+    }
   }
   refresh();
 }
@@ -5632,7 +5663,7 @@ let shellProjectsRequest;
 let overviewView;
 let overviewRequest = 0;
 let overviewReady = false;
-let overviewDecisionsOpen = false;
+let overviewAttentionType = readSession('overview-attention', '');
 
 function outline(name) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -5817,37 +5848,81 @@ function renderOverviewWork(view) {
   if (active && now.status === 'partial') box.append(overviewNotice(now.status, ''));
 }
 
+const attentionLabels = { question: 'Вопросы', manual: 'Ручные проверки', stop: 'Остановки', curator: 'Куратор' };
+const attentionType = item => item.blocking ? 'stop' : item.reason;
+const attentionKey = item => [item.planId, item.reason, item.taskId, item.step].join('/');
+const attentionCard = key => [...$('overview-decisions').querySelectorAll('[data-attention-key]')]
+  .find(node => node.dataset.attentionKey === key);
+
 function decisionCard(item, at) {
   const card = el('article', 'overview-card overview-card-question');
-  const target = item.taskId && item.plan ? overviewPlanHash(item, item.reason) : tabHash('status');
-  card.append(overviewIdentity(item, overviewWhen(item.since, at)), el('h3', '', item.text),
-    item.reason === 'curator' && !item.taskId
-      ? action('Открыть вопрос', () => openCurator({ name: item.project, projectId: item.projectId }, item.plan))
-      : overviewLink('Открыть вопрос', target, 'arrow-up-right', 'amber', true));
+  card.dataset.attentionKey = attentionKey(item);
+  const identity = overviewIdentity(item, el('span', 'overview-meta attention-plan', '/ ' + item.planTitle));
+  const time = overviewWhen(item.since, at);
+  if (time.dateTime) identity.append(time);
+  card.append(identity, el('h3', '', item.text));
+  if (item.reason === 'curator' && !item.taskId && item.projectId) {
+    const button = action('К обращению Куратора', event => {
+      event.currentTarget.focus({ preventScroll: true });
+      openCurator({ name: item.project, projectId: item.projectId }, item.plan, { issuePlanId: item.planId });
+      topicModal.addEventListener('close', () => {
+        if (!card.isConnected && currentTab === 'overview')
+          attentionCard(card.dataset.attentionKey)?.querySelector('button')?.focus({ preventScroll: true });
+      }, { once: true });
+    });
+    card.append(button);
+  } else {
+    const label = { question: 'Открыть вопрос', manual: 'К ручному шагу', stop: 'К причине остановки', curator: 'К задаче' };
+    const target = item.plan ? overviewPlanHash(item, item.reason) : tabHash('status');
+    const link = overviewLink(item.plan ? label[attentionType(item)] : 'Открыть статус', target, 'arrow-up-right', 'amber', true);
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+      history.replaceState({ ...history.state, attentionReturn: card.dataset.attentionKey }, '');
+    }, { capture: true });
+    card.append(link);
+  }
   return card;
+}
+
+function visibleAttention(items) {
+  const selected = items.some(item => attentionType(item) === overviewAttentionType)
+    ? overviewAttentionType : items[0] && attentionType(items[0]);
+  return items.filter(item => attentionType(item) === selected);
 }
 
 function renderOverviewDecisions({ decisions, generatedAt }) {
   const box = $('overview-decisions');
   const { items, otherQuestions } = decisions;
   box.classList.toggle('overview-no-questions', !items.length);
-  const heading = overviewHeading('Нужно решение', items.length ? el('span', 'overview-badge', items.length) : '');
+  const groups = Object.groupBy(items, attentionType);
+  const types = Object.keys(attentionLabels).filter(type => groups[type]);
+  const visible = visibleAttention(items);
+  const selected = visible[0] && attentionType(visible[0]);
+  const caption = types.length === 1 ? attentionLabels[selected] + ' · ' + items.length : items.length;
+  const heading = overviewHeading('Требует внимания', items.length ? el('span', 'overview-meta', caption) : '');
   box.replaceChildren(heading);
-  const visible = overviewDecisionsOpen ? items : items.slice(0, 1);
-  box.append(...visible.map(item => decisionCard(item, generatedAt)));
-  if (!items.length || decisions.status !== 'ok') box.append(overviewNotice(decisions.status, 'Открытых вопросов нет'));
-  if (items.length > 1) {
-    const more = action(overviewDecisionsOpen ? 'Свернуть вопросы' : 'Все решения (' + items.length + ')', () => {
-      overviewDecisionsOpen = !overviewDecisionsOpen;
-      renderOverviewDecisions(overviewView);
-      box.querySelector('.overview-more').focus({ preventScroll: true });
-    });
-    more.className = 'overview-button text overview-more';
-    more.setAttribute('aria-expanded', overviewDecisionsOpen);
-    heading.append(more);
+  if (types.length > 1) {
+    const filters = el('div', 'attention-types');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', 'Тип обращения');
+    for (const type of types) {
+      const filter = action(attentionLabels[type] + ' · ' + groups[type].length, () => {
+        overviewAttentionType = type;
+        writeSession('overview-attention', type);
+        renderOverviewDecisions(overviewView);
+        box.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+      });
+      filter.className = 'overview-button';
+      filter.dataset.attentionType = type;
+      filter.setAttribute('aria-pressed', type === selected);
+      filters.append(filter);
+    }
+    box.append(filters);
   }
+  if (!items.length || decisions.status !== 'ok') box.append(overviewNotice(decisions.status, 'Ничего не требует внимания'));
+  box.append(...visible.map(item => decisionCard(item, generatedAt)));
   if (otherQuestions) {
-    const others = action('Вопросы в других проектах (' + otherQuestions + ')', () => selectOverviewProject(''));
+    const others = action('Требуют внимания в других проектах (' + otherQuestions + ')', () => selectOverviewProject(''));
     others.className = 'overview-button text';
     box.append(others);
   }
@@ -6140,7 +6215,7 @@ function renderOverviewProjects(focus) {
     }
     if (project.questions) {
       const count = el('span', 'overview-badge', project.questions);
-      count.title = 'Открытые вопросы';
+      count.title = 'Требует внимания';
       button.append(count);
     }
     const activity = overviewAll?.chats.items.find(item => item.project === project.name);
@@ -6298,7 +6373,8 @@ function renderOverview(view) {
 // can already belong to a different run, question or plan.
 function overviewFocusKey(node) {
   return JSON.stringify([node.closest('[id]')?.id, node.closest('[data-run-id]')?.dataset.runId,
-    node.href ?? node.dataset.overviewCommand ?? node.getAttribute('aria-label') ?? node.className]);
+    node.closest('[data-attention-key]')?.dataset.attentionKey,
+    node.href ?? node.dataset.attentionType ?? node.dataset.overviewCommand ?? node.getAttribute('aria-label') ?? node.className]);
 }
 
 function paintOverview(all, view) {
@@ -6310,9 +6386,8 @@ function paintOverview(all, view) {
   const oldTop = scroll.scrollTop;
   const initial = !overviewView;
   const previous = overviewView?.decisions.items ?? [];
-  const questions = new Set(view.decisions.items.map(item => overviewPlanHash(item, item.reason)));
-  const resolved = view.decisions.status === 'ok' && (overviewDecisionsOpen ? previous : previous.slice(0, 1))
-    .some(old => !questions.has(overviewPlanHash(old, old.reason)));
+  const remaining = new Set(view.decisions.items.map(attentionKey));
+  const resolved = view.decisions.status === 'ok' && visibleAttention(previous).some(old => !remaining.has(attentionKey(old)));
   overviewAll = all;
   overviewView = view;
   renderOverviewProjects();
@@ -6335,6 +6410,11 @@ function paintOverview(all, view) {
       target.focus({ preventScroll: true });
       if (scroll.contains(target)) scroll.scrollTop += target.getBoundingClientRect().top - top;
     }
+  }
+  const returned = history.state?.attentionReturn;
+  if (returned) {
+    history.replaceState({ ...history.state, attentionReturn: null }, '');
+    attentionCard(returned)?.querySelector('a')?.focus({ preventScroll: true });
   }
 }
 
@@ -6386,7 +6466,8 @@ function selectOverviewProject(name) {
   if (dialogOpen) $('overview-filter-dialog').close();
   overviewProject = name;
   $('overview-note').textContent = '';
-  overviewDecisionsOpen = false;
+  overviewAttentionType = undefined;
+  writeSession('overview-attention', '');
   overviewView = null;
   writeSession('overview-project', name);
   writeSession('overview-top', 0);
@@ -6452,7 +6533,7 @@ function openOverviewCurator(event) {
   load();
 }
 
-function focusStatusTarget(target, planId) {
+function focusStatusTarget(target, planId, taskId) {
   const visibleWorkerStatus = !$('workers-panel').classList.contains('hidden');
   let node;
   if (target === 'project') {
@@ -6460,6 +6541,9 @@ function focusStatusTarget(target, planId) {
       .find(card => card.dataset.planId === planId);
     node = [...(card?.querySelectorAll('button') ?? [])]
       .find(button => ['Пауза проекта', 'Продолжить проект'].includes(button.textContent));
+  } else if (target === 'question' && visibleWorkerStatus) {
+    const question = $(`worker-question-${planId}`);
+    if (question?.dataset.taskId === (taskId ?? '')) node = question;
   } else if (target === 'queue') {
     node = $(visibleWorkerStatus ? 'workers-queue' : 'next-queue');
   } else if (target === 'pause' || target === 'resume') {
