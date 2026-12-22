@@ -83,3 +83,236 @@ Ruling: У оболочки нет отдельного исполнителя. 
 - [Документ совместимости](../release-compatibility-result.md#передача-оператору) учитывает новое назначение после завершения плана CLI. Один закрытый запрос до изменений в исходном TMPDIR. До 15 минут на получение waiting с проверкой runId, planId, head, version и нового id. Затем время и id в журнале, единственный коммит плана и журнала. При неизвестном результате повтор запрещён. Рабочий запрос не создавался, установка не проверялась.
 
 - 2026-12-22 20:11:16 UTC Task 3: сделано — проверены CLI и пакеты, оба полных прогона по 1742/1742 и три репетиции прошли, версии и три подтверждения сверены по индексу.
+
+## Task 4. Финальный артефакт
+
+[Итог выпуска](../release-cli-result.md) связывает версии, протоколы тестов, воспроизведение ошибки и условия нового назначения Task 4 восстановления. Исходная проверка и вариант из Task 3 выполнены по HEAD `33c223d`.
+
+- `TZ=UTC node --input-type=module - < docs/evidence/2026-12-22-curator-recovery-task3/check.mjs` — [код 0](../evidence/2026-12-22-release-cli-task4/head-original.log). Совпали 47 и 38 входов, обе версии, три строки допуска и ожидаемые отказы на стенде.
+- `TZ=UTC node --input-type=module - < docs/evidence/2026-12-22-release-cli-task3/check.mjs` — [код 0](../evidence/2026-12-22-release-cli-task4/head.log). Дополнительно подтверждены два полных прогона и три репетиции для этой пары. Повторять полные прогоны из Task 3 не потребовалось, входы сборок и проверяемые файлы совпали.
+- `TZ=UTC node --input-type=module - < docs/evidence/2026-12-22-release-cli-task2/visual.mjs` — [код 0](../evidence/2026-12-22-release-cli-task4/visual.log). Вновь открыты все 12 PNG через `view_image`. На 390 и 1440 px читаются «Статус», сводка, три графика и предупреждение «Данные устарели». В новой оболочке на 360, 390 и 1440 px видны два столбца, шесть строк и отдельный заголовок «Требует внимания» без обрезания и наложений. В отчёте 11 итоговых видов и сравнение чата до и после на 1440 px.
+- `TZ=UTC node docs/evidence/2026-12-22-release-cli-task4/artifact.mjs` — [код 1 до оформления](../evidence/2026-12-22-release-cli-task4/artifact-red.log) из-за отсутствующего итогового документа. [Код 0 после оформления](../evidence/2026-12-22-release-cli-task4/artifact-green.log), подтверждены версии, ссылки, схема отчёта штатным парсером и ширина всех итоговых снимков. Тест сначала запущен из временного каталога, затем сохранён рядом с логами.
+
+### Итог
+
+```report-result
+{
+  "version": 1,
+  "planId": "e6f325113cbd1c6fd4001bbf8f80f419f21fd4fcab7d74cc5e5d38ad5feffa68",
+  "at": "2026-12-22T20:14:39Z",
+  "results": [
+    {
+      "key": "release-cli-entrypoints",
+      "text": "Устранено взаимное ожидание модулей в трёх точках входа. На стенде проверено продолжение по прежней квитанции."
+    },
+    {
+      "key": "release-cli-verified-pair",
+      "text": "Пересобраны и сверены по HEAD версии Куратора и единого интерфейса. Подтверждены допуски и протоколы прогонов."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Обе версии, 47 и 38 входов и три записи допуска сверены по HEAD",
+      "status": "passed"
+    },
+    {
+      "text": "Сохранённые полные прогоны по 1742/1742 и репетиции 14/14, 41/41 и 17/17 подтверждены для этой пары",
+      "status": "passed"
+    },
+    {
+      "text": "Сквозной запуск, права и таймер на стенде, проверка 12 снимков",
+      "status": "passed"
+    },
+    {
+      "text": "Проверка итогового документа, ссылок и JSON-отчёта штатным парсером",
+      "status": "passed"
+    },
+    {
+      "text": "Рабочая установка и последующая проверка",
+      "status": "skipped"
+    }
+  ],
+  "findings": [
+    "Старый запуск восстановления завершился до передачи. В новой попытке требуется новое назначение.",
+    "На стенде фазы waiting и applied проверены на временных пакетах. Выкладка проверенных версий в рабочей среде не подтверждена."
+  ],
+  "nextSteps": [
+    "Назначить новый запуск Task 4 восстановления с готовым серверным оператором.",
+    "Подтвердить приём единственного запроса, затем отдельно проверить установку Куратора перед выпуском оболочки."
+  ],
+  "links": [
+    {
+      "text": "Итог и условия передачи",
+      "href": "docs/release-cli-result.md"
+    },
+    {
+      "text": "Манифесты, допуски и прогоны по HEAD",
+      "href": "docs/evidence/2026-12-22-release-cli-task4/head.log"
+    },
+    {
+      "text": "Воспроизведение ошибки из собранного пакета",
+      "href": "docs/evidence/2026-12-22-release-cli-task2/esm-red.log"
+    },
+    {
+      "text": "Сквозной прогон команд выпуска",
+      "href": "docs/evidence/2026-12-22-release-cli-task3/review.log"
+    },
+    {
+      "text": "Отчёт о правах, таймере и проверках интерфейса",
+      "href": "docs/evidence/2026-12-22-release-cli-task2/matrix.log"
+    },
+    {
+      "text": "Сверка контрольных сумм снимков",
+      "href": "docs/evidence/2026-12-22-release-cli-task4/visual.log"
+    },
+    {
+      "text": "Проверка итогового артефакта и отчёта",
+      "href": "docs/evidence/2026-12-22-release-cli-task4/artifact-green.log"
+    },
+    {
+      "text": "Статус, 390 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/390-status.png"
+    },
+    {
+      "text": "Обзор · ресурсы свёрнуты, 390 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/390-closed.png"
+    },
+    {
+      "text": "Обзор · графики ресурсов, 390 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/390-open.png"
+    },
+    {
+      "text": "Обзор · данные устарели, 390 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/390-offline.png"
+    },
+    {
+      "text": "Статус, 1440 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/1440-status.png"
+    },
+    {
+      "text": "Обзор · ресурсы свёрнуты, 1440 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/1440-closed.png"
+    },
+    {
+      "text": "Обзор · графики ресурсов, 1440 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/1440-open.png"
+    },
+    {
+      "text": "Обзор · данные устарели, 1440 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/1440-offline.png"
+    },
+    {
+      "text": "Таблица прогресса, 360 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/chat-360.png"
+    },
+    {
+      "text": "Таблица прогресса, 390 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/chat-390.png"
+    },
+    {
+      "text": "Таблица прогресса, 1440 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/chat-1440.png"
+    },
+    {
+      "text": "Чат до обновления, 1440 px",
+      "href": "docs/evidence/2026-12-22-curator-recovery-task2/screens/chat-old-1440.png"
+    }
+  ],
+  "visuals": [
+    {
+      "page": "Статус",
+      "width": 390,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 7
+    },
+    {
+      "page": "Обзор · ресурсы свёрнуты",
+      "width": 390,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 8
+    },
+    {
+      "page": "Обзор · графики ресурсов",
+      "width": 390,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 9
+    },
+    {
+      "page": "Обзор · данные устарели",
+      "width": 390,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 10
+    },
+    {
+      "page": "Статус",
+      "width": 1440,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 11
+    },
+    {
+      "page": "Обзор · ресурсы свёрнуты",
+      "width": 1440,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 12
+    },
+    {
+      "page": "Обзор · графики ресурсов",
+      "width": 1440,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 13
+    },
+    {
+      "page": "Обзор · данные устарели",
+      "width": 1440,
+      "build": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "after": 14
+    },
+    {
+      "page": "Чат · таблица прогресса",
+      "width": 360,
+      "build": "d7455519b128ee4bb9356d3528d73b198c7765d68e0859d716d5253db6f27c80",
+      "after": 15
+    },
+    {
+      "page": "Чат · таблица прогресса",
+      "width": 390,
+      "build": "d7455519b128ee4bb9356d3528d73b198c7765d68e0859d716d5253db6f27c80",
+      "after": 16
+    },
+    {
+      "page": "Чат · таблица прогресса",
+      "width": 1440,
+      "build": "d7455519b128ee4bb9356d3528d73b198c7765d68e0859d716d5253db6f27c80",
+      "after": 17,
+      "before": 18
+    }
+  ],
+  "deployments": [
+    {
+      "environment": "prod",
+      "version": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "status": "unconfirmed",
+      "at": "2026-12-22T20:14:39Z",
+      "evidence": []
+    },
+    {
+      "environment": "prod",
+      "version": "d7455519b128ee4bb9356d3528d73b198c7765d68e0859d716d5253db6f27c80",
+      "status": "unconfirmed",
+      "at": "2026-12-22T20:14:39Z",
+      "evidence": []
+    }
+  ],
+  "client": {
+    "results": [
+      "Исправлен запуск обновления Куратора и интерфейса. Обе сборки прошли проверки на стенде.",
+      "Установка в рабочей среде пока не подтверждена."
+    ],
+    "nextSteps": [
+      "После передачи обновления проверить работу Куратора, затем обновить интерфейс."
+    ]
+  }
+}
+```
+
+- 2026-12-22 20:14:52 UTC Task 4: сделано — по HEAD подтверждены обе версии, оформлены итог, подтверждения и условия нового запуска восстановления.
