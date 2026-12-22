@@ -377,10 +377,14 @@ async function openRoutes(cfg, dir, {
       const { projectId, chatId } = requestedAddress(req, body);
       if (chatId !== undefined || !projectId) fail(404);
       const { title, taskKey } = body;
-      if (typeof title !== 'string' || !title.trim() || title.length > 200) fail(400, 'Укажите название темы');
+      if ((title !== undefined && (typeof title !== 'string' || title.length > 200))
+        || (taskKey !== undefined && !title?.trim())) fail(400, 'Укажите название темы');
       if (taskKey !== undefined && (projectId === GENERAL.projectId || typeof taskKey !== 'string'
         || !taskKey.trim() || taskKey.length > 1024 || taskKey.startsWith('visual:'))) fail(400, 'Неверная ссылка на задачу');
-      sendJson(res, 201, store.createTopic(projectId, title, taskKey));
+      const requestId = taskKey === undefined ? fields(req, body)('requestId') : undefined;
+      if (requestId !== undefined && (typeof requestId !== 'string' || !requestId.trim() || requestId.length > 128))
+        fail(400, 'Неверный идентификатор запроса');
+      sendJson(res, 201, store.createTopic(projectId, title, taskKey, requestId));
     },
     'GET /api/history': (req, res) => {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });

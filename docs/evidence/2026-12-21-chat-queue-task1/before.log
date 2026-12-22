@@ -1,0 +1,111 @@
+TAP version 13
+# Subtest: создание, загрузка истории и отправка имеют отдельные результаты
+not ok 1 - создание, загрузка истории и отправка имеют отдельные результаты
+  ---
+  duration_ms: 481.978677
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:47:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"path":"chats","data":{"error":"Укажите название темы"}}
+
+    400 !== 201
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 201
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file:///var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:34:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:57:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: в проекте без тем можно создать тему, не передавая название
+not ok 2 - в проекте без тем можно создать тему, не передавая название
+  ---
+  duration_ms: 171.642468
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:81:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"path":"chats","data":{"error":"Укажите название темы"}}
+
+    400 !== 201
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 201
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file:///var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:34:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:83:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+not ok 3 - идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+  ---
+  duration_ms: 208.863782
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:92:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"path":"chats","data":{"error":"Укажите название темы"}}
+
+    400 !== 201
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 201
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file:///var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:34:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Promise.all (index 0)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:96:34)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+not ok 4 - из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+  ---
+  duration_ms: 5126.318759
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:119:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    пустое название в выбранном проекте
+    + actual - expected
+
+      [
+    +   400
+    -   201
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 201
+  actual:
+    0: 400
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2308cfde-a8fe-4ab9-9f5c-d2bf261f2bc1/test/chat-topic-create.test.mjs:167:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7251.711593

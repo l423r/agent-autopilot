@@ -4519,8 +4519,12 @@ function chooseProjectField(projectId, allowGeneral = true) {
 $('topic-new').addEventListener('click', () => {
   const project = chooseProjectField(browseProject);
   const title = editor('input', '', 200);
+  let attempt;
   dialog('Новый чат', [labeled('Проект', project), labeled('Название темы', title)], 'Создать чат', async () => {
-    const topic = await api('api/chats', { projectId: project.value, title: title.value });
+    const body = { projectId: project.value, title: title.value.trim() };
+    const signature = JSON.stringify(body);
+    if (attempt?.signature !== signature) attempt = { signature, requestId: newRequestId() };
+    const topic = await api('api/chats', { ...body, requestId: attempt.requestId });
     await openCreated(topic);
   });
   title.focus();

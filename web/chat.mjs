@@ -33,7 +33,7 @@ const INTERRUPTED = 'Ответ прерван перезапуском пуль
 export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.now, ...options }) {
   const root = join(dir, 'chats');
   const opened = new Map();
-  const publicTopic = ({ forkKey, fingerprint, ...topic }) => topic;
+  const publicTopic = ({ forkKey, fingerprint, creationRequest, ...topic }) => topic;
 
   function access(change) {
     return withStateLock(dir, () => {
@@ -64,15 +64,32 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
     return topic;
   }
 
-  function createTopic(projectId, title, taskKey) {
+  function defaultTitle(projectTopics) {
+    const titles = new Set(projectTopics.map(topic => topic.title));
+    let number = 1;
+    while (titles.has('Новый чат ' + number)) number++;
+    return 'Новый чат ' + number;
+  }
+
+  function createTopic(projectId, title, taskKey, requestId) {
     return inProject(projectId, (_, topics) => {
-      const existing = taskKey && topics.find(t =>
-        !t.trashedAt && t.projectId === projectId && t.taskKey === taskKey);
+      const projectTopics = topics.filter(t => t.projectId === projectId);
+      const existing = taskKey && projectTopics.find(t => !t.trashedAt && t.taskKey === taskKey);
       if (existing) return publicTopic(existing);
-      const topic = newTopic(projectId, title);
+      const requestedTitle = title?.trim() || '';
+      const previous = requestId && projectTopics.find(t => t.creationRequest?.id === requestId);
+      if (previous) {
+        if (previous.trashedAt) throw Object.assign(new Error('Тема недоступна'), { status: 404 });
+        if (previous.creationRequest.title !== requestedTitle)
+          throw Object.assign(new Error('Идентификатор запроса уже использован'), { status: 409 });
+        return publicTopic(previous);
+      }
+      const topicTitle = taskKey ? title : requestedTitle || defaultTitle(projectTopics);
+      const topic = newTopic(projectId, topicTitle);
       if (taskKey) topic.taskKey = taskKey;
+      if (requestId) topic.creationRequest = { id: requestId, title: requestedTitle };
       writeJsonAtomic(root, 'topics.json', [...topics, topic]);
-      return topic;
+      return publicTopic(topic);
     });
   }
 
