@@ -282,7 +282,7 @@ for (const fault of ['unconfirmed-remote', 'package-changed', 'owner-unconfirmed
 }
 
 import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
-import { fixture as projects } from './fixtures/parallel.mjs';
+import { fixture as projects, git } from './fixtures/parallel.mjs';
 
 test('only replace the authenticated panel proxy with an explicitly confirmed owner', async () => {
   const { proxyConfig } = await api();
@@ -698,6 +698,42 @@ test('parallel package has a distinct digest and only the reviewed changes over 
   }
 });
 
+test('packaged queues retain two unnumbered runs, a retry and owner pause across versions', async t => {
+  const { dir } = await fixture(t);
+  const f = projects(t, ['a', 'b']);
+  const old = await import(join(dir, 'previous/lib/queue.mjs'));
+  const next = await import(join(dir, 'next/lib/queue.mjs'));
+  const restored = await import(join(dir, 'previous/lib/worker-state.mjs'));
+  const executor = await import(join(dir, 'executor/lib/worker-snapshot.mjs'));
+  const at = seconds => new Date(Date.UTC(2026, 11, 22, 10, 0, seconds));
+  const inputs = { host: () => ({ slots: 2 }), usage: () => ({ observedAt: +at(0), week: { percent: 5 } }) };
+  function start(queue, seconds) {
+    const s = f.state(), now = at(seconds);
+    const { target } = queue.pickWorker(s, f.cfg, now, inputs);
+    const result = queue.assignNext(f.cfg, s.version, { planId: target.planId, taskId: target.taskId,
+      revision: 'stand', tmpDir: f.path('tmp') }, now, inputs);
+    return result.runs[result.events.at(-1).runId];
+  }
+  const a = start(old, 0), b = start(old, 1);
+  const before = f.state();
+  assert.equal(before.workerHistory, undefined);
+  assert.deepEqual([a.workerNumber, b.workerNumber], [undefined, undefined]);
+  assert.deepEqual(executor.loadWorkerState(f.cfg.stateDir), before);
+  assert.equal(next.pickWorker(before, f.cfg, at(2), inputs).reason, 'full');
+  next.finishWorkerRun(f.cfg, a.runId, { kind: 'error' }, at(3));
+  const retry = start(next, 70);
+  assert.equal(retry.retryOf, a.runId);
+  assert.equal(retry.attempt, 2);
+  assert.equal(retry.workerNumber, 2);
+  next.workerCommand(f.cfg, f.state().version, { type: 'pause-all' });
+  const after = f.state();
+  assert.ok(after.paused || after.pauseAfterTask);
+  assert.deepEqual(after.queue, before.queue);
+  assert.deepEqual(after.runs[b.runId], b);
+  assert.deepEqual(restored.loadWorkerState(f.cfg.stateDir), after);
+  assert.deepEqual(executor.loadWorkerState(f.cfg.stateDir), after);
+});
+
 test('two actual packages apply and return in reverse order with two slots and unchanged receipts', async t => {
   const f = await fixture(t);
   const shell = await import('../scripts/unified-shell-release.mjs');
@@ -799,8 +835,19 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
   await assert.rejects(operatorTransfer('preflight', f.gate, ready), /queue-blocked/);
   assert.equal(f.state().plans[f.run.planId].paused, true);
   pause(false);
+  const ref = 'refs/heads/main', head = f.run.revision;
+  const earlier = git(f.repo, 'rev-parse', 'HEAD^');
+  git(f.bare, 'update-ref', ref, earlier, head);
+  await assert.rejects(operatorTransfer('preflight', f.gate, ready), /unconfirmed-remote/);
+  assert.equal(existsSync(join(f.cfg.stateDir, 'release-' + f.run.runId + '.json')), false);
+  git(f.bare, 'update-ref', ref, head, earlier);
   const prep = await operatorTransfer('preflight', f.gate, ready);
   assert.equal(prep.phase, 'ready');
+  for (const [repo, reason] of [[f.bare, /unconfirmed-remote/], [f.repo, /wrong-head/]]) {
+    git(repo, 'update-ref', ref, earlier, head);
+    await assert.rejects(handoff(), reason);
+    git(repo, 'update-ref', ref, head, earlier);
+  }
   for (const file of ['lib/worker-state.mjs', 'lib/worker-snapshot.mjs', 'lib/dispatcher.mjs', 'web/chat-routes.mjs',
     'web/server-metrics.mjs', 'lib/now.mjs', 'lib/queue.mjs', 'lib/worker-quotas.mjs']) {
     appendFileSync(f.path(file), '// concurrent edit');
@@ -811,10 +858,18 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
   chmodSync(f.path('config.json'), 0o644);
   await assert.rejects(handoff(), /unsafe-permissions/);
   chmodSync(f.path('config.json'), 0o600);
+  assert.equal(calls, 0);
+  assert.equal(existsSync(join(dir, 'receipt.json')), false);
+  const hold = join(dirname(f.repo), 'sending-pilot');
+  put(hold, '');
   const results = await Promise.allSettled([handoff(), handoff()]);
   assert.equal(calls, 1, JSON.stringify(results.map(r => r.reason?.message)));
   const accepted = results.find(r => r.status === 'fulfilled')?.value;
   assert.equal(accepted?.phase, 'waiting', JSON.stringify(results));
+  await f.wait(() => f.runs()[0].delivery?.phase === 'sending' && existsSync(join(dirname(f.repo), 'sent')));
+  assert.equal(git(f.bare, 'rev-parse', ref), head);
+  assert.deepEqual(await advance(dir, { ...io, idle: () => true }), accepted);
+  rmSync(hold);
   const done = await f.confirmed(accepted.id);
   const { confirm } = await import('../scripts/git-isolation-release.mjs');
   assert.equal(confirm(f.repo, f.state(), accepted, { plan: f.planPath }), done.commit);
