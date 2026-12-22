@@ -1,0 +1,57 @@
+TAP version 13
+# Subtest: lost reply after acceptance is reconciled by status only, restart during switch returns both bases
+not ok 1 - lost reply after acceptance is reconciled by status only, restart during switch returns both bases
+  ---
+  duration_ms: 9869.812763
+  type: 'test'
+  location: 'test/curator-recovery.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: 'op.reconcile is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (test/curator-recovery.test.mjs:245:26)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: failure after claim before exchange never replaces the old receipt or sends again
+not ok 2 - failure after claim before exchange never replaces the old receipt or sends again
+  ---
+  duration_ms: 8485.081924
+  type: 'test'
+  location: 'test/curator-recovery.test.mjs:258:1'
+  failureType: 'testCodeFailure'
+  error: 'op.reconcile is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (test/curator-recovery.test.mjs:266:26)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+not ok 3 - applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+  ---
+  duration_ms: 130.436022
+  type: 'test'
+  location: 'test/curator-recovery.test.mjs:278:1'
+  failureType: 'testCodeFailure'
+  error: 'op.publishEvidence is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (test/curator-recovery.test.mjs:305:22)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18672.958847
+exit=1

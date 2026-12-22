@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { isDeepStrictEqual as same } from 'node:util';
+import { recovery } from './git-isolation-release.mjs';
 import { processIdentity } from '../lib/pidfile.mjs';
 import { parsePlan, nextTask } from '../lib/plan.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
@@ -44,8 +45,10 @@ function assignment({ cfg, runId, planPath }, accepted = false) {
   check(run && run.runId === runId && !run.finishedAt && run.process && same(processIdentity(run.process.pid), run.process)
     && Object.values(state.runs).filter(r => !r.finishedAt).length === 1, 'wrong-run');
   const p = state.plans[run.planId];
-  check([curator, shell].includes(planPath) && run.projectDir === repo && run.planPath === planPath
-    && run.taskId === 'Task 8' && run.progressPath === planPath.replace('.md', '.progress.md')
+  const retry = planPath === recovery.plan;
+  const taskId = retry ? 'Task 4' : 'Task 8';
+  check([curator, shell, recovery.plan].includes(planPath) && run.projectDir === repo && run.planPath === planPath
+    && run.taskId === taskId && run.progressPath === planPath.replace('.md', '.progress.md')
     && p.projectDir === repo && p.planPath === planPath && p.progressPath === run.progressPath
     && run.planId === planIdFor(run) && state.queue.includes(run.planId)
     && p.status === 'running' && p.currentTask === run.taskId, 'wrong-task');
@@ -56,8 +59,8 @@ function assignment({ cfg, runId, planPath }, accepted = false) {
     && !run.delivery && !run.pushProcess && run.reports.branch === branch, 'unconfirmed-run');
   const base = cfg.tmpBase ?? RUN_TMP_BASE;
   // reserve creates the scratch directory before recordAssignment allocates runId.
-  const stamp = basename(run.tmpDir).match(/^([a-f0-9-]{36})-Task_8$/)?.[1];
-  check(stamp && run.tmpDir === join(base, stamp + '-Task_8') && run.reports.tmpIdentity
+  const stamp = basename(run.tmpDir).match(/^([a-f0-9-]{36})-Task_[48]$/)?.[1];
+  check(stamp && run.tmpDir === join(base, stamp + '-' + taskId.replace(' ', '_')) && run.reports.tmpIdentity
     && run.reports.tmpIdentity === tmpIdentity(run.tmpDir), 'wrong-directory');
   safe(run.tmpDir, true, 0o077);
   check(safe(join(run.tmpDir, 'release-request'), false, 0o077).toString() === runId + ' ' + run.revision + '\n',
@@ -92,15 +95,29 @@ export function operatorBinding(options) {
     return bytes;
   };
   const task = nextTask(parsePlan(committed(planPath).toString()));
-  const proof = planPath === curator ? 'System-Curator' : 'Unified-Shell';
+  const retry = planPath === recovery.plan;
+  const proof = retry ? 'Curator-Recovery' : planPath === curator ? 'System-Curator' : 'Unified-Shell';
   check(task?.id === run.taskId && task.kind === 'planner' && committed(run.progressPath).toString().split('\n')
     .includes(proof + '-Verified: review full rehearse ' + manifest.version), 'missing-review');
   const prep = parsePlan(committed('docs/plans/2026-12-21-release-compatibility.md').toString());
   check(prep.tasks.length === 5 && prep.tasks.every((t, i) => t.id === 'Task ' + (i + 1) && t.boxes && t.done)
     && committed('docs/release-compatibility-result.md').toString().trim(), 'missing-review');
+  if (retry) {
+    const page = options.shell;
+    const reviewed = (path, label, version) => committed(path.replace('.md', '.progress.md')).toString()
+      .split('\n').filter(line => line === label + '-Verified: review full rehearse ' + version).length === 1;
+    const original = parsePlan(committed(curator).toString());
+    const result = committed('docs/release-compatibility-result.md').toString();
+    check(page?.curator === manifest.version && page.previous === manifest.inputs['web/index.html']
+      && original.tasks.length === 9 && original.tasks.slice(0, 8).every((t, i) => t.id === 'Task ' + (i + 1) && t.boxes && t.done)
+      && reviewed(curator, 'System-Curator', manifest.version) && reviewed(shell, 'Unified-Shell', page.version)
+      && reviewed(planPath, 'Curator-Recovery', manifest.version)
+      && result.includes(manifest.version) && result.includes(page.version), 'missing-review');
+    for (const [file, hash] of Object.entries(page.inputs)) check(sha(committed(file)) === hash, 'source-changed');
+  }
   for (const [file, hash] of Object.entries(manifest.inputs)) {
     // The Curator package deliberately takes the old page from 41eb055.
-    if (file === 'web/index.html' && planPath === curator) continue;
+    if (file === 'web/index.html' && (planPath === curator || retry)) continue;
     check(sha(committed(file)) === hash, 'source-changed');
   }
   committed('scripts/operator-release.mjs');
@@ -111,7 +128,8 @@ export function operatorBinding(options) {
     '--ignore-submodules=none']);
   check(inspectChanges(repo, status).dirty === reports.dirty, 'owner-changed');
   assignment(options);
-  return { runId, planId, planPath, head, config, destination: reports.destination, version: manifest.version };
+  return { runId, planId, planPath, head, config, destination: reports.destination, version: manifest.version,
+    ...(retry && { shell: options.shell.version, archive: options.archive, tmp: reports.tmpIdentity }) };
 }
 
 export async function operatorTransfer(mode, options, invoke) {
@@ -148,14 +166,24 @@ export async function operatorTransfer(mode, options, invoke) {
   function publish(result) {
     const { id, phase, version } = result;
     check(id && result.runId === runId && version === manifest.version, 'wrong-receipt');
-    if (phase === (planPath === curator ? 'waiting' : 'applied')) {
+    if (phase === (planPath !== shell ? 'waiting' : 'applied')) {
       withStateLock(stateDir, () => {
+        // Delivery outlives the executor and its TMPDIR. Status must still
+        // report waiting without trying to recreate a retired assignment.
+        if (mode === 'status' && planPath === recovery.plan) {
+          const current = loadWorkerState(stateDir).runs[runId];
+          if (current?.finishedAt || current?.delivery || !current?.process
+            || !same(processIdentity(current.process.pid), current.process)) return;
+        }
         const run = assignment(options, true);
         const claim = existsSync(path) && JSON.parse(safe(path, false, 0o077));
         const bound = claim?.binding;
         check(claim?.phase === 'claimed' && bound.runId === runId && bound.planId === run.planId
           && bound.planPath === planPath && bound.head === run.revision && bound.version === version, 'wrong-receipt');
-        if (planPath === curator) {
+        if (planPath !== shell) {
+          if (planPath === recovery.plan) check(result.recovery?.planId === run.planId
+            && result.recovery.shell === bound.shell && same(result.recovery.archive, bound.archive)
+            && bound.tmp === run.reports.tmpIdentity, 'wrong-receipt');
           check(result.acceptedAt && result.head === bound.head && result.destination === bound.destination
             && result.config === bound.config && loadWorkerState(stateDir).policyGuard === id, 'wrong-receipt');
         } else check(result.active === manifest.next, 'wrong-receipt');

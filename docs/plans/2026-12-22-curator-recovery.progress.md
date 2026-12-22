@@ -57,3 +57,60 @@ Node v22.23.3, Caddy 2.6.2, временные HOME, состояние, пор�
 - `node --check` для скрипта и теста, `git diff --cached --check` — код 0. Временный стенд и тестовый ключ удалены. Полный набор и независимое ревью остаются в Task 3.
 
 - 2026-12-22 16:49:59 UTC Task 1: сделано — сверены квитанция и systemd, воспроизведён и устранён обрыв первого запроса после reload, уточнена диагностика чтения ответа и проверка унаследованных настроек systemd 255.
+
+## Task 2. Безопасный повтор установки
+
+Исходный HEAD `a64426d`. В этом дереве нет AGENTS.md и отдельной Spec. Сверены README, [передача оператору](../operations/2026-12-21-release-operator.md), [возврат](../system-curator-result.md), [Task 8 Куратора](2026-12-21-system-curator.progress.md#L184), [проверки предыдущей пары](2026-12-22-release-history.progress.md#L15) и Task 1 этого журнала. Только изолированные испытания. Рабочие службы, очередь и квитанции не открывались. В журналах выпусков нет новых подтверждений ревью или установки.
+
+### Передача и сохранность
+
+- [Новый оператор](../../scripts/curator-recovery.mjs) использует точный план восстановления и Task 4. Сверяет исходный запуск 47bf4c3d, квитанцию a42fd1e0, прежние пакеты, закрытые файлы, конфигурацию, маршруты и отсутствие конфликта с оболочкой. Старый исполнитель systemd допускается только при полном совпадении юнита и отсутствии переопределений. На стенде для менеджера служб использованы имитаторы, для проверки HTTP также отдельные локальные процессы и Caddy.
+- [Передача](../../scripts/operator-release.mjs) связывает запрос с живым назначением, исходным TMPDIR, HEAD, индексом, локальными файлами, назначением Git и версиями из трёх журналов. Строки подтверждений для испытаний создаются только в одноразовых Git-репозиториях. Прежняя Task 8 не переоткрывалась. [Проверка отправки](../../scripts/git-isolation-release.mjs) требует единственного дочернего коммита с отметками плана и дополнением журнала, подтверждённой доставки и точной удалённой вершины.
+- Перед внешним действием сохраняется новая защита claimed. Обмен каталогов сохраняет прежний журнал целиком, в том числе старый finished. Проверяются SHA-256 архива, исходного claimed и закрытые копии квитанции, манифеста и finished. Прежний путь обслуживает новый выпуск. [Оболочка](../../scripts/unified-shell-release.mjs) проверяет назначение по резервной копии и сверяет привязку к архиву. [Действия дежурного и откат](../operations/2026-12-21-release-operator.md#повтор-после-отката-22-декабря).
+- После applied серверная команда status передаёт только выбранные поля и отметки UTC в закрытый файл текущего назначения. Проверены Task 5 восстановления, оставшаяся Task 9 Куратора и Task 8 оболочки. Для посторонней задачи файл не выдаётся. Контрольная сумма возвращается серверному оператору. Запросы к рабочему серверу относятся к последующим задачам.
+
+### TDD
+
+Окружение Node 22.23.3, TZ=UTC, отдельные HOME, временный /tmp в частном пространстве монтирования, локальные порты и протокол Git file. В тестах доставка имитируется через fetch в локальный bare-репозиторий.
+
+- `TZ=UTC node --test test/curator-recovery.test.mjs` — [код 1](../evidence/2026-12-22-curator-recovery-task2/red.log), штатный допуск отверг Task 4 с wrong-task, нового оператора не было. После реализации [3/3, код 0](../evidence/2026-12-22-curator-recovery-task2/archive.log). Проверены подмена прав, резервной копии, квитанции, манифеста, пакетов и конфликты systemd.
+- Та же команда с `--test-name-pattern='recovery binds'` перед именем файла — [отсутствовала передача, код 1](../evidence/2026-12-22-curator-recovery-task2/transfer-red.log), затем [1/1](../evidence/2026-12-22-curator-recovery-task2/transfer.log). С `--test-name-pattern=CLI` — [код 1](../evidence/2026-12-22-curator-recovery-task2/cli-red.log), пустая точка входа завершилась успешно при недопустимых аргументах. После ограничения режимов и каталога [1/1](../evidence/2026-12-22-curator-recovery-task2/cli.log).
+- С `--test-name-pattern='lost reply|failure after claim|applied evidence'` — [код 1](../evidence/2026-12-22-curator-recovery-task2/status-red.log) до добавления сверки и выдачи доказательств, затем [3/3](../evidence/2026-12-22-curator-recovery-task2/status.log). До обмена каталогов остались claimed и исходная квитанция. После потери ответа status вернул waiting без второго запуска. При прерывании переключения восстановлены обе базы.
+- С `--test-name-pattern='recovery binds'` проверка оболочки [пропустила изменённый хеш архива, код 1](../evidence/2026-12-22-curator-recovery-task2/shell-claim-red.log). Добавлена сверка с claimed в проверенной резервной копии, [1/1](../evidence/2026-12-22-curator-recovery-task2/shell-claim-green.log). Следующая проверка с тем же фильтром [дала wrong-run, код 1](../evidence/2026-12-22-curator-recovery-task2/sending-red.log). Во время доставки исполнитель уже вышел. Теперь status проверяет фазу без записи в завершившееся назначение.
+  Повтор с тем же фильтром [1/1, код 0](../evidence/2026-12-22-curator-recovery-task2/sending-green.log). В логах падений сокращены пути к временному дереву.
+
+### Проверки выпуска
+
+- `TZ=UTC node --test test/{curator-recovery,system-curator-release,unified-shell-release,git-isolation-release}.test.mjs` — [первый вывод 90/90](../evidence/2026-12-22-curator-recovery-task2/release-interrupted.log), процесс оболочки завершился с кодом 143 до записи кода выхода Node. Результат не засчитывался. Повтор в отдельной сессии с записью кода выхода внутри изолированной среды [90/90, код 0](../evidence/2026-12-22-curator-recovery-task2/release-before-status.log) до исправления status при доставке.
+- `node scripts/curator-recovery.mjs rehearse --isolated` — [8/8, rehearsed, код 0](../evidence/2026-12-22-curator-recovery-task2/rehearsal.log). Смена HEAD, прав на конфиг и запрос, лишний перевод строки, неизвестная версия оболочки и повторная передача отклонены. Переключение дождалось паузы, доставки и завершения чата. После установки Куратора и оболочки возврат выполнен в обратном порядке. Сверены пауза владельца, актуальные очередь, назначения и история чата, локальная правка, файл владельца, индекс, исходный архив и обе версии служб.
+- После последних исправлений `TZ=UTC node --test --test-concurrency=1 test/{server-metrics-release,unified-chat,web-markdown}.test.mjs` — [48/48, код 0](../evidence/2026-12-22-curator-recovery-task2/related.log). Проверены повторно сценарии матрицы и чата, использующие сборщики. Стендовая версия Куратора `20648fa1407ecda31a0e5514b07e657d6fa82828c01c943eb185cebbfee40bb7`, оболочки `813fa0ec5f910fe838985a9067b648b0ec4af368a30ab4f77e92205dbc0aed75`.
+- На итоговом состоянии `TZ=UTC node --test test/{curator-recovery,system-curator-release,unified-shell-release,git-isolation-release}.test.mjs` — [90/90, код 0](../evidence/2026-12-22-curator-recovery-task2/release.log). В итоговых наборах нет ошибок, отмен и пропусков. `node --check` семи модулей, `sha256sum --check` по исходникам до прогона и `node --input-type=module -` с assert и pngjs для сверки логов, версий и 12 уникальных PNG — [код 0](../evidence/2026-12-22-curator-recovery-task2/checks.log). Полный набор и независимое ревью отнесены к Task 3.
+
+### Права и визуальная проверка
+
+`TZ=UTC node --test --test-concurrency=1 test/{system-curator-web,control-access,web-workers,chat-scope,web-server-metrics,server-metrics-release,server-metrics-ui,unified-shell}.test.mjs` — [71/71, код 0](../evidence/2026-12-22-curator-recovery-task2/matrix.log). Локальный Caddy, тестовые пользователи, независимые темы и синтетическая история. Запрос с чужим Origin отвергнут, подстановка заголовка не дала прав владельца. Из двух одновременных изменений режима принято одно, второе получило 409.
+
+| Вход | Обзор | Журнал Куратора | Метрики GET |
+|---|---|---|---|
+| Владелец через Caddy | 200 со сводкой | 200 | 200 |
+| Обычный пользователь | 200 без сводки | 403 | 200 |
+| Гость без входа | 401 | 401 | 401 |
+| Прямой локальный TCP | 200 без сводки | 403 | 200 без данных Куратора |
+
+Для [мониторинга](../evidence/2026-12-21-server-metrics-task5/ui.mjs) использованы отдельные профили Chromium и две ширины. Команды из корня изолированного дерева
+
+```bash
+export SHOTS="$PWD/docs/evidence/2026-12-22-curator-recovery-task2/screens"
+(cd docs/evidence/2026-12-21-server-metrics-task5 &&
+  sed -e 's/^const viewports = .*/const viewports = [[390,844],[1440,900]];/' -e 's/if (width === 390) {/if (width === 390 || width === 1440) {/' ui.mjs | TZ=UTC node --input-type=module -)
+TZ=UTC RELEASE_SCREENS="$SHOTS" node --test --test-concurrency=1 --test-name-pattern='Прогресс по пульту' test/{unified-chat,web-markdown}.test.mjs
+```
+
+[Мониторинг 1/1](../evidence/2026-12-22-curator-recovery-task2/metrics.log) и [чат 2/2](../evidence/2026-12-22-curator-recovery-task2/markdown.log), код 0. Все 12 PNG открыты через `view_image`. На обеих ширинах после трёх пропущенных опросов видна отметка «Данные устарели». После восстановления фокус, прокрутка и положение графиков сохранены. На телефоне нижние строки карточки видны при вертикальной прокрутке. Переполнений и перекрытых элементов управления нет. На [старой странице](../evidence/2026-12-22-curator-recovery-task2/screens/chat-old-1440.png) видны разделители Markdown. После обновления в таблице два столбца и шесть строк, «Требует внимания» идёт отдельно. Проверены потоковый ответ, возврат к теме, неизменность истории и [дополнительные 360 px](../evidence/2026-12-22-curator-recovery-task2/screens/chat-360.png).
+
+| Размер | Статус | Сводка | Потеря связи | Графики после восстановления | Таблица |
+|---|---|---|---|---|---|
+| 390×844 | [Статус](../evidence/2026-12-22-curator-recovery-task2/screens/390-status.png) | [Ресурсы](../evidence/2026-12-22-curator-recovery-task2/screens/390-closed.png) | [Предупреждение](../evidence/2026-12-22-curator-recovery-task2/screens/390-offline.png) | [Графики](../evidence/2026-12-22-curator-recovery-task2/screens/390-open.png) | [Чат](../evidence/2026-12-22-curator-recovery-task2/screens/chat-390.png) |
+| 1440×900 | [Статус](../evidence/2026-12-22-curator-recovery-task2/screens/1440-status.png) | [Ресурсы](../evidence/2026-12-22-curator-recovery-task2/screens/1440-closed.png) | [Предупреждение](../evidence/2026-12-22-curator-recovery-task2/screens/1440-offline.png) | [Графики](../evidence/2026-12-22-curator-recovery-task2/screens/1440-open.png) | [Чат](../evidence/2026-12-22-curator-recovery-task2/screens/chat-1440.png) |
+
+- 2026-12-22 17:10:39 UTC Task 2: сделано — подготовлен оператор безопасного повтора, проверены однократная передача, сохранность архива, восстановление, права и интерфейс на изолированном стенде.

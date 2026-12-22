@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { checkTree, exchange, metricsFiles, operatorFiles, serviceModules, operatorTransfer, challenge, checkAccess, loginAccount, loginTarget,
   originalHtml as previous, originalMarkdown as oldMarkdown, version as curatorVersion,
   verify as verifyPackage } from './system-curator-release.mjs';
-import { digest } from './git-isolation-release.mjs';
+import { verifyClaim } from './curator-recovery.mjs';
+import { digest, recovery } from './git-isolation-release.mjs';
 import { isDeepStrictEqual as same } from 'node:util';
 import { parsePlan, nextTask } from '../lib/plan.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
@@ -217,11 +218,18 @@ export function verifyBase(dir, hash) {
     && receipt.id && regular(join(dir, 'opened'), 0o077).toString() === receipt.id, 'wrong-curator');
   const saved = JSON.parse(regular(join(dir, 'backup/state/workers/state.json'), 0o077));
   const run = saved.runs?.[receipt.runId];
-  check(run?.runId === receipt.runId && run.taskId === 'Task 8'
-    && run.planPath === 'docs/plans/2026-12-21-system-curator.md' && run.finishedAt && run.result === 'ok'
+  const assigned = receipt.recovery
+    ? run?.taskId === 'Task 4' && run.planPath === recovery.plan && run.planId === receipt.recovery.planId
+      && receipt.recovery.shell === build().manifest.version
+    : run?.taskId === 'Task 8' && run.planPath === 'docs/plans/2026-12-21-system-curator.md';
+  check(assigned && run.runId === receipt.runId && run.finishedAt && run.result === 'ok'
     && run.revision === receipt.head && run.reports.pushRequired && run.reports.destination === receipt.destination
     && run.pushStatus === 'sent' && run.delivery?.phase === 'confirmed'
     && run.delivery.tip === receipt.commit && run.commit === receipt.commit, 'wrong-curator');
+  if (receipt.recovery) {
+    const binding = verifyClaim({ stateDir: join(dir, 'backup/state') }, receipt);
+    check(binding.tmp && binding.tmp === run.reports.tmpIdentity, 'wrong-claim');
+  }
   for (const key of ['previous', 'previous-web', 'executor']) verifyPackage(dir, pkg, key);
   const next = join(dir, 'next');
   checkTree(next);
@@ -231,7 +239,7 @@ export function verifyBase(dir, hash) {
   check(hashes['web/index.html'] === hash, 'base-changed');
   hashes['web/index.html'] = previous;
   for (const [file, input] of Object.entries(pkg.inputs)) {
-    if (!file.endsWith('-release.mjs')) check(hashes[file] === input, 'base-changed');
+    if (!file.endsWith('-release.mjs') && file !== 'scripts/curator-recovery.mjs') check(hashes[file] === input, 'base-changed');
   }
   check(sha(JSON.stringify(hashes)) === receipt.active, 'base-changed');
 }

@@ -1,0 +1,324 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { authorize, digest, status } from '../scripts/git-isolation-release.mjs';
+import * as curator from '../scripts/system-curator-release.mjs';
+import * as shell from '../scripts/unified-shell-release.mjs';
+import { assignment } from './fixtures/release-operator.mjs';
+import { processIdentity } from '../lib/pidfile.mjs';
+import { tmpIdentity } from '../lib/tmpclean.mjs';
+import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
+import { fixture, git } from './fixtures/parallel.mjs';
+
+const plan = 'docs/plans/2026-12-22-curator-recovery.md';
+const prior = { id: 'a42fd1e0-bb08-4e30-87fc-2079271dfde1', runId: '47bf4c3d-2432-4508-b5c6-07b9e9335c48',
+  head: '40db9d043b60a7a536c8fca3f33a5cb4de258602', version: 'db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412' };
+const sha = data => createHash('sha256').update(data).digest('hex');
+const read = file => readFileSync(file, 'utf8');
+const put = (file, data) => {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, typeof data === 'string' ? data : JSON.stringify(data), { mode: 0o600 });
+};
+async function api() {
+  assert.ok(existsSync('scripts/curator-recovery.mjs'), 'missing recovery operator');
+  return import('../scripts/curator-recovery.mjs');
+}
+
+test('only recovery Task 4 accepts the new proof and exact plan shape', () => {
+  const text = Array.from({ length: 5 }, (_, i) =>
+    '### Task ' + (i + 1) + ': ' + (i >= 3 ? '[planner] ' : '') + 'step\n- [' + (i < 3 ? 'x' : ' ') + '] done\n').join('');
+  const run = { runId: 'new', planPath: plan, projectDir: '.', reports: { pushRequired: true }, taskId: 'Task 4', revision: 'head' };
+  const proof = 'Curator-Recovery-Verified', version = curator.version();
+  const allow = (body, label = proof, path = plan) => authorize({ runs: { new: run }, blocks: {} }, '.', 'head',
+    body, label + ': review full rehearse ' + version, version, { plan: path, proof });
+  assert.equal(allow(text), 'new');
+  assert.throws(() => allow(text, 'System-Curator'), /missing-review/);
+  assert.throws(() => allow(text.replace('[ ]', '[x]')), /wrong-task/);
+  assert.throws(() => allow(text.replace('[planner]', '')), /wrong-task/);
+  run.planPath = 'docs/plans/2026-12-21-system-curator.md';
+  assert.throws(() => allow(text, proof, run.planPath), /wrong-task/);
+});
+
+function base(t) {
+  const home = mkdtempSync(join(tmpdir(), 'recovery-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const dir = join(home, 'release'), old = curator.previousFixture(home);
+  const pkg = curator.build(dir, old, old.hashes);
+  const reviewed = JSON.parse(read('docs/evidence/2026-12-22-release-history-task3/after.log').split('\nSystem-Curator')[0]).curator;
+  // Recreate the reviewed executor, using the public fixture for the two private base trees.
+  for (const [file, hash] of Object.entries(reviewed.inputs)) {
+    if (hash === pkg.inputs[file]) continue;
+    const bytes = execFileSync('git', ['show', prior.head + ':' + file]);
+    assert.equal(sha(bytes), hash);
+    writeFileSync(join(dir, 'executor', file), bytes);
+  }
+  rmSync(join(dir, 'executor/scripts/curator-recovery.mjs'), { force: true });
+  reviewed.versions = { ...pkg.versions, executor: digest(join(dir, 'executor')) };
+  put(join(dir, 'manifest.json'), reviewed);
+  put(join(dir, 'backup/state/queue.json'), 'private old queue');
+  put(join(dir, 'finished'), 'rolled-back');
+  put(join(dir, 'proxy.json'), '{}');
+  return { home, dir, old, pkg, install(cfg, destination) {
+    const config = sha(read(join(cfg.autopilotDir, 'config.json')));
+    const r = { ...prior, phase: 'rolled-back', reason: 'check-failed', versions: reviewed.versions, destination, config,
+      proxy: sha('{}'), backup: digest(join(dir, 'backup')), manifest: sha(read(join(dir, 'manifest.json'))),
+      active: old.hashes.git, web: old.hashes.web };
+    put(join(dir, 'receipt.json'), r);
+    const claim = join(cfg.stateDir, 'release-' + prior.runId + '.json');
+    put(claim, { phase: 'claimed', binding: { runId: prior.runId, head: prior.head, version: prior.version,
+      planId: '952949a6137e6539960f25ffb3bd1309e78a6a42ed41477def7236830d793a40',
+      planPath: 'docs/plans/2026-12-21-system-curator.md', destination, config } });
+    return { claim, r };
+  } };
+}
+
+test('archive pins rolled-back receipt, original claim, finished, private backup and prior packages', async t => {
+  const op = await api();
+  const { home, dir, old, install } = base(t);
+  const cfg = { stateDir: join(home, 'state'), autopilotDir: home };
+  put(join(home, 'config.json'), cfg);
+  const { claim, r } = install(cfg, 'target');
+  const inspect = () => op.previousRelease(dir, cfg, old.hashes, 'target');
+  const original = inspect();
+  assert.equal(original.tree, digest(dir));
+  for (const file of [claim, join(dir, 'finished'), join(dir, 'receipt.json'), join(dir, 'backup/state/queue.json'),
+    join(dir, 'executor/lib/plan.mjs'), join(dir, 'manifest.json')]) {
+    const before = read(file);
+    put(file, '{}');
+    assert.throws(inspect);
+    put(file, before);
+  }
+  for (const patch of [{ phase: 'applied' }, { id: 'another' }, { active: r.web }, { runId: 'new' }]) {
+    put(join(dir, 'receipt.json'), { ...r, ...patch });
+    assert.throws(inspect);
+  }
+  put(join(dir, 'receipt.json'), r);
+  chmodSync(claim, 0o644);
+  assert.throws(inspect, /unsafe-permissions/);
+  chmodSync(claim, 0o600);
+  assert.deepEqual(inspect(), original);
+});
+
+test('refuse foreign worker, active worker or drop-in before using existing systemd unit', async t => {
+  const op = await api();
+  const dir = mkdtempSync(join(tmpdir(), 'unit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'agent-autopilot-system-curator-release.service');
+  put(file, curator.unitFor(dir));
+  const properties = { ActiveState: 'inactive', LoadState: 'loaded', MainPID: '0',
+    FragmentPath: file, DropInPaths: '', UnitFileState: 'enabled', NeedDaemonReload: 'no' };
+  const check = () => op.checkWorker(dir, dir, (name, key) => properties[key]);
+  check();
+  for (const [key, value] of Object.entries({ MainPID: '10', ActiveState: 'activating', FragmentPath: '/foreign',
+    DropInPaths: 'override.conf', NeedDaemonReload: 'yes', UnitFileState: 'masked' })) {
+    const before = properties[key];
+    properties[key] = value;
+    assert.throws(check, /wrong-worker/);
+    properties[key] = before;
+  }
+  appendFileSync(file, '# foreign');
+  assert.throws(check, /wrong-worker/);
+});
+
+async function stand(t) {
+  const op = await api();
+  const { home, dir, old, install, pkg } = base(t);
+  const page = shell.build().manifest;
+  const f = await assignment(t, 'curator-recovery', pkg, page);
+  const { cfg, run } = f;
+  const { claim } = install(cfg, run.reports.destination);
+  const calls = [];
+  let active = 'previous', timer = false;
+  const io = { cfg, idle: () => true, check(key) { assert.equal(active, key); },
+    stop() { active = null; calls.push('stop'); },
+    start(key) { assert.equal(f.state().paused, true); active = key; calls.push(key); },
+    enable() { timer = true; }, disable() { timer = false; }, timerActive: () => timer };
+  const host = { dir, cfg, old, hashes: old.hashes, runId: run.runId, shellDir: join(home, 'shell'),
+    checkWorker() {}, stage(path) { put(join(path, 'proxy.json'), '{}'); },
+    check: () => io.check('previous'), async start() { return curator.advance(dir, io); } };
+  const invoke = mode => op.operate(mode, host);
+  return { ...f, op, dir, old, host, io, claim, calls, page, invoke, advance: () => curator.advance(dir, io) };
+}
+
+test('recovery binds the isolated assignment and atomically archives the first release once', async t => {
+  const f = await stand(t);
+  const { cfg, run, dir, host, invoke, page, op } = f;
+  const original = digest(dir), oldClaim = read(f.claim);
+  const request = join(run.tmpDir, 'release-request');
+  const ready = () => invoke('preflight');
+  const send = () => invoke('handoff');
+  await assert.rejects(send(), /missing-preflight/);
+  await assert.rejects(op.operate('preflight', { ...host, runId: prior.runId }), /wrong-run/);
+  chmodSync(request, 0o644);
+  await assert.rejects(ready(), /unsafe-permissions/);
+  chmodSync(request, 0o600);
+  appendFileSync(request, '\n');
+  await assert.rejects(ready(), /wrong-request/);
+  put(request, run.runId + ' ' + run.revision + '\n');
+  mkdirSync(host.shellDir);
+  await assert.rejects(ready(), /conflict/);
+  rmSync(host.shellDir, { recursive: true });
+  const { operatorBinding } = await import('../scripts/operator-release.mjs');
+  assert.throws(() => operatorBinding({ ...f.gate, shell: { ...page, version: 'a'.repeat(64) } }), /missing-review/);
+  const result = await ready();
+  assert.equal(result.phase, 'ready');
+  assert.equal(result.version, page.curator);
+  assert.equal(result.runId, run.runId);
+  assert.equal(digest(dir), original);
+  const branch = 'refs/heads/main';
+  git(f.repo, 'update-ref', branch, run.revision + '^');
+  await assert.rejects(send(), /wrong-head/);
+  git(f.repo, 'update-ref', branch, run.revision);
+  chmodSync(f.path('config.json'), 0o644);
+  await assert.rejects(send(), /unsafe-permissions/);
+  chmodSync(f.path('config.json'), 0o600);
+  const held = join(dirname(f.repo), 'sending-pilot');
+  put(held, '');
+  const accepted = await send();
+  assert.equal(accepted.phase, 'waiting');
+  assert.notEqual(accepted.id, prior.id);
+  await assert.rejects(send());
+  await f.wait(() => f.runs()[0].delivery?.phase === 'sending');
+  try {
+    assert.equal((await f.advance()).phase, 'waiting');
+    assert.equal((await op.reconcile(dir, cfg, run.runId, status(dir))).phase, 'waiting');
+  } finally { rmSync(held); }
+  await f.confirmed(accepted.id);
+  const edit = change => updateWorkerState(cfg.stateDir, null, 'pause', change);
+  edit(s => { s.paused = true; s.waitReason = 'paused'; });
+  const chat = join(cfg.stateDir, 'web/chats/topic/child.pid');
+  put(chat, String(process.pid));
+  assert.equal((await f.advance()).phase, 'waiting');
+  assert.deepEqual(f.calls, []);
+  rmSync(chat);
+  const before = f.state(), history = join(dirname(chat), 'history.jsonl');
+  put(history, 'later\n');
+  const applied = await f.advance();
+  assert.equal(applied.phase, 'applied', JSON.stringify(applied.failure));
+  assert.deepEqual(await f.advance(), applied);
+  assert.equal(f.io.timerActive(), true);
+  assert.equal(f.state().paused, true);
+  const receipt = join(dir, 'receipt.json');
+  const saved = read(receipt);
+  const tampered = structuredClone(applied);
+  tampered.recovery.archive.tree = '0'.repeat(64);
+  put(receipt, tampered);
+  assert.throws(() => shell.verifyBase(dir, page.previous), /wrong-claim/);
+  put(receipt, saved);
+  const change = mode => shell.release(mode, { dir: host.shellDir, web: join(dir, 'next/web'),
+    runtime(hash) { shell.verifyBase(dir, hash); return 'pid'; }, authorize: () => 'shell', probe() {} });
+  assert.equal((await change('handoff')).phase, 'applied');
+  await curator.checkActivePackage(dir, applied, () => change('status'));
+  assert.throws(() => curator.prepareReturn(dir, cfg), /interface-changed/);
+  assert.equal((await change('rollback')).phase, 'rolled-back');
+  appendFileSync(history, 'latest\n');
+  curator.prepareReturn(dir, cfg);
+  const restored = await f.advance();
+  assert.equal(restored.phase, 'rolled-back');
+  assert.equal(restored.active, f.old.hashes.git);
+  assert.equal(restored.web, f.old.hashes.web);
+  assert.deepEqual(f.calls, ['stop', 'next', 'stop', 'previous']);
+  assert.equal(f.io.timerActive(), false);
+  assert.equal(f.state().paused, true);
+  assert.deepEqual(f.state().queue, before.queue);
+  assert.deepEqual(f.state().runs, before.runs);
+  assert.equal(read(history), 'later\nlatest\n');
+  assert.equal(read(f.claim), oldClaim);
+  const archive = dir + '-archive-' + prior.id;
+  assert.equal(digest(archive), original);
+  assert.equal(statSync(archive).mode & 0o077, 0);
+  assert.equal(read(join(archive, 'finished')), 'rolled-back');
+  assert.equal(read(join(dir, 'original/receipt.json')), read(join(archive, 'receipt.json')));
+});
+
+test('CLI only allows isolated rehearsal here and refuses path or command overrides', () => {
+  for (const args of [['handoff', '--live'], ['status', '--live'], ['rollback', '--live'], ['preflight', '--live'],
+    ['execute', '--live'], ['rehearse', '--live'], ['handoff', '--isolated'], ['status', '--live', '/tmp']])
+    assert.throws(() => execFileSync(process.execPath, [join(process.cwd(), 'scripts/curator-recovery.mjs'), ...args], {
+      cwd: tmpdir(), stdio: 'pipe',
+    }), error => error.status === 1 && /^(invalid-mode|wrong-checkout)\n$/.test(error.stderr));
+});
+
+test('lost reply after acceptance is reconciled by status only, restart during switch returns both bases', async t => {
+  const f = await stand(t);
+  const { cfg, run, host, invoke, dir, op } = f;
+  let starts = 0;
+  host.start = async () => { starts++; await f.advance(); throw Error('lost-reply'); };
+  await invoke('preflight');
+  await assert.rejects(invoke('handoff'), /lost-reply/);
+  const r = status(dir);
+  assert.equal(r.phase, 'waiting');
+  assert.equal(existsSync(join(run.tmpDir, 'release-result.json')), false);
+  await assert.rejects(invoke('handoff'), /already-requested/);
+  assert.equal((await op.reconcile(dir, cfg, run.runId, r)).phase, 'waiting');
+  assert.equal(starts, 1);
+  await f.confirmed(r.id);
+  updateWorkerState(cfg.stateDir, null, 'pause', s => { s.paused = true; s.waitReason = 'paused'; });
+  const { record } = await import('../scripts/git-isolation-release.mjs');
+  record(dir, 'switching');
+  const back = await f.advance();
+  assert.equal(back.phase, 'rolled-back');
+  assert.equal(back.reason, 'interrupted');
+  assert.deepEqual(await f.advance(), back);
+  assert.deepEqual(f.calls, ['stop', 'previous']);
+});
+
+test('failure after claim before exchange never replaces the old receipt or sends again', async t => {
+  const f = await stand(t);
+  const { cfg, run, host, invoke, dir, op } = f;
+  await invoke('preflight');
+  const original = digest(dir);
+  host.check = () => { throw Error('probe-failed'); };
+  await assert.rejects(invoke('handoff'), /probe-failed/);
+  assert.equal(digest(dir), original);
+  assert.equal((await op.reconcile(dir, cfg, run.runId, status(dir))).phase, 'claimed');
+  await assert.rejects(invoke('handoff'));
+  assert.equal(existsSync(join(run.tmpDir, 'release-result.json')), false);
+  assert.deepEqual(f.calls, []);
+});
+
+test('applied evidence goes only to assigned final tasks without config, chats, usernames or raw events', async t => {
+  const op = await api();
+  const f = fixture(t, ['app']);
+  const cfg = { ...f.cfg, autopilotDir: f.path('app') };
+  const now = Date.now(), at = new Date(now - 125000).toISOString();
+  const r = { phase: 'applied', id: randomUUID(), runId: randomUUID(), at, version: curator.version(),
+    config: 'PRIVATE', head: 'a'.repeat(40), commit: 'b'.repeat(40), backup: 'c'.repeat(64), recovery: {
+      shell: shell.build().manifest.version, planId: 'd'.repeat(64), archive: { tree: 'e'.repeat(64) } } };
+  const obs = { enabled: true, stale: false, lastAt: now - 1000, journal: [
+    { at: now - 200000, stale: false }, { at: now - 80000, stale: false, private: 'PRIVATE' },
+    { at: now - 75000, action: 'disable' }, { at: now - 1000, stale: false }] };
+  for (const [planPath, number] of [[plan, 5], ['docs/plans/2026-12-21-system-curator.md', 9],
+    ['docs/plans/2026-12-21-unified-shell.md', 8], [plan, 3]]) {
+    const runId = randomUUID(), taskId = 'Task ' + number;
+    const tmpDir = join(cfg.tmpBase, randomUUID() + '-Task_' + number);
+    mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
+    updateWorkerState(cfg.stateDir, null, 'queue', s => {
+      for (const run of Object.values(s.runs)) run.finishedAt = new Date().toISOString();
+      const p = registerPlan(s, { projectDir: cfg.autopilotDir, planPath, progressPath: planPath.replace('.md', '.progress.md') });
+      if (!s.queue.includes(p.planId)) s.queue.push(p.planId);
+      p.status = 'running';
+      p.currentTask = taskId;
+      s.runs[runId] = { runId, taskId, planId: p.planId, planPath, progressPath: p.progressPath, projectDir: p.projectDir,
+        revision: git(cfg.autopilotDir, 'rev-parse', 'HEAD'), tmpDir, reports: { tmpIdentity: tmpIdentity(tmpDir) },
+        process: processIdentity(process.pid), attempt: 1, startedAt: at, lastOutputAt: at, pushStatus: 'pending', finishedAt: null };
+    });
+    const file = join(tmpDir, 'curator-status.json');
+    const proof = op.publishEvidence(cfg, r, obs);
+    if (number === 3) { assert.equal(existsSync(file), false); continue; }
+    assert.equal(statSync(file).mode & 0o777, 0o600);
+    assert.equal(proof, sha(read(file)));
+    assert.doesNotMatch(read(file), /PRIVATE|config|journal/);
+    const data = JSON.parse(read(file));
+    assert.equal(data.assignment.runId, runId);
+    assert.equal(data.checking, true);
+    assert.equal(data.id, r.id);
+    assert.deepEqual(data.ticks, [now - 80000, now - 1000].map(n => new Date(n).toISOString()));
+    chmodSync(tmpDir, 0o755);
+    assert.throws(() => op.publishEvidence(cfg, r, obs), /unsafe-permissions/);
+  }
+});

@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: recovery binds the isolated assignment and atomically archives the first release once
+not ok 1 - recovery binds the isolated assignment and atomically archives the first release once
+  ---
+  duration_ms: 22852.142936
+  type: 'test'
+  location: 'test/curator-recovery.test.mjs:147:1'
+  failureType: 'testCodeFailure'
+  error: 'wrong-run'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (scripts/operator-release.mjs:28:18)
+    assignment (scripts/operator-release.mjs:45:3)
+    scripts/operator-release.mjs:171:21
+    withStateLock (lib/state-files.mjs:22:20)
+    publish (scripts/operator-release.mjs:170:7)
+    operatorTransfer (scripts/operator-release.mjs:163:85)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23137.336712
+exit=1

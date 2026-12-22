@@ -109,11 +109,13 @@ WantedBy=multi-user.target
 `;
 }
 
-function handoffPlan(text, done) {
+export const recovery = Object.freeze({ plan: 'docs/plans/2026-12-22-curator-recovery.md', proof: 'Curator-Recovery-Verified' });
+function handoffPlan(text, done, plan) {
   const parsed = parsePlan(text);
-  return parsed.tasks.length === 9 && parsed.tasks.every((t, i) => t.id === 'Task ' + (i + 1)
-    && t.boxes && t.done === (i < 7 || (i === 7 && done)))
-    && parsed.tasks[7].kind === 'planner' && nextTask(parsed)?.id === (done ? 'Task 9' : 'Task 8');
+  const number = plan === recovery.plan ? 4 : 8;
+  return parsed.tasks.length === number + 1 && parsed.tasks.every((t, i) => t.id === 'Task ' + (i + 1)
+    && t.boxes && t.done === (i < number - 1 || (i === number - 1 && done)))
+    && parsed.tasks[number - 1].kind === 'planner' && nextTask(parsed)?.id === 'Task ' + (done ? number + 1 : number);
 }
 export function authorize(state, repo, head, text, proof, version, release = isolation) {
   const { plan } = release;
@@ -121,8 +123,9 @@ export function authorize(state, repo, head, text, proof, version, release = iso
     proof.split('\n').includes(release.proof + ': review full rehearse ' + version), 'missing-review');
   const runs = Object.values(state.runs).filter(r => !r.finishedAt);
   const [r] = runs;
-  check(handoffPlan(text, false) && runs.length === 1 && r.projectDir === repo && r.planPath === plan
-    && r.taskId === 'Task 8' && r.revision === head && r.reports.pushRequired === true
+  check((plan !== recovery.plan || release.proof === recovery.proof) && handoffPlan(text, false, plan)
+    && runs.length === 1 && r.projectDir === repo && r.planPath === plan
+    && r.taskId === (plan === recovery.plan ? 'Task 4' : 'Task 8') && r.revision === head && r.reports.pushRequired === true
     && !state.blocks[r.planId] && !state.block && !state.policyGuard, 'wrong-task');
   return r.runId;
 }
@@ -204,7 +207,9 @@ export function confirm(repo, state, receipt, { plan } = isolation) {
   const progress = plan.replace('.md', '.progress.md');
   const r = state.runs[receipt.runId];
   check(r?.finishedAt && r.result === 'ok' && r.pushStatus === 'sent' && r.reports.pushRequired
-    && r.taskId === 'Task 8' && r.planPath === plan && r.projectDir === repo && r.revision === receipt.head
+    && r.taskId === (plan === recovery.plan ? 'Task 4' : 'Task 8') && r.planPath === plan
+    && r.projectDir === repo && r.revision === receipt.head
+    && (plan !== recovery.plan || (r.delivery && r.planId === receipt.recovery?.planId))
     && (!r.delivery || (r.delivery.phase === 'confirmed' && r.delivery.tip === r.commit
       && r.reports.branch === branch && r.reports.destination === receipt.destination)), 'unconfirmed-run');
   const get = (...args) => git(repo, ...args);
@@ -216,7 +221,7 @@ export function confirm(repo, state, receipt, { plan } = isolation) {
     && same(get('diff', '--name-only', r.revision, 'HEAD').split('\n').sort(), [plan, progress].sort())
     && log.startsWith(gitSync(repo, ['show', r.revision + ':' + progress]))
     && log === read(join(repo, progress)) && after === read(join(repo, plan))
-    && handoffPlan(before, false) && handoffPlan(after, true) && onlyTaskTicks(before, after, 'Task 8'),
+    && handoffPlan(before, false, plan) && handoffPlan(after, true, plan) && onlyTaskTicks(before, after, r.taskId),
   'unconfirmed-commit');
   checkPending(repo, state, r, receipt.destination);
   check(get('ls-remote', '--exit-code', '--refs', 'origin', branch) === r.commit + '\t' + branch

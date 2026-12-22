@@ -13,11 +13,12 @@ import { livePid } from '../lib/pidfile.mjs';
 import { syncDir, withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 import { loadWorkerState, updateWorkerState } from '../lib/worker-snapshot.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
-import { chatsFree, confirm, digest, drained, fileHashes, finish, gitBusy, guard, preserved, ready, record,
+import { recovery, chatsFree, confirm, digest, drained, fileHashes, finish, gitBusy, guard, preserved, ready, record,
   request as requestRelease, snapshot, space, status } from './git-isolation-release.mjs';
 
 import { operatorBinding, operatorModules, operatorTransfer } from './operator-release.mjs';
-export { operatorTransfer };
+export { operatorTransfer, checkout, journal, installed, worker, units, system, property, checkBases,
+  liveHost, liveStatus, safe, stat, bytes, json, inspect, sha, check };
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const checkout = '/root/agent-autopilot';
@@ -52,7 +53,7 @@ const runtime = [...pairs, ...Object.keys(beforeCurator), 'lib/git-delivery.mjs'
   'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
   'web/index.html', ...metricsFiles, 'web/chat-routes.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];
-const executor = [script, 'scripts/git-isolation-release.mjs', 'scripts/operator-release.mjs'];
+const executor = [script, 'scripts/curator-recovery.mjs', 'scripts/git-isolation-release.mjs', 'scripts/operator-release.mjs'];
 export const operatorFiles = [...operatorModules, ...executor];
 // Keep the existing source checks for service dependencies even though
 // the operator no longer imports the dispatcher. Its private decision
@@ -125,7 +126,7 @@ function tree(dir) {
 function historical(revision, name) {
   return gitSync(root, ['show', revision + ':' + name], { encoding: 'buffer' });
 }
-function inputs() {
+export function inputs() {
   return Object.fromEntries([...new Set([...runtime, ...operatorFiles, ...serviceModules])].map(name =>
     [name, name === 'web/index.html' ? originalHtml : sha(bytes(join(root, name)))]));
 }
@@ -222,10 +223,10 @@ export function verify(dir, manifest, key) {
     && tree(join(dir, key)) === manifest.versions[key], 'package-changed');
 }
 
-export function request(dir, cfg, manifest) {
+export function request(dir, cfg, manifest, target = release) {
   check(manifest.version === version(), 'source-changed');
   bytes(join(cfg.autopilotDir, 'config.json'), 0o077);
-  const r = requestRelease(dir, cfg, manifest, release);
+  const r = requestRelease(dir, cfg, manifest, target);
   const file = join(dir, 'proxy.json');
   if (r.phase === 'requested' && !r.proxy && stat(file))
     return record(dir, 'requested', { proxy: sha(bytes(file, 0o077)) });
@@ -275,7 +276,8 @@ function pause(cfg, r) {
     if (s.policyGuard === r.id) return;
     const run = s.runs[r.runId];
     check(!s.block && !s.policyGuard && (r.undo ||
-      (run?.planPath === release.plan && run.taskId === 'Task 8' && !run.finishedAt)), 'wrong-run');
+      (run?.planPath === (r.recovery ? recovery.plan : release.plan)
+        && run.taskId === (r.recovery ? 'Task 4' : 'Task 8') && !run.finishedAt)), 'wrong-run');
     s.block = 'paused';
     s.policyGuard = r.id;
     if (!s.paused && !s.pauseAfterTask) {
@@ -351,9 +353,13 @@ export async function advance(dir, io) {
   }
   if (!['requested', 'waiting'].includes(r.phase)) return restore(dir, io, Error('interrupted'), 'resume');
   const keys = ['previous', 'previous-web', 'executor', ...(!r.undo ? ['next'] : [])];
+  const verifyOrigin = async () => {
+    if (r.recovery && !r.undo) (await import('./curator-recovery.mjs')).verifyRecovery(dir, cfg, r);
+  };
   let stage = 'preflight';
   try {
     if (r.phase === 'requested') {
+      await verifyOrigin();
       inspect(dir, r, keys);
       if (!r.undo) await io.check('previous');
       pause(cfg, r);
@@ -371,7 +377,8 @@ export async function advance(dir, io) {
     inspect(dir, r, keys);
     if (!r.undo) await io.check('previous');
     if (!await io.idle() || !chatsFree(stateDir) || gitBusy(repo)) return r;
-    const commit = r.undo ? r.commit : confirm(repo, s, r, release);
+    await verifyOrigin();
+    const commit = r.undo ? r.commit : confirm(repo, s, r, r.recovery ? recovery : release);
     withStateLock(stateDir, () => {
       const current = state();
       ready(current, r);
