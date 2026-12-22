@@ -811,6 +811,7 @@
 </head>
 <body>
 <svg class="pult-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol>
   <symbol id="icon-layout-dashboard" viewBox="0 0 24 24">
     <rect width="7" height="9" x="3" y="3" rx="1" />
     <rect width="7" height="5" x="14" y="3" rx="1" />
@@ -949,6 +950,7 @@
 </header>
 
 <main>
+  <section id="tab-desktop" aria-label="Рабочий стол"></section>
   <section id="tab-overview" class="active" aria-labelledby="section-title">
     <div class="scroll" id="overview-scroll">
       <div id="overview-summary" role="status">Загружаю обзор…</div>
@@ -1252,6 +1254,7 @@
   <button data-tab="plan" aria-label="План"><svg class="pult-icon" aria-hidden="true"><use href="#icon-list-checks"></use></svg><span class="shell-tooltip" aria-hidden="true">План</span></button>
   <button data-tab="status" aria-label="Статус"><svg class="pult-icon" aria-hidden="true"><use href="#icon-activity"></use></svg><span class="shell-tooltip" aria-hidden="true">Статус</span></button>
   <button data-tab="reports" aria-label="Отчёты"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg><span class="shell-tooltip" aria-hidden="true">Отчёты</span></button>
+  <!-- desktop-tab -->
   <button id="shell-projects" type="button" aria-label="Фильтр проектов" aria-haspopup="dialog" aria-controls="overview-filter-dialog">
     <svg class="pult-icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
     <span class="shell-tooltip" aria-hidden="true">Все проекты</span>
@@ -1316,6 +1319,8 @@ async function api(path, body, signal) {
 let currentTab = 'overview';
 let renderedAddress;
 const tabs = new Set(['overview', 'chat', 'plan', 'reports', 'status', 'limits']);
+if (document.querySelector('[data-tab="desktop"]')) tabs.add('desktop');
+let mountedDesktop;
 const tabHash = (tab, params = {}) => '#' + new URLSearchParams({ tab, ...params });
 const panelAddress = () => location.search + location.hash;
 const withChatContext = href => href.startsWith('#') ? location.search + href : href;
@@ -1390,6 +1395,10 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     preserveFocus();
     interruptRecording('Запись прервана при смене вкладки.');
   }
+  if (currentTab === 'desktop' && name !== 'desktop') {
+    mountedDesktop?.();
+    mountedDesktop = undefined;
+  }
   if (currentTab === 'reports' && name !== 'reports') leaveReports();
   const leavingOverview = currentTab === 'overview' && name !== 'overview';
   currentTab = name;
@@ -1422,6 +1431,13 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'reports') return openReports();
   if (name === 'status') return loadStatus();
   if (name === 'overview') return openOverview({ entering: true });
+  if (name === 'desktop' && !mountedDesktop) {
+    const section = $('tab-desktop');
+    section.textContent = 'Подключение к рабочему столу…';
+    return import('./api/desktop/assets/desktop-view.mjs').then(({ mountDesktop }) => {
+      if (currentTab === 'desktop' && !mountedDesktop) mountedDesktop = mountDesktop(section);
+    }).catch(() => { if (!mountedDesktop) section.textContent = 'Рабочий стол недоступен'; });
+  }
   if (name === 'limits') loadLimits();
 }
 for (const b of document.querySelectorAll('nav.tabs button[data-tab]')) b.addEventListener('click', () => goToTab(b.dataset.tab));

@@ -240,7 +240,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     ...curatorRoutes(currentPolicy, { readJson, sendJson }, chats),
     ...reportRoutes(cfg, { readJson }),
     ...visualRoutes(currentPolicy, { readJson, sendJson }, chats),
-    'GET /': (req, res) => sendFile(res, indexFile, 'text/html; charset=utf-8'),
+    'GET /': (req, res) => {
+      if (!closeDesktop) return sendFile(res, indexFile, 'text/html; charset=utf-8');
+      const body = readFileSync(indexFile, 'utf8').replace('<!-- desktop-tab -->',
+        '<button data-tab="desktop" aria-label="Рабочий стол"><svg class="pult-icon" aria-hidden="true"><use href="#icon-desktop"></use></svg><span class="shell-tooltip" aria-hidden="true">Рабочий стол</span></button>');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(body);
+    },
     'GET /fonts/inter-cyrillic.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-cyrillic.woff2'), 'font/woff2'),
     'GET /fonts/inter-latin.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-latin.woff2'), 'font/woff2'),
     'GET /markdown.mjs': (req, res) => sendFile(res, join(HERE, 'markdown.mjs'), 'text/javascript; charset=utf-8'),

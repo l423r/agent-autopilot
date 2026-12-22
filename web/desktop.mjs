@@ -1,14 +1,21 @@
 import { randomBytes } from 'node:crypto';
-import { chmodSync, chownSync, lstatSync, realpathSync } from 'node:fs';
+import { chmodSync, chownSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
+import { desktopTestProgress, testRunId } from '../lib/desktop-test-progress.mjs';
 import { desktopOf } from '../lib/desktop-session.mjs';
 import { loadWorkerState } from '../lib/worker-state.mjs';
 import { relay, snapshot } from './desktop-rfb.mjs';
 
 const api = '/api/desktop';
 const target = /^\/api\/desktop\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/(ws|commands|journal|snapshot|control|pause|return|input|paste)$/;
+const assets = new Map([
+  [api + '/view', ['desktop-view.html', 'text/html']],
+  [api + '/assets/desktop-view.css', ['desktop-view.css', 'text/css']],
+  ...['desktop-view', 'desktop-frames', 'desktop-input', 'desktop-controls'].map(name =>
+    [api + '/assets/' + name + '.mjs', [name + '.mjs', 'text/javascript']]),
+]);
 const token = () => randomBytes(32).toString('hex');
 const cookie = '__Host-desktop';
 const lifetime = 5 * 60 * 1000;
@@ -43,9 +50,17 @@ function screens(cfg, acl) {
     const name = (cfg.projects ?? [cfg]).find(p => p.projectDir === run.projectDir).name;
     const card = { project: name ?? basename(run.projectDir), taskId: run.taskId, available: !!desktop };
     if (desktop) Object.assign(card, { id: desktop.id, generation: desktop.generation, role, startedAt: desktop.startedAt });
-    items.push({ card, run, desktop });
+    items.push({ card, run, desktop, owner: role === 'owner' });
   }
   return items;
+}
+
+function withProgress({ card, run, desktop }, owner) {
+  const testProgress = desktopTestProgress(run, desktop);
+  if (!testProgress) return card;
+  if (testProgress.firstFailure && owner)
+    testProgress.firstFailure.journal = api + '/test-journal/' + testProgress.id;
+  return { ...card, testProgress };
 }
 
 // This listener has no routes to chat, uploads, commands or general state.
@@ -66,6 +81,7 @@ export async function desktopServer(config, sendJson) {
     check(headers['sec-fetch-site'] !== 'cross-site');
     if (upgrade || req.method !== 'GET' || headers.origin !== undefined) check(headers.origin === origin);
     const acl = grants(cfg, subject);
+    if (!upgrade && req.method === 'GET' && assets.has(req.url)) return { asset: assets.get(req.url) };
     const cookies = (headers.cookie ?? '').split(/;\s*/).filter(value => value.startsWith(cookie + '='));
     const key = cookies.length === 1 && cookies[0].slice(cookie.length + 1);
     const session = sessions.get(key);
@@ -86,7 +102,15 @@ export async function desktopServer(config, sendJson) {
       return { logout: true };
     }
     const items = screens(cfg, acl);
-    if (!upgrade && req.method === 'GET' && req.url === api) return { list: items.map(item => item.card) };
+    if (!upgrade && req.method === 'GET' && req.url === api) return { list: items.map(item => withProgress(item, item.owner)) };
+    if (!upgrade && req.method === 'GET' && req.url.startsWith(api + '/test-journal/')) {
+      const id = req.url.slice((api + '/test-journal/').length);
+      check(testRunId.test(id), 404);
+      const failure = items.filter(item => item.owner).map(item => withProgress(item, true))
+        .find(card => card.testProgress?.id === id)?.testProgress.firstFailure;
+      check(failure, 404);
+      return { testFailure: failure };
+    }
     const match = target.exec(req.url);
     check(match, 404);
     const [, id, generation, action] = match;
@@ -109,16 +133,33 @@ export async function desktopServer(config, sendJson) {
     };
   }
   const server = createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
       const result = access(req);
+      if (result.asset) {
+        const [name, type] = result.asset;
+        const content = readFileSync(new URL(name, import.meta.url));
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.writeHead(200, { 'Content-Type': type + '; charset=utf-8' });
+        return res.end(content);
+      }
       if (result.key || result.logout) {
         res.setHeader('Set-Cookie', cookie + '=' + (result.key || '') + '; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='
           + (result.logout ? 0 : Math.floor((result.session.expires - Date.now()) / 1000)));
         return sendJson(res, 200, result.logout ? { ok: true } : { csrf: result.session.csrf });
       }
+      if (result.testFailure) return sendJson(res, 200, { events: [{
+        at: result.testFailure.at, text: 'Ошибка: ' + result.testFailure.name,
+      }] });
       if (result.list) return sendJson(res, 200, { screens: result.list });
       if (result.action === 'journal') {
-        return sendJson(res, 200, { events: [{ at: result.desktop.startedAt, text: 'Рабочий стол подключён' }] });
+        const events = [
+          { at: result.run.startedAt, text: 'Запуск задачи ' + result.run.taskId },
+          { at: result.desktop.startedAt, text: 'Рабочий стол подключён' },
+        ];
+        const failure = desktopTestProgress(result.run, result.desktop)?.firstFailure;
+        if (failure) events.push({ at: failure.at, text: 'Ошибка: ' + failure.name });
+        return sendJson(res, 200, { events });
       }
       if (result.action === 'snapshot') {
         const authorized = guard(req, result);
