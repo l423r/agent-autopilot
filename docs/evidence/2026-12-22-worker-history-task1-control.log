@@ -1,0 +1,59 @@
+import { registerHooks } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+const root = pathToFileURL(process.cwd() + '/').href;
+if (process.env.BASE) registerHooks({
+  load(url, context, next) {
+    if (url.startsWith(root + 'lib/')) return {
+      format: 'module', shortCircuit: true,
+      source: execFileSync('git', ['show', process.env.BASE + ':' + url.slice(root.length)]),
+    };
+    return next(url, context);
+  }
+});
+const { fixture, plan } = await import(root + 'test/fixtures/parallel.mjs');
+const { pickWorker, assignNext, finishWorkerRun } = await import(root + 'lib/queue.mjs');
+const at = seconds => new Date(Date.UTC(2026, 11, 22, 10, 0, seconds));
+const inputs = { host: () => ({ slots: 2 }), usage: () => ({ observedAt: +at(0), week: { percent: 5 } }) };
+let cleanup;
+const f = fixture({after(fn) { cleanup = fn; }}, ['a','b','c']);
+function report(s) {
+  const name = id => f.cfg.projects.find(p => p.projectDir === s.plans[id].projectDir).name;
+  console.log(JSON.stringify({queue:s.queue.map(name), urgentStreak:s.urgentStreak,
+    plans:s.queue.map(id => [name(id),s.plans[id].status,s.plans[id].attempts,Boolean(s.blocks[id])]),
+    runs:Object.values(s.runs).map(r => [r.project,r.attempt,r.result,r.finishedAt,r.pushStatus])}));
+}
+function start(second) {
+  const s = f.state();
+  const {target} = pickWorker(s, f.cfg, at(second), inputs);
+  const next = assignNext(f.cfg, s.version, {planId:target.planId,taskId:target.taskId,
+    revision:'abc',tmpDir:f.path('tmp')}, at(second), inputs);
+  report(next);
+  return next.events.at(-1).runId;
+}
+try {
+  const a = start(0), b = start(1);
+  report(finishWorkerRun(f.cfg,a,{kind:'error'},at(2)));
+  report(finishWorkerRun(f.cfg,b,{kind:'interrupted',uncertain:true,pushStatus:'failed'},at(3)));
+  const c = start(4);
+  f.put('c/plan.md',plan.replace('[ ]','[x]'));
+  report(finishWorkerRun(f.cfg,c,{kind:'ok',done:true},at(5)));
+  start(70);
+} finally { await cleanup(); }
+set -eu
+export TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+BASE=d27cf55 node "$TMPDIR/control.mjs" > "$TMPDIR/base-control.jsonl"
+node "$TMPDIR/control.mjs" > "$TMPDIR/new-control.jsonl"
+diff -u "$TMPDIR/base-control.jsonl" "$TMPDIR/new-control.jsonl"
+sha256sum "$TMPDIR/"{base,new}-control.jsonl | sed 's@  .*/@  @'
+cat "$TMPDIR/new-control.jsonl"
+d719dfc23264b4b9b4a662306a165d65b68486e05b2b43f1c19974940a0c0874  base-control.jsonl
+d719dfc23264b4b9b4a662306a165d65b68486e05b2b43f1c19974940a0c0874  new-control.jsonl
+{"queue":["a","b","c"],"urgentStreak":0,"plans":[["a","running",{"Task 1":1},false],["b","idle",{},false],["c","idle",{},false]],"runs":[["a",1,null,null,"pending"]]}
+{"queue":["a","b","c"],"urgentStreak":0,"plans":[["a","running",{"Task 1":1},false],["b","running",{"Task 1":1},false],["c","idle",{},false]],"runs":[["a",1,null,null,"pending"],["b",1,null,null,"pending"]]}
+{"queue":["a","b","c"],"urgentStreak":0,"plans":[["a","sleeping",{"Task 1":1},false],["b","running",{"Task 1":1},false],["c","idle",{},false]],"runs":[["a",1,"error","2026-12-22T10:00:02.000Z","skipped"],["b",1,null,null,"pending"]]}
+{"queue":["a","b","c"],"urgentStreak":0,"plans":[["a","sleeping",{"Task 1":1},false],["b","halted",{"Task 1":1},true],["c","idle",{},false]],"runs":[["a",1,"error","2026-12-22T10:00:02.000Z","skipped"],["b",1,"interrupted","2026-12-22T10:00:03.000Z","failed"]]}
+{"queue":["a","b","c"],"urgentStreak":0,"plans":[["a","sleeping",{"Task 1":1},false],["b","halted",{"Task 1":1},true],["c","running",{"Task 1":1},false]],"runs":[["a",1,"error","2026-12-22T10:00:02.000Z","skipped"],["b",1,"interrupted","2026-12-22T10:00:03.000Z","failed"],["c",1,null,null,"pending"]]}
+{"queue":["a","b","c"],"urgentStreak":0,"plans":[["a","sleeping",{"Task 1":1},false],["b","halted",{"Task 1":1},true],["c","done",{},false]],"runs":[["a",1,"error","2026-12-22T10:00:02.000Z","skipped"],["b",1,"interrupted","2026-12-22T10:00:03.000Z","failed"],["c",1,"ok","2026-12-22T10:00:05.000Z","skipped"]]}
+{"queue":["a","b","c"],"urgentStreak":0,"plans":[["a","running",{"Task 1":2},false],["b","halted",{"Task 1":1},true],["c","done",{},false]],"runs":[["a",1,"error","2026-12-22T10:00:02.000Z","skipped"],["b",1,"interrupted","2026-12-22T10:00:03.000Z","failed"],["c",1,"ok","2026-12-22T10:00:05.000Z","skipped"],["a",2,null,null,"pending"]]}
+exit=0
