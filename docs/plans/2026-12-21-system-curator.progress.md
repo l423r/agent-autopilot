@@ -299,3 +299,9 @@ System-Curator-Verified: review full rehearse db1b132aac991235a39ae24cb4330ffed0
 22 декабря 2026 года. [Независимое ревью и повторная проверка](2026-12-22-curator-recovery.progress.md#task-3-независимое-ревью-и-итоговые-тесты). `TZ=UTC npm test` — [1737/1737](../evidence/2026-12-22-curator-recovery-task3/curator.log#L10752). `node scripts/system-curator-release.mjs rehearse --isolated` — [41/41](../evidence/2026-12-22-curator-recovery-task3/rehearsal-curator.log#L251), `rehearsed`. Оба кода 0, ошибок, отмен и пропусков нет. [Сверка версий](../evidence/2026-12-22-curator-recovery-task3/after.log) и [репетиция восстановления](../evidence/2026-12-22-curator-recovery-task3/rehearsal-recovery.log) относятся только к стенду. Рабочая установка этой версии не подтверждена.
 
 System-Curator-Verified: review full rehearse a96793f6e91e5f631020a66dcab3adcf31a3a93733b464a3f1884ad596f3a770
+
+## Проверка команд выпуска
+
+22 декабря 2026 года. [Ревью CLI](2026-12-22-release-cli.progress.md#task-3-ревью-и-полные-прогоны-итоговых-сборок). `TZ=UTC npm test` — [1742/1742](../evidence/2026-12-22-release-cli-task3/curator.log#L10794). `node scripts/system-curator-release.mjs rehearse --isolated` — [41/41](../evidence/2026-12-22-release-cli-task3/rehearsal-curator.log#L261), `rehearsed`. Оба кода 0, без ошибок, отмен и пропусков. [Проверены обе версии](../evidence/2026-12-22-release-cli-task3/after.log) на изолированном стенде. Рабочая передача не выполнялась.
+
+System-Curator-Verified: review full rehearse 7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a

@@ -163,3 +163,9 @@ Curator-Recovery-Verified: review full rehearse a96793f6e91e5f631020a66dcab3adcf
 - 2026-12-22 18:50:35 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: оператору сверить `status --live` для runId `5db6b67e-ad1a-4e58-b0f0-42963aac6c49` и подтвердить, принят ли запрос от 18:35:20 UTC на HEAD `209b740` для версии `a96793f6e91e5f631020a66dcab3adcf31a3a93733b464a3f1884ad596f3a770`. За 15 минут `release-result.json` не поступил. Повторно передачу не выполнять.
 
 - 2026-12-22 18:51 UTC. Для 5db6b67e-ad1a-4e58-b0f0-42963aac6c49 серверный status --live подтвердил absent. Передачи и claimed не было. После успешного завершения плана 2026-12-22-release-cli.md использовать новые версии и доказательства из docs/release-cli-result.md и журналов, новый runId и единственный запрос Task 4. Прежний запуск не повторять.
+
+## Проверка команд выпуска
+
+22 декабря 2026 года. [Ревью CLI](2026-12-22-release-cli.progress.md#task-3-ревью-и-полные-прогоны-итоговых-сборок). `TZ=UTC npm test` — [1742/1742](../evidence/2026-12-22-release-cli-task3/curator.log#L10794). `node scripts/curator-recovery.mjs rehearse --isolated` — [14/14](../evidence/2026-12-22-release-cli-task3/rehearsal-recovery.log#L104), `rehearsed`. Оба кода 0, без ошибок, отмен и пропусков. [Проверены обе версии](../evidence/2026-12-22-release-cli-task3/after.log) на изолированном стенде. Рабочая передача не выполнялась.
+
+Curator-Recovery-Verified: review full rehearse 7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a

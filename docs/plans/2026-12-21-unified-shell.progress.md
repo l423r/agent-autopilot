@@ -141,3 +141,9 @@ Unified-Shell-Verified: review full rehearse 6adff8c7a096cf995a7b44ba9f1cf826b63
 22 декабря 2026 года. [Независимое ревью и повторная проверка](2026-12-22-curator-recovery.progress.md#task-3-независимое-ревью-и-итоговые-тесты). `TZ=UTC npm test` — [1737/1737](../evidence/2026-12-22-curator-recovery-task3/shell.log#L10752). `node scripts/unified-shell-release.mjs rehearse --isolated` — [17/17](../evidence/2026-12-22-curator-recovery-task3/rehearsal-shell.log#L107), `rehearsed`. Оба кода 0, ошибок, отмен и пропусков нет. [Сверка версий](../evidence/2026-12-22-curator-recovery-task3/after.log) и [репетиция восстановления](../evidence/2026-12-22-curator-recovery-task3/rehearsal-recovery.log) относятся только к стенду. Рабочая установка этой версии не подтверждена.
 
 Unified-Shell-Verified: review full rehearse 14eab81c931eb13eb12aeb613c2e29373acab6407fe070424c8610438ef8b837
+
+## Проверка команд выпуска
+
+22 декабря 2026 года. [Ревью CLI](2026-12-22-release-cli.progress.md#task-3-ревью-и-полные-прогоны-итоговых-сборок). `TZ=UTC npm test` — [1742/1742](../evidence/2026-12-22-release-cli-task3/shell.log#L10794). `node scripts/unified-shell-release.mjs rehearse --isolated` — [17/17](../evidence/2026-12-22-release-cli-task3/rehearsal-shell.log#L117), `rehearsed`. Оба кода 0, без ошибок, отмен и пропусков. [Проверены обе версии](../evidence/2026-12-22-release-cli-task3/after.log) на изолированном стенде. Рабочая передача не выполнялась.
+
+Unified-Shell-Verified: review full rehearse d7455519b128ee4bb9356d3528d73b198c7765d68e0859d716d5253db6f27c80

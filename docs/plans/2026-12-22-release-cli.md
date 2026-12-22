@@ -14,9 +14,9 @@
 
 ### Task 3: Ревью и полные прогоны итоговых сборок · model: advanced
 
-- [ ] Свежий ревьюер в новой сессии проверяет diff, отсутствие циклов во всех исполняемых командах, целостность пакетов, изоляцию и отказ при ошибках. Исправить замечания, повторить проверки и ревью.
-- [ ] На итоговом состоянии выполнить TZ=UTC npm test для каждой отличающейся версии как в Task 3 восстановления. Заранее проверить xsetroot, отдельные HOME, X11, сеть. Выполнить последовательно node scripts/curator-recovery.mjs rehearse --isolated, node scripts/system-curator-release.mjs rehearse --isolated и node scripts/unified-shell-release.mjs rehearse --isolated. Требуются код 0, отсутствие ошибок, отмен и необъяснённых пропусков. Любые исправления перепроверить на окончательной версии.
-- [ ] Обновить версию и доказательства по образцу docs/evidence/2026-12-22-curator-recovery-task3/check.mjs, сохранив предыдущие журналы. Только после успеха добавить уникальные строки Curator-Recovery-Verified, System-Curator-Verified и Unified-Shell-Verified с review full rehearse и точными хешами в соответствующие журналы, обновить docs/release-compatibility-result.md. Проверить индекс и обе версии. Учесть инструкции исходной Task 4 при проверке протокола.
+- [x] Свежий ревьюер в новой сессии проверяет diff, отсутствие циклов во всех исполняемых командах, целостность пакетов, изоляцию и отказ при ошибках. Исправить замечания, повторить проверки и ревью.
+- [x] На итоговом состоянии выполнить TZ=UTC npm test для каждой отличающейся версии как в Task 3 восстановления. Заранее проверить xsetroot, отдельные HOME, X11, сеть. Выполнить последовательно node scripts/curator-recovery.mjs rehearse --isolated, node scripts/system-curator-release.mjs rehearse --isolated и node scripts/unified-shell-release.mjs rehearse --isolated. Требуются код 0, отсутствие ошибок, отмен и необъяснённых пропусков. Любые исправления перепроверить на окончательной версии.
+- [x] Обновить версию и доказательства по образцу docs/evidence/2026-12-22-curator-recovery-task3/check.mjs, сохранив предыдущие журналы. Только после успеха добавить уникальные строки Curator-Recovery-Verified, System-Curator-Verified и Unified-Shell-Verified с review full rehearse и точными хешами в соответствующие журналы, обновить docs/release-compatibility-result.md. Проверить индекс и обе версии. Учесть инструкции исходной Task 4 при проверке протокола.
 
 ### Task 4: Финальный артефакт · model: standard
 <!-- report: v1 -->
