@@ -1,34 +1,39 @@
 # Подготовка последовательного выпуска Куратора и пульта
 
-Обе сборки с мониторингом проверены на изолированном стенде. Куратор добавляет защищённый API, затем единый интерфейс подключает графики. Для выпуска предусмотрены две существующие Task 8. **Выкладка на сервер ещё не выполнялась.**
+Обе сборки с мониторингом и историей исполнителей проверены на изолированном стенде. Куратор обновляет диспетчер и защищённый API, затем единый интерфейс подключает графики и отображение таблиц Markdown. **Установка на сервере не подтверждена.**
 
 ## Актуальная проверенная пара
 
-22 декабря 2026 года · Node v22.23.3 · [Независимое ревью и повтор после исправления](plans/2026-12-21-server-metrics.progress.md#task-6-независимое-ревью-и-итоговые-тесты) · [Манифесты](evidence/2026-12-21-server-metrics-task6/after.log) · [Сверка протоколов](evidence/2026-12-21-server-metrics-task6/checks.log)
+22 декабря 2026 года · Node v22.23.3 · [Независимое ревью](plans/2026-12-22-release-history.progress.md#task-3-независимое-ревью-и-итоговые-тесты) · [Манифесты](evidence/2026-12-22-release-history-task3/after.log) · [Сверка протоколов](evidence/2026-12-22-release-history-task3/checks.log)
 
 | Выпуск | Версия | Полный прогон | Репетиция |
 | --- | --- | --- | --- |
-| Системный Куратор | `273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2` | [1707/1707](evidence/2026-12-21-server-metrics-task6/curator.log#L10567) | [31/31, rehearsed](evidence/2026-12-21-server-metrics-task6/rehearsal-curator.log#L192) |
-| Единый интерфейс | `4166abb190902fa84b24164da6e9b8af0da05a184f28e2071c8ec6e6a15682df` | [1707/1707](evidence/2026-12-21-server-metrics-task6/shell.log#L10567) | [17/17, rehearsed](evidence/2026-12-21-server-metrics-task6/rehearsal-shell.log#L108) |
+| Системный Куратор | `db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412` | [1719/1719](evidence/2026-12-22-release-history-task3/curator.log#L10641) | [33/33, rehearsed](evidence/2026-12-22-release-history-task3/rehearsal-curator.log#L204) |
+| Единый интерфейс | `6adff8c7a096cf995a7b44ba9f1cf826b6367e91480a7cfa3b64a9360c15c62d` | [1719/1719](evidence/2026-12-22-release-history-task3/shell.log#L10641) | [17/17, rehearsed](evidence/2026-12-22-release-history-task3/rehearsal-shell.log#L108) |
 
-Все четыре запуска завершились с кодом 0, без ошибок, пропусков и отмен. Для Task 8 использовать [System-Curator-Verified](plans/2026-12-21-system-curator.progress.md#проверка-выпуска-с-мониторингом) и [Unified-Shell-Verified](plans/2026-12-21-unified-shell.progress.md#проверка-выпуска-с-мониторингом) этой пары.
+Все четыре запуска завершились с кодом 0, без ошибок, пропусков и отмен. Для Task 8 использовать [System-Curator-Verified](plans/2026-12-21-system-curator.progress.md#проверка-выпуска-с-историей-исполнителей) и [Unified-Shell-Verified](plans/2026-12-21-unified-shell.progress.md#проверка-выпуска-с-историей-исполнителей) этой пары.
 
 | Проверенный объект | SHA-256 |
 | --- | --- |
 | Страница Куратора из `41eb055` | `a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4` |
 | Исходный `web/index.html` после увеличения областей касания | `0b79232dbae07f22ddca0f668254175df56b6ccaf15a1fbb79de7deef88b4c55` |
 | Страница единого интерфейса со встроенным модулем Markdown | `89a428040a3951d460c4b39e15e243bd4f349ae9b2ea13e11d70906c4757a8ce` |
-| Дерево Куратора после возврата исходной страницы | `81362c65ca2da1773e1267155947ecc3b485139ec0e910ed07536853dec59a66` |
+| Дерево Куратора на стенде после возврата исходной страницы | `5ab8a50723386de59566ae0eb9b6a13ca4f5dc0ff059bf43aa01cc6f8daba36c` |
 | Общий сервер `web/server.mjs` | `916d56b83840380f0f892075937d8c2a6a4bfdc723ac560e6cffa5be4ecda6ff` |
 | Сборщик `web/server-metrics.mjs` | `2e6cd25463e1887e704936482fa4bce886724c203a93731b92b345bbbd194ccb` |
 | Маршрут чата `web/chat-routes.mjs` | `a7d33b8d5827887aa5a2985ce5a8a3ff3ba9f41ff0928bd9d872e37ce3150253` |
+| Внешний исполнитель Куратора на стенде | `a5d15e9bf5f17322cad206da10ba85c1017d51c9f3e4f0b1789da9172662cfab` |
+| Модуль квот в next и executor | `6837e596a7a7b1744050b7ccc17495f1ef7043fb85cf22646c80a03f9cc53220` |
 
-- [Доступ через Caddy](evidence/2026-12-21-server-metrics-task6/curator.log#L9755) проверен для обеих ролей Обзора. [При смене страницы и возврате](evidence/2026-12-21-server-metrics-task6/shell.log#L7810) API использовал один сборщик. На телефонах области раскрытия графиков и лимитов имеют высоту не менее 44 px. [Сводка на 360 px](evidence/2026-12-21-server-metrics-task6/screens/360-closed.png) · [Графики на 390 px](evidence/2026-12-21-server-metrics-task6/screens/390-open.png) · [Графики на ПК](evidence/2026-12-21-server-metrics-task6/screens/1440-open.png)
-- При отказе API [выпуск Куратора откатился](evidence/2026-12-21-server-metrics-task6/rehearsal-curator.log#L59). [Обратный переход обеих сборок](evidence/2026-12-21-server-metrics-task6/rehearsal-curator.log#L149) восстановил исходные пакеты, сохранил очередь, два места, локальные изменения и историю. [Проверка в Chromium](evidence/2026-12-21-server-metrics-task6/rehearsal-shell.log#L53) подтвердила сохранность активного ответа и черновика. При потере ответа [проверен запрос статуса без повторной передачи](evidence/2026-12-21-server-metrics-task6/rehearsal-shell.log#L89).
+- [Номера исполнителей и причины ожидания](evidence/2026-12-22-release-history-task3/rehearsal-curator.log#L17) учитываются в пяти согласованных модулях. [Два прежних запуска без номера](evidence/2026-12-22-release-history-task3/rehearsal-curator.log#L155) занимают оба места. После ошибки повтор получает свободное место. Соседний запуск и последующая пауза владельца сохраняются при возврате.
+- [Защита через Caddy](evidence/2026-12-22-release-history-task3/curator.log#L8274) действует до и после смены пакета. [Сборщик метрик](evidence/2026-12-22-release-history-task3/shell.log#L7810) остаётся общим при возврате страницы. Проверены [таблица в чате](evidence/2026-12-22-release-history-task3/shell.log#L8815), [графики на телефоне](evidence/2026-12-22-release-history-task2/screens/390-open.png) и [чат на ПК](evidence/2026-12-22-release-history-task2/screens/chat-1440.png).
+- [Расхождение Git](evidence/2026-12-22-release-history-task3/rehearsal-curator.log#L167) останавливает передачу. Проверены [возврат обеих сборок](evidence/2026-12-22-release-history-task3/rehearsal-curator.log#L161), [отказ API](evidence/2026-12-22-release-history-task3/rehearsal-curator.log#L65), [сохранность ответа и черновика](evidence/2026-12-22-release-history-task3/rehearsal-shell.log#L53) и [сверка статуса без повторной передачи](evidence/2026-12-22-release-history-task3/rehearsal-shell.log#L89).
 
-Предыдущая пара из `ca79aff` сохранена в [журнале проверки выпуска](plans/2026-12-21-release-host.progress.md#task-3-независимое-ревью-и-полная-проверка). Она предшествует добавлению маршрута метрик.
+[Прежняя пара с мониторингом](evidence/2026-12-21-server-metrics-task6/after.log) проверена [до изменения диспетчера](plans/2026-12-21-server-metrics.progress.md#task-6-независимое-ревью-и-итоговые-тесты). Хеши обеих страниц сохранены. Версии пакетов изменились из-за новых входов и привязки интерфейса к Куратору.
 
 ## Передача оператору в обеих Task 8
+
+По [сверке предыдущего запроса](plans/2026-12-22-release-history.md#task-1-собрать-согласованные-пакеты-после-изменения-диспетчера--model-advanced) оператор выявил `remote-mismatch` до передачи, статус `absent`, квитанции нет. Не повторяйте прежний запрос. Начните с нового запуска Task 8 Куратора после завершения подготовки.
 
 1. До запуска обеспечьте присутствие доверенного оператора на сервере. В активной Task 8 исполнитель остаётся в изолированном дереве. До правки плана и итогового коммита он создаёт один закрытый `release-request` в своём `TMPDIR` с идентификатором запуска и HEAD и ждёт привязанный `release-result.json`. Исполнитель сверяет planId, runId, HEAD, версию, идентификатор квитанции и фазу. Все команды с `--live` выполняет внешний оператор. [Процедура передачи](operations/2026-12-21-release-operator.md#исполнитель)
 2. Оператор ждёт запрос в `TMPDIR` активной Task 8 и выполняет проверки основной копии. Он сверяет активную Task 8, planId, runId, HEAD и удалённую вершину, отсутствие посторонних запусков и блокировок, состав проверенных входов и факт наличия подтверждений в HEAD. Локальные правки и индекс остаются на месте. Для запуска используется `AUTOPILOT_RELEASE_RUN` с идентификатором активной задачи. [Действия оператора](operations/2026-12-21-release-operator.md#доверенный-оператор)

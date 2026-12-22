@@ -168,3 +168,11 @@ System-Curator-Verified: review full rehearse 012a8aa7ad9c9e6e4a44a62941846be61d
 System-Curator-Verified: review full rehearse 273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2
 
 - 2026-12-22 10:43:08 UTC Task 8: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: доверенному оператору сверить исход единственного запроса через `node scripts/system-curator-release.mjs status --live` для того же запуска и [квитанцию](../operations/2026-12-21-release-operator.md#доверенный-оператор) без повтора `handoff`. В `4a5c5bf` закрыты 5/5, 4/4 и 7/7 задач подготовки. `TZ=UTC node --input-type=module - < docs/evidence/2026-12-21-server-metrics-task6/check.mjs` и сравнение с [протоколом](../evidence/2026-12-21-server-metrics-task6/after.log) — код 0. Совпали 46 и 37 входов и подтверждения [обеих версий](../release-compatibility-result.md#актуальная-проверенная-пара), сверены стендовые проверки прав, очереди и независимых чатов. В 10:27:40 UTC создан один `release-request` (0600, runId и HEAD сверены через `cmp`). За 15 минут в исходном TMPDIR не получен `release-result.json`. Фаза `waiting` и состояние сервера не подтверждены. Из изолированного дерева рабочие команды и откат не запускались.
+
+## Проверка выпуска с историей исполнителей
+
+- 22 декабря 2026 года, Node v22.23.3. [Независимое ревью](2026-12-22-release-history.progress.md#task-3-независимое-ревью-и-итоговые-тесты) · [Манифесты](../evidence/2026-12-22-release-history-task3/after.log) · [Сверка протоколов](../evidence/2026-12-22-release-history-task3/checks.log).
+- `TZ=UTC npm test` — [1719/1719](../evidence/2026-12-22-release-history-task3/curator.log#L10641), код 0.
+- `node scripts/system-curator-release.mjs rehearse --isolated` — [33/33, rehearsed](../evidence/2026-12-22-release-history-task3/rehearsal-curator.log#L204), код 0. Ошибок, пропусков и отмен нет. Проверены совместимость старой очереди, единственная передача, установка и возврат обеих сборок. Все переходы выполнены на стенде. Установки на сервер не было.
+
+System-Curator-Verified: review full rehearse db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412

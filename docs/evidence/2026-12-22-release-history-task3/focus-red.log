@@ -1,0 +1,80 @@
+2026-12-22 13:43:25 UTC
+$ TZ=UTC node --test --test-concurrency=1 --test-name-pattern='both CLI loops deliver|two tabs race, only one can inject|two verified plan intake receipts' test/{curator-help,desktop-control,git-delivery}.test.mjs
+TAP version 13
+# Subtest: both CLI loops deliver a single hint in the actual retry prompt
+not ok 1 - both CLI loops deliver a single hint in the actual retry prompt
+  ---
+  duration_ms: 1436.813161
+  type: 'test'
+  location: '/worktree/test/curator-help.test.mjs:402:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///worktree/test/curator-help.test.mjs:426:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: two tabs race, only one can inject, another worker continues, X sees one press and release before resume
+not ok 2 - two tabs race, only one can inject, another worker continues, X sees one press and release before resume
+  ---
+  duration_ms: 1342.541112
+  type: 'test'
+  location: '/worktree/test/desktop-control.test.mjs:153:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    KeyPress
+
+    0 !== 2
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///worktree/test/desktop-control.test.mjs:205:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: two verified plan intake receipts bridge the remote base and assigned revision
+not ok 3 - two verified plan intake receipts bridge the remote base and assigned revision
+  ---
+  duration_ms: 139.395826
+  type: 'test'
+  location: '/worktree/test/git-delivery.test.mjs:166:1'
+  failureType: 'testCodeFailure'
+  error: 'disk'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///worktree/lib/plan-intake.mjs:24:32)
+    repository (file:///worktree/lib/plan-intake.mjs:58:3)
+    file:///worktree/lib/plan-intake.mjs:139:18
+    withStateLock (file:///worktree/lib/state-files.mjs:22:20)
+    intakeCommand (file:///worktree/lib/plan-intake.mjs:126:10)
+    TestContext.<anonymous> (file:///worktree/test/git-delivery.test.mjs:169:5)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4662.855991
+2026-12-22 13:43:29 UTC
+exit=1

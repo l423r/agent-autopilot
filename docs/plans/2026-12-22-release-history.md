@@ -14,9 +14,9 @@
 
 ### Task 3: Независимое ревью и итоговые тесты · model: advanced
 
-- [ ] Свежий ревьюер в новой сессии проверяет diff, состав обоих пакетов и оператора, права, сохранность данных, границы доверия и откат. Исправить замечания, повторить затронутые проверки и ревью.
-- [ ] На окончательном состоянии после исправлений выполнить TZ=UTC npm test для каждой отличающейся сборки по Task 4 release-compatibility с временным HOME, X11 и сетевым интерфейсом. Затем node scripts/system-curator-release.mjs rehearse --isolated и node scripts/unified-shell-release.mjs rehearse --isolated. Требуются код 0, ноль ошибок и отмен, разбор пропусков. При изменениях повторить проверки.
-- [ ] По образцу Task 6 server-metrics обновить docs/release-compatibility-result.md и дописать в соответствующие журналы Куратора и оболочки только недостающие System-Curator-Verified и Unified-Shell-Verified для фактически проверенных версий с протоколами. Проверить входы по индексу командой TZ=UTC node --input-type=module - --index < docs/evidence/2026-12-21-server-metrics-task6/check.mjs, ожидается код 0. Не менять задачи исходных планов.
+- [x] Свежий ревьюер в новой сессии проверяет diff, состав обоих пакетов и оператора, права, сохранность данных, границы доверия и откат. Исправить замечания, повторить затронутые проверки и ревью.
+- [x] На окончательном состоянии после исправлений выполнить TZ=UTC npm test для каждой отличающейся сборки по Task 4 release-compatibility с временным HOME, X11 и сетевым интерфейсом. Затем node scripts/system-curator-release.mjs rehearse --isolated и node scripts/unified-shell-release.mjs rehearse --isolated. Требуются код 0, ноль ошибок и отмен, разбор пропусков. При изменениях повторить проверки.
+- [x] По образцу Task 6 server-metrics обновить docs/release-compatibility-result.md и дописать в соответствующие журналы Куратора и оболочки только недостающие System-Curator-Verified и Unified-Shell-Verified для фактически проверенных версий с протоколами. Проверить входы по индексу командой TZ=UTC node --input-type=module - --index < docs/evidence/2026-12-21-server-metrics-task6/check.mjs, ожидается код 0. Не менять задачи исходных планов.
 
 ### Task 4: Финальный артефакт · model: standard
 <!-- report: v1 -->
