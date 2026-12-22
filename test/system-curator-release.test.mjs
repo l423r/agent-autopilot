@@ -621,6 +621,28 @@ test('unused units reject foreign files, runtime units, drop-ins and failed syst
   }
 });
 
+test('unused units reject inherited systemd drop-ins even before the units exist', async t => {
+  const { checkUnusedUnits } = await api();
+  const home = temp(t), units = join(home, 'etc'), runtime = join(home, 'run');
+  const control = (action, ...args) => {
+    if (action !== 'show') return '';
+    if (args.includes('-pUnitPath')) return units + ' ' + runtime;
+    return 'LoadState=not-found\nActiveState=inactive\nFragmentPath=\nDropInPaths=';
+  };
+  for (const type of ['service', 'timer']) {
+    put(join(runtime, 'agent-autopilot-other-.' + type + '.d/other.conf'), '[Unit]\n');
+    for (const prefix of ['agent-autopilot-system-.', 'agent-autopilot-.', 'agent-.', '']) {
+      const drop = join(runtime, prefix + type + '.d');
+      put(join(drop, 'override.conf.bak'), '[Unit]\n');
+      checkUnusedUnits(control, units);
+      const file = join(drop, 'override.conf');
+      put(file, '[Unit]\n');
+      assert.throws(() => checkUnusedUnits(control, units), /foreign-unit/, drop);
+      rmSync(file);
+    }
+  }
+});
+
 test('service adapter restores both original commands and the exact Caddyfile after a timer failure', async t => {
   const f = await fixture(t);
   const units = join(f.home, 'units'), caddyfile = join(f.home, 'Caddyfile');
@@ -698,6 +720,33 @@ test('receipt keeps the first failed challenge and separate rollback error witho
   assert.deepEqual(await f.step(), result);
   assert.equal(requests, 1);
   assert.deepEqual(f.calls, ['stop', 'next', 'stop', 'previous']);
+});
+
+test('receipt identifies a body read failure after successful response headers', async t => {
+  const f = await fixture(t);
+  f.request();
+  assert.equal((await f.step()).phase, 'waiting');
+  f.finish();
+  const html = join(f.dir, 'next/web/index.html');
+  const paths = [];
+  t.mock.method(globalThis, 'fetch', async (url, { headers }) => {
+    paths.push(new URL(url).pathname);
+    if (!headers.authorization) return new Response(null, { status: 401, headers: { 'www-authenticate': 'Basic realm="test"' } });
+    if (paths.at(-1) === '/') return new Response(readFileSync(html));
+    return new Response(new ReadableStream({
+      start(controller) {
+        controller.error(new TypeError('private body', { cause: Object.assign(Error(), { code: 'ECONNRESET' }) }));
+      },
+    }));
+  });
+  f.io.check = key => key === 'next' && f.checkAccess({
+    base: 'https://private.invalid/', owner: 'private-user', authorization: 'private login', html,
+  }, key);
+  const result = await f.step();
+  assert.equal(result.phase, 'rolled-back');
+  assert.deepEqual(result.failure, { stage: 'next-overview', type: 'TypeError', code: 'ECONNRESET' });
+  assert.deepEqual(paths, ['/', '/api/system-curator/journal', '/api/server-metrics', '/', '/api/overview']);
+  assert.doesNotMatch(read(join(f.dir, 'receipt.json')), /private/);
 });
 
 test('a project curator may log a scheduled check while its settings stay intact', async t => {

@@ -547,29 +547,37 @@ export async function checkAccess({ base, tcp, owner, authorization, html, probe
   const log = 'api/system-curator/journal';
   const metrics = 'api/server-metrics';
   const prefix = next ? 'next-' : 'previous-';
+  const verify = (name, url, headers, validate) =>
+    atStage(prefix + name, async () => validate(await get(url, headers)));
   for (const [name, path] of [['page', ''], ['journal', log], ...(next ? [['metrics', metrics]] : [])])
-    await atStage(prefix + 'challenge-' + name, async () => challenge(await get(base + path, forged)));
-  const ownerGet = (name, path) => atStage(prefix + name, () => get(base + path, auth));
-  const response = await ownerGet('page', '');
-  check(response.ok && bytes(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
-  const summary = await ownerGet('overview', 'api/overview');
-  const view = summary.ok && await summary.json();
-  check(view && (next ? view.systemCurator?.recoveryEnabled === true : !('systemCurator' in view))
-    && (await ownerGet('journal', log)).status === (next ? 200 : 404), 'owner-unconfirmed');
+    await verify('challenge-' + name, base + path, forged, challenge);
+  const ownerGet = (name, path, validate) => verify(name, base + path, auth, validate);
+  await ownerGet('page', '', async response => {
+    check(response.ok && bytes(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
+  });
+  await ownerGet('overview', 'api/overview', async summary => {
+    const view = summary.ok && await summary.json();
+    check(view && (next ? view.systemCurator?.recoveryEnabled === true : !('systemCurator' in view)), 'owner-unconfirmed');
+  });
+  await ownerGet('journal', log, response => check(response.status === (next ? 200 : 404), 'owner-unconfirmed'));
   if (next) {
     // Both pages use this server. Exercise the lazy import before opening the gate.
-    const response = await ownerGet('metrics', metrics);
-    const data = response.status === 200 && await response.json();
-    check(response.headers.get('cache-control') === 'no-store' && data?.latest?.at
-      && Array.isArray(data.history) && same(data.latest, data.history.at(-1))
-      && data.cursor && data.workers, 'metrics-unavailable');
+    await ownerGet('metrics', metrics, async response => {
+      const data = response.status === 200 && await response.json();
+      check(response.headers.get('cache-control') === 'no-store' && data?.latest?.at
+        && Array.isArray(data.history) && same(data.latest, data.history.at(-1))
+        && data.cursor && data.workers, 'metrics-unavailable');
+    });
   }
-  const direct = await atStage(prefix + 'tcp-overview', () => get(tcp + 'api/overview', forged));
-  check(direct.ok && !('systemCurator' in await direct.json())
-    && (await atStage(prefix + 'tcp-journal', () => get(tcp + log, forged))).status === (next ? 403 : 404), 'untrusted-access');
-  for (const path of ['api/chats', 'api/projects', 'api/workers']) {
-    const other = await ownerGet(path.slice(4), path);
-    check(other.ok && (await other.json()) != null, 'panel-unavailable');
+  await verify('tcp-overview', tcp + 'api/overview', forged, async direct => {
+    check(direct.ok && !('systemCurator' in await direct.json()), 'untrusted-access');
+  });
+  await verify('tcp-journal', tcp + log, forged, response =>
+    check(response.status === (next ? 403 : 404), 'untrusted-access'));
+  for (const name of ['chats', 'projects', 'workers']) {
+    await ownerGet(name, 'api/' + name, async other => {
+      check(other.ok && (await other.json()) != null, 'panel-unavailable');
+    });
   }
 }
 
@@ -830,8 +838,19 @@ export function checkUnusedUnits(control, directory) {
     const state = control('show', name, '--all', '--property=LoadState,ActiveState,FragmentPath,DropInPaths');
     check(same(state.split('\n').sort(), ['ActiveState=inactive', 'DropInPaths=', 'FragmentPath=', 'LoadState=not-found']),
       'foreign-unit');
-    for (const path of paths)
+    // systemd also loads type-wide and dash-prefix overrides, for example
+    // service.d and agent-autopilot-.service.d, once the unit is installed.
+    const [stem, type] = name.split('.');
+    const inherited = [type + '.d'];
+    for (const dash of stem.matchAll(/-/g))
+      inherited.push(stem.slice(0, dash.index + 1) + '.' + type + '.d');
+    for (const path of paths) {
       check(!stat(join(path, name)) && !stat(join(path, name + '.d')), 'foreign-unit');
+      for (const dir of inherited) {
+        const drop = join(path, dir);
+        if (stat(drop)) check(!readdirSync(drop).some(file => file.endsWith('.conf')), 'foreign-unit');
+      }
+    }
   }
 }
 
