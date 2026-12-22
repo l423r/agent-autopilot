@@ -50,7 +50,7 @@ const TICK_ERRORS = {
 };
 const COMMANDS_OFF = 'У автопилота выключены команды (ntfyCommands) — команду никто не выполнит';
 
-export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, claudeBin, codexBin, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
+export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, claudeBin, codexBin, metricsOptions, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
   workerSettings(cfg);
   listAccounts(cfg);
   // The planner talks on the account the daemon currently uses; with several accounts the primary has no
@@ -215,6 +215,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     Object.assign(result, { commit: false, error });
   };
 
+  let metricsFeed;
   const routes = {
     ...releaseRoutes(currentPolicy, { readJson, sendJson }),
     ...controlRoutes(currentPolicy, { readJson, sendJson }),
@@ -230,6 +231,23 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /visual-view.mjs': (req, res) => sendFile(res, join(HERE, 'visual-view.mjs'), 'text/javascript; charset=utf-8'),
 
     ...chats.routes,
+    'GET /api/server-metrics': async (req, res) => {
+      const query = new URL(req.url, 'http://x').searchParams;
+      const since = query.get('since');
+      if (query.size && (query.size !== 1 || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(since)))
+        return sendJson(res, 400, { error: 'Неверные параметры показателей' });
+      try {
+        // Older panel packages have a fixed module list. Load only on demand.
+        if (!metricsFeed) {
+          const { createMetricsFeed } = await import('./server-metrics.mjs');
+          if (!server.listening) return sendJson(res, 503, { error: 'Пульт останавливается' });
+          metricsFeed ??= createMetricsFeed(server, cfg, currentPolicy, metricsOptions);
+        }
+        sendJson(res, 200, metricsFeed(since));
+      } catch {
+        sendJson(res, 503, { error: 'Показатели временно недоступны' });
+      }
+    },
     'GET /api/overview': (req, res, owner) => {
       const query = new URL(req.url, 'http://x').searchParams;
       for (const key of query.keys()) {

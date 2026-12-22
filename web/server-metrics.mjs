@@ -1,7 +1,10 @@
 import { readFileSync, statfsSync, statSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
-import { dirname } from 'node:path';
-import { workingPaths } from '../lib/worker-budget.mjs';
+import { randomUUID } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { loadState, loadWorkerState } from '../lib/state.mjs';
+import { sleepingWaitReason, workerReasons } from '../lib/now.mjs';
+import { workingPaths, workerSettings } from '../lib/worker-budget.mjs';
 
 const intervalMs = 2000;
 const historySize = 150;
@@ -180,4 +183,73 @@ export function createServerMetrics(server, cfg, {
   collectors.set(server, collector);
   server.once('close', collector.close);
   return collector;
+}
+
+const unknownWorkers = { busy: null, total: null, heartbeatAt: null, reason: null, reasonLabel: null };
+
+// The dispatcher replaces its snapshot atomically. Avoid validating the whole
+// file for every poll, and never open plan Markdown or run the scheduler.
+function workerReader(dir) {
+  const path = join(dir, 'workers', 'state.json');
+  let previous, summary;
+  return () => {
+    const file = statSync(path, { bigint: true, throwIfNoEntry: false });
+    if (file && previous?.ino === file.ino && previous.ctimeNs === file.ctimeNs) return summary;
+    const state = loadWorkerState(dir);
+    if (!state) return null;
+    const { heartbeatAt, workerCount, settings, block, paused, pauseAfterTask, waitReason } = state;
+    summary = { heartbeatAt, workerCount, settings,
+      busy: Object.values(state.runs).filter(run => !run.finishedAt).length,
+      reason: block ?? (paused || pauseAfterTask ? 'paused' : waitReason) };
+    previous = file;
+    return summary;
+  };
+}
+
+function workerStatus(cfg, readWorkers) {
+  const workers = readWorkers();
+  const state = workers ?? loadState(cfg.stateDir);
+  const time = typeof state.heartbeatAt === 'string' ? Date.parse(state.heartbeatAt) : NaN;
+  if (!Number.isFinite(time)) return unknownWorkers;
+  const heartbeatAt = new Date(time).toISOString();
+  const age = Date.now() - time;
+  if (age < 0 || age > 180_000) return { ...unknownWorkers, heartbeatAt };
+
+  if (workers) {
+    const { busy } = workers;
+    const total = Math.max(busy, workerSettings(cfg, workers).count);
+    const code = workers.reason ?? (busy >= total ? 'full' : null);
+    const reason = typeof code === 'string' && Object.hasOwn(workerReasons, code) ? code : null;
+    return { busy, total, heartbeatAt, reason, reasonLabel: workerReasons[reason] ?? null };
+  }
+  const busy = state.status === 'running' && state.run ? 1 : 0;
+  const reason = state.status === 'sleeping' ? sleepingWaitReason(state) : state.status === 'paused' ? 'paused' : null;
+  const labels = { limit: 'Ожидает сброса лимита', retry: 'Ожидает повтора', paused: workerReasons.paused };
+  return { busy, total: 1, heartbeatAt, reason, reasonLabel: labels[reason] ?? null };
+}
+
+export function createMetricsFeed(server, cfg, currentPolicy, options) {
+  const metrics = createServerMetrics(server, cfg, options);
+  const readWorkers = workerReader(cfg.stateDir);
+  const cursors = new WeakMap();
+  let release, idle;
+  server.once('close', () => clearTimeout(idle));
+  return since => {
+    // All polling clients renew one subscription. Three missed polls end it.
+    release ??= metrics.subscribe();
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      release();
+      release = undefined;
+    }, maxDeltaMs);
+    idle.unref?.();
+
+    const points = metrics.snapshot();
+    const latest = points.at(-1);
+    if (!cursors.has(latest)) cursors.set(latest, randomUUID());
+    const index = since ? points.findIndex(point => cursors.get(point) === since) : -1;
+    return { latest, history: points.slice(index + 1), cursor: cursors.get(latest),
+      reset: since !== null && index < 0,
+      workers: measured(() => workerStatus(currentPolicy(), readWorkers)) ?? unknownWorkers };
+  };
 }

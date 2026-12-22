@@ -1,0 +1,194 @@
+TZ=UTC node --test test/web-server-metrics.test.mjs
+not ok 1 - two clients share samples, incremental history and a clean restart even at the same UTC time
+404 !== 200
+not ok 2 - polling renews a single subscription, idle clients release it and resume with a gap
+404 !== 200
+not ok 3 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+404 !== 200
+not ok 4 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+404 !== 200
+not ok 5 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+404 !== 200
+# tests 5
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# duration_ms 1433.333022
+exit=1
+
+TZ=UTC node --test test/web-server-metrics.test.mjs
+ok 1 - two clients share samples, incremental history and a clean restart even at the same UTC time
+ok 2 - polling renews a single subscription, idle clients release it and resume with a gap
+ok 3 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 4 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 5 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+# tests 5
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 2059.034289
+exit=0
+
+TZ=UTC node --test test/web-server-metrics.test.mjs
+ok 1 - two clients share samples, incremental history and a clean restart even at the same UTC time
+ok 2 - polling renews a single subscription, idle clients release it and resume with a gap
+ok 3 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 4 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 5 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+not ok 6 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+200 !== 400
+ok 7 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 8 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+# tests 8
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# duration_ms 9304.372652
+exit=1
+
+TZ=UTC node --test test/web-server-metrics.test.mjs
+ok 1 - two clients share samples, incremental history and a clean restart even at the same UTC time
+ok 2 - polling renews a single subscription, idle clients release it and resume with a gap
+ok 3 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 4 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 5 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 6 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 7 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 8 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 9297.235177
+exit=0
+
+TZ=UTC node --test test/web-server-metrics.test.mjs test/web-server.test.mjs test/web-overview.test.mjs
+ok 1 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 2 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 3 - a replaced project directory cannot take over a different project’s plan or chat binding
+ok 4 - two clients share samples, incremental history and a clean restart even at the same UTC time
+ok 5 - polling renews a single subscription, idle clients release it and resume with a gap
+ok 6 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 7 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 8 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 9 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 10 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 11 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+ok 12 - GET / serves index.html, GET /markdown.mjs serves the module
+ok 13 - chat: 202, SSE delivers deltas and done, history has the answer
+ok 14 - chat: 400 for empty or too long text or bad json, 409 while busy
+ok 15 - client disconnecting mid-answer does not lose the answer
+ok 16 - reconnecting during an answer gets busy state and the text so far
+ok 17 - stop kills the answer; reset clears history
+ok 18 - GET /api/plan returns markdown and task counts
+ok 19 - GET /api/projects: все проекты, активный со статусом и текущим планом
+ok 20 - /api/projects: битая запись
+ok 21 - POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+ok 22 - POST /api/chat без упоминаний: промпт — ровно текст
+ok 23 - GET /api/projects без projects в конфиге → один активный проект
+ok 24 - GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+ok 25 - GET /api/status читает active.json
+ok 26 - POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+ok 27 - GET /api/status returns statusText and state
+ok 28 - POST /api/command publishes пауза/продолжить with the bearer token
+ok 29 - command: предупреждение при выключенных ntfyCommands
+ok 30 - history: не больше 1 МБ
+ok 31 - POST /api/command reports failure when ntfy is not reachable
+ok 32 - startup kills an orphaned answer process and is not busy
+ok 33 - the real panel page: accessible navigation tabs and relative paths
+ok 34 - upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+ok 35 - upload: чужие пути и расширения в /uploads → 404
+ok 36 - chat с картинкой без текста: путь в -p, images в истории; 6 картинок → 400, чужой id → 404
+ok 37 - chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+ok 38 - uploads: старые файлы сохраняются, reset закрывает доступ
+ok 39 - a malformed request URL gets 400 and does not bring the server down
+ok 40 - GET /api/plan: модель из пометки, в названии её нет
+ok 41 - GET /api/queue: пусто без queue.json
+ok 42 - GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+ok 43 - GET /api/queue: битый queue.json — error, не падение
+ok 44 - POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+ok 45 - POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+ok 46 - POST /api/switch при очереди ставит план первым
+ok 47 - POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+ok 48 - POST /api/tick: отметка последнего шага последней задачи → planDone
+ok 49 - POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+ok 50 - POST /api/tick без git: commit: false, отметка на месте, сервер жив
+ok 51 - POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+ok 52 - POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+ok 53 - GET /api/now: legacy state gives down and the exact response shape
+ok 54 - GET /api/now: task progress changes action before completion and stays with the active run
+ok 55 - GET /api/now: manual task progress reads fresh plan checkboxes, not old reports
+ok 56 - GET /api/now: manual progress belongs to the single displayed queue row
+ok 57 - GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+ok 58 - GET /api/now: active sleeping plan without queue.json and title fallback
+ok 59 - GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+ok 60 - panel markup: now comes first, queue sections and API header
+ok 61 - panel APIs provide plan titles for queue and project cards
+ok 62 - panel API tests leave shared plan fixtures unchanged
+ok 63 - POST /api/tick accepts a legacy absolute plan path from the queue
+ok 64 - GET /api/status shows active Codex settings and mixed run statistics
+ok 65 - GET /api/status keeps the status available if the run history cannot be read
+# tests 65
+# pass 65
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 27089.60507
+exit=0
+
+TZ=UTC node --test --test-concurrency=2 test/server-metrics.test.mjs test/overview-resources.test.mjs test/now.test.mjs
+ok 1 - nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+ok 2 - nowView: legacy state without new fields and invalid heartbeat do not throw
+ok 3 - nowView: working text shows the level and recorded Codex settings, duration and output age
+ok 4 - nowView: a Codex model name can match a level or a historical mark
+ok 5 - nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+ok 6 - nowView: sleeping names the active next task, skips waiting and finished plans
+ok 7 - nowView: local time on another date includes literal Russian date
+ok 8 - nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+ok 9 - nowView: halted and paused ignore stale run, offer resume; auth shows reason
+ok 10 - nowView: done/idle empty queue and transition states never claim work
+ok 11 - nowShort: all header variants
+ok 12 - nowView is pure: frozen inputs can be reused
+ok 13 - overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+ok 14 - same event and touches do not build history or make an old forecast current
+ok 15 - forecast needs three spaced observations over 24 hours within the same account and reset period
+ok 16 - Claude history discards a drop in usage, stays bounded and tolerates a failed write
+ok 17 - server reports missing, partial and critical metrics without paths or raw errors
+ok 18 - overview uses a live dispatcher restriction but drops an expired heartbeat
+ok 19 - GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+ok 20 - a successful Codex task records aggregate usage from the session when stdout has no quota
+ok 21 - collects only while clients are present and shares a single timer and history
+ok 22 - keeps at most 150 points within five monotonic minutes, including after a pause
+ok 23 - the panel listener owns one collector and clears its timer at close
+ok 24 - reports exact values, excludes guest double counting and container and loopback traffic
+ok 25 - preserves independent values when reads fail and distinguishes zero swap from missing swap
+ok 26 - breaks CPU and network deltas on individual counter resets, source changes and long intervals
+ok 27 - uses the parent for a missing working path and inserts a gap when the selected disk changes
+ok 28 - uses exact network deltas beyond Number precision and breaks on a missing interface
+# tests 28
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 5037.794122
+exit=0
+
+TZ=UTC node --test --test-concurrency=1 --test-name-pattern='Caddy authenticates the owner|worker cards preserve|idle reasons|dashboard reloads' test/system-curator-web.test.mjs test/web-workers.test.mjs
+ok 1 - Caddy authenticates the owner for global and selected overview, journal and mode
+ok 2 - worker cards preserve current and waiting runs, and commands address one version and plan
+ok 3 - idle reasons are readable in CLI and status without disclosing private profile or paths
+ok 4 - dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+# tests 4
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 7718.163363
+exit=0
+
+node --check web/server.mjs && node --check web/server-metrics.mjs && node --check test/web-server-metrics.test.mjs
+exit=0
