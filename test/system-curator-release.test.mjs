@@ -180,6 +180,11 @@ test('one switch after confirmed delivery, then explicit rollback keeps newer re
   assert.equal((await f.step()).phase, 'waiting');
   assert.deepEqual(f.calls, []);
   f.io.idle = () => true;
+  const activeChat = join(f.stateDir, 'web/chats/topic/child.pid');
+  put(activeChat, String(process.pid));
+  assert.equal((await f.step()).phase, 'waiting');
+  assert.deepEqual(f.calls, []);
+  rmSync(activeChat);
   f.edit(s => { s.plans[f.planId].paused = true; return { planId: f.planId }; }, 'pause');
   const before = f.state(), index = readFileSync(join(f.home, '.git/index'));
   const applied = await f.step();
@@ -210,7 +215,7 @@ test('one switch after confirmed delivery, then explicit rollback keeps newer re
   assert.doesNotMatch(JSON.stringify(restored), /private history|https:|proxySocket/);
 });
 
-for (const fault of ['unconfirmed-remote', 'package-changed', 'owner-unconfirmed', 'partial', 'timer']) {
+for (const fault of ['unconfirmed-remote', 'package-changed', 'owner-unconfirmed', 'partial', 'metrics-unavailable', 'timer']) {
   test('fail closed on ' + fault, async t => {
     const f = await fixture(t);
     f.request();
@@ -230,9 +235,10 @@ for (const fault of ['unconfirmed-remote', 'package-changed', 'owner-unconfirmed
       const start = f.io.start;
       f.io.start = key => { start(key); if (key === 'next') throw Error('partial'); };
     }
+    if (fault === 'metrics-unavailable') f.io.check = key => { if (key === 'next') throw Error(fault); };
     if (fault === 'timer') f.io.timerActive = () => false;
     const result = await f.step();
-    if (['partial', 'timer'].includes(fault)) {
+    if (['partial', 'metrics-unavailable', 'timer'].includes(fault)) {
       assert.equal(result.phase, 'rolled-back', JSON.stringify(result));
       assert.equal(result.reason, fault === 'timer' ? 'timer-failed' : fault);
       assert.equal(f.calls.at(-1), 'previous');
@@ -708,7 +714,7 @@ test('two actual packages apply and return in reverse order with two slots and u
   const checkActive = () => f.checkActivePackage(f.dir, applied, () => run('status'));
   await checkActive();
   await capture('03-shell', 'next');
-  for (const name of ['server.mjs', 'chat-routes.mjs']) {
+  for (const name of ['server.mjs', 'server-metrics.mjs', 'chat-routes.mjs']) {
     const file = join(web, name), saved = read(file);
     appendFileSync(file, '// changed');
     await assert.rejects(checkActive(), /base-changed/);
@@ -769,7 +775,8 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
   pause(false);
   const prep = await operatorTransfer('preflight', f.gate, ready);
   assert.equal(prep.phase, 'ready');
-  for (const file of ['lib/worker-state.mjs', 'lib/worker-snapshot.mjs', 'lib/dispatcher.mjs', 'web/chat-routes.mjs']) {
+  for (const file of ['lib/worker-state.mjs', 'lib/worker-snapshot.mjs', 'lib/dispatcher.mjs', 'web/chat-routes.mjs',
+    'web/server-metrics.mjs', 'lib/now.mjs']) {
     appendFileSync(f.path(file), '// concurrent edit');
     await assert.rejects(handoff(), /source-changed/);
     assert.match(read(f.path(file)), /concurrent edit/);
@@ -782,7 +789,7 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
   assert.equal(calls, 1, JSON.stringify(results.map(r => r.reason?.message)));
   const accepted = results.find(r => r.status === 'fulfilled')?.value;
   assert.equal(accepted?.phase, 'waiting', JSON.stringify(results));
-  const done = await f.confirmed();
+  const done = await f.confirmed(accepted.id);
   const { confirm } = await import('../scripts/git-isolation-release.mjs');
   assert.equal(confirm(f.repo, f.state(), accepted, { plan: f.planPath }), done.commit);
   assert.equal(f.state().paused, true);

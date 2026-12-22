@@ -6,7 +6,7 @@ import { closeSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, r
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkTree, exchange, operatorFiles, serviceModules, operatorTransfer, challenge, checkAccess, loginAccount, loginTarget,
+import { checkTree, exchange, metricsFiles, operatorFiles, serviceModules, operatorTransfer, challenge, checkAccess, loginAccount, loginTarget,
   originalHtml as previous, originalMarkdown as oldMarkdown, version as curatorVersion,
   verify as verifyPackage } from './system-curator-release.mjs';
 import { digest } from './git-isolation-release.mjs';
@@ -29,7 +29,8 @@ function regular(path, mask = 0o022) {
 }
 
 export function build() {
-  const files = ['web/index.html', 'web/markdown.mjs', 'web/chat-routes.mjs', script, ...operatorFiles, ...serviceModules];
+  const files = ['web/index.html', 'web/markdown.mjs', 'web/chat-routes.mjs', ...metricsFiles,
+    script, ...operatorFiles, ...serviceModules];
   const contents = files.map(name => regular(join(root, name)));
   const [html, markdown] = contents;
   const parts = html.toString().split("from './markdown.mjs'");

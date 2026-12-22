@@ -48,6 +48,7 @@ set -eu
 umask 077
 printf '%s %s\\n' "$AUTOPILOT_RUN_ID" "$(git rev-parse HEAD)" > "$TMPDIR/release-request"
 while ! test -s "$TMPDIR/release-result.json"; do sleep 0.05; done
+cp "$TMPDIR/release-result.json" "$(dirname "$0")/isolated-result.json"
 sed -i '/^### Task 8:/,/^### Task 9:/s/^- \\[ \\]/- [x]/' ${planPath}
 echo accepted >> ${progressPath}
 git add ${planPath} ${progressPath}
@@ -60,8 +61,14 @@ git commit -qm accepted
   assert.equal(run.taskId, 'Task 8');
   return { ...f, repo, cfg, bare, run, path, job, planPath, put,
     gate: { cfg, runId: run.runId, planPath, manifest },
-    async confirmed() {
+    async confirmed(id) {
       await job.success();
+      const receipt = JSON.parse(readFileSync(f.path('isolated-result.json')));
+      const phase = kind === 'system-curator' ? 'waiting' : 'applied';
+      assert.deepEqual(receipt, { id, phase, version: manifest.version, runId: run.runId,
+        planId: run.planId, head: run.revision });
+      t.diagnostic(JSON.stringify({ isolated: true, kind, phase, version: receipt.version,
+        matched: ['id', 'runId', 'planId', 'head'] }));
       const [done] = f.runs();
       assert.equal(done.pushStatus, 'sent');
       assert.equal(done.commit, git(bare, 'rev-parse', 'main'));

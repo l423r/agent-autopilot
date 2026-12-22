@@ -46,10 +46,11 @@ const beforeCurator = {
   'lib/dispatcher.mjs': 'cb83a85c443666bba8f9b52ca166f9cc06bb6dfaf5e61a18902d1969657804f2',
   'lib/runner.mjs': '353506bb495a7cc75452392795aa1e1e034d61a8e546bb4ce19350094b831af7',
 };
+export const metricsFiles = ['web/server.mjs', 'web/server-metrics.mjs'];
 const runtime = [...pairs, ...Object.keys(beforeCurator), 'lib/git-delivery.mjs', 'lib/overview.mjs',
   'lib/worker-resources.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-state.mjs',
   'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
-  'web/index.html', 'web/server.mjs', 'web/chat-routes.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
+  'web/index.html', ...metricsFiles, 'web/chat-routes.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];
 const executor = [script, 'scripts/git-isolation-release.mjs', 'scripts/operator-release.mjs'];
 export const operatorFiles = [...operatorModules, ...executor];
@@ -57,7 +58,7 @@ export const operatorFiles = [...operatorModules, ...executor];
 // the operator no longer imports the dispatcher. Its private decision
 // policy is covered by the pinned base and the complete package digests.
 export const serviceModules = ['accounts', 'codex-limits', 'curator-help', 'desktop-control',
-  'desktop-session', 'git-delivery', 'memory-store', 'projects', 'queue', 'quota-history', 'runner',
+  'desktop-session', 'git-delivery', 'memory-store', 'now', 'projects', 'queue', 'quota-history', 'runner',
   'state', 'step-progress', 'worker-panel', 'worker-quotas', 'worker-state', 'worker-transfer']
   .map(name => 'lib/' + name + '.mjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -180,7 +181,7 @@ export function build(dir, old, expected) {
     next: tree(next), executor: tree(join(dir, 'executor')) };
   const manifest = { version: identity(hashes), node: process.version, versions, inputs: hashes };
   writeJsonAtomic(dir, 'manifest.json', manifest);
-  for (const name of ['./lib/dispatcher.mjs', './web/server.mjs', './' + script])
+  for (const name of ['./lib/dispatcher.mjs', ...metricsFiles.map(file => './' + file), './' + script])
     command(process.execPath, ['--input-type=module', '-e', 'await import(' + JSON.stringify(name) + ')'],
       { cwd: name === './' + script ? join(dir, 'executor') : next });
   return manifest;
@@ -492,7 +493,8 @@ export async function checkAccess({ base, tcp, owner, authorization, html, probe
   const forged = { 'x-pult-user': owner, ...(probe && { 'x-pult-probe': probe }) };
   const auth = { ...forged, authorization, 'x-pult-user': 'unconfirmed' };
   const log = 'api/system-curator/journal';
-  for (const path of ['', log])
+  const metrics = 'api/server-metrics';
+  for (const path of ['', log, ...(next ? [metrics] : [])])
     await challenge(await get(base + path, forged));
   const response = await get(base, auth);
   check(response.ok && bytes(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
@@ -500,6 +502,14 @@ export async function checkAccess({ base, tcp, owner, authorization, html, probe
   const view = summary.ok && await summary.json();
   check(view && (next ? view.systemCurator?.recoveryEnabled === true : !('systemCurator' in view))
     && (await get(base + log, auth)).status === (next ? 200 : 404), 'owner-unconfirmed');
+  if (next) {
+    // Both pages use this server. Exercise the lazy import before opening the gate.
+    const response = await get(base + metrics, auth);
+    const data = response.status === 200 && await response.json();
+    check(response.headers.get('cache-control') === 'no-store' && data?.latest?.at
+      && Array.isArray(data.history) && same(data.latest, data.history.at(-1))
+      && data.cursor && data.workers, 'metrics-unavailable');
+  }
   const direct = await get(tcp + 'api/overview', forged);
   check(direct.ok && !('systemCurator' in await direct.json())
     && (await get(tcp + log, forged)).status === (next ? 403 : 404), 'untrusted-access');

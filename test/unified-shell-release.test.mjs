@@ -291,11 +291,12 @@ test('operator checks shell base, recovers a lost reply through status only', as
   options.authorize = () => f.run.runId;
   const invoke = mode => validate => release(mode, { ...options, validate });
   await operatorTransfer('preflight', f.gate, invoke('preflight'));
-  const shared = 'lib/worker-state.mjs';
-  appendFileSync(f.path(shared), '// concurrent edit');
-  await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('operator used edited code')), /source-changed/);
-  assert.match(read(f.path(shared)), /concurrent edit/);
-  f.put(shared, readFileSync(shared));
+  for (const shared of ['lib/worker-state.mjs', 'web/server-metrics.mjs', 'web/server.mjs', 'web/index.html']) {
+    appendFileSync(f.path(shared), '// concurrent edit');
+    await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('operator used edited code')), /source-changed/);
+    assert.match(read(f.path(shared)), /concurrent edit/);
+    f.put(shared, readFileSync(shared));
+  }
   const { execFileSync } = await import('node:child_process');
   const ref = (...args) => execFileSync('git', args, { cwd: f.bare, encoding: 'utf8' }).trim();
   ref('update-ref', 'refs/heads/main', 'main^');
@@ -309,7 +310,7 @@ test('operator checks shell base, recovers a lost reply through status only', as
   const restored = await operatorTransfer('status', f.gate, invoke('status'));
   assert.equal(restored.phase, 'applied');
   assert.equal(restored.active, sha(readFileSync(index)));
-  await f.confirmed();
+  await f.confirmed(restored.id);
 });
 
 for (const name of ['local.png', 'lib/decide.mjs']) test('changed owner file blocks the shell: ' + name, async t => {

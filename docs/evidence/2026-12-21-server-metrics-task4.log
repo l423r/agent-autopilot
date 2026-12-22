@@ -1,0 +1,357 @@
+Task 4 · изолированное дерево 7dfd879 · временные HOME, TMPDIR, Caddy и профили Chromium
+Git только file. Квитанции и операции относятся к тестовым заданиям.
+TAP без дублирующих заголовков, времени отдельных тестов, путей и PID.
+
+=== compare ===
+$ TZ=UTC node --input-type=module < compare.mjs
+Node v22.23.3 UTC
+{"revision":"ca79aff","curator":"012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165","shell":"6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d","page":"506d8ddd53a9a8985f5613dba333ae9faef50e6a7edbc595a570a717c49a02b7","curatorProof":true,"shellProof":true}
+{"revision":"a58b60a","curator":"c8c70d8d41303cf3b0727994d5fb6559fa81015990a0e740daa4669207d3c7d4","shell":"c6572f839789466d0d2b8265bdb2535a7ba2a68397d4432ba48d30be93eecab2","page":"506d8ddd53a9a8985f5613dba333ae9faef50e6a7edbc595a570a717c49a02b7","curatorProof":false,"shellProof":false}
+{"revision":"7dfd879","curator":"c8c70d8d41303cf3b0727994d5fb6559fa81015990a0e740daa4669207d3c7d4","shell":"517fc6f51673ec02f4ca3dc3932fa1728144f87fc556ecd6be553605b9408384","page":"b81b86b984c0b074b082a5667daa5446edd1a7a9982c121e493b75ab1a9daa4f","curatorProof":false,"shellProof":false}
+{"revision":"working","curator":"273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2","shell":"2151713ca67a0a026aee8a8640f38f457a2fe3cda449e05ae917b3c28e467cf6","page":"b81b86b984c0b074b082a5667daa5446edd1a7a9982c121e493b75ab1a9daa4f","curatorProof":false,"shellProof":false}
+web/index.html b70c12825b8e619436e1f5a94771463e4dd59873f5955803c35986bee2646b15
+web/server.mjs 916d56b83840380f0f892075937d8c2a6a4bfdc723ac560e6cffa5be4ecda6ff
+web/server-metrics.mjs 2e6cd25463e1887e704936482fa4bce886724c203a93731b92b345bbbd194ccb
+lib/now.mjs 7c4cb92d99039dcbcaa6eed81a193f3a4949f09d05a5b2afc01559739c8b7fd0
+lib/state.mjs a988e86b1c17fb4b633d51873f34601d6b8dec915793f9f56d4408e19d3783c6
+lib/worker-budget.mjs 4a33b37e54d3810e2f50ee79e78468a25ee9f2d76ecfc2b54b33290333ce682d
+exit=0
+
+=== red ===
+$ TZ=UTC node --test test/server-metrics-release.test.mjs test/system-curator-release.test.mjs test/unified-shell-release.test.mjs test/web-server-metrics.test.mjs test/server-metrics-ui.test.mjs
+TAP version 13
+not ok 1 - both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+  error: 'web/server-metrics.mjs missing from Curator package'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+# {"curator":"c8c70d8d41303cf3b0727994d5fb6559fa81015990a0e740daa4669207d3c7d4","shell":"517fc6f51673ec02f4ca3dc3932fa1728144f87fc556ecd6be553605b9408384","collector":false,"server":"cba89b523b12d2b5122801de8209f146ebaba4a6603414e5fa04cb7c7e43fe79","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"b81b86b984c0b074b082a5667daa5446edd1a7a9982c121e493b75ab1a9daa4f"}
+not ok 2 - protected API serves the old client and shell through one collector across switch and return
+  error: |-
+    Expected values to be strictly equal:
+
+    503 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 503
+  operator: 'strictEqual'
+not ok 3 - the release probe rejects a missing lazy module even when the owner page works
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+ok 4 - Обзор показывает все варианты занятости, лимиты и значения на телефоне и ПК
+ok 5 - Отказ API, старый сервер, устаревшие точки и восстановление
+ok 6 - Статус открывает графики, а уход и возврат управляют единственным запросом
+ok 7 - local decision policy stays pinned to the daemon without becoming an operator input
+ok 8 - both operator entry points load only their declared dependencies without the daemon policy
+ok 9 - pin both installed packages, the verified runtime, timer and external executor
+ok 10 - require the committed review and exact rehearsal version
+ok 11 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 12 - fail closed on unconfirmed-remote
+ok 13 - fail closed on package-changed
+ok 14 - fail closed on owner-unconfirmed
+ok 15 - fail closed on partial
+ok 16 - fail closed on timer
+ok 17 - only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 18 - packaged chat keeps the same topic across both pages and return to the old bound route
+ok 19 - real Caddy protects the packaged panel during installation and after rollback
+ok 20 - minimal observer rights and a separate, serialized external unit
+ok 21 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 22 - reject ambiguous commands without probing a host or using a caller-supplied path
+ok 23 - a project curator may log a scheduled check while its settings stay intact
+ok 24 - restart during switching cannot replay installation or clear a late owner pause
+ok 25 - an unverifiable rollback keeps the queue guarded and never claims success
+ok 26 - review: rollback uses verified readers even when the installed package is damaged
+ok 27 - both releases pin the exact TLS login and the authenticated route on that site
+ok 28 - both probes reject a missing challenge or redirect before sending credentials
+ok 29 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 30 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 31 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+ok 32 - prepare missing systemCurator only after owner verification and return the exact old config
+ok 33 - review: a rejected return keeps the active Curator and permits a verified retry
+ok 34 - review: preserve an operator edit between config validation and replacement
+ok 35 - review: pending isolated rejection requires a confirmed retry, neighbor=false
+ok 36 - review: pending isolated rejection requires a confirmed retry, neighbor=true
+ok 37 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 38 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 39 - reject changed page or module, including a local edit during the HTTP check
+ok 40 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 41 - never overwrite an edited active file or trust a damaged backup on return
+ok 42 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 43 - only Task 8 on the reviewed commit and package may hand off
+ok 44 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 45 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 46 - isolated mode rejects all live operations
+ok 47 - preflight verifies a disposable backup and exchange, status checks the retained original
+ok 48 - an interrupted switch can only return, and failed verification does not claim a rollback
+ok 49 - a process change during preparation prevents any exposure of the new page
+ok 50 - a rewritten receipt cannot authorize a different page even with a matching digest
+ok 51 - operator checks shell base, recovers a lost reply through status only
+ok 52 - changed owner file blocks the shell: local.png
+ok 53 - changed owner file blocks the shell: lib/decide.mjs
+# (node:PID) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+ok 54 - two clients share samples, incremental history and a clean restart even at the same UTC time
+ok 55 - polling renews a single subscription, idle clients release it and resume with a gap
+ok 56 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 57 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 58 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 59 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 60 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 61 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+1..61
+# tests 61
+# suites 0
+# pass 58
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 102084.015085
+exit=1
+
+=== package ===
+$ TZ=UTC node --test test/server-metrics-release.test.mjs
+TAP version 13
+ok 1 - both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+# {"curator":"e40a4ca66b12fb84057a4c12d9c0dc405140c5447e0edb2d9c04e51c69cd02da","shell":"8aea4878bf23217fccd238716cabcee4457ce005016caea9d9ec5d675fca2be8","collector":true,"server":"cba89b523b12d2b5122801de8209f146ebaba4a6603414e5fa04cb7c7e43fe79","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"b81b86b984c0b074b082a5667daa5446edd1a7a9982c121e493b75ab1a9daa4f"}
+not ok 2 - protected API serves the old client and shell through one collector across switch and return
+  error: |-
+    Expected values to be strictly equal:
+
+    200 !== 403
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 403
+  actual: 200
+  operator: 'strictEqual'
+ok 3 - the release probe rejects a missing lazy module even when the owner page works
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14333.318576
+exit=1
+
+=== focus ===
+$ TZ=UTC node --test test/server-metrics-release.test.mjs
+TAP version 13
+ok 1 - both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+# {"curator":"273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2","shell":"2151713ca67a0a026aee8a8640f38f457a2fe3cda449e05ae917b3c28e467cf6","collector":true,"server":"916d56b83840380f0f892075937d8c2a6a4bfdc723ac560e6cffa5be4ecda6ff","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"b81b86b984c0b074b082a5667daa5446edd1a7a9982c121e493b75ab1a9daa4f"}
+ok 2 - protected API serves the old client and shell through one collector across switch and return
+ok 3 - the release probe rejects a missing lazy module even when the owner page works
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15336.975964
+exit=0
+
+=== green ===
+$ TZ=UTC node --test test/server-metrics-release.test.mjs test/system-curator-release.test.mjs test/unified-shell-release.test.mjs test/web-server-metrics.test.mjs test/server-metrics-ui.test.mjs
+TAP version 13
+ok 1 - both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+# {"curator":"273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2","shell":"2151713ca67a0a026aee8a8640f38f457a2fe3cda449e05ae917b3c28e467cf6","collector":true,"server":"916d56b83840380f0f892075937d8c2a6a4bfdc723ac560e6cffa5be4ecda6ff","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"b81b86b984c0b074b082a5667daa5446edd1a7a9982c121e493b75ab1a9daa4f"}
+ok 2 - protected API serves the old client and shell through one collector across switch and return
+ok 3 - the release probe rejects a missing lazy module even when the owner page works
+ok 4 - Обзор показывает все варианты занятости, лимиты и значения на телефоне и ПК
+ok 5 - Отказ API, старый сервер, устаревшие точки и восстановление
+ok 6 - Статус открывает графики, а уход и возврат управляют единственным запросом
+ok 7 - local decision policy stays pinned to the daemon without becoming an operator input
+ok 8 - both operator entry points load only their declared dependencies without the daemon policy
+ok 9 - pin both installed packages, the verified runtime, timer and external executor
+ok 10 - require the committed review and exact rehearsal version
+ok 11 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 12 - fail closed on unconfirmed-remote
+ok 13 - fail closed on package-changed
+ok 14 - fail closed on owner-unconfirmed
+ok 15 - fail closed on partial
+ok 16 - fail closed on metrics-unavailable
+ok 17 - fail closed on timer
+ok 18 - only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 19 - packaged chat keeps the same topic across both pages and return to the old bound route
+ok 20 - real Caddy protects the packaged panel during installation and after rollback
+ok 21 - minimal observer rights and a separate, serialized external unit
+ok 22 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 23 - reject ambiguous commands without probing a host or using a caller-supplied path
+ok 24 - a project curator may log a scheduled check while its settings stay intact
+ok 25 - restart during switching cannot replay installation or clear a late owner pause
+ok 26 - an unverifiable rollback keeps the queue guarded and never claims success
+ok 27 - review: rollback uses verified readers even when the installed package is damaged
+ok 28 - both releases pin the exact TLS login and the authenticated route on that site
+ok 29 - both probes reject a missing challenge or redirect before sending credentials
+ok 30 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 31 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 32 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+# {"isolated":true,"kind":"system-curator","phase":"waiting","version":"273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2","matched":["id","runId","planId","head"]}
+ok 33 - prepare missing systemCurator only after owner verification and return the exact old config
+ok 34 - review: a rejected return keeps the active Curator and permits a verified retry
+ok 35 - review: preserve an operator edit between config validation and replacement
+ok 36 - review: pending isolated rejection requires a confirmed retry, neighbor=false
+ok 37 - review: pending isolated rejection requires a confirmed retry, neighbor=true
+ok 38 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 39 - preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 40 - reject changed page or module, including a local edit during the HTTP check
+ok 41 - failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 42 - never overwrite an edited active file or trust a damaged backup on return
+ok 43 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 44 - only Task 8 on the reviewed commit and package may hand off
+ok 45 - reject a different Curator receipt, server or installed tree even with valid HTML
+ok 46 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 47 - isolated mode rejects all live operations
+ok 48 - preflight verifies a disposable backup and exchange, status checks the retained original
+ok 49 - an interrupted switch can only return, and failed verification does not claim a rollback
+ok 50 - a process change during preparation prevents any exposure of the new page
+ok 51 - a rewritten receipt cannot authorize a different page even with a matching digest
+ok 52 - operator checks shell base, recovers a lost reply through status only
+# {"isolated":true,"kind":"unified-shell","phase":"applied","version":"2151713ca67a0a026aee8a8640f38f457a2fe3cda449e05ae917b3c28e467cf6","matched":["id","runId","planId","head"]}
+ok 53 - changed owner file blocks the shell: local.png
+ok 54 - changed owner file blocks the shell: lib/decide.mjs
+# (node:PID) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+ok 55 - two clients share samples, incremental history and a clean restart even at the same UTC time
+ok 56 - polling renews a single subscription, idle clients release it and resume with a gap
+ok 57 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 58 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 59 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 60 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 61 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 62 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+1..62
+# tests 62
+# suites 0
+# pass 62
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111784.512654
+exit=0
+
+=== related ===
+$ TZ=UTC node --test --test-concurrency=1 test/chat-scope.test.mjs test/web-server.test.mjs test/web-overview.test.mjs test/system-curator-web.test.mjs test/server-metrics.test.mjs
+TAP version 13
+ok 1 - only an absent pair selects Общий, reset retires the old ID and keeps old files
+ok 2 - two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+ok 3 - project context, mentions and resume are independent of active plan and restart
+ok 4 - uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+ok 5 - resource limits, quota and executor reservations prevent conflicting starts
+ok 6 - late reply after disconnect stays in its topic and old request IDs survive the page limit
+ok 7 - project chat has independent capacity and retains host, quota and repository guards
+ok 8 - interactive replies require a valid login and respect account limits
+ok 9 - two busy workers allow an independent reply but no background reservations
+ok 10 - Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+ok 11 - reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+ok 12 - symlink or hard link cannot serve, attach, publish or overwrite another chat file
+ok 13 - a second server must not mistake a live topic for an orphan
+ok 14 - legacy stop cannot ignore a stale run ID in the query string
+ok 15 - a substituted web root cannot receive images or chat history during migration
+ok 16 - dispatcher locks and normal quota apply without changing the queue or active plan
+ok 17 - a live PID outside the server cannot be reset or overwritten
+ok 18 - collects only while clients are present and shares a single timer and history
+ok 19 - keeps at most 150 points within five monotonic minutes, including after a pause
+ok 20 - the panel listener owns one collector and clears its timer at close
+ok 21 - reports exact values, excludes guest double counting and container and loopback traffic
+ok 22 - preserves independent values when reads fail and distinguishes zero swap from missing swap
+ok 23 - breaks CPU and network deltas on individual counter resets, source changes and long intervals
+ok 24 - uses the parent for a missing working path and inserts a gap when the selected disk changes
+ok 25 - uses exact network deltas beyond Number precision and breaks on a missing interface
+ok 26 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 27 - owner summary projects only the selected catalog and has a safe task or journal destination
+ok 28 - Caddy authenticates the owner for global and selected overview, journal and mode
+ok 29 - sending a recovery request does not clear an open queue incident
+ok 30 - owner can use the monitor on the Overview and guest sees no card
+ok 31 - review: a gap in observations does not resolve or duplicate an idle alert
+ok 32 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 33 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 34 - a replaced project directory cannot take over a different project’s plan or chat binding
+ok 35 - GET / serves index.html, GET /markdown.mjs serves the module
+ok 36 - chat: 202, SSE delivers deltas and done, history has the answer
+ok 37 - chat: 400 for empty or too long text or bad json, 409 while busy
+ok 38 - client disconnecting mid-answer does not lose the answer
+ok 39 - reconnecting during an answer gets busy state and the text so far
+ok 40 - stop kills the answer; reset clears history
+ok 41 - GET /api/plan returns markdown and task counts
+ok 42 - GET /api/projects: все проекты, активный со статусом и текущим планом
+ok 43 - /api/projects: битая запись
+ok 44 - POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+ok 45 - POST /api/chat без упоминаний: промпт — ровно текст
+ok 46 - GET /api/projects без projects в конфиге → один активный проект
+ok 47 - GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+ok 48 - GET /api/status читает active.json
+ok 49 - POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+ok 50 - GET /api/status returns statusText and state
+ok 51 - POST /api/command publishes пауза/продолжить with the bearer token
+ok 52 - command: предупреждение при выключенных ntfyCommands
+ok 53 - history: не больше 1 МБ
+ok 54 - POST /api/command reports failure when ntfy is not reachable
+ok 55 - startup kills an orphaned answer process and is not busy
+ok 56 - the real panel page: accessible navigation tabs and relative paths
+ok 57 - upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+ok 58 - upload: чужие пути и расширения в /uploads → 404
+ok 59 - chat с картинкой без текста: путь в -p, images в истории; 6 картинок → 400, чужой id → 404
+ok 60 - chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+ok 61 - uploads: старые файлы сохраняются, reset закрывает доступ
+ok 62 - a malformed request URL gets 400 and does not bring the server down
+ok 63 - GET /api/plan: модель из пометки, в названии её нет
+ok 64 - GET /api/queue: пусто без queue.json
+ok 65 - GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+ok 66 - GET /api/queue: битый queue.json — error, не падение
+ok 67 - POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+ok 68 - POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+ok 69 - POST /api/switch при очереди ставит план первым
+ok 70 - POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+ok 71 - POST /api/tick: отметка последнего шага последней задачи → planDone
+ok 72 - POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+# Отметка Task 3 в <temporary-plan> не закоммичена: fatal: not a git repository (or any of the parent directories): .git
+ok 73 - POST /api/tick без git: commit: false, отметка на месте, сервер жив
+ok 74 - POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+ok 75 - POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+ok 76 - GET /api/now: legacy state gives down and the exact response shape
+ok 77 - GET /api/now: task progress changes action before completion and stays with the active run
+ok 78 - GET /api/now: manual task progress reads fresh plan checkboxes, not old reports
+ok 79 - GET /api/now: manual progress belongs to the single displayed queue row
+ok 80 - GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+ok 81 - GET /api/now: active sleeping plan without queue.json and title fallback
+ok 82 - GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+ok 83 - panel markup: now comes first, queue sections and API header
+ok 84 - panel APIs provide plan titles for queue and project cards
+ok 85 - panel API tests leave shared plan fixtures unchanged
+ok 86 - POST /api/tick accepts a legacy absolute plan path from the queue
+ok 87 - GET /api/status shows active Codex settings and mixed run statistics
+ok 88 - GET /api/status keeps the status available if the run history cannot be read
+1..88
+# tests 88
+# suites 0
+# pass 88
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52490.428782
+exit=0
+
+=== syntax ===
+node --check scripts/system-curator-release.mjs exit=0
+node --check scripts/unified-shell-release.mjs exit=0
+node --check scripts/operator-release.mjs exit=0
+node --check web/server.mjs exit=0
+node --check test/server-metrics-release.test.mjs exit=0
+node --check test/system-curator-release.test.mjs exit=0
+node --check test/unified-shell-release.test.mjs exit=0
+node --check test/fixtures/release-operator.mjs exit=0
