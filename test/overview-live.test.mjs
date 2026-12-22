@@ -168,7 +168,8 @@ test('ревью обзора: ручная отметка привязана к
 test('видимый цикл, перестановка очереди, фокус и исчезновение вопроса', async t => {
   const { page, overview, update, snapshots, posts, ids } = await fixture(t);
   await button(overview, 'Все решения (2)').click();
-  await overview.locator('summary').click();
+  const limitWindows = overview.locator('#overview-limit-details');
+  await limitWindows.locator('summary').click();
   const queue = overview.locator('#overview-queue a.overview-row');
   const gamma = queue.filter({ hasText: 'Гамма' });
   await gamma.focus();
@@ -179,7 +180,7 @@ test('видимый цикл, перестановка очереди, фоку
   await queue.first().filter({ hasText: 'Дельта' }).waitFor();
   assert.equal(snapshots.length, 2);
   assert.ok(await focused(gamma));
-  assert.ok(await overview.locator('details').evaluate(node => node.open));
+  assert.ok(await limitWindows.evaluate(node => node.open));
   assert.equal(await overview.locator('.overview-card-question').count(), 2);
   const question = overview.locator('.overview-card-question').filter({ hasText: 'Гамма' });
   await question.getByRole('link').focus();

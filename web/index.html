@@ -645,8 +645,31 @@
   .overview-spaced { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 12px; }
   .overview-meter { margin: 8px 0 17px; height: 6px; border-radius: 4px; background: #433958; overflow: hidden; }
   .overview-meter span { display: block; height: 100%; background: #a87bff; }
-  #overview-resources .overview-card > p + p { margin-top: 7px; }
-  .overview-mobile-resources { display: none; }
+  #overview-resources p { margin: 0; }
+  .server-metrics-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px; margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+  .server-metrics-values dd, .server-metrics-facts dd { margin: 3px 0 0; font-weight: 600; }
+  .server-metrics-worker { margin-bottom: 12px; }
+  #server-metrics-reason:empty, #server-metrics-message:empty { display: none; }
+  #server-metrics-message { color: var(--warn); }
+  #server-metrics-details, .resource-limits { border-top: 1px solid var(--line); margin-top: 12px; }
+  #server-metrics-details > summary, #overview-limit-details > summary { padding-block: 10px; }
+  .server-metrics-chart { margin: 10px 0 16px; }
+  .server-metrics-chart figcaption { font-weight: 600; }
+  .server-metrics-plot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch;
+    gap: 8px; margin-top: 5px; }
+  .server-metrics-plot canvas { display: block; width: 100%; height: 68px;
+    border-block: 1px solid var(--line); background: var(--bg); }
+  .server-metrics-scale { display: flex; flex-direction: column; justify-content: space-between;
+    font-variant-numeric: tabular-nums; max-width: 7ch; }
+  .server-metrics-network { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .server-metrics-network > span::before { content: ''; display: inline-block; vertical-align: middle;
+    width: 14px; margin-right: 5px; border-top: 2px solid var(--accent); }
+  .server-metrics-network > span + span::before { border-top: 2px dashed var(--ok); }
+  .server-metrics-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .resource-limits { padding-top: 12px; }
+  .resource-limits .overview-meter { margin-bottom: 10px; }
+  #overview-limit-details:not([open]) > summary { padding-bottom: 0; }
   .overview-picker { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; }
   .overview-picker label { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted);
     border: 1px solid var(--line); border-radius: 9px; margin-bottom: 10px; flex: none; }
@@ -769,9 +792,6 @@
     .overview-wait { padding: 11px 16px; margin-top: 8px !important; font-size: 13px; }
     .overview-list { padding: 0 16px; }
     .overview-row { min-height: 68px; gap: 9px; }
-    .overview-mobile-resources { display: inline-flex; }
-    .overview-desktop-resources { display: none; }
-    #overview-resources:not(.expanded) .overview-card { display: none; }
   }
   @media (max-width: 370px) {
     .shell-tools .overview-button { padding-inline: 7px; }
@@ -933,7 +953,67 @@
           <div id="overview-decisions"></div>
           <div id="overview-system-monitor"></div>
           <div id="overview-results"></div>
-          <div id="overview-resources"></div>
+          <div id="overview-resources">
+            <div class="overview-heading" id="overview-resources-heading"><h2>Ресурсы</h2></div>
+            <div class="overview-card">
+              <dl class="server-metrics-values">
+                <div><dt class="overview-meta">CPU</dt><dd id="server-metrics-cpu">Нет данных</dd></div>
+                <div><dt class="overview-meta">ОЗУ</dt><dd id="server-metrics-memory">Нет данных</dd></div>
+                <div><dt class="overview-meta">Диск свободен</dt><dd id="server-metrics-disk">Нет данных</dd></div>
+              </dl>
+              <div class="server-metrics-worker">
+                <strong id="server-metrics-workers">Занятость неизвестна</strong>
+                <p class="overview-meta" id="server-metrics-reason"></p>
+                <p class="overview-meta" id="server-metrics-message"></p>
+              </div>
+              <p class="overview-spaced"><span>Допуск по ресурсам</span><span id="overview-resource-state">Нет данных</span></p>
+              <p class="overview-meta hidden" id="overview-resource-fallback"></p>
+              <details id="server-metrics-details">
+                <summary>Графики и подробности</summary>
+                <p class="overview-meta">Последние 5 минут</p>
+                <figure class="server-metrics-chart">
+                  <figcaption>CPU, %</figcaption>
+                  <div class="server-metrics-plot" aria-hidden="true">
+                    <canvas id="server-metrics-cpu-chart" width="480" height="136"></canvas>
+                    <div class="server-metrics-scale overview-meta"><span>100</span><span>0</span></div>
+                  </div>
+                </figure>
+                <figure class="server-metrics-chart">
+                  <figcaption>ОЗУ, %</figcaption>
+                  <div class="server-metrics-plot" aria-hidden="true">
+                    <canvas id="server-metrics-memory-chart" width="480" height="136"></canvas>
+                    <div class="server-metrics-scale overview-meta"><span>100</span><span>0</span></div>
+                  </div>
+                </figure>
+                <figure class="server-metrics-chart">
+                  <figcaption>Сеть, КиБ/с</figcaption>
+                  <div class="server-metrics-plot" aria-hidden="true">
+                    <canvas id="server-metrics-network-chart" width="480" height="136"></canvas>
+                    <div class="server-metrics-scale overview-meta"><span id="server-metrics-network-max">1</span><span>0</span></div>
+                  </div>
+                  <p class="server-metrics-network overview-meta">
+                    <span id="server-metrics-receive">Приём: нет данных</span>
+                    <span id="server-metrics-send">Передача: нет данных</span>
+                  </p>
+                </figure>
+                <dl class="server-metrics-facts">
+                  <div><dt class="overview-meta">Диск свободно / всего</dt><dd id="server-metrics-disk-total">Нет данных</dd></div>
+                  <div><dt class="overview-meta">Подкачка занято / всего</dt><dd id="server-metrics-swap">Нет данных</dd></div>
+                  <div><dt class="overview-meta">Нагрузка на ядро</dt><dd id="server-metrics-load">Нет данных</dd></div>
+                  <div><dt class="overview-meta">Время замера</dt>
+                    <dd><span id="server-metrics-no-time">Нет данных</span><time class="hidden" id="server-metrics-time"></time></dd></div>
+                </dl>
+              </details>
+              <div class="resource-limits">
+                <p class="overview-spaced"><span>Лимит на неделю</span><span id="overview-week-remaining">Нет данных</span></p>
+                <div class="overview-meter hidden" id="overview-week-meter"><span></span></div>
+                <details id="overview-limit-details" class="hidden">
+                  <summary class="overview-meta">Окна и свежесть лимитов</summary>
+                  <div id="overview-limit-windows"></div>
+                </details>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1266,6 +1346,13 @@ async function showLocation() {
   }
   if (tab === 'reports' && project && !fragment.has('report')) rememberReportProject(project);
   const showing = showTab(tab, { fromReport: tab === 'plan' && Boolean(fromReport), restore: !chat && !project });
+  if (tab === 'overview' && fragment.has('resources')) {
+    $('overview-grid').classList.remove('hidden');
+    const details = $('server-metrics-details');
+    details.open = true;
+    $('overview-resources').scrollIntoView({ block: 'start' });
+    details.querySelector('summary').focus({ preventScroll: true });
+  }
   if (tab === 'chat' && project) return openProjectFromOverview(project, address);
   if (chat && (tab === 'chat' || !selected || keyOf(chat) !== keyOf(selected))) {
     if (!catalog.length) await loadCatalog();
@@ -1306,7 +1393,9 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   for (const id of ['overview-state', 'overview-time', 'overview-header-actions']) $(id).classList.toggle('hidden', !overview);
   $('pill').classList.toggle('hidden', overview);
   for (const tab of ['plan', 'status', 'limits']) $(tab + '-refresh').classList.toggle('hidden', name !== tab);
+  statusMetricsLink.classList.toggle('hidden', name !== 'status');
   for (const section of document.querySelectorAll('main section')) section.classList.toggle('active', section.id === `tab-${name}`);
+  syncServerMetrics();
   fitChatViewport();
   $('report-plan-return').classList.toggle('hidden', !fromReport);
   if (!overview) {
@@ -5427,7 +5516,6 @@ let shellProjectsRequest;
 let overviewView;
 let overviewRequest = 0;
 let overviewReady = false;
-let overviewResourcesOpen = false;
 let overviewDecisionsOpen = false;
 
 function outline(name) {
@@ -5713,55 +5801,194 @@ function quotaRow(account, window, title) {
 }
 
 function renderOverviewResources({ limits, resources }) {
-  const box = $('overview-resources');
-  const desktop = overviewLink('Данные о лимитах', tabHash('limits'), 'chevron-right', 'text overview-desktop-resources');
-  desktop.setAttribute('aria-label', 'Данные о лимитах');
-  desktop.replaceChildren(outline('chevron-right'));
-  const mobile = action(overviewResourcesOpen ? 'Свернуть' : 'Показать', () => {
-    overviewResourcesOpen = !overviewResourcesOpen;
-    renderOverviewResources(overviewView);
-    box.querySelector('.overview-mobile-resources').focus({ preventScroll: true });
-  });
-  mobile.className = 'overview-button text overview-mobile-resources';
-  mobile.setAttribute('aria-expanded', overviewResourcesOpen);
   const active = limits.items.find(account => account.active);
-  const card = el('div', 'overview-card');
-  if (active?.week) {
-    const top = el('p', 'overview-spaced');
-    top.append(el('span', '', 'Лимит на неделю'), el('span', '', 'Осталось ' + active.week.remainingPercent + '%'));
-    const meter = el('div', 'overview-meter');
-    const fill = el('span');
-    fill.style.width = active.week.remainingPercent + '%';
-    meter.append(fill);
-    card.append(top, meter);
-  } else card.append(el('p', 'overview-meta', 'Недельный лимит недоступен'));
-  const host = el('p', 'overview-spaced');
-  const hostLabel = el('span', '', ' Сервер');
-  hostLabel.prepend(outline('server'));
-  host.append(hostLabel, el('span', resources.status === 'ok' ? 'overview-good' : '',
-    resources.status === 'ok' ? 'В норме' : resources.reasonLabel ?? 'Нет данных'));
-  const metrics = [
+  const remaining = active?.week?.remainingPercent;
+  $('overview-week-remaining').textContent = remaining == null ? 'Нет данных' : 'Осталось ' + remaining + '%';
+  const meter = $('overview-week-meter');
+  meter.classList.toggle('hidden', remaining == null);
+  meter.firstElementChild.style.width = (remaining ?? 0) + '%';
+
+  const state = $('overview-resource-state');
+  state.textContent = resources.status === 'ok' ? 'В норме' : resources.reasonLabel ?? 'Нет данных';
+  state.classList.toggle('overview-good', resources.status === 'ok');
+  const fallback = $('overview-resource-fallback');
+  fallback.textContent = [
     resources.loadPerCpu != null && 'Нагрузка на ядро ' + reportNumber.format(resources.loadPerCpu),
     resources.memoryMiB != null && 'Свободно ' + reportNumber.format(resources.memoryMiB / 1024) + ' ГиБ памяти',
     resources.diskGiB != null && 'Диск ' + reportNumber.format(resources.diskGiB) + ' ГиБ',
-  ].filter(Boolean);
-  card.append(host);
-  if (metrics.length) card.append(el('p', 'overview-meta', metrics.join(' · ')));
-  const details = el('details');
-  details.open = Boolean(box.querySelector('details[open]'));
-  const anyLimits = limits.items.some(account => account.fiveHour || account.week);
-  if (anyLimits) {
-    details.append(el('summary', 'overview-meta', 'Окна и свежесть лимитов'));
-    for (const account of limits.items) {
-      if (account.week) details.append(quotaRow(account, account.week, 'Неделя'));
-      if (account.fiveHour) details.append(quotaRow(account, account.fiveHour, '5 часов'));
-    }
-    card.append(details);
+  ].filter(Boolean).join(' · ');
+  fallback.classList.toggle('hidden', Boolean(serverMetrics.cursor) || !fallback.textContent);
+
+  const windows = limits.items.flatMap(account => [
+    account.week && quotaRow(account, account.week, 'Неделя'),
+    account.fiveHour && quotaRow(account, account.fiveHour, '5 часов'),
+  ].filter(Boolean));
+  $('overview-limit-details').classList.toggle('hidden', !windows.length);
+  $('overview-limit-windows').replaceChildren(...windows);
+}
+
+const metricsInterval = 2000;
+const metricsStaleAfter = 6000;
+const metricsWindow = 300_000;
+const serverMetrics = { cursor: '', points: [], sampled: null, request: null, next: null, stale: null };
+const metricsNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+const metricGiB = 1024 ** 3;
+const metricValue = (value, unit = '') => Number.isFinite(value) ? metricsNumber.format(value) + unit : 'Нет данных';
+const metricPair = (used, total) => Number.isFinite(used) && Number.isFinite(total)
+  ? metricsNumber.format(used / metricGiB) + ' из ' + metricValue(total / metricGiB, ' ГиБ') : 'Нет данных';
+const usedMemory = memory => memory ? memory.totalBytes - memory.availableBytes : null;
+
+function drawMetricChart(canvas, end, maximum, series) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const { width, height } = canvas;
+  const theme = getComputedStyle(canvas);
+  ctx.clearRect(0, 0, width, height);
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+  ctx.strokeStyle = theme.getPropertyValue('--line');
+  ctx.beginPath();
+  for (let minute = 1; minute < 5; minute++) {
+    const x = width * minute / 5;
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
   }
-  const mobileDetails = overviewLink('Данные о лимитах', tabHash('limits'), 'arrow-right', 'text overview-mobile-resources', true);
-  card.append(mobileDetails);
-  box.classList.toggle('expanded', overviewResourcesOpen);
-  box.replaceChildren(overviewHeading('Ресурсы', desktop, mobile), card);
+  ctx.stroke();
+  if (!Number.isFinite(end)) return;
+
+  ctx.lineWidth = 2.5;
+  for (const [valueOf, color, dash] of series) {
+    ctx.strokeStyle = ctx.fillStyle = theme.getPropertyValue(color);
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    let previous = null;
+    const dots = [];
+    for (const { at, point } of serverMetrics.points) {
+      const value = valueOf(point);
+      if (!Number.isFinite(value)) {
+        previous = null;
+        continue;
+      }
+      const x = 2 + (width - 4) * (1 - (end - at) / metricsWindow);
+      const y = 2 + (height - 4) * (1 - Math.min(maximum, Math.max(0, value)) / maximum);
+      if (previous != null && at > previous && at - previous <= metricsInterval * 2) ctx.lineTo(x, y);
+      else {
+        ctx.moveTo(x, y);
+        dots.push([x, y]);
+      }
+      previous = at;
+    }
+    ctx.stroke();
+    for (const [x, y] of dots) ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+  }
+}
+
+function renderMetricCharts() {
+  if (!$('server-metrics-details').open) return;
+  const end = serverMetrics.points.at(-1)?.at;
+  const accent = '--accent';
+  const receive = point => point.network?.rxKiBps;
+  const send = point => point.network?.txKiBps;
+  const networkMax = Math.ceil(Math.max(1, ...serverMetrics.points.flatMap(({ point }) => [receive(point), send(point)])
+    .filter(Number.isFinite)));
+  drawMetricChart($('server-metrics-cpu-chart'), end, 100, [[point => point.cpuPercent, accent, []]]);
+  drawMetricChart($('server-metrics-memory-chart'), end, 100,
+    [[point => point.memory?.totalBytes > 0 ? 100 * usedMemory(point.memory) / point.memory.totalBytes : null, accent, []]]);
+  drawMetricChart($('server-metrics-network-chart'), end, networkMax, [[receive, accent, []], [send, '--ok', [7, 5]]]);
+  $('server-metrics-network-max').textContent = metricsNumber.format(networkMax);
+}
+
+function renderServerMetrics(point, workers) {
+  const { at, cpuPercent, memory, disk, swap, network, loadPerCpu } = point;
+  $('server-metrics-cpu').textContent = metricValue(cpuPercent, ' %');
+  $('server-metrics-memory').textContent = metricPair(usedMemory(memory), memory?.totalBytes);
+  $('server-metrics-disk').textContent = metricValue(disk ? disk.availableBytes / metricGiB : null, ' ГиБ');
+  $('server-metrics-disk-total').textContent = metricPair(disk?.availableBytes, disk?.totalBytes);
+  $('server-metrics-swap').textContent = metricPair(swap?.usedBytes, swap?.totalBytes);
+  $('server-metrics-load').textContent = metricValue(loadPerCpu);
+  for (const [id, label, speed] of [
+    ['receive', 'Приём', network?.rxKiBps], ['send', 'Передача', network?.txKiBps],
+  ]) {
+    $('server-metrics-' + id).textContent = Number.isFinite(speed)
+      ? label + ' ' + metricValue(speed, ' КиБ/с') : label + ': нет данных';
+  }
+  const time = $('server-metrics-time');
+  time.dateTime = at;
+  time.textContent = reportTime.format(Date.parse(at));
+  time.classList.remove('hidden');
+  $('server-metrics-no-time').classList.add('hidden');
+
+  const { busy, total, reasonLabel } = workers ?? {};
+  const known = Number.isInteger(busy) && Number.isInteger(total) && busy >= 0 && busy <= total && total > 0;
+  $('server-metrics-workers').textContent = known ? 'Работает ' + busy + ' из ' + total : 'Занятость неизвестна';
+  $('server-metrics-reason').textContent = known && busy < total ? reasonLabel ?? '' : '';
+  renderMetricCharts();
+}
+
+$('server-metrics-details').addEventListener('toggle', renderMetricCharts);
+$('overview-resources-heading').append(overviewLink('Данные о лимитах', tabHash('limits'), 'chevron-right', 'text', true));
+const statusMetricsLink = overviewLink('Ресурсы', tabHash('overview', { resources: '1' }), 'server', 'text hidden');
+statusMetricsLink.setAttribute('aria-label', 'Ресурсы сервера');
+$('status-refresh').before(statusMetricsLink);
+
+function serverMetricsVisible() {
+  return currentTab === 'overview' && document.visibilityState === 'visible';
+}
+
+function updateMetricsFreshness() {
+  clearTimeout(serverMetrics.stale);
+  if (serverMetrics.sampled == null) return;
+  const remaining = metricsStaleAfter - (performance.now() - serverMetrics.sampled);
+  $('server-metrics-message').textContent = remaining <= 0 ? 'Данные устарели' : '';
+  if (remaining > 0) serverMetrics.stale = setTimeout(updateMetricsFreshness, remaining);
+}
+
+async function pollServerMetrics() {
+  serverMetrics.next = null;
+  const request = new AbortController();
+  serverMetrics.request = request;
+  const started = performance.now();
+  const current = () => serverMetrics.request === request && serverMetricsVisible();
+  const query = serverMetrics.cursor ? '?' + new URLSearchParams({ since: serverMetrics.cursor }) : '';
+  try {
+    const data = await api('api/server-metrics' + query, undefined,
+      AbortSignal.any([request.signal, AbortSignal.timeout(metricsStaleAfter)]));
+    if (!current()) return;
+    const at = Date.parse(data.latest?.at);
+    if (!Number.isFinite(at) || typeof data.cursor !== 'string' || !data.cursor || !Array.isArray(data.history)) {
+      throw new Error('Показатели сервера недоступны');
+    }
+    if (data.cursor !== serverMetrics.cursor || data.reset) {
+      const points = data.reset ? [] : serverMetrics.points;
+      for (const point of data.history) points.push({ at: Date.parse(point.at), point });
+      serverMetrics.points = points.filter(sample => sample.at > at - metricsWindow && sample.at <= at).slice(-150);
+      serverMetrics.cursor = data.cursor;
+      serverMetrics.sampled = performance.now();
+      $('overview-resource-fallback').classList.add('hidden');
+      updateMetricsFreshness();
+    }
+    renderServerMetrics(data.latest, data.workers);
+  } catch {
+    if (current() && serverMetrics.sampled == null) $('server-metrics-message').textContent = 'Показатели сервера недоступны';
+  } finally {
+    if (current()) {
+      serverMetrics.request = null;
+      serverMetrics.next = setTimeout(pollServerMetrics, Math.max(0, metricsInterval - (performance.now() - started)));
+    }
+  }
+}
+
+function syncServerMetrics() {
+  if (serverMetricsVisible()) {
+    if (serverMetrics.request || serverMetrics.next != null) return;
+    updateMetricsFreshness();
+    pollServerMetrics();
+  } else {
+    clearTimeout(serverMetrics.next);
+    clearTimeout(serverMetrics.stale);
+    serverMetrics.request?.abort();
+    serverMetrics.request = serverMetrics.next = null;
+  }
 }
 
 function renderOverviewProjects(focus) {
@@ -5975,7 +6202,9 @@ function paintOverview(all, view) {
   $('overview-connection').replaceChildren();
   overviewReady = true;
   updateOverviewControls();
-  scroll.scrollTop = initial ? Number(readSession('overview-top', 0)) || 0 : oldTop;
+  scroll.scrollTop = initial && !$('overview-resources').contains(focus)
+    ? Number(readSession('overview-top', 0)) || 0 : oldTop;
+  if (initial && focus === $('server-metrics-details').firstElementChild) focus.scrollIntoView({ block: 'nearest' });
   if (key && !focus.isConnected) {
     const target = [...document.querySelectorAll(':is(#tab-overview, #overview-picker, #overview-global) :is(button, a, summary)')]
       .find(node => overviewFocusKey(node) === key);
@@ -5992,6 +6221,7 @@ function overviewOffline() {
   updateOverviewControls();
   renderSystemMonitor();
   if (!overviewView) $('overview-summary').textContent = 'Не удалось загрузить обзор.';
+  $('overview-grid').classList.remove('hidden');
   $('overview-connection').replaceChildren('Нет связи. ',
     action('Повторить загрузку', () => openOverview()));
 }
@@ -6004,7 +6234,6 @@ async function openOverview({ entering = false } = {}) {
   }
   if (!overviewView) {
     $('overview-summary').textContent = 'Загружаю обзор…';
-    $('overview-grid').classList.add('hidden');
   }
   if (document.visibilityState !== 'visible') return;
   const current = () => request === overviewRequest && currentTab === 'overview';
@@ -6273,6 +6502,7 @@ function refreshPanel() {
 }
 // A phone may freeze the page in the background: on return, reload history and reopen the stream.
 document.addEventListener('visibilitychange', () => {
+  syncServerMetrics();
   if (document.visibilityState !== 'visible') {
     interruptRecording('Запись прервана при смене вкладки.');
     ++overviewRequest;

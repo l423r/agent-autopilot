@@ -119,12 +119,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const work = overview.getByRole('heading', { name: 'Проверяет форму VIN' });
     await question.waitFor();
     await work.waitFor();
-    if (mobile) await overview.getByRole('button', { name: 'Показать', exact: true }).click();
-    await overview.getByText('Осталось 89%', { exact: true }).waitFor();
-    if (mobile) {
-      await overview.getByRole('button', { name: 'Свернуть', exact: true }).click();
-      await overview.locator('#overview-scroll').evaluate(node => { node.scrollTop = 0; });
-    }
+    const resources = overview.locator('#overview-resources');
+    assert.equal(await resources.locator('#server-metrics-details').evaluate(node => node.open), false);
+    await resources.getByText('Осталось 89%', { exact: true }).waitFor();
     const pauseAll = header.getByRole('button', { name: 'Пауза всех' });
     const pauseProject = overview.getByRole('button', { name: 'Пауза проекта' });
     await pauseAll.waitFor();

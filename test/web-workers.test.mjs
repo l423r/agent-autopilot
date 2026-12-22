@@ -305,7 +305,7 @@ for (const width of [360, 390, 1280]) {
       await page.waitForFunction(() => !document.querySelector('#input').value);
       await page.fill('#input', 'Черновик');
       await page.tap('[data-tab=status]');
-      await page.getByText('Работает 2 из 2', { exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Работает 2 из 2', exact: true }).waitFor();
       assert.equal(await page.locator('#workers-active article').count(), 2);
       for (const name of ['alpha', 'beta']) assert.match(await active(name).innerText(), /Task 1[\s\S]*Шаг 1 из 3/);
       assert.equal(await page.locator('#workers-queue article').count(), 3);
