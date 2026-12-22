@@ -148,3 +148,11 @@ System-Curator-Verified: review full rehearse 006eebbdfa9cb12a334c1a6df3f661e9cd
 - `node scripts/system-curator-release.mjs rehearse --isolated` — [27/27, rehearsed](../evidence/2026-12-21-release-compatibility-task4-rehearse.log#L168), код 0. Подтверждена стендовая версия. Установку на сервере не выполняли.
 
 System-Curator-Verified: review full rehearse 78112f4e9fa75fe997fd3da388b516a8bcd1ec25c4bd5dad7074042ac04e7c5e
+
+## Проверка выпуска 22 декабря 2026 года
+
+- [Независимое ревью Task 3](2026-12-21-release-host.progress.md#task-3-независимое-ревью-и-полная-проверка) и [сверка манифестов](../evidence/2026-12-21-release-host-task3/checks.log) на Node v22.23.3. Локальная политика сохранена в тестовой базе диспетчера.
+- `TZ=UTC npm test` — [1690/1690](../evidence/2026-12-21-release-host-task3/curator.log#L10459), код 0. Ошибок, пропусков и отмен нет.
+- `node scripts/system-curator-release.mjs rehearse --isolated` — [30/30, rehearsed](../evidence/2026-12-21-release-host-task3/rehearsal-curator.log#L185), код 0. Подтверждён возврат на стенде. Установку на сервере не выполняли.
+
+System-Curator-Verified: review full rehearse 012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165

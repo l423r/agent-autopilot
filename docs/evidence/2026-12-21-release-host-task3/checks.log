@@ -1,0 +1,411 @@
+$ TZ=UTC node --input-type=module < bind.mjs
+curator {
+  "version": "012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165",
+  "node": "v22.23.3",
+  "versions": {
+    "previous": "e41cbdb020f1202399dbff6a78c39111b9919bb5e181d637e7698540d9515846",
+    "previous-web": "bedafb9486aa15a0bdc4b99bb9cd07dfe53e25936121629fb3a132058993c4c8",
+    "next": "dc73b86d51af3cc3b28f292c85d7eb0e637b603b62760ec7ec34e4ca8ade319f",
+    "executor": "0f101a487c6788bb1c1127ab2d7850c655eac3eac72eefa07947fc206d4ea2c6"
+  },
+  "inputs": {
+    "lib/plan.mjs": "cb3e70fcca7ff37b217cdddc009450ce6f4d47607741a5ae477b70bf8a316a58",
+    "lib/queue.mjs": "cb80db2f9faa1d1b5a41e9c59ad6c46619a57aa18c915339f568f224cc2b49c8",
+    "lib/step-progress.mjs": "2ca4d63010bce1bf95dbfd249c58a4b3e44cd9e6d16344f95a21bd9764718aa1",
+    "lib/worker-budget.mjs": "4a33b37e54d3810e2f50ee79e78468a25ee9f2d76ecfc2b54b33290333ce682d",
+    "lib/worker-git.mjs": "3c0f6ebbd470190de8b027e80332430d6e25955dc8328c5cbcf9eddb024c5f5c",
+    "lib/worker-transfer.mjs": "a2a89bc44447538a452135d81439f1b7b610e694a60e8c474417c0e8f75a7035",
+    "lib/test-postgres-guard.mjs": "f6bce32f5af12adc56566a6c7a6697f6ab8656371926068fed9a939ea52e8563",
+    "lib/dispatcher.mjs": "f4a99494801d859adcd7a8bc13dc8aeb6c5c5bb1bd670cbb68bda6bb2f00f209",
+    "lib/runner.mjs": "b3bffc6f8bdec331f85f209fcbb0cd635b05feeac139a9521e23809125e1ac68",
+    "lib/git-delivery.mjs": "89cb8285f023ce1d290dbccb4529624124fc20cf4a79a92196a30965c47d50d1",
+    "lib/overview.mjs": "8cf9aaceb4e7f8adb541671378e546fe6ae3485ee84ba46e707058b9b262e872",
+    "lib/worker-resources.mjs": "4fa941ffc70cb9d8e02165803fde00e2118fc27bee642abeff3fe6d4eb767879",
+    "lib/worker-snapshot.mjs": "31bafdbcdd3e62c350247bfda3e84dbf2387cdb69208240d797b7b4b3400e65b",
+    "lib/worker-state.mjs": "4ec44c62288cd7ca312d76ee23eaf7099b417f4a243c6434cbfdfec522db845d",
+    "lib/system-curator.mjs": "a4afdb68c996beda69cf474fb5efe30d6d790ed209095dc2498e734230a47382",
+    "lib/system-curator-recovery.mjs": "994c2b3503755cf654f35081430758030da86ed8d4714d6b1d689424bb3a9959",
+    "scripts/system-curator.mjs": "fa825af4b1728400dcb802a4f8ac8b1a5070143209e00a8660f10e07eafea694",
+    "web/index.html": "a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4",
+    "web/server.mjs": "e8b0e9549bab976d610490980f38c72573eb0b3d0ab455e1682e0902fda6a510",
+    "web/chat-routes.mjs": "a7d33b8d5827887aa5a2985ce5a8a3ff3ba9f41ff0928bd9d872e37ce3150253",
+    "web/system-curator.mjs": "d5c16704908701745d8b5cc7a89691898aebd70872b6cf5c7c1fe90ef8f73b60",
+    "web/system-curator.caddy": "bc8941ab526f7d23f088987373216609eb4769360d84cbbf7c7a1fd9e37669ea",
+    "scripts/pult-gate.mjs": "0e513bacdf870a4c417fc1bd3d0ae29e87dd71c29453363bb65af9d852dd2573",
+    "systemd/agent-autopilot-system-curator.service": "3c5ca8ef442b6d1a342f424d589b017048cc8c3c963502f14e618b4116f6d211",
+    "systemd/agent-autopilot-system-curator.timer": "0a620de78cde80abe1b0238a7ff39078a46fc3d23e5f3ecbd3ddb04abfa8455c",
+    "lib/models.mjs": "98f7eedcab4fa5ce9a46e1f7bd785e7509921859674e817f7f047f5d60e8ed57",
+    "lib/pidfile.mjs": "16dae9b26065f2ebc8c73956e3c5678e18ed2481013063756613b8592e2f018a",
+    "lib/plan-id.mjs": "e53a44be853d11f453110a3887763ad782cc26bd9405b2ad1bef92d9b967e2b0",
+    "lib/state-files.mjs": "0718536f9ddb3fff6e1dbaa623c4eef222b3100f8138081eab3a755f8f48b573",
+    "lib/tmpclean.mjs": "cfae3047270952ce94b2f32b3fa97240986cbcd5d73a8d9472a234296202d40e",
+    "scripts/system-curator-release.mjs": "cf3d55805dbd44abd98544f23eb14bcf6781ee4e5e3bf35c200f7febaf1c8da2",
+    "scripts/git-isolation-release.mjs": "21e8ad6a003899ace68769e25ddfc3e3f630b13decb446c30ebb16710fcc4d1c",
+    "scripts/operator-release.mjs": "f68b349ec6187902fb685ce313a9f3498d6ee7f816dbfcc9672bbb4ef9064cc5",
+    "lib/accounts.mjs": "068059dd8513382828474a906a5f15c3e05fe99b7c3914a2086a66064a2cc789",
+    "lib/codex-limits.mjs": "5ba4ad5841042f8e85cc3a255004118838c1b0d6d3e59c53e75cc1f09c4d1dc2",
+    "lib/curator-help.mjs": "ca008592f41edce3ce4e32abe8b5e41b3698386eb91d805ae835f1e2311a15e8",
+    "lib/desktop-control.mjs": "2f2c5b52dd00aeb6a13a26e784b0ebfa7b9338d1ece3e8e6b5831e04863ff024",
+    "lib/desktop-session.mjs": "abc5868a0b168c46a87b685810cf4339973e5e6e979d92a945c4a6ea8611697b",
+    "lib/memory-store.mjs": "0df840f92f292d717d5f5404e5a6b20883038382d0edc2a2be6ae8fb2596a18e",
+    "lib/projects.mjs": "b23bfe8222f530d1878eaa4dae0fd9b2ae03203b2ac51fa4f1e7e1e8ed8b1525",
+    "lib/quota-history.mjs": "b3000a37e8730746c810910716a054547378238c616bb7bb93d5ae13e8b031e8",
+    "lib/state.mjs": "a988e86b1c17fb4b633d51873f34601d6b8dec915793f9f56d4408e19d3783c6",
+    "lib/worker-panel.mjs": "173d704fb1646b098619f14d59d76f6f1c10871d8530f19ddd7ac560e594cf52",
+    "lib/worker-quotas.mjs": "f950851db9bcbba161accb606beb25887bd11144bb4e0a3db643fbb2bad8e162"
+  }
+}
+shell {
+  "curator": "012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165",
+  "previous": "a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4",
+  "next": "506d8ddd53a9a8985f5613dba333ae9faef50e6a7edbc595a570a717c49a02b7",
+  "node": "v22.23.3",
+  "inputs": {
+    "web/index.html": "2adcc844e30852d3d62039754771d3232170c576fe63e095177f54e05154dc2a",
+    "web/markdown.mjs": "bbc51c96d8459ab230ef7e1728f93bf96193d99c4a5008f717f3eced2fe59ed1",
+    "web/chat-routes.mjs": "a7d33b8d5827887aa5a2985ce5a8a3ff3ba9f41ff0928bd9d872e37ce3150253",
+    "scripts/unified-shell-release.mjs": "34ec1248f8c94525f0bb36fd5fbcbd41afb68de4f3fec5e10d39e27b483d652b",
+    "lib/models.mjs": "98f7eedcab4fa5ce9a46e1f7bd785e7509921859674e817f7f047f5d60e8ed57",
+    "lib/pidfile.mjs": "16dae9b26065f2ebc8c73956e3c5678e18ed2481013063756613b8592e2f018a",
+    "lib/plan-id.mjs": "e53a44be853d11f453110a3887763ad782cc26bd9405b2ad1bef92d9b967e2b0",
+    "lib/plan.mjs": "cb3e70fcca7ff37b217cdddc009450ce6f4d47607741a5ae477b70bf8a316a58",
+    "lib/state-files.mjs": "0718536f9ddb3fff6e1dbaa623c4eef222b3100f8138081eab3a755f8f48b573",
+    "lib/tmpclean.mjs": "cfae3047270952ce94b2f32b3fa97240986cbcd5d73a8d9472a234296202d40e",
+    "lib/worker-budget.mjs": "4a33b37e54d3810e2f50ee79e78468a25ee9f2d76ecfc2b54b33290333ce682d",
+    "lib/worker-git.mjs": "3c0f6ebbd470190de8b027e80332430d6e25955dc8328c5cbcf9eddb024c5f5c",
+    "lib/worker-resources.mjs": "4fa941ffc70cb9d8e02165803fde00e2118fc27bee642abeff3fe6d4eb767879",
+    "lib/worker-snapshot.mjs": "31bafdbcdd3e62c350247bfda3e84dbf2387cdb69208240d797b7b4b3400e65b",
+    "scripts/system-curator-release.mjs": "cf3d55805dbd44abd98544f23eb14bcf6781ee4e5e3bf35c200f7febaf1c8da2",
+    "scripts/git-isolation-release.mjs": "21e8ad6a003899ace68769e25ddfc3e3f630b13decb446c30ebb16710fcc4d1c",
+    "scripts/operator-release.mjs": "f68b349ec6187902fb685ce313a9f3498d6ee7f816dbfcc9672bbb4ef9064cc5",
+    "lib/accounts.mjs": "068059dd8513382828474a906a5f15c3e05fe99b7c3914a2086a66064a2cc789",
+    "lib/codex-limits.mjs": "5ba4ad5841042f8e85cc3a255004118838c1b0d6d3e59c53e75cc1f09c4d1dc2",
+    "lib/curator-help.mjs": "ca008592f41edce3ce4e32abe8b5e41b3698386eb91d805ae835f1e2311a15e8",
+    "lib/desktop-control.mjs": "2f2c5b52dd00aeb6a13a26e784b0ebfa7b9338d1ece3e8e6b5831e04863ff024",
+    "lib/desktop-session.mjs": "abc5868a0b168c46a87b685810cf4339973e5e6e979d92a945c4a6ea8611697b",
+    "lib/git-delivery.mjs": "89cb8285f023ce1d290dbccb4529624124fc20cf4a79a92196a30965c47d50d1",
+    "lib/memory-store.mjs": "0df840f92f292d717d5f5404e5a6b20883038382d0edc2a2be6ae8fb2596a18e",
+    "lib/projects.mjs": "b23bfe8222f530d1878eaa4dae0fd9b2ae03203b2ac51fa4f1e7e1e8ed8b1525",
+    "lib/queue.mjs": "cb80db2f9faa1d1b5a41e9c59ad6c46619a57aa18c915339f568f224cc2b49c8",
+    "lib/quota-history.mjs": "b3000a37e8730746c810910716a054547378238c616bb7bb93d5ae13e8b031e8",
+    "lib/runner.mjs": "b3bffc6f8bdec331f85f209fcbb0cd635b05feeac139a9521e23809125e1ac68",
+    "lib/state.mjs": "a988e86b1c17fb4b633d51873f34601d6b8dec915793f9f56d4408e19d3783c6",
+    "lib/step-progress.mjs": "2ca4d63010bce1bf95dbfd249c58a4b3e44cd9e6d16344f95a21bd9764718aa1",
+    "lib/worker-panel.mjs": "173d704fb1646b098619f14d59d76f6f1c10871d8530f19ddd7ac560e594cf52",
+    "lib/worker-quotas.mjs": "f950851db9bcbba161accb606beb25887bd11144bb4e0a3db643fbb2bad8e162",
+    "lib/worker-state.mjs": "4ec44c62288cd7ca312d76ee23eaf7099b417f4a243c6434cbfdfec522db845d",
+    "lib/worker-transfer.mjs": "a2a89bc44447538a452135d81439f1b7b610e694a60e8c474417c0e8f75a7035"
+  },
+  "version": "6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d"
+}
+operator imports 14 verified
+applied cbcdb96d6183aac171c9fb37cd819d18c66440a8dbda4179ff973fa35497e474 only web/index.html changed
+rolled-back dc73b86d51af3cc3b28f292c85d7eb0e637b603b62760ec7ec34e4ca8ade319f all trees verified
+aec66c711cc9378440fe17aaac814e80946002358462ea1b696d5beb7bd663f7 1440x900 96524 01-original-1440.png
+e18ca55c7644ad10025aef03e438d7499ca44855e34a9e8ebf5e2a37f0b02ad3 390x844 58351 01-original-390.png
+314a32a1445ae554cd5e5d6a91760e7796bd69dc2cde26edff6f7a4638b0fd42 1440x900 119058 02-curator-1440.png
+53e985b1d38ffb7744e4eb3813fdfbbbc58626632d14a7f93f49ba68eee23b4e 390x844 63494 02-curator-390.png
+93eae4725a73e32f9123e2ae56ebe9dc5a99e6044f377bd5e86ed4981d9d9add 1440x900 118740 03-shell-1440.png
+1c84711b3f88cc0f7e498f0f5a52aa32da2700d912cfd4e5a22f389e395633fa 390x844 62887 03-shell-390.png
+314a32a1445ae554cd5e5d6a91760e7796bd69dc2cde26edff6f7a4638b0fd42 1440x900 119058 04-curator-1440.png
+53e985b1d38ffb7744e4eb3813fdfbbbc58626632d14a7f93f49ba68eee23b4e 390x844 63494 04-curator-390.png
+aec66c711cc9378440fe17aaac814e80946002358462ea1b696d5beb7bd663f7 1440x900 96524 05-original-1440.png
+e18ca55c7644ad10025aef03e438d7499ca44855e34a9e8ebf5e2a37f0b02ad3 390x844 58351 05-original-390.png
+2a4ef6d68c4fa2ebfbba9a9f0a543877e78f57dca0093fb34c67fa979660f92c 1440x900 125072 chat-1440.png
+3fe501fd067a57c2a0c7e38a52cb4fa86e97313ccfc1b670a2bcb0fdc0776f41 360x800 52974 chat-360.png
+c851314a6bad330b3063f02fa2b4188687e300593dc306fc7dede66cfed21f79 390x844 61735 chat-390.png
+3b48d5d9613e7944ee245dfff7c0d850341d61986857b78e3bea2c4afcf80e9a 1440x900 137917 chat-old-1440.png
+suite input SHA-256 8f9af276df182b6cdbb112004ad2dac3b5934ba92b08925440e9027234d1ded5 267 files
+exit 0
+cmp before corrected: identical, exit 0
+cmp before after-curator: identical, exit 0
+cmp before after-shell: identical, exit 0
+cmp before after-rehearsals: identical, exit 0
+cmp before after-proof: identical, exit 0
+$ python3 verify.py
+curator passed 1690 fail 0 cancelled 0 skipped 0 exit 0
+rehearsal-curator passed 30 fail 0 cancelled 0 skipped 0 exit 0
+curator rehearsed 012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165
+shell passed 1690 fail 0 cancelled 0 skipped 0 exit 0
+rehearsal-shell passed 17 fail 0 cancelled 0 skipped 0 exit 0
+shell rehearsed 6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d
+Manifests, operator modules, both trees, screenshots and suite input unchanged
+exit 0
+$ TZ=UTC node --input-type=module < verified.mjs (before)
+System-Curator 012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165 matching lines 0
+Unified-Shell 6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d matching lines 0
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: journals without a unique current release confirmation
+
+2 !== 0
+
+    at file://<worktree>/[eval1]:16:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.3
+exit 1
+$ TZ=UTC node --input-type=module < verified.mjs (after)
+System-Curator 012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165 matching lines 1
+Unified-Shell 6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d matching lines 1
+exit 0
+$ TZ=UTC node --input-type=module < proof.mjs
+System-Curator authorize: current version accepted, unknown version rejected
+Unified-Shell authorize: current version accepted, unknown version rejected
+exit 0
+# SHA-256 from the local package index, checked before extraction with sha256sum -c
+ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74 pool/main/x/x11-utils/x11-utils_7.7+6build2_amd64.deb
+ed933dc434b230239073640278f6eada663e6321e831f1f487743f8bf0558356 pool/main/x/x11-xserver-utils/x11-xserver-utils_7.7+10build2_amd64.deb
+3506c2824a74255439813f824a1629387452d52c6efd6d7916b8b54e458175e8 pool/universe/x/xdotool/libxdo3_3.20160805.1-5build1_amd64.deb
+bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20 pool/main/libx/libxxf86dga/libxxf86dga1_1.1.5-1build1_amd64.deb
+58a202c74bce31ca2d72d4d514942a5ab6191932696adc5d21d909c9216b13cb pool/universe/x/xdotool/xdotool_3.20160805.1-5build1_amd64.deb
+# Stand: ip -br addr, ip route, git rev-parse HEAD, nproc, xdpyinfo, xdotool version, node --check scripts/system-curator.mjs, availableParallelism, npm --version, node --test --test-concurrency=1 test/desktop-session.test.mjs
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0             UNKNOWN        192.0.2.1/24 IPv6
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.1
+ca79aff6eb8a47921cb52bcde6652fc9d438b8d6
+3
+  dimensions:    1440x900 pixels (366x229 millimeters)
+xdotool version 3.20160805.1
+3
+10.9.9
+TAP version 13
+# Subtest: each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+ok 1 - each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+  ---
+  duration_ms: 530.751374
+  type: 'test'
+  ...
+# Subtest: disabled flag and tasks not explicitly configured keep the existing executor environment
+ok 2 - disabled flag and tasks not explicitly configured keep the existing executor environment
+  ---
+  duration_ms: 91.052962
+  type: 'test'
+  ...
+# Subtest: registration failure cannot release an agent or leave a desktop or socket
+ok 3 - registration failure cannot release an agent or leave a desktop or socket
+  ---
+  duration_ms: 253.134908
+  type: 'test'
+  ...
+# Subtest: a process without a registered identity cannot claim a desktop
+ok 4 - a process without a registered identity cannot claim a desktop
+  ---
+  duration_ms: 246.818061
+  type: 'test'
+  ...
+# Subtest: private bus, inaccessible host state and step reports survive an isolated mount
+ok 5 - private bus, inaccessible host state and step reports survive an isolated mount
+  ---
+  duration_ms: 850.04602
+  type: 'test'
+  ...
+# Subtest: failed graphical startup also cleans the assignment temporary directory
+ok 6 - failed graphical startup also cleans the assignment temporary directory
+  ---
+  duration_ms: 38.104118
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2326.91583
+exit 0
+# Reproducer, initial setsid -fw wrapper as PID 1 and corrected wrapper
+#!/bin/bash
+d="$TMPDIR/review"
+"$d/run" bash -c '(sleep 0.1 &); sleep 1; echo complete'
+echo code=$?
+setsid: wait: No such file or directory
+code=1
+complete
+code=0
+# run
+#!/bin/bash
+set -eu
+d="$TMPDIR/review"
+v=$(mktemp -d "$d/isolated.XXXXXX")
+trap 'rm -rf -- "$v"' EXIT
+env -i PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 TZ=UTC SANDBOX="$d" TEMP_BASE="$v" unshare --mount --propagation private --net --ipc --pid --fork --mount-proc --kill-child bash "$d/isolate" "$@"
+# isolate
+set -eu
+d=$SANDBOX
+v=$TEMP_BASE
+unset SANDBOX TEMP_BASE
+ip link set lo up
+ip link add eth0 type dummy
+ip addr add 192.0.2.1/24 dev eth0
+ip link set eth0 up
+for path in /usr/bin /usr/lib/x86_64-linux-gnu; do
+  mount -t overlay overlay -o ro,lowerdir="$d/extra$path:$path" "$path"
+done
+mkdir -p "$v/var/tmp${PWD#/var/tmp}" "$v/tmp/home"
+chmod 1777 "$v"/{tmp,var/tmp}
+mount --bind "$PWD" "$v/var/tmp${PWD#/var/tmp}"
+mount --bind "$v/tmp" /tmp
+mount --rbind "$v/var/tmp" /var/tmp
+cd "$PWD"
+export TMPDIR=/tmp HOME=/tmp/home GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+export npm_config_offline=true npm_config_update_notifier=false
+exec python3 -c '
+import os,subprocess,sys
+job=subprocess.Popen(sys.argv[1:],start_new_session=True)
+while True:
+    pid,status=os.wait()
+    if pid==job.pid:
+        job.returncode=os.waitstatus_to_exitcode(status)
+        sys.exit(job.returncode if job.returncode>=0 else 128-job.returncode)
+' xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' "$@"
+# record
+#!/bin/bash
+set -eu
+d="$TMPDIR/review"
+name=$1
+shift
+log="$d/$name.log"
+{
+  echo "$ TZ=UTC $*"
+  date -u '+%F %T UTC'
+  code=0
+  "$d/run" "$@" || code=$?
+  date -u '+%F %T UTC'
+  echo "exit $code"
+} > "$log" 2>&1
+grep -E '^(not ok |# (tests|pass|fail|cancelled|skipped|todo|duration_ms) |exit )' "$log" | tail -20
+exit "$code"
+# bind.mjs
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {readFileSync, readdirSync} from 'node:fs';
+import {PNG} from 'pngjs';
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const read=f=>readFileSync(f,'utf8');
+const paths = new Set();
+const hooks=registerHooks({load(url,c,next){
+  if(url.startsWith('file://'+process.cwd()+'/')) paths.add(url.slice(8+process.cwd().length));
+  return next(url,c);
+}});
+const ui=await import('./scripts/unified-shell-release.mjs');
+const sc=await import('./scripts/system-curator-release.mjs');
+const {digest,fileHashes}=await import('./scripts/git-isolation-release.mjs');
+hooks.deregister();
+assert.deepEqual([...paths].sort(),[...sc.operatorFiles,'scripts/unified-shell-release.mjs'].sort());
+assert(!paths.has('lib/decide.mjs'));
+const {manifest,page}=ui.build();
+const dir='/tmp/release', old=sc.previousFixture('/tmp/stand'), pkg=sc.build(dir,old,old.hashes);
+assert.equal(pkg.version,sc.version());
+assert.equal(pkg.version,manifest.curator);
+const evidence='docs/evidence/2026-12-21-release-host-task2/';
+const checks=read(evidence+'checks.log');
+for(const [name,m] of [['curator',pkg],['shell',manifest]]){
+  assert(checks.includes(m.version));
+  assert(!('lib/decide.mjs' in m.inputs));
+  for (const [file,hash] of Object.entries(m.inputs)){
+    if(file==='web/index.html' && name==='curator')assert.equal(hash,manifest.previous);
+    else assert.equal(sha(readFileSync(file)),hash,file);
+  }
+  for(const file of paths)if(name==='shell'||file!=='scripts/unified-shell-release.mjs')assert(file in m.inputs);
+  console.log(name,JSON.stringify(m,null,2));
+}
+console.log('operator imports',paths.size,'verified');
+for(const key of Object.keys(pkg.versions))sc.verify(dir,pkg,key);
+const next=dir+'/next',web=next+'/web', before=fileHashes(next);
+assert.equal(before['lib/decide.mjs'],fileHashes(old.git)['lib/decide.mjs']);
+const change=mode=>ui.release(mode,{dir:'/tmp/ui',web,runtime:()=>1,authorize:()=> 'local',probe:async hash=>assert.equal(sha(readFileSync(web+'/index.html')),hash)});
+assert.equal((await change('handoff')).phase,'applied');
+const after=fileHashes(next);
+assert.deepEqual(Object.keys(after).filter(k=>after[k]!==before[k]),['web/index.html']);
+assert.deepEqual({...after,'web/index.html':manifest.previous},before);
+assert.equal(after['web/index.html'],sha(page));
+assert.equal(after['web/index.html'],manifest.next);
+for(const hash of [digest(next),pkg.versions.next,manifest.next,manifest.previous,...Object.values(old.hashes)])assert(checks.includes(hash),hash);
+console.log('applied',digest(next),'only web/index.html changed');
+assert.equal((await change('rollback')).phase,'rolled-back');
+for(const key of Object.keys(pkg.versions))sc.verify(dir,pkg,key);
+console.log('rolled-back',digest(next),'all trees verified');
+const frames=readdirSync(evidence).filter(f=>f.endsWith('.png'));
+assert.equal(frames.length,14);
+for(const name of frames.sort()){
+  const data=readFileSync(evidence+name);
+  const {width,height}=PNG.sync.read(data);
+  const proof=sha(data)+' '+width+'x'+height+' '+data.length+' '+name;
+  assert(checks.split('\n').includes(proof));
+  console.log(proof);
+}
+for(const width of [390,1440])for(const [a,b] of [['01-original','05-original'],['02-curator','04-curator']])
+  assert(readFileSync(evidence+a+'-'+width+'.png').equals(readFileSync(evidence+b+'-'+width+'.png')));
+const files=execFileSync('git',['ls-files','-z','--','*.mjs','*.js','*.html','*.json','*.sh','*.caddy','*.service','*.timer','test','lib','web','scripts','systemd','prompt*.md']).toString().split('\0').filter(Boolean);
+const all=files.map(f=>[f,sha(readFileSync(f))]);
+console.log('suite input SHA-256',sha(JSON.stringify(all)),all.length,'files');
+# verify.py
+import re,json,pathlib
+d=pathlib.Path(__file__).parent
+before=(d/'before').read_text()
+pkg=json.JSONDecoder().raw_decode(before[len('curator '):])[0]
+ui=json.JSONDecoder().raw_decode(before[before.index('shell {')+6:])[0]
+assert ui['curator']==pkg['version']
+for tag,m,n in [('curator',pkg,30),('shell',ui,17)]:
+    for log,expected in [(tag,1690),('rehearsal-'+tag,n)]:
+        raw=(d/(log+'.log')).read_text()
+        assert raw.endswith('exit 0\n')
+        assert not re.search(r'^\s*not ok',raw,re.M)
+        for k,v in dict(tests=expected,pass_count=expected,fail=0,cancelled=0,skipped=0,todo=0).items():
+            assert raw.splitlines().count('# '+k.replace('_count','')+' '+str(v))==1,k
+        print(log,'passed',expected,'fail 0 cancelled 0 skipped 0 exit 0')
+    result=json.loads(raw.splitlines()[-3])
+    assert result['phase']=='rehearsed' and result['version']==m['version']
+    if tag=='shell':
+        assert all(result[k]==m[k] for k in m)
+    print(tag,result['phase'],result['version'])
+for label in ['corrected','after-curator','after-shell','after-rehearsals']:
+    assert (d/label).read_text()==before
+print('Manifests, operator modules, both trees, screenshots and suite input unchanged')
+# verified.mjs
+import assert from 'node:assert/strict';
+import {readFileSync as read} from 'node:fs';
+import {version} from './scripts/system-curator-release.mjs';
+import {build} from './scripts/unified-shell-release.mjs';
+const {manifest}=build();
+assert.equal(manifest.curator,version());
+let missing=0;
+for(const [title,hash] of [['System-Curator',version()],['Unified-Shell',manifest.version]]){
+  const doc='docs/plans/2026-12-21-'+title.toLowerCase()+'.progress.md';
+  const lines=read(doc,'utf8').split('\n');
+  const expected=title+'-Verified: review full rehearse '+hash;
+  const count=lines.filter(line=>line===expected).length;
+  console.log(title,hash,'matching lines',count);
+  if(count!==1)missing++;
+}
+assert.equal(missing,0,'journals without a unique current release confirmation');
+# proof.mjs
+import {authorize as curator} from './scripts/git-isolation-release.mjs';
+import {authorize as shell, build} from './scripts/unified-shell-release.mjs';
+import {readFileSync as read} from 'node:fs';
+import assert from 'node:assert/strict';
+const {manifest}=build();
+for(const [title,hash,check] of [['System-Curator',manifest.curator,curator],['Unified-Shell',manifest.version,shell]]){
+  const plan='docs/plans/2026-12-21-'+title.toLowerCase()+'.md';
+  const proof=read(plan.replace('.md','.progress.md'),'utf8');
+  const repo='/tmp/fixture', head='f'.repeat(40);
+  const run={runId:'fixture',planId:'plan',planPath:plan,projectDir:repo,revision:head,taskId:'Task 8',reports:{pushRequired:true}};
+  const verify=h=>check({runs:{fixture:run},blocks:{}},repo,head,read(plan,'utf8'),proof,h,{plan,proof:title+'-Verified'});
+  assert.equal(verify(hash),'fixture');
+  assert.throws(()=>verify('0'.repeat(64)),/missing-review/);
+  console.log(title,'authorize: current version accepted, unknown version rejected');
+}

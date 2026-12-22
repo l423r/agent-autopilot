@@ -111,3 +111,11 @@ Unified-Shell-Verified: review full rehearse 2d810684c2bf101cbe151860e4d924bf28f
 - `node scripts/unified-shell-release.mjs rehearse --isolated` — [16/16, rehearsed](../evidence/2026-12-21-release-compatibility-task4-rehearse.log#L280), код 0. Подтверждена стендовая версия. Установку на сервере не выполняли.
 
 Unified-Shell-Verified: review full rehearse 0740be9937118c32e19f11f2e1b298c5940bc6cca26356df5c3344112aa00078
+
+## Проверка выпуска 22 декабря 2026 года
+
+- [Независимое ревью Task 3](2026-12-21-release-host.progress.md#task-3-независимое-ревью-и-полная-проверка) и [сверка манифестов](../evidence/2026-12-21-release-host-task3/checks.log) на Node v22.23.3. База Куратора — `012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165`.
+- `TZ=UTC npm test` — [1690/1690](../evidence/2026-12-21-release-host-task3/shell.log#L10459), код 0. Ошибок, пропусков и отмен нет.
+- `node scripts/unified-shell-release.mjs rehearse --isolated` — [17/17, rehearsed](../evidence/2026-12-21-release-host-task3/rehearsal-shell.log#L107), код 0. Подтверждён возврат прежней страницы на стенде. Установку на сервере не выполняли.
+
+Unified-Shell-Verified: review full rehearse 6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d

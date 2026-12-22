@@ -1,0 +1,117 @@
+$ TZ=UTC node scripts/unified-shell-release.mjs rehearse --isolated
+2026-12-22 00:33:20 UTC
+TAP version 13
+# Subtest: reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 1 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  ---
+  duration_ms: 107.285806
+  type: 'test'
+  ...
+# Subtest: preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 2 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  ---
+  duration_ms: 849.748508
+  type: 'test'
+  ...
+# Subtest: reject changed page or module, including a local edit during the HTTP check
+ok 3 - reject changed page or module, including a local edit during the HTTP check
+  ---
+  duration_ms: 242.946093
+  type: 'test'
+  ...
+# Subtest: failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 4 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  ---
+  duration_ms: 492.313564
+  type: 'test'
+  ...
+# Subtest: never overwrite an edited active file or trust a damaged backup on return
+ok 5 - never overwrite an edited active file or trust a damaged backup on return
+  ---
+  duration_ms: 823.624534
+  type: 'test'
+  ...
+# Subtest: simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 6 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  ---
+  duration_ms: 333.169206
+  type: 'test'
+  ...
+# Subtest: only Task 8 on the reviewed commit and package may hand off
+ok 7 - only Task 8 on the reviewed commit and package may hand off
+  ---
+  duration_ms: 44.764274
+  type: 'test'
+  ...
+# Subtest: reject a different Curator receipt, server or installed tree even with valid HTML
+ok 8 - reject a different Curator receipt, server or installed tree even with valid HTML
+  ---
+  duration_ms: 64.501026
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 9 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 11173.290658
+  type: 'test'
+  ...
+# Subtest: isolated mode rejects all live operations
+ok 10 - isolated mode rejects all live operations
+  ---
+  duration_ms: 503.403515
+  type: 'test'
+  ...
+# Subtest: preflight verifies a disposable backup and exchange, status checks the retained original
+ok 11 - preflight verifies a disposable backup and exchange, status checks the retained original
+  ---
+  duration_ms: 691.430036
+  type: 'test'
+  ...
+# Subtest: an interrupted switch can only return, and failed verification does not claim a rollback
+ok 12 - an interrupted switch can only return, and failed verification does not claim a rollback
+  ---
+  duration_ms: 579.329935
+  type: 'test'
+  ...
+# Subtest: a process change during preparation prevents any exposure of the new page
+ok 13 - a process change during preparation prevents any exposure of the new page
+  ---
+  duration_ms: 264.873148
+  type: 'test'
+  ...
+# Subtest: a rewritten receipt cannot authorize a different page even with a matching digest
+ok 14 - a rewritten receipt cannot authorize a different page even with a matching digest
+  ---
+  duration_ms: 421.806632
+  type: 'test'
+  ...
+# Subtest: operator checks shell base, recovers a lost reply through status only
+ok 15 - operator checks shell base, recovers a lost reply through status only
+  ---
+  duration_ms: 6771.967156
+  type: 'test'
+  ...
+# Subtest: changed owner file blocks the shell: local.png
+ok 16 - changed owner file blocks the shell: local.png
+  ---
+  duration_ms: 3482.85081
+  type: 'test'
+  ...
+# Subtest: changed owner file blocks the shell: lib/decide.mjs
+ok 17 - changed owner file blocks the shell: lib/decide.mjs
+  ---
+  duration_ms: 3492.020498
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31490.738617
+{"phase":"rehearsed","curator":"012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"506d8ddd53a9a8985f5613dba333ae9faef50e6a7edbc595a570a717c49a02b7","node":"v22.23.3","inputs":{"web/index.html":"2adcc844e30852d3d62039754771d3232170c576fe63e095177f54e05154dc2a","web/markdown.mjs":"bbc51c96d8459ab230ef7e1728f93bf96193d99c4a5008f717f3eced2fe59ed1","web/chat-routes.mjs":"a7d33b8d5827887aa5a2985ce5a8a3ff3ba9f41ff0928bd9d872e37ce3150253","scripts/unified-shell-release.mjs":"34ec1248f8c94525f0bb36fd5fbcbd41afb68de4f3fec5e10d39e27b483d652b","lib/models.mjs":"98f7eedcab4fa5ce9a46e1f7bd785e7509921859674e817f7f047f5d60e8ed57","lib/pidfile.mjs":"16dae9b26065f2ebc8c73956e3c5678e18ed2481013063756613b8592e2f018a","lib/plan-id.mjs":"e53a44be853d11f453110a3887763ad782cc26bd9405b2ad1bef92d9b967e2b0","lib/plan.mjs":"cb3e70fcca7ff37b217cdddc009450ce6f4d47607741a5ae477b70bf8a316a58","lib/state-files.mjs":"0718536f9ddb3fff6e1dbaa623c4eef222b3100f8138081eab3a755f8f48b573","lib/tmpclean.mjs":"cfae3047270952ce94b2f32b3fa97240986cbcd5d73a8d9472a234296202d40e","lib/worker-budget.mjs":"4a33b37e54d3810e2f50ee79e78468a25ee9f2d76ecfc2b54b33290333ce682d","lib/worker-git.mjs":"3c0f6ebbd470190de8b027e80332430d6e25955dc8328c5cbcf9eddb024c5f5c","lib/worker-resources.mjs":"4fa941ffc70cb9d8e02165803fde00e2118fc27bee642abeff3fe6d4eb767879","lib/worker-snapshot.mjs":"31bafdbcdd3e62c350247bfda3e84dbf2387cdb69208240d797b7b4b3400e65b","scripts/system-curator-release.mjs":"cf3d55805dbd44abd98544f23eb14bcf6781ee4e5e3bf35c200f7febaf1c8da2","scripts/git-isolation-release.mjs":"21e8ad6a003899ace68769e25ddfc3e3f630b13decb446c30ebb16710fcc4d1c","scripts/operator-release.mjs":"f68b349ec6187902fb685ce313a9f3498d6ee7f816dbfcc9672bbb4ef9064cc5","lib/accounts.mjs":"068059dd8513382828474a906a5f15c3e05fe99b7c3914a2086a66064a2cc789","lib/codex-limits.mjs":"5ba4ad5841042f8e85cc3a255004118838c1b0d6d3e59c53e75cc1f09c4d1dc2","lib/curator-help.mjs":"ca008592f41edce3ce4e32abe8b5e41b3698386eb91d805ae835f1e2311a15e8","lib/desktop-control.mjs":"2f2c5b52dd00aeb6a13a26e784b0ebfa7b9338d1ece3e8e6b5831e04863ff024","lib/desktop-session.mjs":"abc5868a0b168c46a87b685810cf4339973e5e6e979d92a945c4a6ea8611697b","lib/git-delivery.mjs":"89cb8285f023ce1d290dbccb4529624124fc20cf4a79a92196a30965c47d50d1","lib/memory-store.mjs":"0df840f92f292d717d5f5404e5a6b20883038382d0edc2a2be6ae8fb2596a18e","lib/projects.mjs":"b23bfe8222f530d1878eaa4dae0fd9b2ae03203b2ac51fa4f1e7e1e8ed8b1525","lib/queue.mjs":"cb80db2f9faa1d1b5a41e9c59ad6c46619a57aa18c915339f568f224cc2b49c8","lib/quota-history.mjs":"b3000a37e8730746c810910716a054547378238c616bb7bb93d5ae13e8b031e8","lib/runner.mjs":"b3bffc6f8bdec331f85f209fcbb0cd635b05feeac139a9521e23809125e1ac68","lib/state.mjs":"a988e86b1c17fb4b633d51873f34601d6b8dec915793f9f56d4408e19d3783c6","lib/step-progress.mjs":"2ca4d63010bce1bf95dbfd249c58a4b3e44cd9e6d16344f95a21bd9764718aa1","lib/worker-panel.mjs":"173d704fb1646b098619f14d59d76f6f1c10871d8530f19ddd7ac560e594cf52","lib/worker-quotas.mjs":"f950851db9bcbba161accb606beb25887bd11144bb4e0a3db643fbb2bad8e162","lib/worker-state.mjs":"4ec44c62288cd7ca312d76ee23eaf7099b417f4a243c6434cbfdfec522db845d","lib/worker-transfer.mjs":"a2a89bc44447538a452135d81439f1b7b610e694a60e8c474417c0e8f75a7035"},"version":"6850eee299e10afda138cb26b0824c4bd66499d79bff02793f67d1f5f947654d"}
+2026-12-22 00:33:52 UTC
+exit 0
