@@ -305,3 +305,133 @@ System-Curator-Verified: review full rehearse a96793f6e91e5f631020a66dcab3adcf31
 22 декабря 2026 года. [Ревью CLI](2026-12-22-release-cli.progress.md#task-3-ревью-и-полные-прогоны-итоговых-сборок). `TZ=UTC npm test` — [1742/1742](../evidence/2026-12-22-release-cli-task3/curator.log#L10794). `node scripts/system-curator-release.mjs rehearse --isolated` — [41/41](../evidence/2026-12-22-release-cli-task3/rehearsal-curator.log#L261), `rehearsed`. Оба кода 0, без ошибок, отмен и пропусков. [Проверены обе версии](../evidence/2026-12-22-release-cli-task3/after.log) на изолированном стенде. Рабочая передача не выполнялась.
 
 System-Curator-Verified: review full rehearse 7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a
+
+## Task 9. Повторная сверка после восстановления
+
+[Итог выпуска и повторная сверка](../system-curator-result.md#повторная-сверка-task-9).
+
+```report-result
+{
+  "version": 1,
+  "planId": "952949a6137e6539960f25ffb3bd1309e78a6a42ed41477def7236830d793a40",
+  "at": "2026-12-22T21:32:51.989Z",
+  "results": [
+    {
+      "key": "system-curator-verified-package",
+      "text": "Исправленная версия прошла независимое ревью, полный набор тестов и репетиции выпуска и восстановления."
+    },
+    {
+      "key": "system-curator-live-release",
+      "text": "Первая установка завершилась автоматическим возвратом. Исправленная версия установлена на рабочем пульте, выпуск подтверждён в плане восстановления."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Независимое ревью исправленной версии.",
+      "status": "passed"
+    },
+    {
+      "text": "Полный прогон тестов 1742/1742.",
+      "status": "passed"
+    },
+    {
+      "text": "Репетиции выпуска 41/41 и восстановления 14/14.",
+      "status": "passed"
+    },
+    {
+      "text": "Первая установка завершилась ошибкой проверки. Возврат прежних пакетов подтверждён отдельно.",
+      "status": "failed"
+    },
+    {
+      "text": "Установка исправленной версии, службы, таймер, доступ владельца и два прохода подтверждены в плане восстановления.",
+      "status": "passed"
+    },
+    {
+      "text": "Назначение Task 9 и данные квитанции совпали. В выгрузке от 21:31:35.091 UTC два последовательных прохода.",
+      "status": "passed"
+    },
+    {
+      "text": "Сверка SHA-256 выгрузки Task 9 с серверным evidenceHash.",
+      "status": "skipped"
+    }
+  ],
+  "findings": [
+    "Точный код ошибки первого рабочего запуска отсутствует в квитанции. Обрыв соединения воспроизвели на стенде и исправили в повторном выпуске.",
+    "Для текущего назначения получена закрытая серверная выгрузка. Подтверждение её контрольной суммы из ответа оператора ожидается."
+  ],
+  "nextSteps": [
+    "Сверить контрольную сумму выгрузки Task 9 с ответом оператора по штатному порядку."
+  ],
+  "links": [
+    {
+      "text": "Итог Системного Куратора",
+      "href": "docs/system-curator-result.md"
+    },
+    {
+      "text": "Повторная сверка Task 9",
+      "href": "docs/system-curator-result.md#повторная-сверка-task-9"
+    },
+    {
+      "text": "Подтверждённое восстановление на сервере",
+      "href": "docs/curator-recovery-result.md#проверка-на-сервере"
+    },
+    {
+      "text": "Независимое ревью",
+      "href": "docs/plans/2026-12-22-release-cli.progress.md#независимое-ревью"
+    },
+    {
+      "text": "Полный набор тестов",
+      "href": "docs/evidence/2026-12-22-release-cli-task3/curator.log#L10794"
+    },
+    {
+      "text": "Репетиция выпуска",
+      "href": "docs/evidence/2026-12-22-release-cli-task3/rehearsal-curator.log#L261"
+    },
+    {
+      "text": "Репетиция восстановления",
+      "href": "docs/evidence/2026-12-22-release-cli-task3/rehearsal-recovery.log#L104"
+    }
+  ],
+  "deployments": [
+    {
+      "environment": "Рабочий пульт",
+      "version": "db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412",
+      "status": "failed",
+      "at": "2026-12-22T16:08:56.717Z",
+      "evidence": [
+        "docs/evidence/2026-12-22-curator-recovery-task1/timeline.log#L42"
+      ]
+    },
+    {
+      "environment": "Рабочий пульт",
+      "version": "db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412",
+      "status": "rolled-back",
+      "at": "2026-12-22T16:09:07.473Z",
+      "evidence": [
+        "docs/evidence/2026-12-22-curator-recovery-task1/timeline.log#L54",
+        "docs/system-curator-result.md#ошибка-и-возврат"
+      ]
+    },
+    {
+      "environment": "Рабочий пульт",
+      "version": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "status": "confirmed",
+      "at": "2026-12-22T21:27:09.272Z",
+      "evidence": [
+        "docs/curator-recovery-result.md#подтверждение-установки",
+        "docs/plans/2026-12-22-curator-recovery.progress.md#L177"
+      ]
+    }
+  ],
+  "client": {
+    "results": [
+      "После возврата первой версии исправленный Системный Куратор установлен. Обзор и журнал доступны владельцу. Плановые проверки очереди выполняются."
+    ],
+    "nextSteps": [
+      "Завершить повторную проверку работы на сервере."
+    ]
+  }
+}
+```
+
+- 2026-12-22 21:32:51 UTC Task 9: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: оператору сверить SHA-256 выгрузки от 21:31:35.091 UTC с серверным `evidenceHash` и подтвердить совпадение.
