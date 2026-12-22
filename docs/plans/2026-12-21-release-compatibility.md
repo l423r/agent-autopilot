@@ -30,5 +30,5 @@
 
 ### Task 5: Финальный артефакт · model: standard
 <!-- report: v1 -->
-- [ ] Подготовить docs/release-compatibility-result.md с проверенными версиями, ссылками, инструкцией для обеих Task 8 и порядком возврата. Проверить git diff --check и ссылки. Отделить готовность к выпуску от факта установки.
-- [ ] Записать в журнал JSON-блок `report-result` с version: 1, настоящим planId, at в UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at в UTC, ссылки evidence), краткими client.results и client.nextSteps. Каждую выкладку, ошибку и откат версии в среде подтверждать доказательствами, иначе unconfirmed или пустой массив. Без живого выпуска оставить deployments пустым. Не переносить секреты и подсказки в клиентский PDF.
+- [x] Подготовить docs/release-compatibility-result.md с проверенными версиями, ссылками, инструкцией для обеих Task 8 и порядком возврата. Проверить git diff --check и ссылки. Отделить готовность к выпуску от факта установки.
+- [x] Записать в журнал JSON-блок `report-result` с version: 1, настоящим planId, at в UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at в UTC, ссылки evidence), краткими client.results и client.nextSteps. Каждую выкладку, ошибку и откат версии в среде подтверждать доказательствами, иначе unconfirmed или пустой массив. Без живого выпуска оставить deployments пустым. Не переносить секреты и подсказки в клиентский PDF.

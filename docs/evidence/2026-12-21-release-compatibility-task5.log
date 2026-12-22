@@ -1,0 +1,161 @@
+Task 5 — проверки артефактов, Node v22.23.3
+RED: TZ=UTC node .task5-check.mjs artifact, exit 1
+AssertionError [ERR_ASSERTION]: Финальный документ Task 5 ещё отсутствует
+RED: TZ=UTC node .task5-check.mjs report, exit 1
+AssertionError [ERR_ASSERTION]: В журнале ещё нет итогового блока с planId задачи
+GREEN: TZ=UTC node .task5-check.mjs artifact
+Документ: два манифеста привязаны к 6687e0b, проверены журналы, команды выпуска и возврата, 21 ссылок.
+exit=0
+GREEN: TZ=UTC node .task5-check.mjs report
+Отчёт: схема v1, planId, 7 записей визуальной проверки, ссылки, поля клиента и пустой deployments проверены.
+exit=0
+
+Целевая регрессия: TZ=UTC node --test test/report-data.test.mjs test/report-events.test.mjs
+TAP version 13
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 1 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 28.68618
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 2 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 5.799942
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 3 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 11.69442
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 4 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 6.138429
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 5 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 6.791635
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 6 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 4.932476
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 7 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 3.636496
+  type: 'test'
+  ...
+# Subtest: legacy restart before queue removal recovers one report and one notification
+ok 8 - legacy restart before queue removal recovers one report and one notification
+  ---
+  duration_ms: 1307.383405
+  type: 'test'
+  ...
+# Subtest: legacy restart after queue removal recovers one report and one notification
+ok 9 - legacy restart after queue removal recovers one report and one notification
+  ---
+  duration_ms: 1196.816577
+  type: 'test'
+  ...
+# Subtest: standalone once includes the final run and retains history across a reopen
+ok 10 - standalone once includes the final run and retains history across a reopen
+  ---
+  duration_ms: 1635.9108
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=false
+ok 11 - last manual tick saves immediately, daemon recheck is idempotent, workers=false
+  ---
+  duration_ms: 1157.149031
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=true
+ok 12 - last manual tick saves immediately, daemon recheck is idempotent, workers=true
+  ---
+  duration_ms: 1031.205617
+  type: 'test'
+  ...
+# Subtest: failed report write preserves completion, error and explicit retry, without rerunning
+ok 13 - failed report write preserves completion, error and explicit retry, without rerunning
+  ---
+  duration_ms: 759.327617
+  type: 'test'
+  ...
+# Subtest: old done state imports only on request, no writes to the plan, queue, runs or notifications
+ok 14 - old done state imports only on request, no writes to the plan, queue, runs or notifications
+  ---
+  duration_ms: 381.674003
+  type: 'test'
+  ...
+# Subtest: two processes complete same-named plans and replay each event without collisions
+ok 15 - two processes complete same-named plans and replay each event without collisions
+  ---
+  duration_ms: 264.466106
+  type: 'test'
+  ...
+# Subtest: old run replay cannot close a reopened cycle or overwrite its current report
+ok 16 - old run replay cannot close a reopened cycle or overwrite its current report
+  ---
+  duration_ms: 102.347602
+  type: 'test'
+  ...
+# Subtest: dispatcher restart after committing done state, before writing the report
+ok 17 - dispatcher restart after committing done state, before writing the report
+  ---
+  duration_ms: 1078.367391
+  type: 'test'
+  ...
+# Subtest: journal write failure keeps the completed queue entry until it can be recorded
+ok 18 - journal write failure keeps the completed queue entry until it can be recorded
+  ---
+  duration_ms: 777.32736
+  type: 'test'
+  ...
+# Subtest: standalone done retains a fallback when the completion journal is unavailable
+ok 19 - standalone done retains a fallback when the completion journal is unavailable
+  ---
+  duration_ms: 1067.295485
+  type: 'test'
+  ...
+# Subtest: missing report remains addressable for retry without changing history
+ok 20 - missing report remains addressable for retry without changing history
+  ---
+  duration_ms: 60.293979
+  type: 'test'
+  ...
+# Subtest: configured shared journal contributes only the completed plan’s result
+ok 21 - configured shared journal contributes only the completed plan’s result
+  ---
+  duration_ms: 392.904258
+  type: 'test'
+  ...
+# Subtest: standalone daemon observes a reopened plan closed on disk without resume or queue
+ok 22 - standalone daemon observes a reopened plan closed on disk without resume or queue
+  ---
+  duration_ms: 1398.574659
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12950.306016
+exit=0
+
+git diff --check: exit=0
+Отмечены только два пункта Task 5. Журнал дополнен без изменения прежних записей.
+git diff --cached --check: exit=0
+node lib/worker-transfer.mjs --check-index: exit=0, файлы индекса проверены.
