@@ -1,0 +1,847 @@
+$ TZ=UTC node --test test/performance-audit.test.mjs
+TAP version 13
+# Subtest: fixture reports overlapping completed runs and reproduces published aggregates separately
+not ok 1 - fixture reports overlapping completed runs and reproduces published aggregates separately
+  ---
+  duration_ms: 77.899558
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:42:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    node:internal/modules/cjs/loader:1433
+      throw err;
+      ^
+
+    Error: Cannot find module '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/scripts/performance-audit.mjs'
+        at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        at Function._load (node:internal/modules/cjs/loader:1216:25)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:36:49 {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: []
+    }
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    node:internal/main/run_main_module:36:49 {
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:44:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+not ok 2 - clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+  ---
+  duration_ms: 80.098162
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    node:internal/modules/cjs/loader:1433
+      throw err;
+      ^
+
+    Error: Cannot find module '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/scripts/performance-audit.mjs'
+        at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        at Function._load (node:internal/modules/cjs/loader:1216:25)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:36:49 {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: []
+    }
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    node:internal/main/run_main_module:36:49 {
+    audit (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:38:10)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:55:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+not ok 3 - waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+  ---
+  duration_ms: 76.028951
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:68:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    node:internal/modules/cjs/loader:1433
+      throw err;
+      ^
+
+    Error: Cannot find module '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/scripts/performance-audit.mjs'
+        at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        at Function._load (node:internal/modules/cjs/loader:1216:25)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:36:49 {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: []
+    }
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    node:internal/main/run_main_module:36:49 {
+    audit (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:38:10)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:69:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+not ok 4 - groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+  ---
+  duration_ms: 74.669725
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:86:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    node:internal/modules/cjs/loader:1433
+      throw err;
+      ^
+
+    Error: Cannot find module '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/scripts/performance-audit.mjs'
+        at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        at Function._load (node:internal/modules/cjs/loader:1216:25)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:36:49 {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: []
+    }
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    node:internal/main/run_main_module:36:49 {
+    audit (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:38:10)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:92:27)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+not ok 5 - allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+  ---
+  duration_ms: 69.326949
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:115:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    node:internal/modules/cjs/loader:1433
+      throw err;
+      ^
+
+    Error: Cannot find module '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/scripts/performance-audit.mjs'
+        at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        at Function._load (node:internal/modules/cjs/loader:1216:25)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:36:49 {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: []
+    }
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    node:internal/main/run_main_module:36:49 {
+    audit (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:38:10)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:116:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: empty data leaves duration and phase totals unknown, invalid input stays private
+not ok 6 - empty data leaves duration and phase totals unknown, invalid input stays private
+  ---
+  duration_ms: 78.570952
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:138:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    node:internal/modules/cjs/loader:1433
+      throw err;
+      ^
+
+    Error: Cannot find module '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/scripts/performance-audit.mjs'
+        at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        at Function._load (node:internal/modules/cjs/loader:1216:25)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:36:49 {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: []
+    }
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    node:internal/main/run_main_module:36:49 {
+    audit (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:38:10)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:139:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 0
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 629.973556
+
+exit=1
+
+$ TZ=UTC node --test test/performance-audit.test.mjs
+TAP version 13
+# Subtest: fixture reports overlapping completed runs and reproduces published aggregates separately
+ok 1 - fixture reports overlapping completed runs and reproduces published aggregates separately
+  ---
+  duration_ms: 198.049514
+  type: 'test'
+  ...
+# Subtest: clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+ok 2 - clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+  ---
+  duration_ms: 99.87491
+  type: 'test'
+  ...
+# Subtest: waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+ok 3 - waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+  ---
+  duration_ms: 119.726128
+  type: 'test'
+  ...
+# Subtest: groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+ok 4 - groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+  ---
+  duration_ms: 116.253217
+  type: 'test'
+  ...
+# Subtest: allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+ok 5 - allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+  ---
+  duration_ms: 99.455096
+  type: 'test'
+  ...
+# Subtest: empty data leaves duration and phase totals unknown, invalid input stays private
+ok 6 - empty data leaves duration and phase totals unknown, invalid input stays private
+  ---
+  duration_ms: 489.431895
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1297.294806
+
+exit=0
+
+$ TZ=UTC node --test --test-name-pattern="current plan holds|conflicting ledger" test/performance-audit.test.mjs
+TAP version 13
+# Subtest: current plan holds are separate from idle time and stale wait state
+not ok 1 - current plan holds are separate from idle time and stale wait state
+  ---
+  duration_ms: 104.857134
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:155:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + undefined
+    - [
+    -   {
+    -     from: '2026-12-21T23:53:00.000Z',
+    -     reason: 'user',
+    -     to: '2026-12-21T23:59:00.000Z'
+    -   },
+    -   {
+    -     from: '2026-12-21T23:55:00.000Z',
+    -     reason: 'git',
+    -     to: '2026-12-21T23:59:00.000Z'
+    -   }
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      from: '2026-12-21T23:53:00.000Z'
+      to: '2026-12-21T23:59:00.000Z'
+      reason: 'user'
+    1:
+      from: '2026-12-21T23:55:00.000Z'
+      to: '2026-12-21T23:59:00.000Z'
+      reason: 'git'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:169:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+ok 2 - rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+  ---
+  duration_ms: 84.19167
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 337.978721
+
+exit=1
+
+$ TZ=UTC node --test test/performance-audit.test.mjs
+TAP version 13
+# Subtest: fixture reports overlapping completed runs and reproduces published aggregates separately
+ok 1 - fixture reports overlapping completed runs and reproduces published aggregates separately
+  ---
+  duration_ms: 186.039605
+  type: 'test'
+  ...
+# Subtest: clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+ok 2 - clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+  ---
+  duration_ms: 102.360852
+  type: 'test'
+  ...
+# Subtest: waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+ok 3 - waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+  ---
+  duration_ms: 102.170392
+  type: 'test'
+  ...
+# Subtest: groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+ok 4 - groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+  ---
+  duration_ms: 104.158379
+  type: 'test'
+  ...
+# Subtest: allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+ok 5 - allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+  ---
+  duration_ms: 103.458982
+  type: 'test'
+  ...
+# Subtest: empty data leaves duration and phase totals unknown, invalid input stays private
+ok 6 - empty data leaves duration and phase totals unknown, invalid input stays private
+  ---
+  duration_ms: 472.42473
+  type: 'test'
+  ...
+# Subtest: current plan holds are separate from idle time and stale wait state
+ok 7 - current plan holds are separate from idle time and stale wait state
+  ---
+  duration_ms: 109.710034
+  type: 'test'
+  ...
+# Subtest: rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+ok 8 - rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+  ---
+  duration_ms: 107.664937
+  type: 'test'
+  ...
+# Subtest: isolated run measures preparation, fake model, nested Node checks and local delivery
+not ok 9 - isolated run measures preparation, fake model, nested Node checks and local delivery
+  ---
+  duration_ms: 177.610601
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:195:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0a9c6442-9f3e-475f-9779-479a42d0cba4/test/performance-audit.test.mjs:225:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: legacy stats text is preserved for an isolated runs.jsonl
+ok 10 - legacy stats text is preserved for an isolated runs.jsonl
+  ---
+  duration_ms: 286.29118
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2027.867051
+
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern="isolated run" test/performance-audit.test.mjs
+TAP version 13
+# Subtest: isolated run measures preparation, fake model, nested Node checks and local delivery
+ok 1 - isolated run measures preparation, fake model, nested Node checks and local delivery
+  ---
+  duration_ms: 427.221445
+  type: 'test'
+  ...
+# {"setup":{"ms":1,"runs":1},"model":{"ms":16,"runs":1},"checks":{"ms":190,"runs":1},"delivery":{"ms":2,"runs":1},"unknownMs":98}
+# Subtest: legacy stats text is preserved for an isolated runs.jsonl
+ok 2 - legacy stats text is preserved for an isolated runs.jsonl
+  ---
+  duration_ms: 303.881124
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1021.751291
+
+exit=0
+
+$ TZ=UTC node --test test/performance-audit.test.mjs test/runs.test.mjs
+TAP version 13
+# Subtest: fixture reports overlapping completed runs and reproduces published aggregates separately
+ok 1 - fixture reports overlapping completed runs and reproduces published aggregates separately
+  ---
+  duration_ms: 187.760148
+  type: 'test'
+  ...
+# Subtest: clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+ok 2 - clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+  ---
+  duration_ms: 86.682818
+  type: 'test'
+  ...
+# Subtest: waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+ok 3 - waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+  ---
+  duration_ms: 107.438918
+  type: 'test'
+  ...
+# Subtest: groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+ok 4 - groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+  ---
+  duration_ms: 133.237129
+  type: 'test'
+  ...
+# Subtest: allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+ok 5 - allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+  ---
+  duration_ms: 111.482197
+  type: 'test'
+  ...
+# Subtest: empty data leaves duration and phase totals unknown, invalid input stays private
+ok 6 - empty data leaves duration and phase totals unknown, invalid input stays private
+  ---
+  duration_ms: 494.861435
+  type: 'test'
+  ...
+# Subtest: current plan holds are separate from idle time and stale wait state
+ok 7 - current plan holds are separate from idle time and stale wait state
+  ---
+  duration_ms: 137.045044
+  type: 'test'
+  ...
+# Subtest: rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+ok 8 - rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+  ---
+  duration_ms: 102.357972
+  type: 'test'
+  ...
+# Subtest: aliases stay comparable across windows of one snapshot and quantiles use completed durations
+ok 9 - aliases stay comparable across windows of one snapshot and quantiles use completed durations
+  ---
+  duration_ms: 183.71931
+  type: 'test'
+  ...
+# Subtest: isolated run measures preparation, fake model, nested Node checks and local delivery
+ok 10 - isolated run measures preparation, fake model, nested Node checks and local delivery
+  ---
+  duration_ms: 444.828116
+  type: 'test'
+  ...
+# {"setup":{"ms":1,"runs":1},"model":{"ms":17,"runs":1},"checks":{"ms":216,"runs":1},"delivery":{"ms":1,"runs":1},"unknownMs":101}
+# Subtest: legacy stats text is preserved for an isolated runs.jsonl
+ok 11 - legacy stats text is preserved for an isolated runs.jsonl
+  ---
+  duration_ms: 322.22749
+  type: 'test'
+  ...
+# Subtest: usageOf reads tokens and cost from the result JSON
+ok 12 - usageOf reads tokens and cost from the result JSON
+  ---
+  duration_ms: 3.583666
+  type: 'test'
+  ...
+# Subtest: usageOf without JSON → nulls
+ok 13 - usageOf without JSON → nulls
+  ---
+  duration_ms: 0.643806
+  type: 'test'
+  ...
+# Subtest: summarizeRuns groups by model and skips broken lines
+ok 14 - summarizeRuns groups by model and skips broken lines
+  ---
+  duration_ms: 1.314624
+  type: 'test'
+  ...
+# Subtest: appendRun writes one JSON line to runs.jsonl
+ok 15 - appendRun writes one JSON line to runs.jsonl
+  ---
+  duration_ms: 1.649709
+  type: 'test'
+  ...
+# Subtest: stats on an empty log → «Запусков пока нет»
+ok 16 - stats on an empty log → «Запусков пока нет»
+  ---
+  duration_ms: 309.161705
+  type: 'test'
+  ...
+# Subtest: stats reports an unreadable history without a CLI failure
+ok 17 - stats reports an unreadable history without a CLI failure
+  ---
+  duration_ms: 288.267452
+  type: 'test'
+  ...
+# Subtest: once writes a run line, also when the run fails; stats shows it
+ok 18 - once writes a run line, also when the run fails; stats shows it
+  ---
+  duration_ms: 1743.635946
+  type: 'test'
+  ...
+# Subtest: summarizeRuns normalizes history and counts each attempt once
+ok 19 - summarizeRuns normalizes history and counts each attempt once
+  ---
+  duration_ms: 3.105244
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2656.190195
+
+exit=0
+
+$ node scripts/performance-audit.mjs --fixture --json
+{
+  "window": {
+    "from": "1970-01-01T00:00:00.000Z",
+    "to": "1970-01-01T00:15:00.000Z"
+  },
+  "sources": {
+    "invalidRuns": 0,
+    "skippedLedgerLines": null,
+    "conflictingLedgerRuns": null
+  },
+  "runs": {
+    "completed": 2,
+    "distinctTasks": 2,
+    "okWithBlocker": 0,
+    "durationMs": {
+      "median": 600000,
+      "p90": 600000
+    },
+    "censored": 0
+  },
+  "retries": {
+    "repeatedTasks": 0,
+    "previousAttempts": 0,
+    "previousAttemptMs": 0
+  },
+  "delivery": {
+    "confirmed": 0,
+    "blocked": 0,
+    "notRequired": 0,
+    "unknown": 2
+  },
+  "closure": {
+    "confirmed": 0,
+    "unconfirmed": 0,
+    "unknown": 2
+  },
+  "occupancy": {
+    "byWorkerCountMs": {
+      "0": 0,
+      "1": 600000,
+      "2": 300000
+    },
+    "workerMs": 1200000,
+    "censoredMs": 0
+  },
+  "waiting": {
+    "totalMs": 0,
+    "byReasonMs": {
+      "paused": 0,
+      "git": 0,
+      "user": 0,
+      "unknown": 0
+    },
+    "intervals": []
+  },
+  "holds": [],
+  "phases": {
+    "setup": {
+      "ms": null,
+      "runs": 0
+    },
+    "model": {
+      "ms": null,
+      "runs": 0
+    },
+    "checks": {
+      "ms": null,
+      "runs": 0
+    },
+    "delivery": {
+      "ms": null,
+      "runs": 0
+    },
+    "unknownMs": 1200000
+  },
+  "groups": [
+    {
+      "project": "project-1",
+      "taskType": null,
+      "executor": null,
+      "tier": null,
+      "model": null,
+      "effort": null,
+      "workload": null,
+      "dispatcherVersion": null,
+      "policyVersion": null,
+      "runs": {
+        "completed": 2,
+        "distinctTasks": 2,
+        "okWithBlocker": 0,
+        "durationMs": {
+          "median": 600000,
+          "p90": 600000
+        }
+      },
+      "retries": {
+        "repeatedTasks": 0,
+        "previousAttempts": 0,
+        "previousAttemptMs": 0
+      },
+      "delivery": {
+        "confirmed": 0,
+        "blocked": 0,
+        "notRequired": 0,
+        "unknown": 2
+      },
+      "closure": {
+        "confirmed": 0,
+        "unconfirmed": 0,
+        "unknown": 2
+      },
+      "phases": {
+        "setup": {
+          "ms": null,
+          "runs": 0
+        },
+        "model": {
+          "ms": null,
+          "runs": 0
+        },
+        "checks": {
+          "ms": null,
+          "runs": 0
+        },
+        "delivery": {
+          "ms": null,
+          "runs": 0
+        },
+        "unknownMs": 1200000
+      }
+    }
+  ],
+  "baseline": {
+    "cutoff": "2026-12-21T21:24:43.479Z",
+    "audit": {
+      "from": "2026-12-19T15:58:00Z",
+      "completed": 145,
+      "distinctTasks": 134,
+      "medianMinutes": 10.8,
+      "p90Minutes": 25.6,
+      "occupancyMinutes": [
+        1283,
+        1880,
+        42
+      ],
+      "workerMinutes": 1965,
+      "previousAttemptMinutes": 131,
+      "okWithBlocker": 12
+    },
+    "day": {
+      "from": "2026-12-21T06:59:00Z",
+      "completed": 52,
+      "distinctTasks": 44,
+      "medianMinutes": 11.9,
+      "p90Minutes": 29.2,
+      "occupancyMinutes": [
+        90,
+        733,
+        42
+      ],
+      "workerMinutes": 817,
+      "previousAttemptMinutes": 84,
+      "okWithBlocker": 12
+    }
+  }
+}
+
+exit=0
