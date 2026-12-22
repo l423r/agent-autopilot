@@ -218,3 +218,28 @@ test('Статус открывает графики, а уход и возвр�
   await requests(3);
   assert.ok(await summary.evaluate(node => node.parentElement.open));
 });
+
+test('Дробные показания памяти не сдвигают раскрытые графики на узком экране', async t => {
+  const { page, resources, summary, opening } = await panel(t, 390);
+  let current = snapshot(1, 2);
+  current.latest.memory = { totalBytes: 16 * GiB, availableBytes: 6 * GiB };
+  await page.route(endpoint, route => route.fulfill({ json: current }));
+  await opening();
+  await visibleText(resources, '10 из 16 ГиБ');
+  await summary.press('Enter');
+  const chart = resources.locator('canvas').first();
+  await chart.waitFor();
+  const offset = () => chart.evaluate(node => node.getBoundingClientRect().top -
+    node.closest('.overview-card').getBoundingClientRect().top);
+  const initial = await offset();
+  const clearance = await summary.evaluate(node => {
+    const style = getComputedStyle(node);
+    const edge = node.getBoundingClientRect().bottom + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+    return node.nextElementSibling.getBoundingClientRect().top - edge;
+  });
+  assert.ok(clearance >= 0, 'Рамка фокуса заходит на подпись периода на ' + -clearance + ' px');
+  current = snapshot(1, 2, { number: 2 });
+  current.latest.memory = { totalBytes: 16 * GiB, availableBytes: 5.75 * GiB };
+  await visibleText(resources, '10,25 из 16 ГиБ');
+  assert.equal(await offset(), initial);
+});
