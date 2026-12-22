@@ -64,6 +64,35 @@ export const serviceModules = ['accounts', 'codex-limits', 'curator-help', 'desk
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const reason = e => /^[a-z-]+$/.test(e.message) ? e.message : 'check-failed';
+// Only fixed identifiers belong in a receipt. A fetch cause can contain a
+// socket, and even a single-word error message can be a password.
+const releaseReasons = new Set(`backup-corrupt backup-mismatch base-changed busy chats-failed config-changed
+  curator-changed foreign-unit guard-changed incompatible-dispatcher incompatible-git incompatible-web
+  interrupted login-unprotected metrics-unavailable no-space not-paused owner-unconfirmed package-changed
+  panel-unavailable partial plan-changed primary-changed proxy-changed queue-changed requested-return
+  restore-mismatch service-not-ready state-changed still-running stop-failed timer-failed timer-still-active
+  unconfirmed-commit unconfirmed-remote unconfirmed-run unexpected-login-url unsafe-directory unsafe-file
+  unsafe-path unsafe-permissions unsafe-proxy unsafe-unit untrusted-access web-changed workers-changed
+  wrong-interface wrong-run wrong-service wrong-unit wrong-upstream`.split(/\s+/));
+const systemCodes = new Set(`UND_ERR_SOCKET UND_ERR_CONNECT_TIMEOUT UND_ERR_HEADERS_TIMEOUT UND_ERR_BODY_TIMEOUT
+  ECONNRESET ECONNREFUSED ETIMEDOUT EPIPE EAI_AGAIN ENOTFOUND EHOSTUNREACH ENETUNREACH EACCES EPERM
+  ENOENT EEXIST ENOSPC EROFS EIO CERT_HAS_EXPIRED ERR_TLS_CERT_ALTNAME_INVALID`.split(/\s+/));
+const stages = new WeakMap();
+async function atStage(stage, action) {
+  try { return await action(); }
+  catch (error) {
+    if (error instanceof Error && !stages.has(error)) stages.set(error, stage);
+    throw error;
+  }
+}
+function failure(error, stage) {
+  const reason = releaseReasons.has(error?.message) ? error.message : 'check-failed';
+  const type = error instanceof TypeError ? 'TypeError' : error instanceof SyntaxError ? 'SyntaxError'
+    : error instanceof DOMException && error.name === 'TimeoutError' ? 'TimeoutError' : 'Error';
+  const code = [error?.cause?.code, error?.code].find(value => systemCodes.has(value))
+    ?? (Number.isInteger(error?.status) && error.status > 0 && error.status <= 255 ? 'exit-' + error.status : reason);
+  return { reason, failure: { stage: stages.get(error) ?? stage, type, code } };
+}
 const command = (bin, args, options) => execFileSync(bin, args, {
   encoding: 'utf8', stdio: 'pipe', timeout: 30000, ...options,
 }).trim();
@@ -279,23 +308,33 @@ function validateState(dir, cfg, r) {
 
 // Never copy old state over a live queue. Recovery can run offline, including
 // after a crash between either service start and the timer acknowledgement.
-async function restore(dir, io, error, stopped = false) {
-  const r = record(dir, 'rolling-back', { reason: reason(error) });
+async function restore(dir, io, error, stage, stopped = false) {
+  const prior = status(dir);
+  const r = prior.phase === 'rolling-back' ? prior : record(dir, 'rolling-back', failure(error, stage));
   const { cfg } = io;
+  stage = 'rollback-ready';
   try {
     ready(loadWorkerState(cfg.stateDir), r);
     if (!stopped) {
+      stage = 'disable-timer';
       await io.disable();
+      stage = 'stop-next';
       await io.stop();
     }
+    stage = 'verify-previous';
     inspect(dir, r, ['previous', 'previous-web']);
     if (r.backup) validateState(dir, cfg, r);
+    stage = 'start-previous';
     await io.start('previous');
+    stage = 'check-previous';
     await io.check('previous');
+    stage = 'verify-return';
     check(!io.timerActive(), 'timer-still-active');
     if (r.backup) validateState(dir, cfg, r);
-  } catch (failure) {
-    return record(dir, 'rollback-failed', { rollbackReason: reason(failure), active: null, web: null });
+  } catch (error) {
+    const detail = failure(error, stage);
+    return record(dir, 'rollback-failed', { rollbackReason: detail.reason, rollbackFailure: detail.failure,
+      active: null, web: null });
   }
   return finish(dir, cfg, record(dir, 'rolled-back', { active: r.versions.previous, web: r.versions['previous-web'] }));
 }
@@ -310,8 +349,9 @@ export async function advance(dir, io) {
     if (r.phase === 'applied') writeAtomic(dir, 'opened', r.id);
     return finish(dir, cfg, r);
   }
-  if (!['requested', 'waiting'].includes(r.phase)) return restore(dir, io, Error('interrupted'));
+  if (!['requested', 'waiting'].includes(r.phase)) return restore(dir, io, Error('interrupted'), 'resume');
   const keys = ['previous', 'previous-web', 'executor', ...(!r.undo ? ['next'] : [])];
+  let stage = 'preflight';
   try {
     if (r.phase === 'requested') {
       inspect(dir, r, keys);
@@ -343,13 +383,16 @@ export async function advance(dir, io) {
     // A refused return has not stopped anything. Retain the active receipt
     // and its backup so status and a subsequent explicit return remain valid.
     if (r.undo) return finish(dir, cfg, record(dir, 'applied', {
-      reason: reason(error), undo: false, backup: r.originalBackup,
+      ...failure(error, stage), undo: false, backup: r.originalBackup,
     }));
-    return finish(dir, cfg, record(dir, 'refused', { reason: reason(error) }));
+    return finish(dir, cfg, record(dir, 'refused', failure(error, stage)));
   }
   try {
+    stage = 'disable-timer';
     if (r.undo) await io.disable();
+    stage = 'stop-services';
     await io.stop();
+    stage = 'backup';
     const saved = backupRoot(dir, r);
     mkdir(saved);
     const backup = withStateLock(stateDir, () => {
@@ -358,18 +401,24 @@ export async function advance(dir, io) {
       return snapshot(saved, cfg, r, dir);
     });
     r = record(dir, 'switching', { backup });
-    if (r.undo) return restore(dir, io, Error('requested-return'), true);
+    if (r.undo) return restore(dir, io, Error('requested-return'), 'return', true);
+    stage = 'prepare-storage';
     const storage = join(stateDir, 'system-curator');
     mkdir(storage);
     safe(storage, true, 0o077);
+    stage = 'start-next';
     await io.start('next');
+    stage = 'check-next';
     await io.check('next');
+    stage = 'verify-next';
     inspect(dir, r, ['next']);
     validateState(dir, cfg, r);
+    stage = 'enable-timer';
     await io.enable();
     check(io.timerActive(), 'timer-failed');
+    stage = 'verify-state';
     validateState(dir, cfg, r);
-  } catch (error) { return restore(dir, io, error); }
+  } catch (error) { return restore(dir, io, error, stage); }
   const applied = record(dir, 'applied', { active: r.versions.next, web: r.versions.next });
   writeAtomic(dir, 'opened', r.id);
   return finish(dir, cfg, applied);
@@ -487,34 +536,39 @@ export async function challenge(response) {
   check(response.status === 401 && /^Basic\s/i.test(response.headers.get('www-authenticate')), 'login-unprotected');
 }
 
-const get = (url, headers) => fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(8000) });
+// The synchronous reload closes Caddy's idle connections before Node can
+// process their FIN. Never put a release probe's connection back in the pool.
+const get = (url, headers) => fetch(url, { headers: { ...headers, connection: 'close' },
+  redirect: 'error', signal: AbortSignal.timeout(8000) });
 export async function checkAccess({ base, tcp, owner, authorization, html, probe }, key) {
   const next = key === 'next';
   const forged = { 'x-pult-user': owner, ...(probe && { 'x-pult-probe': probe }) };
   const auth = { ...forged, authorization, 'x-pult-user': 'unconfirmed' };
   const log = 'api/system-curator/journal';
   const metrics = 'api/server-metrics';
-  for (const path of ['', log, ...(next ? [metrics] : [])])
-    await challenge(await get(base + path, forged));
-  const response = await get(base, auth);
+  const prefix = next ? 'next-' : 'previous-';
+  for (const [name, path] of [['page', ''], ['journal', log], ...(next ? [['metrics', metrics]] : [])])
+    await atStage(prefix + 'challenge-' + name, async () => challenge(await get(base + path, forged)));
+  const ownerGet = (name, path) => atStage(prefix + name, () => get(base + path, auth));
+  const response = await ownerGet('page', '');
   check(response.ok && bytes(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
-  const summary = await get(base + 'api/overview', auth);
+  const summary = await ownerGet('overview', 'api/overview');
   const view = summary.ok && await summary.json();
   check(view && (next ? view.systemCurator?.recoveryEnabled === true : !('systemCurator' in view))
-    && (await get(base + log, auth)).status === (next ? 200 : 404), 'owner-unconfirmed');
+    && (await ownerGet('journal', log)).status === (next ? 200 : 404), 'owner-unconfirmed');
   if (next) {
     // Both pages use this server. Exercise the lazy import before opening the gate.
-    const response = await get(base + metrics, auth);
+    const response = await ownerGet('metrics', metrics);
     const data = response.status === 200 && await response.json();
     check(response.headers.get('cache-control') === 'no-store' && data?.latest?.at
       && Array.isArray(data.history) && same(data.latest, data.history.at(-1))
       && data.cursor && data.workers, 'metrics-unavailable');
   }
-  const direct = await get(tcp + 'api/overview', forged);
+  const direct = await atStage(prefix + 'tcp-overview', () => get(tcp + 'api/overview', forged));
   check(direct.ok && !('systemCurator' in await direct.json())
-    && (await get(tcp + log, forged)).status === (next ? 403 : 404), 'untrusted-access');
+    && (await atStage(prefix + 'tcp-journal', () => get(tcp + log, forged))).status === (next ? 403 : 404), 'untrusted-access');
   for (const path of ['api/chats', 'api/projects', 'api/workers']) {
-    const other = await get(base + path, auth);
+    const other = await ownerGet(path.slice(4), path);
     check(other.ok && (await other.json()) != null, 'panel-unavailable');
   }
 }
@@ -658,7 +712,7 @@ export function serviceAdapter(dir, host) {
       ensure();
       for (const name of [daemon, panel]) control('start', name);
       await host.check(key);
-      replaceProxy(host, saved, key);
+      await atStage('reload-' + key, () => replaceProxy(host, saved, key));
     },
     async enable() {
       ensure();
@@ -761,6 +815,26 @@ async function setupOwner(options, dir) {
   } }, dir);
 }
 
+export function checkUnusedUnits(control, directory) {
+  // On systemd 255 a filter matching no files also exits 1. Never interpret
+  // a failed command as absence. Compare the unit column, not descriptions.
+  const names = [observer, timer];
+  for (const action of ['list-unit-files', 'list-units']) {
+    const rows = control(action, '--no-legend', '--full', '--plain', '--no-pager');
+    check(!rows.split('\n').some(row => names.includes(row.trim().split(/\s+/, 1)[0])), 'foreign-unit');
+  }
+  // An unloaded unit can already have an override in a runtime or vendor directory.
+  const paths = control('show', '-pUnitPath', '--value').split(/\s+/);
+  check(paths.includes(directory) && paths.every(path => path.startsWith('/')), 'foreign-unit');
+  for (const name of names) {
+    const state = control('show', name, '--all', '--property=LoadState,ActiveState,FragmentPath,DropInPaths');
+    check(same(state.split('\n').sort(), ['ActiveState=inactive', 'DropInPaths=', 'FragmentPath=', 'LoadState=not-found']),
+      'foreign-unit');
+    for (const path of paths)
+      check(!stat(join(path, name)) && !stat(join(path, name + '.d')), 'foreign-unit');
+  }
+}
+
 function liveHost(dir) {
   const cfg = json(join(checkout, 'config.json'));
   check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web') && cfg.codexOnly
@@ -805,11 +879,7 @@ function liveHost(dir) {
   }
   return {
     cfg, owner, units, running, alone, control: system, caddyfile,
-    unused() {
-      check(!system('list-unit-files', '--no-legend', observer, timer)
-        && !system('list-units', '--all', '--no-legend', observer, timer)
-        && !stat(join(units, observer + '.d')) && !stat(join(units, timer + '.d')), 'foreign-unit');
-    },
+    unused: () => checkUnusedUnits(system, units),
     async idle() {
       const response = await get(tcp + 'api/chats');
       check(response.ok && Array.isArray((await response.json()).projects), 'chats-failed');

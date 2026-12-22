@@ -15,13 +15,13 @@ export async function caddyOrigin() {
   return origin;
 }
 
-export async function caddy(t, { root, base, origin = null, upstream, env, otherUser = false }) {
+export async function caddy(t, { root, base, origin = null, upstream, env, admin = 'off', otherUser = false }) {
   origin ??= await caddyOrigin();
   const password = randomUUID();
   const hash = execFileSync('caddy', ['hash-password', '--plaintext', password], { encoding: 'utf8' }).trim();
   const file = join(root, 'Caddyfile');
   writeFileSync(file, `{
-  admin off
+  admin ${admin}
   auto_https off
 }
 ${origin} {

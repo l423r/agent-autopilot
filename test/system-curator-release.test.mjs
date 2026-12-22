@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { digest } from '../scripts/git-isolation-release.mjs';
 
 const sha = data => createHash('sha256').update(data).digest('hex');
@@ -453,6 +453,88 @@ test('real Caddy protects the packaged panel during installation and after rollb
   }
 });
 
+import { channel } from 'node:diagnostics_channel';
+import { once } from 'node:events';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { livePid } from '../lib/pidfile.mjs';
+
+test('same release client checks both packages across synchronous Caddy reload', async t => {
+  const { previousFixture, build, checkAccess, proxyConfig } = await api();
+  // The dispatcher writes a final heartbeat on SIGTERM, before fixture cleanup.
+  const stops = new Set();
+  t.after(() => Promise.all([...stops].map(stop => stop())));
+  const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
+  build(dir, old, old.hashes);
+  const previous = mountedPanel(home, dir);
+  put(join(home, 'opened'), 'previous');
+  const f = projects(t, ['a'], { workers: { count: 1 } });
+  updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.paused = true; });
+  mkdirSync(f.path('state/system-curator'), { mode: 0o700 });
+  const sockets = mkdtempSync(join(process.cwd(), '.sc-'));
+  t.after(() => rmSync(sockets, { recursive: true, force: true }));
+  const admin = 'unix/' + join(sockets, 'admin.sock');
+  const origin = await caddyOrigin(), tcp = await caddyOrigin() + '/';
+  const policy = { owner: 'owner', recovery: true, proxyOrigin: origin, proxySocket: join(sockets, 'p.sock') };
+  const config = f.path('config.json');
+  put(config, { ...f.cfg, autopilotDir: f.path('.'), systemCurator: policy,
+    ntfyTopic: 'test', ntfyCommands: true, ntfyServer: origin, webPort: Number(new URL(tcp).port) });
+  const env = { PATH: process.env.PATH, HOME: home, AUTOPILOT_CONFIG: config, INVOCATION_ID: 'a'.repeat(32),
+    GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file' };
+  const start = args => {
+    const child = spawn(process.execPath, args, { cwd: home, env, stdio: 'ignore' });
+    const closed = once(child, 'close');
+    const stop = async () => { child.kill(); await closed; stops.delete(stop); };
+    stops.add(stop);
+    return { child, stop };
+  };
+  const panel = tree => start(['--import=' + join(tree, 'scripts/pult-gate.mjs'), join(tree, 'web/server.mjs')]);
+  const ready = async (server, daemon) => {
+    for (let i = 0; i < 250; i++) {
+      assert.equal(server.child.exitCode, null);
+      if (daemon) assert.equal(daemon.child.exitCode, null);
+      if (livePid(f.path('state/web/server.pid')) === server.child.pid &&
+          (!daemon || (livePid(f.path('state/daemon.lock')) === daemon.child.pid &&
+            existsSync(f.path('state/system-curator/dispatcher.json')) && existsSync(policy.proxySocket)))) return;
+      await sleep(20);
+    }
+    assert.fail('service not ready');
+  };
+  const oldServer = panel(previous);
+  await ready(oldServer);
+  const auth = await caddy(t, { root: home, base: tcp, origin, admin });
+  const check = (key, tree, probe) => checkAccess({ ...auth, base: origin + '/pult/', tcp, owner: 'owner',
+    html: join(tree, 'web/index.html'), probe }, key);
+  const sent = channel('undici:client:sendHeaders');
+  const before = new Set(), after = new Set();
+  let connections = before;
+  const observe = ({ socket }) => { if (socket.remotePort === Number(new URL(origin).port)) connections.add(socket); };
+  sent.subscribe(observe);
+  t.after(() => sent.unsubscribe(observe));
+  await check('previous', previous);
+  assert.ok(before.size > 0);
+  connections = after;
+  await oldServer.stop();
+  const next = join(dir, 'next'), probe = 'local-probe';
+  put(join(dir, 'probe'), probe);
+  const daemon = start([join(next, 'autopilot.mjs'), 'run']);
+  const server = panel(next);
+  await ready(server, daemon);
+  assert.equal(JSON.parse(read(f.path('state/system-curator/dispatcher.json'))).invocation, env.INVOCATION_ID);
+  assert.equal(statSync(policy.proxySocket).mode & 0o777, 0o600);
+  assert.equal((await fetch(tcp)).status, 503);
+  const file = join(home, 'Caddyfile');
+  const original = read(file).replace('reverse_proxy ' + new URL(tcp).host, 'reverse_proxy 127.0.0.1:7690');
+  put(file, proxyConfig(original, policy, 'owner'));
+  // Like serviceAdapter, issue the first challenge without yielding after reload.
+  execFileSync('caddy', ['reload', '--address', admin, '--config', file, '--adapter', 'caddyfile'],
+    { env, stdio: 'pipe', timeout: 10000 });
+  await check('next', next, probe);
+  assert.ok(after.size > 0 && [...after].every(socket => !before.has(socket)));
+  assert.equal(f.state().paused, true);
+  assert.deepEqual(f.runs(), []);
+  t.after(() => assert.equal(existsSync(f.path('.')), false));
+});
+
 test('minimal observer rights and a separate, serialized external unit', async t => {
   const { unitFiles, unitFor } = await api();
   const home = temp(t);
@@ -477,6 +559,66 @@ test('minimal observer rights and a separate, serialized external unit', async t
     chmodSync(path, 0o700);
   }
   execFileSync('systemd-analyze', ['--root=' + home, '--man=no', 'verify', observer, timer, 'release.service']);
+});
+
+test('unused units accept absent names on systemd 255 without a filtered list-unit-files', async t => {
+  const { checkUnusedUnits } = await api();
+  const root = temp(t), units = join(root, 'etc/systemd/system');
+  put(join(units, observer + '-copy.service'), '[Service]\nExecStart=/bin/true\n');
+  const control = (action, ...args) => {
+    if (action === 'list-unit-files') {
+      const output = execFileSync('systemctl', ['--root=' + root, action, ...args],
+        { encoding: 'utf8', stdio: 'pipe' }).trim();
+      assert.match(output, /-copy\.service/);
+      return output;
+    }
+    if (action === 'list-units') return 'other.service loaded active running ' + timer;
+    assert.equal(action, 'show');
+    if (args.includes('-pUnitPath')) return units;
+    return 'LoadState=not-found\nActiveState=inactive\nFragmentPath=\nDropInPaths=';
+  };
+  checkUnusedUnits(control, units);
+  put(join(units, timer), '[Timer]\nOnBootSec=1min\n');
+  assert.throws(() => checkUnusedUnits(control, units), /foreign-unit/);
+});
+
+test('unused units reject foreign files, runtime units, drop-ins and failed systemd queries', async t => {
+  const { checkUnusedUnits } = await api();
+  const home = temp(t), units = join(home, 'etc'), runtime = join(home, 'run');
+  for (const name of [observer, timer]) {
+    const defaults = {
+      'list-unit-files': 'other.timer enabled enabled', 'list-units': 'other.service loaded active running Other',
+      UnitPath: units + ' ' + runtime,
+      [name]: 'LoadState=not-found\nActiveState=inactive\nFragmentPath=\nDropInPaths=',
+    };
+    const control = overrides => (action, ...args) => {
+      const key = action !== 'show' ? action : args.includes('-pUnitPath') ? 'UnitPath' : args[0];
+      const result = overrides[key] ?? defaults[key] ?? defaults[name];
+      if (result instanceof Error) throw result;
+      return result;
+    };
+    checkUnusedUnits(control({}), units);
+    for (const overrides of [
+      { 'list-unit-files': name + ' disabled enabled' },
+      { 'list-units': name + ' loaded active running Curator' },
+      { [name]: defaults[name].replace('not-found', 'masked') },
+      { [name]: defaults[name].replace('not-found', 'loaded') },
+      { [name]: defaults[name].replace('inactive', 'activating') },
+      { [name]: defaults[name] + '/override.conf' },
+      { [name]: defaults[name].replace('FragmentPath=', 'FragmentPath=/foreign') },
+      { [name]: '' }, { UnitPath: '' },
+    ]) assert.throws(() => checkUnusedUnits(control(overrides), units), /foreign-unit/);
+    for (const key of Object.keys(defaults)) {
+      for (const failure of [Object.assign(Error('denied'), { code: 'EACCES' }), Object.assign(Error('failed'), { status: 1 })])
+        assert.throws(() => checkUnusedUnits(control({ [key]: failure }), units), error => error === failure);
+    }
+    for (const dir of [units, runtime]) {
+      const drop = join(dir, name + '.d');
+      put(join(drop, 'override.conf'), '[Unit]\n');
+      assert.throws(() => checkUnusedUnits(control({}), units), /foreign-unit/);
+      rmSync(drop, { recursive: true });
+    }
+  }
 });
 
 test('service adapter restores both original commands and the exact Caddyfile after a timer failure', async t => {
@@ -513,6 +655,7 @@ test('service adapter restores both original commands and the exact Caddyfile af
   const result = await f.advance(f.dir, io);
   assert.equal(result.phase, 'rolled-back', JSON.stringify(result));
   assert.equal(result.reason, 'timer-failed');
+  assert.deepEqual(result.failure, { stage: 'enable-timer', type: 'Error', code: 'timer-failed' });
   assert.deepEqual(seen, ['previous', 'previous', 'next', 'previous']);
   assert.deepEqual([...running.values()], ['previous', 'previous']);
   assert.equal(read(caddyfile), original);
@@ -527,6 +670,34 @@ test('reject ambiguous commands without probing a host or using a caller-supplie
       env: { HOME: home, TMPDIR: home, PATH: home }, stdio: 'pipe',
     }), error => error.status === 1 && /^invalid-(mode|arguments)\n$/.test(error.stderr));
   }
+});
+
+test('receipt keeps the first failed challenge and separate rollback error without secrets or retries', async t => {
+  const f = await fixture(t);
+  f.request();
+  assert.equal((await f.step()).phase, 'waiting');
+  f.finish();
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    throw new TypeError('private response body', { cause: Object.assign(Error('private header'), {
+      code: 'UND_ERR_SOCKET', socket: { secret: 'private password' },
+    }) });
+  });
+  f.io.check = key => {
+    if (key === 'next') return f.checkAccess({ base: 'https://private.invalid/', owner: 'private-user',
+      authorization: 'private login', probe: 'private probe' }, key);
+    if (f.calls.includes('next')) throw Object.assign(Error('private-password'), { code: 'PRIVATE_TOKEN' });
+  };
+  const result = await f.step();
+  assert.equal(result.phase, 'rollback-failed');
+  assert.equal(result.reason, 'check-failed');
+  assert.deepEqual(result.failure, { stage: 'next-challenge-page', type: 'TypeError', code: 'UND_ERR_SOCKET' });
+  assert.deepEqual(result.rollbackFailure, { stage: 'check-previous', type: 'Error', code: 'check-failed' });
+  assert.doesNotMatch(read(join(f.dir, 'receipt.json')), /private|PRIVATE/);
+  assert.deepEqual(await f.step(), result);
+  assert.equal(requests, 1);
+  assert.deepEqual(f.calls, ['stop', 'next', 'stop', 'previous']);
 });
 
 test('a project curator may log a scheduled check while its settings stay intact', async t => {
@@ -563,6 +734,21 @@ test('restart during switching cannot replay installation or clear a late owner 
   assert.deepEqual(f.calls, ['stop', 'previous']);
   assert.ok(f.state().paused);
   assert.equal(f.state().policyGuard, undefined);
+});
+
+test('resuming a rollback preserves the original failed probe without starting next again', async t => {
+  const f = await fixture(t);
+  f.request();
+  await f.step();
+  f.finish();
+  const file = join(f.dir, 'receipt.json');
+  const failure = { stage: 'next-challenge-page', type: 'TypeError', code: 'UND_ERR_SOCKET' };
+  put(file, { ...JSON.parse(read(file)), phase: 'rolling-back', reason: 'check-failed', failure });
+  const result = await f.step();
+  assert.equal(result.phase, 'rolled-back');
+  assert.equal(result.reason, 'check-failed');
+  assert.deepEqual(result.failure, failure);
+  assert.deepEqual(f.calls, ['stop', 'previous']);
 });
 
 test('an unverifiable rollback keeps the queue guarded and never claims success', async t => {

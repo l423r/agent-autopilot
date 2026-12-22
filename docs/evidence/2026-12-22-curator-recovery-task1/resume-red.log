@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: resuming a rollback preserves the original failed probe without starting next again
+not ok 1 - resuming a rollback preserves the original failed probe without starting next again
+  ---
+  duration_ms: 2263.044027
+  type: 'test'
+  location: '/worktree/test/.sc-previous.mjs:744:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'interrupted'
+    - 'check-failed'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'check-failed'
+  actual: 'interrupted'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///worktree/test/.sc-previous.mjs:754:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2593.021408
+
+exit=1

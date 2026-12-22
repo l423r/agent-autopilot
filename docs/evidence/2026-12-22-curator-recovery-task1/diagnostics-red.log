@@ -1,0 +1,72 @@
+TAP version 13
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+not ok 1 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 3108.435373
+  type: 'test'
+  location: '/worktree/test/system-curator-release.test.mjs:568:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + undefined
+    - {
+    -   code: 'timer-failed',
+    -   stage: 'enable-timer',
+    -   type: 'Error'
+    - }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    stage: 'enable-timer'
+    type: 'Error'
+    code: 'timer-failed'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///worktree/test/system-curator-release.test.mjs:602:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: receipt keeps the first failed challenge and separate rollback error without secrets or retries
+not ok 2 - receipt keeps the first failed challenge and separate rollback error without secrets or retries
+  ---
+  duration_ms: 2855.928926
+  type: 'test'
+  location: '/worktree/test/system-curator-release.test.mjs:619:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + undefined
+    - {
+    -   code: 'UND_ERR_SOCKET',
+    -   stage: 'next-challenge-page',
+    -   type: 'TypeError'
+    - }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    stage: 'next-challenge-page'
+    type: 'TypeError'
+    code: 'UND_ERR_SOCKET'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///worktree/test/system-curator-release.test.mjs:639:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6299.440827
+
+exit=1
