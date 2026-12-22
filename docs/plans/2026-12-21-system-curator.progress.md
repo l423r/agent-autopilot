@@ -437,3 +437,164 @@ System-Curator-Verified: review full rehearse 7f642b09051951ceff897ed0bc75b698cd
 - 2026-12-22 21:32:51 UTC Task 9: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: оператору сверить SHA-256 выгрузки от 21:31:35.091 UTC с серверным `evidenceHash` и подтвердить совпадение.
 
 - 2026-12-22 21:33:45 UTC Task 9. Дежурный подтверждает совпадение. Серверный evidenceHash от 21:31:35.091 UTC для назначения 788bd9a6-1578-47fd-ba64-cb3f97061d75 равен 0462235df73db03dbf98175dd030dab4ffdd1718cc31f2de8f54628a4fb5ccff. Сверено с SHA-256 исходного curator-status.json в ходе назначения и с итоговым документом. status --live с хоста подтвердил applied. Таймер enabled и active, автопилот и веб-служба active, проверены вход владельца, защита Обзора и журнала штатным checkAccess. Два прохода в 21:30:26.391 и 21:31:27.376 UTC. Вопрос закрыт. В повторном назначении после двух проходов дежурный передаёт серверное значение в TMPDIR/curator-status.sha256 для дополнительной сверки. Дождаться до 5 минут, сверить sha256sum -c в исходном TMPDIR. Повторный выпуск не нужен.
+
+
+## Task 9. Итоговая сверка
+
+Проверена выгрузка оператора от `2026-12-22T21:34:06.482Z`. Оба файла переданы с правами 0600. Назначение сверено по runId, planId, Task 9 и HEAD. Квитанция восстановления, запуск выпуска, коммиты, версии, резервная копия и архив совпали с [подтверждением установки](../curator-recovery-result.md#подтверждение-установки). SHA-256 выгрузки — `ba606d721bdaf57eebb3aa67e3c19255cc7b0bc9ce3fe685953d284ca0c30ce1`.
+
+```text
+node scripts/system-curator-release.mjs status --live
+wrong-checkout
+exit=1
+systemctl is-enabled agent-autopilot-system-curator.timer
+enabled
+exit=0
+systemctl is-active agent-autopilot-system-curator.timer agent-autopilot agent-autopilot-web
+active
+active
+active
+exit=0
+sha256sum -c curator-status.sha256
+curator-status.json: OK
+exit=0
+Task 9: assignment, recovery receipt, both versions, backup, archive and applied state matched
+dispatcher=active panel=active timer=active ownerAccess=true checking=true
+export=2026-12-22T21:34:06.482Z ticks=2026-12-22T21:32:28.417Z, 2026-12-22T21:33:29.357Z
+```
+
+Рабочий `status --live` и доступ через штатный вход подтвердил [дежурный](#L439). Состояние, для которого `node scripts/system-curator.mjs status` и `node autopilot.mjs status` требуют рабочую конфигурацию, сверено по закрытой серверной выгрузке. Команды с этой конфигурацией из задания не запускались. Серверный выпуск и службы в Task 9 не изменялись. [Итоговый документ](../system-curator-result.md)
+
+```report-result
+{
+  "version": 1,
+  "planId": "952949a6137e6539960f25ffb3bd1309e78a6a42ed41477def7236830d793a40",
+  "at": "2026-12-22T21:36:03.636Z",
+  "results": [
+    {
+      "key": "system-curator-verified-package",
+      "text": "Исправленная версия прошла независимое ревью, полный набор тестов и репетиции выпуска и восстановления."
+    },
+    {
+      "key": "system-curator-live-release",
+      "text": "Первая установка завершилась автоматическим возвратом. Установка исправленной версии на рабочем пульте подтверждена серверной квитанцией."
+    },
+    {
+      "key": "system-curator-live-monitoring",
+      "text": "Бессрочное наблюдение активно. Таймер включён, два последовательных прохода очереди и защищённый доступ владельца подтверждены."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Независимое ревью исправленной версии завершено.",
+      "status": "passed"
+    },
+    {
+      "text": "Полный прогон тестов исправленной версии, 1742/1742.",
+      "status": "passed"
+    },
+    {
+      "text": "Репетиции выпуска 41/41 и восстановления 14/14.",
+      "status": "passed"
+    },
+    {
+      "text": "Первая установка завершилась ошибкой проверки.",
+      "status": "failed"
+    },
+    {
+      "text": "Автоматический возврат прежних пакетов подтверждён.",
+      "status": "passed"
+    },
+    {
+      "text": "Серверная фаза applied, включённый таймер и активные службы подтверждены.",
+      "status": "passed"
+    },
+    {
+      "text": "Дежурный подтвердил доступ владельца и отсутствие сводки и журнала без подтверждённой личности.",
+      "status": "passed"
+    },
+    {
+      "text": "Назначение, квитанция и контрольная сумма серверной выгрузки совпали. Два прохода в 21:32:28.417 и 21:33:29.357 UTC.",
+      "status": "passed"
+    }
+  ],
+  "findings": [
+    "Точный код ошибки первого рабочего запуска отсутствует в квитанции. Обрыв соединения воспроизвели на стенде и исправили в повторном выпуске."
+  ],
+  "nextSteps": [],
+  "links": [
+    {
+      "text": "Итог Системного Куратора",
+      "href": "docs/system-curator-result.md"
+    },
+    {
+      "text": "Подтверждение состояния рабочего пульта",
+      "href": "docs/system-curator-result.md#повторная-сверка-task-9"
+    },
+    {
+      "text": "Протокол проверки Task 9",
+      "href": "docs/plans/2026-12-21-system-curator.progress.md#task-9-итоговая-сверка"
+    },
+    {
+      "text": "Подтверждённое восстановление на сервере",
+      "href": "docs/curator-recovery-result.md#проверка-на-сервере"
+    },
+    {
+      "text": "Независимое ревью",
+      "href": "docs/plans/2026-12-22-release-cli.progress.md#независимое-ревью"
+    },
+    {
+      "text": "Полный набор тестов",
+      "href": "docs/evidence/2026-12-22-release-cli-task3/curator.log#L10794"
+    },
+    {
+      "text": "Репетиция выпуска",
+      "href": "docs/evidence/2026-12-22-release-cli-task3/rehearsal-curator.log#L261"
+    },
+    {
+      "text": "Репетиция восстановления",
+      "href": "docs/evidence/2026-12-22-release-cli-task3/rehearsal-recovery.log#L104"
+    }
+  ],
+  "deployments": [
+    {
+      "environment": "Рабочий пульт",
+      "version": "db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412",
+      "status": "failed",
+      "at": "2026-12-22T16:08:56.717Z",
+      "evidence": [
+        "docs/evidence/2026-12-22-curator-recovery-task1/timeline.log#L42"
+      ]
+    },
+    {
+      "environment": "Рабочий пульт",
+      "version": "db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412",
+      "status": "rolled-back",
+      "at": "2026-12-22T16:09:07.473Z",
+      "evidence": [
+        "docs/evidence/2026-12-22-curator-recovery-task1/timeline.log#L54",
+        "docs/system-curator-result.md#ошибка-и-возврат"
+      ]
+    },
+    {
+      "environment": "Рабочий пульт",
+      "version": "7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a",
+      "status": "confirmed",
+      "at": "2026-12-22T21:27:09.272Z",
+      "evidence": [
+        "docs/curator-recovery-result.md#подтверждение-установки",
+        "docs/plans/2026-12-22-curator-recovery.progress.md#L177",
+        "docs/system-curator-result.md#повторная-сверка-task-9"
+      ]
+    }
+  ],
+  "client": {
+    "results": [
+      "Исправленный Системный Куратор работает. Он проверяет очередь каждую минуту. Сводка и журнал доступны владельцу."
+    ],
+    "nextSteps": []
+  }
+}
+```
+
+- 2026-12-22 21:36:03 UTC Task 9: сделано — подтверждены установка исправленной версии, включённый таймер, два прохода и защищённый доступ владельца, оформлен итоговый отчёт.
