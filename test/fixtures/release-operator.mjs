@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { registerPlan, updateWorkerState } from '../../lib/worker-state.mjs';
 import { fixture, git } from './parallel.mjs';
 
-export async function assignment(t, kind, manifest, shell) {
+export async function assignment(t, kind, manifest, shell, source = '.') {
   const f = fixture(t, ['pilot'], { workers: { count: 1 }, pushAfterTask: true, iterationTimeoutMinutes: 1 });
   const repo = f.path('pilot'), cfg = { ...f.cfg, autopilotDir: repo };
   const path = name => join(repo, name);
@@ -32,7 +32,7 @@ export async function assignment(t, kind, manifest, shell) {
     put('docs/plans/2026-12-21-unified-shell.progress.md', 'Unified-Shell-Verified: review full rehearse ' + shell.version + '\n');
     put('docs/release-compatibility-result.md', manifest.version + '\n' + shell.version);
   }
-  for (const name of Object.keys({ ...manifest.inputs, ...shell?.inputs })) put(name, readFileSync(name));
+  for (const name of Object.keys({ ...manifest.inputs, ...shell?.inputs })) put(name, readFileSync(join(source, name)));
   const policy = 'lib/decide.mjs';
   const committed = git('.', 'show', 'HEAD:' + policy) + '\n';
   put(policy, committed);

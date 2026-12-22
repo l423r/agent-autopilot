@@ -304,8 +304,9 @@ function liveOptions() {
     authorize(manifest) {
       const head = gitSync(root, ['rev-parse', 'HEAD']).trim();
       const committed = name => gitSync(root, ['show', head + ':' + name]);
+      // Some inputs contain a literal U+FFFD, which gitSync rejects in text mode.
       for (const [file, hash] of Object.entries(manifest.inputs))
-        check(sha(committed(file)) === hash, 'source-changed');
+        check(sha(gitSync(root, ['show', head + ':' + file], { encoding: 'buffer' })) === hash, 'source-changed');
       return authorize(loadWorkerState(cfg.stateDir), root, head, committed(plan),
         committed(plan.replace('.md', '.progress.md')), manifest.version);
     },

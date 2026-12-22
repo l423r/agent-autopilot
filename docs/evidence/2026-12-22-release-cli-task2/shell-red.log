@@ -1,0 +1,37 @@
+TAP version 13
+# Subtest: packaged CLI resumes waiting without another handoff and returns both releases
+not ok 1 - packaged CLI resumes waiting without another handoff and returns both releases
+  ---
+  duration_ms: 18123.10733
+  type: 'test'
+  location: '<worktree>/test/curator-recovery.test.mjs:487:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    scripts/unified-shell-release.mjs preflight check-failed
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Object.result (file://<worktree>/test/fixtures/release-cli.mjs:97:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<worktree>/test/curator-recovery.test.mjs:560:21)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"50c117deb47d1a4b84eca371e7e627c1375f7b66142c0dd82dc1ca3a874e1f34","matched":["id","runId","planId","head"]}
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18378.491184
+exit=1

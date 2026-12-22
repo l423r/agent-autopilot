@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: packaged CLI resumes waiting without another handoff and returns both releases
+not ok 1 - packaged CLI resumes waiting without another handoff and returns both releases
+  ---
+  duration_ms: 18327.06659
+  type: 'test'
+  location: '<worktree>/test/.cli-diagnose.mjs:487:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    scripts/unified-shell-release.mjs preflight Error: Unsupported Git output
+        at gitSync (file://<fixture>/pilot/lib/worker-resources.mjs:20:65)
+        at committed (file://<fixture>/pilot/scripts/unified-shell-release.mjs:292:33)
+        at authorize (file://<fixture>/pilot/scripts/unified-shell-release.mjs:294:19)
+        at transact (file://<fixture>/pilot/scripts/unified-shell-release.mjs:155:17)
+        at release (file://<fixture>/pilot/scripts/unified-shell-release.mjs:73:18)
+        at file://<fixture>/pilot/scripts/unified-shell-release.mjs:326:49
+        at operatorTransfer (file://<fixture>/pilot/scripts/operator-release.mjs:168:28)
+        at main (file://<fixture>/pilot/scripts/unified-shell-release.mjs:325:12)
+        at runReleaseCli (file://<fixture>/pilot/scripts/operator-release.mjs:29:26)
+        at file://<fixture>/pilot/scripts/unified-shell-release.mjs:332:8
+    check-failed
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    gitSync (file://<fixture>/pilot/lib/worker-resources.mjs:20:65)
+    committed (file://<fixture>/pilot/scripts/unified-shell-release.mjs:292:33)
+    authorize (file://<fixture>/pilot/scripts/unified-shell-release.mjs:294:19)
+    transact (file://<fixture>/pilot/scripts/unified-shell-release.mjs:155:17)
+    release (file://<fixture>/pilot/scripts/unified-shell-release.mjs:73:18)
+    file://<fixture>/pilot/scripts/unified-shell-release.mjs:326:49
+    operatorTransfer (file://<fixture>/pilot/scripts/operator-release.mjs:168:28)
+    main (file://<fixture>/pilot/scripts/unified-shell-release.mjs:325:12)
+    runReleaseCli (file://<fixture>/pilot/scripts/operator-release.mjs:29:26)
+    file://<fixture>/pilot/scripts/unified-shell-release.mjs:332:8
+    Object.result (file://<worktree>/test/fixtures/.cli-diagnose.mjs:98:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<worktree>/test/.cli-diagnose.mjs:560:21)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"c1ff932d901adb905bdf2ede9c0dcb45d034ee6a9113efd003182cdbc702c485","matched":["id","runId","planId","head"]}
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18537.637733
+exit=1

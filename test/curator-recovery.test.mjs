@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { dirname, join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { authorize, digest, status } from '../scripts/git-isolation-release.mjs';
 import * as curator from '../scripts/system-curator-release.mjs';
 import * as shell from '../scripts/unified-shell-release.mjs';
 import { assignment } from './fixtures/release-operator.mjs';
+import { cliPackages, launch } from './fixtures/release-cli.mjs';
 import { processIdentity } from '../lib/pidfile.mjs';
 import { tmpIdentity } from '../lib/tmpclean.mjs';
 import { assignRun, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
@@ -480,4 +482,134 @@ test('refused shell permits Curator return only with the verified previous page'
   put(file, old);
   curator.prepareReturn(dir, f.cfg);
   assert.equal((await f.advance()).phase, 'rolled-back');
+});
+
+test('packaged CLI resumes waiting without another handoff and returns both releases', async t => {
+  const priorRelease = base(t);
+  const { home, dir, old, install } = priorRelease;
+  const { source, shellDir, manifest, page } = await cliPackages(priorRelease);
+  const f = await assignment(t, 'curator-recovery', manifest, page, source);
+  const { claim } = install(f.cfg, f.run.reports.destination);
+  const original = digest(dir), priorClaim = read(claim);
+  const recovery = 'scripts/curator-recovery.mjs', worker = 'scripts/system-curator-release.mjs';
+  const recover = (mode, runId, error) => launch(home, f.repo, recovery, mode, runId).result(error);
+  const { runId } = f.run;
+  const previous = await recover('status');
+  assert.deepEqual(previous, status(dir));
+  assert.equal(previous.phase, 'rolled-back');
+  // The original Task 8 cannot substitute for the recovery assignment.
+  for (const mode of ['preflight', 'handoff'])
+    await launch(home, f.repo, worker, mode, runId).result('wrong-task');
+  assert.deepEqual(await recover('preflight', runId), { phase: 'ready', runId, version: manifest.version });
+  assert.equal(digest(dir), original);
+  assert.equal(read(claim), priorClaim);
+
+  const guard = join(f.cfg.stateDir, 'release-' + runId + '.json');
+  const ready = read(guard), forged = JSON.parse(ready);
+  forged.binding.version = '0'.repeat(64);
+  put(guard, forged);
+  await recover('handoff', runId, 'missing-preflight');
+  assert.equal(digest(dir), original);
+  put(guard, ready);
+
+  const marker = join(home, 'start');
+  const execute = () => launch(home, f.repo, join(dir, 'executor', worker), 'execute');
+  const chat = join(f.cfg.stateDir, 'web/chats/topic/child.pid');
+  const history = join(dirname(chat), 'history.jsonl');
+  put(chat, String(process.pid));
+  put(history, 'before\n');
+  let accepted;
+  const handoff = launch(home, f.repo, recovery, 'handoff', runId);
+  try {
+    while (!existsSync(marker) && handoff.child.exitCode === null && !handoff.child.signalCode) await sleep(25);
+    if (!existsSync(marker)) await handoff.result();
+    assert.equal(read(marker), status(dir).id);
+    assert.equal(status(dir).phase, 'requested');
+    assert.equal(sha(read(join(dir, 'executor', worker))), manifest.inputs[worker]);
+    const first = execute();
+    try {
+      accepted = await handoff.result();
+      assert.equal(accepted.phase, 'waiting');
+      assert.notEqual(accepted.id, prior.id);
+      assert.equal(accepted.version, manifest.version);
+      assert.deepEqual(await recover('status'), accepted);
+    } finally {
+      first.child.kill('SIGKILL');
+      assert.equal((await first.exit).signal, 'SIGKILL');
+    }
+  } finally {
+    handoff.child.kill();
+    await handoff.exit;
+  }
+  rmSync(marker);
+  await f.confirmed(accepted.id);
+  updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.paused = true; s.waitReason = 'paused'; });
+  const before = f.state();
+  assert.deepEqual(await recover('status', runId), accepted);
+  assert.equal(read(join(home, 'active')), 'previous');
+  rmSync(chat);
+  const applied = await execute().result();
+  assert.equal(applied.phase, 'applied', JSON.stringify(applied.failure));
+  assert.equal(applied.id, accepted.id);
+  assert.equal(existsSync(marker), false);
+  assert.equal(read(join(home, 'timer')), 'active');
+  put(join(f.cfg.stateDir, 'system-curator/state.json'), { journal: [] });
+  assert.deepEqual(await recover('status'), applied);
+  assert.deepEqual(await execute().result(), applied);
+  assert.deepEqual(f.state().queue, before.queue);
+  assert.equal(read(history), 'before\n');
+
+  const ui = await assignment(t, 'unified-shell', page, manifest, source);
+  const change = (mode, id, error) => launch(home, ui.repo, 'scripts/unified-shell-release.mjs', mode, id).result(error);
+  await change('execute', undefined, 'invalid-mode');
+  const preflight = await change('preflight', ui.run.runId);
+  assert.equal(preflight.phase, 'ready');
+  assert.equal(preflight.version, page.version);
+  const switched = await change('handoff', ui.run.runId);
+  assert.equal(switched.phase, 'applied');
+  await ui.confirmed(switched.id);
+  const index = join(dir, 'next/web/index.html');
+  assert.equal(sha(read(index)), page.next);
+  assert.deepEqual(await change('status'), switched);
+  assert.deepEqual(await change('status', ui.run.runId), switched);
+  assert.deepEqual(await launch(home, f.repo, worker, 'status').result(), applied);
+  assert.deepEqual(await recover('status'), applied);
+  await recover('rollback', undefined, 'interface-changed');
+  const receipt = join(shellDir, 'receipt.json');
+  const saved = read(receipt);
+  put(receipt, { ...switched, version: '0'.repeat(64) });
+  await change('status', undefined, 'wrong-release');
+  assert.equal(sha(read(index)), page.next);
+  put(receipt, saved);
+  appendFileSync(history, 'after\n');
+  updateWorkerState(f.cfg.stateDir, null, 'queue', s => {
+    const queued = registerPlan(s, { projectDir: f.repo, planPath: 'later.md', progressPath: 'later.progress.md' });
+    s.queue.push(queued.planId);
+  });
+  const later = f.state();
+  assert.equal(later.queue.length, before.queue.length + 1);
+  const returned = await change('rollback');
+  assert.equal(returned.phase, 'rolled-back');
+  assert.deepEqual(await change('status'), returned);
+  assert.equal(sha(read(index)), page.previous);
+  const undo = await recover('rollback');
+  assert.equal(undo.undo, true);
+  assert.equal(read(marker), accepted.id);
+  const back = await execute().result();
+  assert.equal(back.phase, 'rolled-back');
+  assert.equal(back.active, old.hashes.git);
+  assert.equal(back.web, old.hashes.web);
+  assert.deepEqual(await recover('status'), back);
+  assert.equal(existsSync(join(home, 'timer')), false);
+  assert.equal(digest(dir + '-archive-' + prior.id), original);
+  assert.equal(read(claim), priorClaim);
+  assert.equal(read(history), 'before\nafter\n');
+  assert.deepEqual(f.state().queue, later.queue);
+  assert.deepEqual(f.state().runs, before.runs);
+  assert.equal(f.state().paused, true);
+  for (const project of [f, ui]) {
+    assert.equal(git(project.repo, 'diff', '--cached'), '');
+    assert.match(read(project.path('lib/decide.mjs')), /owner override/);
+    assert.deepEqual(readFileSync(project.path('local.png')), Buffer.from([137, 80, 78, 71, 0, 33]));
+  }
 });
