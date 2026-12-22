@@ -1,0 +1,1702 @@
+
+$ TZ=UTC node --test test/check-batches.test.mjs
+TAP version 13
+# Subtest: release audit has 78 common names and one shared file, mapped to both requirements
+not ok 1 - release audit has 78 common names and one shared file, mapped to both requirements
+  ---
+  duration_ms: 111.033173
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:39:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    node:internal/modules/cjs/loader:1433
+      throw err;
+      ^
+
+    Error: Cannot find module '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/scripts/check-batches.mjs'
+        at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        at Function._load (node:internal/modules/cjs/loader:1216:25)
+        at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        at node:internal/main/run_main_module:36:49 {
+      code: 'MODULE_NOT_FOUND',
+      requireStack: []
+    }
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    Function._load (node:internal/modules/cjs/loader:1216:25)
+    wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    node:internal/main/run_main_module:36:49 {
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:50:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 257.367597
+exit=1
+
+$ TZ=UTC node --test test/check-batches.test.mjs
+TAP version 13
+# Subtest: release audit has 78 common names and one shared file, mapped to both requirements
+ok 1 - release audit has 78 common names and one shared file, mapped to both requirements
+  ---
+  duration_ms: 616.999962
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 768.585645
+exit=0
+
+$ TZ=UTC node --test test/check-batches.test.mjs
+TAP version 13
+# Subtest: release audit has 78 common names and one shared file, mapped to both requirements
+ok 1 - release audit has 78 common names and one shared file, mapped to both requirements
+  ---
+  duration_ms: 667.059784
+  type: 'test'
+  ...
+# Subtest: the two TMPDIR settings from the audit run the shared file twice in their own environments
+not ok 2 - the two TMPDIR settings from the audit run the shared file twice in their own environments
+  ---
+  duration_ms: 384.40143
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:62:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+    +   '/var/tmp/autopilot/bfbb00ee-9c28-4d08-8cc6-dd7f468e7771-Task_2'
+    -   '/var/tmp/autopilot/bfbb00ee-9c28-4d08-8cc6-dd7f468e7771-Task_2/batches-PkRmTX/t2',
+    -   '/var/tmp/autopilot/bfbb00ee-9c28-4d08-8cc6-dd7f468e7771-Task_2/batches-PkRmTX'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '/var/tmp/autopilot/bfbb00ee-9c28-4d08-8cc6-dd7f468e7771-Task_2/batches-PkRmTX/t2'
+    1: '/var/tmp/autopilot/bfbb00ee-9c28-4d08-8cc6-dd7f468e7771-Task_2/batches-PkRmTX'
+  actual:
+    0: '/var/tmp/autopilot/bfbb00ee-9c28-4d08-8cc6-dd7f468e7771-Task_2'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:73:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: each input is required and each change or explicit boundary splits adjacent lists
+not ok 3 - each input is required and each change or explicit boundary splits adjacent lists
+  ---
+  duration_ms: 5.285189
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:78:1'
+  failureType: 'testCodeFailure'
+  error: 'planBatches is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    groups (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:80:50)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:83:20)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: explicit repetitions run separately and a new invocation after an edit runs again
+not ok 4 - explicit repetitions run separately and a new invocation after an edit runs again
+  ---
+  duration_ms: 325.32223
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:102:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+        'one.test.mjs',
+    -   'one.test.mjs'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'one.test.mjs'
+    1: 'one.test.mjs'
+  actual:
+    0: 'one.test.mjs'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:106:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a change to working files during checks invalidates the batch and restores original checks
+not ok 5 - a change to working files during checks invalidates the batch and restores original checks
+  ---
+  duration_ms: 339.98733
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:124:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+not ok 6 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 337.225683
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:129:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:135:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: cancellation and failure keep a nonzero result and later checks still run
+not ok 7 - cancellation and failure keep a nonzero result and later checks still run
+  ---
+  duration_ms: 356.208845
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:143:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'exit')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:150:47)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+not ok 8 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 0.802563
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:154:1'
+  failureType: 'testCodeFailure'
+  error: 'completeTap is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:157:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: invalid input fails before spawning any test, including flags, env and escaping paths
+not ok 9 - invalid input fails before spawning any test, including flags, env and escaping paths
+  ---
+  duration_ms: 582.628579
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:163:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"command":"echo bad"}
+
+    0 !== 2
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:170:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 1
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3154.64182
+exit=1
+
+$ TZ=UTC node --test test/check-batches.test.mjs
+TAP version 13
+# Subtest: release audit has 78 common names and one shared file, mapped to both requirements
+ok 1 - release audit has 78 common names and one shared file, mapped to both requirements
+  ---
+  duration_ms: 725.510979
+  type: 'test'
+  ...
+# Subtest: the two TMPDIR settings from the audit run the shared file twice in their own environments
+ok 2 - the two TMPDIR settings from the audit run the shared file twice in their own environments
+  ---
+  duration_ms: 663.563198
+  type: 'test'
+  ...
+# Subtest: each input is required and each change or explicit boundary splits adjacent lists
+ok 3 - each input is required and each change or explicit boundary splits adjacent lists
+  ---
+  duration_ms: 19.369702
+  type: 'test'
+  ...
+# Subtest: explicit repetitions run separately and a new invocation after an edit runs again
+ok 4 - explicit repetitions run separately and a new invocation after an edit runs again
+  ---
+  duration_ms: 949.29198
+  type: 'test'
+  ...
+# Subtest: a change to working files during checks invalidates the batch and restores original checks
+ok 5 - a change to working files during checks invalidates the batch and restores original checks
+  ---
+  duration_ms: 911.591037
+  type: 'test'
+  ...
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+ok 6 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 1580.401768
+  type: 'test'
+  ...
+# Subtest: cancellation and failure keep a nonzero result and later checks still run
+ok 7 - cancellation and failure keep a nonzero result and later checks still run
+  ---
+  duration_ms: 685.027077
+  type: 'test'
+  ...
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+ok 8 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 1.456749
+  type: 'test'
+  ...
+# Subtest: invalid input fails before spawning any test, including flags, env and escaping paths
+ok 9 - invalid input fails before spawning any test, including flags, env and escaping paths
+  ---
+  duration_ms: 873.533161
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6591.123635
+exit=0
+
+$ TZ=UTC node --test --test-name-pattern="zero exit|prior separate|missing context|nested suite" test/check-batches.test.mjs
+TAP version 13
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+not ok 1 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 14.062947
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:162:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a prior separate check changing installed dependencies prevents a later merge
+ok 2 - a prior separate check changing installed dependencies prevents a later merge
+  ---
+  duration_ms: 861.357439
+  type: 'test'
+  ...
+# Subtest: missing context and an explicitly separate command never merge in the CLI
+ok 3 - missing context and an explicitly separate command never merge in the CLI
+  ---
+  duration_ms: 1239.682632
+  type: 'test'
+  ...
+# Subtest: a nested suite reports actual tests and a failure never becomes success
+ok 4 - a nested suite reports actual tests and a failure never becomes success
+  ---
+  duration_ms: 675.495244
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2968.161693
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern="zero exit|nested suite|empty matches" test/check-batches.test.mjs
+TAP version 13
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+ok 1 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 1639.215463
+  type: 'test'
+  ...
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+ok 2 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 16.900123
+  type: 'test'
+  ...
+# Subtest: a nested suite reports actual tests and a failure never becomes success
+ok 3 - a nested suite reports actual tests and a failure never becomes success
+  ---
+  duration_ms: 700.984576
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2534.281043
+exit=0
+
+$ TZ=UTC node --test test/check-batches.test.mjs
+TAP version 13
+# Subtest: release audit has 78 common names and one shared file, mapped to both requirements
+ok 1 - release audit has 78 common names and one shared file, mapped to both requirements
+  ---
+  duration_ms: 659.668262
+  type: 'test'
+  ...
+# Subtest: the two TMPDIR settings from the audit run the shared file twice in their own environments
+ok 2 - the two TMPDIR settings from the audit run the shared file twice in their own environments
+  ---
+  duration_ms: 672.432558
+  type: 'test'
+  ...
+# Subtest: each input is required and each change or explicit boundary splits adjacent lists
+ok 3 - each input is required and each change or explicit boundary splits adjacent lists
+  ---
+  duration_ms: 25.819339
+  type: 'test'
+  ...
+# Subtest: explicit repetitions run separately and a new invocation after an edit runs again
+ok 4 - explicit repetitions run separately and a new invocation after an edit runs again
+  ---
+  duration_ms: 1061.087783
+  type: 'test'
+  ...
+# Subtest: a change to working files during checks invalidates the batch and restores original checks
+ok 5 - a change to working files during checks invalidates the batch and restores original checks
+  ---
+  duration_ms: 937.085413
+  type: 'test'
+  ...
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+ok 6 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 1673.806015
+  type: 'test'
+  ...
+# Subtest: cancellation and failure keep a nonzero result and later checks still run
+ok 7 - cancellation and failure keep a nonzero result and later checks still run
+  ---
+  duration_ms: 571.525758
+  type: 'test'
+  ...
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+ok 8 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 1.756386
+  type: 'test'
+  ...
+# Subtest: invalid input fails before spawning any test, including flags, env and escaping paths
+ok 9 - invalid input fails before spawning any test, including flags, env and escaping paths
+  ---
+  duration_ms: 805.135009
+  type: 'test'
+  ...
+# Subtest: a prior separate check changing installed dependencies prevents a later merge
+ok 10 - a prior separate check changing installed dependencies prevents a later merge
+  ---
+  duration_ms: 959.049856
+  type: 'test'
+  ...
+# Subtest: missing context and an explicitly separate command never merge in the CLI
+ok 11 - missing context and an explicitly separate command never merge in the CLI
+  ---
+  duration_ms: 1296.76584
+  type: 'test'
+  ...
+# Subtest: a nested suite reports actual tests and a failure never becomes success
+ok 12 - a nested suite reports actual tests and a failure never becomes success
+  ---
+  duration_ms: 737.036317
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9578.007071
+exit=0
+
+$ TZ=UTC node --test --test-name-pattern="templates|planning rules" test/check-batches.test.mjs
+TAP version 13
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+not ok 1 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 169.845614
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:208:1'
+  failureType: 'testCodeFailure'
+  error: 'auto/codex: сводку предыдущей задачи'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:223:16)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: chat planning rules group small changes and retain workload, model and acceptance rules
+not ok 2 - chat planning rules group small changes and retain workload, model and acceptance rules
+  ---
+  duration_ms: 0.708672
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:231:1'
+  failureType: 'testCodeFailure'
+  error: 'связанные небольшие правки'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:238:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 320.591955
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern="templates|planning rules" test/check-batches.test.mjs
+TAP version 13
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+ok 1 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 171.70241
+  type: 'test'
+  ...
+# Subtest: chat planning rules group small changes and retain workload, model and acceptance rules
+ok 2 - chat planning rules group small changes and retain workload, model and acceptance rules
+  ---
+  duration_ms: 0.699738
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 342.633059
+exit=0
+
+$ TZ=UTC node --test --test-name-pattern="templates|planning rules" test/check-batches.test.mjs
+TAP version 13
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+not ok 1 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 187.90779
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:208:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    planner
+
+    2 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/check-batches.test.mjs:224:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: chat planning rules group small changes and retain workload, model and acceptance rules
+ok 2 - chat planning rules group small changes and retain workload, model and acceptance rules
+  ---
+  duration_ms: 1.517352
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 354.290727
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern="templates|planning rules" test/check-batches.test.mjs
+TAP version 13
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+ok 1 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 149.461936
+  type: 'test'
+  ...
+# Subtest: chat planning rules group small changes and retain workload, model and acceptance rules
+ok 2 - chat planning rules group small changes and retain workload, model and acceptance rules
+  ---
+  duration_ms: 0.619519
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 316.049379
+exit=0
+
+$ TZ=UTC node --test --test-name-pattern="captures output and exit code" test/runner.test.mjs
+TAP version 13
+# Subtest: captures output and exit code
+not ok 1 - captures output and exit code
+  ---
+  duration_ms: 4.685805
+  type: 'test'
+  location: '/var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/runner.test.mjs:33:1'
+  failureType: 'testCodeFailure'
+  error: 'keep runner fixtures under the temporary project'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-bfbb00ee-9c28-4d08-8cc6-dd7f468e7771/test/runner.test.mjs:35:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 307.663571
+exit=1
+
+$ TZ=UTC node --test --test-name-pattern="captures output and exit code" test/runner.test.mjs
+TAP version 13
+# Subtest: captures output and exit code
+ok 1 - captures output and exit code
+  ---
+  duration_ms: 90.788368
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 415.265732
+exit=0
+
+$ TZ=UTC node --test test/check-batches.test.mjs test/runner.test.mjs test/web-chat.test.mjs test/docs.test.mjs
+TAP version 13
+# Subtest: release audit has 78 common names and one shared file, mapped to both requirements
+ok 1 - release audit has 78 common names and one shared file, mapped to both requirements
+  ---
+  duration_ms: 669.452642
+  type: 'test'
+  ...
+# Subtest: the two TMPDIR settings from the audit run the shared file twice in their own environments
+ok 2 - the two TMPDIR settings from the audit run the shared file twice in their own environments
+  ---
+  duration_ms: 615.239156
+  type: 'test'
+  ...
+# Subtest: each input is required and each change or explicit boundary splits adjacent lists
+ok 3 - each input is required and each change or explicit boundary splits adjacent lists
+  ---
+  duration_ms: 19.750132
+  type: 'test'
+  ...
+# Subtest: explicit repetitions run separately and a new invocation after an edit runs again
+ok 4 - explicit repetitions run separately and a new invocation after an edit runs again
+  ---
+  duration_ms: 1021.966782
+  type: 'test'
+  ...
+# Subtest: a change to working files during checks invalidates the batch and restores original checks
+ok 5 - a change to working files during checks invalidates the batch and restores original checks
+  ---
+  duration_ms: 821.515906
+  type: 'test'
+  ...
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+ok 6 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 1614.34763
+  type: 'test'
+  ...
+# Subtest: cancellation and failure keep a nonzero result and later checks still run
+ok 7 - cancellation and failure keep a nonzero result and later checks still run
+  ---
+  duration_ms: 628.150901
+  type: 'test'
+  ...
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+ok 8 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 2.150453
+  type: 'test'
+  ...
+# Subtest: invalid input fails before spawning any test, including flags, env and escaping paths
+ok 9 - invalid input fails before spawning any test, including flags, env and escaping paths
+  ---
+  duration_ms: 770.850116
+  type: 'test'
+  ...
+# Subtest: a prior separate check changing installed dependencies prevents a later merge
+ok 10 - a prior separate check changing installed dependencies prevents a later merge
+  ---
+  duration_ms: 937.405756
+  type: 'test'
+  ...
+# Subtest: missing context and an explicitly separate command never merge in the CLI
+ok 11 - missing context and an explicitly separate command never merge in the CLI
+  ---
+  duration_ms: 1332.025478
+  type: 'test'
+  ...
+# Subtest: a nested suite reports actual tests and a failure never becomes success
+ok 12 - a nested suite reports actual tests and a failure never becomes success
+  ---
+  duration_ms: 845.459098
+  type: 'test'
+  ...
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+ok 13 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 195.747297
+  type: 'test'
+  ...
+# Subtest: chat planning rules group small changes and retain workload, model and acceptance rules
+ok 14 - chat planning rules group small changes and retain workload, model and acceptance rules
+  ---
+  duration_ms: 0.545648
+  type: 'test'
+  ...
+# Subtest: config.example.json accounts parse with the real loader
+ok 15 - config.example.json accounts parse with the real loader
+  ---
+  duration_ms: 3.502318
+  type: 'test'
+  ...
+# Subtest: config.example.json shows the codex executor
+ok 16 - config.example.json shows the codex executor
+  ---
+  duration_ms: 2.857172
+  type: 'test'
+  ...
+# Subtest: README has the codex executor section
+ok 17 - README has the codex executor section
+  ---
+  duration_ms: 2.037318
+  type: 'test'
+  ...
+# Subtest: planner prompt tells the planner how to write steps for Codex
+ok 18 - planner prompt tells the planner how to write steps for Codex
+  ---
+  duration_ms: 0.655789
+  type: 'test'
+  ...
+# Subtest: README has the spare-account section with its setup, login and status lines
+ok 19 - README has the spare-account section with its setup, login and status lines
+  ---
+  duration_ms: 1.701001
+  type: 'test'
+  ...
+# Subtest: README documents the current status view and temporary-file cleanup
+ok 20 - README documents the current status view and temporary-file cleanup
+  ---
+  duration_ms: 3.381518
+  type: 'test'
+  ...
+# Subtest: README covers the panel release, controls and recovery with working local references
+ok 21 - README covers the panel release, controls and recovery with working local references
+  ---
+  duration_ms: 2.434541
+  type: 'test'
+  ...
+# Subtest: buildPrompt substitutes placeholders
+ok 22 - buildPrompt substitutes placeholders
+  ---
+  duration_ms: 3.270954
+  type: 'test'
+  ...
+# Subtest: captures output and exit code
+ok 23 - captures output and exit code
+  ---
+  duration_ms: 113.6118
+  type: 'test'
+  ...
+# Subtest: step report channel streams complete records for both executors independently of stdout
+ok 24 - step report channel streams complete records for both executors independently of stdout
+  ---
+  duration_ms: 1563.571387
+  type: 'test'
+  ...
+# Subtest: step report reader keeps counting after 64 KiB and skips an oversized partial record
+ok 25 - step report reader keeps counting after 64 KiB and skips an oversized partial record
+  ---
+  duration_ms: 115.738783
+  type: 'test'
+  ...
+# Subtest: optional step report failure (open) preserves the executor result and cleanup
+ok 26 - optional step report failure (open) preserves the executor result and cleanup
+  ---
+  duration_ms: 94.458624
+  type: 'test'
+  ...
+# Subtest: optional step report failure (read) preserves the executor result and cleanup
+ok 27 - optional step report failure (read) preserves the executor result and cleanup
+  ---
+  duration_ms: 699.385374
+  type: 'test'
+  ...
+# Subtest: optional step report failure (handler) preserves the executor result and cleanup
+ok 28 - optional step report failure (handler) preserves the executor result and cleanup
+  ---
+  duration_ms: 689.21357
+  type: 'test'
+  ...
+# Subtest: model adds --model to claude arguments
+ok 29 - model adds --model to claude arguments
+  ---
+  duration_ms: 103.22654
+  type: 'test'
+  ...
+# Subtest: no model → no --model
+ok 30 - no model → no --model
+  ---
+  duration_ms: 109.356969
+  type: 'test'
+  ...
+# Subtest: timeout kills process
+ok 31 - timeout kills process
+  ---
+  duration_ms: 513.678711
+  type: 'test'
+  ...
+# Subtest: killOrphan kills leftover child
+ok 32 - killOrphan kills leftover child
+  ---
+  duration_ms: 512.677898
+  type: 'test'
+  ...
+# Subtest: killOrphan ignores a pid recorded in another boot
+ok 33 - killOrphan ignores a pid recorded in another boot
+  ---
+  duration_ms: 206.322043
+  type: 'test'
+  ...
+# Subtest: codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 34 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+  ---
+  duration_ms: 17.544075
+  type: 'test'
+  ...
+# Subtest: codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 35 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+  ---
+  duration_ms: 29.549748
+  type: 'test'
+  ...
+# Subtest: CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 36 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+  ---
+  duration_ms: 111.713268
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after ok
+ok 37 - claude: private TMPDIR is removed after ok
+  ---
+  duration_ms: 95.468219
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after error
+ok 38 - claude: private TMPDIR is removed after error
+  ---
+  duration_ms: 106.333522
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after signal
+ok 39 - claude: private TMPDIR is removed after signal
+  ---
+  duration_ms: 78.929508
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after timeout
+ok 40 - claude: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1013.520798
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after ok
+ok 41 - codex: private TMPDIR is removed after ok
+  ---
+  duration_ms: 85.961565
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after error
+ok 42 - codex: private TMPDIR is removed after error
+  ---
+  duration_ms: 112.551315
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after signal
+ok 43 - codex: private TMPDIR is removed after signal
+  ---
+  duration_ms: 91.685976
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after timeout
+ok 44 - codex: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1015.985315
+  type: 'test'
+  ...
+# Subtest: spawn failure also removes private TMPDIR
+ok 45 - spawn failure also removes private TMPDIR
+  ---
+  duration_ms: 7.327618
+  type: 'test'
+  ...
+# Subtest: pid record failure stops the spawned process and removes its TMPDIR
+ok 46 - pid record failure stops the spawned process and removes its TMPDIR
+  ---
+  duration_ms: 162.373553
+  type: 'test'
+  ...
+# Subtest: TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 47 - TMPDIR fixture leaves no artifacts when discovered by node --test
+  ---
+  duration_ms: 85.991724
+  type: 'test'
+  ...
+# Subtest: claude: timeout stops a stubborn descendant with closed output before returning
+ok 48 - claude: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1015.998239
+  type: 'test'
+  ...
+# Subtest: claude: group signal stops a stubborn descendant with closed output before returning
+ok 49 - claude: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 232.086014
+  type: 'test'
+  ...
+# Subtest: claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 50 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 223.377484
+  type: 'test'
+  ...
+# Subtest: codex: timeout stops a stubborn descendant with closed output before returning
+ok 51 - codex: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1017.404123
+  type: 'test'
+  ...
+# Subtest: codex: group signal stops a stubborn descendant with closed output before returning
+ok 52 - codex: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 217.514435
+  type: 'test'
+  ...
+# Subtest: codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 53 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 218.155221
+  type: 'test'
+  ...
+# Subtest: neutral levels keep Claude fallback arguments compatible
+ok 54 - neutral levels keep Claude fallback arguments compatible
+  ---
+  duration_ms: 245.915834
+  type: 'test'
+  ...
+# Subtest: Codex receives new-key model and effort for both new and old plan marks
+ok 55 - Codex receives new-key model and effort for both new and old plan marks
+  ---
+  duration_ms: 27.238755
+  type: 'test'
+  ...
+# Subtest: descendant check handles a PID reaped during stat but propagates other read errors
+ok 56 - descendant check handles a PID reaped during stat but propagates other read errors
+  ---
+  duration_ms: 1.19359
+  type: 'test'
+  ...
+# Subtest: ok: three deltas then done, history and session saved
+ok 57 - ok: three deltas then done, history and session saved
+  ---
+  duration_ms: 150.752189
+  type: 'test'
+  ...
+# Subtest: separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+ok 58 - separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+  ---
+  duration_ms: 95.085229
+  type: 'test'
+  ...
+# Subtest: чат: ошибка до запуска Claude в истории
+ok 59 - чат: ошибка до запуска Claude в истории
+  ---
+  duration_ms: 25.888072
+  type: 'test'
+  ...
+# Subtest: history survives a new chat instance (read from history.jsonl)
+ok 60 - history survives a new chat instance (read from history.jsonl)
+  ---
+  duration_ms: 112.696384
+  type: 'test'
+  ...
+# Subtest: spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+ok 61 - spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+  ---
+  duration_ms: 133.591033
+  type: 'test'
+  ...
+# Subtest: second message resumes the saved session
+ok 62 - second message resumes the saved session
+  ---
+  duration_ms: 200.688002
+  type: 'test'
+  ...
+# Subtest: busy during slow answer; second send throws busy
+ok 63 - busy during slow answer; second send throws busy
+  ---
+  duration_ms: 1020.031407
+  type: 'test'
+  ...
+# Subtest: answer is saved even if the listener throws (client gone)
+ok 64 - answer is saved even if the listener throws (client gone)
+  ---
+  duration_ms: 1035.840409
+  type: 'test'
+  ...
+# Subtest: stop during slow kills the process and records "остановлено"
+ok 65 - stop during slow kills the process and records "остановлено"
+  ---
+  duration_ms: 446.669762
+  type: 'test'
+  ...
+# Subtest: badresume: error in history, session dropped, next send starts fresh
+ok 66 - badresume: error in history, session dropped, next send starts fresh
+  ---
+  duration_ms: 261.076631
+  type: 'test'
+  ...
+# Subtest: limit: error entry carries the limit text
+ok 67 - limit: error entry carries the limit text
+  ---
+  duration_ms: 107.982032
+  type: 'test'
+  ...
+# Subtest: missing binary: error entry, not busy, no crash
+ok 68 - missing binary: error entry, not busy, no crash
+  ---
+  duration_ms: 18.55838
+  type: 'test'
+  ...
+# Subtest: history returns the last 500 entries without rewriting the original records
+ok 69 - history returns the last 500 entries without rewriting the original records
+  ---
+  duration_ms: 138.649084
+  type: 'test'
+  ...
+# Subtest: appending after a missing final newline keeps the last record intact
+ok 70 - appending after a missing final newline keeps the last record intact
+  ---
+  duration_ms: 96.231043
+  type: 'test'
+  ...
+# Subtest: reset clears history and session
+ok 71 - reset clears history and session
+  ---
+  duration_ms: 194.41215
+  type: 'test'
+  ...
+# Subtest: send: исключение до запуска снимает занятость
+ok 72 - send: исключение до запуска снимает занятость
+  ---
+  duration_ms: 21.373519
+  type: 'test'
+  ...
+# Subtest: stop: таймер SIGKILL снимается после выхода
+ok 73 - stop: таймер SIGKILL снимается после выхода
+  ---
+  duration_ms: 937.191903
+  type: 'test'
+  ...
+# Subtest: stop после готового result не выбрасывает ответ
+ok 74 - stop после готового result не выбрасывает ответ
+  ---
+  duration_ms: 425.35989
+  type: 'test'
+  ...
+# Subtest: прерванный ответ отмечается при создании чата
+ok 75 - прерванный ответ отмечается при создании чата
+  ---
+  duration_ms: 32.375165
+  type: 'test'
+  ...
+# Subtest: правила: в планах нет шага git push (planner-prompt и README)
+ok 76 - правила: в планах нет шага git push (planner-prompt и README)
+  ---
+  duration_ms: 4.074905
+  type: 'test'
+  ...
+# Subtest: правила: [planner]/[manual] и очередь (planner-prompt и README)
+ok 77 - правила: [planner]/[manual] и очередь (planner-prompt и README)
+  ---
+  duration_ms: 3.578665
+  type: 'test'
+  ...
+# Subtest: claude runs with the env of the current account, read at each send
+ok 78 - claude runs with the env of the current account, read at each send
+  ---
+  duration_ms: 226.770358
+  type: 'test'
+  ...
+# Subtest: Codex chat starts with prior panel history and resumes its own thread with images
+ok 79 - Codex chat starts with prior panel history and resumes its own thread with images
+  ---
+  duration_ms: 6364.075942
+  type: 'test'
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 79
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21921.641633
+exit=0
+
+$ TZ=UTC node --test --test-name-pattern="promptTemplate|executor and planner select|both executors get|планировщик показывает|mixed old and new" test/cli.test.mjs test/memory-context.test.mjs test/report-data.test.mjs test/web-share-image.test.mjs test/plan.test.mjs
+TAP version 13
+# Subtest: promptTemplate: ordinary task on codex gets prompt-codex.md, planner and claude keep theirs
+ok 1 - promptTemplate: ordinary task on codex gets prompt-codex.md, planner and claude keep theirs
+  ---
+  duration_ms: 17.063649
+  type: 'test'
+  ...
+# Subtest: executor and planner select relevant pinned rules, shared preferences and current task paths only
+ok 2 - executor and planner select relevant pinned rules, shared preferences and current task paths only
+  ---
+  duration_ms: 470.755544
+  type: 'test'
+  ...
+# Subtest: mixed old and new plan marks preserve titles, checked steps and source
+ok 3 - mixed old and new plan marks preserve titles, checked steps and source
+  ---
+  duration_ms: 16.096639
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 4 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 28.229072
+  type: 'test'
+  ...
+# Subtest: правила: планировщик показывает картинки через share-image (planner-prompt и README)
+ok 5 - правила: планировщик показывает картинки через share-image (planner-prompt и README)
+  ---
+  duration_ms: 8.414495
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 820.059716
+exit=0
+
+$ TZ=UTC node scripts/check-batches.mjs (stdin from README.md)
+TAP version 13
+# Subtest: epoch format
+ok 1 - epoch format
+  ---
+  duration_ms: 3.027028
+  type: 'test'
+  ...
+# Subtest: pm today
+ok 2 - pm today
+  ---
+  duration_ms: 1.860377
+  type: 'test'
+  ...
+# Subtest: time already passed today → tomorrow
+ok 3 - time already passed today → tomorrow
+  ---
+  duration_ms: 0.515487
+  type: 'test'
+  ...
+# Subtest: zone in parens
+ok 4 - zone in parens
+  ---
+  duration_ms: 32.320494
+  type: 'test'
+  ...
+# Subtest: minutes with am/pm
+ok 5 - minutes with am/pm
+  ---
+  duration_ms: 0.550975
+  type: 'test'
+  ...
+# Subtest: date + time
+ok 6 - date + time
+  ---
+  duration_ms: 0.57432
+  type: 'test'
+  ...
+# Subtest: garbage → null
+ok 7 - garbage → null
+  ---
+  duration_ms: 0.431002
+  type: 'test'
+  ...
+# Subtest: unknown limit text → limit без resetAt
+ok 8 - unknown limit text → limit без resetAt
+  ---
+  duration_ms: 1.968261
+  type: 'test'
+  ...
+# Subtest: resetAt in the past is dropped
+ok 9 - resetAt in the past is dropped
+  ---
+  duration_ms: 0.998613
+  type: 'test'
+  ...
+# Subtest: resetAt more than 8 days ahead is dropped
+ok 10 - resetAt more than 8 days ahead is dropped
+  ---
+  duration_ms: 0.812222
+  type: 'test'
+  ...
+# Subtest: limit with valid reset keeps resetAt
+ok 11 - limit with valid reset keeps resetAt
+  ---
+  duration_ms: 0.726383
+  type: 'test'
+  ...
+# Subtest: auth wins over limit
+ok 12 - auth wins over limit
+  ---
+  duration_ms: 0.274428
+  type: 'test'
+  ...
+# Subtest: timeout
+ok 13 - timeout
+  ---
+  duration_ms: 0.168648
+  type: 'test'
+  ...
+# Subtest: ok
+ok 14 - ok
+  ---
+  duration_ms: 0.285292
+  type: 'test'
+  ...
+# Subtest: nonzero without patterns → error
+ok 15 - nonzero without patterns → error
+  ---
+  duration_ms: 0.422692
+  type: 'test'
+  ...
+# Subtest: successful run whose text mentions limits stays ok
+ok 16 - successful run whose text mentions limits stays ok
+  ---
+  duration_ms: 0.223014
+  type: 'test'
+  ...
+# Subtest: failed run mentioning another service authentication is an error, not auth
+ok 17 - failed run mentioning another service authentication is an error, not auth
+  ---
+  duration_ms: 0.516201
+  type: 'test'
+  ...
+# Subtest: claude login prompt is auth
+ok 18 - claude login prompt is auth
+  ---
+  duration_ms: 0.181154
+  type: 'test'
+  ...
+# Subtest: codex: turn.completed is ok, even with limit/auth words in the agent text and a transient error
+ok 19 - codex: turn.completed is ok, even with limit/auth words in the agent text and a transient error
+  ---
+  duration_ms: 0.774167
+  type: 'test'
+  ...
+# Subtest: codex: turn.failed without limit or auth → error with the failure message
+ok 20 - codex: turn.failed without limit or auth → error with the failure message
+  ---
+  duration_ms: 0.80771
+  type: 'test'
+  ...
+# Subtest: codex: usage limit takes resetAt from the exhausted rate_limits window
+ok 21 - codex: usage limit takes resetAt from the exhausted rate_limits window
+  ---
+  duration_ms: 1.107303
+  type: 'test'
+  ...
+# Subtest: codex: both windows exhausted → the later reset
+ok 22 - codex: both windows exhausted → the later reset
+  ---
+  duration_ms: 0.990945
+  type: 'test'
+  ...
+# Subtest: codex: a date without a timezone is not a trustworthy reset
+ok 23 - codex: a date without a timezone is not a trustworthy reset
+  ---
+  duration_ms: 0.53099
+  type: 'test'
+  ...
+# Subtest: codex: usage limit without a time → limit without resetAt
+ok 24 - codex: usage limit without a time → limit without resetAt
+  ---
+  duration_ms: 0.437209
+  type: 'test'
+  ...
+# Subtest: codex: time-only retry always uses the fallback delay
+ok 25 - codex: time-only retry always uses the fallback delay
+  ---
+  duration_ms: 0.731301
+  type: 'test'
+  ...
+# Subtest: codex: 401 Unauthorized → auth
+ok 26 - codex: 401 Unauthorized → auth
+  ---
+  duration_ms: 0.378082
+  type: 'test'
+  ...
+# Subtest: codex: exit 0 but turn.failed → not ok
+ok 27 - codex: exit 0 but turn.failed → not ok
+  ---
+  duration_ms: 0.313529
+  type: 'test'
+  ...
+# Subtest: codex: crash without JSON → error with the output tail
+ok 28 - codex: crash without JSON → error with the output tail
+  ---
+  duration_ms: 0.676184
+  type: 'test'
+  ...
+# Subtest: codex: killed mid-turn — limit/auth words in the agent output are not the failure
+ok 29 - codex: killed mid-turn — limit/auth words in the agent output are not the failure
+  ---
+  duration_ms: 0.432053
+  type: 'test'
+  ...
+# Subtest: codex: JSON events plus a plain-text failure line on stderr → still matched
+ok 30 - codex: JSON events plus a plain-text failure line on stderr → still matched
+  ---
+  duration_ms: 0.471053
+  type: 'test'
+  ...
+# Subtest: codex: plain-text «Not logged in» without JSON → auth
+ok 31 - codex: plain-text «Not logged in» without JSON → auth
+  ---
+  duration_ms: 0.224327
+  type: 'test'
+  ...
+# Subtest: codex: timeout
+ok 32 - codex: timeout
+  ---
+  duration_ms: 0.453451
+  type: 'test'
+  ...
+# Subtest: codex: a 401 for Claude stays under Claude patterns (no codex auth rules)
+ok 33 - codex: a 401 for Claude stays under Claude patterns (no codex auth rules)
+  ---
+  duration_ms: 0.299064
+  type: 'test'
+  ...
+# Subtest: codex usage: tokens from turn.completed, no cost
+ok 34 - codex usage: tokens from turn.completed, no cost
+  ---
+  duration_ms: 0.579315
+  type: 'test'
+  ...
+# Subtest: codex: session UTC reset overrides ambiguous 12:24 PM under TZ=UTC
+ok 35 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=UTC
+  ---
+  duration_ms: 5.063875
+  type: 'test'
+  ...
+# Subtest: codex: session UTC reset overrides ambiguous 12:24 PM under TZ=Europe/Warsaw
+ok 36 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=Europe/Warsaw
+  ---
+  duration_ms: 2.184437
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: both exhausted
+ok 37 - codex: structured run events select the latest valid future reset: both exhausted
+  ---
+  duration_ms: 0.413801
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly only
+ok 38 - codex: structured run events select the latest valid future reset: weekly only
+  ---
+  duration_ms: 0.269749
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly as sole primary
+ok 39 - codex: structured run events select the latest valid future reset: weekly as sole primary
+  ---
+  duration_ms: 0.195994
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly window without primary
+ok 40 - codex: structured run events select the latest valid future reset: weekly window without primary
+  ---
+  duration_ms: 0.196033
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: past window and future window
+ok 41 - codex: structured run events select the latest valid future reset: past window and future window
+  ---
+  duration_ms: 0.233694
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: invalid reset alongside valid reset
+ok 42 - codex: structured run events select the latest valid future reset: invalid reset alongside valid reset
+  ---
+  duration_ms: 0.202064
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: invalid utilization alongside valid reset
+ok 43 - codex: structured run events select the latest valid future reset: invalid utilization alongside valid reset
+  ---
+  duration_ms: 0.187651
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: one second ahead
+ok 44 - codex: structured run events select the latest valid future reset: one second ahead
+  ---
+  duration_ms: 0.17285
+  type: 'test'
+  ...
+# Subtest: codex: last structured run snapshot supersedes older session telemetry
+ok 45 - codex: last structured run snapshot supersedes older session telemetry
+  ---
+  duration_ms: 6.289824
+  type: 'test'
+  ...
+# Subtest: codex: session source belongs to the running account
+ok 46 - codex: session source belongs to the running account
+  ---
+  duration_ms: 3.05473
+  type: 'test'
+  ...
+# Subtest: codex: missing/invalid/past telemetry and refusal just after reset use a short retry
+ok 47 - codex: missing/invalid/past telemetry and refusal just after reset use a short retry
+  ---
+  duration_ms: 2.446398
+  type: 'test'
+  ...
+# Subtest: codex: successful, auth, error and timeout runs never consult session telemetry
+ok 48 - codex: successful, auth, error and timeout runs never consult session telemetry
+  ---
+  duration_ms: 0.717517
+  type: 'test'
+  ...
+# Subtest: codex: run ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 49 - codex: run ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+  ---
+  duration_ms: 0.78012
+  type: 'test'
+  ...
+# Subtest: codex: session ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 50 - codex: session ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+  ---
+  duration_ms: 3.044568
+  type: 'test'
+  ...
+# Subtest: codex: run ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 51 - codex: run ignores a reset more than eight days ahead without losing a valid adjacent window
+  ---
+  duration_ms: 0.270528
+  type: 'test'
+  ...
+# Subtest: codex: session ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 52 - codex: session ignores a reset more than eight days ahead without losing a valid adjacent window
+  ---
+  duration_ms: 3.104151
+  type: 'test'
+  ...
+# Subtest: config.example.json accounts parse with the real loader
+ok 53 - config.example.json accounts parse with the real loader
+  ---
+  duration_ms: 5.189448
+  type: 'test'
+  ...
+# Subtest: config.example.json shows the codex executor
+ok 54 - config.example.json shows the codex executor
+  ---
+  duration_ms: 2.989453
+  type: 'test'
+  ...
+# Subtest: README has the codex executor section
+ok 55 - README has the codex executor section
+  ---
+  duration_ms: 2.021988
+  type: 'test'
+  ...
+# Subtest: planner prompt tells the planner how to write steps for Codex
+ok 56 - planner prompt tells the planner how to write steps for Codex
+  ---
+  duration_ms: 0.66971
+  type: 'test'
+  ...
+# Subtest: README has the spare-account section with its setup, login and status lines
+ok 57 - README has the spare-account section with its setup, login and status lines
+  ---
+  duration_ms: 1.769376
+  type: 'test'
+  ...
+# Subtest: README documents the current status view and temporary-file cleanup
+ok 58 - README documents the current status view and temporary-file cleanup
+  ---
+  duration_ms: 3.06726
+  type: 'test'
+  ...
+# Subtest: README covers the panel release, controls and recovery with working local references
+ok 59 - README covers the panel release, controls and recovery with working local references
+  ---
+  duration_ms: 2.541058
+  type: 'test'
+  ...
+# Subtest: parses tasks with phases
+ok 60 - parses tasks with phases
+  ---
+  duration_ms: 14.776167
+  type: 'test'
+  ...
+# Subtest: nextTask returns first unfinished
+ok 61 - nextTask returns first unfinished
+  ---
+  duration_ms: 0.849238
+  type: 'test'
+  ...
+# Subtest: allDone true when every box checked
+ok 62 - allDone true when every box checked
+  ---
+  duration_ms: 4.113057
+  type: 'test'
+  ...
+# Subtest: checkboxes in fenced code blocks are ignored
+ok 63 - checkboxes in fenced code blocks are ignored
+  ---
+  duration_ms: 0.377256
+  type: 'test'
+  ...
+# Subtest: task without checkboxes counts as done
+ok 64 - task without checkboxes counts as done
+  ---
+  duration_ms: 0.312093
+  type: 'test'
+  ...
+# Subtest: tasks report their step counts
+ok 65 - tasks report their step counts
+  ---
+  duration_ms: 0.331197
+  type: 'test'
+  ...
+# Subtest: model mark in task heading
+ok 66 - model mark in task heading
+  ---
+  duration_ms: 1.203929
+  type: 'test'
+  ...
+# Subtest: model mark before [manual] is also parsed
+ok 67 - model mark before [manual] is also parsed
+  ---
+  duration_ms: 0.339665
+  type: 'test'
+  ...
+# Subtest: task kind: planner, user, auto
+ok 68 - task kind: planner, user, auto
+  ---
+  duration_ms: 0.816674
+  type: 'test'
+  ...
+# Subtest: kind marks in any order
+ok 69 - kind marks in any order
+  ---
+  duration_ms: 0.88053
+  type: 'test'
+  ...
+# Subtest: [planner] with restart of autopilot becomes user with a warning
+ok 70 - [planner] with restart of autopilot becomes user with a warning
+  ---
+  duration_ms: 0.915933
+  type: 'test'
+  ...
+# Subtest: kind marks inside backticks are plain text
+ok 71 - kind marks inside backticks are plain text
+  ---
+  duration_ms: 0.538342
+  type: 'test'
+  ...
+# Subtest: mixed old and new plan marks preserve titles, checked steps and source
+ok 72 - mixed old and new plan marks preserve titles, checked steps and source
+  ---
+  duration_ms: 0.627106
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 431.126745
+{"batches":[{"reasons":[],"files":["test/plan.test.mjs","test/docs.test.mjs","test/classify.test.mjs"],"requirements":[{"id":"plan","files":["test/plan.test.mjs","test/docs.test.mjs"]},{"id":"instructions","files":["test/docs.test.mjs","test/classify.test.mjs"]}],"exit":0,"complete":true,"missing":[]}]}
+exit=0

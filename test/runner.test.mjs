@@ -21,7 +21,7 @@ const tempDir = prefix => { const d = mkdtempSync(join(tmpdir(), prefix)); temps
 
 function setup() {
   const root = tempDir('ap-run-');
-  const cfg = { projectDir: root, autopilotDir: root, planPath: 'plan.md', progressPath: 'progress.md' };
+  const cfg = { projectDir: root, autopilotDir: root, tmpBase: join(root, 'run-tmp'), planPath: 'plan.md', progressPath: 'progress.md' };
   return { cfg, stateDir: join(root, 'state'), logDir: join(root, 'logs') };
 }
 
@@ -32,10 +32,12 @@ test('buildPrompt substitutes placeholders', () => {
 
 test('captures output and exit code', async () => {
   const { cfg, stateDir, logDir } = setup();
+  assert.ok(cfg.tmpBase?.startsWith(cfg.projectDir + '/'), 'keep runner fixtures under the temporary project');
   const r = await runIteration({ task, cfg, stateDir, logDir, claudeBin: fake, timeoutMs: 10_000, env: { FAKE_MODE: 'ok' } });
   assert.equal(r.exitCode, 0);
   assert.equal(r.timedOut, false);
   assert.match(r.output, /"result"/);
+  assert.deepEqual(readdirSync(cfg.tmpBase), []);
   assert.equal(readdirSync(logDir).filter(f => f.startsWith('iter-')).length, 1);
   assert.equal(existsSync(join(stateDir, 'child.pid')), false);
 });
@@ -225,7 +227,6 @@ for (const executor of ['claude', 'codex']) {
   for (const mode of ['ok', 'error', 'signal', 'timeout']) {
     test(`${executor}: private TMPDIR is removed after ${mode}`, async () => {
       const { cfg, stateDir, logDir } = setup();
-      cfg.tmpBase = join(cfg.projectDir, 'run-tmp');
       const r = await runIteration({
         task, cfg, stateDir, logDir, executor, claudeBin: fakeTmp, codexBin: fakeTmp,
         timeoutMs: mode === 'timeout' ? 1000 : 10_000,
@@ -248,7 +249,6 @@ for (const executor of ['claude', 'codex']) {
 
 test('spawn failure also removes private TMPDIR', async () => {
   const { cfg, stateDir, logDir } = setup();
-  cfg.tmpBase = join(cfg.projectDir, 'run-tmp');
   const r = await runIteration({ task, cfg, stateDir, logDir, claudeBin: '/missing/executor', timeoutMs: 1000 });
   assert.match(r.output, /spawn error/);
   assert.deepEqual(readdirSync(cfg.tmpBase), []);
@@ -257,7 +257,6 @@ test('spawn failure also removes private TMPDIR', async () => {
 test('pid record failure stops the spawned process and removes its TMPDIR', async () => {
   const { cfg, stateDir, logDir } = setup();
   const { mkdirSync } = await import('node:fs');
-  cfg.tmpBase = join(cfg.projectDir, 'run-tmp');
   mkdirSync(join(stateDir, 'child.pid'), { recursive: true });
   await assert.rejects(async () => runIteration({ task, cfg, stateDir, logDir, claudeBin: fake, timeoutMs: 1000 }), { code: 'EISDIR' });
   await new Promise(resolve => setTimeout(resolve, 150));
@@ -275,7 +274,6 @@ for (const executor of ['claude', 'codex']) {
   for (const mode of ['timeout', 'group signal', 'graceful group signal']) {
     test(`${executor}: ${mode} stops a stubborn descendant with closed output before returning`, async () => {
       const { cfg, stateDir, logDir } = setup();
-      cfg.tmpBase = join(cfg.projectDir, 'run-tmp');
       let childPid;
       try {
         const r = await runIteration({
