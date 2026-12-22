@@ -1,0 +1,520 @@
+TAP version 13
+# Subtest: the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+  ---
+  duration_ms: 452.706379
+  type: 'test'
+  ...
+# Subtest: only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 2 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+  ---
+  duration_ms: 365.033611
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=false
+ok 3 - preserve queue and run history, apply once, modern=false
+  ---
+  duration_ms: 1817.950051
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=true
+ok 4 - preserve queue and run history, apply once, modern=true
+  ---
+  duration_ms: 1667.724127
+  type: 'test'
+  ...
+# Subtest: wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 5 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+  ---
+  duration_ms: 1737.660852
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-commit
+ok 6 - refuse before stopping for unconfirmed-commit
+  ---
+  duration_ms: 696.194248
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-remote
+ok 7 - refuse before stopping for unconfirmed-remote
+  ---
+  duration_ms: 769.441617
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for no-space
+ok 8 - refuse before stopping for no-space
+  ---
+  duration_ms: 660.557698
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for package-changed
+ok 9 - refuse before stopping for package-changed
+  ---
+  duration_ms: 551.714721
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for config-changed
+ok 10 - refuse before stopping for config-changed
+  ---
+  duration_ms: 511.541692
+  type: 'test'
+  ...
+# Subtest: failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 11 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+  ---
+  duration_ms: 1862.029544
+  type: 'test'
+  ...
+# Subtest: after an interrupted stop the external process recovers once, even across a second interruption
+ok 12 - after an interrupted stop the external process recovers once, even across a second interruption
+  ---
+  duration_ms: 883.327316
+  type: 'test'
+  ...
+# Subtest: legacy pending must predate the handoff and belong to its verified history
+ok 13 - legacy pending must predate the handoff and belong to its verified history
+  ---
+  duration_ms: 2371.491892
+  type: 'test'
+  ...
+# Subtest: a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 14 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+  ---
+  duration_ms: 3739.336411
+  type: 'test'
+  ...
+# Subtest: a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 15 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+  ---
+  duration_ms: 2090.8821
+  type: 'test'
+  ...
+# Subtest: reject a changed executor before taking the pause
+ok 16 - reject a changed executor before taking the pause
+  ---
+  duration_ms: 394.820582
+  type: 'test'
+  ...
+# Subtest: the service adapter checks both processes and restores only its own systemd override
+ok 17 - the service adapter checks both processes and restores only its own systemd override
+  ---
+  duration_ms: 1568.706779
+  type: 'test'
+  ...
+# Subtest: the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 18 - the isolated executor rejects live actions from a copy and wrong CLI flags
+  ---
+  duration_ms: 755.044381
+  type: 'test'
+  ...
+# Subtest: reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 19 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+  ---
+  duration_ms: 619.842899
+  type: 'test'
+  ...
+# Subtest: the external worker waits for the Git index lock without removing it
+ok 20 - the external worker waits for the Git index lock without removing it
+  ---
+  duration_ms: 1651.621168
+  type: 'test'
+  ...
+# Subtest: a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 21 - a failed handoff transfer releases only the technical pause, retaining the repository block
+  ---
+  duration_ms: 537.585307
+  type: 'test'
+  ...
+# Subtest: a crash after starting the new package recovers the prior version without a second activation
+ok 22 - a crash after starting the new package recovers the prior version without a second activation
+  ---
+  duration_ms: 2039.719387
+  type: 'test'
+  ...
+# Subtest: review: a changed upstream during the last idle check prevents shutdown
+ok 23 - review: a changed upstream during the last idle check prevents shutdown
+  ---
+  duration_ms: 702.504971
+  type: 'test'
+  ...
+# Subtest: review: the service adapter rechecks the handoff after waiting for children
+ok 24 - review: the service adapter rechecks the handoff after waiting for children
+  ---
+  duration_ms: 875.863731
+  type: 'test'
+  ...
+# Subtest: the backup check rejects losing a worker slot or changing saved settings during start
+ok 25 - the backup check rejects losing a worker slot or changing saved settings during start
+  ---
+  duration_ms: 3326.225606
+  type: 'test'
+  ...
+# Subtest: local decision policy stays pinned to the daemon without becoming an operator input
+ok 26 - local decision policy stays pinned to the daemon without becoming an operator input
+  ---
+  duration_ms: 1913.863839
+  type: 'test'
+  ...
+# Subtest: both operator entry points load only their declared dependencies without the daemon policy
+ok 27 - both operator entry points load only their declared dependencies without the daemon policy
+  ---
+  duration_ms: 34.951196
+  type: 'test'
+  ...
+# Subtest: worker history ships matching modules in the daemon and executor, preserving the rollback base
+ok 28 - worker history ships matching modules in the daemon and executor, preserving the rollback base
+  ---
+  duration_ms: 1763.821135
+  type: 'test'
+  ...
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 29 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1977.784538
+  type: 'test'
+  ...
+# Subtest: reject the committed Curator proof from before worker history
+ok 30 - reject the committed Curator proof from before worker history
+  ---
+  duration_ms: 2014.965098
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 31 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3691.334325
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 32 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 2432.693141
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 33 - fail closed on package-changed
+  ---
+  duration_ms: 2411.148151
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 34 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 2219.21476
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 35 - fail closed on partial
+  ---
+  duration_ms: 3091.34411
+  type: 'test'
+  ...
+# Subtest: fail closed on metrics-unavailable
+ok 36 - fail closed on metrics-unavailable
+  ---
+  duration_ms: 2944.203557
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 37 - fail closed on timer
+  ---
+  duration_ms: 2900.690305
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 38 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 2.637081
+  type: 'test'
+  ...
+# Subtest: packaged chat keeps the same topic across both pages and return to the old bound route
+ok 39 - packaged chat keeps the same topic across both pages and return to the old bound route
+  ---
+  duration_ms: 4359.216981
+  type: 'test'
+  ...
+# Subtest: real Caddy protects the packaged panel during installation and after rollback
+ok 40 - real Caddy protects the packaged panel during installation and after rollback
+  ---
+  duration_ms: 18818.683346
+  type: 'test'
+  ...
+# Subtest: minimal observer rights and a separate, serialized external unit
+ok 41 - minimal observer rights and a separate, serialized external unit
+  ---
+  duration_ms: 34.531916
+  type: 'test'
+  ...
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 42 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 3420.901888
+  type: 'test'
+  ...
+# Subtest: reject ambiguous commands without probing a host or using a caller-supplied path
+ok 43 - reject ambiguous commands without probing a host or using a caller-supplied path
+  ---
+  duration_ms: 573.630209
+  type: 'test'
+  ...
+# Subtest: a project curator may log a scheduled check while its settings stay intact
+ok 44 - a project curator may log a scheduled check while its settings stay intact
+  ---
+  duration_ms: 3030.973148
+  type: 'test'
+  ...
+# Subtest: restart during switching cannot replay installation or clear a late owner pause
+ok 45 - restart during switching cannot replay installation or clear a late owner pause
+  ---
+  duration_ms: 2434.86723
+  type: 'test'
+  ...
+# Subtest: an unverifiable rollback keeps the queue guarded and never claims success
+ok 46 - an unverifiable rollback keeps the queue guarded and never claims success
+  ---
+  duration_ms: 3159.172825
+  type: 'test'
+  ...
+# Subtest: review: rollback uses verified readers even when the installed package is damaged
+ok 47 - review: rollback uses verified readers even when the installed package is damaged
+  ---
+  duration_ms: 3741.409697
+  type: 'test'
+  ...
+# Subtest: both releases pin the exact TLS login and the authenticated route on that site
+ok 48 - both releases pin the exact TLS login and the authenticated route on that site
+  ---
+  duration_ms: 7.56714
+  type: 'test'
+  ...
+# Subtest: both probes reject a missing challenge or redirect before sending credentials
+ok 49 - both probes reject a missing challenge or redirect before sending credentials
+  ---
+  duration_ms: 4.895982
+  type: 'test'
+  ...
+# Subtest: parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 50 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+  ---
+  duration_ms: 2650.60703
+  type: 'test'
+  ...
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 51 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 7199.581227
+  type: 'test'
+  ...
+# Subtest: operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+ok 52 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+  ---
+  duration_ms: 12622.777443
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"system-curator","phase":"waiting","version":"db1b132aac991235a39ae24cb4330ffed097d8d6aed2eca68b150b702ba79412","matched":["id","runId","planId","head"]}
+# Subtest: prepare missing systemCurator only after owner verification and return the exact old config
+ok 53 - prepare missing systemCurator only after owner verification and return the exact old config
+  ---
+  duration_ms: 165.741684
+  type: 'test'
+  ...
+# Subtest: review: a rejected return keeps the active Curator and permits a verified retry
+ok 54 - review: a rejected return keeps the active Curator and permits a verified retry
+  ---
+  duration_ms: 4239.966903
+  type: 'test'
+  ...
+# Subtest: review: preserve an operator edit between config validation and replacement
+ok 55 - review: preserve an operator edit between config validation and replacement
+  ---
+  duration_ms: 391.129812
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=false
+ok 56 - review: pending isolated rejection requires a confirmed retry, neighbor=false
+  ---
+  duration_ms: 3365.872546
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=true
+ok 57 - review: pending isolated rejection requires a confirmed retry, neighbor=true
+  ---
+  duration_ms: 3483.301359
+  type: 'test'
+  ...
+# Subtest: reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+ok 58 - reproducible page carries the reviewed Markdown module, old module URL remains for old tabs
+  ---
+  duration_ms: 130.707084
+  type: 'test'
+  ...
+# Subtest: preflight leaves no request, one switch, verified backup and explicit return without replay
+ok 59 - preflight leaves no request, one switch, verified backup and explicit return without replay
+  ---
+  duration_ms: 897.529603
+  type: 'test'
+  ...
+# Subtest: reject changed page or module, including a local edit during the HTTP check
+ok 60 - reject changed page or module, including a local edit during the HTTP check
+  ---
+  duration_ms: 269.49684
+  type: 'test'
+  ...
+# Subtest: failed post-switch probe rolls back once and preserves the failure in the receipt
+ok 61 - failed post-switch probe rolls back once and preserves the failure in the receipt
+  ---
+  duration_ms: 471.630509
+  type: 'test'
+  ...
+# Subtest: never overwrite an edited active file or trust a damaged backup on return
+ok 62 - never overwrite an edited active file or trust a damaged backup on return
+  ---
+  duration_ms: 889.368264
+  type: 'test'
+  ...
+# Subtest: simultaneous attempts and unknown outcomes cannot reserve a second handoff
+ok 63 - simultaneous attempts and unknown outcomes cannot reserve a second handoff
+  ---
+  duration_ms: 378.114201
+  type: 'test'
+  ...
+# Subtest: only Task 8 on the reviewed commit and package may hand off
+ok 64 - only Task 8 on the reviewed commit and package may hand off
+  ---
+  duration_ms: 40.786434
+  type: 'test'
+  ...
+# Subtest: reject a different Curator receipt, server or installed tree even with valid HTML
+ok 65 - reject a different Curator receipt, server or installed tree even with valid HTML
+  ---
+  duration_ms: 71.480684
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 66 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 11169.25621
+  type: 'test'
+  ...
+# Subtest: isolated mode rejects all live operations
+ok 67 - isolated mode rejects all live operations
+  ---
+  duration_ms: 516.12792
+  type: 'test'
+  ...
+# Subtest: preflight verifies a disposable backup and exchange, status checks the retained original
+ok 68 - preflight verifies a disposable backup and exchange, status checks the retained original
+  ---
+  duration_ms: 613.785375
+  type: 'test'
+  ...
+# Subtest: an interrupted switch can only return, and failed verification does not claim a rollback
+ok 69 - an interrupted switch can only return, and failed verification does not claim a rollback
+  ---
+  duration_ms: 558.147096
+  type: 'test'
+  ...
+# Subtest: a process change during preparation prevents any exposure of the new page
+ok 70 - a process change during preparation prevents any exposure of the new page
+  ---
+  duration_ms: 276.981126
+  type: 'test'
+  ...
+# Subtest: a rewritten receipt cannot authorize a different page even with a matching digest
+ok 71 - a rewritten receipt cannot authorize a different page even with a matching digest
+  ---
+  duration_ms: 432.973218
+  type: 'test'
+  ...
+# Subtest: operator checks shell base, recovers a lost reply through status only
+ok 72 - operator checks shell base, recovers a lost reply through status only
+  ---
+  duration_ms: 9635.618723
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"unified-shell","phase":"applied","version":"6adff8c7a096cf995a7b44ba9f1cf826b6367e91480a7cfa3b64a9360c15c62d","matched":["id","runId","planId","head"]}
+# Subtest: changed owner file blocks the shell: local.png
+ok 73 - changed owner file blocks the shell: local.png
+  ---
+  duration_ms: 4155.321647
+  type: 'test'
+  ...
+# Subtest: changed owner file blocks the shell: lib/decide.mjs
+ok 74 - changed owner file blocks the shell: lib/decide.mjs
+  ---
+  duration_ms: 4016.986902
+  type: 'test'
+  ...
+# (node:1311691) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+ok 75 - snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+  ---
+  duration_ms: 514.2457
+  type: 'test'
+  ...
+# Assignment fields: account, allowSolo, attempt, executor, finishedAt, heartbeatAt, lastOutputAt, locks, maxAttempts, model, planHash, planId, planPath, planTitle, process, profile, progressPath, project, projectDir, pushStatus, reports, revision, runId, startedAt, taskId, taskTitle, tmpDir, total, workerNumber, workload
+# Subtest: one assignment transaction reserves a free number, including after 2 → 1 → 2
+ok 76 - one assignment transaction reserves a free number, including after 2 → 1 → 2
+  ---
+  duration_ms: 435.361718
+  type: 'test'
+  ...
+# Subtest: empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+ok 77 - empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+  ---
+  duration_ms: 355.132855
+  type: 'test'
+  ...
+# Subtest: global pause and exclusive work affect only available slots, no scheduler side effects
+ok 78 - global pause and exclusive work affect only available slots, no scheduler side effects
+  ---
+  duration_ms: 188.443587
+  type: 'test'
+  ...
+# Subtest: two legacy runs have no known numbers and stale controls cannot revive a lost observation
+ok 79 - two legacy runs have no known numbers and stale controls cannot revive a lost observation
+  ---
+  duration_ms: 243.978657
+  type: 'test'
+  ...
+# Subtest: observation records only changes, closes gaps at the last heartbeat and bounds growth
+ok 80 - observation records only changes, closes gaps at the last heartbeat and bounds growth
+  ---
+  duration_ms: 169.744418
+  type: 'test'
+  ...
+# Subtest: scheduler distinguishes CPU, configuration, quota, login and local plan holds
+ok 81 - scheduler distinguishes CPU, configuration, quota, login and local plan holds
+  ---
+  duration_ms: 190.127382
+  type: 'test'
+  ...
+# Subtest: dispatcher records a quota wait and a clean stop without recording account names
+ok 82 - dispatcher records a quota wait and a clean stop without recording account names
+  ---
+  duration_ms: 461.355776
+  type: 'test'
+  ...
+# Subtest: unchanged polls do not write, a policy change with the same reason is recorded
+ok 83 - unchanged polls do not write, a policy change with the same reason is recorded
+  ---
+  duration_ms: 2057.055799
+  type: 'test'
+  ...
+# Subtest: abrupt loss and restart preserve the same attempt, graceful stop ends observation
+ok 84 - abrupt loss and restart preserve the same attempt, graceful stop ends observation
+  ---
+  duration_ms: 1155.147721
+  type: 'test'
+  ...
+1..84
+# tests 84
+# suites 0
+# pass 84
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 101588.63657
+exit=0

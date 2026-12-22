@@ -48,7 +48,7 @@ const beforeCurator = {
 };
 export const metricsFiles = ['web/server.mjs', 'web/server-metrics.mjs'];
 const runtime = [...pairs, ...Object.keys(beforeCurator), 'lib/git-delivery.mjs', 'lib/overview.mjs',
-  'lib/worker-resources.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-state.mjs',
+  'lib/worker-quotas.mjs', 'lib/worker-resources.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-state.mjs',
   'lib/system-curator.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
   'web/index.html', ...metricsFiles, 'web/chat-routes.mjs', 'web/system-curator.mjs', 'web/system-curator.caddy',
   'scripts/pult-gate.mjs', 'systemd/' + observer, 'systemd/' + timer];

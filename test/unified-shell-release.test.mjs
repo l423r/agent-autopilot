@@ -145,6 +145,8 @@ test('only Task 8 on the reviewed commit and package may hand off', async () => 
   const state = { runs: { current: run }, blocks: {} };
   const allow = (plan, log) => authorize(state, root, 'abcdef', plan, log, version);
   assert.equal(allow(text, proof), 'current');
+  const beforeHistory = '4166abb190902fa84b24164da6e9b8af0da05a184f28e2071c8ec6e6a15682df';
+  assert.throws(() => allow(text, proof.replace(version, beforeHistory)), /missing-review/);
   assert.throws(() => allow(text, proof + '0'), /missing-review/);
   assert.throws(() => allow(text.replace('[x]', '[ ]'), proof), /wrong-task/);
   run.revision = 'different';
@@ -291,7 +293,8 @@ test('operator checks shell base, recovers a lost reply through status only', as
   options.authorize = () => f.run.runId;
   const invoke = mode => validate => release(mode, { ...options, validate });
   await operatorTransfer('preflight', f.gate, invoke('preflight'));
-  for (const shared of ['lib/worker-state.mjs', 'web/server-metrics.mjs', 'web/server.mjs', 'web/index.html']) {
+  for (const shared of ['lib/worker-state.mjs', 'lib/worker-quotas.mjs', 'web/server-metrics.mjs',
+    'web/server.mjs', 'web/index.html']) {
     appendFileSync(f.path(shared), '// concurrent edit');
     await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('operator used edited code')), /source-changed/);
     assert.match(read(f.path(shared)), /concurrent edit/);

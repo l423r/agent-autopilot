@@ -60,6 +60,31 @@ test('both operator entry points load only their declared dependencies without t
   await import(join(home, 'scripts/unified-shell-release.mjs'));
 });
 
+test('worker history ships matching modules in the daemon and executor, preserving the rollback base', async t => {
+  const { build, previousFixture, verify } = await api();
+  const shell = await import('../scripts/unified-shell-release.mjs');
+  const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
+  const pkg = build(dir, old, old.hashes), page = shell.build().manifest;
+  assert.equal(page.curator, pkg.version);
+  for (const name of ['dispatcher', 'queue', 'worker-quotas', 'worker-snapshot', 'worker-state']) {
+    const file = 'lib/' + name + '.mjs';
+    const hash = sha(readFileSync(file));
+    assert.equal(pkg.inputs[file], hash, file);
+    if (name !== 'dispatcher') assert.equal(page.inputs[file], hash, file);
+    for (const key of ['next', 'executor'])
+      assert.equal(sha(readFileSync(join(dir, key, file))), hash, key + '/' + file);
+  }
+  const quotas = 'lib/worker-quotas.mjs';
+  const previous = read(join(old.git, quotas));
+  assert.notEqual(previous, read(quotas));
+  assert.equal(read(join(dir, 'previous', quotas)), previous);
+  for (const key of ['next', 'executor']) {
+    put(join(dir, key, quotas), previous);
+    assert.throws(() => verify(dir, pkg, key), /package-changed/);
+  }
+  verify(dir, pkg, 'previous');
+});
+
 test('pin both installed packages, the verified runtime, timer and external executor', async t => {
   const { build, verify, version, previousFixture } = await api();
   const home = temp(t), dir = join(home, 'release');
@@ -162,8 +187,8 @@ async function fixture(t, proof) {
     calls, request, step, finish, io, old };
 }
 
-test('require the committed review and exact rehearsal version', async t => {
-  const f = await fixture(t, 'a'.repeat(64));
+test('reject the committed Curator proof from before worker history', async t => {
+  const f = await fixture(t, '273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2');
   assert.throws(f.request, /missing-review/);
   assert.equal(f.state().policyGuard, undefined);
 });
@@ -664,7 +689,8 @@ test('parallel package has a distinct digest and only the reviewed changes over 
     assert.equal(laneCpus(0, 'Cpus_allowed_list: 0-4'), '0,1,2');
     assert.equal(laneCpus(1, 'Cpus_allowed_list: 0-4'), '3,4');
   }
-  for (const name of ['lib/runner.mjs', 'lib/test-postgres-guard.mjs', 'lib/worker-git.mjs', 'lib/worker-transfer.mjs', 'lib/queue.mjs', 'autopilot.mjs']) {
+  for (const name of ['lib/runner.mjs', 'lib/test-postgres-guard.mjs', 'lib/worker-git.mjs', 'lib/worker-transfer.mjs',
+    'lib/queue.mjs', 'lib/worker-quotas.mjs', 'autopilot.mjs']) {
     const file = join(old.git, name), saved = read(file);
     appendFileSync(file, '// unexpected change');
     assert.throws(() => pairBase(old.git, old.isolation), /incompatible-git/);
@@ -776,7 +802,7 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
   const prep = await operatorTransfer('preflight', f.gate, ready);
   assert.equal(prep.phase, 'ready');
   for (const file of ['lib/worker-state.mjs', 'lib/worker-snapshot.mjs', 'lib/dispatcher.mjs', 'web/chat-routes.mjs',
-    'web/server-metrics.mjs', 'lib/now.mjs']) {
+    'web/server-metrics.mjs', 'lib/now.mjs', 'lib/queue.mjs', 'lib/worker-quotas.mjs']) {
     appendFileSync(f.path(file), '// concurrent edit');
     await assert.rejects(handoff(), /source-changed/);
     assert.match(read(f.path(file)), /concurrent edit/);
