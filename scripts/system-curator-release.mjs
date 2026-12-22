@@ -16,7 +16,7 @@ import { gitSync } from '../lib/worker-resources.mjs';
 import { recovery, chatsFree, confirm, digest, drained, fileHashes, finish, gitBusy, guard, preserved, ready, record,
   request as requestRelease, snapshot, space, status } from './git-isolation-release.mjs';
 
-import { operatorBinding, operatorModules, operatorTransfer } from './operator-release.mjs';
+import { operatorBinding, operatorModules, operatorTransfer, runReleaseCli } from './operator-release.mjs';
 export { operatorTransfer, checkout, journal, installed, worker, units, system, property, checkBases,
   liveHost, liveStatus, safe, stat, bytes, json, inspect, sha, check };
 
@@ -64,7 +64,6 @@ export const serviceModules = ['accounts', 'codex-limits', 'curator-help', 'desk
   .map(name => 'lib/' + name + '.mjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
-const reason = e => /^[a-z-]+$/.test(e.message) ? e.message : 'check-failed';
 // Only fixed identifiers belong in a receipt. A fetch cause can contain a
 // socket, and even a single-word error message can be a password.
 const releaseReasons = new Set(`backup-corrupt backup-mismatch base-changed busy chats-failed config-changed
@@ -1073,6 +1072,5 @@ async function liveStatus(mode) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { console.log(JSON.stringify(await main(...process.argv.slice(2)))); }
-  catch (error) { console.error(reason(error)); process.exitCode = 1; }
+  void runReleaseCli(main);
 }

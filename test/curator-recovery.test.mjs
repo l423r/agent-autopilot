@@ -4,14 +4,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { authorize, digest, status } from '../scripts/git-isolation-release.mjs';
 import * as curator from '../scripts/system-curator-release.mjs';
 import * as shell from '../scripts/unified-shell-release.mjs';
 import { assignment } from './fixtures/release-operator.mjs';
 import { processIdentity } from '../lib/pidfile.mjs';
 import { tmpIdentity } from '../lib/tmpclean.mjs';
-import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
+import { assignRun, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { fixture, git } from './fixtures/parallel.mjs';
 
 const plan = 'docs/plans/2026-12-22-curator-recovery.md';
@@ -233,6 +233,115 @@ test('recovery binds the isolated assignment and atomically archives the first r
   assert.equal(statSync(archive).mode & 0o077, 0);
   assert.equal(read(join(archive, 'finished')), 'rolled-back');
   assert.equal(read(join(dir, 'original/receipt.json')), read(join(archive, 'receipt.json')));
+});
+
+// Adapt only host paths and service probes in a private copy. Node runs the
+// actual entry points and resolves their imports without preloading modules.
+function cliHost(t, home, dir, old, executor = false) {
+  const f = fixture(t, ['app']);
+  const repo = f.path('app'), cfg = { ...f.cfg, autopilotDir: repo };
+  put(join(repo, 'config.json'), cfg);
+  const root = executor ? join(dir, 'executor') : repo;
+  if (!executor) {
+    for (const file of Object.keys(shell.build().manifest.inputs)) put(join(root, file), read(file));
+    put(join(root, 'scripts/curator-recovery.mjs'), read('scripts/curator-recovery.mjs')
+      .replace("'/var/lib/agent-autopilot-unified-shell'", JSON.stringify(join(home, 'shell'))));
+    put(join(root, 'scripts/unified-shell-release.mjs'), read('scripts/unified-shell-release.mjs')
+      .replace("'/root/agent-autopilot'", JSON.stringify(repo)));
+  }
+  const units = join(home, 'units');
+  put(join(units, curator.worker), curator.unitFor(dir));
+  const properties = { ActiveState: 'inactive', LoadState: 'loaded', MainPID: '0',
+    FragmentPath: join(units, curator.worker), DropInPaths: '', UnitFileState: 'enabled', NeedDaemonReload: 'no' };
+  const script = 'scripts/system-curator-release.mjs';
+  let source = read(join(root, script))
+    .replace("'/root/agent-autopilot'", JSON.stringify(repo))
+    .replace("'/var/lib/agent-autopilot-system-curator'", JSON.stringify(dir))
+    .replace("'/etc/systemd/system'", JSON.stringify(units))
+    .replace(/const system = .*;/, "const system = () => { throw Error('unexpected-service'); };")
+    .replace(/const property = .*;/, executor ? 'const property = () => String(process.pid);'
+      : 'const property = (unit, key) => (' + JSON.stringify(properties) + ')[key];')
+    .replace(/function liveHost\(dir\) \{[\s\S]*?\n\}/, "function liveHost() { return { cfg: json(join(checkout, 'config.json')) }; }")
+    .replace(/function checkBases\(previous\) \{[\s\S]*?\n\}/, 'function checkBases() { return ' + JSON.stringify(old.hashes) + '; }');
+  if (executor) source = source.replace(/web: '[a-f0-9]{64}',/, "web: '" + old.hashes.web + "',");
+  assert.doesNotMatch(source, /\/usr\/bin\/systemctl|\/var\/lib\/agent-autopilot-system-curator'|function liveHost\(dir\)/);
+  put(join(root, script), source);
+  const run = (name, mode, runId) => {
+    const child = spawnSync(process.execPath, ['scripts/' + name + '.mjs', mode, '--live'], {
+      cwd: root, encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL',
+      env: { HOME: home, TMPDIR: home, PATH: process.env.PATH, TZ: 'UTC', GIT_ALLOW_PROTOCOL: 'file',
+        GIT_CONFIG_NOSYSTEM: '1', AUTOPILOT_RELEASE_RUN: runId },
+    });
+    assert.ifError(child.error);
+    assert.equal(child.signal, null);
+    assert.notEqual(child.status, 13, child.stderr);
+    assert.doesNotMatch(child.stderr, /unsettled top-level await/i);
+    return child;
+  };
+  return { cfg, root, run, state: f.state };
+}
+
+test('ESM CLI preflight reaches the shell build after validating the original rollback', t => {
+  const { home, dir, old, install } = base(t);
+  const { cfg, root, run, state } = cliHost(t, home, dir, old);
+  const s = state();
+  const assigned = assignRun(cfg.stateDir, s.version, { planId: s.primaryPlanId, taskId: 'Task 4',
+    revision: git(root, 'rev-parse', 'HEAD'), tmpDir: home, reports: { destination: 'fixture' } });
+  const runId = assigned.events.at(-1).runId;
+  install(cfg, 'fixture');
+  const before = digest(dir);
+  put(join(root, 'web/index.html'), 'missing Markdown import');
+  const child = run('curator-recovery', 'preflight', runId);
+  assert.equal(child.stderr, 'unexpected-import\n');
+  assert.equal(child.status, 1);
+  assert.equal(child.stdout, '');
+  assert.equal(digest(dir), before);
+  assert.equal(existsSync(join(cfg.stateDir, 'release-' + runId + '.json')), false);
+});
+
+test('ESM CLI execute loads recovery and returns exactly one refusal for an unsafe claim', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'execute-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const dir = join(home, 'release'), old = curator.previousFixture(home);
+  const pkg = curator.build(dir, old, old.hashes);
+  const shared = 'scripts/operator-release.mjs';
+  const hash = sha(read(shared));
+  assert.equal(pkg.inputs[shared], hash);
+  assert.equal(shell.build().manifest.inputs[shared], hash);
+  assert.equal(sha(read(join(dir, 'executor', shared))), hash);
+  const { cfg, root, run } = cliHost(t, home, dir, old, true);
+  const operator = await import(join(root, 'scripts/system-curator-release.mjs'));
+  pkg.inputs = operator.inputs();
+  pkg.version = operator.version();
+  pkg.versions.executor = digest(root);
+  put(join(dir, 'manifest.json'), pkg);
+  const runId = randomUUID();
+  const claim = join(cfg.stateDir, 'release-' + runId + '.json');
+  put(claim, { phase: 'claimed' });
+  chmodSync(claim, 0o644);
+  put(join(dir, 'receipt.json'), { id: randomUUID(), runId, phase: 'requested', recovery: {},
+    version: pkg.version, versions: pkg.versions, manifest: sha(read(join(dir, 'manifest.json'))) });
+  const child = run('system-curator-release', 'execute');
+  assert.equal(child.stderr, '');
+  assert.equal(child.status, 0);
+  const receipt = status(dir);
+  assert.equal(receipt.phase, 'refused');
+  assert.equal(receipt.reason, 'unsafe-permissions');
+  assert.equal(child.stdout, JSON.stringify(receipt) + '\n');
+  assert.equal(read(join(dir, 'finished')), 'refused');
+});
+
+test('ESM CLI status checks the shell for a replaced Curator page', t => {
+  const { home, dir, old } = base(t);
+  const { run } = cliHost(t, home, dir, old);
+  put(join(dir, 'receipt.json'), { phase: 'applied' });
+  put(join(dir, 'next/web/index.html'), 'changed');
+  for (const script of ['system-curator-release', 'unified-shell-release']) {
+    const child = run(script, 'status');
+    assert.equal(child.stderr, 'unsupported-config\n');
+    assert.equal(child.status, 1);
+    assert.equal(child.stdout, '');
+  }
 });
 
 test('CLI only allows isolated rehearsal here and refuses path or command overrides', () => {

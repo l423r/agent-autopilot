@@ -13,6 +13,7 @@ import { withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.
 import { RUN_TMP_BASE, tmpIdentity } from '../lib/tmpclean.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
 import { loadWorkerState, uuid } from '../lib/worker-snapshot.mjs';
+import { runReleaseCli } from './operator-release.mjs';
 import { digest, recovery, space, record, gitBusy } from './git-isolation-release.mjs';
 import { worker, unitFor, safe, stat, bytes, json, inspect, sha, check, exchange, build, request, operatorTransfer,
   version, inputs, journal, checkout, installed, units, property, system, checkBases, liveHost, stageProxy,
@@ -272,9 +273,5 @@ async function main(mode, flag) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { console.log(JSON.stringify(await main(...process.argv.slice(2)))); }
-  catch (error) {
-    console.error(/^[a-z-]+$/.test(error.message) ? error.message : 'check-failed');
-    process.exitCode = 1;
-  }
+  void runReleaseCli(main);
 }

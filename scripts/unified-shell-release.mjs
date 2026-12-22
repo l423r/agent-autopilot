@@ -10,6 +10,7 @@ import { checkTree, exchange, metricsFiles, operatorFiles, serviceModules, opera
   originalHtml as previous, originalMarkdown as oldMarkdown, version as curatorVersion,
   verify as verifyPackage } from './system-curator-release.mjs';
 import { verifyClaim } from './curator-recovery.mjs';
+import { runReleaseCli } from './operator-release.mjs';
 import { digest, recovery } from './git-isolation-release.mjs';
 import { isDeepStrictEqual as same } from 'node:util';
 import { parsePlan, nextTask } from '../lib/plan.mjs';
@@ -342,13 +343,6 @@ async function main(mode, flag) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    const result = await main(...process.argv.slice(2));
-    console.log(JSON.stringify(result));
-    if (result.phase === 'rollback-failed' || (process.argv[2] === 'handoff' && result.phase !== 'applied'))
-      process.exitCode = 1;
-  } catch (error) {
-    console.error(reason(error));
-    process.exitCode = 1;
-  }
+  void runReleaseCli(main, result => result.phase === 'rollback-failed'
+    || (process.argv[2] === 'handoff' && result.phase !== 'applied'));
 }
