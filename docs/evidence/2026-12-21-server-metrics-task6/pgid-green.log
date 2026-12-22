@@ -1,0 +1,32 @@
+2026-12-22 07:32:34 UTC
+$ processIdentity(process.pid) fields, then TZ=UTC node --test --test-concurrency=1 --test-name-pattern='waits for the actual worker process|two Task 1 assignments' test/pult-release.test.mjs test/worker-state.test.mjs
+{
+  pidPositive: true,
+  pgid: 2,
+  bootIdPresent: true,
+  startTimeNumeric: true
+}
+TAP version 13
+# Subtest: waits for the actual worker process even after the journal is finalized
+ok 1 - waits for the actual worker process even after the journal is finalized
+  ---
+  duration_ms: 205.14704
+  type: 'test'
+  ...
+# Subtest: two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 2 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+  ---
+  duration_ms: 123.382707
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 857.322779
+2026-12-22 07:32:35 UTC
+exit=0

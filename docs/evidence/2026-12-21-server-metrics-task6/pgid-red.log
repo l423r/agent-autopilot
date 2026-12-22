@@ -1,0 +1,60 @@
+2026-12-22 07:32:33 UTC
+$ processIdentity(process.pid) fields, then TZ=UTC node --test --test-concurrency=1 --test-name-pattern='waits for the actual worker process|two Task 1 assignments' test/pult-release.test.mjs test/worker-state.test.mjs
+{
+  pidPositive: true,
+  pgid: 0,
+  bootIdPresent: true,
+  startTimeNumeric: true
+}
+TAP version 13
+# Subtest: waits for the actual worker process even after the journal is finalized
+not ok 1 - waits for the actual worker process even after the journal is finalized
+  ---
+  duration_ms: 83.911399
+  type: 'test'
+  location: '<worktree>/test/pult-release.test.mjs:507:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file://<worktree>/lib/worker-snapshot.mjs:22:18)
+    validate (file://<worktree>/lib/worker-snapshot.mjs:148:7)
+    file://<worktree>/lib/worker-snapshot.mjs:199:57
+    withStateLock (file://<worktree>/lib/state-files.mjs:22:20)
+    updateWorkerState (file://<worktree>/lib/worker-snapshot.mjs:186:10)
+    TestContext.<anonymous> (file://<worktree>/test/pult-release.test.mjs:511:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: two Task 1 assignments have independent identities, reports and a safe return to one worker
+not ok 2 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+  ---
+  duration_ms: 87.790878
+  type: 'test'
+  location: '<worktree>/test/worker-state.test.mjs:174:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file://<worktree>/lib/worker-snapshot.mjs:22:18)
+    validate (file://<worktree>/lib/worker-snapshot.mjs:148:7)
+    file://<worktree>/lib/worker-snapshot.mjs:199:57
+    withStateLock (file://<worktree>/lib/state-files.mjs:22:20)
+    updateWorkerState (file://<worktree>/lib/worker-snapshot.mjs:186:10)
+    Module.updateRun (file://<worktree>/lib/worker-state.mjs:204:10)
+    TestContext.<anonymous> (file://<worktree>/test/worker-state.test.mjs:202:13)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 680.432822
+2026-12-22 07:32:34 UTC
+exit=1

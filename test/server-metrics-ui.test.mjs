@@ -219,6 +219,30 @@ test('Статус открывает графики, а уход и возвр�
   assert.ok(await summary.evaluate(node => node.parentElement.open));
 });
 
+test('На телефоне обе области раскрытия ресурсов не меньше 44 × 44 px', async t => {
+  const { page, resources, opening } = await panel(t, 360);
+  await opening();
+  await visibleText(resources, 'Осталось 89%');
+  const targets = resources.locator('summary');
+  assert.equal(await targets.count(), 2);
+  const small = [];
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const target of await targets.all()) {
+      for (const open of [false, true]) {
+        assert.equal(await target.evaluate(node => node.parentElement.open), open);
+        const box = await target.boundingBox();
+        assert.ok(box);
+        if (box.height < 44 || box.width < 44) {
+          small.push({ width, label: await target.innerText(), open, height: box.height });
+        }
+        await target.press('Enter');
+      }
+    }
+  }
+  assert.deepEqual(small, []);
+});
+
 test('Дробные показания памяти не сдвигают раскрытые графики на узком экране', async t => {
   const { page, resources, summary, opening } = await panel(t, 390);
   let current = snapshot(1, 2);

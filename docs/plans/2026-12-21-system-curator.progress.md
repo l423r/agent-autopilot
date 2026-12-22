@@ -158,3 +158,11 @@ System-Curator-Verified: review full rehearse 78112f4e9fa75fe997fd3da388b516a8bc
 System-Curator-Verified: review full rehearse 012a8aa7ad9c9e6e4a44a62941846be61d180fe6e6ad1ad034d1d54e6eaad165
 
 - 2026-12-22 00:59:49 UTC Task 8: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: выбрать состав повторно проверяемого выпуска Куратора и пульта с учётом нового API метрик и обеспечить участие доверенного оператора. В `a58b60a` план совместимости закрыт (5/5), но `git diff ca79aff HEAD` и пересчёт `version()` на Node v22.23.3 показали изменение [web/server.mjs](../../web/server.mjs#L234) относительно [манифеста](../evidence/2026-12-21-release-host-task3/checks.log#L30) (1 из 44 файлов). [Ревью, тесты и репетиция](../release-compatibility-result.md#актуальная-проверенная-пара) подтверждают `012a8aa7ad9c…`, для `c8c70d8d4130…` в HEAD нет [обязательного подтверждения](../../scripts/operator-release.mjs#L96). Новый маршрут загружает `web/server-metrics.mjs`, которого нет в [составе пакета](../../scripts/system-curator-release.mjs#L49) и стендовой базе `fd90571`. Запрос оператору не создавался, рабочие проверки и передача не запускались, сервер не менялся, откат не требовался.
+
+## Проверка выпуска с мониторингом
+
+- 22 декабря 2026 года, Node v22.23.3. [Независимое ревью и проверка исправления](2026-12-21-server-metrics.progress.md#task-6-независимое-ревью-и-итоговые-тесты) · [Манифесты](../evidence/2026-12-21-server-metrics-task6/after.log) · [Сверка протоколов](../evidence/2026-12-21-server-metrics-task6/checks.log).
+- `TZ=UTC npm test` — [1707/1707](../evidence/2026-12-21-server-metrics-task6/curator.log#L10567), код 0.
+- `node scripts/system-curator-release.mjs rehearse --isolated` — [31/31, rehearsed](../evidence/2026-12-21-server-metrics-task6/rehearsal-curator.log#L192), код 0. Ошибок, пропусков и отмен нет. Проверены API со старой страницей, отказ при недоступности метрик, оба перехода и возврат к исходным пакетам. Проверка проведена на стенде. Выкладки на сервер не было.
+
+System-Curator-Verified: review full rehearse 273ee9e896a91c422061886a32d611fdcab5b8e57cca7a9ce78ae62586b7e5d2

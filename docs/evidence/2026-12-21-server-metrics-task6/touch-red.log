@@ -1,0 +1,127 @@
+2026-12-22 07:13:01 UTC
+$ TZ=UTC node --test --test-name-pattern=обе области test/server-metrics-ui.test.mjs
+TAP version 13
+# Subtest: На телефоне обе области раскрытия ресурсов не меньше 44 × 44 px
+not ok 1 - На телефоне обе области раскрытия ресурсов не меньше 44 × 44 px
+  ---
+  duration_ms: 2061.641508
+  type: 'test'
+  location: '<worktree>/test/server-metrics-ui.test.mjs:222:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   {
+    +     height: 40.296875,
+    +     label: 'Графики и подробности',
+    +     open: false,
+    +     width: 360
+    +   },
+    +   {
+    +     height: 40.296875,
+    +     label: 'Графики и подробности',
+    +     open: true,
+    +     width: 360
+    +   },
+    +   {
+    +     height: 28.84375,
+    +     label: 'Окна и свежесть лимитов',
+    +     open: false,
+    +     width: 360
+    +   },
+    +   {
+    +     height: 38.84375,
+    +     label: 'Окна и свежесть лимитов',
+    +     open: true,
+    +     width: 360
+    +   },
+    +   {
+    +     height: 40.296875,
+    +     label: 'Графики и подробности',
+    +     open: false,
+    +     width: 390
+    +   },
+    +   {
+    +     height: 40.296875,
+    +     label: 'Графики и подробности',
+    +     open: true,
+    +     width: 390
+    +   },
+    +   {
+    +     height: 28.84375,
+    +     label: 'Окна и свежесть лимитов',
+    +     open: false,
+    +     width: 390
+    +   },
+    +   {
+    +     height: 38.84375,
+    +     label: 'Окна и свежесть лимитов',
+    +     open: true,
+    +     width: 390
+    +   }
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      width: 360
+      label: 'Графики и подробности'
+      open: false
+      height: 40.296875
+    1:
+      width: 360
+      label: 'Графики и подробности'
+      open: true
+      height: 40.296875
+    2:
+      width: 360
+      label: 'Окна и свежесть лимитов'
+      open: false
+      height: 28.84375
+    3:
+      width: 360
+      label: 'Окна и свежесть лимитов'
+      open: true
+      height: 38.84375
+    4:
+      width: 390
+      label: 'Графики и подробности'
+      open: false
+      height: 40.296875
+    5:
+      width: 390
+      label: 'Графики и подробности'
+      open: true
+      height: 40.296875
+    6:
+      width: 390
+      label: 'Окна и свежесть лимитов'
+      open: false
+      height: 28.84375
+    7:
+      width: 390
+      label: 'Окна и свежесть лимитов'
+      open: true
+      height: 38.84375
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree>/test/server-metrics-ui.test.mjs:243:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3414.631605
+2026-12-22 07:13:05 UTC
+exit=1
