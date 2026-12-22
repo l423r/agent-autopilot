@@ -1,0 +1,50 @@
+TAP version 13
+# Subtest: 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+not ok 1 - 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+  ---
+  duration_ms: 7466.948241
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:469:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+      - waiting for locator('#overview-queue').getByText('Нет предстоящих планов') to be visible
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:489:49)
+  ...
+# Subtest: 45 позиций · Статус и План сохраняют адреса команд и место при возврате из выполненного плана
+not ok 2 - 45 позиций · Статус и План сохраняют адреса команд и место при возврате из выполненного плана
+  ---
+  duration_ms: 1811.355991
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:536:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok((await completed.locator('summary').boundingBox()).y < (await first.boundingBox()).y)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:551:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11326.269169
+exit 1

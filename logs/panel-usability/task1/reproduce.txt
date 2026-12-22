@@ -1,0 +1,121 @@
+TAP version 13
+# Subtest: 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+not ok 1 - 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+  ---
+  duration_ms: 1574.273951
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:467:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+    +   '01',
+    +   '02',
+    +   '03'
+    -   '10',
+    -   '11',
+    -   '12'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '10'
+    1: '11'
+    2: '12'
+  actual:
+    0: '01'
+    1: '02'
+    2: '03'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:473:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 45 позиций · План открывает фактическую работу, поздняя очередь и возврат не сдвигают чтение
+not ok 2 - 45 позиций · План открывает фактическую работу, поздняя очередь и возврат не сдвигают чтение
+  ---
+  duration_ms: 1381.265577
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:495:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Работа №9 — выполнено 0 из 1/. Input:
+
+    'Стенд\nв работе · готово\nРабота №1 — выполнено 11 из 11'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Стенд
+    в работе · готово
+    Работа №1 — выполнено 11 из 11
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:505:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: выполненный план на паузе не попадает в предстоящую работу
+not ok 3 - выполненный план на паузе не попадает в предстоящую работу
+  ---
+  duration_ms: 121.575034
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview.test.mjs:246:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+        [
+          1,
+    +     'paused'
+    -     'done'
+        ],
+        [
+          2,
+          null
+        ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 1
+      1: 'done'
+    1:
+      0: 2
+      1: ~
+  actual:
+    0:
+      0: 1
+      1: 'paused'
+    1:
+      0: 2
+      1: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview.test.mjs:251:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4102.362652
+exit 1

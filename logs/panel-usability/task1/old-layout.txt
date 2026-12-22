@@ -1,0 +1,74 @@
+TAP version 13
+# Subtest: обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+not ok 1 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+  ---
+  duration_ms: 5194.230612
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:245:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+        'caf22bb1ce40e713931e73445b92626701237e161694b7cfd7e7d88b6b5d2623',
+        '23c81d69ebab9b31a274a21a1d4259911ddf0e4a2341619a004690269855914f',
+        '029fa5913ff298ddf57a9f8e1aae79af0b088bd4fcae74940be23149fe8628bc',
+    -   'fe42f5397abcbc6afed699cb3b27cc88d344e0cbb1a661189b89d27bf71ba1a6',
+        '83b4362ac6061800f96fb118e319adabacca176bc24d2556dcf3edd7a6a8d2da'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'caf22bb1ce40e713931e73445b92626701237e161694b7cfd7e7d88b6b5d2623'
+    1: '23c81d69ebab9b31a274a21a1d4259911ddf0e4a2341619a004690269855914f'
+    2: '029fa5913ff298ddf57a9f8e1aae79af0b088bd4fcae74940be23149fe8628bc'
+    3: 'fe42f5397abcbc6afed699cb3b27cc88d344e0cbb1a661189b89d27bf71ba1a6'
+    4: '83b4362ac6061800f96fb118e319adabacca176bc24d2556dcf3edd7a6a8d2da'
+  actual:
+    0: 'caf22bb1ce40e713931e73445b92626701237e161694b7cfd7e7d88b6b5d2623'
+    1: '23c81d69ebab9b31a274a21a1d4259911ddf0e4a2341619a004690269855914f'
+    2: '029fa5913ff298ddf57a9f8e1aae79af0b088bd4fcae74940be23149fe8628bc'
+    3: '83b4362ac6061800f96fb118e319adabacca176bc24d2556dcf3edd7a6a8d2da'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/overview-navigation.test.mjs:278:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 360
+not ok 2 - worker dashboard: live updates, addressed taps, outage and chat at 360
+  ---
+  duration_ms: 2168.280867
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/web-workers.test.mjs:261:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1 !== 3
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/web-workers.test.mjs:311:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33128.532278
+exit 1

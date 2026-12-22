@@ -1,0 +1,659 @@
+TAP version 13
+# Subtest: parseCommand recognises whitelisted words, case and edge spaces ignored
+ok 1 - parseCommand recognises whitelisted words, case and edge spaces ignored
+  ---
+  duration_ms: 5.739281
+  type: 'test'
+  ...
+# Subtest: parseCommand rejects everything else
+ok 2 - parseCommand rejects everything else
+  ---
+  duration_ms: 0.58711
+  type: 'test'
+  ...
+# Subtest: pause when idle stops now
+ok 3 - pause when idle stops now
+  ---
+  duration_ms: 0.7648
+  type: 'test'
+  ...
+# Subtest: pause while a task runs waits for the task
+ok 4 - pause while a task runs waits for the task
+  ---
+  duration_ms: 0.27771
+  type: 'test'
+  ...
+# Subtest: pause when already stopped changes nothing
+ok 5 - pause when already stopped changes nothing
+  ---
+  duration_ms: 0.296019
+  type: 'test'
+  ...
+# Subtest: resume clears halted attempts
+ok 6 - resume clears halted attempts
+  ---
+  duration_ms: 4.590482
+  type: 'test'
+  ...
+# Subtest: resume wakes a sleeping autopilot
+ok 7 - resume wakes a sleeping autopilot
+  ---
+  duration_ms: 0.318008
+  type: 'test'
+  ...
+# Subtest: resume while busy changes nothing
+ok 8 - resume while busy changes nothing
+  ---
+  duration_ms: 0.374396
+  type: 'test'
+  ...
+# Subtest: resume while busy cancels a pending pause
+ok 9 - resume while busy cancels a pending pause
+  ---
+  duration_ms: 0.635733
+  type: 'test'
+  ...
+# Subtest: status replies with the summary
+ok 10 - status replies with the summary
+  ---
+  duration_ms: 0.99117
+  type: 'test'
+  ...
+# Subtest: unknown command lists the known ones
+ok 11 - unknown command lists the known ones
+  ---
+  duration_ms: 0.449009
+  type: 'test'
+  ...
+# Subtest: statusText shows progress and next task
+ok 12 - statusText shows progress and next task
+  ---
+  duration_ms: 44.851696
+  type: 'test'
+  ...
+# Subtest: statusText: модель текущей задачи
+ok 13 - statusText: модель текущей задачи
+  ---
+  duration_ms: 21.897578
+  type: 'test'
+  ...
+# Subtest: statusText starts with now title and details, then retains the old summary
+ok 14 - statusText starts with now title and details, then retains the old summary
+  ---
+  duration_ms: 1.432355
+  type: 'test'
+  ...
+# Subtest: nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+ok 15 - nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+  ---
+  duration_ms: 7.713595
+  type: 'test'
+  ...
+# Subtest: nowView: legacy state without new fields and invalid heartbeat do not throw
+ok 16 - nowView: legacy state without new fields and invalid heartbeat do not throw
+  ---
+  duration_ms: 1.015146
+  type: 'test'
+  ...
+# Subtest: nowView: working text shows the level and recorded Codex settings, duration and output age
+ok 17 - nowView: working text shows the level and recorded Codex settings, duration and output age
+  ---
+  duration_ms: 0.935042
+  type: 'test'
+  ...
+# Subtest: nowView: a Codex model name can match a level or a historical mark
+ok 18 - nowView: a Codex model name can match a level or a historical mark
+  ---
+  duration_ms: 0.682038
+  type: 'test'
+  ...
+# Subtest: nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+ok 19 - nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+  ---
+  duration_ms: 1.037056
+  type: 'test'
+  ...
+# Subtest: nowView: sleeping names the active next task, skips waiting and finished plans
+ok 20 - nowView: sleeping names the active next task, skips waiting and finished plans
+  ---
+  duration_ms: 0.762063
+  type: 'test'
+  ...
+# Subtest: nowView: local time on another date includes literal Russian date
+ok 21 - nowView: local time on another date includes literal Russian date
+  ---
+  duration_ms: 0.726104
+  type: 'test'
+  ...
+# Subtest: nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+ok 22 - nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+  ---
+  duration_ms: 0.605644
+  type: 'test'
+  ...
+# Subtest: nowView: halted and paused ignore stale run, offer resume; auth shows reason
+ok 23 - nowView: halted and paused ignore stale run, offer resume; auth shows reason
+  ---
+  duration_ms: 1.633908
+  type: 'test'
+  ...
+# Subtest: nowView: done/idle empty queue and transition states never claim work
+ok 24 - nowView: done/idle empty queue and transition states never claim work
+  ---
+  duration_ms: 1.386143
+  type: 'test'
+  ...
+# Subtest: nowShort: all header variants
+ok 25 - nowShort: all header variants
+  ---
+  duration_ms: 1.074595
+  type: 'test'
+  ...
+# Subtest: nowView is pure: frozen inputs can be reused
+ok 26 - nowView is pure: frozen inputs can be reused
+  ---
+  duration_ms: 0.370352
+  type: 'test'
+  ...
+# Subtest: loadQueue: no file → empty queue, no error
+ok 27 - loadQueue: no file → empty queue, no error
+  ---
+  duration_ms: 7.168429
+  type: 'test'
+  ...
+# Subtest: saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+ok 28 - saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+  ---
+  duration_ms: 41.547418
+  type: 'test'
+  ...
+# Subtest: saveQueue creates the state dir
+ok 29 - saveQueue creates the state dir
+  ---
+  duration_ms: 25.993197
+  type: 'test'
+  ...
+# Subtest: loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+ok 30 - loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+  ---
+  duration_ms: 2.471997
+  type: 'test'
+  ...
+# Subtest: loadQueue: drops malformed entries with an error, keeps valid ones
+ok 31 - loadQueue: drops malformed entries with an error, keeps valid ones
+  ---
+  duration_ms: 1.473635
+  type: 'test'
+  ...
+# Subtest: enqueue appends to the end with addedAt; same plan is not duplicated
+ok 32 - enqueue appends to the end with addedAt; same plan is not duplicated
+  ---
+  duration_ms: 10.569189
+  type: 'test'
+  ...
+# Subtest: enqueue front puts plan first, moving an existing entry and keeping its addedAt
+ok 33 - enqueue front puts plan first, moving an existing entry and keeping its addedAt
+  ---
+  duration_ms: 12.639894
+  type: 'test'
+  ...
+# Subtest: enqueue does not mutate the input
+ok 34 - enqueue does not mutate the input
+  ---
+  duration_ms: 5.245728
+  type: 'test'
+  ...
+# Subtest: removeAt and moveUp use 0-based indices; out of range → unchanged
+ok 35 - removeAt and moveUp use 0-based indices; out of range → unchanged
+  ---
+  duration_ms: 1.19026
+  type: 'test'
+  ...
+# Subtest: pickNext: empty queue → no target, nothing waiting
+ok 36 - pickNext: empty queue → no target, nothing waiting
+  ---
+  duration_ms: 0.934216
+  type: 'test'
+  ...
+# Subtest: pickNext: first plan with a runnable next task wins
+ok 37 - pickNext: first plan with a runnable next task wins
+  ---
+  duration_ms: 3.874474
+  type: 'test'
+  ...
+# Subtest: pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+ok 38 - pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+  ---
+  duration_ms: 0.403891
+  type: 'test'
+  ...
+# Subtest: pickNext: skips finished plans and lists them in doneTargets
+ok 39 - pickNext: skips finished plans and lists them in doneTargets
+  ---
+  duration_ms: 0.50172
+  type: 'test'
+  ...
+# Subtest: pickNext: reports every waiting plan, also those after the target
+ok 40 - pickNext: reports every waiting plan, also those after the target
+  ---
+  duration_ms: 0.341762
+  type: 'test'
+  ...
+# Subtest: pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+ok 41 - pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+  ---
+  duration_ms: 0.478748
+  type: 'test'
+  ...
+# Subtest: pickNext: all finished → no target, no waiting (caller reports done)
+ok 42 - pickNext: all finished → no target, no waiting (caller reports done)
+  ---
+  duration_ms: 0.228272
+  type: 'test'
+  ...
+# Subtest: pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+ok 43 - pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+  ---
+  duration_ms: 0.831165
+  type: 'test'
+  ...
+# Subtest: pickNext: returned target is the queue entry itself
+ok 44 - pickNext: returned target is the queue entry itself
+  ---
+  duration_ms: 0.425039
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: a plan above the current one that became runnable
+ok 45 - shouldPreempt: a plan above the current one that became runnable
+  ---
+  duration_ms: 1.984883
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: only plans above the current one count
+ok 46 - shouldPreempt: only plans above the current one count
+  ---
+  duration_ms: 0.598526
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: done or missing plans above are ignored
+ok 47 - shouldPreempt: done or missing plans above are ignored
+  ---
+  duration_ms: 1.599724
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: current plan not in the queue → null
+ok 48 - shouldPreempt: current plan not in the queue → null
+  ---
+  duration_ms: 0.87569
+  type: 'test'
+  ...
+# Subtest: enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+ok 49 - enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+  ---
+  duration_ms: 1.154725
+  type: 'test'
+  ...
+# Subtest: queue add stores absolute plan and progress paths relative to the project
+ok 50 - queue add stores absolute plan and progress paths relative to the project
+  ---
+  duration_ms: 860.29501
+  type: 'test'
+  ...
+# Subtest: enqueue rejects plans outside the project, including sibling prefixes
+ok 51 - enqueue rejects plans outside the project, including sibling prefixes
+  ---
+  duration_ms: 2.286005
+  type: 'test'
+  ...
+# Subtest: enqueue deduplicates absolute and relative paths in both orders without mutating input
+ok 52 - enqueue deduplicates absolute and relative paths in both orders without mutating input
+  ---
+  duration_ms: 2.603604
+  type: 'test'
+  ...
+# Subtest: loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+ok 53 - loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+  ---
+  duration_ms: 2.144509
+  type: 'test'
+  ...
+# Subtest: queue add rejects an outside path before checking existence and leaves the queue intact
+ok 54 - queue add rejects an outside path before checking existence and leaves the queue intact
+  ---
+  duration_ms: 1155.978498
+  type: 'test'
+  ...
+# Subtest: workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+not ok 55 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+  ---
+  duration_ms: 220.210707
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:316:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    start (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:305:69)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:319:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+not ok 56 - workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+  ---
+  duration_ms: 626.789776
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:344:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:362:30)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: a background plan ages at one hour and resets its wait after service
+ok 57 - workers: a background plan ages at one hour and resets its wait after service
+  ---
+  duration_ms: 387.740757
+  type: 'test'
+  ...
+# Subtest: workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+not ok 58 - workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+  ---
+  duration_ms: 348.38809
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:376:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:398:29)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+ok 59 - workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+  ---
+  duration_ms: 629.25572
+  type: 'test'
+  ...
+# Subtest: workers: auth affects the assigned account without changing attempt or model
+ok 60 - workers: auth affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 383.465404
+  type: 'test'
+  ...
+# Subtest: workers: limit affects the assigned account without changing attempt or model
+ok 61 - workers: limit affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 432.293794
+  type: 'test'
+  ...
+# Subtest: workers: exclude git conflicts through finalization and until review of uncertain changes
+not ok 62 - workers: exclude git conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 288.110362
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:439:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:461:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: exclude journal conflicts through finalization and until review of uncertain changes
+not ok 63 - workers: exclude journal conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 238.355182
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:439:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:461:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: exclude nested conflicts through finalization and until review of uncertain changes
+not ok 64 - workers: exclude nested conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 222.374673
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:439:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:461:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: exclude resource conflicts through finalization and until review of uncertain changes
+not ok 65 - workers: exclude resource conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 190.694082
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:439:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:461:31)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: command and completion serialize in either order, stale task selection fails closed
+ok 66 - workers: command and completion serialize in either order, stale task selection fails closed
+  ---
+  duration_ms: 470.856745
+  type: 'test'
+  ...
+# Subtest: workers: private decision report is validated and prompted for both executors
+ok 67 - workers: private decision report is validated and prompted for both executors
+  ---
+  duration_ms: 553.108049
+  type: 'test'
+  ...
+# Subtest: workers: a second limit renews the only account deadline without charging an attempt
+ok 68 - workers: a second limit renews the only account deadline without charging an attempt
+  ---
+  duration_ms: 280.286883
+  type: 'test'
+  ...
+# Subtest: workers: an old switch without a journal promotes once, including across priorities
+ok 69 - workers: an old switch without a journal promotes once, including across priorities
+  ---
+  duration_ms: 278.066013
+  type: 'test'
+  ...
+# Subtest: workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+ok 70 - workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+  ---
+  duration_ms: 147.943432
+  type: 'test'
+  ...
+# Subtest: workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+ok 71 - workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+  ---
+  duration_ms: 397.68657
+  type: 'test'
+  ...
+# Subtest: workers: a concurrent pause and completion preserve both writes on disk
+ok 72 - workers: a concurrent pause and completion preserve both writes on disk
+  ---
+  duration_ms: 384.883159
+  type: 'test'
+  ...
+# Subtest: workers: an imported exhausted counter can be retried only for the first unfinished task
+ok 73 - workers: an imported exhausted counter can be retried only for the first unfinished task
+  ---
+  duration_ms: 171.999664
+  type: 'test'
+  ...
+# Subtest: workers: corrupted resource claims cannot silently allow a second assignment
+ok 74 - workers: corrupted resource claims cannot silently allow a second assignment
+  ---
+  duration_ms: 179.272208
+  type: 'test'
+  ...
+# Subtest: workers: two active runs cannot shorten a shared account limit by finishing out of order
+not ok 75 - workers: two active runs cannot shorten a shared account limit by finishing out of order
+  ---
+  duration_ms: 178.472735
+  type: 'test'
+  location: '/var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:605:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'planId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    start (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:305:69)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-533f973d-4991-495a-a05d-e07b02a81a49/test/queue.test.mjs:608:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workers: old halted and pause-after-task require independent explicit actions
+ok 76 - workers: old halted and pause-after-task require independent explicit actions
+  ---
+  duration_ms: 204.03149
+  type: 'test'
+  ...
+# Subtest: workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+ok 77 - workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+  ---
+  duration_ms: 227.039952
+  type: 'test'
+  ...
+# Subtest: review: promotion and removal cannot resurrect an imported standalone plan
+ok 78 - review: promotion and removal cannot resurrect an imported standalone plan
+  ---
+  duration_ms: 157.451842
+  type: 'test'
+  ...
+# Subtest: review: legacy account wait also applies to the next project
+ok 79 - review: legacy account wait also applies to the next project
+  ---
+  duration_ms: 146.722594
+  type: 'test'
+  ...
+# Subtest: review: an ambiguous task number never gets assigned
+ok 80 - review: an ambiguous task number never gets assigned
+  ---
+  duration_ms: 103.798692
+  type: 'test'
+  ...
+# Subtest: review: phase pause has a direct resume action and no stale reason
+ok 81 - review: phase pause has a direct resume action and no stale reason
+  ---
+  duration_ms: 116.120205
+  type: 'test'
+  ...
+# Subtest: review: old auth blocks the same account across the queue
+ok 82 - review: old auth blocks the same account across the queue
+  ---
+  duration_ms: 133.14056
+  type: 'test'
+  ...
+# Subtest: review: legacy queue missing the active plan keeps its unfinished work
+ok 83 - review: legacy queue missing the active plan keeps its unfinished work
+  ---
+  duration_ms: 109.329606
+  type: 'test'
+  ...
+# Subtest: review: reassignment rejects changed task text even with the same id and state version
+ok 84 - review: reassignment rejects changed task text even with the same id and state version
+  ---
+  duration_ms: 136.27038
+  type: 'test'
+  ...
+# Subtest: now panel: mobile states, titles, resume and visible-only polling
+    # Subtest: task progress is accessible and updates on the normal poll without reloading
+    ok 1 - task progress is accessible and updates on the normal poll without reloading
+      ---
+      duration_ms: 623.657963
+      type: 'test'
+      ...
+    # Subtest: a delayed response or error cannot restore progress from the previous attempt
+    ok 2 - a delayed response or error cannot restore progress from the previous attempt
+      ---
+      duration_ms: 15.410954
+      type: 'test'
+      ...
+    1..2
+ok 85 - now panel: mobile states, titles, resume and visible-only polling
+  ---
+  duration_ms: 6035.257955
+  type: 'test'
+  ...
+# Subtest: GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 86 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+  ---
+  duration_ms: 627.098502
+  type: 'test'
+  ...
+# Subtest: temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 87 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+  ---
+  duration_ms: 4328.323621
+  type: 'test'
+  ...
+# Subtest: a replaced project directory cannot take over a different project’s plan or chat binding
+ok 88 - a replaced project directory cannot take over a different project’s plan or chat binding
+  ---
+  duration_ms: 156.470779
+  type: 'test'
+  ...
+1..88
+# tests 90
+# suites 0
+# pass 82
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11053.606372
+exit 1

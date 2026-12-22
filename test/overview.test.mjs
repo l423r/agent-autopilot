@@ -242,3 +242,11 @@ test('unreadable legacy state does not hide plans, queue or reports', t => {
   assert.equal(v.queue.items[0].skipReason, 'waiting-user');
   assert.equal(v.queue.status, 'partial');
 });
+
+test('выполненный план на паузе не попадает в предстоящую работу', t => {
+  const { cfg, plan, save, read } = fixture(t);
+  save('queue.json', [plan(0, 'a', auto.replace('[ ]', '[x]')), plan(1, 'b')]);
+  migrateWorkerState(cfg);
+  updateWorkerState(cfg.stateDir, null, 'updated', s => { s.plans[s.queue[0]].paused = true; });
+  assert.deepEqual(read().queue.items.map(row => [row.n, row.skipReason]), [[1, 'done'], [2, null]]);
+});

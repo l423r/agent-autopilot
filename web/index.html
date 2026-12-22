@@ -299,10 +299,13 @@
   #report-import button { margin-top: 8px; }
 
   /* Queue and «Ждёт вас» */
+  .queue-group > summary { min-height: 44px; padding: 11px 2px; font-weight: 600; }
+  .queue-box { margin-bottom: 12px; }
   .queue, .waiting ul { list-style: none; margin: 0 0 12px; padding: 0; }
   .qrow { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 8px; }
   .qrow .qinfo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .qrow .qname { font-weight: 600; }
+  .qrow .qname { color: inherit; font-weight: 600; text-decoration: none; }
+  .qrow a.qname:hover { text-decoration: underline; }
   .qrow .meta { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
   .qrow .btn { min-height: 44px; min-width: 44px; padding: 0 12px; }
   .worker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 8px; }
@@ -1114,11 +1117,11 @@
       </div>
       <div class="note hidden" id="switch-note"></div>
       <div class="worker-card hidden" id="worker-plan"></div>
-      <div class="queue-box hidden" id="queue-box">
-        <div class="phase">Очередь</div>
-        <ul class="queue" id="queue"></ul>
+      <details class="queue-box queue-group" id="queue-box">
+        <summary>Вся очередь</summary>
+        <div id="queue"></div>
         <div class="note hidden" id="queue-note"></div>
-      </div>
+      </details>
       <ul class="projects" id="projects"></ul>
     </div>
   </section>
@@ -1216,8 +1219,8 @@
         <div id="workers-queue"></div>
       </div>
       <div id="legacy-next">
-        <div class="phase">Дальше по очереди</div>
-        <ul class="queue" id="next-queue"></ul>
+        <div class="phase">Очередь</div>
+        <div id="next-queue"></div>
       </div>
       <div class="waiting hidden" id="waiting">
         <div class="wname">Ждут тебя</div>
@@ -1370,7 +1373,12 @@ async function showLocation() {
   if (tab === 'plan' && project && plan) {
     openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision') });
   }
-  if (tab === 'status' && fragment.has('target')) {
+  const saved = history.state?.queueReturn;
+  if (saved && (tab === 'status' || tab === 'plan')) {
+    await showing;
+    if (address !== renderedAddress) return;
+    restoreQueueFocus(saved);
+  } else if (tab === 'status' && fragment.has('target')) {
     await showing;
     if (address === renderedAddress) focusStatusTarget(fragment.get('target'), planId);
   }
@@ -1504,52 +1512,105 @@ async function tickStep(project, plan, task, step, address) {
   else if (r.taskDone) tickNote('Отмечено, автопилот продолжит в течение минуты', false);
   return r;
 }
-// «Очередь» (вкладка «План») и «Ждёт вас» (вкладка «Статус») — из одного /api/queue; без очереди оба блока скрыты.
-let renderedQueue;
+// A refresh can move an item to another group. Never recover focus by row index.
+function queueFocus(control) {
+  const root = control.closest('#queue, #next-queue, #workers-panel');
+  const id = control.closest('[data-plan-id]')?.dataset.planId;
+  if (!root || !id) return;
+  return { root: root.id, id, top: control.getBoundingClientRect().top,
+    action: control.tagName === 'BUTTON' ? control.getAttribute('aria-label') ?? control.textContent : null };
+}
+
+function restoreQueueFocus(saved) {
+  if (!saved) return;
+  const root = $(saved.root);
+  const card = [...root.querySelectorAll('[data-plan-id]')].find(node => node.dataset.planId === saved.id);
+  if (!card) return;
+  const target = saved.action ? [...card.querySelectorAll('button')].find(button =>
+    (button.getAttribute('aria-label') ?? button.textContent) === saved.action) : card.querySelector('a.qname');
+  if (!target || !target.getClientRects().length) return;
+  target.focus({ preventScroll: true });
+  root.closest('.scroll').scrollTop += target.getBoundingClientRect().top - saved.top;
+}
+
+function queueFinished(item) {
+  return item.finished ?? (item.skipReason === 'done' || (item.total > 0 && item.done === item.total));
+}
+
+// Group for display only. Each row keeps its original position and command address.
+function queueGroups(root, items, render, empty, listTag = 'ul') {
+  const running = [], upcoming = [], completed = [];
+  for (const item of items) {
+    if (item.running) running.push(item);
+    else if (queueFinished(item)) completed.push(item);
+    else upcoming.push(item);
+  }
+  const group = rows => {
+    const list = el(listTag, 'queue');
+    list.append(...rows.map(render));
+    return list;
+  };
+  const nodes = [];
+  if (running.length) nodes.push(el('div', 'phase', 'В работе'), group(running));
+  if (completed.length) {
+    const details = el('details', 'queue-group');
+    details.open = !!root.querySelector('details[open]');
+    details.append(el('summary', '', 'Выполнено (' + completed.length + ')'), group(completed));
+    nodes.push(details);
+  }
+  if (upcoming.length) nodes.push(el('div', 'phase', 'Дальше по очереди'), group(upcoming));
+  else nodes.push(el('p', 'meta', items.length ? 'Нет предстоящих планов' : empty));
+  root.replaceChildren(...nodes);
+}
+
+function queueRow(item, controls) {
+  const li = el('li', 'qrow');
+  const info = el('div', 'qinfo');
+  const name = el(item.error ? 'div' : 'a', 'qname', `${item.n}. ${item.project} / ${displayPlan(item)}`);
+  li.dataset.planId = item.planId ?? JSON.stringify([item.project, item.plan]);
+  if (!item.error) {
+    name.href = location.pathname + withChatContext(overviewPlanHash(item));
+    name.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+      event.preventDefault();
+      openWorkerPlan(item, name);
+    });
+  }
+  name.title = item.plan;
+  const state = item.paused ? (item.running ? 'Остановится после задачи' : 'На паузе')
+    : item.waiting ? 'Ждёт вас · ' + item.waiting.id : workerStates[item.status];
+  info.append(name, el('div', 'meta', item.error ? 'Ошибка: ' + item.error
+    : [`Выполнено ${item.done} из ${item.total}`, state].filter(Boolean).join(' · ')));
+  if (!item.error) info.append(progressBar(item.done, item.total, 'bar small'));
+  li.append(info);
+  if (controls) for (const [label, title, act] of [['↑', 'Выше', 'up'], ['✕', 'Убрать из очереди', 'remove']]) {
+    const b = workerButton(label, button => queueAct(act, item, button));
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    if (act === 'up' && item.n === 1) b.disabled = true;
+    li.append(b);
+  }
+  return li;
+}
+
+let renderedQueue, queueRequest = 0;
 async function loadQueueView() {
+  const request = ++queueRequest;
   let q;
   try { q = await api('api/queue'); } catch { return; }
+  if (request !== queueRequest) return;
   const signature = JSON.stringify(q);
   if (renderedQueue === signature) return;
   renderedQueue = signature;
-  const list = $('queue');
-  list.replaceChildren();
-  q.items.forEach(item => {
-    if (item.planId) item.version = q.version;
-    const li = el('li', 'qrow');
-    const info = el('div', 'qinfo');
-    const name = el('div', 'qname', `${item.n}. ${item.project} / ${displayPlan(item)}`);
-    name.title = item.plan;
-    info.append(name);
-    info.append(el('div', 'meta', item.error ? `Ошибка: ${item.error}` : `Выполнено ${item.done} из ${item.total}${item.waiting ? ` · ждёт вас: ${item.waiting.id}` : ''}`));
-    if (!item.error) info.append(progressBar(item.done, item.total, 'bar small'));
-    li.append(info);
-    for (const [label, title, act] of [['↑', 'Выше', 'up'], ['✕', 'Убрать из очереди', 'remove']]) {
-      const b = el('button', 'btn ghost', label);
-      b.type = 'button';
-      b.title = title;
-      b.setAttribute('aria-label', title);
-      if (act === 'up' && item.n === 1) b.disabled = true;
-      b.addEventListener('click', () => queueAct(act, item, b));
-      li.append(b);
-    }
-    list.append(li);
-  });
-  $('queue-box').classList.toggle('hidden', !q.items.length && !q.error);
+  const focus = document.activeElement.closest('.qrow') && queueFocus(document.activeElement);
+  $('queue-box').querySelector('summary').textContent = q.error ? 'Очередь недоступна' : 'Вся очередь (' + q.items.length + ')';
+  queueGroups($('queue'), q.items, item => queueRow({ ...item, version: q.version }, true), 'Очередь пуста');
   const note = $('queue-note');
   note.classList.toggle('hidden', !q.error);
   if (q.error) { note.className = 'note bad'; note.textContent = `Очередь не читается: ${q.error}`; }
-  const upcoming = q.items.filter(item => !item.waiting);
-  $('next-queue').replaceChildren(...upcoming.map(item => {
-    const li = el('li', 'qrow');
-    const info = el('div', 'qinfo');
-    const name = el('div', 'qname', `${item.project} / ${displayPlan(item)}`);
-    name.title = item.plan;
-    info.append(name, el('div', 'meta', item.error ? `Ошибка: ${item.error}` : `Выполнено ${item.done} из ${item.total}`));
-    li.append(info);
-    return li;
-  }));
-  if (!upcoming.length) $('next-queue').append(el('li', 'meta', q.error ? `Очередь не читается: ${q.error}` : 'Нет планов'));
+  queueGroups($('next-queue'), q.items.filter(item => !item.waiting), item => queueRow(item, false),
+    q.error ? 'Очередь не читается: ' + q.error : q.items.length ? 'Нет готовых задач' : 'Очередь пуста');
+  restoreQueueFocus(focus);
   const wl = $('waiting-list');
   wl.replaceChildren(...q.waiting.map(w => {
     const li = el('li');
@@ -1559,7 +1620,7 @@ async function loadQueueView() {
     const remarks = el('button', 'btn ghost', 'Есть замечания');
     remarks.type = 'button';
     remarks.addEventListener('click', () => remarksDraft(w.project, w.plan, w.waiting.id, w.waiting.title));
-    li.append(el('div', 'wplan', `${w.project} / ${displayPlan(w)} — ${w.waiting.id}: ${w.waiting.title}`), text, el('div', 'wactions', null));
+    li.append(el('div', 'wplan', `${w.n}. ${w.project} / ${displayPlan(w)} — ${w.waiting.id}: ${w.waiting.title}`), text, el('div', 'wactions', null));
     li.firstChild.title = w.plan;
     li.lastChild.append(remarks);
     return li;
@@ -1667,8 +1728,9 @@ async function workerAction(body, button, version = workerView?.version, note = 
   }
 }
 
-function openWorkerPlan(plan) {
-  return navigate(overviewPlanHash({ ...plan, plan: plan.planPath }));
+function openWorkerPlan(plan, button) {
+  history.replaceState({ ...history.state, queueReturn: queueFocus(button) }, '');
+  return navigate(overviewPlanHash(plan));
 }
 
 async function openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision }) {
@@ -1729,14 +1791,15 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
 
 const activePlan = id => workerView?.active.some(run => run.planId === id);
 
-function workerCard(plan, run, index, length) {
+function workerCard(plan, run) {
   const card = el('article', 'worker-card');
   card.dataset.planId = plan.planId;
-  card.append(el('h3', 'worker-name', `${plan.project} / ${plan.planTitle}`));
+  const position = plan.n ? plan.n + '. ' : '';
+  card.append(el('h3', 'worker-name', `${position}${plan.project} / ${plan.planTitle}`));
   const actions = el('div', 'worker-actions');
   const command = (type, options = {}) => button => workerAction({ type, planId: plan.planId, ...options }, button);
   const taskCommand = type => command(type, { taskId: plan.taskId });
-  actions.append(workerButton('Открыть план', () => openWorkerPlan(plan)));
+  actions.append(workerButton('Открыть план', button => openWorkerPlan(plan, button)));
   if (run) {
     card.append(el('p', '', `${run.taskId} · ${run.taskTitle}`));
     const activity = Date.parse(run.lastOutputAt);
@@ -1747,16 +1810,14 @@ function workerCard(plan, run, index, length) {
       ? `Шаг ${step.activeStep} из ${step.total}${step.currentAction ? ` · ${step.currentAction}` : ''}`
       : `Готово ${step.completed} из ${step.total} шагов`));
   } else {
-    if (activePlan(plan.planId)) card.append(el('p', 'meta', 'В работе'));
-    else if (plan.next) card.append(el('p', 'meta', `${plan.next.id} · ${plan.next.title}`));
+    if (plan.next) card.append(el('p', 'meta', `${plan.next.id} · ${plan.next.title}`));
     const state = plan.reason ?? workerStates[plan.status];
     if (state) card.append(el('p', plan.status === 'halted' ? 'worker-error' : 'meta', state));
     if (plan.nextAttemptAt) card.append(el('p', 'meta', `Следующая попытка в ${reportTime.format(new Date(plan.nextAttemptAt))}`));
   }
   if (plan.paused) card.append(el('p', 'meta', activePlan(plan.planId) ? 'Остановится после задачи' : 'Проект на паузе'));
   if (!run && workerView.startNext === plan.planId) card.append(el('p', 'meta', 'Запустится на ближайшей доступной границе'));
-  if (run || !activePlan(plan.planId))
-    actions.append(workerButton(plan.paused ? 'Продолжить проект' : 'Пауза проекта', command(plan.paused ? 'resume' : 'pause')));
+  actions.append(workerButton(plan.paused ? 'Продолжить проект' : 'Пауза проекта', command(plan.paused ? 'resume' : 'pause')));
   if (plan.question) actions.append(workerButton('К вопросу', () => {
     const question = $(`worker-question-${plan.planId}`);
     question?.focus();
@@ -1766,7 +1827,15 @@ function workerCard(plan, run, index, length) {
   if (plan.review) actions.append(workerButton('Сверка завершена', button => {
     if (confirm('Подтвердить сверку изменений и отправки?')) taskCommand('review')(button);
   }));
-  if (!run) {
+  card.append(actions);
+  if (!run || plan.n) {
+    let controls = actions;
+    if (run) {
+      const details = el('details', 'queue-group');
+      controls = el('div', 'worker-actions');
+      details.append(el('summary', '', 'Позиция в очереди'), controls);
+      card.append(details);
+    }
     const priority = el('select', '');
     priority.setAttribute('aria-label', `Приоритет · ${plan.project} / ${plan.planTitle}`);
     for (const [value, text] of Object.entries(workerPriorities)) {
@@ -1776,13 +1845,12 @@ function workerCard(plan, run, index, length) {
     }
     priority.value = plan.priority;
     priority.addEventListener('change', () => command('priority', { priority: priority.value })(priority));
-    actions.append(priority);
-    if (index != null && index > 0) actions.append(workerButton('Выше', command('up')));
-    if (index != null && index < length - 1) actions.append(workerButton('Ниже', command('down')));
-    if (plan.next && plan.status !== 'running') actions.append(workerButton('Запустить', command('start')));
-    if (workerView.primaryPlanId !== plan.planId) actions.append(workerButton('Сделать основным', command('primary')));
+    controls.append(priority);
+    if (plan.n > 1) controls.append(workerButton('Выше', command('up')));
+    if (plan.n < workerView.queue.length) controls.append(workerButton('Ниже', command('down')));
+    if (plan.next && !run && plan.status !== 'running') controls.append(workerButton('Запустить', command('start')));
+    if (workerView.primaryPlanId !== plan.planId) controls.append(workerButton('Сделать основным', command('primary')));
   }
-  card.append(actions);
   return card;
 }
 
@@ -1807,7 +1875,7 @@ function renderWorkers(view) {
   }
   const focus = document.activeElement;
   const card = focus.closest('#workers-panel article');
-  const group = card?.parentElement;
+  const group = card?.closest('#workers-active, #workers-questions, #workers-queue');
   const top = card && focus.getBoundingClientRect().top;
   workerSignature = signature;
   workerView = view;
@@ -1816,14 +1884,19 @@ function renderWorkers(view) {
   $('workers-reason').textContent = view.active.length < view.count || view.paused ? view.reasonLabel ?? '' : '';
   $('workers-pause').disabled = view.paused;
   $('workers-resume').disabled = !view.paused;
-  $('workers-active').replaceChildren(...view.active.map(run => workerCard(plans.get(run.planId), run)));
+  const queued = view.queue.map((id, i) => ({ ...plans.get(id), n: i + 1 }));
+  const expanded = new Set([...$('workers-active').querySelectorAll('details[open]')].map(d => d.parentElement.dataset.planId));
+  $('workers-active').replaceChildren(...view.active.map(run => {
+    const plan = queued.find(p => p.planId === run.planId) ?? plans.get(run.planId);
+    const node = workerCard(plan, run);
+    if (plan.n && expanded.has(run.planId)) node.querySelector('details').open = true;
+    return node;
+  }));
   const extra = view.plans.filter(p => !p.queued && !activePlan(p.planId)
     && (p.question || p.retry || p.review || p.planId === view.standalonePlanId));
-  $('workers-queue').replaceChildren(
-    ...view.queue.map((id, i) => workerCard(plans.get(id), null, i, view.queue.length)),
-    ...extra.map(plan => workerCard(plan, null)));
-  const queueSize = view.queue.length + extra.length;
-  if (!queueSize) $('workers-queue').append(el('p', 'meta', 'Нет планов'));
+  const pending = queued.filter(p => !activePlan(p.planId));
+  queueGroups($('workers-queue'), pending, plan => workerCard(plan), queued.length ? 'Нет предстоящих планов' : 'Очередь пуста', 'div');
+  if (extra.length) $('workers-queue').append(el('div', 'phase', 'Вне очереди'), ...extra.map(plan => workerCard(plan)));
   $('workers-questions').replaceChildren(...view.plans.filter(p => p.question).map(p => {
     const card = el('article', 'worker-card');
     card.tabIndex = -1;
@@ -1837,8 +1910,8 @@ function renderWorkers(view) {
 
   // Polling must not freeze the dashboard or move focus to a different project.
   if (card) {
-    const next = [...group.children].find(node => node.dataset.planId === card.dataset.planId);
-    const target = focus === card ? next : [...(next?.querySelectorAll('button, select') ?? [])]
+    const next = [...group.querySelectorAll('article')].find(node => node.dataset.planId === card.dataset.planId);
+    const target = focus === card ? next : [...(next?.querySelectorAll('button, select, summary') ?? [])]
       .find(node => node.tagName === focus.tagName && node.textContent === focus.textContent);
     if (target) {
       target.focus({ preventScroll: true });
@@ -3413,21 +3486,23 @@ const progressBar = (done, total, cls = 'bar') => {
 };
 const openProjects = new Set();
 const openPlans = new Set(); // `${project}\n${planPath}`
-const autoOpened = new Set(); // projects whose current plan was expanded once
+const autoOpened = new Map(); // default plan shown on the last opening of each project
 let openTasks = new Map(); // plan key -> ids of expanded tasks, kept across refreshes
 
-function planBlock(project, info, isCurrent) {
+function planBlock(project, info) {
   const key = `${project.name}\n${info.planPath}`;
   const block = el('div', 'plan');
   const row = el('div', 'plan-row');
-  const toggle = el('button', 'plan-toggle', `${displayPlan(info)}${isCurrent ? ' · текущий' : ''}`);
+  const running = project.runningPlans?.includes(info.planPath);
+  const primary = project.active && info.planPath === project.currentPlan;
+  const toggle = el('button', 'plan-toggle', [displayPlan(info), running && 'в работе', primary && 'основной']
+    .filter(Boolean).join(' · '));
   toggle.type = 'button';
   toggle.title = info.planPath;
   toggle.append(el('div', 'meta', info.finished ? `Выполнен: ${info.done} из ${info.total}` : `Выполнено ${info.done} из ${info.total}`),
     progressBar(info.done, info.total, 'bar small'));
   row.append(toggle);
-  // The autopilot is already on the active project's current plan.
-  if (!info.finished && !(project.active && isCurrent)) {
+  if (!info.finished && !running && !(primary && !project.runningPlans?.length)) {
     const run = el('button', 'btn', 'Запустить');
     run.type = 'button';
     run.addEventListener('click', () => switchTo(project, info, run));
@@ -3459,20 +3534,25 @@ function projectCard(project) {
     li.append(el('div', 'pname', project.name), el('div', 'meta', `Ошибка в config.json: ${project.error}`));
     return li;
   }
-  const li = el('li', `project${project.active ? ' active' : ''}`);
+  const running = project.plans.filter(p => project.runningPlans?.includes(p.planPath));
+  const selected = project.plans.find(p => p.planPath === project.currentPlan);
+  const current = running[0] ?? selected;
+  const li = el('li', `project${running.length ? ' active' : ''}`);
   const head = el('button', 'card-head');
   head.type = 'button';
   const row = el('div', 'row');
   row.append(el('span', 'pname', project.name));
-  if (project.active) {
+  if (running.length) row.append(el('span', 'badge', 'В работе'));
+  else if (project.active) {
     const wait = project.status === 'sleeping' ? PROJECT_WAIT[project.waitReason] : null;
-    row.append(el('span', 'badge', `в работе · ${wait || PROJECT_STATUS[project.status] || project.status || 'нет данных'}`));
+    row.append(el('span', 'badge', wait || PROJECT_STATUS[project.status] || 'Основной план'));
   }
-  const current = project.plans.find(p => p.planPath === project.currentPlan);
   head.append(row, el('div', 'meta', current
     ? `${displayPlan(current)} — выполнено ${current.done} из ${current.total}`
     : (project.currentPlan ? displayPlan({ planPath: project.currentPlan }) : 'Планов нет')));
-  if (project.currentPlan) head.title = project.currentPlan;
+  if (project.active && selected && selected !== current)
+    head.append(el('div', 'meta', 'Основной план · ' + displayPlan(selected)));
+  if (current) head.title = current.planPath;
   if (current) head.append(progressBar(current.done, current.total));
   const details = el('div', 'details hidden');
   head.addEventListener('click', () => {
@@ -3482,20 +3562,28 @@ function projectCard(project) {
     openProjects.add(project.name);
     if (details.childElementCount) return;
     // The first opening of a card shows the current plan's tasks right away.
-    if (current && !autoOpened.has(project.name)) {
-      autoOpened.add(project.name);
+    if (current && autoOpened.get(project.name) !== current.planPath) {
+      autoOpened.set(project.name, current.planPath);
       openPlans.add(`${project.name}\n${current.planPath}`);
     }
     if (project.projectId) {
       const tools = el('div', 'workspace-actions');
-      tools.append(action('Куратор', () => openCurator(project, project.currentPlan)),
+      tools.append(action('Куратор', () => openCurator(project, current?.planPath)),
         action('Релизы', () => openReleases(project)));
       details.append(tools);
     }
-    const others = project.plans.filter(p => p !== current);
-    if (current) details.append(planBlock(project, current, true));
-    if (others.length) details.append(el('div', 'phase', 'Другие планы'));
-    for (const info of others) details.append(planBlock(project, info, false));
+    const others = project.plans.filter(p => p !== current && !running.includes(p));
+    if (running.length) details.append(...running.map(p => planBlock(project, p)));
+    else if (current) details.append(planBlock(project, current));
+    const remaining = others.filter(p => !p.finished);
+    if (remaining.length) details.append(el('div', 'phase', 'Другие планы'), ...remaining.map(p => planBlock(project, p)));
+    const completed = others.filter(p => p.finished);
+    if (completed.length) {
+      const archive = el('details', 'queue-group');
+      archive.open = completed.some(p => openPlans.has(`${project.name}\n${p.planPath}`));
+      archive.append(el('summary', '', 'Выполнено (' + completed.length + ')'), ...completed.map(p => planBlock(project, p)));
+      details.append(archive);
+    }
     if (!project.plans.length) details.append(el('div', 'meta', 'В папке планов нет файлов .md.'));
   });
   li.append(head, details);
@@ -3504,7 +3592,7 @@ function projectCard(project) {
 }
 
 async function loadPlan() {
-  loadQueueView();
+  const queue = loadQueueView();
   const list = $('projects');
   openTasks = new Map();
   for (const ul of list.querySelectorAll('ul.tasks[data-key]')) {
@@ -3517,6 +3605,7 @@ async function loadPlan() {
   } catch (err) {
     list.replaceChildren(el('li', 'note bad', `Проекты не загружены: ${err.message}`));
   }
+  await queue;
 }
 
 async function switchTo(project, info, btn) {
@@ -5744,22 +5833,29 @@ function renderOverviewDecisions({ decisions, generatedAt }) {
   }
 }
 
-function renderOverviewQueue({ queue }) {
+function renderOverviewQueue({ queue, now }) {
   const box = $('overview-queue');
   box.replaceChildren(overviewHeading('Дальше в очереди',
     overviewLink('Вся очередь', tabHash('status', { target: 'queue' }), 'arrow-right', 'text', true)));
-  if (!queue.items.length || queue.status !== 'ok') box.append(overviewNotice(queue.status, 'Очередь пуста'));
+  if (!queue.items.length || queue.status !== 'ok')
+    box.append(overviewNotice(queue.status, now.active.some(run => run.n) ? 'Нет предстоящих планов' : 'Очередь пуста'));
   if (!queue.items.length) return;
+  const upcoming = queue.items.filter(item => !queueFinished(item));
+  const paused = now.paused || now.pauseAfterTask;
+  if (paused) box.append(overviewNotice('ok', 'Новые задачи на паузе'));
+  if (!upcoming.length || now.waitReason === 'none-ready' || upcoming.every(item => item.skipReason)) {
+    box.append(overviewNotice('ok', 'Нет готовых задач'));
+  }
+  if (!upcoming.length) return;
   const list = el('ol', 'overview-card overview-list');
-  for (const [index, item] of queue.items.slice(0, 3).entries()) {
+  for (const [index, item] of upcoming.slice(0, 3).entries()) {
     const row = el('li');
     const link = item.plan ? el('a', 'overview-row') : el('div', 'overview-row');
     if (item.plan) link.href = location.pathname + withChatContext(overviewPlanHash(item));
     const icon = el('span', 'overview-project-icon');
     icon.append(outline(['git-fork', 'chart-no-axes-column', 'messages-square'][index]));
     const title = el('span', 'overview-row-main', item.planTitle ?? 'План недоступен');
-    title.append(el('small', 'overview-meta', [item.project, item.next && 'Следующий',
-      overviewSkip[item.skipReason]].filter(Boolean).join(' · ')));
+    title.append(el('small', 'overview-meta', [item.project, overviewSkip[item.skipReason]].filter(Boolean).join(' · ')));
     link.append(el('span', 'overview-meta', String(item.n).padStart(2, '0')), icon, title);
     if (item.total != null) {
       const tasks = new Intl.PluralRules('ru').select(item.total);
@@ -6352,7 +6448,7 @@ function focusStatusTarget(target, planId) {
   if (!node) return;
   if (!node.matches('button')) node.tabIndex = -1;
   node.focus();
-  node.scrollIntoView({ block: 'center' });
+  node.scrollIntoView({ block: target === 'queue' ? 'start' : 'center' });
 }
 
 async function openProjectFromOverview(name, address) {

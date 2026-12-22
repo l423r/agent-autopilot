@@ -48,8 +48,10 @@ test('saveQueue then loadQueue round-trips; write is atomic (no temp files left)
   rmSync(dir, { recursive: true });
 });
 
-test('saveQueue creates the state dir', () => {
-  const dir = join(tmp(), 'nested');
+test('saveQueue creates the state dir', t => {
+  const root = tmp();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, 'nested');
   saveQueue(dir, [item('a')]);
   assert.equal(loadQueue(dir).items.length, 1);
 });
@@ -281,7 +283,12 @@ function schedule(t, setup = () => {}) {
     projectDir: join(root, name), planPath: 'plan.md', progressPath: 'journal.md', addedAt: clock().toISOString(),
   }));
   const write = (i, text) => writeFileSync(join(projects[i].projectDir, projects[i].planPath), text);
-  projects.forEach((p, i) => { mkdirSync(p.projectDir); write(i, openTask); });
+  projects.forEach((p, i) => {
+    // TMPDIR may be inside the panel checkout. Each independent fixture
+    // needs its own Git root before the conflict scenarios link them.
+    execFileSync('git', ['init', '-q', p.projectDir]);
+    write(i, openTask);
+  });
   const cfg = { ...projects[0], projects, stateDir: dir, maxAttempts: 3, retryMinutes: 15, ntfyTopic: '' };
   setup(projects, cfg);
   cfg.workers = { projects: projects.map(p => p.projectDir) };

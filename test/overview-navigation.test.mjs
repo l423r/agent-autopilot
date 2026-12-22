@@ -275,7 +275,9 @@ test('обзор и статус согласованы для трёх прое
   await allQueue.tap();
   const statusQueue = page.locator('#workers-queue article');
   await statusQueue.first().getByRole('heading', { name: 'autopilot / ' + longTitle }).waitFor();
-  assert.deepEqual(await statusQueue.evaluateAll(cards => cards.map(card => card.dataset.planId)), status.workers.queue);
+  const positions = await page.locator('#workers-active article, #workers-queue article').evaluateAll(cards =>
+    cards.map(card => [Number.parseInt(card.querySelector('h3').textContent, 10), card.dataset.planId]));
+  assert.deepEqual(positions.sort(([a], [b]) => a - b), status.workers.queue.map((id, i) => [i + 1, id]));
   await page.goBack();
   await overview.getByRole('link', { name: 'Открыть вопрос' }).waitFor();
 
@@ -418,4 +420,202 @@ test('первый экран обзора на пяти размерах, по�
     await context.close();
   }
   assert.deepEqual(issues, []);
+});
+
+async function longQueue(t) {
+  const root = mkdtempSync(join(tmpdir(), 'panel-queue-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const projects = ['Стенд', 'Второй'].map(name => ({ name, projectDir: join(root, name), plansDir: 'plans' }));
+  for (const project of projects) mkdirSync(join(project.projectDir, 'plans'), { recursive: true });
+  const targets = Array.from({ length: 45 }, (_, i) => {
+    const n = i + 1;
+    const projectDir = projects[n === 12 ? 1 : 0].projectDir;
+    const planPath = 'plans/item-' + n + '.md';
+    const tasks = Array.from({ length: n === 1 ? 11 : 1 }, (_, j) =>
+      '### Task ' + (j + 1) + ': Проверка ' + n + '\n- [' + (n <= 8 ? 'x' : ' ') + '] Шаг');
+    writeFileSync(join(projectDir, planPath), '# Работа №' + n + '\n' + tasks.join('\n') + '\n');
+    return { projectDir, planPath, progressPath: planPath.replace('.md', '.progress.md') };
+  });
+  const cfg = { ...targets[0], projects, stateDir: join(root, 'state'), autopilotDir: root,
+    workers: { count: 2 }, maxAttempts: 3 };
+  mkdirSync(cfg.stateDir);
+  writeFileSync(join(cfg.stateDir, 'queue.json'), JSON.stringify(targets));
+  const { queue } = migrateWorkerState(cfg);
+  const update = fn => updateWorkerState(cfg.stateDir, null, 'updated', fn);
+  const assign = (s, n) => recordAssignment(s, { planId: queue[n - 1], taskId: 'Task 1',
+    taskTitle: 'Проверка ' + n, revision: 'fixture', tmpDir: root }, new Date().toISOString());
+  update(s => {
+    s.heartbeatAt = new Date().toISOString();
+    s.plans[queue[0]].status = 'done';
+    s.plans[queue[9]].paused = true;
+    Object.assign(s.plans[queue[10]], { status: 'halted', reason: 'Нужна проверка' });
+    assign(s, 9);
+    s.waitReason = 'conflict';
+  });
+  const server = await startServer(cfg, { port: 0, limitsFetch: async () => ({}) });
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+    args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(5000);
+  const posts = [];
+  page.on('request', request => { if (request.method() === 'POST') posts.push(request.postDataJSON()); });
+  const url = 'http://127.0.0.1:' + server.port + '/';
+  const snapshot = () => readFileSync(join(cfg.stateDir, 'workers/state.json'), 'utf8');
+  return { page, url, snapshot, posts, update, queue, assign };
+}
+
+test('45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь', async t => {
+  const { page, url, snapshot, posts, update, queue } = await longQueue(t);
+  const before = snapshot();
+  await page.goto(url);
+  const box = page.locator('#overview-queue');
+  await box.locator('li').first().waitFor();
+  assert.deepEqual(await box.locator('li .overview-row > :first-child').allTextContents(), ['10', '11', '12']);
+  assert.match(await box.innerText(), /На паузе/);
+  assert.match(await box.innerText(), /Остановлен/);
+  assert.doesNotMatch(await box.innerText(), /Следующий/);
+  assert.equal(snapshot(), before);
+  update(s => { s.queue = s.queue.slice(0, 11); s.waitReason = 'none-ready'; });
+  await page.reload();
+  await box.getByText('Нет готовых задач', { exact: true }).waitFor();
+  assert.equal(await box.locator('li').count(), 2);
+  update(s => { s.paused = true; });
+  await page.reload();
+  await box.getByText('Новые задачи на паузе').waitFor();
+  update(s => { s.queue = [s.queue[8]]; s.paused = false; });
+  await page.reload();
+  await box.getByText('Нет предстоящих планов').waitFor();
+  assert.doesNotMatch(await box.innerText(), /Очередь пуста/);
+  update(s => { s.queue = queue.slice(0, 8); });
+  await page.reload();
+  await box.getByText('Нет готовых задач', { exact: true }).waitFor();
+  assert.equal(await box.locator('li').count(), 0);
+  update(s => { s.queue = []; });
+  await page.reload();
+  await box.getByText('Очередь пуста').waitFor();
+  assert.deepEqual(posts, []);
+});
+
+test('45 позиций · План открывает фактическую работу, поздняя очередь и возврат не сдвигают чтение', async t => {
+  const { page, url, snapshot, posts, update, assign } = await longQueue(t);
+  const before = snapshot();
+  let release;
+  const hold = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/queue', async route => { await hold; await route.continue(); }, { times: 1 });
+  await page.goto(url + '#tab=plan');
+  const project = page.locator('.project').filter({ hasText: 'Стенд' });
+  const head = project.locator('.card-head');
+  await head.waitFor();
+  assert.match(await head.innerText(), /Работа №9 — выполнено 0 из 1/);
+  assert.doesNotMatch(await head.innerText(), /в работе · готово/i);
+  await head.click();
+  const task = project.locator('.tasks:visible .task').first();
+  await task.waitFor();
+  assert.match(await task.innerText(), /Проверка 9/);
+  assert.match(await project.innerText(), /Основной план.*Работа №1\b/i);
+  const at = async locator => (await locator.boundingBox()).y;
+  const top = await at(task);
+  release();
+  await page.locator('#queue .qrow').first().waitFor({ state: 'attached' });
+  assert.ok(Math.abs(await at(task) - top) <= 1);
+  assert.equal(await page.locator('#queue .qrow').count(), 45);
+  if (process.env.OVERVIEW_UI_SCREENSHOTS)
+    await page.screenshot({ path: join(process.env.OVERVIEW_UI_SCREENSHOTS, 'active-plan-390.png') });
+  assert.equal(snapshot(), before);
+  update(s => { assign(s, 12); });
+  await page.click('#plan-refresh');
+  const other = page.locator('.project').filter({ hasText: 'Второй' });
+  await other.locator('.badge', { hasText: /в работе/i }).waitFor();
+  await other.locator('.card-head').click();
+  await other.locator('.tasks:visible .task', { hasText: 'Проверка 12' }).waitFor();
+  assert.deepEqual(posts, []);
+});
+
+test('45 позиций · Статус и План сохраняют адреса команд и место при возврате из выполненного плана', async t => {
+  const { page, url, queue, snapshot, posts, update } = await longQueue(t);
+  const before = snapshot();
+  await page.goto(url + '#tab=status&target=queue');
+  const list = page.locator('#workers-queue');
+  await list.locator('article:visible').first().waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === 'workers-queue');
+  const ids = locator => locator.evaluateAll(nodes => nodes.map(n => n.dataset.planId));
+  assert.deepEqual(await ids(list.locator('article:visible')), queue.slice(9));
+  assert.match(await page.locator('#workers-active h3').innerText(), /^9\. /);
+  const first = list.locator('article:visible').first();
+  assert.match(await first.locator('h3').innerText(), /^10\. /);
+  if (process.env.OVERVIEW_UI_SCREENSHOTS)
+    await page.screenshot({ path: join(process.env.OVERVIEW_UI_SCREENSHOTS, 'status-queue-390.png') });
+  const completed = list.locator('details');
+  assert.ok((await completed.locator('summary').boundingBox()).y < (await first.boundingBox()).y);
+  await completed.locator('summary').click();
+  assert.deepEqual(await ids(completed.locator('article')), queue.slice(0, 8));
+  const old = completed.locator('article').first();
+  const open = old.getByRole('button', { name: 'Открыть план' });
+  await open.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  const top = (await open.boundingBox()).y;
+  await open.click();
+  await page.locator('#worker-plan .task').first().waitFor();
+  assert.equal(await page.locator('#worker-plan').getAttribute('data-plan-id'), queue[0]);
+  assert.equal(await page.locator('#worker-plan .task').count(), 11);
+  await page.goBack();
+  await open.waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Открыть план');
+  assert.ok(Math.abs((await open.boundingBox()).y - top) <= 1);
+  assert.equal(snapshot(), before);
+  assert.deepEqual(posts, []);
+  const fresh = update(s => { s.plans[queue[12]].paused = true; });
+  await page.click('#status-refresh');
+  await list.locator('article').filter({ hasText: 'Работа №13' }).getByText('Проект на паузе').waitFor();
+  await open.waitFor();
+  await completed.locator('summary').click();
+  await first.getByRole('button', { name: 'Выше' }).click();
+  await page.locator('#workers-note', { hasText: 'Команда принята' }).waitFor();
+  assert.deepEqual(posts, [{ type: 'up', version: fresh.version, planId: queue[9] }]);
+  const after = JSON.parse(snapshot());
+  assert.deepEqual(after.queue, [...queue.slice(0, 8), queue[9], queue[8], ...queue.slice(10)]);
+  assert.equal(after.plans[queue[9]].paused, true);
+  await page.click('[data-tab=plan]');
+  await page.locator('#queue-box > summary').click();
+  const row = page.locator('#queue .qrow').filter({ hasText: 'Работа №10' });
+  assert.match(await row.innerText(), /^9\. /);
+  const move = row.getByRole('button', { name: 'Выше' });
+  await move.focus();
+  const version = update(s => { s.plans[queue[13]].paused = true; }).version;
+  await page.dispatchEvent('#plan-refresh', 'click');
+  await page.locator('#queue .qrow').filter({ hasText: 'Работа №14' }).getByText(/На паузе/).waitFor();
+  assert.ok(await move.evaluate(node => node === document.activeElement));
+  await move.click();
+  await page.waitForFunction(() => document.querySelector('#queue .qrow .qname') != null &&
+    [...document.querySelectorAll('#queue .qname')].some(n => n.textContent.startsWith('8. Стенд / Работа №10')));
+  assert.deepEqual(posts[1], { planId: queue[9], version });
+  assert.deepEqual(JSON.parse(snapshot()).queue, [...queue.slice(0, 7), queue[9], queue[7], queue[8], ...queue.slice(10)]);
+  await page.locator('#queue details summary').click();
+  const link = page.locator('#queue details a').last();
+  await link.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  const y = (await link.boundingBox()).y;
+  await link.click();
+  await page.locator('#worker-plan .task').first().waitFor();
+  assert.equal(await page.locator('#worker-plan').getAttribute('data-plan-id'), queue[7]);
+  await page.goBack();
+  await page.waitForFunction(() => document.activeElement?.matches('#queue a'));
+  assert.ok(Math.abs((await link.boundingBox()).y - y) <= 1);
+});
+
+test('старая очередь · первая видимая команда использует исходный номер после выполненных', async t => {
+  const { page, url, posts } = await longQueue(t);
+  const items = [1, 2, 3].map(n => ({ n, project: 'Стенд', plan: 'plans/item-' + n + '.md',
+    total: 1, done: n < 3 ? 1 : 0 }));
+  await page.route('**/api/queue', route => route.fulfill({ json: { items, waiting: [] } }));
+  await page.route('**/api/queue/up', route => route.fulfill({ json: {} }));
+  await page.goto(url + '#tab=plan');
+  await page.locator('#queue-box > summary').click();
+  const row = page.locator('#queue .qrow:visible');
+  await row.waitFor();
+  assert.match(await row.innerText(), /^3\. /);
+  const request = page.waitForRequest('**/api/queue/up');
+  await row.getByRole('button', { name: 'Выше' }).click();
+  await request;
+  assert.deepEqual(posts, [{ n: 3 }]);
 });

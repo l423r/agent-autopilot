@@ -20,7 +20,7 @@ import { readRunStats, statsText } from '../lib/runs.mjs';
 import { nowView, nowShort, sleepingWaitReason } from '../lib/now.mjs';
 import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, projectError } from '../lib/projects.mjs';
 import { loadQueue, saveQueue, removeAt, moveUp } from '../lib/queue.mjs';
-import { loadWorkerState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
+import { loadWorkerState, primaryState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { controlWorkers } from '../lib/worker-controls.mjs';
 import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
@@ -80,10 +80,17 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     return { path, markdown: readFileSync(path, 'utf8') };
   };
 
+  // Keep the primary view for existing clients. Only a live assignment
+  // marks a plan as running, including one on the second worker.
+  const liveTargets = (snapshot, state) => snapshot
+    ? Object.values(snapshot.runs).filter(run => !run.finishedAt).map(run => snapshot.plans[run.planId])
+    : state.status === 'running' && state.run ? [state.run] : [];
   const projects = () => {
-    const active = effectiveConfig(cfg);
-    const state = loadState(cfg.stateDir);
-    return listProjects(active).map(project => {
+    const snapshot = loadWorkerState(cfg.stateDir);
+    const active = snapshot ? snapshot.plans[snapshot.primaryPlanId] : effectiveConfig(cfg);
+    const state = snapshot ? primaryState(snapshot) : loadState(cfg.stateDir);
+    const running = liveTargets(snapshot, state);
+    return listProjects({ ...cfg, ...active }).map(project => {
       // A broken entry in config.json shows as its own card instead of failing the whole list.
       let plans;
       try {
@@ -99,6 +106,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         name: project.name, projectDir: project.projectDir, active: isActive,
         projectId: memoryProject(cfg, project)?.projectId,
         status: isActive ? state.status : null, currentPlan, plans,
+        runningPlans: plans.filter(p => running.some(r => r.projectDir === project.projectDir &&
+          r.planPath === p.planPath)).map(p => p.planPath),
         ...(isActive && state.status === 'sleeping' && { waitReason: sleepingWaitReason(state) }),
       };
     });
@@ -107,10 +116,18 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   // Queue rows for the panel: progress per plan and, for a plan stopped on a [manual] task, its step text.
   const queueView = () => {
     const snapshot = loadWorkerState(cfg.stateDir);
+    const running = liveTargets(snapshot, snapshot ? null : loadState(cfg.stateDir));
     const { items, error } = loadQueue(cfg.stateDir, snapshot);
+    const catalog = effectiveConfig(cfg);
     const rows = items.map((target, i) => {
-      const row = { n: i + 1, project: projectByDir(effectiveConfig(cfg), target.projectDir)?.name ?? basename(target.projectDir), plan: target.planPath, planTitle: planTitle('', target.planPath), waiting: null };
-      if (snapshot) row.planId = snapshot.queue[i];
+      const row = { n: i + 1, project: projectByDir(catalog, target.projectDir)?.name ?? basename(target.projectDir), plan: target.planPath, planTitle: planTitle('', target.planPath), waiting: null };
+      if (snapshot) {
+        row.planId = snapshot.queue[i];
+        const plan = snapshot.plans[row.planId];
+        row.paused = plan.paused || plan.status === 'paused';
+        row.status = plan.status;
+      }
+      if (running.some(r => r.projectDir === target.projectDir && r.planPath === target.planPath)) row.running = true;
       try {
         const markdown = readFileSync(resolve(target.projectDir, target.planPath), 'utf8');
         const plan = parsePlan(markdown);
