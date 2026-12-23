@@ -1,0 +1,192 @@
+TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file, task TMPDIR and HOME, isolated fixtures
+node --test --test-name-pattern='^(changed plans and revoked permissions cannot spend or reuse release checks|technical holds remain outside decisions across explicit retries and configuration locks|technical data is validated on restart and cannot echo a configured secret|the installed version needs a verified package and both running entry points)$' test/plan-attention.test.mjs
+v22.23.3
+d1d92787d8b79b3e5b317242fec6d5f5a4458ef0
+a89778f6acc0fe734a183c7ab3fa0981b15dd2d5292c27c1678b8a7f822b808f  lib/classify.mjs
+8ab04ce2b04d4750a34685fd0a55d754cc941c3d6309961ac3c6b02ae374dec0  lib/commands.mjs
+6db08ce0a7937358a205689fa576bad7e0f5fb36e57d63a8ad366d7bbac780de  lib/dispatcher.mjs
+a693245ccb69e3233efef97166d8cf1add1a199fd89505ad4bd7babfe85c1ca9  lib/memory-sources.mjs
+01da115ee0394808760fbee477c7d83759a92b3b5dcbb82d9a15af037e94a9dc  lib/now.mjs
+d74fa018b62209174122454b5f3dbd0aea5b7e2de9e0d290454d134640bb7419  lib/overview.mjs
+d6b3977d2c408a53d5fe663a72cea208c1fb59cea796e8b233f561634ec7d3cd  lib/queue.mjs
+5743ef6a7fa02eeb46a22cdb8ddc1a87250413d7a80e4c94baae1b90271233fd  lib/step-progress.mjs
+2130ce5641d727189dc2bd4014c71e594d7b4243afc8843ab398271acb72ba02  lib/worker-controls.mjs
+b210a2318d93d363feda72ee35b377d8e79bfeed6807885e2ca33887f1e82290  lib/worker-state.mjs
+14c1ab54e1db1de3c03043342e13ed6897ce0e0142b7ab2a2663ebcab1f3260c  scripts/chat-queue-release.mjs
+9273d11217daa13be1ae14b97f8cb67e1e677caefa0c1b17fa7aa874a5e99f67  test/plan-attention.test.mjs
+TAP version 13
+# Subtest: changed plans and revoked permissions cannot spend or reuse release checks
+not ok 1 - changed plans and revoked permissions cannot spend or reuse release checks
+  ---
+  duration_ms: 159.800827
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:269:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+\x20\x20\x20\x20
+    + 'queued'
+    - 'blocked'
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'blocked'
+  actual: 'queued'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:276:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: technical holds remain outside decisions across explicit retries and configuration locks
+not ok 2 - technical holds remain outside decisions across explicit retries and configuration locks
+  ---
+  duration_ms: 202.331256
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:292:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+\x20\x20\x20\x20
+    + {
+    +   account: 'local',
+    +   drain: false,
+    +   executor: 'claude',
+    +   locks: {
+    +     git: '/var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-dispatch-nNmQCa/app/.git',
+    +     journal: '/var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-dispatch-nNmQCa/app/progress.md',
+    +     resources: [],
+    +     root: '/var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-dispatch-nNmQCa/app'
+    +   },
+    +   model: 'light',
+    +   planId: '742bafdb7a80866f827f09b14ac51462419e3521abdd5aac659f4d3ebb33b24f',
+    +   priority: 'normal',
+    +   profile: {
+    +     kind: 'solo'
+    +   },
+    +   since: 1798027200000,
+    +   source: undefined,
+    +   task: {
+    +     boxes: 1,
+    +     checked: 0,
+    +     done: false,
+    +     id: 'Task 1',
+    +     kind: 'planner',
+    +     lastInPhase: true,
+    +     manual: false,
+    +     model: 'light',
+    +     phase: null,
+    +     title: 'Выпуск',
+    +     workload: 'solo'
+    +   },
+    +   taskId: 'Task 1',
+    +   workload: 'solo'
+    + }
+    - null
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    planId: '742bafdb7a80866f827f09b14ac51462419e3521abdd5aac659f4d3ebb33b24f'
+    drain: false
+    profile:
+      kind: 'solo'
+    workload: 'solo'
+    taskId: 'Task 1'
+    task:
+      id: 'Task 1'
+      title: 'Выпуск'
+      model: 'light'
+      workload: 'solo'
+      phase: ~
+      kind: 'planner'
+      manual: false
+      boxes: 1
+      checked: 0
+      done: false
+      lastInPhase: true
+    model: 'light'
+    executor: 'claude'
+    account: 'local'
+    locks:
+      root: '/var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-dispatch-nNmQCa/app'
+      git: '/var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-dispatch-nNmQCa/app/.git'
+      journal: '/var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-dispatch-nNmQCa/app/progress.md'
+      resources:
+    priority: 'normal'
+    since: 1798027200000
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:303:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: technical data is validated on restart and cannot echo a configured secret
+not ok 3 - technical data is validated on restart and cannot echo a configured secret
+  ---
+  duration_ms: 121.919889
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:307:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /PRIVATE/. Input:
+\x20\x20\x20\x20
+    '{"taskId":"Task 1","planHash":"7effdaa3d4a1d633c1b6681aa43c370353723034627560512595bfdbf9e974d3","text":"Не прошла проверка импорта.","reason":"Файл PRIVATE недоступен"}'
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '{"taskId":"Task 1","planHash":"7effdaa3d4a1d633c1b6681aa43c370353723034627560512595bfdbf9e974d3","text":"Не прошла проверка импорта.","reason":"Файл PRIVATE недоступен"}'
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:312:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the installed version needs a verified package and both running entry points
+not ok 4 - the installed version needs a verified package and both running entry points
+  ---
+  duration_ms: 31.564015
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:318:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+\x20\x20\x20\x20
+    + 'undefined'
+    - 'function'
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'function'
+  actual: 'undefined'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:320:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1069.276879
+exit 1

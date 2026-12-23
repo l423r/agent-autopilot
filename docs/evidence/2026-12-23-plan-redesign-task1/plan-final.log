@@ -1,0 +1,388 @@
+TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file, task TMPDIR and HOME, isolated fixtures
+node --test test/plan-attention.test.mjs test/decision-state.test.mjs test/decision-api.test.mjs test/overview.test.mjs
+v22.23.3
+d1d92787d8b79b3e5b317242fec6d5f5a4458ef0
+328ea87726d136182ea7b9c7e5653ff67c57cf0238e138ac4d3e2fb570084665  lib/classify.mjs
+033757ec584d1fc86cc60a0875fcfea036a6e2b8a35a6c50a17e740fe0a9a45c  lib/commands.mjs
+6db08ce0a7937358a205689fa576bad7e0f5fb36e57d63a8ad366d7bbac780de  lib/dispatcher.mjs
+124508e8fc4008f92714b6f47bb59e02ffad8f91edb34668b20adc7cbaae8054  lib/memory-sources.mjs
+a24798b2d8134f0a419b061813a32837cd5a9a4502cefcb691a566dcbbf5e32f  lib/now.mjs
+29e06eb9b052daff98d0ed7395dfca223c11d088535675d71a4abb71ab62c56e  lib/overview.mjs
+5b252b766ba79549da01b56459dde518b3dbf9923b2aef669c48d7fc22a109a0  lib/queue.mjs
+c1fc091bd810c477b1b0a44cca269138612dd109caa4565d9a47496e97f2de6a  lib/step-progress.mjs
+a08f143edf46ba63717dce8e4c9d51e4f983cc626912f4ac6725860460525136  lib/worker-controls.mjs
+00ddad86f7b7dd128b1928b8deaceb8fa18c0e60f54b1b763b6402ceeca52f9f  lib/worker-snapshot.mjs
+4f17f8f49c2c22d05702fd4f5820d39c70a9df327ab5a13fa275aefcf7aa1305  lib/worker-state.mjs
+9e4c75780af1247b82458322a82eb548afa1bd87875cca1b89db1cb50182a386  scripts/chat-queue-release.mjs
+e83e0f1791a041325215c6e00a4d5792b25e5412f61d6dab10edca58ce688864  test/plan-attention.test.mjs
+TAP version 13
+# Subtest: owner reads a request, defers and restores it, confirms a stored option or exact free text
+ok 1 - owner reads a request, defers and restores it, confirms a stored option or exact free text
+  ---
+  duration_ms: 5857.065463
+  type: 'test'
+  ...
+# Subtest: failed atomic publication retains the question and allows a new attempt
+ok 2 - failed atomic publication retains the question and allows a new attempt
+  ---
+  duration_ms: 7104.868422
+  type: 'test'
+  ...
+# Subtest: owner can expand plan history, answers are plain text across both plan routes
+ok 3 - owner can expand plan history, answers are plain text across both plan routes
+  ---
+  duration_ms: 10674.32757
+  type: 'test'
+  ...
+# Subtest: private owner socket, Origin, project and topic boundaries for GET and POST
+ok 4 - private owner socket, Origin, project and topic boundaries for GET and POST
+  ---
+  duration_ms: 5993.06339
+  type: 'test'
+  ...
+# Subtest: rejects invalid answers, obsolete question and changed requirements without side effects
+ok 5 - rejects invalid answers, obsolete question and changed requirements without side effects
+  ---
+  duration_ms: 6568.725455
+  type: 'test'
+  ...
+# Subtest: legacy web, CLI and ntfy commands direct the owner to the panel without clearing the wait
+ok 6 - legacy web, CLI and ntfy commands direct the owner to the panel without clearing the wait
+  ---
+  duration_ms: 6437.324307
+  type: 'test'
+  ...
+# Subtest: two devices, one receipt and no repeated transition, even after another task updates the queue
+ok 7 - two devices, one receipt and no repeated transition, even after another task updates the queue
+  ---
+  duration_ms: 4726.213705
+  type: 'test'
+  ...
+# Subtest: deferred list and counters stay separate from active questions until restored from Status
+ok 8 - deferred list and counters stay separate from active questions until restored from Status
+  ---
+  duration_ms: 7173.336917
+  type: 'test'
+  ...
+# Subtest: private answer reaches only this assignment and its retry across dispatcher restarts
+ok 9 - private answer reaches only this assignment and its retry across dispatcher restarts
+  ---
+  duration_ms: 12713.373459
+  type: 'test'
+  ...
+# Subtest: follow-up quoting an answer still stops the dispatcher and stays private outside the owner dialog
+ok 10 - follow-up quoting an answer still stops the dispatcher and stays private outside the owner dialog
+  ---
+  duration_ms: 6899.311086
+  type: 'test'
+  ...
+# Subtest: missing or replaced project binding blocks only the assignment that needs an answer
+ok 11 - missing or replaced project binding blocks only the assignment that needs an answer
+  ---
+  duration_ms: 5665.313571
+  type: 'test'
+  ...
+# Subtest: private report carries one validated decision through classification and completion
+ok 12 - private report carries one validated decision through classification and completion
+  ---
+  duration_ms: 452.421446
+  type: 'test'
+  ...
+# Subtest: decision event rejects invented fields, partial options, invalid types, controls and oversized values
+ok 13 - decision event rejects invented fields, partial options, invalid types, controls and oversized values
+  ---
+  duration_ms: 1.349328
+  type: 'test'
+  ...
+# Subtest: existing question link opens the original unchecked step with a discussion hint, without a write
+ok 14 - existing question link opens the original unchecked step with a discussion hint, without a write
+  ---
+  duration_ms: 2916.940581
+  type: 'test'
+  ...
+# Subtest: two legacy questions survive a copied snapshot, restart, pause and restore without touching manual work
+ok 15 - two legacy questions survive a copied snapshot, restart, pause and restore without touching manual work
+  ---
+  duration_ms: 1009.58872
+  type: 'test'
+  ...
+# Subtest: same text on a later run has its own identity even at the same time and attempt
+ok 16 - same text on a later run has its own identity even at the same time and attempt
+  ---
+  duration_ms: 459.642448
+  type: 'test'
+  ...
+# Subtest: empty installation needs no migration, chosen project, chat or report service
+ok 17 - empty installation needs no migration, chosen project, chat or report service
+  ---
+  duration_ms: 63.43148
+  type: 'test'
+  ...
+# Subtest: legacy run, real positions, first pending manual step, duplicate targets and private data
+ok 18 - legacy run, real positions, first pending manual step, duplicate targets and private data
+  ---
+  duration_ms: 63.095795
+  type: 'test'
+  ...
+# Subtest: two live assignments use one version, separate task counts, pauses, stops and timed retries
+ok 19 - two live assignments use one version, separate task counts, pauses, stops and timed retries
+  ---
+  duration_ms: 139.853308
+  type: 'test'
+  ...
+# Subtest: broken queue, optional readers and unsafe text cannot spoil the other sections
+ok 20 - broken queue, optional readers and unsafe text cannot spoil the other sections
+  ---
+  duration_ms: 36.546534
+  type: 'test'
+  ...
+# Subtest: damaged imported snapshot never resurrects legacy work
+ok 21 - damaged imported snapshot never resurrects legacy work
+  ---
+  duration_ms: 24.116587
+  type: 'test'
+  ...
+# Subtest: one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+ok 22 - one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+  ---
+  duration_ms: 69.683944
+  type: 'test'
+  ...
+# Subtest: bad legacy target cannot hide a valid row or transfer its question to another project
+ok 23 - bad legacy target cannot hide a valid row or transfer its question to another project
+  ---
+  duration_ms: 12.665567
+  type: 'test'
+  ...
+# Subtest: a removed active file does not make the worker disappear or disclose its private data
+ok 24 - a removed active file does not make the worker disappear or disclose its private data
+  ---
+  duration_ms: 11.913064
+  type: 'test'
+  ...
+# Subtest: overview review: configured notification credential is hidden even in a short label
+ok 25 - overview review: configured notification credential is hidden even in a short label
+  ---
+  duration_ms: 6.148084
+  type: 'test'
+  ...
+# Subtest: private paths, configured command token and opaque reasons stay out of public fields
+ok 26 - private paths, configured command token and opaque reasons stay out of public fields
+  ---
+  duration_ms: 85.484475
+  type: 'test'
+  ...
+# Subtest: missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+ok 27 - missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+  ---
+  duration_ms: 10.947499
+  type: 'test'
+  ...
+# Subtest: unreadable legacy state does not hide plans, queue or reports
+ok 28 - unreadable legacy state does not hide plans, queue or reports
+  ---
+  duration_ms: 6.729497
+  type: 'test'
+  ...
+# Subtest: выполненный план на паузе не попадает в предстоящую работу
+ok 29 - выполненный план на паузе не попадает в предстоящую работу
+  ---
+  duration_ms: 65.259906
+  type: 'test'
+  ...
+# Subtest: карточка выбирает проект, план, задачу, цикл и версию даже при одинаковых названиях
+ok 30 - карточка выбирает проект, план, задачу, цикл и версию даже при одинаковых названиях
+  ---
+  duration_ms: 261.455188
+  type: 'test'
+  ...
+# Subtest: повторный запуск и открытый цикл не подставляют прежний отчёт, история переживает пропажу плана
+ok 31 - повторный запуск и открытый цикл не подставляют прежний отчёт, история переживает пропажу плана
+  ---
+  duration_ms: 346.063617
+  type: 'test'
+  ...
+# Subtest: ручной шаг сохраняет исходный номер, новую редакцию и вопрос отличаем от проверки
+ok 32 - ручной шаг сохраняет исходный номер, новую редакцию и вопрос отличаем от проверки
+  ---
+  duration_ms: 147.316401
+  type: 'test'
+  ...
+# Subtest: нет отчёта, сборка, пустой итог и новая редакция с тем же reportId различимы
+ok 33 - нет отчёта, сборка, пустой итог и новая редакция с тем же reportId различимы
+  ---
+  duration_ms: 207.928256
+  type: 'test'
+  ...
+# Subtest: снимки проходят штатную проверку, откат той же версии снимает адрес только своего проекта
+ok 34 - снимки проходят штатную проверку, откат той же версии снимает адрес только своего проекта
+  ---
+  duration_ms: 200.615513
+  type: 'test'
+  ...
+# Subtest: новая редакция плана не получает данные прежней карточки без явного выбора истории
+ok 35 - новая редакция плана не получает данные прежней карточки без явного выбора истории
+  ---
+  duration_ms: 156.678121
+  type: 'test'
+  ...
+# Subtest: текст длинного ручного критерия не теряется из-за встроенного адреса
+ok 36 - текст длинного ручного критерия не теряется из-за встроенного адреса
+  ---
+  duration_ms: 30.12563
+  type: 'test'
+  ...
+# Subtest: снимок визуальной приёмки не подменяется рабочим файлом или битой копией
+ok 37 - снимок визуальной приёмки не подменяется рабочим файлом или битой копией
+  ---
+  duration_ms: 152.164219
+  type: 'test'
+  ...
+# Subtest: при отсутствии основного плана привязка проекта берётся из реестра
+ok 38 - при отсутствии основного плана привязка проекта берётся из реестра
+  ---
+  duration_ms: 30.992979
+  type: 'test'
+  ...
+# Subtest: повтор той же задачи без правок плана не наследует ссылку предыдущей попытки
+ok 39 - повтор той же задачи без правок плана не наследует ссылку предыдущей попытки
+  ---
+  duration_ms: 34.306137
+  type: 'test'
+  ...
+# Subtest: typed actions validate complete instructions and reject unsafe links or commands
+ok 40 - typed actions validate complete instructions and reject unsafe links or commands
+  ---
+  duration_ms: 10.725274
+  type: 'test'
+  ...
+# Subtest: owner action choice survives restart and defer
+ok 41 - owner action choice survives restart and defer
+  ---
+  duration_ms: 401.980195
+  type: 'test'
+  ...
+# Subtest: owner action check survives restart and defer
+ok 42 - owner action check survives restart and defer
+  ---
+  duration_ms: 306.82436
+  type: 'test'
+  ...
+# Subtest: owner action external survives restart and defer
+ok 43 - owner action external survives restart and defer
+  ---
+  duration_ms: 280.6696
+  type: 'test'
+  ...
+# Subtest: legacy questions stay reachable regardless of wording with safe clarification and no write
+ok 44 - legacy questions stay reachable regardless of wording with safe clarification and no write
+  ---
+  duration_ms: 246.452617
+  type: 'test'
+  ...
+# Subtest: private action fields are excluded from project memory
+ok 45 - private action fields are excluded from project memory
+  ---
+  duration_ms: 182.055992
+  type: 'test'
+  ...
+# Subtest: technical failure retries through normal admission then stops and recovers without an answer
+ok 46 - technical failure retries through normal admission then stops and recovers without an answer
+  ---
+  duration_ms: 490.166472
+  type: 'test'
+  ...
+# Subtest: technical report travels through the real executor without creating a decision
+ok 47 - technical report travels through the real executor without creating a decision
+  ---
+  duration_ms: 1426.874131
+  type: 'test'
+  ...
+# Subtest: old waiting-user status check respects locks and pauses and never releases on absent
+ok 48 - old waiting-user status check respects locks and pauses and never releases on absent
+  ---
+  duration_ms: 1168.873324
+  type: 'test'
+  ...
+# Subtest: release check survives restart and exhaustion then resumes only after matching actual version
+ok 49 - release check survives restart and exhaustion then resumes only after matching actual version
+  ---
+  duration_ms: 675.389009
+  type: 'test'
+  ...
+# Subtest: release receipts are bound to the reviewed package and exact original run
+ok 50 - release receipts are bound to the reviewed package and exact original run
+  ---
+  duration_ms: 3637.533299
+  type: 'test'
+  ...
+# Subtest: changed plans and revoked permissions cannot spend or reuse release checks
+ok 51 - changed plans and revoked permissions cannot spend or reuse release checks
+  ---
+  duration_ms: 579.605603
+  type: 'test'
+  ...
+# Subtest: technical holds remain outside decisions across explicit retries and configuration locks
+ok 52 - technical holds remain outside decisions across explicit retries and configuration locks
+  ---
+  duration_ms: 258.048526
+  type: 'test'
+  ...
+# Subtest: technical data is validated on restart and cannot echo a configured secret
+ok 53 - technical data is validated on restart and cannot echo a configured secret
+  ---
+  duration_ms: 227.386518
+  type: 'test'
+  ...
+# Subtest: the installed version needs a verified package and both running entry points
+ok 54 - the installed version needs a verified package and both running entry points
+  ---
+  duration_ms: 2623.424994
+  type: 'test'
+  ...
+# Subtest: legacy commands never appear in the main question after an answer
+ok 55 - legacy commands never appear in the main question after an answer
+  ---
+  duration_ms: 150.641834
+  type: 'test'
+  ...
+# Subtest: technical diagnostics survive nonzero exit without overriding account or timeout handling
+ok 56 - technical diagnostics survive nonzero exit without overriding account or timeout handling
+  ---
+  duration_ms: 103.378365
+  type: 'test'
+  ...
+# Subtest: release reconciliation does not leave a public owner wait
+ok 57 - release reconciliation does not leave a public owner wait
+  ---
+  duration_ms: 461.314287
+  type: 'test'
+  ...
+# Subtest: automatic retry is bound to the task version until an explicit retry
+ok 58 - automatic retry is bound to the task version until an explicit retry
+  ---
+  duration_ms: 209.995982
+  type: 'test'
+  ...
+# Subtest: manual steps keep a useful instruction and only safe links
+ok 59 - manual steps keep a useful instruction and only safe links
+  ---
+  duration_ms: 112.979482
+  type: 'test'
+  ...
+# Subtest: legacy chat package keeps its original executor protocol
+ok 60 - legacy chat package keeps its original executor protocol
+  ---
+  duration_ms: 28.811977
+  type: 'test'
+  ...
+1..60
+# tests 60
+# suites 0
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105518.301412
+exit 0

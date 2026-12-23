@@ -1,0 +1,1002 @@
+TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file, task TMPDIR and HOME, isolated fixtures
+node --test --test-concurrency=2 test/classify.test.mjs test/runner.test.mjs test/commands.test.mjs test/now.test.mjs test/web-now.test.mjs test/web-workers.test.mjs test/web-overview.test.mjs test/decision-chat.test.mjs test/decision-ui.test.mjs test/memory-import.test.mjs test/control-access.test.mjs
+v22.23.3
+d1d92787d8b79b3e5b317242fec6d5f5a4458ef0
+328ea87726d136182ea7b9c7e5653ff67c57cf0238e138ac4d3e2fb570084665  lib/classify.mjs
+033757ec584d1fc86cc60a0875fcfea036a6e2b8a35a6c50a17e740fe0a9a45c  lib/commands.mjs
+6db08ce0a7937358a205689fa576bad7e0f5fb36e57d63a8ad366d7bbac780de  lib/dispatcher.mjs
+124508e8fc4008f92714b6f47bb59e02ffad8f91edb34668b20adc7cbaae8054  lib/memory-sources.mjs
+a24798b2d8134f0a419b061813a32837cd5a9a4502cefcb691a566dcbbf5e32f  lib/now.mjs
+29e06eb9b052daff98d0ed7395dfca223c11d088535675d71a4abb71ab62c56e  lib/overview.mjs
+5b252b766ba79549da01b56459dde518b3dbf9923b2aef669c48d7fc22a109a0  lib/queue.mjs
+c1fc091bd810c477b1b0a44cca269138612dd109caa4565d9a47496e97f2de6a  lib/step-progress.mjs
+a08f143edf46ba63717dce8e4c9d51e4f983cc626912f4ac6725860460525136  lib/worker-controls.mjs
+00ddad86f7b7dd128b1928b8deaceb8fa18c0e60f54b1b763b6402ceeca52f9f  lib/worker-snapshot.mjs
+4f17f8f49c2c22d05702fd4f5820d39c70a9df327ab5a13fa275aefcf7aa1305  lib/worker-state.mjs
+9e4c75780af1247b82458322a82eb548afa1bd87875cca1b89db1cb50182a386  scripts/chat-queue-release.mjs
+e83e0f1791a041325215c6e00a4d5792b25e5412f61d6dab10edca58ce688864  test/plan-attention.test.mjs
+TAP version 13
+# Subtest: epoch format
+ok 1 - epoch format
+  ---
+  duration_ms: 15.948579
+  type: 'test'
+  ...
+# Subtest: pm today
+ok 2 - pm today
+  ---
+  duration_ms: 2.006006
+  type: 'test'
+  ...
+# Subtest: time already passed today → tomorrow
+ok 3 - time already passed today → tomorrow
+  ---
+  duration_ms: 0.656442
+  type: 'test'
+  ...
+# Subtest: zone in parens
+ok 4 - zone in parens
+  ---
+  duration_ms: 6.12119
+  type: 'test'
+  ...
+# Subtest: minutes with am/pm
+ok 5 - minutes with am/pm
+  ---
+  duration_ms: 0.711775
+  type: 'test'
+  ...
+# Subtest: date + time
+ok 6 - date + time
+  ---
+  duration_ms: 0.668349
+  type: 'test'
+  ...
+# Subtest: garbage → null
+ok 7 - garbage → null
+  ---
+  duration_ms: 0.477375
+  type: 'test'
+  ...
+# Subtest: unknown limit text → limit без resetAt
+ok 8 - unknown limit text → limit без resetAt
+  ---
+  duration_ms: 6.313792
+  type: 'test'
+  ...
+# Subtest: resetAt in the past is dropped
+ok 9 - resetAt in the past is dropped
+  ---
+  duration_ms: 1.610601
+  type: 'test'
+  ...
+# Subtest: resetAt more than 8 days ahead is dropped
+ok 10 - resetAt more than 8 days ahead is dropped
+  ---
+  duration_ms: 3.674035
+  type: 'test'
+  ...
+# Subtest: limit with valid reset keeps resetAt
+ok 11 - limit with valid reset keeps resetAt
+  ---
+  duration_ms: 0.99002
+  type: 'test'
+  ...
+# Subtest: auth wins over limit
+ok 12 - auth wins over limit
+  ---
+  duration_ms: 0.273495
+  type: 'test'
+  ...
+# Subtest: timeout
+ok 13 - timeout
+  ---
+  duration_ms: 0.215832
+  type: 'test'
+  ...
+# Subtest: ok
+ok 14 - ok
+  ---
+  duration_ms: 0.375168
+  type: 'test'
+  ...
+# Subtest: nonzero without patterns → error
+ok 15 - nonzero without patterns → error
+  ---
+  duration_ms: 0.495492
+  type: 'test'
+  ...
+# Subtest: successful run whose text mentions limits stays ok
+ok 16 - successful run whose text mentions limits stays ok
+  ---
+  duration_ms: 0.309295
+  type: 'test'
+  ...
+# Subtest: failed run mentioning another service authentication is an error, not auth
+ok 17 - failed run mentioning another service authentication is an error, not auth
+  ---
+  duration_ms: 0.453427
+  type: 'test'
+  ...
+# Subtest: claude login prompt is auth
+ok 18 - claude login prompt is auth
+  ---
+  duration_ms: 3.626049
+  type: 'test'
+  ...
+# Subtest: codex: turn.completed is ok, even with limit/auth words in the agent text and a transient error
+ok 19 - codex: turn.completed is ok, even with limit/auth words in the agent text and a transient error
+  ---
+  duration_ms: 0.941806
+  type: 'test'
+  ...
+# Subtest: codex: turn.failed without limit or auth → error with the failure message
+ok 20 - codex: turn.failed without limit or auth → error with the failure message
+  ---
+  duration_ms: 1.052854
+  type: 'test'
+  ...
+# Subtest: codex: usage limit takes resetAt from the exhausted rate_limits window
+ok 21 - codex: usage limit takes resetAt from the exhausted rate_limits window
+  ---
+  duration_ms: 4.214813
+  type: 'test'
+  ...
+# Subtest: codex: both windows exhausted → the later reset
+ok 22 - codex: both windows exhausted → the later reset
+  ---
+  duration_ms: 0.532374
+  type: 'test'
+  ...
+# Subtest: codex: a date without a timezone is not a trustworthy reset
+ok 23 - codex: a date without a timezone is not a trustworthy reset
+  ---
+  duration_ms: 3.911419
+  type: 'test'
+  ...
+# Subtest: codex: usage limit without a time → limit without resetAt
+ok 24 - codex: usage limit without a time → limit without resetAt
+  ---
+  duration_ms: 0.409861
+  type: 'test'
+  ...
+# Subtest: codex: time-only retry always uses the fallback delay
+ok 25 - codex: time-only retry always uses the fallback delay
+  ---
+  duration_ms: 3.732844
+  type: 'test'
+  ...
+# Subtest: codex: 401 Unauthorized → auth
+ok 26 - codex: 401 Unauthorized → auth
+  ---
+  duration_ms: 0.426856
+  type: 'test'
+  ...
+# Subtest: codex: exit 0 but turn.failed → not ok
+ok 27 - codex: exit 0 but turn.failed → not ok
+  ---
+  duration_ms: 0.385949
+  type: 'test'
+  ...
+# Subtest: codex: crash without JSON → error with the output tail
+ok 28 - codex: crash without JSON → error with the output tail
+  ---
+  duration_ms: 3.370946
+  type: 'test'
+  ...
+# Subtest: codex: killed mid-turn — limit/auth words in the agent output are not the failure
+ok 29 - codex: killed mid-turn — limit/auth words in the agent output are not the failure
+  ---
+  duration_ms: 1.055147
+  type: 'test'
+  ...
+# Subtest: codex: JSON events plus a plain-text failure line on stderr → still matched
+ok 30 - codex: JSON events plus a plain-text failure line on stderr → still matched
+  ---
+  duration_ms: 0.4554
+  type: 'test'
+  ...
+# Subtest: codex: plain-text «Not logged in» without JSON → auth
+ok 31 - codex: plain-text «Not logged in» without JSON → auth
+  ---
+  duration_ms: 0.346298
+  type: 'test'
+  ...
+# Subtest: codex: timeout
+ok 32 - codex: timeout
+  ---
+  duration_ms: 0.374572
+  type: 'test'
+  ...
+# Subtest: codex: a 401 for Claude stays under Claude patterns (no codex auth rules)
+ok 33 - codex: a 401 for Claude stays under Claude patterns (no codex auth rules)
+  ---
+  duration_ms: 3.999023
+  type: 'test'
+  ...
+# Subtest: codex usage: tokens from turn.completed, no cost
+ok 34 - codex usage: tokens from turn.completed, no cost
+  ---
+  duration_ms: 4.022739
+  type: 'test'
+  ...
+# Subtest: codex: session UTC reset overrides ambiguous 12:24 PM under TZ=UTC
+ok 35 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=UTC
+  ---
+  duration_ms: 14.255873
+  type: 'test'
+  ...
+# Subtest: codex: session UTC reset overrides ambiguous 12:24 PM under TZ=Europe/Warsaw
+ok 36 - codex: session UTC reset overrides ambiguous 12:24 PM under TZ=Europe/Warsaw
+  ---
+  duration_ms: 4.131788
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: both exhausted
+ok 37 - codex: structured run events select the latest valid future reset: both exhausted
+  ---
+  duration_ms: 0.53827
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly only
+ok 38 - codex: structured run events select the latest valid future reset: weekly only
+  ---
+  duration_ms: 2.047191
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly as sole primary
+ok 39 - codex: structured run events select the latest valid future reset: weekly as sole primary
+  ---
+  duration_ms: 0.358608
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: weekly window without primary
+ok 40 - codex: structured run events select the latest valid future reset: weekly window without primary
+  ---
+  duration_ms: 0.29685
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: past window and future window
+ok 41 - codex: structured run events select the latest valid future reset: past window and future window
+  ---
+  duration_ms: 0.336972
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: invalid reset alongside valid reset
+ok 42 - codex: structured run events select the latest valid future reset: invalid reset alongside valid reset
+  ---
+  duration_ms: 0.263741
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: invalid utilization alongside valid reset
+ok 43 - codex: structured run events select the latest valid future reset: invalid utilization alongside valid reset
+  ---
+  duration_ms: 2.345521
+  type: 'test'
+  ...
+# Subtest: codex: structured run events select the latest valid future reset: one second ahead
+ok 44 - codex: structured run events select the latest valid future reset: one second ahead
+  ---
+  duration_ms: 0.36425
+  type: 'test'
+  ...
+# Subtest: codex: last structured run snapshot supersedes older session telemetry
+ok 45 - codex: last structured run snapshot supersedes older session telemetry
+  ---
+  duration_ms: 1.98448
+  type: 'test'
+  ...
+# Subtest: codex: session source belongs to the running account
+ok 46 - codex: session source belongs to the running account
+  ---
+  duration_ms: 11.31645
+  type: 'test'
+  ...
+# Subtest: codex: missing/invalid/past telemetry and refusal just after reset use a short retry
+ok 47 - codex: missing/invalid/past telemetry and refusal just after reset use a short retry
+  ---
+  duration_ms: 7.607554
+  type: 'test'
+  ...
+# Subtest: codex: successful, auth, error and timeout runs never consult session telemetry
+ok 48 - codex: successful, auth, error and timeout runs never consult session telemetry
+  ---
+  duration_ms: 0.832146
+  type: 'test'
+  ...
+# Subtest: codex: run ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 49 - codex: run ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+  ---
+  duration_ms: 0.844865
+  type: 'test'
+  ...
+# Subtest: codex: session ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+ok 50 - codex: session ignores a reset milliseconds instead of seconds without losing a valid adjacent window
+  ---
+  duration_ms: 10.047226
+  type: 'test'
+  ...
+# Subtest: codex: run ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 51 - codex: run ignores a reset more than eight days ahead without losing a valid adjacent window
+  ---
+  duration_ms: 9.417675
+  type: 'test'
+  ...
+# Subtest: codex: session ignores a reset more than eight days ahead without losing a valid adjacent window
+ok 52 - codex: session ignores a reset more than eight days ahead without losing a valid adjacent window
+  ---
+  duration_ms: 6.807078
+  type: 'test'
+  ...
+# Subtest: parseCommand recognises whitelisted words, case and edge spaces ignored
+ok 53 - parseCommand recognises whitelisted words, case and edge spaces ignored
+  ---
+  duration_ms: 2.463423
+  type: 'test'
+  ...
+# Subtest: parseCommand rejects everything else
+ok 54 - parseCommand rejects everything else
+  ---
+  duration_ms: 0.543398
+  type: 'test'
+  ...
+# Subtest: pause when idle stops now
+ok 55 - pause when idle stops now
+  ---
+  duration_ms: 0.791846
+  type: 'test'
+  ...
+# Subtest: pause while a task runs waits for the task
+ok 56 - pause while a task runs waits for the task
+  ---
+  duration_ms: 0.390754
+  type: 'test'
+  ...
+# Subtest: pause when already stopped changes nothing
+ok 57 - pause when already stopped changes nothing
+  ---
+  duration_ms: 0.375567
+  type: 'test'
+  ...
+# Subtest: resume clears halted attempts
+ok 58 - resume clears halted attempts
+  ---
+  duration_ms: 5.270616
+  type: 'test'
+  ...
+# Subtest: resume wakes a sleeping autopilot
+ok 59 - resume wakes a sleeping autopilot
+  ---
+  duration_ms: 0.352438
+  type: 'test'
+  ...
+# Subtest: resume while busy changes nothing
+ok 60 - resume while busy changes nothing
+  ---
+  duration_ms: 0.421764
+  type: 'test'
+  ...
+# Subtest: resume while busy cancels a pending pause
+ok 61 - resume while busy cancels a pending pause
+  ---
+  duration_ms: 1.825198
+  type: 'test'
+  ...
+# Subtest: status replies with the summary
+ok 62 - status replies with the summary
+  ---
+  duration_ms: 1.041616
+  type: 'test'
+  ...
+# Subtest: unknown command lists the known ones
+ok 63 - unknown command lists the known ones
+  ---
+  duration_ms: 0.430264
+  type: 'test'
+  ...
+# Subtest: statusText shows progress and next task
+ok 64 - statusText shows progress and next task
+  ---
+  duration_ms: 20.722904
+  type: 'test'
+  ...
+# Subtest: statusText: модель текущей задачи
+ok 65 - statusText: модель текущей задачи
+  ---
+  duration_ms: 6.120861
+  type: 'test'
+  ...
+# Subtest: statusText starts with now title and details, then retains the old summary
+ok 66 - statusText starts with now title and details, then retains the old summary
+  ---
+  duration_ms: 0.872566
+  type: 'test'
+  ...
+# Subtest: empty startup creates one private snapshot, repeated migration preserves it
+ok 67 - empty startup creates one private snapshot, repeated migration preserves it
+  ---
+  duration_ms: 345.649584
+  type: 'test'
+  ...
+# Subtest: additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+ok 68 - additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+  ---
+  duration_ms: 652.960801
+  type: 'test'
+  ...
+# Subtest: stable IDs isolate namesakes, runs, releases and existing task conversations
+ok 69 - stable IDs isolate namesakes, runs, releases and existing task conversations
+  ---
+  duration_ms: 564.453636
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+ok 70 - Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+  ---
+  duration_ms: 5958.474076
+  type: 'test'
+  ...
+# Subtest: control routes reject symlink substitutions, including after a valid write
+ok 71 - control routes reject symlink substitutions, including after a valid write
+  ---
+  duration_ms: 6571.747824
+  type: 'test'
+  ...
+# Subtest: project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 72 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+  ---
+  duration_ms: 14798.165371
+  type: 'test'
+  ...
+# Subtest: Caddy protects curator settings, freezes the series and serializes owner actions
+ok 73 - Caddy protects curator settings, freezes the series and serializes owner actions
+  ---
+  duration_ms: 6656.797915
+  type: 'test'
+  ...
+# Subtest: curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 74 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+  ---
+  duration_ms: 15287.773158
+  type: 'test'
+  ...
+# Subtest: две темы вопросов, повтор под блокировкой, права и удалённая тема
+ok 75 - две темы вопросов, повтор под блокировкой, права и удалённая тема
+  ---
+  duration_ms: 6647.823194
+  type: 'test'
+  ...
+# Subtest: переходы сохраняют черновик, предложение можно отредактировать и только затем сохранить
+ok 76 - переходы сохраняют черновик, предложение можно отредактировать и только затем сохранить
+  ---
+  duration_ms: 16079.755959
+  type: 'test'
+  ...
+# Subtest: при сбое чата остаётся ручной ответ, возврат сверяет другое устройство, откладывание не запускает задачу
+ok 77 - при сбое чата остаётся ручной ответ, возврат сверяет другое устройство, откладывание не запускает задачу
+  ---
+  duration_ms: 11622.083479
+  type: 'test'
+  ...
+# Subtest: Обзор, Статус и План открывают один адресный диалог, Escape возвращает фокус
+ok 78 - Обзор, Статус и План открывают один адресный диалог, Escape возвращает фокус
+  ---
+  duration_ms: 11985.4623
+  type: 'test'
+  ...
+# Subtest: явный выбор, повтор той же отправки при обрыве связи и конфликт с другим ответом
+ok 79 - явный выбор, повтор той же отправки при обрыве связи и конфликт с другим ответом
+  ---
+  duration_ms: 10940.933205
+  type: 'test'
+  ...
+# Subtest: опрос сохраняет ввод и фокус, отложенный вопрос возвращается, история и состояние видны после ответа
+ok 80 - опрос сохраняет ввод и фокус, отложенный вопрос возвращается, история и состояние видны после ответа
+  ---
+  duration_ms: 14416.206783
+  type: 'test'
+  ...
+# Subtest: вопрос отложен на телефоне, старое окно ПК сохраняет ввод без возобновления
+ok 81 - вопрос отложен на телефоне, старое окно ПК сохраняет ввод без возобновления
+  ---
+  duration_ms: 7230.864565
+  type: 'test'
+  ...
+# Subtest: устаревшее имя из ссылки не меняет проект в плане и диалоге ответа
+ok 82 - устаревшее имя из ссылки не меняет проект в плане и диалоге ответа
+  ---
+  duration_ms: 8034.657954
+  type: 'test'
+  ...
+# Subtest: ссылка на шаг отложенного вопроса не сообщает о принятом решении
+ok 83 - ссылка на шаг отложенного вопроса не сообщает о принятом решении
+  ---
+  duration_ms: 10600.04474
+  type: 'test'
+  ...
+# Subtest: completion collects scoped journal decisions, review and results once even without report storage
+ok 84 - completion collects scoped journal decisions, review and results once even without report storage
+  ---
+  duration_ms: 753.958713
+  type: 'test'
+  ...
+# Subtest: Caddy selective preview and apply bind project, sources, version and selected IDs
+ok 85 - Caddy selective preview and apply bind project, sources, version and selected IDs
+  ---
+  duration_ms: 7494.003643
+  type: 'test'
+  ...
+# Subtest: client fields and served Chromium PDF exclude private memory, hidden hints and secrets
+ok 86 - client fields and served Chromium PDF exclude private memory, hidden hints and secrets
+  ---
+  duration_ms: 2407.376276
+  type: 'test'
+  ...
+# Не удалось сохранить событие отчёта invalid
+# Subtest: replay after deletion and a new review keep erasure, even if the report journal is unavailable
+ok 87 - replay after deletion and a new review keep erasure, even if the report journal is unavailable
+  ---
+  duration_ms: 602.889077
+  type: 'test'
+  ...
+# Subtest: once supplies memory and collects a review before the final task, workers=false
+ok 88 - once supplies memory and collects a review before the final task, workers=false
+  ---
+  duration_ms: 1463.63106
+  type: 'test'
+  ...
+# Subtest: once supplies memory and collects a review before the final task, workers=true
+ok 89 - once supplies memory and collects a review before the final task, workers=true
+  ---
+  duration_ms: 1716.39461
+  type: 'test'
+  ...
+# Subtest: preview filters a multi-line private key and rejects changing a selected source to another project
+ok 90 - preview filters a multi-line private key and rejects changing a selected source to another project
+  ---
+  duration_ms: 306.698854
+  type: 'test'
+  ...
+# Subtest: identical file versions cannot transfer a preview selection between projects
+ok 91 - identical file versions cannot transfer a preview selection between projects
+  ---
+  duration_ms: 313.758708
+  type: 'test'
+  ...
+# Subtest: imported Запомни wording cannot publish verbatim private conversation to Git
+ok 92 - imported Запомни wording cannot publish verbatim private conversation to Git
+  ---
+  duration_ms: 992.335188
+  type: 'test'
+  ...
+# Subtest: nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+ok 93 - nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+  ---
+  duration_ms: 21.92709
+  type: 'test'
+  ...
+# Subtest: nowView: legacy state without new fields and invalid heartbeat do not throw
+ok 94 - nowView: legacy state without new fields and invalid heartbeat do not throw
+  ---
+  duration_ms: 1.510744
+  type: 'test'
+  ...
+# Subtest: nowView: working text shows the level and recorded Codex settings, duration and output age
+ok 95 - nowView: working text shows the level and recorded Codex settings, duration and output age
+  ---
+  duration_ms: 1.135164
+  type: 'test'
+  ...
+# Subtest: nowView: a Codex model name can match a level or a historical mark
+ok 96 - nowView: a Codex model name can match a level or a historical mark
+  ---
+  duration_ms: 0.833216
+  type: 'test'
+  ...
+# Subtest: nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+ok 97 - nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+  ---
+  duration_ms: 0.852986
+  type: 'test'
+  ...
+# Subtest: nowView: sleeping names the active next task, skips waiting and finished plans
+ok 98 - nowView: sleeping names the active next task, skips waiting and finished plans
+  ---
+  duration_ms: 0.694646
+  type: 'test'
+  ...
+# Subtest: nowView: local time on another date includes literal Russian date
+ok 99 - nowView: local time on another date includes literal Russian date
+  ---
+  duration_ms: 0.723248
+  type: 'test'
+  ...
+# Subtest: nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+ok 100 - nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+  ---
+  duration_ms: 0.635327
+  type: 'test'
+  ...
+# Subtest: nowView: halted and paused ignore stale run, offer resume; auth shows reason
+ok 101 - nowView: halted and paused ignore stale run, offer resume; auth shows reason
+  ---
+  duration_ms: 1.407547
+  type: 'test'
+  ...
+# Subtest: nowView: done/idle empty queue and transition states never claim work
+ok 102 - nowView: done/idle empty queue and transition states never claim work
+  ---
+  duration_ms: 1.29811
+  type: 'test'
+  ...
+# Subtest: nowShort: all header variants
+ok 103 - nowShort: all header variants
+  ---
+  duration_ms: 1.330511
+  type: 'test'
+  ...
+# Subtest: nowView is pure: frozen inputs can be reused
+ok 104 - nowView is pure: frozen inputs can be reused
+  ---
+  duration_ms: 0.47672
+  type: 'test'
+  ...
+# Subtest: buildPrompt substitutes placeholders
+ok 105 - buildPrompt substitutes placeholders
+  ---
+  duration_ms: 4.41139
+  type: 'test'
+  ...
+# Subtest: captures output and exit code
+ok 106 - captures output and exit code
+  ---
+  duration_ms: 249.998008
+  type: 'test'
+  ...
+# Subtest: step report channel streams complete records for both executors independently of stdout
+ok 107 - step report channel streams complete records for both executors independently of stdout
+  ---
+  duration_ms: 2127.167991
+  type: 'test'
+  ...
+# Subtest: step report reader keeps counting after 64 KiB and skips an oversized partial record
+ok 108 - step report reader keeps counting after 64 KiB and skips an oversized partial record
+  ---
+  duration_ms: 266.853551
+  type: 'test'
+  ...
+# Subtest: optional step report failure (open) preserves the executor result and cleanup
+ok 109 - optional step report failure (open) preserves the executor result and cleanup
+  ---
+  duration_ms: 129.47069
+  type: 'test'
+  ...
+# Subtest: optional step report failure (read) preserves the executor result and cleanup
+ok 110 - optional step report failure (read) preserves the executor result and cleanup
+  ---
+  duration_ms: 702.015332
+  type: 'test'
+  ...
+# Subtest: optional step report failure (handler) preserves the executor result and cleanup
+ok 111 - optional step report failure (handler) preserves the executor result and cleanup
+  ---
+  duration_ms: 730.731075
+  type: 'test'
+  ...
+# Subtest: model adds --model to claude arguments
+ok 112 - model adds --model to claude arguments
+  ---
+  duration_ms: 138.757495
+  type: 'test'
+  ...
+# Subtest: no model → no --model
+ok 113 - no model → no --model
+  ---
+  duration_ms: 147.619616
+  type: 'test'
+  ...
+# Subtest: timeout kills process
+ok 114 - timeout kills process
+  ---
+  duration_ms: 521.096467
+  type: 'test'
+  ...
+# Subtest: killOrphan kills leftover child
+ok 115 - killOrphan kills leftover child
+  ---
+  duration_ms: 528.21501
+  type: 'test'
+  ...
+# Subtest: killOrphan ignores a pid recorded in another boot
+ok 116 - killOrphan ignores a pid recorded in another boot
+  ---
+  duration_ms: 232.137648
+  type: 'test'
+  ...
+# Subtest: codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 117 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+  ---
+  duration_ms: 48.977945
+  type: 'test'
+  ...
+# Subtest: codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 118 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+  ---
+  duration_ms: 126.430285
+  type: 'test'
+  ...
+# Subtest: CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 119 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+  ---
+  duration_ms: 248.382858
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after ok
+ok 120 - claude: private TMPDIR is removed after ok
+  ---
+  duration_ms: 181.364501
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after error
+ok 121 - claude: private TMPDIR is removed after error
+  ---
+  duration_ms: 162.732581
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after signal
+ok 122 - claude: private TMPDIR is removed after signal
+  ---
+  duration_ms: 158.634696
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after timeout
+ok 123 - claude: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1017.728311
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after ok
+ok 124 - codex: private TMPDIR is removed after ok
+  ---
+  duration_ms: 140.258098
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after error
+ok 125 - codex: private TMPDIR is removed after error
+  ---
+  duration_ms: 165.008954
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after signal
+ok 126 - codex: private TMPDIR is removed after signal
+  ---
+  duration_ms: 144.917927
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after timeout
+ok 127 - codex: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1027.212643
+  type: 'test'
+  ...
+# Subtest: spawn failure also removes private TMPDIR
+ok 128 - spawn failure also removes private TMPDIR
+  ---
+  duration_ms: 23.769521
+  type: 'test'
+  ...
+# Subtest: pid record failure stops the spawned process and removes its TMPDIR
+ok 129 - pid record failure stops the spawned process and removes its TMPDIR
+  ---
+  duration_ms: 178.789112
+  type: 'test'
+  ...
+# Subtest: TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 130 - TMPDIR fixture leaves no artifacts when discovered by node --test
+  ---
+  duration_ms: 173.881954
+  type: 'test'
+  ...
+# Subtest: claude: timeout stops a stubborn descendant with closed output before returning
+ok 131 - claude: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1051.096115
+  type: 'test'
+  ...
+# Subtest: claude: group signal stops a stubborn descendant with closed output before returning
+ok 132 - claude: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 337.835971
+  type: 'test'
+  ...
+# Subtest: claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 133 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 226.680423
+  type: 'test'
+  ...
+# Subtest: codex: timeout stops a stubborn descendant with closed output before returning
+ok 134 - codex: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1031.547329
+  type: 'test'
+  ...
+# Subtest: codex: group signal stops a stubborn descendant with closed output before returning
+ok 135 - codex: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 380.767378
+  type: 'test'
+  ...
+# Subtest: codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 136 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 643.950221
+  type: 'test'
+  ...
+# Subtest: neutral levels keep Claude fallback arguments compatible
+ok 137 - neutral levels keep Claude fallback arguments compatible
+  ---
+  duration_ms: 376.540072
+  type: 'test'
+  ...
+# Subtest: Codex receives new-key model and effort for both new and old plan marks
+ok 138 - Codex receives new-key model and effort for both new and old plan marks
+  ---
+  duration_ms: 53.553502
+  type: 'test'
+  ...
+# Subtest: descendant check handles a PID reaped during stat but propagates other read errors
+ok 139 - descendant check handles a PID reaped during stat but propagates other read errors
+  ---
+  duration_ms: 1.040724
+  type: 'test'
+  ...
+# Subtest: a short decision does not swallow a later question or leak an echoed answer line
+ok 140 - a short decision does not swallow a later question or leak an echoed answer line
+  ---
+  duration_ms: 72.768855
+  type: 'test'
+  ...
+# Subtest: now panel: mobile states, titles, resume and visible-only polling
+    # Subtest: task progress is accessible and updates on the normal poll without reloading
+    ok 1 - task progress is accessible and updates on the normal poll without reloading
+      ---
+      duration_ms: 834.147442
+      type: 'test'
+      ...
+    # Subtest: a delayed response or error cannot restore progress from the previous attempt
+    ok 2 - a delayed response or error cannot restore progress from the previous attempt
+      ---
+      duration_ms: 29.773427
+      type: 'test'
+      ...
+    1..2
+ok 141 - now panel: mobile states, titles, resume and visible-only polling
+  ---
+  duration_ms: 10810.151542
+  type: 'test'
+  ...
+# Subtest: GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 142 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+  ---
+  duration_ms: 664.441413
+  type: 'test'
+  ...
+# Subtest: Обзор различает версии с общим длинным началом и скрывает небезопасные подписи
+ok 143 - Обзор различает версии с общим длинным началом и скрывает небезопасные подписи
+  ---
+  duration_ms: 350.568316
+  type: 'test'
+  ...
+# Subtest: temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 144 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+  ---
+  duration_ms: 5801.184303
+  type: 'test'
+  ...
+# Subtest: a replaced project directory cannot take over a different project’s plan or chat binding
+ok 145 - a replaced project directory cannot take over a different project’s plan or chat binding
+  ---
+  duration_ms: 218.180939
+  type: 'test'
+  ...
+# Subtest: карточка видит запуск при завершающем слеше в каталоге проекта
+ok 146 - карточка видит запуск при завершающем слеше в каталоге проекта
+  ---
+  duration_ms: 503.957296
+  type: 'test'
+  ...
+# Subtest: worker cards preserve current and waiting runs, and commands address one version and plan
+ok 147 - worker cards preserve current and waiting runs, and commands address one version and plan
+  ---
+  duration_ms: 785.306303
+  type: 'test'
+  ...
+# Subtest: rejects invalid addresses/settings/methods without writing and applies valid settings
+ok 148 - rejects invalid addresses/settings/methods without writing and applies valid settings
+  ---
+  duration_ms: 388.607858
+  type: 'test'
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 149 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 606.590151
+  type: 'test'
+  ...
+# Subtest: Caddy shields the phone API from guests and forwards only the authenticated owner
+ok 150 - Caddy shields the phone API from guests and forwards only the authenticated owner
+  ---
+  duration_ms: 3966.719409
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 360
+ok 151 - worker dashboard: live updates, addressed taps, outage and chat at 360
+  ---
+  duration_ms: 6708.600821
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 390
+ok 152 - worker dashboard: live updates, addressed taps, outage and chat at 390
+  ---
+  duration_ms: 6368.821431
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 1280
+ok 153 - worker dashboard: live updates, addressed taps, outage and chat at 1280
+  ---
+  duration_ms: 6063.085054
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-workers-web-goFQ3F/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/d1441892-bf3c-421c-9500-9448b315881a-Task_1/ap-workers-web-goFQ3F/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: review: a failed manual commit holds the repository until addressed review
+ok 154 - review: a failed manual commit holds the repository until addressed review
+  ---
+  duration_ms: 422.132209
+  type: 'test'
+  ...
+# Subtest: review: legacy manual tick rejects conflicting path fields before writing
+ok 155 - review: legacy manual tick rejects conflicting path fields before writing
+  ---
+  duration_ms: 151.277798
+  type: 'test'
+  ...
+# Subtest: owner policy cannot be widened through the dashboard, saved settings or phone
+ok 156 - owner policy cannot be widened through the dashboard, saved settings or phone
+  ---
+  duration_ms: 207.244568
+  type: 'test'
+  ...
+# Subtest: idle reasons are readable in CLI and status without disclosing private profile or paths
+ok 157 - idle reasons are readable in CLI and status without disclosing private profile or paths
+  ---
+  duration_ms: 440.231472
+  type: 'test'
+  ...
+# Subtest: dashboard saves quota without pinning the light memory floor to the general default
+ok 158 - dashboard saves quota without pinning the light memory floor to the general default
+  ---
+  duration_ms: 3357.634064
+  type: 'test'
+  ...
+# Subtest: dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+ok 159 - dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+  ---
+  duration_ms: 193.884144
+  type: 'test'
+  ...
+1..159
+# tests 161
+# suites 0
+# pass 161
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 135382.765492
+exit 0

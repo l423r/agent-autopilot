@@ -1,0 +1,175 @@
+TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file, task TMPDIR and HOME, isolated fixtures
+node --test --test-name-pattern='^(technical |old waiting-user |release )' test/plan-attention.test.mjs
+v22.23.3
+d1d92787d8b79b3e5b317242fec6d5f5a4458ef0
+7e3b4667d9da730d73891b1992b4da0596d156301810568c01abd1ac866c39ba  lib/commands.mjs
+a693245ccb69e3233efef97166d8cf1add1a199fd89505ad4bd7babfe85c1ca9  lib/memory-sources.mjs
+8e8d676b27d46a6b9f3bd72aff7a4cfd2d365c808527a4eefab488172fe08b28  lib/overview.mjs
+5743ef6a7fa02eeb46a22cdb8ddc1a87250413d7a80e4c94baae1b90271233fd  lib/step-progress.mjs
+992411a46e97f68c7759b0033952920ec25ebf03c9d5f0ba0abe7a43d5a3296d  lib/worker-controls.mjs
+e1de6cd4325d50e0dad92f685014e41d0896682c02dc354bdafaff8e27858100  lib/worker-state.mjs
+7f6dd440a952a6e88e9bfd667de9693d938420c97493683b6f6a4b5493a86a70  scripts/chat-queue-release.mjs
+88a639a693711c248fb747728d9b98051a7135d97153177f4ba0fae30733b96c  test/plan-attention.test.mjs
+TAP version 13
+# Subtest: technical failure retries through normal admission then stops and recovers without an answer
+not ok 1 - technical failure retries through normal admission then stops and recovers without an answer
+  ---
+  duration_ms: 96.678667
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:107:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+\x20\x20\x20\x20
+    + 'needs-decision'
+    - 'error'
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'error'
+  actual: 'needs-decision'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:110:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: technical report travels through the real executor without creating a decision
+not ok 2 - technical report travels through the real executor without creating a decision
+  ---
+  duration_ms: 943.881561
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:144:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+\x20\x20\x20\x20
+    + 'needs-decision'
+    - 'error'
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'error'
+  actual: 'needs-decision'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:150:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: old waiting-user status check respects locks and pauses and never releases on absent
+not ok 3 - old waiting-user status check respects locks and pauses and never releases on absent
+  ---
+  duration_ms: 152.739226
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:195:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+\x20\x20\x20\x20
+    + [
+    +   {
+    +     blocking: false,
+    +     decisionId: 'fcfdbb0b-073b-451e-96eb-4e1508d6594c',
+    +     discussionHint: 'Обсудить с планировщиком',
+    +     kind: 'clarify',
+    +     plan: 'docs/plans/2026-12-21-chat-queue.md',
+    +     planHash: 'd56e4afe92edaa084533760c4d8ae2a52842112dc2c28f08841152b9ca4f2848',
+    +     planId: '5b3b8e62557b6c318d147e99bc4c9dbad32848f539ab228e0e0b234e664c5e00',
+    +     planTitle: 'Пульт · новые чаты и сообщения в занятом проекте',
+    +     project: 'app',
+    +     questionStep: 1,
+    +     reason: 'question',
+    +     since: '2026-12-23T12:00:00.000Z',
+    +     step: undefined,
+    +     taskId: 'Task 9',
+    +     text: 'Сверить выпуск чатов?'
+    +   }
+    + ]
+    - []
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      project: 'app'
+      planId: '5b3b8e62557b6c318d147e99bc4c9dbad32848f539ab228e0e0b234e664c5e00'
+      plan: 'docs/plans/2026-12-21-chat-queue.md'
+      planTitle: 'Пульт · новые чаты и сообщения в занятом проекте'
+      reason: 'question'
+      taskId: 'Task 9'
+      kind: 'clarify'
+      decisionId: 'fcfdbb0b-073b-451e-96eb-4e1508d6594c'
+      planHash: 'd56e4afe92edaa084533760c4d8ae2a52842112dc2c28f08841152b9ca4f2848'
+      questionStep: 1
+      discussionHint: 'Обсудить с планировщиком'
+      text: 'Сверить выпуск чатов?'
+      blocking: false
+      since: '2026-12-23T12:00:00.000Z'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:198:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: release check survives restart and exhaustion then resumes only after matching actual version
+not ok 4 - release check survives restart and exhaustion then resumes only after matching actual version
+  ---
+  duration_ms: 270.04426
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:232:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+\x20\x20\x20\x20
+    0 !== 2
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:238:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: release receipts are bound to the reviewed package and exact original run
+not ok 5 - release receipts are bound to the reviewed package and exact original run
+  ---
+  duration_ms: 174.184912
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:252:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'items')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:258:34)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2070.368128
+exit 1

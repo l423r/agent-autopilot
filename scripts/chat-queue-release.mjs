@@ -1,13 +1,14 @@
 // The Curator and shell receipts describe the installed pair. Keep that
 // installation intact and stage both new entry points from a single manifest.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { livePid } from '../lib/pidfile.mjs';
 import { writeJsonAtomic } from '../lib/state-files.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
 import { digest, fileHashes } from './git-isolation-release.mjs';
-import { bytes, check, checkTree, journal as curatorDir, json, operatorFiles, safe, sha } from './system-curator-release.mjs';
+import { bytes, check, checkTree, checkout, journal as curatorDir, json, operatorFiles, safe, sha } from './system-curator-release.mjs';
 import { runReleaseCli } from './operator-release.mjs';
 import { servicePair } from './service-pair.mjs';
 
@@ -28,7 +29,7 @@ const historical = name => gitSync(root, ['show', revision + ':' + name], { enco
 // Explicit inputs only. In particular, never package the operator's working
 // tree, config, local policy overrides, credentials or state as source files.
 const files = [...new Set([script, 'scripts/service-pair.mjs', ...operatorFiles, 'scripts/pult-gate.mjs', 'autopilot.mjs',
-  ...['dispatcher', 'evening-queue', 'queue', 'worker-state', 'worker-quotas', 'overview', 'now', 'commands',
+  ...['dispatcher', 'memory-sources', 'evening-queue', 'queue', 'worker-state', 'worker-quotas', 'overview', 'now', 'commands',
     'desktop-session', 'desktop-control', 'desktop-test-progress'].map(name => 'lib/' + name + '.mjs'),
   'web/index.html', 'web/desktop-view.html', 'web/desktop-view.css',
   ...['server', 'markdown', 'chat', 'chat-compaction', 'chat-discussion', 'chat-forks', 'chat-history',
@@ -89,6 +90,40 @@ export function verify(dir, m, key) {
   check(sha(JSON.stringify(hashes)) === m.versions[key], 'package-changed');
   if (key === 'next')
     for (const [file, hash] of Object.entries(inputs)) check(hashes[file] === hash, 'package-changed');
+}
+
+// Dispatcher-only reconciliation. Unlike the operator CLI this cannot publish
+// a receipt into an assignment, stage a package or request a handoff.
+export function installedChatStatus(cfg) {
+  check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web')
+    && cfg.codexOnly && process.getuid() === 0, 'invalid-mode');
+  return inspectChatPackage(journal, lock => {
+    const pid = livePid(join(cfg.stateDir, lock));
+    return pid && readFileSync('/proc/' + pid + '/cmdline', 'utf8');
+  });
+}
+
+export function inspectChatPackage(directory, commandLine) {
+  const file = join(directory, 'receipt.json');
+  if (!existsSync(file)) return { phase: 'absent' };
+  const receipt = json(file);
+  if (receipt.phase !== 'applied' || receipt.undo) return receipt;
+  const manifestFile = join(directory, 'manifest.json');
+  const data = bytes(manifestFile, 0o077);
+  const m = JSON.parse(data);
+  check(receipt.manifest === sha(data) && receipt.version === m.version && receipt.versions.next === m.versions.next
+    && receipt.id === bytes(join(directory, 'opened')).toString(), 'unconfirmed');
+  verify(directory, m, 'next');
+  const dir = join(directory, 'next');
+  for (const [lock, args] of [
+    ['daemon.lock', [join(dir, 'autopilot.mjs'), 'run']],
+    ['web/server.pid', ['--import=' + join(dir, 'scripts/pult-gate.mjs'), join(dir, 'web/server.mjs')]],
+  ]) {
+    check(commandLine(lock) === ['/usr/bin/node', ...args, ''].join('\0'),
+      'wrong-service');
+  }
+  check(receipt.active === m.versions.next && JSON.stringify(json(file)) === JSON.stringify(receipt), 'unconfirmed');
+  return receipt;
 }
 
 export function build(dir, old) {

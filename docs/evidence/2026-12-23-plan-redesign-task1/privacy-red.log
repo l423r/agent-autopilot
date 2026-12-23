@@ -1,0 +1,37 @@
+TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file, task TMPDIR and HOME, isolated fixtures
+node --test --test-name-pattern='^private action fields are excluded from project memory$' test/plan-attention.test.mjs
+v22.23.3
+d1d92787d8b79b3e5b317242fec6d5f5a4458ef0
+48203a3adef5d424b590b21119504f3fa0423a3e117d8770a3fbbf3ec967c44c  test/plan-attention.test.mjs
+TAP version 13
+# Subtest: private action fields are excluded from project memory
+not ok 1 - private action fields are excluded from project memory
+  ---
+  duration_ms: 188.134226
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:89:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid decision request'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    applyWorkerResult (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/lib/decide.mjs:208:13)
+    file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/lib/queue.mjs:411:7
+    file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/lib/worker-snapshot.mjs:353:20
+    withStateLock (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/lib/worker-snapshot.mjs:344:10)
+    finishWorkerRun (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/lib/queue.mjs:379:10)
+    finish (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:31:47)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d1441892-bf3c-421c-9500-9448b315881a/test/plan-attention.test.mjs:93:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 721.024679
+exit 1
