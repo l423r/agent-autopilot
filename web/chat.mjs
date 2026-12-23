@@ -31,7 +31,7 @@ const INTERRUPTED = 'Ответ прерван перезапуском пуль
 
 // The caller explicitly migrates the web directory before switching to this store.
 // Resolve both IDs from the registry on every lookup, never use a supplied ID as a path.
-export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.now, ...options }) {
+export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAccount, now = Date.now, ...options }) {
   const root = join(dir, 'chats');
   const opened = new Map();
   const publicTopic = ({ forkKey, fingerprint, creationRequest, ...topic }) => topic;
@@ -99,7 +99,7 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
     });
   }
 
-  const queue = messageQueue({ dir, now, open });
+  const queue = messageQueue({ dir, now, open, currentConfig, currentAccount });
   const trash = chatTrash({ dir, now, inProject, newTopic, opened, queue });
 
   function open(projectId, chatId) {
@@ -350,7 +350,7 @@ function fileChat({
       if (entry.status === 'queued') delivery(entry, 'not_sent', 'ENDED');
     }
     rmSync(pidFile, { force: true });
-    append('error', INTERRUPTED);
+    append('error', INTERRUPTED, { unconfirmed: true });
   }
 
   // Kept outside start/answer so neither a saved session, a compaction,
@@ -586,7 +586,7 @@ function fileChat({
         rmSync(sessionFile, { force: true });
         error += '\nСледующее сообщение начнёт новый разговор.';
       }
-      append('error', error);
+      append('error', error, !stopped && (!result || (codex && result.is_error)) ? { unconfirmed: true } : {});
       emit({ type: 'error', text: error });
     }
   }
@@ -620,6 +620,7 @@ function fileChat({
     page: before => guard(() => page(before)),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
+    recent: (count, run) => guard(() => history(count, undefined, undefined, run)),
     clarify,
     canSteer: () => transport?.canSteer() ?? false,
     steer: async (text, clientUserMessageId) => {

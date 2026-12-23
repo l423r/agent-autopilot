@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { realpathSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { accessSync, constants, realpathSync, rmSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { askPlanner, plannerTurn } from './curator-planner.mjs';
 import { visualTopic } from './visual-acceptance.mjs';
 import { accountEnv } from '../lib/accounts.mjs';
@@ -11,7 +11,7 @@ import { livePid, pidRecord } from '../lib/pidfile.mjs';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
 import { createHostMonitor, workerSettings } from '../lib/worker-budget.mjs';
 import { availableAccounts } from '../lib/worker-quotas.mjs';
-import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
+import { conflicts, heldResources, setChatWriter, workerResources } from '../lib/worker-resources.mjs';
 import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migration.mjs';
 import { chatVersion as version } from './chat-history.mjs';
 import { voiceRoutes } from './voice-routes.mjs';
@@ -78,7 +78,7 @@ export async function chatRoutes(cfg, options) {
 
 async function openRoutes(cfg, dir, {
   chatRetention: { now = Date.now, sweepMs = 3600_000 } = {},
-  currentPolicy, chatAccount, discussion, chatCapacity = createHostMonitor(), attachmentLabel, readJson, readBody, sendJson, sendFile, ...bins
+  queueIntervalMs = 2000, currentPolicy, chatAccount, discussion, chatCapacity = createHostMonitor(), attachmentLabel, readJson, readBody, sendJson, sendFile, ...bins
 }) {
   await recover(dir);
   const migration = migrateChats(dir);
@@ -86,7 +86,9 @@ async function openRoutes(cfg, dir, {
   for (const topic of chatRegistry(root)) {
     if (!topic.trashedAt) await recover(join(root, topic.chatId));
   }
-  const store = openChatStore({ cfg, dir, now, ...bins, currentConfig: currentPolicy,
+  // The exclusive panel owner has now recovered all previous chat children.
+  withStateLock(cfg.stateDir, () => setChatWriter(cfg.stateDir));
+  const store = openChatStore({ cfg, dir, now, ...bins, currentConfig: currentPolicy, currentAccount: chatAccount,
     accountEnv: () => ({ CLAUDE_CONFIG_DIR: undefined, ...accountEnv(chatAccount()) }) });
   // Register configured projects before the first browser request. Workers
   // only read these bindings, even when running with a single target.
@@ -171,7 +173,7 @@ async function openRoutes(cfg, dir, {
   cleanup.unref();
 
   function checkResources(project, policy, workers, runs, replies) {
-    const resources = p => workerResources({ progressPath: '.', ...p }, policy);
+    const resources = p => workerResources(p, policy);
     const locks = project.projectDir && resources(project);
     if (locks) {
       const held = workers ? heldResources(workers, policy) : runs.map(r => resources({ ...effectiveConfig(cfg), ...r }));
@@ -191,7 +193,7 @@ async function openRoutes(cfg, dir, {
     checkResources(project, policy, workers, [state.run].filter(Boolean), replies);
   }
 
-  function admit(chat, interactive = false, mode = 'execute') {
+  function admit(chat, interactive = false, mode = 'execute', queued = false) {
     const policy = currentPolicy();
     const workers = loadWorkerState(cfg.stateDir);
     if (workers?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
@@ -206,6 +208,8 @@ async function openRoutes(cfg, dir, {
       // Legacy state can report a running task before its run record
       // appears. Keep the whole active repository reserved in that gap.
       const writes = !workers && !state.run && state.status === 'running' ? [effectiveConfig(cfg)] : runs;
+      if (queued && !chat.projectDir && (writes.length || replies.some(r => r.mode !== 'discussion')
+        || (workers && heldResources(workers, policy).length))) fail(409, BUSY);
       locks = checkResources(chat, policy, workers, writes, replies);
     }
     const { slots } = capacity(policy, workers);
@@ -213,6 +217,8 @@ async function openRoutes(cfg, dir, {
     // requests must share slots and quota with the dispatcher.
     const reservations = interactive ? replies : [...runs, ...replies];
     if (!slots || reservations.length >= Math.min(slots, 2)) fail(409, 'Нет свободных ресурсов для ответа');
+    if (queued && state.waitReason === 'limit' && (!state.nextAttemptAt || Date.parse(state.nextAttemptAt) > Date.now()))
+      fail(409, 'Недостаточно квоты для ответа');
     const account = chatAccount().name;
     if (state.status === 'auth' || state.accountAuth?.includes(account)) fail(409, 'Требуется вход в учётную запись');
     const available = availableAccounts(policy, state, reservations, new Date(), workerSettings(policy, workers));
@@ -276,38 +282,84 @@ async function openRoutes(cfg, dir, {
     }
     if (requestId && store.queue.has(chat, requestId)) fail(409, 'Идентификатор уже использован для ожидания');
     checkVersion(chat, field('version'));
-    const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
-    const reservation = admit(chat, true, mode);
     const runId = randomUUID();
-    const run = { ...reservation, runId, legacy, projectId: chat.projectId, text: '' };
+    prepare(chat, { text, images, requestId, mode }, false, legacy)(runId);
+    accepted(runId);
+  }
+
+  function requireModel(chat) {
+    const bin = cfg.codexOnly ? bins.codexBin ?? process.env.AUTOPILOT_CODEX ?? 'codex'
+      : bins.claudeBin ?? process.env.AUTOPILOT_CLAUDE ?? 'claude';
+    const paths = bin.includes('/') ? [''] : (process.env.PATH ?? '').split(':');
+    if (!paths.some(path => {
+      try {
+        const file = resolve(chat.projectDir ?? '/root', path, bin);
+        accessSync(file, constants.X_OK);
+        return statSync(file).isFile();
+      } catch { return false; }
+    })) fail(503, 'Модель недоступна');
+  }
+
+  function prepare(chat, { text, images, requestId, mode }, queued = true, legacy = false) {
+    const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
+    const reservation = admit(chat, true, mode, queued);
+    let answer, extra;
+    if (mode === 'discussion') {
+      if (paths.length) fail(400, 'Обсуждение без изменений принимает только текст. Вложения остались в черновике.');
+      answer = prepareDiscussion(discussion, chat, text, now);
+    } else {
+      if (queued) requireModel(chat);
+      const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
+      extra = [context(queued ? currentPolicy() : cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
+    }
+    return runId => launch(chat, { ...reservation, runId, legacy, projectId: chat.projectId, text: '' },
+      { text, requestId, images, answer, extra, queued });
+  }
+
+  const notify = row => broadcast(row, { type: 'queue' });
+
+  function launch(chat, run, { text, requestId, images, answer, extra, queued }) {
+    const { runId } = run;
     const emit = event => {
       if (event.type === 'delta') run.text += event.text;
       broadcast(chat, { runId, ...event });
     };
     let done;
-    if (mode === 'discussion') {
-      if (paths.length) fail(400, 'Обсуждение без изменений принимает только текст. Вложения остались в черновике.');
-      const answer = prepareDiscussion(discussion, chat, text, now);
-      // A release may have started while Git was being read. Publish the
-      // activity marker under the same lock as the service update guard.
+    if (run.mode === 'discussion') {
       withStateLock(cfg.stateDir, () => {
         if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
         done = chat.discuss(text, emit, { id: runId, requestId, answer });
       });
       run.stop = chat.stop;
     } else {
-      const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
-      const extra = [context(cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
-      done = chat.start(text, emit, { id: runId, requestId, extra, images });
+      if (queued) setChatWriter(cfg.stateDir, runId, run.locks ?? { all: true });
+      try { done = chat.start(text, emit, { id: runId, requestId, extra, images }); }
+      catch (error) {
+        if (queued) setChatWriter(cfg.stateDir, runId);
+        throw error;
+      }
     }
     active.set(chat.chatId, run);
     broadcast(chat, { type: 'busy', busy: true, runId, canSteer: false, text: '' });
     done.catch(() => broadcast(chat, { type: 'error', runId, text: 'Не удалось сохранить ответ' })).finally(() => {
       active.delete(chat.chatId);
       broadcast(chat, { type: 'busy', busy: false, runId, canSteer: false, text: '' });
-    });
-    accepted(runId);
+      if (queued) {
+        withStateLock(cfg.stateDir, () => {
+          if (run.mode === 'execute') setChatWriter(cfg.stateDir, runId);
+          store.queue.finish(runId);
+        });
+        notify(chat);
+      }
+    }).catch(() => console.error('Не удалось подтвердить результат сообщения'));
   }
+
+  const runner = setInterval(() => {
+    try {
+      if (store.queue.ready()) withStateLock(cfg.stateDir, () => store.queue.dispatch(prepare, notify));
+    } catch (error) { console.error('Очередь сообщений недоступна', error.status ?? 'error'); }
+  }, queueIntervalMs);
+  runner.unref();
 
   async function steer(req, res) {
     const body = await readJson(req);
@@ -463,7 +515,7 @@ async function openRoutes(cfg, dir, {
       const scope = requestedAddress(req);
       const chat = store.open(scope.projectId, scope.chatId);
       checkVersion(chat, fields(req)('version'));
-      sendJson(res, 200, { ...scope, version: version(chat), items: store.queue.list(scope) });
+      sendJson(res, 200, { ...scope, version: version(chat), ...store.queue.state(scope) });
     },
     'POST /api/chat/queue/cancel': async (req, res) => {
       const body = await readJson(req);
@@ -536,6 +588,7 @@ async function openRoutes(cfg, dir, {
     planner.cancel();
     for (const run of active.values()) run.stop?.();
     voice.close();
+    clearInterval(runner);
     clearInterval(monitor);
     clearInterval(cleanup);
     for (const group of clients.values()) for (const res of group.keys()) res.end();

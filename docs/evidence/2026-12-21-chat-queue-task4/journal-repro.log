@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: общий журнал и занятый PID исключают пересечение даже у разных корней
+not ok 1 - общий журнал и занятый PID исключают пересечение даже у разных корней
+  ---
+  duration_ms: 1033.981671
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:139:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '66de7dbfb86e3184a26b32caddbae3d6d71d51cdbda086f724f6e7ca458a582f'
+    - '6cfa4ec6a510d94c6839947421a00fecdacb5d92c60582b591f4dbf1dad06ab0'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '6cfa4ec6a510d94c6839947421a00fecdacb5d92c60582b591f4dbf1dad06ab0'
+  actual: '66de7dbfb86e3184a26b32caddbae3d6d71d51cdbda086f724f6e7ca458a582f'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:152:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processTimers (node:internal/timers:518:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1399.190577

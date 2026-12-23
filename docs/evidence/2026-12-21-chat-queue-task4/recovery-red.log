@@ -1,0 +1,197 @@
+TAP version 13
+# Subtest: занятая тема принимает ожидание только за своим активным ответом, обрыв SSE и повтор не дублируют
+not ok 1 - занятая тема принимает ожидание только за своим активным ответом, обрыв SSE и повтор не дублируют
+  ---
+  duration_ms: 7817.631511
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:174:1'
+  failureType: 'testCodeFailure'
+  error: 'Не стартовало после ответа'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'fail'
+  stack: |-
+    until (file://<tree>/test/chat-queue-runner.test.mjs:23:10)
+    async TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:188:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: отмена успела до запуска, после резервирования только Стоп с правильным runId
+ok 2 - отмена успела до запуска, после резервирования только Стоп с правильным runId
+  ---
+  duration_ms: 1040.235628
+  type: 'test'
+  ...
+# Subtest: смена каталога под тем же projectId, архив, замена темы и подмена вложения требуют сверки
+not ok 3 - смена каталога под тем же projectId, архив, замена темы и подмена вложения требуют сверки
+  ---
+  duration_ms: 2011.046938
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:224:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   'c'
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'c'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:244:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: чужое изменение истории и отзыв доступа остаются на проверке после восстановления прав
+ok 4 - чужое изменение истории и отзыв доступа остаются на проверке после восстановления прав
+  ---
+  duration_ms: 916.486373
+  type: 'test'
+  ...
+# Subtest: ошибка модели не вызывает повторную отправку
+ok 5 - ошибка модели не вызывает повторную отправку
+  ---
+  duration_ms: 593.117116
+  type: 'test'
+  ...
+# Subtest: авария и два перезапуска, без повторного вызова: reserved
+not ok 6 - авария и два перезапуска, без повторного вызова: reserved
+  ---
+  duration_ms: 635.000673
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:278:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'reserved'
+    - 'needs-review'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'needs-review'
+  actual: 'reserved'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:301:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: авария и два перезапуска, без повторного вызова: running
+not ok 7 - авария и два перезапуска, без повторного вызова: running
+  ---
+  duration_ms: 629.81537
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:278:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'running'
+    - 'needs-review'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'needs-review'
+  actual: 'running'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:301:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: авария и два перезапуска, без повторного вызова: answered
+not ok 8 - авария и два перезапуска, без повторного вызова: answered
+  ---
+  duration_ms: 611.302537
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:278:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'running'
+    - 'completed'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'completed'
+  actual: 'running'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:301:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: авария и два перезапуска, без повторного вызова: wrong-request
+not ok 9 - авария и два перезапуска, без повторного вызова: wrong-request
+  ---
+  duration_ms: 571.309423
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:278:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'running'
+    - 'needs-review'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'needs-review'
+  actual: 'running'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:301:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: авария и два перезапуска, без повторного вызова: wrong-run
+not ok 10 - авария и два перезапуска, без повторного вызова: wrong-run
+  ---
+  duration_ms: 646.249087
+  type: 'test'
+  location: '<tree>/test/chat-queue-runner.test.mjs:278:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'running'
+    - 'needs-review'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'needs-review'
+  actual: 'running'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-runner.test.mjs:301:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 3
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15851.076938

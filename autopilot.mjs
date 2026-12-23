@@ -24,6 +24,7 @@ import { stepReportInstructions, trackSteps } from './lib/step-progress.mjs';
 import { notify, stopMessage, buttonsFor, waitingMessage, planDoneMessage, planMissingMessage, switchedMessage, codexLimitMessage, codexAuthMessage, codexBackMessage } from './lib/notify.mjs';
 import { parseCommand, applyCommand, statusText, nowContext, workerContext } from './lib/commands.mjs';
 import { controlWorkers } from './lib/worker-controls.mjs';
+import { chatWriters, conflicts, workerResources } from './lib/worker-resources.mjs';
 import { workerSettings } from './lib/worker-budget.mjs';
 import { nowView, workerSummary } from './lib/now.mjs';
 import { subscribeCommands } from './lib/listen.mjs';
@@ -218,20 +219,29 @@ async function step(cfg) {
   const runId = randomUUID();
   const steps = taskSteps(markdown, d.task.id);
   const stepProgress = trackSteps(steps);
+  const assigned = withStateLock(cfg.stateDir, () => {
+    const writers = chatWriters(cfg.stateDir);
+    if (writers.length) {
+      const locks = workerResources(cfg, cfg);
+      if (writers.some(other => conflicts(locks, other))) return false;
+    }
+    saveState(cfg.stateDir, { ...markRunning(pre, d.task, now, model), run: {
+      id: runId, projectDir: cfg.projectDir,
+      project: projectByDir(cfg, cfg.projectDir)?.name ?? basename(cfg.projectDir),
+      planPath: cfg.planPath,
+      planTitle: planTitle(markdown, cfg.planPath),
+      taskId: d.task.id, taskTitle: d.task.title,
+      done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length,
+      executor: kind, model: kind === 'codex' ? actualModel : claudeModelFor(model),
+      ...(effort && { effort }),
+      attempt, maxAttempts: cfg.maxAttempts,
+      startedAt: now.toISOString(), lastOutputAt: now.toISOString(),
+      ...(stepProgress.initial && { taskProgress: stepProgress.initial }),
+    } });
+    return true;
+  });
+  if (!assigned) return { sleepUntil: new Date(Date.now() + 5000) };
   logEvent(cfg, `run ${d.task.id}${label ? ` (${label}, попытка ${attempt})` : ''}: ${d.task.title}`);
-  saveState(cfg.stateDir, { ...markRunning(pre, d.task, now, model), run: {
-    id: runId, projectDir: cfg.projectDir,
-    project: projectByDir(cfg, cfg.projectDir)?.name ?? basename(cfg.projectDir),
-    planPath: cfg.planPath,
-    planTitle: planTitle(markdown, cfg.planPath),
-    taskId: d.task.id, taskTitle: d.task.title,
-    done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length,
-    executor: kind, model: kind === 'codex' ? actualModel : claudeModelFor(model),
-    ...(effort && { effort }),
-    attempt, maxAttempts: cfg.maxAttempts,
-    startedAt: now.toISOString(), lastOutputAt: now.toISOString(),
-    ...(stepProgress.initial && { taskProgress: stepProgress.initial }),
-  } });
   commands.busy = true;
   let raw;
   const progressBefore = readProgress(cfg);

@@ -50,7 +50,7 @@ const TICK_ERRORS = {
 };
 const COMMANDS_OFF = 'У автопилота выключены команды (ntfyCommands) — команду никто не выполнит';
 
-export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, discussion, claudeBin, codexBin, metricsOptions, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
+export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, queueIntervalMs, discussion, claudeBin, codexBin, metricsOptions, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
   workerSettings(cfg);
   listAccounts(cfg);
   // The planner talks on the account the daemon currently uses; with several accounts the primary has no
@@ -68,7 +68,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
   migrateControl(cfg.stateDir);
   const chats = await chatRoutes(cfg, {
-    currentPolicy, chatAccount, chatRetention, chatCapacity, discussion, claudeBin, codexBin,
+    currentPolicy, chatAccount, chatRetention, chatCapacity, queueIntervalMs, discussion, claudeBin, codexBin,
     attachmentLabel: cfg.codexOnly ? 'Вложения (изображения также переданы в Codex):' : 'Вложения (открой инструментом Read):',
     readJson, readBody, sendJson, sendFile,
   });

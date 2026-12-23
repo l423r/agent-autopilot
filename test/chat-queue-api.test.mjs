@@ -43,7 +43,9 @@ echo '{"type":"result","result":"Готово"}'
   async function restart(start = startServer) {
     await server?.close();
     server = await start(cfg, { port: 0, claudeBin: fake, chatCapacity: () => ({ slots: 2 }),
-      chatRetention: { now: () => time }, discussion });
+      // These assertions compare the durable snapshot before the first
+      // dispatch tick. The runner suite drives that clock separately.
+      queueIntervalMs: 60_000, chatRetention: { now: () => time }, discussion });
     base = 'http://127.0.0.1:' + server.port;
   }
   t.after(async () => { if (typeof release === 'function') release(); await server?.close(); rmSync(root, { recursive: true, force: true }); });

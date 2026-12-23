@@ -71,9 +71,10 @@ export function chatHistory(file) {
     } finally { closeSync(fd); }
   }
 
-  function history(limit = PAGE_SIZE, requestId, messageId) {
+  function history(limit = PAGE_SIZE, requestId, messageId, runId) {
     const entries = [];
     for (const entry of newest()) {
+      if (runId && entry.runId !== runId) continue;
       if (requestId && (entry.role !== 'user' || entry.kind === 'steer' || entry.requestId !== requestId)) continue;
       if (messageId !== undefined && messageId !== entry.id) continue;
       entries.push(entry);
