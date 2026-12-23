@@ -564,7 +564,7 @@
   .chat-short #topic-actions { --actions-size: 0px; --actions-icon: '⋯'; }
   #topic-actions summary { font-size: var(--actions-size, 14px); min-width: 44px; text-align: center; }
   #topic-actions summary::after { content: var(--actions-icon, none); font-size: 20px; }
-  .chat-short #topic-menu { max-height: calc(var(--chat-height) - 170px); overflow-y: auto; }
+  #topic-menu { overflow-y: auto; scroll-padding-block: 6px; }
   .chat-short #chat-scroll { padding-block: 4px; min-height: 44px; }
   .chat-short #composer { gap: 4px; padding-block: 4px; }
   .chat-short #input { max-height: 68px; }
@@ -825,15 +825,17 @@
     body.chat-short { --tabs-h: 52px; }
     .shell-one-row .shell-header { grid-template: 52px / auto auto minmax(0, 1fr) auto auto; }
     .shell-one-row .shell-tools { grid-column: auto; }
-    .shell-one-row #overview-filter { width: 44px; justify-content: center; gap: 0; }
-    .shell-one-row #overview-filter > :not(:first-child) { display: none; }
     body:has(#tab-chat.active) .shell-header {
       grid-template: 63px / auto auto minmax(0, 1fr) auto auto;
     }
     body.shell-one-row:has(#tab-chat.active) .shell-header { grid-template-rows: 52px; }
     body:has(#tab-chat.active) .shell-tools { grid-column: auto; }
-    body:has(#tab-chat.active) #overview-filter { width: 44px; justify-content: center; gap: 0; }
-    body:has(#tab-chat.active) #overview-filter > :not(:first-child) { display: none; }
+    :is(.shell-one-row, body:has(#tab-chat.active)) #overview-filter { width: 44px; justify-content: center; gap: 0; }
+    :is(.shell-one-row, body:has(#tab-chat.active)) #overview-filter > :not(:first-child) { display: none; }
+  }
+  @media (max-width: 420px) {
+    body:has(#tab-status.active) #overview-filter { width: 44px; justify-content: center; gap: 0; }
+    body:has(#tab-status.active) #overview-filter > :not(:first-child) { display: none; }
   }
   @media (max-width: 760px) {
     body { --shell-gutter: 16px; }
@@ -4952,6 +4954,18 @@ function syncTopics() {
     $('topics-toggle').focus({ preventScroll: true });
 }
 new ResizeObserver(syncTopics).observe(workspace);
+
+// A wrapped topic title changes how much space remains above the bottom navigation.
+function fitTopicMenu() {
+  const actions = $('topic-actions');
+  if (!actions.open || !actions.getClientRects().length) return;
+  const available = workspace.getBoundingClientRect().bottom - actions.getBoundingClientRect().bottom;
+  $('topic-menu').style.maxHeight = Math.max(0, available - 6) + 'px';
+}
+const topicMenuSize = new ResizeObserver(fitTopicMenu);
+topicMenuSize.observe(workspace);
+topicMenuSize.observe($('topic-actions').parentElement);
+$('topic-actions').addEventListener('toggle', fitTopicMenu);
 
 $('topics-toggle').addEventListener('click', () => {
   preserveFocus();

@@ -431,7 +431,8 @@ test('Task 4 · ссылки на материалы в потоке, табли
   await verify(stream);
   await snapshot(page, 'materials-stream');
   w.release(final);
-  const saved = messages.locator('.assistant').filter({ hasText: 'Готово.' });
+  // The last delta already contains «Готово.». Only the history entry has a message ID.
+  const saved = messages.locator('.assistant[id^="message-"]').filter({ hasText: 'Готово.' });
   await verify(saved);
   const stored = readFileSync(w.historyFile(w.scope), 'utf8');
   assert.equal(JSON.parse(stored.trimEnd().split('\n').at(-1)).text, final);

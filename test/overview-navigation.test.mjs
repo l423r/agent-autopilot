@@ -13,7 +13,7 @@ import { startServer } from '../web/server.mjs';
 
 const longTitle = 'Проверка очень длинного названия ' + 'БезПробелов'.repeat(10);
 
-async function fixture(t, { longNames = false, attention = false } = {}) {
+async function fixture(t, { longNames = false, attention = false, completed = false, indexFile } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'overview-navigation-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const projects = ['afan1', 'autopilot', 'svoydev'].map(name => ({
@@ -48,6 +48,7 @@ async function fixture(t, { longNames = false, attention = false } = {}) {
   const finalIssue = attention && put(0, 'report-proof', 'Доказательства отчёта', [['Проверка', '- [x] Готово']]);
   const retryIssue = attention && put(0, 'retry-proof', 'Повтор проверки', [['Проверка', '- [ ] Шаг']]);
   const backlog = [...queued, working, waiting, ...manual, ...questions, ...(attention ? [stop, retryIssue] : [])];
+  if (completed) backlog.push(result);
   const queuePath = join(cfg.stateDir, 'queue.json');
   mkdirSync(cfg.stateDir);
   writeFileSync(queuePath, JSON.stringify(backlog));
@@ -56,6 +57,7 @@ async function fixture(t, { longNames = false, attention = false } = {}) {
   const report = completeReport(cfg, result, { completedAt: at(83) });
   const imported = migrateWorkerState(cfg);
   updateWorkerState(cfg.stateDir, imported.version, 'updated', state => {
+    if (completed) state.plans[planIdFor(result)].status = 'done';
     const [, , , activeId, waitingId] = imported.queue;
     recordAssignment(state, {
       planId: activeId, taskId: 'Task 4', model: 'Codex', revision: 'fixture', tmpDir: root, taskTitle: 'Проверка формы VIN',
@@ -81,7 +83,7 @@ async function fixture(t, { longNames = false, attention = false } = {}) {
       });
     }
   });
-  const server = await startServer(cfg, { port: 0, limitsFetch: async () => ({}) });
+  const server = await startServer(cfg, { port: 0, indexFile, limitsFetch: async () => ({}) });
   t.after(() => server.close());
   const { origin, authorization } = await caddy(t, { root, base: 'http://127.0.0.1:' + server.port });
   const url = origin + '/pult/';
@@ -106,7 +108,7 @@ async function fixture(t, { longNames = false, attention = false } = {}) {
   }));
   const topic = await api('chats', { projectId, title: 'Осмотр' });
   const chatUrl = url + '?' + new URLSearchParams({ projectId, chatId: topic.chatId });
-  const files = [...backlog, result, ...(attention ? [finalIssue] : [])].map(p => join(p.projectDir, p.planPath));
+  const files = [...backlog, ...(completed ? [] : [result]), ...(attention ? [finalIssue] : [])].map(p => join(p.projectDir, p.planPath));
   const snapshot = () => {
     const stateFiles = readdirSync(cfg.stateDir, { recursive: true }).sort()
       .map(file => join(cfg.stateDir, file)).filter(file => statSync(file).isFile());
@@ -807,4 +809,233 @@ test('Task 4 · Обзор сворачивает повторы и различ
   assert.match(await result.textContent(), /Демо · v1 · Откачена/);
   assert.match(await result.textContent(), /Демо · v2 · Подтверждена/);
   assert.match(await result.textContent(), /Демо · v3 · Подтверждена/);
+});
+
+test('Длинная тема · последняя команда доступна с клавиатуры над навигацией', async t => {
+  const { url, api, authorization, chatUrl } = await fixture(t);
+  const projectId = new URL(chatUrl).searchParams.get('projectId');
+  const { chatId } = await api('chats', { projectId, title: 'Ширина широких шрифтов и шильдиков '.repeat(5) });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+    args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, hasTouch: true,
+    extraHTTPHeaders: { authorization } });
+  page.setDefaultTimeout(6000);
+  await page.goto(url + '?' + new URLSearchParams({ projectId, chatId }));
+  const toggle = page.locator('#topic-actions summary');
+  await toggle.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('#chat-title', { hasText: 'Ширина' }).waitFor();
+  await toggle.tap();
+  await toggle.focus();
+  const buttons = page.locator('#topic-menu button');
+  const count = await buttons.count();
+  assert.ok(count > 0);
+  for (let i = 0; i < count; i++) await page.keyboard.press('Tab');
+  const last = buttons.last();
+  assert.equal(await last.evaluate(node => document.activeElement === node), true);
+  const box = await last.boundingBox();
+  const nav = await page.locator('nav.tabs').boundingBox();
+  if (process.env.TOPIC_SCREENSHOTS)
+    await page.screenshot({ path: join(process.env.TOPIC_SCREENSHOTS, 'topic-360x640.png') });
+  assert.ok(box.y + box.height <= nav.y, 'низ последней команды ' + (box.y + box.height) + ', начало навигации ' + nav.y);
+});
+
+const panelLayouts = [[360, 800], [390, 844], [768, 1024], [1440, 900]];
+
+async function panelFixture(t, indexFile) {
+  const data = await fixture(t, { attention: true, longNames: true, completed: true, indexFile });
+  const { authorization } = data;
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+    args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true,
+    extraHTTPHeaders: { authorization } });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('request', req => { if (req.method() !== 'GET') errors.push(new URL(req.url()).pathname); });
+  await page.route('**/api/limits', route => route.fulfill({ json: { accounts: [{
+    name: 'Стенд', week: { percent: 35, resetsAt: '2027-01-02T10:00:00Z' },
+    fiveHour: { percent: 12, resetsAt: '2026-12-23T09:00:00Z' },
+  }] } }));
+  await page.route('**/api/server-metrics*', route => route.fulfill({ json: {
+    latest: { at: new Date().toISOString(), cpuPercent: 21, memory: { totalBytes: 8 * 2 ** 30, availableBytes: 3 * 2 ** 30 },
+      disk: { totalBytes: 80 * 2 ** 30, availableBytes: 64 * 2 ** 30 } }, history: [], cursor: 'sample',
+  } }));
+  return { ...data, page, errors };
+}
+
+test('Пульт · шесть разделов при долгой загрузке и повторе после ошибки', async t => {
+  const dir = process.env.PANEL_SCREENSHOTS;
+  const indexFile = dir && process.env.PANEL_BEFORE_HTML;
+  const { page, url, chatUrl, snapshot, errors } = await panelFixture(t, indexFile);
+  const before = snapshot();
+  const issues = [];
+  const cdp = await page.context().newCDPSession(page);
+  const capture = async (tab, center) => {
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height, scale = 1] of [...panelLayouts, [720, 450, 2], [384, 512, 2]]) {
+      // A 200% desktop zoom halves the CSS viewport and doubles the device pixel ratio.
+      await page.setViewportSize({ width, height });
+      if (scale === 2)
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]), [width, height, scale]);
+      const overflow = await page.evaluate(() => {
+        const problems = [];
+        for (const node of document.querySelectorAll('html, body, .active .scroll, #shell-header, .workspace-panel, nav.tabs')) {
+          if (node.clientWidth && node.scrollWidth > node.clientWidth + 1) problems.push(node.id || node.className || node.tagName);
+        }
+        for (const node of document.querySelectorAll('#shell-header button, #shell-header a, nav.tabs button[data-tab], #composer button, #input')) {
+          const box = node.getBoundingClientRect();
+          if (!box.width) continue;
+          if (!node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)))
+            problems.push(node.id || node.dataset.tab);
+        }
+        const filter = document.getElementById('overview-filter-label');
+        if (filter.clientWidth && filter.scrollWidth > filter.clientWidth)
+          problems.push('обрезанное название фильтра');
+        return problems;
+      });
+      if (overflow.length) issues.push({ tab, width, overflow });
+      if (dir) t.diagnostic(tab + ' ' + width + '×' + height + ' @' + scale + 'x · ' + (overflow.join(', ') || 'OK'));
+      if (dir && scale === 1) {
+        if (center) await center.evaluate(node => node.scrollIntoView({ block: 'center' }));
+        const png = await page.screenshot({ path: join(dir, tab + '-' + width + '.png'), animations: 'disabled' });
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height], 'Размер PNG ' + tab);
+      }
+    }
+    await cdp.send('Emulation.clearDeviceMetricsOverride');
+    await page.setViewportSize({ width: 360, height: 800 });
+  };
+
+  await page.goto(url);
+  await page.locator('#overview-work .overview-card-work').waitFor();
+  await page.locator('#overview-decisions article').first().waitFor();
+  await page.locator('#server-metrics-cpu', { hasText: '21 %' }).waitFor();
+  await capture('overview');
+  await page.goto(chatUrl);
+  await page.locator('#chat-title', { hasText: 'Осмотр' }).waitFor();
+  await page.locator('#input:enabled').waitFor();
+  await capture('chat');
+  const tab = name => page.locator('nav.tabs [data-tab=' + name + ']').tap();
+  await tab('plan');
+  await page.locator('#projects .project').first().waitFor();
+  await page.locator('#queue .qrow').first().waitFor({ state: 'attached' });
+  if (!indexFile) await page.locator('#queue-box > summary').tap();
+  await capture('plan');
+  await tab('status');
+  await page.locator('#workers-active article').first().waitFor();
+  const card = page.locator('#workers-queue article').filter({ hasText: longTitle }).first();
+  await card.waitFor();
+  if (!indexFile) await card.locator('.queue-controls summary').tap();
+  await capture('status', card);
+  if (!indexFile) {
+    const filter = page.getByRole('banner').getByRole('button', { name: 'Фильтр проектов' });
+    assert.ok((await filter.boundingBox()).width >= 44);
+    await filter.tap();
+    await page.getByRole('dialog', { name: 'Проекты' }).waitFor();
+    await page.keyboard.press('Escape');
+    assert.ok(await filter.evaluate(node => node === document.activeElement));
+  }
+
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/reports?*', async route => {
+    await gate;
+    await route.fulfill({ status: 503, json: { error: 'Стенд временно недоступен' } });
+  }, { times: 1 });
+  await tab('reports');
+  try {
+    await page.getByText('Загружаю отчёты…', { exact: true }).waitFor();
+    assert.equal(await page.locator('#report-period').isDisabled(), true);
+  } finally { release(); }
+  await page.getByRole('button', { name: 'Повторить загрузку' }).tap();
+  await page.locator('#report-list a', { hasText: 'Список фото' }).first().waitFor();
+  await page.locator('#report-plan-filter summary').tap();
+  await capture('reports');
+  await page.locator('#menu-btn').tap();
+  await page.locator('#limits-btn').tap();
+  await page.locator('#limits', { hasText: 'осталось 65%' }).waitFor();
+  await capture('limits');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(snapshot(), before);
+  assert.deepEqual(issues, []);
+});
+
+test('Пульт · пять маршрутов чтения без записи', async t => {
+  const { page, url, chatUrl, report, questionIds, snapshot, errors } = await panelFixture(t);
+  const before = snapshot();
+  const work = page.locator('#overview-work .overview-card-work');
+  const decisions = page.locator('#overview-decisions');
+  const plan = page.locator('#worker-plan');
+  const queue = page.locator('#workers-queue > details');
+  const layouts = process.env.PANEL_ROUTES === 'all' ? panelLayouts : [[390, 844]];
+  for (const [width, height] of layouts) {
+    await page.setViewportSize({ width, height });
+    let actions = 0;
+    const go = async control => {
+      if (!control) await page.goBack();
+      else if (width < 1120) await control.tap();
+      else await control.click();
+      actions++;
+    };
+    const count = title => {
+      t.diagnostic(width + ' · ' + title + ' · ' + actions);
+      actions = 0;
+    };
+    await page.goto(url);
+    await work.getByText('Проверяет форму VIN').waitFor();
+    await go(work.getByRole('link', { name: 'К плану' }));
+    await plan.getByRole('heading', { name: 'afan1 / Фото осмотра' }).waitFor();
+    await plan.locator('.task[data-id="Task 4"]', { hasText: 'Проверка формы VIN' }).waitFor();
+    await go();
+    await work.waitFor();
+    count('работа → план → назад');
+
+    await go(decisions.getByRole('button', { name: 'Вопросы · 2' }));
+    const prompt = 'Какой порядок утвердить?';
+    await go(decisions.locator('article', { hasText: prompt }).getByRole('link', { name: 'Открыть вопрос' }));
+    await plan.getByText(prompt).waitFor();
+    assert.equal(await plan.getAttribute('data-plan-id'), questionIds[1]);
+    count('внимание → второй вопрос');
+
+    await page.goBack();
+    await page.locator('#overview-queue').getByRole('link', { name: 'Вся очередь' }).click();
+    await queue.locator(':scope > summary').waitFor();
+    if (!await queue.evaluate(node => node.open)) await go(queue.locator(':scope > summary'));
+    await go(queue.getByRole('button', { name: 'Открыть план' }));
+    const title = 'Список фото по категориям ТС';
+    await plan.getByRole('heading', { name: 'afan1 / ' + title }).waitFor();
+    await go(page.locator('nav.tabs [data-tab=reports]'));
+    await go(page.locator('#report-list').getByRole('link', { name: title }));
+    await page.locator('#report-card').getByRole('heading', { name: title }).waitFor();
+    assert.equal(new URL(page.url()).hash, '#report=' + report.id);
+    count('очередь → завершённый план → отчёт');
+
+    await page.goto(chatUrl);
+    await page.locator('#chat-title', { hasText: 'Осмотр' }).waitFor();
+    const topics = page.locator('#topics-toggle');
+    const inline = await page.locator('#topics-panel').isVisible();
+    if (inline) await topics.click();
+    await go(topics);
+    await page.locator('#topic-list').getByRole('link', { name: 'Осмотр' }).waitFor();
+    await go(inline ? topics : page.locator('#topic-back'));
+    await page.locator('#topics-panel').waitFor({ state: 'hidden' });
+    assert.equal(page.url(), chatUrl);
+    assert.ok(await topics.evaluate(node => node === document.activeElement));
+    count('чат → темы → назад');
+
+    await page.goto(url + '#tab=overview&resources=1');
+    await page.locator('#server-metrics-cpu-chart').waitFor();
+    await page.locator('#server-metrics-cpu', { hasText: '21 %' }).waitFor();
+    await go(page.locator('#overview-resources-heading').getByRole('link', { name: 'Данные о лимитах' }));
+    await page.locator('#limits', { hasText: 'осталось 65%' }).waitFor();
+    await go();
+    await page.locator('#server-metrics-cpu-chart').waitFor();
+    count('нагрузка → лимиты → назад');
+    assert.deepEqual(errors, []);
+    assert.deepEqual(snapshot(), before);
+  }
 });
