@@ -4,7 +4,7 @@ import { startServer } from '../../web/server.mjs';
 import { caddy, caddyOrigin } from './caddy.mjs';
 import { fixture } from './parallel.mjs';
 
-export async function panel(t, { desktop = false, names = ['a', 'b'], recovery = false } = {}) {
+export async function panel(t, { desktop = false, names = ['a', 'b'], recovery = false, serverOptions } = {}) {
   const f = fixture(t, names, { workers: { count: 1 } });
   // Unix socket path length also limits the name of the fixture directory.
   const socketDir = mkdtempSync(join(process.cwd(), '.sc-'));
@@ -14,7 +14,7 @@ export async function panel(t, { desktop = false, names = ['a', 'b'], recovery =
   f.cfg.systemCurator = { recovery, owner: 'owner', proxySocket: socket, proxyOrigin: origin };
   if (desktop) f.cfg.desktop = { enabled: true, origin: 'https://panel.test',
     socket: join(socketDir, 'desktop.sock'), acl: [{ subject: 'guest', projectDir: f.cfg.projectDir, role: 'owner' }] };
-  const tcp = await startServer(f.cfg, { port: 0, codexBin: '/bin/false', claudeBin: '/bin/false' });
+  const tcp = await startServer(f.cfg, { ...serverOptions, port: 0, codexBin: '/bin/false', claudeBin: '/bin/false' });
   t.after(() => tcp.close());
   const base = `http://127.0.0.1:${tcp.port}/`;
   const upstream = readFileSync(new URL('../../web/system-curator.caddy', import.meta.url), 'utf8');

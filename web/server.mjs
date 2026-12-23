@@ -39,7 +39,7 @@ import { readSystemCuratorJournal, setSystemCuratorEnabled, systemCuratorStatus 
 import { listenForOwner, systemCuratorJournal, systemCuratorOverview } from './system-curator.mjs';
 
 // Older panel packages carry the previous worker-controls module.
-const { controlWorkers, planDecision } = workerControls;
+const { controlWorkers, planDecision, discussDecision } = workerControls;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
 const MAX_BODY = 256 * 1024;
@@ -250,7 +250,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         || (write ? query.size : query.size !== Object.keys(body).length)
         || (write && ['taskId', 'decisionId', 'planHash'].some(key => typeof body[key] !== 'string'))
         || Object.keys(body).some(k => !keys.includes(k))
-        || (write && !['answer', 'defer', 'restore'].includes(body.type)))
+        || (write && !['answer', 'defer', 'restore', 'discuss'].includes(body.type))
+        || (body.type === 'discuss' && 'chatId' in body))
       return sendJson(res, 400, { error: 'Неверный запрос решения' });
     try {
       const web = join(cfg.stateDir, 'web');
@@ -258,10 +259,33 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         if (!confirmOwner()) throw Object.assign(new Error('Нет доступа'), { status: 403 });
         const policy = currentPolicy();
         const project = projectFor(policy, body.projectId);
-        if ('chatId' in body && !chatRegistry(join(web, 'chats')).some(topic =>
-          topic.projectId === body.projectId && topic.chatId === body.chatId && !topic.trashedAt))
-          throw Object.assign(new Error('Тема не найдена'), { status: 404 });
         if (!planDecision) throw Object.assign(new Error('Обновите пульт и диспетчер'), { status: 503 });
+        const topic = 'chatId' in body && chatRegistry(join(web, 'chats')).find(topic =>
+          topic.projectId === body.projectId && topic.chatId === body.chatId && !topic.trashedAt);
+        if ('chatId' in body && !topic)
+          throw Object.assign(new Error('Тема не найдена'), { status: 404 });
+        if (body.type === 'discuss') {
+          if (!discussDecision) throw Object.assign(new Error('Обновите пульт и диспетчер'), { status: 503 });
+          const { planTitle, taskTitle } = discussDecision(policy, project, body);
+          const key = 'decision:' + body.planId + ':' + body.decisionId;
+          const title = ('Вопрос · ' + planTitle + ' · ' + taskTitle).slice(0, 200);
+          const linked = chats.createTopic(body.projectId, title, key);
+          if (linked.archived) throw Object.assign(new Error('Тема в архиве'), { status: 409 });
+          return { projectId: linked.projectId, chatId: linked.chatId };
+        }
+        if (!write && topic && body.planId === undefined) {
+          const [kind, planId, decisionId] = (topic.taskKey ?? '').split(':');
+          if (kind !== 'decision' || !planId || !decisionId)
+            throw Object.assign(new Error('Обсуждение не найдено'), { status: 404 });
+          const { pending, history } = planDecision(policy, project, { ...body, planId }, false);
+          const saved = history.find(item => item.id === decisionId);
+          const question = pending?.id === decisionId ? pending : saved;
+          if (!question) throw Object.assign(new Error('Вопрос изменился'), { status: 409 });
+          const { planPath: plan } = loadWorkerState(cfg.stateDir).plans[planId];
+          return { project: project.name, projectId: body.projectId, plan, planId, decisionId,
+            taskId: question.taskId, question: question.question, reason: question.reason,
+            pending: !saved && !question.deferred, planHash: question.planHash };
+        }
         return planDecision(policy, project, body, write);
       }));
       sendJson(res, 200, result);

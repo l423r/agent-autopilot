@@ -222,7 +222,7 @@ test('опрос сохраняет ввод и фокус, отложенный
   await page.locator('#tab-chat.active').waitFor();
   assert.equal(state().plans[speed].question, otherQuestion);
   await page.goBack();
-  await second.click();
+  await dialog.getByText(otherQuestion, { exact: true }).waitFor();
   await own.fill('Замерить');
   await page.route('**/api/decisions', async route => {
     if (route.request().method() !== 'POST') return route.continue();

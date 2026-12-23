@@ -1,0 +1,151 @@
+TAP version 13
+# Subtest: две темы вопросов, повтор под блокировкой, права и удалённая тема
+not ok 1 - две темы вопросов, повтор под блокировкой, права и удалённая тема
+  ---
+  duration_ms: 4012.72169
+  type: 'test'
+  location: '/var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:55:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    decisions
+␠␠␠␠
+    400 !== 404
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 404
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    api (file:///var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:29:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:64:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: переходы сохраняют черновик, предложение можно отредактировать и только затем сохранить
+not ok 2 - переходы сохраняют черновик, предложение можно отредактировать и только затем сохранить
+  ---
+  duration_ms: 3808.959198
+  type: 'test'
+  location: '/var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:84:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    decisions
+␠␠␠␠
+    400 !== 200
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    api (file:///var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:29:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:104:19)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: при сбое чата остаётся ручной ответ, возврат сверяет другое устройство, откладывание не запускает задачу
+not ok 3 - при сбое чата остаётся ручной ответ, возврат сверяет другое устройство, откладывание не запускает задачу
+  ---
+  duration_ms: 4186.219411
+  type: 'test'
+  location: '/var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:168:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    browserType.launch: Target page, context or browser has been closed
+    Browser logs:
+␠␠␠␠
+    <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --user-data-dir=/var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/.tmp4.eBYXDO/tmp/playwright_chromiumdev_profile-X7FNOf --remote-debugging-pipe --no-startup-window
+    <launched> pid=1934193
+    [pid=1934193][err] [1934193:1934193:1223/063551.894634:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: /var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/.tmp4.eBYXDO/tmp/org.chromium.Chromium.Tvf6Y4/SingletonSocket.
+    [pid=1934193][err] [1223/063551.906648:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
+    [pid=1934193][err] [1223/063551.906734:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
+    [pid=1934193][err] Received signal 6
+    [pid=1934193][err] #0 0x62cd7abb9e33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)
+    [pid=1934193][err] #1 0x62cd7fbddd34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)
+    [pid=1934193][err] #2 0x79df77445330 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4532f)
+    [pid=1934193][err] #3 0x79df7744527e (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4527d)
+    [pid=1934193][err] #4 0x79df774288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)
+    [pid=1934193][err] #5 0x62cd7fbd4205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)
+    [pid=1934193][err] #6 0x62cd7fb92ecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)
+    [pid=1934193][err] #7 0x62cd7fb92e1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)
+    [pid=1934193][err] #8 0x62cd78b6bcf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)
+    [pid=1934193][err] #9 0x62cd7a5c1b99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)
+    [pid=1934193][err] #10 0x62cd7a6c3e90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)
+    [pid=1934193][err] #11 0x62cd7a3bd0d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)
+    [pid=1934193][err] #12 0x62cd7a3bd064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)
+    [pid=1934193][err] #13 0x62cd7aa22a79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)
+    [pid=1934193][err] #14 0x62cd7aa21a93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)
+    [pid=1934193][err] #15 0x62cd79b2a59c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)
+    [pid=1934193][err] #16 0x62cd79b286fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)
+    [pid=1934193][err] #17 0x62cd79b2506f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)
+    [pid=1934193][err] #18 0x79df7742a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    [pid=1934193][err] #19 0x79df7742a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)
+    [pid=1934193][err] #20 0x62cd7ae4938a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)
+    [pid=1934193][err]   r8: 000036a8000082ca  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246
+    [pid=1934193][err]  r12: 0000000000000006 r13: 00000000000000eb r14: 0000000000000016 r15: 00007ffd287ce110
+    [pid=1934193][err]   di: 00000000001d8371  si: 00000000001d8371  bp: 00007ffd287cda90  bx: 00000000001d8371
+    [pid=1934193][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 000079df7749e8fc  sp: 00007ffd287cda50
+    [pid=1934193][err]   ip: 000079df7749e8fc efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000
+    [pid=1934193][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000
+    [pid=1934193][err] [end of stack trace]
+    Call log:
+    ␛[2m  - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --user-data-dir=/var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/.tmp4.eBYXDO/tmp/playwright_chromiumdev_profile-X7FNOf --remote-debugging-pipe --no-startup-window␛[22m
+    ␛[2m  - <launched> pid=1934193␛[22m
+    ␛[2m  - [pid=1934193][err] [1934193:1934193:1223/063551.894634:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: /var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/.tmp4.eBYXDO/tmp/org.chromium.Chromium.Tvf6Y4/SingletonSocket.␛[22m
+    ␛[2m  - [pid=1934193][err] [1223/063551.906648:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)␛[22m
+    ␛[2m  - [pid=1934193][err] [1223/063551.906734:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)␛[22m
+    ␛[2m  - [pid=1934193][err] Received signal 6␛[22m
+    ␛[2m  - [pid=1934193][err] #0 0x62cd7abb9e33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)␛[22m
+    ␛[2m  - [pid=1934193][err] #1 0x62cd7fbddd34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)␛[22m
+    ␛[2m  - [pid=1934193][err] #2 0x79df77445330 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4532f)␛[22m
+    ␛[2m  - [pid=1934193][err] #3 0x79df7744527e (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4527d)␛[22m
+    ␛[2m  - [pid=1934193][err] #4 0x79df774288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)␛[22m
+    ␛[2m  - [pid=1934193][err] #5 0x62cd7fbd4205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)␛[22m
+    ␛[2m  - [pid=1934193][err] #6 0x62cd7fb92ecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)␛[22m
+    ␛[2m  - [pid=1934193][err] #7 0x62cd7fb92e1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)␛[22m
+    ␛[2m  - [pid=1934193][err] #8 0x62cd78b6bcf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)␛[22m
+    ␛[2m  - [pid=1934193][err] #9 0x62cd7a5c1b99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)␛[22m
+    ␛[2m  - [pid=1934193][err] #10 0x62cd7a6c3e90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)␛[22m
+    ␛[2m  - [pid=1934193][err] #11 0x62cd7a3bd0d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)␛[22m
+    ␛[2m  - [pid=1934193][err] #12 0x62cd7a3bd064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)␛[22m
+    ␛[2m  - [pid=1934193][err] #13 0x62cd7aa22a79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)␛[22m
+    ␛[2m  - [pid=1934193][err] #14 0x62cd7aa21a93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)␛[22m
+    ␛[2m  - [pid=1934193][err] #15 0x62cd79b2a59c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)␛[22m
+    ␛[2m  - [pid=1934193][err] #16 0x62cd79b286fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)␛[22m
+    ␛[2m  - [pid=1934193][err] #17 0x62cd79b2506f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)␛[22m
+    ␛[2m  - [pid=1934193][err] #18 0x79df7742a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)␛[22m
+    ␛[2m  - [pid=1934193][err] #19 0x79df7742a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)␛[22m
+    ␛[2m  - [pid=1934193][err] #20 0x62cd7ae4938a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)␛[22m
+    ␛[2m  - [pid=1934193][err]   r8: 000036a8000082ca  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246␛[22m
+    ␛[2m  - [pid=1934193][err]  r12: 0000000000000006 r13: 00000000000000eb r14: 0000000000000016 r15: 00007ffd287ce110␛[22m
+    ␛[2m  - [pid=1934193][err]   di: 00000000001d8371  si: 00000000001d8371  bp: 00007ffd287cda90  bx: 00000000001d8371␛[22m
+    ␛[2m  - [pid=1934193][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 000079df7749e8fc  sp: 00007ffd287cda50␛[22m
+    ␛[2m  - [pid=1934193][err]   ip: 000079df7749e8fc efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000␛[22m
+    ␛[2m  - [pid=1934193][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000␛[22m
+    ␛[2m  - [pid=1934193][err] [end of stack trace]␛[22m
+    ␛[2m  - [pid=1934193] <gracefully close start>␛[22m
+    ␛[2m  - [pid=1934193] <kill>␛[22m
+    ␛[2m  - [pid=1934193] <will force kill>␛[22m
+    ␛[2m  - [pid=1934193] <process did exit: exitCode=null, signal=SIGABRT>␛[22m
+    ␛[2m  - [pid=1934193] starting temporary directories cleanup␛[22m
+    ␛[2m  - [pid=1934193] finished temporary directories cleanup␛[22m
+    ␛[2m  - [pid=1934193] <gracefully close end>␛[22m
+␠␠␠␠
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    browserPage (/var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:40:36)
+    TestContext.<anonymous> (/var/tmp/autopilot/task-ce56b2b7-9a85-42ce-9fdf-a3ffbc1220c2/test/decision-chat.test.mjs:171:22)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13200.280384

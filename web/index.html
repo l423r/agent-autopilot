@@ -258,7 +258,7 @@
   #visual-dialog :is(button, select, input[type=range]) { min-height: 44px; }
   #visual-dialog button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
   .visual-controls, .visual-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0; }
-  :is(.visual-meta, .visual-decision, #chat-visual) a { display: inline-flex; align-items: center; min-height: 44px; }
+  :is(.visual-meta, .visual-decision, #chat-visual, #chat-decision) a { display: inline-flex; align-items: center; min-height: 44px; }
   .visual-compare figure { margin: 0; min-width: 0; background: var(--bg); }
   .visual-compare img { display: block; width: 100%; }
   .visual-compare figcaption { padding: 5px 10px; }
@@ -288,10 +288,11 @@
   .visual-decision { border-top: 1px solid var(--line); padding-top: 8px; }
   .visual-decision .accepted { color: var(--ok); }
   .visual-decision .changes { color: var(--warn); }
-  #chat-visual:not(:empty) { padding: 10px 12px; margin-bottom: 10px; white-space: pre-wrap;
+  :is(#chat-visual, #chat-decision):not(:empty) { padding: 10px 12px; margin-bottom: 10px; white-space: pre-wrap;
     overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-  #chat-visual p { margin: 4px 0; }
-  #chat-scroll.has-visual-review .empty { display: none; }
+  :is(#chat-visual, #chat-decision) p { margin: 4px 0; }
+  #chat-scroll.has-visual-review .empty, #chat-decision:not(:empty) ~ #msgs .empty { display: none; }
+  .decision-proposal { margin-top: 8px; }
   @media (max-width: 600px) {
     #visual-dialog { width: calc(100% - 12px); max-height: 96dvh; }
     .visual-header, #visual-content { padding-inline: 10px; }
@@ -1160,6 +1161,7 @@
       <button id="older" class="btn ghost hidden" type="button">Загрузить предыдущие сообщения</button>
       <p id="chat-origin"></p>
       <div id="chat-visual"></div>
+      <div id="chat-decision"></div>
       <div class="msgs" id="msgs"></div>
       <div id="chat-queue" role="region" aria-label="Очередь сообщений" hidden></div>
       <div class="typing" id="typing">Планировщик думает…</div>
@@ -1475,6 +1477,11 @@ async function showLocation() {
   const taskId = fragment.get('task');
   const planId = fragment.get('planId');
   const projectId = fragment.get('projectId');
+  const answerId = fragment.get('answer');
+  const returnToDecision = history.state?.decisionReturn;
+  const proposal = history.state?.decisionProposal;
+  if (returnToDecision || proposal)
+    history.replaceState({ ...history.state, decisionReturn: null, decisionProposal: null }, '');
   const step = Number(fragment.get('step'));
   const fromReport = fragment.get('fromReport');
   if (tab !== 'plan' || !project || !plan) {
@@ -1499,7 +1506,17 @@ async function showLocation() {
     if (tab === 'chat') return topic;
   } else if (tab === 'chat' && !selected) return openWorkspace();
   if (tab === 'plan' && project && plan) {
-    openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision'), decisionId: fragment.get('decisionId') });
+    const opening = openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision'), decisionId: fragment.get('decisionId') });
+    if (answerId || returnToDecision) await opening;
+  }
+  const answer = returnToDecision ?? (tab === 'plan' && project && plan && planId && taskId && answerId
+    ? { project, projectId, plan, planId, taskId, decisionId: answerId } : null);
+  if (answer) {
+    await showing;
+    if (address !== renderedAddress) return;
+    const opener = document.querySelector('section.active [data-decision-id="' + CSS.escape(answer.decisionId) + '"]')
+      ?? $('shell-nav').querySelector('[aria-current]');
+    return openDecision(answer, opener, proposal);
   }
   const saved = history.state?.queueReturn;
   const statusReturn = history.state?.statusReturn;
@@ -2625,6 +2642,8 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   queueView = undefined;
   $('chat-origin').replaceChildren();
   $('chat-visual').replaceChildren();
+  $('chat-decision').replaceChildren();
+  delete $('chat-decision').dataset.context;
   scroller.classList.remove('has-visual-review');
   $('chat-context').replaceChildren();
   $('older').classList.add('hidden');
@@ -2755,6 +2774,62 @@ function displayOrigin(h) {
   else node.append(el('span', 'meta', 'Исходный диалог недоступен'));
 }
 
+async function displayDecisionDiscussion(h, scope, request) {
+  const node = $('chat-decision');
+  if (!h.decisionDiscussion) {
+    node.replaceChildren();
+    delete node.dataset.context;
+    return;
+  }
+  const active = () => current(scope) && request === historyLoad;
+  try {
+    const ref = await api(chatPath('decisions', scope), undefined, AbortSignal.timeout(6000));
+    if (!active()) return;
+    const context = JSON.stringify(ref);
+    const href = overviewPlanHash(ref) + '&' + new URLSearchParams({ projectId: ref.projectId, answer: ref.decisionId });
+    if (node.dataset.context !== context) {
+      const link = el('a', 'workspace-link', 'Вернуться к ответу');
+      link.href = href;
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+        event.preventDefault();
+        navigate(link.getAttribute('href'));
+      });
+      node.replaceChildren(el('strong', '', 'Вопрос · ' + ref.taskId), el('p', '', ref.question));
+      if (ref.reason) node.append(el('p', 'meta', ref.reason));
+      node.append(link);
+      node.dataset.context = context;
+    }
+    const reply = ref.pending && h.entries.findLast(entry => entry.role === 'assistant');
+    const message = reply && $('message-' + reply.id)?.querySelector('.message-content');
+    if (message) {
+      const body = splitSuggestion(reply.text).body;
+      const text = (reply.mode === 'discussion' && body.startsWith('Обсуждение без изменений · ') && body.includes('\n\n')
+        ? body.slice(body.indexOf('\n\n') + 2) : body).trim();
+      if (text) {
+        const use = action('Перенести в ответ', () => navigate(href, { decisionProposal: { planHash: ref.planHash, text } }));
+        use.classList.add('decision-proposal');
+        message.append(use);
+      }
+    }
+    if (ref.pending && !h.entries.length && !h.busy && !input.value && stateFor(scope).version === 0) {
+      input.value = [
+        'Помоги сформулировать ответ на вопрос по задаче ' + ref.taskId + ' плана «' + ref.plan + '».',
+        ref.question, ref.reason,
+      ].filter(Boolean).join('\n\n');
+      input.dispatchEvent(new Event('input'));
+    }
+  } catch (error) {
+    if (!active()) return;
+    if ([401, 403, 404, 409].includes(error.status)) {
+      node.replaceChildren(el('p', 'meta', 'Связанный вопрос недоступен.'));
+      delete node.dataset.context;
+    } else if (!node.childElementCount) {
+      node.append(el('p', 'meta', 'Не удалось загрузить вопрос.'), action('Повторить', () => loadHistory({ scope })));
+    }
+  }
+}
+
 async function loadHistory({ scope = selected, initialize = false, messageId, top } = {}) {
   if (!scope) return;
   const request = ++historyLoad;
@@ -2792,6 +2867,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     paintChatQueue(scope);
     $('older').classList.toggle('hidden', !nextBefore);
     displayOrigin(h);
+    displayDecisionDiscussion(h, scope, request);
     displayContext(h, scope);
     if (busy && streamText && !streamBubble) queuePaint();
     if (messageId) {
@@ -2816,6 +2892,8 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       if (take) dismissVoice(take);
       source?.close();
       displayedChat = null;
+      $('chat-decision').replaceChildren();
+      delete $('chat-decision').dataset.context;
       paintChatQueue(scope);
       setBusy(false);
     }
@@ -3978,6 +4056,7 @@ function decisionButton(ref) {
 
 const decisionDialog = $('decision-dialog');
 const decisionClose = decisionDialog.querySelector('form button');
+const decisionDrafts = new Map();
 let decisionOpener;
 
 decisionDialog.addEventListener('cancel', event => {
@@ -3996,7 +4075,7 @@ decisionDialog.addEventListener('close', () => {
   else $('shell-nav').querySelector('[aria-current]')?.focus({ preventScroll: true });
 });
 
-async function openDecision(ref, button) {
+async function openDecision(ref, button, proposal) {
   if (decisionDialog.open) return;
   const { project, projectId, planId, taskId, decisionId } = ref;
   const plan = ref.plan ?? ref.planPath;
@@ -4011,10 +4090,13 @@ async function openDecision(ref, button) {
   decisionDialog.scrollTop = 0;
   const current = () => decisionDialog.open && decisionOpener === opening;
   try {
-    const data = await api('api/plan?' + new URLSearchParams({ project, plan }), undefined, AbortSignal.timeout(12000));
+    const path = projectId ? 'api/control?' + new URLSearchParams({ projectId, planId })
+      : 'api/plan?' + new URLSearchParams({ project, plan });
+    const data = await api(path, undefined, AbortSignal.timeout(12000));
     if (!current()) return;
     if (!data.projectId) throw new Error('Для ответа нужен вход владельца');
-    if (data.planId !== planId || (projectId && data.projectId !== projectId)) throw new Error('План изменился');
+    if (data.planId !== planId || (projectId && (data.projectId !== projectId || data.planPath !== plan)))
+      throw new Error('План изменился');
     const scope = { projectId: data.projectId, planId };
     const { pending, history } = await api('api/decisions?' + new URLSearchParams(scope), undefined, AbortSignal.timeout(12000));
     if (!current()) return;
@@ -4041,13 +4123,14 @@ async function openDecision(ref, button) {
       }));
     }
     status.textContent = '';
-    renderDecisionForm(content, status, scope, pending, project, current);
+    renderDecisionForm(content, status, scope, pending, { project, plan, taskId, decisionId }, current,
+      proposal?.planHash === pending.planHash ? proposal.text : undefined);
   } catch (error) {
     if (current()) status.textContent = error.message;
   }
 }
 
-function renderDecisionForm(content, status, scope, pending, project, current) {
+function renderDecisionForm(content, status, scope, pending, ref, current, proposal) {
   const form = el('form', 'decision-form');
   const options = el('fieldset');
   options.append(el('legend', '', 'Ответ на вопрос'));
@@ -4072,14 +4155,19 @@ function renderDecisionForm(content, status, scope, pending, project, current) {
   const response = el('textarea');
   response.setAttribute('aria-labelledby', 'decision-custom-label');
   response.maxLength = 4000;
+  const draftKey = 'decision:' + JSON.stringify([scope.projectId, scope.planId, pending.id, pending.planHash]);
+  const draft = typeof proposal === 'string' ? { text: proposal, choice: 'custom' }
+    : decisionDrafts.get(draftKey) ?? readSession(draftKey, null);
+  if (draft) {
+    response.value = draft.text;
+    const choice = [...options.querySelectorAll('input')].find(input => input.value === draft.choice);
+    if (choice) choice.checked = true;
+  }
   options.append(response);
   const actions = el('div', 'decision-actions');
   const save = el('button', 'btn', 'Сохранить ответ и продолжить');
   save.type = 'submit';
-  const discuss = workerButton('Обсудить с планировщиком', () => {
-    decisionDialog.close();
-    navigate(tabHash('chat', { project }));
-  });
+  const discuss = workerButton('Обсудить с планировщиком', openDiscussion);
   const defer = workerButton('Отложить', () => submit('defer'));
   actions.append(save, discuss, defer);
   form.append(options, actions);
@@ -4088,20 +4176,56 @@ function renderDecisionForm(content, status, scope, pending, project, current) {
   let busy = false;
   let settled = false;
   const selected = () => options.querySelector('input:checked')?.value;
+  const tooLong = 'Сократите свой ответ до 4000 символов.';
   const update = () => {
-    save.disabled = busy || settled || !selected() || (custom.checked && !/[^\s\p{Cf}]/u.test(response.value));
+    const overLimit = custom.checked && response.value.length > response.maxLength;
+    if (overLimit && !status.textContent) status.textContent = tooLong;
+    if (!overLimit && status.textContent === tooLong) status.textContent = '';
+    save.disabled = busy || settled || !selected() || overLimit || (custom.checked && !/[^\s\p{Cf}]/u.test(response.value));
     defer.disabled = busy || settled;
     options.disabled = busy || settled;
     discuss.disabled = busy;
     decisionClose.disabled = busy;
   };
-  response.addEventListener('input', () => { custom.checked = true; update(); });
-  options.addEventListener('change', update);
+  const rememberDraft = () => {
+    const draft = { text: response.value, choice: selected() };
+    decisionDrafts.set(draftKey, draft);
+    writeSession(draftKey, draft);
+  };
+  if (typeof proposal === 'string') rememberDraft();
+  response.addEventListener('input', () => { custom.checked = true; rememberDraft(); update(); });
+  options.addEventListener('change', () => { rememberDraft(); update(); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!save.disabled) submit('answer');
   });
   update();
+
+  async function openDiscussion() {
+    if (busy || settled) return;
+    busy = true;
+    update();
+    status.textContent = 'Открываю обсуждение…';
+    try {
+      const topic = await api('api/decisions', { ...scope, type: 'discuss', taskId: pending.taskId,
+        decisionId: pending.id, planHash: pending.planHash }, AbortSignal.timeout(12000));
+      if (!current()) return;
+      await api(chatPath('history', topic), undefined, AbortSignal.timeout(6000));
+      if (!current()) return;
+      history.replaceState({ ...history.state, decisionReturn: { ...scope, ...ref } }, '');
+      decisionOpener = null;
+      decisionDialog.close();
+      navigate(chatLocation(topic));
+    } catch (error) {
+      if (current()) status.textContent = 'Чат недоступен. Можно ответить здесь. ' + error.message;
+    } finally {
+      if (current()) {
+        busy = false;
+        update();
+        discuss.focus();
+      }
+    }
+  }
 
   async function submit(type) {
     if (busy || settled) return;
@@ -4116,6 +4240,10 @@ function renderDecisionForm(content, status, scope, pending, project, current) {
         AbortSignal.timeout(12000));
       if (!current()) return;
       settled = true;
+      if (type === 'answer') {
+        decisionDrafts.delete(draftKey);
+        writeSession(draftKey, null);
+      }
       form.hidden = true;
       status.textContent = type === 'answer' ? 'Ответ сохранён. Уточняю состояние задачи…' : 'Вопрос отложен';
       refreshDecisionViews(scope.planId);
