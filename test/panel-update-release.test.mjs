@@ -11,7 +11,9 @@ import { livePid, processIdentity } from '../lib/pidfile.mjs';
 import { tmpIdentity } from '../lib/tmpclean.mjs';
 import { fileDigest, inspectChanges, sourceDigest } from '../lib/worker-git.mjs';
 import { destinationId, gitSync, workerResources } from '../lib/worker-resources.mjs';
-import { assignRun, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
+import { chromium } from 'playwright-core';
+import { completeReport } from '../lib/report-events.mjs';
+import { assignRun, recordAssignment, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import * as chat from '../scripts/chat-queue-release.mjs';
 import * as inbox from '../scripts/decision-inbox-release.mjs';
 import { digest, fileHashes } from '../scripts/git-isolation-release.mjs';
@@ -69,6 +71,12 @@ function assertRejected(home, old) {
     assert.equal(digest(old.path), old.hash);
   }
 }
+
+test('both legacy overlays include the evening scheduler imported by the dispatcher', () => {
+  const name = 'lib/evening-queue.mjs';
+  const expected = sha(readFileSync(name));
+  for (const release of [chat, inbox]) assert.equal(release.manifest().inputs[name], expected);
+});
 
 test('the legacy builds reject a foreign entry point even when the tree digest is current', t => {
   const home = temp(t);
@@ -415,6 +423,7 @@ if (exact) test('busy legacy chat drains before blocking, retries and two questi
   const b = await bench(t);
   const { request, planId, other, state, cfg, dir } = b;
   const before = state();
+  const previousHtml = sha(read(b.access('previous').html));
   const { projects: [, { projectId }] } = await request('chats');
   const scope = await request('chats', { projectId, title: 'Проверка' }, 201);
   const topic = { projectId, chatId: scope.chatId };
@@ -489,6 +498,19 @@ if (exact) test('busy legacy chat drains before blocking, retries and two questi
   await request('workers/command', { type: 'answer', planId: other, taskId: 'Task 1', version: state().version }, 400);
   assert.equal(state().plans[other].question, 'Другой вопрос?');
   assert.throws(b.rollback, /inactive/);
+
+  const browser = await panelBrowser(t);
+  const login = b.access('fallback');
+  const { page, shot } = await panelPage(browser, login, 390, 844);
+  const response = await page.goto(login.base + '?' + new URLSearchParams(topic));
+  assert.equal(sha(await response.body()), previousHtml);
+  assert.notEqual(previousHtml, sha(read(b.access('next').html)));
+  await page.locator('#chat-title', { hasText: 'Проверка' }).waitFor();
+  await page.getByText('Ответ готов', { exact: true }).waitFor();
+  assert.equal(await page.locator('#decision-dialog, #chat-queue').count(), 0);
+  await shot('fallback');
+  assert.equal(read(queue), bytes);
+  t.diagnostic('rolled-back ' + undo.active + ' · original HTML ' + previousHtml + ', history and waiting messages retained');
 });
 
 if (exact) for (const [fault, reason] of [['partial', 'service-not-ready'], ['denied', 'owner-unconfirmed']]) {
@@ -562,3 +584,187 @@ test('both unit overrides target the same sealed tree and reject a foreign drop-
   assert.equal(read(files[0]), before);
   assert.equal(read(files[1]), 'foreign');
 });
+
+function sampleQueue(b) {
+  const targets = Array.from({ length: 11 }, (_, i) => {
+    const n = i + 1;
+    const planPath = 'sample-' + n + '.md';
+    const title = n === 9 ? 'Проверка каталога' : 'Список №' + n;
+    const task = n === 10 ? '[manual] Согласование' : 'Сверка записей';
+    b.put('app/' + planPath, '# ' + title + '\n### Task 1: ' + task + '\n- [' + (n <= 8 ? 'x' : ' ') + '] Проверить список\n');
+    return { projectDir: b.path('app'), planPath, progressPath: planPath.replace('.md', '.progress.md') };
+  });
+  const state = updateWorkerState(b.cfg.stateDir, null, 'queue', s => {
+    const plans = targets.map(target => registerPlan(s, target));
+    s.queue.unshift(...plans.map(p => p.planId));
+    for (const p of plans.slice(0, 8)) p.status = 'done';
+    Object.assign(plans[10], { status: 'halted', reason: 'Нужна сверка' });
+    // Model an assignment already in flight at the time of the pause.
+    // Only the final paused snapshot is published to the running dispatcher.
+    assert.equal(s.paused, true);
+    s.paused = false;
+    recordAssignment(s, { planId: plans[8].planId, taskId: 'Task 1', revision: 'fixture', tmpDir: b.path('tmp'),
+      planTitle: 'Проверка каталога', taskTitle: 'Сверка записей', model: 'Codex', total: 1, maxAttempts: 2 },
+    new Date().toISOString());
+    s.paused = true;
+  });
+  const text = 'Все записи списка сверены.';
+  const block = { version: 1, planId: state.queue[0], at: new Date().toISOString(),
+    results: [{ key: 'list', text }], checks: [{ text: 'Проверка записей', status: 'passed' }],
+    findings: [], nextSteps: [], links: [], deployments: [], client: { results: [text], nextSteps: [] } };
+  b.put('app/' + targets[0].progressPath, '```report-result\n' + JSON.stringify(block) + '\n```\n');
+  const report = completeReport(b.cfg, targets[0], { notice: 'silent' });
+  assert.equal(report.status, 'ready');
+  return { queue: state.queue, report, text };
+}
+
+if (exact) test('packaged panel shows the ninth plan and keeps the first eight under completed', async t => {
+  const b = await bench(t);
+  b.submit();
+  const result = await b.advance();
+  assert.equal(result.phase, 'applied', result.reason);
+  t.diagnostic('applied ' + b.m.version + ' tree ' + (await b.inspect()).active);
+  const { projects } = await b.request('chats');
+  const { projectId } = projects.find(p => p.name === 'app');
+  const { chatId } = await b.request('chats', { projectId, title: 'Проверка списка' }, 201);
+  const topic = { projectId, chatId };
+  const reply = '### Прогресс\nСписок проверен.';
+  b.put('calls.release', reply);
+  await b.request('chat', { ...topic, text: 'Проверь список.', requestId: 'sample', version: chatId }, 202);
+  const history = () => b.request('history?' + new URLSearchParams(topic));
+  for (let i = 0; i < 100 && (await history()).busy; i++) await sleep(30);
+  assert.equal((await history()).entries.at(-1).text, reply);
+  const sample = sampleQueue(b);
+  const items = (await b.request('queue')).items;
+  assert.deepEqual(items.map(row => row.planId), sample.queue);
+  assert.deepEqual(items.filter(row => row.done === row.total && row.total).map(row => row.n), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(items.filter(row => row.running).map(row => row.n), [9]);
+  const browser = await panelBrowser(t);
+  for (const [width, height] of [[390, 844], [1440, 900]])
+    await walkPanel(t, browser, b, sample, topic, width, height);
+  assert.deepEqual(b.state().queue, sample.queue);
+  assert.equal((await history()).entries.length, 2);
+});
+
+async function panelBrowser(t) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+    args: ['--disable-background-networking'] });
+  t.after(() => browser.close());
+  return browser;
+}
+
+async function panelPage(browser, login, width, height) {
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390,
+    extraHTTPHeaders: { authorization: login.authorization } });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('request', req => { if (req.method() !== 'GET') errors.push(new URL(req.url()).pathname); });
+  await page.route('**/*', route => route.request().url().startsWith(login.base) ? route.continue() : route.abort());
+  await page.route('**/api/limits', route => route.fulfill({ json: { accounts: [{
+    name: 'Учебная', week: { percent: 35, resetsAt: '2027-01-02T10:00:00Z' },
+    fiveHour: { percent: 12, resetsAt: '2026-12-23T21:00:00Z' },
+  }] } }));
+  await page.route('**/api/overview*', async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.resources = { status: 'ok', loadPerCpu: 0.25, memoryMiB: 3072, diskGiB: 64 };
+    await route.fulfill({ response, json });
+  });
+  const cursors = [];
+  await page.route('**/api/server-metrics*', async route => {
+    const n = cursors.push(new URL(route.request().url()).searchParams.get('since'));
+    const point = i => ({ at: new Date(Date.UTC(2026, 11, 23, 12) + i * 2000).toISOString(),
+      cpuPercent: i > 0 ? 20 + i : 28 + 9 * Math.sin(i / 5),
+      memory: { totalBytes: 8 * 2 ** 30, availableBytes: 3 * 2 ** 30 },
+      disk: { totalBytes: 80 * 2 ** 30, availableBytes: 64 * 2 ** 30 },
+      swap: { totalBytes: 2 ** 30, usedBytes: 0 }, loadPerCpu: 0.25,
+      network: { rxKiBps: 6 + 4 * Math.sin(i / 4), txKiBps: 2 + Math.sin(i / 7) } });
+    const history = n === 1 ? Array.from({ length: 150 }, (_, j) => point(j - 148)) : [point(n)];
+    await route.fulfill({ json: { latest: history.at(-1), history, cursor: 'sample-' + n, workers: { busy: 1, total: 2 } } });
+  });
+  const shot = async name => {
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('html,body,.active .scroll,nav.tabs')]
+      .every(el => el.scrollWidth <= el.clientWidth + 1)), name + ' overflow');
+    assert.deepEqual(errors, []);
+    const dir = process.env.PANEL_UPDATE_SCREENSHOTS;
+    if (dir) await page.screenshot({ path: join(dir, name + '-' + width + '.png'), animations: 'disabled' });
+  };
+  return { page, shot, cursors };
+}
+
+async function walkPanel(t, browser, b, sample, topic, width, height) {
+  const login = b.access('next');
+  const { page, shot, cursors } = await panelPage(browser, login, width, height);
+  const go = target => width === 390 ? target.tap() : target.click();
+  const tab = name => go(page.locator('nav.tabs [data-tab=' + name + ']'));
+  const response = await page.goto(login.base);
+  assert.equal(sha(await response.body()), sha(read(login.html)));
+  assert.equal(await page.locator('#decision-dialog, #chat-queue').count(), 2);
+  await page.locator('#overview-work', { hasText: 'Проверка каталога' }).waitFor();
+  const numbers = page.locator('#overview-queue li .overview-row > :first-child');
+  assert.deepEqual(await numbers.allTextContents(), ['10', '11', '12']);
+  await shot('overview');
+  await go(page.locator('#overview-queue').getByRole('link', { name: 'Вся очередь' }));
+  const completed = page.locator('#workers-queue > details');
+  const first = page.locator('#workers-queue article:visible').first();
+  await first.waitFor();
+  assert.match(await first.locator('h3').innerText(), /^10\. /);
+  assert.match(await page.locator('#workers-active h3').innerText(), /^9\. .*Проверка каталога/);
+  assert.equal(await completed.locator('article').count(), 8);
+  await shot('queue');
+  await go(completed.locator(':scope > summary'));
+  const open = completed.getByRole('button', { name: 'Открыть план' }).first();
+  await open.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  const top = (await open.boundingBox()).y;
+  await go(open);
+  await page.locator('#worker-plan .task').first().waitFor();
+  assert.equal(await page.locator('#worker-plan').getAttribute('data-plan-id'), sample.queue[0]);
+  await page.goBack();
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Открыть план');
+  assert.ok(await open.evaluate(node => node === document.activeElement));
+  assert.ok(Math.abs((await open.boundingBox()).y - top) <= 1);
+  await shot('return');
+
+  await page.goto(login.base + '#tab=plan');
+  const active = page.locator('#projects .card-head', { hasText: 'Проверка каталога' });
+  await go(active);
+  await page.locator('#projects .tasks:visible .task', { hasText: 'Сверка записей' }).first().waitFor();
+  await shot('plan');
+  await tab('status');
+  const heading = page.locator('#workers-active h3');
+  await heading.waitFor();
+  await heading.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await shot('status');
+  await go(page.locator('#status-metrics-link'));
+  const chart = page.locator('#server-metrics-cpu-chart');
+  await chart.waitFor();
+  await page.locator('#server-metrics-time').waitFor();
+  const start = cursors.length;
+  await page.waitForFunction(n => parseInt(document.querySelector('#server-metrics-cpu').textContent) >= 20 + n + 2, start);
+  assert.deepEqual(cursors.slice(start, start + 2), ['sample-' + start, 'sample-' + (start + 1)]);
+  assert.ok((await chart.boundingBox()).width > (width === 390 ? 230 : 650));
+  await page.locator('#overview-resources-heading').evaluate(node => node.scrollIntoView({ block: 'start' }));
+  await shot('charts');
+  await go(page.getByRole('link', { name: 'К статусу', exact: true }));
+  await page.waitForFunction(() => document.activeElement?.id === 'status-metrics-link');
+  await go(page.locator('#status-limits-link'));
+  await page.locator('#limits', { hasText: 'осталось 65%' }).waitFor();
+  await shot('limits');
+  await go(page.getByRole('link', { name: 'К статусу', exact: true }));
+  await page.waitForFunction(() => document.activeElement?.id === 'status-limits-link');
+  await tab('reports');
+  await go(page.locator('#report-list').getByRole('link', { name: 'Список №1', exact: true }));
+  await page.locator('#report-card-content').getByText(sample.text, { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, '#report=' + sample.report.id);
+  await shot('reports');
+  await page.goto(login.base + '?' + new URLSearchParams(topic));
+  await page.locator('#chat-title', { hasText: 'Проверка списка' }).waitFor();
+  await page.getByText('Список проверен.', { exact: true }).waitFor();
+  await page.locator('#input:enabled').waitFor();
+  await page.locator('#chat-mode-notice', { hasText: 'Проект занят' }).waitFor();
+  await shot('chat');
+  await page.close();
+  t.diagnostic(width + '×' + height + ' · 9 active, 8 completed, queue focus restored, two chart updates, limits, report and chat, GET only');
+}

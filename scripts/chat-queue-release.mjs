@@ -28,7 +28,7 @@ const historical = name => gitSync(root, ['show', revision + ':' + name], { enco
 // Explicit inputs only. In particular, never package the operator's working
 // tree, config, local policy overrides, credentials or state as source files.
 const files = [...new Set([script, 'scripts/service-pair.mjs', ...operatorFiles, 'scripts/pult-gate.mjs', 'autopilot.mjs',
-  ...['dispatcher', 'queue', 'worker-state', 'worker-quotas', 'overview', 'now', 'commands',
+  ...['dispatcher', 'evening-queue', 'queue', 'worker-state', 'worker-quotas', 'overview', 'now', 'commands',
     'desktop-session', 'desktop-control', 'desktop-test-progress'].map(name => 'lib/' + name + '.mjs'),
   'web/index.html', 'web/desktop-view.html', 'web/desktop-view.css',
   ...['server', 'markdown', 'chat', 'chat-compaction', 'chat-discussion', 'chat-forks', 'chat-history',

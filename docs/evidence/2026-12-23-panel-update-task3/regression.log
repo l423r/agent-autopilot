@@ -1,0 +1,249 @@
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 3.693016
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 196.864642
+  type: 'test'
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 108.977042
+  type: 'test'
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 264.418801
+  type: 'test'
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 326.409337
+  type: 'test'
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 214.757689
+  type: 'test'
+  ...
+# Subtest: worker transactions reject duplicate windows, invalid commits and forged success
+ok 7 - worker transactions reject duplicate windows, invalid commits and forged success
+  ---
+  duration_ms: 132.436904
+  type: 'test'
+  ...
+# Subtest: seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+ok 8 - seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+  ---
+  duration_ms: 921.983974
+  type: 'test'
+  ...
+# Subtest: only exact successful results advance the baseline, failures roll forward
+ok 9 - only exact successful results advance the baseline, failures roll forward
+  ---
+  duration_ms: 454.270517
+  type: 'test'
+  ...
+# Subtest: account limit releases locks and resumes the same snapshot with a new token after pause
+ok 10 - account limit releases locks and resumes the same snapshot with a new token after pause
+  ---
+  duration_ms: 270.211941
+  type: 'test'
+  ...
+# Subtest: active workers, chat, shared resources and host pressure prevent a claim without losing the job
+ok 11 - active workers, chat, shared resources and host pressure prevent a claim without losing the job
+  ---
+  duration_ms: 255.307734
+  type: 'test'
+  ...
+# Subtest: unavailable baseline and a changed test environment require the complete snapshot
+ok 12 - unavailable baseline and a changed test environment require the complete snapshot
+  ---
+  duration_ms: 230.456773
+  type: 'test'
+  ...
+# Subtest: PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+ok 13 - PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+  ---
+  duration_ms: 236.870519
+  type: 'test'
+  ...
+# Subtest: a later date cannot overtake the original queue entry after a change of command
+ok 14 - a later date cannot overtake the original queue entry after a change of command
+  ---
+  duration_ms: 178.084703
+  type: 'test'
+  ...
+# Subtest: unconfirmed and future journal claims never identify the installed demo version
+ok 15 - unconfirmed and future journal claims never identify the installed demo version
+  ---
+  duration_ms: 142.903127
+  type: 'test'
+  ...
+# Subtest: reconstruct the installed inventory from Git, dependencies and four private checksums
+ok 16 - reconstruct the installed inventory from Git, dependencies and four private checksums
+  ---
+  duration_ms: 507.604499
+  type: 'test'
+  ...
+# Subtest: the installed fixture refuses the published entry point in place of the private one
+ok 17 - the installed fixture refuses the published entry point in place of the private one
+  ---
+  duration_ms: 414.258731
+  type: 'test'
+  ...
+# Subtest: both legacy builds reject the exact installed tree at autopilot.mjs
+ok 18 - both legacy builds reject the exact installed tree at autopilot.mjs
+  ---
+  duration_ms: 2162.64268
+  type: 'test'
+  ...
+# Subtest: the legacy builds reject a foreign entry point even when the tree digest is current
+not ok 19 - the legacy builds reject a foreign entry point even when the tree digest is current
+  ---
+  duration_ms: 2215.500256
+  type: 'test'
+  location: '/var/tmp/autopilot/task-19a35714-150d-4605-bd6b-4863bcc57f84/test/panel-update-release.test.mjs:75:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Command failed: /usr/bin/node --input-type=module -e for (const name of process.argv.slice(1)) await import("./" + name) lib/dispatcher.mjs web/server.mjs web/desktop.mjs scripts/decision-inbox-release.mjs web/server-metrics.mjs web/chat-queue.mjs
+    node:internal/modules/esm/resolve:275
+        throw new ERR_MODULE_NOT_FOUND(
+              ^
+
+    Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/var/tmp/autopilot/19a35714-150d-4605-bd6b-4863bcc57f84-Task_3/panel-base-BXqMao/control/next/lib/evening-queue.mjs' imported from /var/tmp/autopilot/19a35714-150d-4605-bd6b-4863bcc57f84-Task_3/panel-base-BXqMao/control/next/lib/dispatcher.mjs
+        at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+        at moduleResolve (node:internal/modules/esm/resolve:865:10)
+        at defaultResolve (node:internal/modules/esm/resolve:989:11)
+        at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+        at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+        at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+        at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+      code: 'ERR_MODULE_NOT_FOUND',
+      url: 'file:///var/tmp/autopilot/19a35714-150d-4605-bd6b-4863bcc57f84-Task_3/panel-base-BXqMao/control/next/lib/evening-queue.mjs'
+    }
+
+    Node.js v22.23.3
+
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+    genericNodeError (node:internal/errors:983:15)
+    wrappedFn (node:internal/errors:537:14)
+    checkExecSyncError (node:child_process:916:11)
+    execFileSync (node:child_process:952:15)
+    Module.build (file:///var/tmp/autopilot/task-19a35714-150d-4605-bd6b-4863bcc57f84/scripts/decision-inbox-release.mjs:123:5)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-19a35714-150d-4605-bd6b-4863bcc57f84/test/panel-update-release.test.mjs:80:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+  ...
+# Subtest: only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+ok 20 - only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+  ---
+  duration_ms: 2148.366387
+  type: 'test'
+  ...
+# Subtest: pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+ok 21 - pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+  ---
+  duration_ms: 870.207469
+  type: 'test'
+  ...
+# Subtest: operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+ok 22 - operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+  ---
+  duration_ms: 8857.509274
+  type: 'test'
+  ...
+# Subtest: panel refuses a recomputed public digest and unsupported receipts
+ok 23 - panel refuses a recomputed public digest and unsupported receipts
+  ---
+  duration_ms: 457.424089
+  type: 'test'
+  ...
+# Subtest: pinned installation and merged Git sources produce a repeatable, executable service pair
+ok 24 - pinned installation and merged Git sources produce a repeatable, executable service pair
+  ---
+  duration_ms: 10026.491381
+  type: 'test'
+  ...
+# Subtest: delivery requires the sole planner commit, exact remote tip and unchanged owner files
+ok 25 - delivery requires the sole planner commit, exact remote tip and unchanged owner files
+  ---
+  duration_ms: 1180.97752
+  type: 'test'
+  ...
+# Subtest: real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot
+ok 26 - real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot
+  ---
+  duration_ms: 13218.541382
+  type: 'test'
+  ...
+# Subtest: busy legacy chat drains before blocking, retries and two questions survive manual rollback
+ok 27 - busy legacy chat drains before blocking, retries and two questions survive manual rollback
+  ---
+  duration_ms: 17730.768986
+  type: 'test'
+  ...
+# rolled-back ffdbc10b1775e86bacf1ff0a9006de03f1ef81cfcdb700b3552270fca77bfe72 · original HTML 89a428040a3951d460c4b39e15e243bd4f349ae9b2ea13e11d70906c4757a8ce, history and waiting messages retained
+# Subtest: switch restores the previous pair and records an independent receipt after partial
+ok 28 - switch restores the previous pair and records an independent receipt after partial
+  ---
+  duration_ms: 13436.71831
+  type: 'test'
+  ...
+# start next Error service-not-ready
+# Subtest: switch restores the previous pair and records an independent receipt after denied
+ok 29 - switch restores the previous pair and records an independent receipt after denied
+  ---
+  duration_ms: 14158.358458
+  type: 'test'
+  ...
+# check next Error owner-unconfirmed
+# Subtest: only the two applied historical receipts and the exact shell manifest match
+ok 30 - only the two applied historical receipts and the exact shell manifest match
+  ---
+  duration_ms: 125.233896
+  type: 'test'
+  ...
+# Subtest: both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+ok 31 - both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+  ---
+  duration_ms: 78.282359
+  type: 'test'
+  ...
+# Subtest: packaged panel shows the ninth plan and keeps the first eight under completed
+ok 32 - packaged panel shows the ninth plan and keeps the first eight under completed
+  ---
+  duration_ms: 33183.956922
+  type: 'test'
+  ...
+# applied af6d4a07216af66c70b5cf5c828133ebd0ea80cbefb34a8ac7f29f6fa537e693 tree 765003bc9222271ca1c9847518c7b0a858a08b013769c7f18ed44c042ae0c5e8
+# 390×844 · 9 active, 8 completed, queue focus restored, two chart updates, limits, report and chat, GET only
+# 1440×900 · 9 active, 8 completed, queue focus restored, two chart updates, limits, report and chat, GET only
+1..32
+# tests 32
+# suites 0
+# pass 31
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121965.531364

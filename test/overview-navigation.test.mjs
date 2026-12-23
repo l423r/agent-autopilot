@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, wr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { caddy } from './fixtures/caddy.mjs';
+import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
 import { digest } from '../lib/memory-store.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { completeReport } from '../lib/report-events.mjs';
@@ -579,7 +579,7 @@ test('первый экран обзора на пяти размерах, по�
   assert.deepEqual(issues, []);
 });
 
-async function longQueue(t) {
+async function longQueue(t, { review = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'panel-queue-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const projects = ['Стенд', 'Второй'].map(name => ({ name, projectDir: join(root, name), plansDir: 'plans' }));
@@ -590,6 +590,7 @@ async function longQueue(t) {
     const planPath = 'plans/item-' + n + '.md';
     const tasks = Array.from({ length: n === 1 ? 11 : 1 }, (_, j) =>
       '### Task ' + (j + 1) + ': Проверка ' + n + '\n- [' + (n <= 8 ? 'x' : ' ') + '] Шаг');
+    if (review && n === 10) tasks[0] = '### Task 1: Сверка [manual]\n- [ ] Сверить список';
     writeFileSync(join(projectDir, planPath), '# Работа №' + n + '\n' + tasks.join('\n') + '\n');
     return { projectDir, planPath, progressPath: planPath.replace('.md', '.progress.md') };
   });
@@ -604,23 +605,34 @@ async function longQueue(t) {
   update(s => {
     s.heartbeatAt = new Date().toISOString();
     s.plans[queue[0]].status = 'done';
-    s.plans[queue[9]].paused = true;
+    if (review) Object.assign(s.plans[queue[11]], { status: 'waiting-user', waitingTask: 'Task 1',
+      currentTask: 'Task 1', question: 'Какой список использовать?' });
+    else s.plans[queue[9]].paused = true;
     Object.assign(s.plans[queue[10]], { status: 'halted', reason: 'Нужна проверка' });
     assign(s, 9);
     s.waitReason = 'conflict';
   });
+  let proxy;
+  if (review) {
+    const sockets = mkdtempSync(join(process.cwd(), '.pu-'));
+    t.after(() => rmSync(sockets, { recursive: true, force: true }));
+    cfg.systemCurator = { owner: 'owner', proxySocket: join(sockets, 'p.sock'), proxyOrigin: await caddyOrigin() };
+  }
   const server = await startServer(cfg, { port: 0, limitsFetch: async () => ({}) });
   t.after(() => server.close());
+  if (review) proxy = await caddy(t, { root, origin: cfg.systemCurator.proxyOrigin, otherUser: true,
+    upstream: readFileSync('web/system-curator.caddy', 'utf8'), env: { AUTOPILOT_OWNER_SOCKET: cfg.systemCurator.proxySocket } });
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
     args: ['--no-sandbox'] });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 },
+    ...(proxy && { extraHTTPHeaders: { authorization: proxy.authorization } }) });
   page.setDefaultTimeout(5000);
   const posts = [];
   page.on('request', request => { if (request.method() === 'POST') posts.push(request.postDataJSON()); });
-  const url = 'http://127.0.0.1:' + server.port + '/';
+  const url = proxy ? proxy.origin + '/pult/' : 'http://127.0.0.1:' + server.port + '/';
   const snapshot = () => readFileSync(join(cfg.stateDir, 'workers/state.json'), 'utf8');
-  return { page, url, snapshot, posts, update, queue, assign };
+  return { page, url, snapshot, posts, update, queue, assign, proxy };
 }
 
 test('45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь', async t => {
@@ -1068,4 +1080,71 @@ test('Пульт · пять маршрутов чтения без записи
     assert.deepEqual(errors, []);
     assert.deepEqual(snapshot(), before);
   }
+});
+
+test('Девятая позиция · ручной шаг, остановка и вопрос в одной очереди', async t => {
+  const { page, url, queue, snapshot, posts } = await longQueue(t, { review: true });
+  const before = snapshot();
+  const response = await page.request.get(url + 'api/overview');
+  assert.equal(response.status(), 200);
+  const view = await response.json();
+  assert.deepEqual(Object.fromEntries(view.decisions.items.map(item => [item.reason, item.planId])),
+    { manual: queue[9], halted: queue[10], question: queue[11] });
+  await page.goto(url);
+  const numbers = page.locator('#overview-queue li .overview-row > :first-child');
+  await numbers.first().waitFor();
+  assert.deepEqual(await numbers.allTextContents(), ['10', '11', '12']);
+  const attention = page.locator('#overview-decisions');
+  const plan = page.locator('#worker-plan');
+  for (const [category, label, id] of [
+    ['Ручные проверки · 1', 'К ручному шагу', queue[9]],
+    ['Остановки · 1', 'К причине остановки', queue[10]],
+  ]) {
+    await attention.getByRole('button', { name: category }).click();
+    await attention.getByRole('link', { name: label }).click();
+    await plan.locator('.task').first().waitFor();
+    assert.equal(await plan.getAttribute('data-plan-id'), id);
+    if (id === queue[9]) assert.equal(await plan.getByRole('checkbox', { name: 'Отметить шаг 1' }).isChecked(), false);
+    else await plan.getByText('Нужна проверка').waitFor();
+    await page.goBack();
+  }
+  await attention.getByRole('button', { name: 'Вопросы · 1' }).click();
+  await attention.locator('[data-decision-id]').click();
+  const dialog = page.getByRole('dialog', { name: 'Ответить' });
+  const save = dialog.getByRole('button', { name: 'Сохранить ответ и продолжить' });
+  await dialog.getByText('Какой список использовать?', { exact: true }).waitFor();
+  assert.ok(await save.isDisabled());
+  await dialog.getByRole('textbox', { name: 'Свой ответ' }).fill('Согласованный список');
+  assert.ok(await save.isEnabled());
+  assert.deepEqual(posts, []);
+  assert.equal(snapshot(), before);
+});
+
+test('Очередь через Caddy · доступ, контекст и версия команды', async t => {
+  const { url, proxy, queue, snapshot } = await longQueue(t, { review: true });
+  const before = snapshot();
+  const api = url + 'api/queue';
+  const owner = { authorization: proxy.authorization };
+  assert.equal((await fetch(api)).status, 401);
+  for (const headers of [owner, { authorization: proxy.guestAuthorization }]) {
+    const response = await fetch(api, { headers });
+    assert.equal(response.status, 200);
+    const { items, version } = await response.json();
+    assert.equal(version, JSON.parse(before).version);
+    assert.deepEqual(items.map(item => item.planId), queue);
+    assert.deepEqual(items.filter(item => item.running).map(item => item.n), [9]);
+  }
+  const command = { version: JSON.parse(before).version, planId: queue[13] };
+  const post = (body, headers) => fetch(api + '/up', { method: 'POST', body: JSON.stringify(body),
+    headers: { ...owner, origin: proxy.origin, 'content-type': 'application/json', ...headers } });
+  assert.equal((await post(command, { authorization: '' })).status, 401);
+  assert.equal((await post(command, { origin: 'https://other.invalid' })).status, 403);
+  assert.equal((await post({ ...command, project: 'Второй' })).status, 400);
+  assert.equal((await post({ ...command, planId: '0'.repeat(64) })).status, 404);
+  assert.equal(snapshot(), before);
+  assert.equal((await post(command)).status, 200);
+  const moved = snapshot();
+  assert.deepEqual(JSON.parse(moved).queue, [...queue.slice(0, 12), queue[13], queue[12], ...queue.slice(14)]);
+  assert.equal((await post(command)).status, 409);
+  assert.equal(snapshot(), moved);
 });
