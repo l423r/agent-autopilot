@@ -60,7 +60,10 @@ export function previousFixture(home) {
   writeFileSync(join(path, 'web/index.html'), html);
   writeFileSync(join(path, 'web/markdown.mjs'), gitSync(root,
     ['show', 'fd905718c8cc8f54dc136687284bd8e9c516cabc:web/markdown.mjs'], { encoding: 'buffer' }));
-  copy(join(root, 'node_modules/ws'), join(path, 'node_modules/ws'));
+  // The desktop imports both modules. A rehearsal below the checkout
+  // must not silently resolve a missing dependency from its parent.
+  for (const dep of ['ws', 'pngjs'])
+    copy(join(root, 'node_modules', dep), join(path, 'node_modules', dep));
   return { path, hash: digest(path) };
 }
 

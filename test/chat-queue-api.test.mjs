@@ -150,6 +150,22 @@ test('прежний requestId, активный ответ, архив и ко�
   assert.equal(f.discussions(), 1);
 });
 
+for (const [route, mode] of [['chat', 'execute'], ['chat/discussion', 'discussion']]) {
+  test('архив запрещает новый запуск со второго устройства, сохраняя квитанцию: ' + route, async t => {
+    const f = await fixture(t);
+    const message = { ...f.message, mode };
+    const started = await f.api(route, message, 202);
+    const { version, entries } = await f.idle();
+    await f.api('chats/archive', { ...f.scope, version, archived: true });
+    const archived = await f.list();
+    assert.equal(archived.admission.canQueue, false);
+    assert.deepEqual(await f.api(route, message, 202), started);
+    await f.api(route, { ...message, version: archived.version, requestId: 'other' }, 409);
+    assert.deepEqual((await f.history()).entries, entries);
+    assert.equal(f.calls() + f.discussions(), 1);
+  });
+}
+
 test('повреждённое хранилище не перезаписывается и не вызывает модель', async t => {
   const f = await fixture(t);
   await f.api(queue, f.message, 202);

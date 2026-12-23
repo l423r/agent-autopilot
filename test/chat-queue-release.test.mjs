@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, closeSync, openSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fixture } from './fixtures/parallel.mjs';
@@ -40,7 +41,16 @@ test('reproducible client, server, transport and dispatcher, immutable previous 
   assert.ok(existsSync(script), 'missing chat queue release CLI');
   const { build, previousFixture, verify, manifest } = await api();
   const home = temp(t), old = previousFixture(home), dir = join(home, 'release');
+  const checkDesktopDeps = root => {
+    const fromDesktop = createRequire(join(root, 'web/desktop-rfb.mjs'));
+    for (const dep of ['ws', 'pngjs']) {
+      const file = 'node_modules/' + dep + '/package.json';
+      assert.equal(fromDesktop.resolve(dep + '/package.json'), join(root, file));
+    }
+  };
+  checkDesktopDeps(old.path);
   const m = build(dir, old);
+  for (const key of ['previous', 'next']) checkDesktopDeps(join(dir, key));
   assert.equal(m.version, manifest().version);
   const forged = structuredClone(m);
   forged.inputs['lib/dispatcher.mjs'] = '0'.repeat(64);

@@ -318,6 +318,7 @@ async function openRoutes(cfg, dir, {
   }
 
   function prepare(chat, { text, images, requestId, mode }, queued = true, legacy = false) {
+    if (chat.archived) fail(409, 'Тема в архиве.');
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
     const reservation = admit(chat, true, mode, queued);
     let answer, extra;

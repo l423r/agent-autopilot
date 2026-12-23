@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat
+not ok 1 - архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat
+  ---
+  duration_ms: 716.84783
+  type: 'test'
+  location: 'test/chat-queue-api.test.mjs:154:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat returned 202
+
+    202 !== 409
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 202
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file://test/chat-queue-api.test.mjs:57:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://test/chat-queue-api.test.mjs:163:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat/discussion
+not ok 2 - архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat/discussion
+  ---
+  duration_ms: 554.299635
+  type: 'test'
+  location: 'test/chat-queue-api.test.mjs:154:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat/discussion returned 202
+
+    202 !== 409
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 409
+  actual: 202
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file://test/chat-queue-api.test.mjs:57:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://test/chat-queue-api.test.mjs:163:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1627.588051
