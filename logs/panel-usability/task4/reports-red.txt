@@ -1,0 +1,104 @@
+TAP version 13
+# Subtest: Task 4 · Обзор сворачивает повторы и различает статусы версий
+not ok 1 - Task 4 · Обзор сворачивает повторы и различает статусы версий
+  ---
+  duration_ms: 5201.523982
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/overview-navigation.test.mjs:788:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    2 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/overview-navigation.test.mjs:806:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+not ok 2 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+  ---
+  duration_ms: 555.072944
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/web-overview.test.mjs:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+        {
+          at: '2026-12-19T10:05:00.000Z',
+          environment: 'demo',
+          status: 'rolled-back',
+    -     version: 'v1'
+        },
+        {
+          at: '2026-12-19T10:05:00.000Z',
+          environment: 'prod',
+          status: 'unconfirmed',
+    -     version: null
+        }
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      environment: 'demo'
+      version: 'v1'
+      status: 'rolled-back'
+      at: '2026-12-19T10:05:00.000Z'
+    1:
+      environment: 'prod'
+      version: ~
+      status: 'unconfirmed'
+      at: '2026-12-19T10:05:00.000Z'
+  actual:
+    0:
+      environment: 'demo'
+      status: 'rolled-back'
+      at: '2026-12-19T10:05:00.000Z'
+    1:
+      environment: 'prod'
+      status: 'unconfirmed'
+      at: '2026-12-19T10:05:00.000Z'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/web-overview.test.mjs:61:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: отчёты и чат через /pult/ при 390 px
+not ok 3 - отчёты и чат через /pult/ при 390 px
+  ---
+  duration_ms: 8679.746035
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/web-reports-ui.test.mjs:122:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 4500ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#tab-reports').locator('#report-card-content').locator('.report-version').filter({ hasText: 'Демо' }).locator('summary') to be visible[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/web-reports-ui.test.mjs:166:40)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10435.571605

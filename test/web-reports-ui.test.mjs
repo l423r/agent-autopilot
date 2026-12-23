@@ -14,6 +14,7 @@ const today = '2026-12-19T13:00:00.000Z';
 const old = '2026-11-29T13:00:00.000Z';
 const heading = 'Фото осмотра';
 const improvement = 'Испытатель видит свободные типы снимков.';
+const longerVersion = 'build-2026.12.19-' + 'abcdef012345'.repeat(7);
 const literal = '<img src=x onerror=alert(1)>';
 
 async function fixture(t) {
@@ -50,10 +51,13 @@ async function fixture(t) {
   const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDb8AAAAASUVORK5CYII=', 'base64');
   writeFileSync(join(main.projectDir, 'photo.png'), image);
   result(main, today, improvement, {
+    results: [{ key: 'photo', text: improvement }, { key: 'upload', text: 'Снимок прикрепляется к осмотру.' }],
     checks: [{ text: 'Мобильный экран', status: 'passed' }], findings: [literal, 'длинноеслово'.repeat(16)],
     nextSteps: ['Проверить камеру телефона'],
     links: [{ text: 'Снимок осмотра', href: 'photo.png' }],
-    deployments: [{ environment: 'Продакшен', version: 'v1', status: 'unconfirmed', at: today, evidence: [] }],
+    deployments: [{ environment: 'Продакшен', version: 'v1', status: 'unconfirmed', at: today, evidence: [] },
+      { environment: 'Демо', version: longerVersion, status: 'confirmed', at: today,
+        evidence: ['https://example.invalid/release-proof'] }],
   });
   const queued = recordCompletion(cfg, main, { completedAt: today });
   result(previous, old, 'История доступна.');
@@ -149,7 +153,7 @@ for (const width of [360, 390, 1280]) {
       const backBefore = await back.boundingBox();
       await back.focus();
       retryReport(cfg, queued.id);
-      await reports.getByText(improvement, { exact: true }).waitFor();
+      await reports.locator('#report-card-content').getByText(improvement, { exact: true }).waitFor();
       assert.equal(page.url(), click);
       assert.deepEqual(await layout(page, width), preparing);
       assert.deepEqual(await back.boundingBox(), backBefore);
@@ -157,6 +161,21 @@ for (const width of [360, 390, 1280]) {
       await reports.getByText('Продакшен · v1 · Нет подтверждения', { exact: true }).waitFor();
       await reports.getByText('Проверить камеру телефона', { exact: true }).waitFor();
       await snap('card');
+      const card = reports.locator('#report-card-content');
+      const version = card.locator(':scope > ul .report-version').filter({ hasText: 'Демо' });
+      await version.locator('summary').waitFor();
+      assert.match(await version.locator('summary').textContent(), /Демо · Подтверждена.*…/);
+      const full = version.getByText(longerVersion, { exact: true });
+      assert.equal(await full.isVisible(), false);
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await version.locator('summary').press('Enter');
+      await full.waitFor();
+      await version.getByRole('button', { name: 'Скопировать версию' }).click();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), longerVersion);
+      await layout(page, width);
+      await snap('version');
+      await version.locator('summary').press('Space');
+      assert.equal(await full.isVisible(), false);
       await reports.getByText('Проверки и замечания', { exact: true }).click();
       await reports.getByText(literal, { exact: true }).waitFor();
       assert.equal(await reports.locator('img[src=x]').count(), 0);
@@ -186,12 +205,28 @@ for (const width of [360, 390, 1280]) {
       await history.waitFor({ state: 'hidden' });
       await layout(page, width);
       await snap('summary');
+      const summary = reports.locator('#report-summary');
+      const group = summary.locator('.report-plan-summary').filter({ hasText: heading });
+      assert.equal(await summary.getByRole('link', { name: heading, exact: true }).count(), 1);
+      await group.getByText(improvement, { exact: true }).waitFor();
+      await group.getByText('Снимок прикрепляется к осмотру.', { exact: true }).waitFor();
+      await group.getByText('Проверить камеру телефона', { exact: true }).waitFor();
+      await group.getByText(/19 дек/).waitFor();
+      const planLink = group.getByRole('link', { name: heading, exact: true });
+      assert.match(await planLink.getAttribute('href'), /#tab=plan&.*plan=plans%2Fphoto.md/);
+      await planLink.click();
+      const planTab = page.locator('#tab-plan');
+      const task = planTab.getByRole('button', { name: /Task 1: Подготовить сценарий осмотра/ });
+      await task.waitFor();
+      await page.goBack();
+      await planLink.waitFor();
+      assert.equal(await period.inputValue(), 'month');
+      assert.ok(await planFilter.isChecked());
       await photo.click();
       await reports.getByRole('button', { name: 'К плану' }).click();
-      const planTab = page.locator('#tab-plan');
-      await planTab.getByRole('button', { name: /Task 1: Подготовить сценарий осмотра/ }).waitFor();
+      await task.waitFor();
       await planTab.getByRole('button', { name: 'К отчёту' }).click();
-      await reports.getByText(improvement, { exact: true }).waitFor();
+      await reports.locator('#report-card-content').getByText(improvement, { exact: true }).waitFor();
       await back.click();
       await photo.waitFor();
       assert.equal(await period.inputValue(), 'month');

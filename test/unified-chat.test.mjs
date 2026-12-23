@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { workspace, button, input, hasPath } from './fixtures/chat-steer-workspace.mjs';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { curator, shell } from './fixtures/release-source.mjs';
 import { progress, rows } from './fixtures/progress-table.mjs';
 import { loadState, saveState } from '../lib/state.mjs';
+import { completeReport } from '../lib/report-events.mjs';
+import { planIdFor } from '../lib/plan-id.mjs';
+import { startServer } from '../web/server.mjs';
 
 async function snapshot(page, name) {
   const dir = process.env.UNIFIED_CHAT_SCREENSHOTS;
@@ -356,4 +359,87 @@ test('Прогресс по пульту в чате до обновления, 
     });
     assert.ok(moved, 'Таблица прокручивается внутри чата при ширине ' + width);
   }
+});
+
+test('Task 4 · ссылки на материалы в потоке, таблице и истории чата', async t => {
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDb8AAAAASUVORK5CYII=', 'base64');
+  let report;
+  let project;
+  const w = await workspace(t, 'materials', (cfg, options) => {
+    project = cfg.projects[0].name;
+    const target = { projectDir: cfg.projectDir, planPath: 'plan.md', progressPath: 'plan.progress.md' };
+    const at = new Date().toISOString();
+    writeFileSync(join(cfg.projectDir, target.planPath), '# Осмотр\n### Task 1: Подготовить снимок\n- [x] Снимок\n');
+    writeFileSync(join(cfg.projectDir, 'photo.png'), image);
+    writeFileSync(join(cfg.projectDir, target.progressPath), '```report-result\n' + JSON.stringify({
+      version: 1, planId: planIdFor(target), at, results: [{ key: 'photo', text: 'Снимок сохранён.' }],
+      checks: [], findings: [], nextSteps: [], links: [{ text: 'Снимок осмотра', href: 'photo.png' }],
+      deployments: [], client: { results: [], nextSteps: [] },
+    }) + '\n```\n');
+    report = completeReport(cfg, target, { completedAt: at });
+    assert.equal(report.status, 'ready');
+    return startServer(cfg, options);
+  });
+  const upload = async scope => {
+    const response = await fetch(w.origin + '/pult/api/upload?' + new URLSearchParams(scope), {
+      method: 'POST', headers: { authorization: w.authorization, 'Content-Type': 'image/png' }, body: image,
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).id;
+  };
+  const own = await upload(w.scope);
+  const foreign = await upload(w.other);
+  const otherUrl = 'uploads/' + foreign + '?' + new URLSearchParams(w.other);
+  const reportUrl = 'api/reports/image?' + new URLSearchParams({ project, id: report.id, index: 0 });
+  const prefix = [
+    '| Материал | Источник |',
+    '|---|---|',
+    `| [Макет PDF](sandbox:/private/example/report.pdf) | [Отчёт проекта](#report=${report.id}) |`,
+    '',
+    `![Вложение](uploads/${own}) ![Снимок осмотра](${reportUrl})`,
+    `[Чужое вложение](${otherUrl})`,
+    '[Черновик](sandbox:/private/example/draft',
+  ].join('\n');
+  const final = prefix + '.txt)\n\nГотово.';
+  w.streamPrefix(prefix);
+  const page = await w.tab(w.scope, { mobile: true });
+  const calls = [];
+  page.on('request', request => calls.push(request.url()));
+  await input(page).fill('Покажи материалы осмотра');
+  await button(page, 'Отправить').click();
+  const messages = page.locator('#msgs');
+  const verify = async message => {
+    await message.locator('table').getByText('Макет PDF · Файл недоступен в пульте').waitFor();
+    await message.getByText('Черновик · Файл недоступен в пульте').waitFor();
+    await message.getByText('Чужое вложение · Файл недоступен в пульте').waitFor();
+    assert.equal(await message.getByRole('link', { name: 'Отчёт проекта' }).getAttribute('href'),
+      '#report=' + report.id);
+    for (const [name, url] of [['Вложение', 'uploads/' + own + '?' + new URLSearchParams(w.scope)],
+      ['Снимок осмотра', reportUrl]]) {
+      const thumbnail = message.getByRole('img', { name, exact: true });
+      await thumbnail.scrollIntoViewIfNeeded();
+      await page.waitForFunction(title => [...document.querySelectorAll('.md img')]
+        .some(img => img.alt === title && img.naturalWidth > 0), name);
+      assert.equal(await thumbnail.getAttribute('src'), url);
+      assert.equal(await message.getByRole('link', { name, exact: true }).getAttribute('href'), url);
+    }
+    assert.doesNotMatch(await message.innerHTML(), /sandbox:|private\/example/);
+  };
+  const stream = messages.locator('.streaming');
+  await stream.waitFor();
+  await snapshot(page, 'materials-stream-before-check');
+  await verify(stream);
+  await snapshot(page, 'materials-stream');
+  w.release(final);
+  const saved = messages.locator('.assistant').filter({ hasText: 'Готово.' });
+  await verify(saved);
+  const stored = readFileSync(w.historyFile(w.scope), 'utf8');
+  assert.equal(JSON.parse(stored.trimEnd().split('\n').at(-1)).text, final);
+  await page.reload();
+  await verify(saved);
+  assert.equal(readFileSync(w.historyFile(w.scope), 'utf8'), stored);
+  assert.ok(calls.some(url => url.includes('/pult/' + reportUrl)));
+  assert.ok(calls.every(url => !url.includes(foreign) && !url.includes('/private/example')));
+  assert.ok(calls.filter(url => url.includes('/uploads/' + own)).every(url =>
+    url.endsWith('?' + new URLSearchParams(w.scope))));
 });

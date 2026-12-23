@@ -7,22 +7,77 @@ const escapeHtml = s => s.replace(/[&<>"']/g, c => ESC[c]);
 
 // Placeholder marker; stripped from the input so it can't be forged.
 const MARK = '\u0000';
-// Accept legacy links and exact project/topic addresses after HTML escaping.
-const UPLOAD = 'uploads\\/[0-9a-f-]{36}\\.(?:jpg|png|webp|gif)(?:\\?projectId=(?:general|[0-9a-f-]{36})&amp;chatId=[0-9a-f-]{36})?';
+// Match only the existing upload and report addresses after HTML escaping.
+const ID = '[0-9a-f-]{36}';
+const UPLOAD = `uploads/${ID}\\.(?:jpg|png|webp|gif)(?:\\?projectId=(?:general|${ID})&amp;chatId=${ID})?`;
+const REPORT_IMAGE = `api/reports/image\\?project=[%+*.a-zA-Z0-9_-]+&amp;id=${ID}&amp;index=\\d+`;
+const REPORT = `#report=${ID}`;
 
-function inline(raw) {
+const LINK_TEXT = '\\[([^\\[\\]\\n]*)\\]';
+const imageLink = assets => new RegExp(`!${LINK_TEXT}\\((${assets})\\)`, 'g');
+const textLink = assets => new RegExp(`${LINK_TEXT}\\((https?://[^\\s()]+|${assets})\\)`, 'g');
+const plainLinks = { image: imageLink(UPLOAD), text: textLink(UPLOAD) };
+const chatLinks = { image: imageLink(`${UPLOAD}|${REPORT_IMAGE}`), text: textLink(`${UPLOAD}|${REPORT_IMAGE}|${REPORT}`) };
+const heldMarkup = new RegExp(`${MARK}(\\d+)${MARK}`, 'g');
+
+function sandboxLinks(line, unavailable) {
+  const opening = /!?\[([^\[\]\n]*)\]\((&lt;)?sandbox:/gi;
+  const parts = [];
+  let end = 0;
+  for (let match; (match = opening.exec(line));) {
+    parts.push(line.slice(end, match.index), unavailable(match[1]));
+    end = opening.lastIndex;
+    if (match[2]) {
+      const bracket = line.indexOf('&gt;', end);
+      end = bracket < 0 ? line.length : bracket + 4;
+    }
+    let depth = 1;
+    while (depth && end < line.length) {
+      const char = line[end++];
+      if (char === '\\' && (line[end] === '(' || line[end] === ')')) end++;
+      if (char === '(') depth++;
+      if (char === ')') depth--;
+    }
+    opening.lastIndex = end;
+  }
+  return parts.length ? parts.join('') + line.slice(end) : line;
+}
+
+function inline(raw, uploadScope) {
+  let s = escapeHtml(raw.replaceAll(MARK, ''));
+  if (!/[`\[*]|https?:\/\//.test(s)) return s;
+
   const held = [];
   const hold = html => `${MARK}${held.push(html) - 1}${MARK}`;
-  const release = str => str.replace(new RegExp(`${MARK}(\\d+)${MARK}`, 'g'), (_, i) => held[i]);
-  let s = escapeHtml(raw.replaceAll(MARK, ''));
+  const release = str => str.replace(heldMarkup, (_, i) => held[i]);
   s = s.replace(/`([^`\n]+)`/g, (_, c) => hold(`<code>${c}</code>`));
-  // Images only from the pult's own uploads (exact path, no external requests);
-  // the caption is plain text: held markup is released and its tags dropped.
-  s = s.replace(new RegExp(`!\\[([^\\[\\]\\n]*)\\]\\((${UPLOAD})\\)`, 'g'),
-    (_, t, url) => hold(`<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${release(t).replace(/<[^>]*>/g, '')}" loading="lazy"></a>`));
-  // Only http(s) and uploads links; the text part excludes '[' so scanning stays linear.
-  s = s.replace(new RegExp(`\\[([^\\[\\]\\n]*)\\]\\((https?:\\/\\/[^\\s()]+|${UPLOAD})\\)`, 'g'),
-    (_, t, url) => hold(`<a href="${url}" target="_blank" rel="noopener">${release(t)}</a>`));
+
+  const caption = text => release(text).replace(/<[^>]*>/g, '');
+  const unavailable = text => {
+    const name = caption(text).trim();
+    const path = /(?:^|\s)(?:sandbox:|file:|[a-z]:[\\/]|[.~]*[\\/])/i;
+    return hold(`<span class="img-gone">${name && !path.test(name) ? name : 'Материал'} · Файл недоступен в пульте</span>`);
+  };
+  // A sandbox target is a server path. A partial streamed target is handled
+  // the same way, without sending a request or exposing the path in the DOM.
+  if (/sandbox:/i.test(s)) s = sandboxLinks(s, unavailable);
+
+  const scopedUrl = url => {
+    if (!uploadScope || !url.startsWith('uploads/')) return url;
+    const query = url.indexOf('?');
+    if (query === -1) return url + uploadScope;
+    return url.slice(query) === uploadScope ? url : null;
+  };
+  const links = uploadScope ? chatLinks : plainLinks;
+  s = s.replace(links.image, (_, text, address) => {
+    const url = scopedUrl(address);
+    return url ? hold(`<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${caption(text)}" loading="lazy"></a>`)
+      : unavailable(text);
+  });
+  s = s.replace(links.text, (_, text, address) => {
+    const url = scopedUrl(address);
+    return url ? hold(`<a href="${url}" target="_blank" rel="noopener">${release(text)}</a>`) : unavailable(text);
+  });
   // Bare http(s) URLs: the text is already escaped, so a URL ends at an escaped quote or bracket;
   // closing punctuation after it stays outside the link.
   s = s.replace(/https?:\/\/(?:(?!&quot;|&lt;|&gt;|&#39;)[^\s\u0000])+/g, m => {
@@ -35,7 +90,7 @@ function inline(raw) {
   return release(s);
 }
 
-function listItem(text) {
+function listItem(text, inline) {
   const m = /^\[([ xX])\]\s+(.*)$/.exec(text);
   if (!m) return `<li>${inline(text)}</li>`;
   return m[1] === ' '
@@ -50,7 +105,7 @@ function tableCells(line) {
   return cells.map(cell => cell.trim().replaceAll('\\|', '|'));
 }
 
-function tableRow(cells, tag) {
+function tableRow(cells, tag, inline) {
   const attrs = tag === 'th' ? ' scope="col"' : '';
   return '<tr>' + cells.map(cell => `<${tag}${attrs}>${inline(cell)}</${tag}>`).join('') + '</tr>';
 }
@@ -74,14 +129,16 @@ const HEADING = /^#{1,6}\s+(.*)$/;
 const BULLET = /^\s*[-*+]\s+(.*)$/;
 const ORDERED = /^\s*\d+[.)]\s+(.*)$/;
 
-export function renderMarkdown(src) {
+export function renderMarkdown(src, { chat } = {}) {
+  const uploadScope = chat && escapeHtml('?' + new URLSearchParams({ projectId: chat.projectId, chatId: chat.chatId }));
+  const renderInline = text => inline(text, uploadScope);
   const lines = String(src ?? '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let para = [];
   let list = null; // { tag: 'ul'|'ol', items: [] }
 
   const flushPara = () => {
-    if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`);
+    if (para.length) out.push(`<p>${para.map(renderInline).join('<br>')}</p>`);
     para = [];
   };
   const flushList = () => {
@@ -93,7 +150,7 @@ export function renderMarkdown(src) {
     flushPara();
     if (list && list.tag !== tag) flushList();
     if (!list) list = { tag, items: [] };
-    list.items.push(listItem(text));
+    list.items.push(listItem(text, renderInline));
   };
 
   for (let i = 0; i < lines.length; i++) {
@@ -106,7 +163,7 @@ export function renderMarkdown(src) {
       out.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);
     } else if ((m = HEADING.exec(line))) {
       flush();
-      out.push(`<h3>${inline(m[1])}</h3>`);
+      out.push(`<h3>${renderInline(m[1])}</h3>`);
     } else if ((m = BULLET.exec(line))) {
       addItem('ul', m[1]);
     } else if ((m = ORDERED.exec(line))) {
@@ -128,11 +185,11 @@ export function renderMarkdown(src) {
         if ([CODE_FENCE, HEADING, BULLET, ORDERED].some(pattern => pattern.test(row))) break;
         const cells = tableCells(row);
         if (cells.length !== headings.length) break;
-        rows.push(tableRow(cells, 'td'));
+        rows.push(tableRow(cells, 'td', renderInline));
       }
       i--;
       out.push('<div class="table-scroll" role="region" aria-label="Таблица" tabindex="0"><table><thead>' +
-        tableRow(headings, 'th') + '</thead><tbody>' + rows.join('') + '</tbody></table></div>');
+        tableRow(headings, 'th', renderInline) + '</thead><tbody>' + rows.join('') + '</tbody></table></div>');
     } else {
       flushList();
       para.push(line);

@@ -47,8 +47,8 @@ if (args[0] === 'exec') {
         if (mode === 'lost-start') return process.exit(1);
         if (mode === 'early') notify('item/agentMessage/delta', { itemId: 'pre', delta: 'Рано' });
         ok({ turn: { id: turnId, status: 'inProgress' } });
-        if (mode === 'progress') {
-          const prefix = '### Прогресс';
+        if (mode === 'progress' || mode === 'materials') {
+          const prefix = mode === 'materials' ? fs.readFileSync(CALLS + '.prefix', 'utf8') : '### Прогресс';
           notify('item/agentMessage/delta', { itemId: 'answer', delta: prefix });
           const timer = setInterval(() => {
             if (!fs.existsSync(CALLS + '.release')) return;

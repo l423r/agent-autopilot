@@ -227,6 +227,11 @@
   #report-plan-options { max-height: 210px; overflow-y: auto; }
   #report-plan-options label { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); }
   #report-plan-options input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+  .report-plan-summary { border-top: 1px solid var(--line); padding-bottom: 8px; }
+  .report-plan-summary .report-link { font-weight: 600; }
+  .report-wrap .report-version summary { min-height: 28px; padding: 3px 0; font-weight: 400; }
+  .report-version code { display: block; white-space: pre-wrap; margin: 4px 0 8px; }
+  .report-version .btn { max-width: 100%; }
   #report-list ul[aria-label] { list-style: none; padding: 0; margin: 0; }
   #report-list li.report-entry { padding: 4px 0; border-top: 1px solid var(--line); }
   .report-wrap a { color: var(--accent); }
@@ -2149,13 +2154,13 @@ function bubble(role, text, at, images) {
   return n;
 }
 
-// A picture in rendered Markdown that no longer loads (removed by the uploads cleanup) becomes a placeholder.
+// A picture that no longer loads keeps its caption in the conversation.
 // `error` does not bubble, so it is caught on the way down; no `onerror` attributes in the markup.
 document.addEventListener('error', e => {
   const img = e.target;
   if (!(img instanceof HTMLImageElement) || !img.closest('.md')) return;
   const link = img.parentElement?.matches('a') ? img.parentElement : img;
-  link.replaceWith(el('span', 'img-gone', 'Картинка удалена'));
+  link.replaceWith(el('span', 'img-gone', (img.alt || 'Снимок') + ' · Снимок недоступен'));
 }, true);
 
 // Thumbnails of uploaded images; a tap opens the full picture in a new tab.
@@ -2191,13 +2196,7 @@ function withMentions(text) {
 }
 
 function paintMarkdown(node, text) {
-  node.innerHTML = renderMarkdown(splitSuggestion(text).body);
-  for (const item of node.querySelectorAll('a[href^="uploads/"], img[src^="uploads/"]')) {
-    const attr = item.tagName === 'IMG' ? 'src' : 'href';
-    const value = item.getAttribute(attr);
-    if (!value.includes('?') && selected)
-      item.setAttribute(attr, value + '?' + new URLSearchParams(pair(selected)));
-  }
+  node.innerHTML = renderMarkdown(splitSuggestion(text).body, { chat: selected });
 }
 
 const steerDelivery = {
@@ -3890,35 +3889,86 @@ function reportDetails(title, ...children) {
   return details;
 }
 
+function deploymentLabel({ environment, version, status }) {
+  return [environment, version, deploymentStatus[status]].filter(Boolean).join(' · ');
+}
+
+function deploymentVersion(item) {
+  const { environment, version, status } = item;
+  const chars = Array.from(version);
+  if (chars.length <= 32) return el('span', '', deploymentLabel(item));
+
+  const preview = chars.slice(0, 18).join('') + '…' + chars.slice(-8).join('');
+  const feedback = el('p', 'meta');
+  feedback.setAttribute('role', 'status');
+  const copy = reportButton('Скопировать версию', async () => {
+    try {
+      await navigator.clipboard.writeText(version);
+      feedback.textContent = 'Версия скопирована.';
+    } catch {
+      feedback.textContent = 'Выделите и скопируйте полное значение.';
+    }
+  });
+  const details = reportDetails([environment, deploymentStatus[status], preview].join(' · '),
+    el('code', '', version), copy, feedback);
+  details.className = 'report-version';
+  return details;
+}
+
 function deploymentList(deployments, showEvidence = true) {
   if (!deployments.length) return el('p', 'meta', 'Выкладка не подтверждена.');
   return reportItems(deployments, item => {
     const div = el('div');
-    div.append(el('span', '', [item.environment, item.version, deploymentStatus[item.status]].join(' · ')),
-      el('div', 'meta', reportDate.format(new Date(item.at))));
+    div.append(deploymentVersion(item), el('div', 'meta', reportDate.format(new Date(item.at))));
     if (showEvidence && item.evidence.length) div.append(reportItems(item.evidence, href => reportEvidence(href)));
     return div;
   });
 }
 
-function renderReportSummary(summary) {
+function renderReportSummary(project, summary, reports) {
   const node = $('report-summary');
   node.replaceChildren(el('h3', '', 'Сводка за период'));
   if (!summary.results.length) node.append(el('p', 'meta', 'Подтверждённых результатов за период нет.'));
-  const withSources = ({ text, sources }) => {
-    const item = el('div', '', text);
-    item.append(reportItems(sources, source => reportLink(source.id, source.title, '')));
-    return item;
-  };
-  if (summary.results.length) node.append(reportItems(summary.results, result => {
-    const item = el('div');
-    if (result.conflict) item.append(el('p', 'bad', 'Расхождение в отчётах'));
-    item.append(...result.variants.map(withSources));
-    return item;
-  }));
+
+  const byReport = new Map();
+  function groupFor(id) {
+    if (!byReport.has(id)) byReport.set(id, { results: [], recommendations: [] });
+    return byReport.get(id);
+  }
+  for (const { conflict, variants } of summary.results) {
+    for (const { text, sources } of variants) {
+      for (const { id } of sources) groupFor(id).results.push({ text, conflict });
+    }
+  }
+  for (const { text, sources } of summary.recommendations) {
+    for (const { id } of sources) groupFor(id).recommendations.push(text);
+  }
+  const planPaths = new Set(project.plans.map(plan => plan.planPath));
+  for (const report of reports) {
+    const group = byReport.get(report.id);
+    if (!group) continue;
+    const plan = el('article', 'report-plan-summary');
+    const link = reportLink(report.id, report.plan.title);
+    if (planPaths.has(report.plan.planPath)) {
+      link.href = withChatContext(tabHash('plan', {
+        project: project.name, plan: report.plan.planPath, planId: report.planId,
+      }));
+      link.addEventListener('click', () => { listScroll = reportScroll.scrollTop; });
+    }
+    plan.append(link, el('div', 'meta', reportCompletionDate(report)));
+    if (group.results.length) plan.append(reportItems(group.results, ({ text, conflict }) => {
+      const row = el('div', '', text);
+      if (conflict) row.append(el('div', 'meta bad', 'Расхождение в отчётах'));
+      return row;
+    }));
+    if (group.recommendations.length) plan.append(el('p', 'meta', 'Что дальше'), reportItems(group.recommendations));
+    node.append(plan);
+  }
   node.append(el('h3', '', 'Доступность'), deploymentList(summary.deployments));
-  if (summary.recommendations.length) node.append(
-    el('h3', '', 'Рекомендации за период'), reportItems(summary.recommendations, withSources));
+}
+
+function reportCompletionDate(report) {
+  return report.completedAt ? reportDate.format(new Date(report.completedAt)) : 'Дата завершения неизвестна';
 }
 
 function renderCurrentWork(current) {
@@ -3942,8 +3992,7 @@ function renderReportList(items) {
   for (const item of items) {
     const row = el('li', 'report-entry');
     const link = reportLink(item.id, item.plan.title);
-    const date = item.completedAt ? reportDate.format(new Date(item.completedAt)) : 'Дата завершения неизвестна';
-    link.append(el('div', 'meta', `${date} · ${reportStatus[item.status]}`));
+    link.append(el('div', 'meta', `${reportCompletionDate(item)} · ${reportStatus[item.status]}`));
     link.setAttribute('aria-label', item.plan.title);
     row.append(link);
     rows.append(row);
@@ -4030,10 +4079,10 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
     pdfButton.classList.toggle('hidden', !ready.length);
     pdfButton.disabled = false;
     pdfButton.onclick = () => editReportPdf(project.name, ready, query);
-    const stamp = JSON.stringify([project.name, list.items, summary]);
+    const stamp = JSON.stringify([project.name, project.plans.map(plan => plan.planPath), list.items, summary]);
     if (stamp !== reportOverviewStamp) {
       reportOverviewStamp = stamp;
-      renderReportSummary(summary);
+      renderReportSummary(project, summary, list.items);
       renderReportList(list.items);
       renderCurrentWork(summary.current);
     }
@@ -4204,8 +4253,7 @@ function renderReportCard(project, card) {
   $('report-show-plan').classList.toggle('hidden', !reportProjects.find(p => p.name === project)
     ?.plans.some(plan => plan.planPath === card.plan.planPath));
   const node = $('report-card-content');
-  const date = card.completedAt ? reportDate.format(new Date(card.completedAt)) : 'Дата завершения неизвестна';
-  node.replaceChildren(el('p', 'meta', project + ' · ' + date), el('h2', '', card.plan.title));
+  node.replaceChildren(el('p', 'meta', project + ' · ' + reportCompletionDate(card)), el('h2', '', card.plan.title));
   if (card.status === 'pending') {
     const pending = el('p', '', 'Отчёт готовится');
     pending.setAttribute('role', 'status');
@@ -4248,12 +4296,7 @@ function renderReportCard(project, card) {
     }
   }
   const withEvidence = deployments.filter(item => item.evidence.length);
-  if (withEvidence.length) node.append(reportDetails('Подтверждения выкладок',
-    reportItems(withEvidence, ({ environment, version, evidence }) => {
-      const release = el('div', '', environment + ' · ' + version);
-      release.append(reportItems(evidence, href => reportEvidence(href)));
-      return release;
-    })));
+  if (withEvidence.length) node.append(reportDetails('Подтверждения выкладок', deploymentList(withEvidence)));
   const checks = result ? [
     ...result.checks.map(check => `${checkStatus[check.status]} · ${check.text}`), ...result.findings,
   ] : [];
@@ -6047,7 +6090,7 @@ function renderOverviewResults({ results, generatedAt }) {
   box.replaceChildren(overviewHeading(results.items.length > 1 ? 'Последние результаты' : 'Последний результат'));
   for (const item of results.items) {
     const card = el('article', 'overview-card overview-card-result');
-    const deployments = item.deployments.map(deployment => deployment.environment + ' · ' + deploymentStatus[deployment.status]);
+    const deployments = new Set(item.deployments.map(deploymentLabel));
     const status = el('p', item.status === 'ready' || item.status === 'plan' ? 'overview-good' : 'overview-meta',
       [overviewResult[item.status], ...deployments].filter(Boolean).join(' · '));
     if (item.status === 'ready' || item.status === 'plan') status.prepend(outline('check-circle-2'), '  ');

@@ -235,12 +235,13 @@ test('three completed plans reach their project PDFs through the panel', { timeo
     if (i > 0) await page.reload();
     const reports = page.locator('#tab-reports');
     const button = name => reports.getByRole('button', { name, exact: true });
-    await reports.getByText(mainText, { exact: true }).waitFor();
+    await reports.locator('#report-card-content').getByText(mainText, { exact: true }).waitFor();
+    const availability = reports.locator('#report-card-content > ul');
     for (const label of [/prod · v1 · Откачена/, /demo · v2 · Подтверждена/, /test · v3 · Ошибка/,
-      /staging · v4 · Нет подтверждения/, /prod · v5 · Подтверждена/]) await reports.getByText(label).waitFor();
+      /staging · v4 · Нет подтверждения/, /prod · v5 · Подтверждена/]) await availability.getByText(label).waitFor();
     await fits(reports, width);
     await snap(page, 'card', width);
-    const next = await reports.getByText(agreed, { exact: true }).boundingBox();
+    const next = await reports.locator('#report-card-content').getByText(agreed, { exact: true }).boundingBox();
     const contentBottom = await page.locator('main').evaluate(node => node.getBoundingClientRect().bottom);
     assert.ok(next && next.y + next.height <= contentBottom, width + ' px: следующее действие видно на первом экране');
     const proof = reports.getByText('Подтверждения выкладок', { exact: true });
@@ -277,7 +278,7 @@ test('three completed plans reach their project PDFs through the panel', { timeo
       assert.equal(await photo.getAttribute('href'), '#report=' + c.id);
       assert.equal(await prior.count(), 0);
       await photo.click();
-      await reports.getByText(otherText, { exact: true }).waitFor();
+      await reports.locator('#report-card-content').getByText(otherText, { exact: true }).waitFor();
       await button('PDF для заказчика').click();
       await button('Предпросмотр PDF').click();
       await checkPdf(reports, page, output, 'archive', [otherName, otherText], [mainName, mainText]);
@@ -286,6 +287,14 @@ test('three completed plans reach their project PDFs through the panel', { timeo
       await project.selectOption(mainName);
       await prior.waitFor();
       assert.equal(await period.inputValue(), 'month');
+    }
+    const summaryGroups = reports.locator('#report-summary .report-plan-summary');
+    assert.equal(await summaryGroups.count(), 2);
+    for (const [title, text] of [[photoTitle, mainText], [historyTitle, historyText]]) {
+      const group = summaryGroups.filter({ has: page.getByRole('link', { name: title, exact: true }) });
+      assert.equal(await group.getByRole('link').count(), 1);
+      await group.getByText(text, { exact: true }).waitFor();
+      await group.getByText(agreed, { exact: true }).waitFor();
     }
     await fits(reports, width);
     await snap(page, 'summary', width);

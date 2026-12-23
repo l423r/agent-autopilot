@@ -37,7 +37,8 @@ test('GET combines live rollback evidence, latest three results and separate act
   const result = (n, status) => '\n```report-result\n' + JSON.stringify({
     version: 1, planId: planIdFor(a), at: at(n), results: [], checks: [{ text: 'NONPUBLIC', status: 'passed' }],
     findings: [], links: [], nextSteps: [], client: { results: [], nextSteps: [] },
-    deployments: [{ environment: 'demo', version: 'v1', status, at: at(n), evidence: ['NONPUBLIC'] }],
+    deployments: [{ environment: 'demo', version: 'v1', status, at: at(n), evidence: ['NONPUBLIC'] },
+      { environment: 'prod', version: '/private/NONPUBLIC', status: 'unconfirmed', at: at(n), evidence: [] }],
   }) + '\n```\n';
   for (let n = 1; n <= 4; n++) {
     const p = n === 4 ? target : { ...a, planPath: 'done' + n + '.md' };
@@ -57,7 +58,10 @@ test('GET combines live rollback evidence, latest three results and separate act
   assert.equal(v.results.status, 'ok');
   assert.deepEqual(v.results.items.map(r => r.at), [at(4), at(3), at(2)]);
   assert.ok(v.results.items[0].reportId);
-  assert.deepEqual(v.results.items[0].deployments, [{ environment: 'demo', status: 'rolled-back', at: at(5) }]);
+  assert.deepEqual(v.results.items[0].deployments, [
+    { environment: 'demo', version: 'v1', status: 'rolled-back', at: at(5) },
+    { environment: 'prod', version: null, status: 'unconfirmed', at: at(5) },
+  ]);
   assert.equal(v.chats.items.find(c => c.projectId === 'general').topics[0].chatId, topic.chatId);
   assert.equal(v.decisions.items.length, 0);
   assert.doesNotMatch(JSON.stringify(v), /NONPUBLIC|web-overview-|history.jsonl|evidence|projectDir/);

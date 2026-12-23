@@ -100,6 +100,7 @@ async function workspace(t, mode, serve = startServer) {
   const calls = method => (existsSync(callsFile) ? readFileSync(callsFile, 'utf8').trim().split('\n') : [])
     .map(JSON.parse).filter(call => call.method === method);
   return { origin, authorization, scope, other, common, tab, start, get, post, posts, calls, seed, historyFile,
+    streamPrefix: text => writeFileSync(callsFile + '.prefix', text),
     release: (text = '') => writeFileSync(callsFile + '.release', text) };
 }
 

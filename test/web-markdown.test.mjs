@@ -199,3 +199,42 @@ test('Прогресс по пульту — компактный раздели
   assert.doesNotMatch(html, /\||---/);
   assert.equal(renderMarkdown('```\n' + progress + '\n```'), '<pre><code>' + progress + '</code></pre>');
 });
+
+test('sandbox targets stay out of HTML in links, images, tables and unfinished stream text', () => {
+  const out = renderMarkdown([
+    '| Материал | Состояние |',
+    '|---|---|',
+    '| [Отчёт](sandbox:/private/path/report%20(2).pdf) | [Лист](<sandbox:/private/other folder/list.pdf>) |',
+    '',
+    '![Снимок](sandbox:/private/screen.png) и [ещё](https://example.com/doc)',
+    '[Черновик](sandbox:/private/incomplete(foo',
+    '[Вложенный](sandbox:/private/nested(1(2)).pdf) и [следующий](https://example.com/next)',
+  ].join('\n'));
+  assert.match(out, /<table>/);
+  for (const name of ['Отчёт', 'Лист', 'Снимок', 'Черновик', 'Вложенный'])
+    assert.match(out, new RegExp(name + ' · Файл недоступен в пульте'));
+  assert.match(out, /href="https:\/\/example.com\/doc"/);
+  assert.match(out, /href="https:\/\/example.com\/next"/);
+  assert.doesNotMatch(out, /sandbox:|private|<img|report%20|incomplete/);
+  const hostile = renderMarkdown('[<b>Снимок</b>](sandbox:/private/https://example.invalid/path)');
+  assert.match(hostile, /&lt;b&gt;Снимок&lt;\/b&gt;/);
+  assert.doesNotMatch(hostile, /<a|<b>|sandbox:|private/);
+});
+
+test('чат принимает только адреса вложений этой темы и существующие адреса отчётов', () => {
+  const chat = { projectId: 'general', chatId: '6a370646-87ca-4fd7-9783-fa58bb80a8cc' };
+  const id = '0b7e2c3a-1f4d-4e6a-9c8b-2d5f7a9e1c30';
+  const picture = 'api/reports/image?project=Demo+Lab&id=' + id + '&index=0';
+  const out = renderMarkdown([
+    `![Вложение](${UP})`,
+    `[Чужой снимок](${UP}?projectId=general&chatId=${id})`,
+    `[Отчёт](#report=${id})`,
+    `![Снимок из отчёта](${picture})`,
+    `[Неизвестный адрес](api/reports/image?project=Demo+Lab&id=${id}&index=0&path=/tmp/a)`,
+  ].join('\n'), { chat });
+  assert.ok(out.includes(`src="${UP}?projectId=general&amp;chatId=${chat.chatId}"`));
+  assert.match(out, /Чужой снимок · Файл недоступен в пульте/);
+  assert.ok(out.includes(`href="#report=${id}"`));
+  assert.ok(out.includes(`src="${picture.replaceAll('&', '&amp;')}"`));
+  assert.doesNotMatch(out, /(?:src|href)="[^"]*(?:path=|chatId=0b7e2c3a)/);
+});

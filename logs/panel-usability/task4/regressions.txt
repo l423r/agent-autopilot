@@ -1,0 +1,414 @@
+TAP version 13
+# Subtest: branch at first, middle and last user and assistant messages copies exactly the inclusive prefix
+ok 1 - branch at first, middle and last user and assistant messages copies exactly the inclusive prefix
+  ---
+  duration_ms: 3272.349566
+  type: 'test'
+  ...
+# Subtest: branch before a compaction boundary excludes later messages, state and duplicate commands
+ok 2 - branch before a compaction boundary excludes later messages, state and duplicate commands
+  ---
+  duration_ms: 2229.477399
+  type: 'test'
+  ...
+# Subtest: branch owns only prefix uploads and Markdown images even after clear and permanent purge
+ok 3 - branch owns only prefix uploads and Markdown images even after clear and permanent purge
+  ---
+  duration_ms: 1473.46999
+  type: 'test'
+  ...
+# Subtest: unsafe or missing uploads fail without publishing a partial branch
+ok 4 - unsafe or missing uploads fail without publishing a partial branch
+  ---
+  duration_ms: 569.646038
+  type: 'test'
+  ...
+# Subtest: a branch of Общий never becomes the destination for unscoped legacy requests
+ok 5 - a branch of Общий never becomes the destination for unscoped legacy requests
+  ---
+  duration_ms: 662.579021
+  type: 'test'
+  ...
+# Subtest: only an absent pair selects Общий, reset retires the old ID and keeps old files
+ok 6 - only an absent pair selects Общий, reset retires the old ID and keeps old files
+  ---
+  duration_ms: 1775.391101
+  type: 'test'
+  ...
+# Subtest: two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+not ok 7 - two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+  ---
+  duration_ms: 15025.406766
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:139:1'
+  failureType: 'testTimeoutFailure'
+  error: 'test timed out after 15000ms'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: project context, mentions and resume are independent of active plan and restart
+ok 8 - project context, mentions and resume are independent of active plan and restart
+  ---
+  duration_ms: 1159.578626
+  type: 'test'
+  ...
+# Subtest: uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+ok 9 - uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+  ---
+  duration_ms: 1040.787059
+  type: 'test'
+  ...
+# Subtest: resource limits, quota and executor reservations prevent conflicting starts
+not ok 10 - resource limits, quota and executor reservations prevent conflicting starts
+  ---
+  duration_ms: 340.629336
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:237:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(second.runId)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:251:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: late reply after disconnect stays in its topic and old request IDs survive the page limit
+not ok 11 - late reply after disconnect stays in its topic and old request IDs survive the page limit
+  ---
+  duration_ms: 354.688305
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:262:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    409 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:270:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: project chat has independent capacity and retains host, quota and repository guards
+not ok 12 - project chat has independent capacity and retains host, quota and repository guards
+  ---
+  duration_ms: 276.472758
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:284:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    409 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:295:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: interactive replies require a valid login and respect account limits
+ok 13 - interactive replies require a valid login and respect account limits
+  ---
+  duration_ms: 363.136888
+  type: 'test'
+  ...
+# Subtest: two busy workers allow an independent reply but no background reservations
+ok 14 - two busy workers allow an independent reply but no background reservations
+  ---
+  duration_ms: 737.08954
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+not ok 15 - Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+  ---
+  duration_ms: 4341.77723
+  type: 'test'
+  location: '/var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:352:1'
+  failureType: 'testCodeFailure'
+  error: '/api/chat 409'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    ok (file:///var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:390:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-34957943-e0f4-43ed-861a-fbaf00a8336b/test/chat-scope.test.mjs:411:23)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+ok 16 - reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+  ---
+  duration_ms: 291.9844
+  type: 'test'
+  ...
+# Subtest: symlink or hard link cannot serve, attach, publish or overwrite another chat file
+ok 17 - symlink or hard link cannot serve, attach, publish or overwrite another chat file
+  ---
+  duration_ms: 305.453408
+  type: 'test'
+  ...
+# Subtest: a second server must not mistake a live topic for an orphan
+ok 18 - a second server must not mistake a live topic for an orphan
+  ---
+  duration_ms: 444.474488
+  type: 'test'
+  ...
+# Subtest: legacy stop cannot ignore a stale run ID in the query string
+ok 19 - legacy stop cannot ignore a stale run ID in the query string
+  ---
+  duration_ms: 429.98672
+  type: 'test'
+  ...
+# Subtest: a substituted web root cannot receive images or chat history during migration
+ok 20 - a substituted web root cannot receive images or chat history during migration
+  ---
+  duration_ms: 13.712376
+  type: 'test'
+  ...
+# Subtest: dispatcher locks and normal quota apply without changing the queue or active plan
+ok 21 - dispatcher locks and normal quota apply without changing the queue or active plan
+  ---
+  duration_ms: 514.297144
+  type: 'test'
+  ...
+# Subtest: a live PID outside the server cannot be reset or overwritten
+ok 22 - a live PID outside the server cannot be reset or overwritten
+  ---
+  duration_ms: 199.165879
+  type: 'test'
+  ...
+# Subtest: empty installation needs no migration, chosen project, chat or report service
+ok 23 - empty installation needs no migration, chosen project, chat or report service
+  ---
+  duration_ms: 65.826305
+  type: 'test'
+  ...
+# Subtest: legacy run, real positions, first pending manual step, duplicate targets and private data
+ok 24 - legacy run, real positions, first pending manual step, duplicate targets and private data
+  ---
+  duration_ms: 87.05719
+  type: 'test'
+  ...
+# Subtest: two live assignments use one version, separate task counts, pauses, stops and timed retries
+ok 25 - two live assignments use one version, separate task counts, pauses, stops and timed retries
+  ---
+  duration_ms: 367.019374
+  type: 'test'
+  ...
+# Subtest: broken queue, optional readers and unsafe text cannot spoil the other sections
+ok 26 - broken queue, optional readers and unsafe text cannot spoil the other sections
+  ---
+  duration_ms: 85.389598
+  type: 'test'
+  ...
+# Subtest: damaged imported snapshot never resurrects legacy work
+ok 27 - damaged imported snapshot never resurrects legacy work
+  ---
+  duration_ms: 63.428823
+  type: 'test'
+  ...
+# Subtest: one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+ok 28 - one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+  ---
+  duration_ms: 112.071211
+  type: 'test'
+  ...
+# Subtest: bad legacy target cannot hide a valid row or transfer its question to another project
+ok 29 - bad legacy target cannot hide a valid row or transfer its question to another project
+  ---
+  duration_ms: 25.941486
+  type: 'test'
+  ...
+# Subtest: a removed active file does not make the worker disappear or disclose its private data
+ok 30 - a removed active file does not make the worker disappear or disclose its private data
+  ---
+  duration_ms: 27.66085
+  type: 'test'
+  ...
+# Subtest: overview review: configured notification credential is hidden even in a short label
+ok 31 - overview review: configured notification credential is hidden even in a short label
+  ---
+  duration_ms: 14.844966
+  type: 'test'
+  ...
+# Subtest: private paths, configured command token and opaque reasons stay out of public fields
+ok 32 - private paths, configured command token and opaque reasons stay out of public fields
+  ---
+  duration_ms: 78.366095
+  type: 'test'
+  ...
+# Subtest: missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+ok 33 - missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+  ---
+  duration_ms: 38.822043
+  type: 'test'
+  ...
+# Subtest: unreadable legacy state does not hide plans, queue or reports
+ok 34 - unreadable legacy state does not hide plans, queue or reports
+  ---
+  duration_ms: 31.95893
+  type: 'test'
+  ...
+# Subtest: выполненный план на паузе не попадает в предстоящую работу
+ok 35 - выполненный план на паузе не попадает в предстоящую работу
+  ---
+  duration_ms: 111.730775
+  type: 'test'
+  ...
+# Subtest: GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 36 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+  ---
+  duration_ms: 864.964886
+  type: 'test'
+  ...
+# Subtest: temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 37 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+  ---
+  duration_ms: 6668.434083
+  type: 'test'
+  ...
+# Subtest: a replaced project directory cannot take over a different project’s plan or chat binding
+ok 38 - a replaced project directory cannot take over a different project’s plan or chat binding
+  ---
+  duration_ms: 231.932421
+  type: 'test'
+  ...
+# Subtest: list and summary use inclusive UTC completion dates, project and canonical plan IDs
+ok 39 - list and summary use inclusive UTC completion dates, project and canonical plan IDs
+  ---
+  duration_ms: 1022.928389
+  type: 'test'
+  ...
+# Subtest: one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+ok 40 - one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+  ---
+  duration_ms: 503.241012
+  type: 'test'
+  ...
+# Subtest: pending and unreadable cards allow retry without a new completion
+ok 41 - pending and unreadable cards allow retry without a new completion
+  ---
+  duration_ms: 255.200161
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=false
+ok 42 - current work stays separate from period, scoped by project, workers=false
+  ---
+  duration_ms: 123.123497
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=true
+ok 43 - current work stays separate from period, scoped by project, workers=true
+  ---
+  duration_ms: 232.823006
+  type: 'test'
+  ...
+# Subtest: latest cycle updates the summary, the earlier card and period remain readable
+ok 44 - latest cycle updates the summary, the earlier card and period remain readable
+  ---
+  duration_ms: 309.946284
+  type: 'test'
+  ...
+# Subtest: a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+ok 45 - a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+  ---
+  duration_ms: 216.027992
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ enforces the full report matrix with the installed proxy rules
+ok 46 - Caddy /pult/ enforces the full report matrix with the installed proxy rules
+  ---
+  duration_ms: 7639.43678
+  type: 'test'
+  ...
+# Subtest: rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+ok 47 - rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+  ---
+  duration_ms: 182.318605
+  type: 'test'
+  ...
+# Subtest: report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+ok 48 - report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+  ---
+  duration_ms: 154.434518
+  type: 'test'
+  ...
+# Subtest: only report-linked raster images and a PDF belonging to this card can be read
+ok 49 - only report-linked raster images and a PDF belonging to this card can be read
+  ---
+  duration_ms: 152.824507
+  type: 'test'
+  ...
+# Subtest: a configured shared journal updates only the selected project, including after import and retry
+ok 50 - a configured shared journal updates only the selected project, including after import and retry
+  ---
+  duration_ms: 220.437573
+  type: 'test'
+  ...
+# Subtest: a damaged stored card is retryable in the list and does not break other results
+ok 51 - a damaged stored card is retryable in the list and does not break other results
+  ---
+  duration_ms: 229.49678
+  type: 'test'
+  ...
+# Subtest: replacing a project directory with a symlink cannot reassign foreign cards or imports
+ok 52 - replacing a project directory with a symlink cannot reassign foreign cards or imports
+  ---
+  duration_ms: 144.098228
+  type: 'test'
+  ...
+# Subtest: review: import cannot consume the live cycle between the last checkbox and the final run record
+ok 53 - review: import cannot consume the live cycle between the last checkbox and the final run record
+  ---
+  duration_ms: 208.697708
+  type: 'test'
+  ...
+# Subtest: review: a future journal entry cannot turn a failed deployment into available software
+ok 54 - review: a future journal entry cannot turn a failed deployment into available software
+  ---
+  duration_ms: 156.445767
+  type: 'test'
+  ...
+# Subtest: review: a stored deployment without a matching result cannot add a release to the summary
+ok 55 - review: a stored deployment without a matching result cannot add a release to the summary
+  ---
+  duration_ms: 172.432169
+  type: 'test'
+  ...
+# Subtest: review: hard-linked plans and journals cannot supply another project’s data
+ok 56 - review: hard-linked plans and journals cannot supply another project’s data
+  ---
+  duration_ms: 258.794518
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 51
+# fail 4
+# cancelled 1
+# skipped 0
+# todo 0
+# duration_ms 32000.039251

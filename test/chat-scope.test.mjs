@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { caddy } from './fixtures/caddy.mjs';
@@ -31,7 +31,8 @@ const wait = async check => {
 async function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'chat-scope-'));
   const projects = ['alpha', 'beta'].map(name => ({ name, projectDir: join(root, name), plansDir: '.' }));
-  for (const p of projects) mkdirSync(p.projectDir);
+  // The temporary projects can sit inside the checkout under test.
+  for (const p of projects) execFileSync('git', ['init', '-q', p.projectDir]);
   const cfg = { ...projects[0], projects, autopilotDir: root, stateDir: join(root, 'state'), planPath: 'plan.md' };
   const dir = join(cfg.stateDir, 'web');
   mkdirSync(join(dir, 'uploads'), { recursive: true });

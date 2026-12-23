@@ -784,3 +784,27 @@ test('старая очередь · первая видимая команда 
   await request;
   assert.deepEqual(posts, [{ n: 3 }]);
 });
+
+test('Task 4 · Обзор сворачивает повторы и различает статусы версий', async t => {
+  const { url, authorization, api } = await fixture(t);
+  const view = await api('overview');
+  const rollback = { environment: 'Демо', version: 'v1', status: 'rolled-back' };
+  const confirmation = { environment: 'Демо', version: 'v2', status: 'confirmed' };
+  view.results.items[0].deployments = [rollback, rollback, confirmation,
+    { ...confirmation, version: 'v3' }];
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+    args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 },
+    extraHTTPHeaders: { authorization } });
+  await page.route('**/api/overview', route => route.fulfill({ json: view }));
+  await page.goto(url);
+  const result = page.locator('.overview-card-result').first();
+  await result.scrollIntoViewIfNeeded();
+  if (process.env.OVERVIEW_UI_SCREENSHOTS)
+    await page.screenshot({ path: join(process.env.OVERVIEW_UI_SCREENSHOTS, 'overview-390.png') });
+  assert.equal((await result.textContent()).match(/Откачена/g)?.length, 1);
+  assert.match(await result.textContent(), /Демо · v1 · Откачена/);
+  assert.match(await result.textContent(), /Демо · v2 · Подтверждена/);
+  assert.match(await result.textContent(), /Демо · v3 · Подтверждена/);
+});

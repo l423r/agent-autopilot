@@ -220,7 +220,7 @@ test('phone editor uses filtered plans, lets the owner fill old text and invalid
   await button('PDF для заказчика').click();
   assert.equal(await input.inputValue(), original);
   await button('К отчёту').click();
-  await reports.getByText('CANARY-internal', { exact: true }).waitFor();
+  await reports.locator('#report-card-content').getByText('CANARY-internal', { exact: true }).waitFor();
   assert.deepEqual(readFileSync(stored), source);
 });
 
