@@ -1,0 +1,67 @@
+TAP version 13
+# Subtest: клиентский отчёт и PDF исключают даже случайно скопированные данные решений
+not ok 1 - клиентский отчёт и PDF исключают даже случайно скопированные данные решений
+  ---
+  duration_ms: 4078.729553
+  type: 'test'
+  location: '/var/tmp/autopilot/task-16c6c328-f427-4dad-9f18-4c13adb7c6dd/test/decision-e2e.test.mjs:47:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+␠␠␠␠
+      {
+        nextSteps: [
+          'Проверить список товаров.',
+    +     'Выбор — Выбрать апрельскую редакцию реестра.'
+        ],
+        results: [
+          'Каталог готов к загрузке.',
+    +     'Какой список товаров использовать для первой загрузки каталога?',
+    +     'Выбрать апрельскую редакцию реестра.',
+    +     'В двух списках различаются цены.',
+    +     'Утверждённый реестр',
+    +     'Цены проверены в пятницу.',
+    +     'Вчерашняя выгрузка',
+    +     'Потребуется сверка цен.',
+    +     'Выделить замеры скорости поиска в отдельную задачу?'
+        ]
+      }
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    results:
+      0: 'Каталог готов к загрузке.'
+    nextSteps:
+      0: 'Проверить список товаров.'
+  actual:
+    results:
+      0: 'Каталог готов к загрузке.'
+      1: 'Какой список товаров использовать для первой загрузки каталога?'
+      2: 'Выбрать апрельскую редакцию реестра.'
+      3: 'В двух списках различаются цены.'
+      4: 'Утверждённый реестр'
+      5: 'Цены проверены в пятницу.'
+      6: 'Вчерашняя выгрузка'
+      7: 'Потребуется сверка цен.'
+      8: 'Выделить замеры скорости поиска в отдельную задачу?'
+    nextSteps:
+      0: 'Проверить список товаров.'
+      1: 'Выбор — Выбрать апрельскую редакцию реестра.'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-16c6c328-f427-4dad-9f18-4c13adb7c6dd/test/decision-e2e.test.mjs:65:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4488.135728

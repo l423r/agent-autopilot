@@ -30,7 +30,7 @@ export function manifest() {
   const { curator, shell, previousHtml, node, inputs } = chat.manifest();
   for (const file of [script, compat, 'prompt.md', 'prompt-codex.md', 'web/server-metrics.mjs',
     ...['runner', 'worker-controls', 'classify', 'step-progress', 'node-test-progress', 'test-postgres-guard',
-      'worker-transfer'].map(name => 'lib/' + name + '.mjs')]) inputs[file] = sha(bytes(join(root, file)));
+      'worker-transfer', 'memory-sources'].map(name => 'lib/' + name + '.mjs')]) inputs[file] = sha(bytes(join(root, file)));
   const data = { curator, shell, previousHtml, queue, node, inputs };
   return { ...data, version: sha(JSON.stringify(data)) };
 }

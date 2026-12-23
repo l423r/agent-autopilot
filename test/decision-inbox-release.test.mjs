@@ -86,7 +86,8 @@ test('pinned packages protect local policy, parallel work, PostgreSQL, metrics, 
   assert.equal(digest(join(dir, 'previous')), old.hash);
   assert.equal(read(join(dir, 'next/lib/decide.mjs')), read(join(old.path, 'lib/decide.mjs')));
   for (const name of [script, 'lib/dispatcher.mjs', 'lib/runner.mjs', 'lib/classify.mjs', 'lib/step-progress.mjs',
-    'lib/worker-controls.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-budget.mjs', 'lib/test-postgres-guard.mjs',
+    'lib/memory-sources.mjs', 'lib/worker-controls.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-budget.mjs',
+    'lib/test-postgres-guard.mjs',
     'lib/worker-transfer.mjs', 'lib/worker-resources.mjs', 'lib/queue.mjs', 'lib/node-test-progress.mjs',
     'web/server-metrics.mjs', 'web/chat-queue.mjs', 'web/desktop.mjs', 'web/index.html', 'web/server.mjs']) {
     assert.equal(m.inputs[name], sha(read(name)), name);
