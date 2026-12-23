@@ -226,6 +226,22 @@ async function openRoutes(cfg, dir, {
     return { locks, account, mode };
   }
 
+  function blocker(chat, mode, queued = false) {
+    if (chat.archived) return 'Тема в архиве.';
+    if (mode === 'discussion' && (!chat.projectDir || !discussion?.apiKey?.trim() || !discussion.model?.trim()))
+      return 'Обсуждение без изменений недоступно.';
+    try {
+      admit(chat, true, mode, queued);
+      if (queued && mode === 'execute') requireModel(chat);
+      return null;
+    } catch (error) {
+      if (![409, 503].includes(error.status)) throw error;
+      if (error.message === BUSY) return 'Проект занят.';
+      if (active.has(chat.chatId) && error.status === 409) return 'В этой теме уже идёт ответ.';
+      return error.message;
+    }
+  }
+
   const planner = {
     reserve(project, purpose) {
       const account = chatAccount();
@@ -515,7 +531,17 @@ async function openRoutes(cfg, dir, {
       const scope = requestedAddress(req);
       const chat = store.open(scope.projectId, scope.chatId);
       checkVersion(chat, fields(req)('version'));
-      sendJson(res, 200, { ...scope, version: version(chat), ...store.queue.state(scope) });
+      const { items, receipts } = store.queue.state(scope);
+      for (const [index, item] of items.entries()) {
+        if (item.status === 'waiting') item.reason = index > 0
+          ? 'Предыдущее сообщение в этой теме.'
+          : blocker(chat, item.mode, true) ?? 'Проверяются условия запуска.';
+      }
+      sendJson(res, 200, { ...scope, version: version(chat), items, receipts, admission: {
+        execute: blocker(chat, 'execute'),
+        discussion: blocker(chat, 'discussion'),
+        canQueue: !chat.archived,
+      } });
     },
     'POST /api/chat/queue/cancel': async (req, res) => {
       const body = await readJson(req);

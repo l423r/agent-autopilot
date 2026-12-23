@@ -1,0 +1,84 @@
+TAP version 13
+# Subtest: на телефоне во время работы проекта можно создать тему, сфокусировать ввод и обсудить проект
+ok 1 - на телефоне во время работы проекта можно создать тему, сфокусировать ввод и обсудить проект
+  ---
+  duration_ms: 6936.729313
+  type: 'test'
+  ...
+# Subtest: ожидание с вложением сверяется после потери ответа и отменяется в двух вкладках
+ok 2 - ожидание с вложением сверяется после потери ответа и отменяется в двух вкладках
+  ---
+  duration_ms: 8584.284714
+  type: 'test'
+  ...
+# Subtest: сверка повторяет исходный запрос после перезагрузки, очередь не смешивается с другой темой
+not ok 3 - сверка повторяет исходный запрос после перезагрузки, очередь не смешивается с другой темой
+  ---
+  duration_ms: 11478.015497
+  type: 'test'
+  location: '<дерево>/test/chat-queue-ui.test.mjs:126:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.tap: Timeout 5000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Темы', exact: true })
+        - locator resolved to <button type="button" class="btn ghost" id="topics-toggle" aria-expanded="false" aria-controls="topics-panel">Темы</button>
+      - attempting tap action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section id="chat-queue" aria-label="Очередь сообщений" data-view="["2d170552-9233-4c12-a546-cc4a6f7e258c/e778400a-98b4-43fc-8cfc-bd3be5bc3ab2",[{"projectId":"2d170552-9233-4c12-a546-cc4a6f7e258c","chatId":"e778400a-98b4-43fc-8cfc-bd3be5bc3ab2","requestId":"49a956bc16dd81fd5bb464375c065519","mode":"execute","version":"e778400a-98b4-43fc-8cfc-bd3be5bc3ab2","text":"Первый текст до обрыва","images":[],"queueId":"da925b0c-46d4-480a-a975-d098ebf9f9cc","createdAt":"2026-12-23T03:29:37.281Z","status":"waiting…>…</section> from <div class="scroll" id="chat-scroll">…</div> subtree intercepts pointer events
+        - retrying tap action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section id="chat-queue" aria-label="Очередь сообщений" data-view="["2d170552-9233-4c12-a546-cc4a6f7e258c/e778400a-98b4-43fc-8cfc-bd3be5bc3ab2",[{"projectId":"2d170552-9233-4c12-a546-cc4a6f7e258c","chatId":"e778400a-98b4-43fc-8cfc-bd3be5bc3ab2","requestId":"49a956bc16dd81fd5bb464375c065519","mode":"execute","version":"e778400a-98b4-43fc-8cfc-bd3be5bc3ab2","text":"Первый текст до обрыва","images":[],"queueId":"da925b0c-46d4-480a-a975-d098ebf9f9cc","createdAt":"2026-12-23T03:29:37.281Z","status":"waiting…>…</section> from <div class="scroll" id="chat-scroll">…</div> subtree intercepts pointer events
+        - retrying tap action
+          - waiting 100ms
+        9 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <section id="chat-queue" aria-label="Очередь сообщений" data-view="["2d170552-9233-4c12-a546-cc4a6f7e258c/e778400a-98b4-43fc-8cfc-bd3be5bc3ab2",[{"projectId":"2d170552-9233-4c12-a546-cc4a6f7e258c","chatId":"e778400a-98b4-43fc-8cfc-bd3be5bc3ab2","requestId":"49a956bc16dd81fd5bb464375c065519","mode":"execute","version":"e778400a-98b4-43fc-8cfc-bd3be5bc3ab2","text":"Первый текст до обрыва","images":[],"queueId":"da925b0c-46d4-480a-a975-d098ebf9f9cc","createdAt":"2026-12-23T03:29:37.281Z","status":"waiting…>…</section> from <div class="scroll" id="chat-scroll">…</div> subtree intercepts pointer events
+        - retrying tap action
+          - waiting 500ms
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (<дерево>/test/chat-queue-ui.test.mjs:154:27)
+  ...
+# Subtest: причина квоты сменяется активным ответом, уточнение и отмена адресуются разным операциям
+not ok 4 - причина квоты сменяется активным ответом, уточнение и отмена адресуются разным операциям
+  ---
+  duration_ms: 5621.820609
+  type: 'test'
+  location: '<дерево>/test/chat-queue-ui.test.mjs:175:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<дерево>/test/chat-queue-ui.test.mjs:180:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33869.717327

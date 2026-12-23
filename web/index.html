@@ -141,6 +141,15 @@
   .msg .imgs:last-child { margin-bottom: 0; }
   .msg .imgs a { display: block; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; background: #0003; }
   .msg .imgs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #chat-queue:not([hidden]) { display: flex; flex-direction: column; gap: 8px; padding-block: 8px; }
+  #chat-mode [hidden], #chat-mode[hidden], #chat-scroll:has(#chat-queue:not([hidden])) .empty { display: none; }
+  #chat-mode { flex: 0 0 100%; min-width: 0; }
+  #chat-mode-notice { display: flex; flex-wrap: wrap; column-gap: 6px; margin: 0 0 4px; overflow-wrap: anywhere; }
+  #chat-mode-notice:empty { display: none; }
+  #chat-mode .workspace-actions:not(:has(button:not([hidden]))) { display: none; }
+  .queue-row { min-width: 0; overflow-wrap: anywhere; }
+  .queue-row .meta { margin-top: 6px; }
+  .queue-row .btn { margin-top: 6px; }
   .composer textarea { flex: 1; min-width: 0; resize: none; max-height: 40vh; min-height: 44px; padding: 10px 12px; }
   #voice-mic { min-width: 44px; padding: 0 10px; font-size: 19px; line-height: 1; }
   #voice-panel { flex: 0 0 100%; min-width: 0; max-height: 38dvh; overflow-y: auto;
@@ -564,6 +573,14 @@
   .chat-short #steer-notice { font-size: 13px; }
   .chat-short #chat-context { max-height: 22%; }
   .chat-short #voice-panel { max-height: calc(var(--chat-height) * .22); }
+  @media (max-width: 480px) {
+    .chat-short #composer.queue-next :is(#chat-mode, #chat-mode .workspace-actions) { display: contents; }
+    .chat-short #composer.queue-next #chat-mode-notice { flex-basis: 100%; margin: 0; font-size: 13px; }
+    .chat-short #composer.queue-next #input { flex-basis: 100%; }
+    .chat-short #composer.queue-next :is(.attach, #voice-mic) { order: 1; }
+    .chat-short #composer.queue-next #queue-btn { order: 2; margin-left: auto; padding-inline: 8px; }
+    .chat-short #composer.queue-next :is(#steer-btn, #stop-btn) { order: 3; margin-left: 0; padding-inline: 8px; }
+  }
 
   /* Overview */
   .pult-icons { position: absolute; width: 0; height: 0; pointer-events: none; }
@@ -1104,6 +1121,7 @@
       <p id="chat-origin"></p>
       <div id="chat-visual"></div>
       <div class="msgs" id="msgs"></div>
+      <div id="chat-queue" role="region" aria-label="Очередь сообщений" hidden></div>
       <div class="typing" id="typing">Планировщик думает…</div>
     </div>
     <div id="chat-notice" class="workspace-status" role="status"></div>
@@ -1132,6 +1150,14 @@
           <button id="voice-insert" class="btn" type="button" hidden>Вставить в черновик</button>
           <button id="voice-cancel" class="btn ghost" type="button" hidden>Отменить запись</button>
           <button id="voice-undo" class="btn ghost" type="button" hidden>Отменить вставку</button>
+        </div>
+      </div>
+      <div id="chat-mode" hidden>
+        <div id="chat-mode-notice" role="status"></div>
+        <div class="workspace-actions">
+          <button id="discuss-btn" class="btn ghost" type="button" aria-describedby="chat-mode-notice" hidden>Обсудить без изменений</button>
+          <button id="queue-btn" class="btn ghost" type="button" hidden>В очередь</button>
+          <button id="queue-retry" class="btn ghost" type="button" hidden>Сверить ожидание</button>
         </div>
       </div>
       <div id="steer-notice" class="workspace-status" role="status"></div>
@@ -2242,7 +2268,6 @@ function renderHistory(entries, keepStream = false) {
 function setBusy(on, available = false) {
   busy = on;
   canSteer = Boolean(on && available && runId);
-  $('send-btn').classList.toggle('hidden', on);
   $('steer-btn').classList.toggle('hidden', !canSteer);
   $('stop-btn').classList.toggle('hidden', !on);
   $('typing').classList.toggle('on', on && !streamText);
@@ -2303,6 +2328,7 @@ let nextBefore;
 let olderEntries = [];
 let renderedEntries = [];
 const topicStates = new Map();
+let queueView;
 const keyOf = ({ projectId, chatId }) => projectId + '/' + chatId;
 const pair = ({ projectId, chatId }) => ({ projectId, chatId });
 const chatPath = (path, scope, extra) => 'api/' + path + '?' + new URLSearchParams({ ...pair(scope), ...extra });
@@ -2411,9 +2437,8 @@ function stateFor(scope) {
     const saved = readSession(key, {});
     topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
       edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: saved.version ?? 0,
-      attachments: (saved.images ?? []).map(({ id, name }) => makeAttachment(scope, {
-        id, name, url: 'uploads/' + encodeURIComponent(id) + '?' + new URLSearchParams(pair(scope)), state: 'ready',
-      })) });
+      queueRequest: saved.queueRequest, queueCancel: saved.queueCancel, recovered: saved.recovered ?? [],
+      attachments: (saved.images ?? []).map(image => savedAttachment(scope, image)) });
   }
   return topicStates.get(key);
 }
@@ -2432,6 +2457,7 @@ function saveDraft(scope = selected) {
   }
   writeSession(keyOf(scope), { value: draft.value, start: draft.start, end: draft.end, top: draft.top,
     edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest, version: draft.version,
+    queueRequest: draft.queueRequest, queueCancel: draft.queueCancel, recovered: draft.recovered,
     images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
 }
 
@@ -2510,6 +2536,9 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   streamText = '';
   runId = null;
   chatNotice('');
+  $('chat-queue').replaceChildren();
+  $('chat-queue').hidden = true;
+  queueView = undefined;
   $('chat-origin').replaceChildren();
   $('chat-visual').replaceChildren();
   scroller.classList.remove('has-visual-review');
@@ -2676,6 +2705,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       setBusy(h.busy, h.canSteer);
     } else updateSend();
     renderHistory(renderedEntries, busy);
+    paintChatQueue(scope);
     $('older').classList.toggle('hidden', !nextBefore);
     displayOrigin(h);
     displayContext(h, scope);
@@ -2702,6 +2732,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       if (take) dismissVoice(take);
       source?.close();
       displayedChat = null;
+      paintChatQueue(scope);
       setBusy(false);
     }
     chatNotice('Не удалось загрузить историю. ' + error.message, true);
@@ -2734,13 +2765,18 @@ function connect(scope = selected) {
   source?.close();
   const stream = new EventSource(chatPath('events', scope));
   source = stream;
+  refreshChatQueue(scope);
   const live = () => current(scope) && source === stream;
   let reconnecting = false;
+  stream.addEventListener('open', () => {
+    if (live() && $('chat-notice').textContent.startsWith('Связь с чатом')) chatNotice('');
+  });
   stream.addEventListener('busy', ev => {
     if (!live()) return;
     const d = JSON.parse(ev.data);
     const changed = runId !== d.runId || busy !== d.busy;
     runUpdate++;
+    if (changed || reconnecting) refreshChatQueue(scope);
     if (runId !== d.runId) {
       streamBubble?.remove();
       streamBubble = null;
@@ -2752,6 +2788,9 @@ function connect(scope = selected) {
     if (changed || d.busy || reconnecting) loadHistory({ scope });
     reconnecting = false;
     if (changed && !d.busy) { loadStatus(); loadCatalog(); }
+  });
+  stream.addEventListener('queue', ev => {
+    if (live() && keyOf(JSON.parse(ev.data)) === keyOf(scope)) refreshChatQueue(scope);
   });
   stream.addEventListener('steering', ev => {
     const d = JSON.parse(ev.data);
@@ -2777,9 +2816,6 @@ function connect(scope = selected) {
     else if (stream.readyState !== EventSource.CLOSED) {
       reconnecting = true;
       chatNotice('Связь с чатом прервалась. Восстанавливаем…');
-      stream.addEventListener('open', () => {
-        if (live() && $('chat-notice').textContent.startsWith('Связь с чатом')) chatNotice('');
-      }, { once: true });
       // A stream closed by another tab's removal will otherwise retry a 404 forever.
       loadHistory({ scope });
     }
@@ -3133,8 +3169,32 @@ function updateSend() {
   input.disabled = !selected;
   const files = attachments();
   const draft = selected && stateFor(selected);
-  const blocked = !displayedChat || draft?.sending || files.some(a => a.state !== 'ready');
-  $('send-btn').disabled = Boolean(blocked || !(input.value.trim() || files.length));
+  const blocked = !displayedChat || draft?.sending || draft?.queueRequest || files.some(a => a.state !== 'ready');
+  const admission = draft?.queue?.admission;
+  const reason = busy ? 'В этой теме уже идёт ответ.' : admission?.execute;
+  const hasContent = Boolean(input.value.trim() || files.length);
+  $('send-btn').classList.toggle('hidden', Boolean(reason));
+  $('send-btn').disabled = Boolean(blocked || reason || !hasContent);
+  const canDiscuss = Boolean(reason && displayedChat && admission && !busy && !admission.discussion);
+  $('discuss-btn').hidden = !canDiscuss;
+  $('discuss-btn').disabled = Boolean(blocked || files.length || !input.value.trim());
+  const checking = Boolean(draft?.queueRequest);
+  $('queue-btn').hidden = checking || !(reason && displayedChat && admission?.canQueue);
+  $('composer').classList.toggle('queue-next', busy && !$('queue-btn').hidden);
+  $('queue-btn').disabled = Boolean(blocked || !hasContent);
+  $('queue-retry').hidden = !checking;
+  $('queue-retry').disabled = Boolean(draft?.sending);
+  const detail = canDiscuss
+    ? 'Обсуждение использует ревизию, время и сводку по файлам Git. Только текст, без действий.'
+    : reason && !busy && admission?.discussion && admission.discussion !== reason && selected?.projectId !== 'general'
+      ? admission.discussion : '';
+  const checkingNote = checking ? 'Постановка в очередь сверяется по исходному запросу.' : '';
+  const modeNotice = [reason, detail, checkingNote].filter(Boolean).join(' ');
+  if ($('chat-mode-notice').dataset.notice !== modeNotice) {
+    $('chat-mode-notice').dataset.notice = modeNotice;
+    $('chat-mode-notice').replaceChildren(...[reason, detail, checkingNote].filter(Boolean).map(text => el('span', '', text)));
+  }
+  $('chat-mode').hidden = !displayedChat || !(reason || checking);
   $('steer-btn').disabled = !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
   $('stop-btn').disabled = !runId;
   const notice = draft?.steerNotice;
@@ -3142,6 +3202,10 @@ function updateSend() {
     : files.length ? 'Картинки останутся в черновике.' : '';
   status($('steer-notice'), displayedChat ? notice || availability : '', Boolean(notice));
   pendingBox.classList.toggle('hidden', !files.length);
+  for (const button of $('chat-queue').querySelectorAll('[data-restore]')) {
+    const row = draft?.recovered.find(item => item.queueId === button.dataset.restore);
+    button.disabled = !row || !canRestoreQueueDraft(draft, row);
+  }
   paintVoice();
 }
 input.addEventListener('input', () => {
@@ -3182,6 +3246,12 @@ function removeAttachment(scope, attachment) {
   if (attachment.url.startsWith('blob:')) URL.revokeObjectURL(attachment.url);
   saveDraft(scope);
   if (showing(scope)) updateSend();
+}
+
+function savedAttachment(scope, { id, name = 'Картинка из очереди' }) {
+  return makeAttachment(scope, {
+    id, name, url: 'uploads/' + encodeURIComponent(id) + '?' + new URLSearchParams(pair(scope)), state: 'ready',
+  });
 }
 
 function makeAttachment(scope, a) {
@@ -3300,8 +3370,7 @@ input.addEventListener('input', updateMentions);
 input.addEventListener('click', updateMentions);
 input.addEventListener('blur', () => mentionBox.classList.add('hidden'));
 
-$('composer').addEventListener('submit', async ev => {
-  ev.preventDefault();
+async function sendMessage(mode = 'execute') {
   if (!displayedChat || busy) return;
   const scope = selected;
   const draft = stateFor(scope);
@@ -3310,7 +3379,7 @@ $('composer').addEventListener('submit', async ev => {
   const sent = [...draft.attachments];
   const images = sent.map(a => a.id);
   if ((!text && !images.length) || sent.some(a => a.state !== 'ready') || draft.sending) return;
-  const signature = JSON.stringify([text, images]);
+  const signature = JSON.stringify(mode === 'execute' ? [text, images] : [mode, text, images]);
   const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();
   draft.request = { id: requestId, signature };
   draft.sending = true;
@@ -3318,7 +3387,9 @@ $('composer').addEventListener('submit', async ev => {
   updateSend();
   mentionBox.classList.add('hidden');
   try {
-    await api('api/chat', { ...pair(scope), version: displayedChat.version, requestId, text, images });
+    const result = await api('api/chat', { ...pair(scope), version: displayedChat.version, requestId, text, images,
+      ...(mode === 'discussion' && { mode }) });
+    if (!result.runId || keyOf(result) !== keyOf(scope)) throw new Error('Запуск сообщения не подтверждён.');
     const active = showing(scope);
     if ((active ? input.value : draft.value) === value) {
       draft.value = '';
@@ -3340,13 +3411,272 @@ $('composer').addEventListener('submit', async ev => {
     if (current(scope)) {
       chatNotice(error.message, true);
       if (error.status === 409) loadHistory({ scope });
+      if ([409, 503].includes(error.status)) refreshChatQueue(scope);
     }
   } finally {
     draft.sending = false;
     saveDraft(scope);
     if (showing(scope)) updateSend();
   }
+}
+$('composer').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!$('send-btn').disabled) sendMessage();
 });
+$('discuss-btn').addEventListener('click', () => sendMessage('discussion'));
+
+let queueLoad = 0;
+async function refreshChatQueue(scope = selected) {
+  if (!scope || !current(scope) || !displayedChat) return;
+  const request = ++queueLoad;
+  try {
+    const queue = await api(chatPath('chat/queue', scope), undefined, AbortSignal.timeout(10_000));
+    if (!current(scope) || request !== queueLoad || keyOf(queue) !== keyOf(scope)) return;
+    if (!Array.isArray(queue.items) || !Array.isArray(queue.receipts)) return;
+    const draft = stateFor(scope);
+    draft.queue = queue;
+    if (draft.queueRequest) {
+      const confirmed = [...queue.items, ...queue.receipts].find(row => row.requestId === draft.queueRequest.body.requestId);
+      if (confirmed) confirmQueueRequest(scope, confirmed);
+    }
+    if (draft.queueCancel && queue.receipts.some(row =>
+      row.queueId === draft.queueCancel.queueId && row.status === 'cancelled')) confirmQueueCancel(scope);
+    paintChatQueue(scope);
+    updateSend();
+    return queue;
+  } catch (error) {
+    if (!current(scope) || request !== queueLoad) return;
+    if ([401, 403, 404].includes(error.status)) {
+      delete stateFor(scope).queue;
+      paintChatQueue(scope);
+      updateSend();
+    }
+  }
+}
+
+function queueReceipt(row, scope, requestId) {
+  return row.queueId && row.requestId === requestId && keyOf(row) === keyOf(scope) &&
+    ['waiting', 'reserved', 'running', 'needs-review', 'completed', 'failed', 'cancelled'].includes(row.status);
+}
+
+function confirmQueueRequest(scope, row) {
+  const draft = stateFor(scope);
+  const attempt = draft.queueRequest;
+  if (!attempt || !queueReceipt(row, scope, attempt.body.requestId)) return false;
+  delete draft.queueRequest;
+  if (draft.request?.id === row.requestId) delete draft.request;
+  if (row.status !== 'cancelled') {
+    // Typing and uploading may continue while the server saves the request.
+    if (draft.version === attempt.draftVersion && draft.value === attempt.value) {
+      draft.value = '';
+      draft.start = draft.end = 0;
+      draft.version++;
+      delete draft.voiceUndo;
+      if (showing(scope)) input.value = '';
+    }
+    for (const attachment of [...draft.attachments]) {
+      if (attempt.body.images.includes(attachment.id)) removeAttachment(scope, attachment);
+    }
+  }
+  saveDraft(scope);
+  if (showing(scope)) {
+    if ($('chat-notice').textContent.startsWith('Постановка в очередь')) chatNotice('');
+    autosize();
+    updateSend();
+  }
+  return true;
+}
+
+async function submitQueue(retry = false) {
+  const scope = selected;
+  if (!displayedChat || !scope) return;
+  const draft = stateFor(scope);
+  if (draft.sending) return;
+  if (!retry) {
+    if ($('queue-btn').hidden || $('queue-btn').disabled) return;
+    saveDraft(scope);
+    const images = draft.attachments.map(item => item.id);
+    const text = draft.value.trim();
+    const signature = JSON.stringify([text, images]);
+    const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();
+    draft.queueRequest = { value: draft.value, draftVersion: draft.version, body: {
+      ...pair(scope), version: displayedChat.version, requestId, mode: 'execute', text, images,
+    } };
+    saveDraft(scope);
+  }
+  const attempt = draft.queueRequest;
+  if (!attempt) return;
+  draft.sending = true;
+  chatNotice('');
+  updateSend();
+  try {
+    if (retry) await refreshChatQueue(scope);
+    if (draft.queueRequest !== attempt) return;
+    const receipt = await api('api/chat/queue', attempt.body, AbortSignal.timeout(10_000));
+    if (draft.queueRequest === attempt && !confirmQueueRequest(scope, receipt))
+      throw new Error('Постановка в очередь не подтверждена.');
+  } catch (error) {
+    if (draft.queueRequest === attempt) {
+      if (error.status >= 400 && error.status < 500) {
+        delete draft.queueRequest;
+        if (error.status === 409 && current(scope)) loadHistory({ scope });
+      }
+      if (current(scope)) chatNotice(error.status ? error.message :
+        'Постановка в очередь не подтверждена. Сверьте ожидание после восстановления связи.', true);
+    }
+  } finally {
+    draft.sending = false;
+    saveDraft(scope);
+    if (showing(scope)) updateSend();
+    if (showing(scope)) await refreshChatQueue();
+  }
+}
+
+$('queue-btn').addEventListener('click', () => submitQueue());
+$('queue-retry').addEventListener('click', () => submitQueue(true));
+
+function queueDraftImages(draft, row) {
+  return row.images.filter(id => !draft.attachments.some(item => item.id === id));
+}
+
+function canRestoreQueueDraft(draft, row) {
+  return (!row.text || !draft.value) && draft.attachments.length + queueDraftImages(draft, row).length <= MAX_IMAGES;
+}
+
+function restoreQueueDraft(scope, row, focus = false) {
+  const draft = stateFor(scope);
+  if (!canRestoreQueueDraft(draft, row)) return false;
+  if (row.text) {
+    draft.value = row.text;
+    draft.start = draft.end = row.text.length;
+    draft.version++;
+    draft.edited = true;
+    delete draft.voiceUndo;
+    if (showing(scope)) {
+      input.value = draft.value;
+      input.setSelectionRange(draft.start, draft.end);
+    }
+  }
+  for (const id of queueDraftImages(draft, row)) {
+    const image = savedAttachment(scope, { id });
+    draft.attachments.push(image);
+    if (showing(scope)) pendingBox.append(image.node);
+  }
+  if (showing(scope)) {
+    autosize();
+    if (focus) input.focus({ preventScroll: true });
+    updateSend();
+  }
+  return true;
+}
+
+function confirmQueueCancel(scope) {
+  const draft = stateFor(scope);
+  const row = draft.queueCancel;
+  if (!row) return;
+  delete draft.queueCancel;
+  if (draft.queue) draft.queue.items = draft.queue.items.filter(item => item.queueId !== row.queueId);
+  if (!restoreQueueDraft(scope, row)) draft.recovered.push(row);
+  saveDraft(scope);
+  if (showing(scope) && $('chat-notice').textContent.startsWith('Отмена ожидания')) chatNotice('');
+}
+
+async function cancelQueue(scope, row) {
+  if (!current(scope) || !displayedChat) return;
+  const draft = stateFor(scope);
+  if (draft.cancelling || (draft.queueCancel && draft.queueCancel.queueId !== row.queueId)) return;
+  draft.queueCancel = { queueId: row.queueId, requestId: row.requestId, text: row.text, images: row.images };
+  draft.cancelling = true;
+  chatNotice('');
+  saveDraft(scope);
+  paintChatQueue(scope);
+  try {
+    const receipt = await api('api/chat/queue/cancel', { ...pair(scope), version: draft.queue.version, queueId: row.queueId },
+      AbortSignal.timeout(10_000));
+    if (!queueReceipt(receipt, scope, row.requestId) || receipt.queueId !== row.queueId || receipt.status !== 'cancelled')
+      throw new Error('Отмена ожидания не подтверждена.');
+    if (showing(scope)) ++queueLoad;
+    confirmQueueCancel(scope);
+    if (showing(scope)) paintChatQueue(selected);
+  } catch (error) {
+    if (draft.queueCancel) {
+      if (error.status >= 400 && error.status < 500) delete draft.queueCancel;
+      if (current(scope)) chatNotice(error.status ? error.message :
+        'Отмена ожидания не подтверждена. Сверяем состояние очереди.', true);
+    }
+  } finally {
+    draft.cancelling = false;
+    saveDraft(scope);
+    if (showing(scope)) {
+      await refreshChatQueue();
+      if (showing(scope)) paintChatQueue(selected);
+    }
+  }
+}
+
+function paintChatQueue(scope) {
+  const container = $('chat-queue');
+  const draft = stateFor(scope);
+  const shown = new Set(renderedEntries.filter(e => e.role === 'user' && e.kind !== 'steer').map(e => e.requestId));
+  const items = (draft.queue?.items ?? []).filter(row => !shown.has(row.requestId) || row.status === 'needs-review');
+  const failed = (draft.queue?.receipts ?? []).filter(row => row.status === 'failed' && shown.has(row.requestId));
+  const view = displayedChat ? [keyOf(scope), items, draft.recovered, failed, draft.cancelling, draft.queueCancel?.queueId,
+    items.filter(row => shown.has(row.requestId)).map(row => row.queueId)] : [];
+  const signature = JSON.stringify(view);
+  if (!items.length && !failed.length && !draft.recovered.length && container.hidden) return;
+  if (queueView === signature) return;
+  queueView = signature;
+  const focusKey = container.contains(document.activeElement) ? document.activeElement.dataset.queueAction : undefined;
+  resizeChatPanels(() => {
+    container.replaceChildren();
+    container.hidden = !displayedChat || !(items.length || failed.length || draft.recovered.length);
+    if (container.hidden) return;
+    for (const row of items) {
+      const card = shown.has(row.requestId) ? el('div', 'msg user') : bubble('user', row.text, row.createdAt, row.images);
+      card.classList.add('queue-row');
+      const content = el('div', 'message-content');
+      content.append(...card.childNodes);
+      card.append(content);
+      const label = {
+        waiting: 'Позиция ' + row.position + ' · ' + row.reason,
+        reserved: 'Подготовка к запуску', running: 'Выполняется', 'needs-review': 'Нужна проверка',
+      }[row.status];
+      card.append(el('div', 'meta', label));
+      if (row.status === 'waiting' || (row.status === 'needs-review' && !row.runId)) {
+        const cancel = action('Отменить ожидание', () => cancelQueue(scope, row));
+        cancel.dataset.queueAction = row.queueId;
+        cancel.setAttribute('aria-disabled', Boolean(draft.cancelling ||
+          draft.queueCancel && draft.queueCancel.queueId !== row.queueId));
+        card.append(cancel);
+      }
+      container.append(card);
+    }
+    for (const row of draft.recovered) {
+      const card = bubble('user', row.text, undefined, row.images);
+      card.classList.add('queue-row');
+      const content = el('div', 'message-content');
+      content.append(...card.childNodes);
+      card.append(content);
+      card.append(el('div', 'meta', 'Ожидание отменено. Освободите черновик, чтобы вернуть сообщение.'));
+      const restore = action('Вернуть в черновик', () => {
+        if (!restoreQueueDraft(scope, row, true)) return;
+        draft.recovered.splice(draft.recovered.indexOf(row), 1);
+        saveDraft(scope);
+        paintChatQueue(scope);
+      });
+      restore.dataset.restore = restore.dataset.queueAction = row.queueId;
+      restore.disabled = !canRestoreQueueDraft(draft, row);
+      card.append(restore);
+      container.append(card);
+    }
+    if (failed.length) container.append(el('p', 'workspace-status bad', 'Не удалось получить ответ на сообщение из очереди.'));
+  });
+  if (focusKey) {
+    const target = Array.from(container.querySelectorAll('[data-queue-action]'))
+      .find(node => node.dataset.queueAction === focusKey) ?? input;
+    target.focus({ preventScroll: true });
+  }
+}
 
 function paintSteerDraft(keepScroll = false) {
   const stick = keepScroll && nearBottom();
@@ -4662,12 +4992,28 @@ $('topic-new').addEventListener('click', () => {
   const project = chooseProjectField(browseProject);
   const title = editor('input', '', 200);
   let attempt;
-  dialog('Новый чат', [labeled('Проект', project), labeled('Название темы', title)], 'Создать чат', async () => {
+  const optional = el('small', '', 'Необязательно');
+  optional.id = 'topic-title-optional';
+  title.setAttribute('aria-describedby', optional.id);
+  dialog('Новый чат', [labeled('Проект', project), labeled('Название темы', title), optional], 'Создать чат', async () => {
     const body = { projectId: project.value, title: title.value.trim() };
     const signature = JSON.stringify(body);
     if (attempt?.signature !== signature) attempt = { signature, requestId: newRequestId() };
     const topic = await api('api/chats', { ...body, requestId: attempt.requestId });
     await openCreated(topic);
+    if (showing(topic) && !displayedChat) {
+      stateFor(topic).edited = true;
+      saveDraft(topic);
+    }
+    const focus = showing(topic) && displayedChat && currentTab === 'chat';
+    topicModal.close();
+    if (focus) input.focus({ preventScroll: true });
+    return false;
+  });
+  title.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    $('workspace-dialog-actions').lastElementChild.click();
   });
   title.focus();
 });
@@ -6881,7 +7227,10 @@ document.addEventListener('visibilitychange', () => {
   refreshPanel();
 });
 setInterval(() => {
-  if (document.visibilityState === 'visible') refreshPanel();
+  if (document.visibilityState === 'visible') {
+    refreshPanel();
+    if (currentTab === 'chat') refreshChatQueue();
+  }
 }, 15_000);
 
 async function openWorkspace() {
