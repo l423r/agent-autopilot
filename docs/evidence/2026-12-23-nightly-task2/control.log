@@ -1,0 +1,111 @@
+Wed Dec 23 20:06:59 UTC 2026
+node --test test/control-access.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/fb3dde00-f475-4d33-9b17-c8133d0c420d-Task_2 Node=v22.23.3 git version 2.43.0 build=source linux=x86_64
+79ab11b3318fff54066d58d01332d503f3afec3f
+ M README.md
+ M lib/commands.mjs
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/overview.mjs
+ M lib/plan-intake.mjs
+ M lib/plan.mjs
+ M lib/projects.mjs
+ M lib/prompt.mjs
+ M lib/queue.mjs
+ M lib/report-events.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-state.mjs
+ M planner-task-prompt.md
+ M prompt-codex.md
+ M prompt.md
+ M test/release-center.test.mjs
+ M web/control.mjs
+ M web/ideas-plan.mjs
+ M web/planner-prompt.md
+ M web/release-operations.mjs
+ M web/reports.mjs
+ M web/server.mjs
+?? test/nightly-gates.test.mjs
+e897c8262f457f60b98fb4523fc32c4735a4d6f97095672b37a7ecec4259754e  README.md
+b38ed8d3019f48e6ae6ef6bf180148ff8682aea07afb78ab6ccce9974c011fe6  lib/commands.mjs
+d37d6a26ca72a627beda8b5945bc95b8cf1a80e7fedac571f30ac7703bf5430b  lib/dispatcher.mjs
+bbbdedd8b4c423b1c2377e1bda5fabfa9fbd6b8d711c33d4fdaae51b5ce20800  lib/evening-queue.mjs
+fdbe0bc9afd3539c3bb015a74577daa1031df82e343255e5d92fb1102e35aa44  lib/overview.mjs
+eaf4a040c27856250080e768b4e1781e84fc0d1b77d01ab23fd1de0000ad8e5b  lib/plan-intake.mjs
+477e82250d87b158e95ef6f9a605b62508f98c8b19cef8f3a8ec26ac38919bf6  lib/plan.mjs
+d14e9063e7b3b6e1382fe351522334b0ed3edf00d7fce4ebb5158d5c8a6a5891  lib/projects.mjs
+70c82b720312fe0c61ee25d0a95a83aaf4e1fc6d6d3ae6f8c13ddc6c1fece2d8  lib/prompt.mjs
+566bf9e89211de0ea441ee8bbbc5fe4059c30b0888171b5229f5c44a1fddf356  lib/queue.mjs
+d02f5c1c5751fb1b3d7cfb7e62189841126d3c6563a14fa75dc99a8121ff07ee  lib/report-events.mjs
+b7c8cb6b62b7ee164704ef3e8b1e8224da75834bea5181672cc49a3f096f9f44  lib/worker-snapshot.mjs
+a26c7c30d0c7015d3181673f62638d8e31341d1e3d1adb62a4112a572df22ba0  lib/worker-state.mjs
+167e122e63dda506bff7e5ef18de70fe44a064d1cc711b00b3c6f2568843e4e3  planner-task-prompt.md
+8afea4d29ead123f848bb684d0929650bd746f25265f09ad1e2a27f3d6edd957  prompt-codex.md
+80d7e11a8decbe21a852ae69de1e589f837564e9b6ea08ec157c93cc63482a41  prompt.md
+6c584d5ca56f55b65f663461581e2bf635635995be521b73b5f0f7c135b4c459  test/nightly-gates.test.mjs
+2962410a34201afab98d5a17878723ed2cea00d280db82d2f2c467c41774dc4c  test/release-center.test.mjs
+c491d2039bbec26c247393555ef120bf82318e5e9921f1148c20d5cde78ade8f  web/control.mjs
+dedcc05706d25a7fac8f61a4de10f8ab6f98ea45da3195047d1e0f7af3d63b39  web/ideas-plan.mjs
+11ad55b2125b60cc1e6decda116e29e7f29b8efb12ffb3af21849558b86d3968  web/planner-prompt.md
+c441c3090be2012916c54ee3adda0b2af77350ea6982e8d31d16f753e03de83f  web/release-operations.mjs
+3889c410bc7bcf80cda164fcca8228304ecb8ff9d9cd730ab1d03b97d3b96d83  web/reports.mjs
+ac6be78004ae5171ec2aec09f6f0ffaf00a4f849a1c99682fd21e9ed5883bcff  web/server.mjs
+TAP version 13
+# Subtest: empty startup creates one private snapshot, repeated migration preserves it
+ok 1 - empty startup creates one private snapshot, repeated migration preserves it
+  ---
+  duration_ms: 216.610636
+  type: 'test'
+  ...
+# Subtest: additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+ok 2 - additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+  ---
+  duration_ms: 547.206678
+  type: 'test'
+  ...
+# Subtest: stable IDs isolate namesakes, runs, releases and existing task conversations
+ok 3 - stable IDs isolate namesakes, runs, releases and existing task conversations
+  ---
+  duration_ms: 413.155185
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+ok 4 - Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+  ---
+  duration_ms: 4256.774721
+  type: 'test'
+  ...
+# Subtest: control routes reject symlink substitutions, including after a valid write
+ok 5 - control routes reject symlink substitutions, including after a valid write
+  ---
+  duration_ms: 4071.006457
+  type: 'test'
+  ...
+# Subtest: project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 6 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+  ---
+  duration_ms: 10064.619243
+  type: 'test'
+  ...
+# Subtest: Caddy protects curator settings, freezes the series and serializes owner actions
+ok 7 - Caddy protects curator settings, freezes the series and serializes owner actions
+  ---
+  duration_ms: 4221.608173
+  type: 'test'
+  ...
+# Subtest: curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 8 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+  ---
+  duration_ms: 9000.22988
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34080.968
+exit=0

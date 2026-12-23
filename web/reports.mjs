@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { nextTask, parsePlan, planTitle } from '../lib/plan.mjs';
+import { planView, nextTask, parsePlan, planTitle } from '../lib/plan.mjs';
 import { canonicalPath, planIdFor } from '../lib/plan-id.mjs';
 import { effectiveConfig, findPlan, listProjects } from '../lib/projects.mjs';
 import { loadQueue } from '../lib/queue.mjs';
@@ -202,7 +202,7 @@ function currentWork(cfg, project) {
       if (!regularPath(path)) throw new Error('План недоступен');
       const markdown = readFileSync(path, 'utf8');
       row.title = planTitle(markdown, p.planPath);
-      next = nextTask(parsePlan(markdown));
+      next = nextTask(parsePlan(planView(markdown, p)));
     } catch {
       current.blocked.push({ ...row, reason: 'План недоступен' });
       continue;
@@ -216,7 +216,7 @@ function currentWork(cfg, project) {
     if (p.manualHold || workers?.blocks[planId] || ['halted', 'auth', 'paused', 'sleeping'].includes(p.status) || p.paused)
       current.blocked.push({ ...row, reason: p.reason || (p.paused ? 'Пауза' : 'Нужна проверка') });
     else if (p.question || next?.kind === 'user') current.waiting.push({ ...row, question: p.question });
-    else if (next) current.tasks.push(row);
+    else if (next) current.tasks.push(p.group ? { ...row, taskTitle: p.reason } : row);
   }
   if (workers && (workers.block || workers.paused) && current.tasks.length)
     current.blocked.push({ reason: workers.block || 'Пауза' });

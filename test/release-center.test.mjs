@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { renameSync, statSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -233,7 +234,15 @@ test('Caddy authorizes only explicit project-bound confirmations and rechecks th
 
 test('one dispatch per confirmation, independent environment locks, rollback and health verification', async t => {
   const { procedure, demo, calls, prod } = simulation();
-  const { get, post, stateDir } = await fixture(t, procedure);
+  const { get, post, stateDir, head } = await fixture(t, procedure);
+  const branch = execFileSync('git', ['symbolic-ref', 'HEAD'], { cwd: procedure.projectDir, encoding: 'utf8' }).trim();
+  const inputs = { projectDir: procedure.projectDir, branch, revision: head,
+    build: 'v4', command: 'full', environment: 'test', dependencies: 'lock', coverage: 'all', content: head };
+  prod.deploy.inputs = inputs;
+  prod.deploy.base = null;
+  prod.deploy.proof = { inputs, revision: head, command: 'full', environment: 'test', tests: 3, passed: 3,
+    exitCode: 0, complete: true, log: 'suite.log', failed: 0, skipped: 0, todo: 0, cancelled: 0,
+    review: { inputs, base: null, approved: true, fresh: true, sessionId: randomUUID(), log: 'review.log' } };
   const view = await (await get()).json();
   const deploy = command(view);
   const prodDeploy = command(view, 'prod');

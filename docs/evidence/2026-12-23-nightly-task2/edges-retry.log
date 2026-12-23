@@ -1,0 +1,170 @@
+Wed Dec 23 20:03:31 UTC 2026
+node --test --test-name-pattern='^(a report write failure keeps the artifact pending until a successful retry|same revision with changed dependencies or coverage needs a new group|demo skips visual only for unchanged UI and verifies smoke and data after deployment|failed or incomplete checks never authorize release even with optimistic counters|afan1 demo requires exact day checks and preserves the pending night and production block|production rechecks branch proof on confirmation and refuses outdated coverage|urgent production runs the cycle only on valid confirmation and stops on a finding|dispatcher orders one fresh branch review before one full suite for two plans|urgent and risk checks share only exact evidence and preserve stability repeats|a change or finding after review blocks the suite and invalidates earlier evidence|two plans get distinct automatic reports linked to one immutable verified group)$' test/nightly-gates.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/fb3dde00-f475-4d33-9b17-c8133d0c420d-Task_2 Node=v22.23.3 git version 2.43.0 build=source linux=x86_64
+79ab11b3318fff54066d58d01332d503f3afec3f
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/overview.mjs
+ M lib/plan-intake.mjs
+ M lib/plan.mjs
+ M lib/projects.mjs
+ M lib/prompt.mjs
+ M lib/queue.mjs
+ M lib/report-events.mjs
+ M lib/worker-snapshot.mjs
+ M planner-task-prompt.md
+ M prompt-codex.md
+ M prompt.md
+ M test/release-center.test.mjs
+ M web/control.mjs
+ M web/ideas-plan.mjs
+ M web/planner-prompt.md
+ M web/release-operations.mjs
+ M web/reports.mjs
+ M web/server.mjs
+?? test/nightly-gates.test.mjs
+2a6fb515e8576b728ce95767d8cbb820f22b709cf71660abe5606ac6f014c685  README.md
+d37d6a26ca72a627beda8b5945bc95b8cf1a80e7fedac571f30ac7703bf5430b  lib/dispatcher.mjs
+45ce21919b985ee16ad766f2f38d0c80832c01fd22f3296be86cae3f886dcfb6  lib/evening-queue.mjs
+fdbe0bc9afd3539c3bb015a74577daa1031df82e343255e5d92fb1102e35aa44  lib/overview.mjs
+eaf4a040c27856250080e768b4e1781e84fc0d1b77d01ab23fd1de0000ad8e5b  lib/plan-intake.mjs
+477e82250d87b158e95ef6f9a605b62508f98c8b19cef8f3a8ec26ac38919bf6  lib/plan.mjs
+d14e9063e7b3b6e1382fe351522334b0ed3edf00d7fce4ebb5158d5c8a6a5891  lib/projects.mjs
+70c82b720312fe0c61ee25d0a95a83aaf4e1fc6d6d3ae6f8c13ddc6c1fece2d8  lib/prompt.mjs
+b1f8bf677d86809e7836dd512475923113d5219b430bfd9dbe67f84312b60ca4  lib/queue.mjs
+8f887bbd9c5283ed95d930c33dc36abe8a5c9e5cc33557364919cb8e5c1fa2fb  lib/report-events.mjs
+5701b325e7c95931fa858e530f1e364bdb90dab53d1a75291a626db7f43aa65b  lib/worker-snapshot.mjs
+4d2d856ad72f405eff98dc88d0e2e90a8a0ccf48fd7406b47fb310fb7c8b1bb2  planner-task-prompt.md
+b6efa2f4cb1e38fab913cdbf58599699df52690fb9f6aa628353e4c49710e680  prompt-codex.md
+7f11e44f4d88cb171a5895c8df8b6f1058314c0f419719667811c1ad0806d65e  prompt.md
+65a76ea4e61f2e354365f214a356c5f45342527498c22457fd86150563c7b420  test/nightly-gates.test.mjs
+2962410a34201afab98d5a17878723ed2cea00d280db82d2f2c467c41774dc4c  test/release-center.test.mjs
+c491d2039bbec26c247393555ef120bf82318e5e9921f1148c20d5cde78ade8f  web/control.mjs
+dedcc05706d25a7fac8f61a4de10f8ab6f98ea45da3195047d1e0f7af3d63b39  web/ideas-plan.mjs
+c15e63f79e42237af8f3844d2f0a95a52981e9394c97bf517c04a571468f0b99  web/planner-prompt.md
+624b9a2d7669ca4f7a8189c254a4a62595513c8d2205f808d16a7f4550e2d0d5  web/release-operations.mjs
+3889c410bc7bcf80cda164fcca8228304ecb8ff9d9cd730ab1d03b97d3b96d83  web/reports.mjs
+ac6be78004ae5171ec2aec09f6f0ffaf00a4f849a1c99682fd21e9ed5883bcff  web/server.mjs
+TAP version 13
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Не удалось сохранить событие отчёта invalid
+# Subtest: two plans get distinct automatic reports linked to one immutable verified group
+not ok 1 - two plans get distinct automatic reports linked to one immutable verified group
+  ---
+  duration_ms: 1205.199458
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+\u0020\u0020\u0020\u0020
+    'pending' !== 'plan'
+\u0020\u0020\u0020\u0020
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'plan'
+  actual: 'pending'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:167:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: dispatcher orders one fresh branch review before one full suite for two plans
+ok 2 - dispatcher orders one fresh branch review before one full suite for two plans
+  ---
+  duration_ms: 1221.359744
+  type: 'test'
+  ...
+# Subtest: urgent and risk checks share only exact evidence and preserve stability repeats
+ok 3 - urgent and risk checks share only exact evidence and preserve stability repeats
+  ---
+  duration_ms: 4.919845
+  type: 'test'
+  ...
+# Subtest: a change or finding after review blocks the suite and invalidates earlier evidence
+ok 4 - a change or finding after review blocks the suite and invalidates earlier evidence
+  ---
+  duration_ms: 2.117694
+  type: 'test'
+  ...
+# Subtest: afan1 demo requires exact day checks and preserves the pending night and production block
+ok 5 - afan1 demo requires exact day checks and preserves the pending night and production block
+  ---
+  duration_ms: 1098.691404
+  type: 'test'
+  ...
+# Subtest: production rechecks branch proof on confirmation and refuses outdated coverage
+ok 6 - production rechecks branch proof on confirmation and refuses outdated coverage
+  ---
+  duration_ms: 1327.243716
+  type: 'test'
+  ...
+# Subtest: urgent production runs the cycle only on valid confirmation and stops on a finding
+ok 7 - urgent production runs the cycle only on valid confirmation and stops on a finding
+  ---
+  duration_ms: 1046.521658
+  type: 'test'
+  ...
+# Subtest: a report write failure keeps the artifact pending until a successful retry
+not ok 8 - a report write failure keeps the artifact pending until a successful retry
+  ---
+  duration_ms: 1064.328123
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:389:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/worker-snapshot.mjs:22:18)
+    validate (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/worker-snapshot.mjs:321:5)
+    file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/worker-snapshot.mjs:357:57
+    withStateLock (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/state-files.mjs:14:29)
+    updateWorkerState (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/worker-snapshot.mjs:344:10)
+    finishArtifact (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/report-events.mjs:204:3)
+    file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/report-events.mjs:251:5
+    withStateLock (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/state-files.mjs:22:20)
+    build (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/report-events.mjs:215:10)
+    retryReport (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/lib/report-events.mjs:257:10)
+  ...
+# Subtest: same revision with changed dependencies or coverage needs a new group
+ok 9 - same revision with changed dependencies or coverage needs a new group
+  ---
+  duration_ms: 1408.72007
+  type: 'test'
+  ...
+# Subtest: demo skips visual only for unchanged UI and verifies smoke and data after deployment
+ok 10 - demo skips visual only for unchanged UI and verifies smoke and data after deployment
+  ---
+  duration_ms: 1014.426534
+  type: 'test'
+  ...
+# Subtest: failed or incomplete checks never authorize release even with optimistic counters
+ok 11 - failed or incomplete checks never authorize release even with optimistic counters
+  ---
+  duration_ms: 947.136953
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 9
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10772.039798
+exit=1

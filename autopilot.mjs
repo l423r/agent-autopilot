@@ -8,7 +8,7 @@ import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { parsePlan, nextTask, allDone, taskBodies, taskSteps, planTitle } from './lib/plan.mjs';
+import { planView, parsePlan, nextTask, allDone, taskBodies, taskSteps, planTitle } from './lib/plan.mjs';
 import { classify, usageOf } from './lib/classify.mjs';
 import { decide, applyResult, resume, markRunning, preRun, STOPPED } from './lib/decide.mjs';
 import { pidRecord, livePid } from './lib/pidfile.mjs';
@@ -357,11 +357,16 @@ function acquireLock(cfg) {
   return true;
 }
 
+function statusPlan(target, workers) {
+  const markdown = readFileSync(resolve(target.projectDir, target.planPath), 'utf8');
+  return parsePlan(planView(markdown, workers?.plans[planIdFor(target)]));
+}
+
 function summary(cfg) {
   const s = loadState(cfg.stateDir);
   try {
     const context = nowContext(cfg, s);
-    return [...workerSummary(workerContext(cfg)), statusText(context.state, readPlan(cfg), context)].join('\n');
+    return [...workerSummary(workerContext(cfg)), statusText(context.state, statusPlan(cfg, loadWorkerState(cfg.stateDir)), context)].join('\n');
   } catch (err) {
     return `Статус: ${s.status}\nПлан не читается: ${err.message}`;
   }
@@ -661,7 +666,7 @@ async function runLoop(cfg, once) {
 function status(cfg) {
   const s = loadState(cfg.stateDir);
   const current = nowView(nowContext(cfg, s));
-  const plan = readPlan(cfg);
+  const plan = statusPlan(cfg, loadWorkerState(cfg.stateDir));
   const done = plan.tasks.filter(t => t.done).length;
   const next = nextTask(plan);
   let apk = null;
@@ -712,9 +717,10 @@ function executorLines(cfg, state) {
 
 // One row per queue entry: { target, done, total, waiting: task|null, error? }.
 function queueRows(cfg, items) {
+  const workers = loadWorkerState(cfg.stateDir);
   return items.map(target => {
     try {
-      const plan = readTarget(target);
+      const plan = statusPlan(target, workers);
       const next = allDone(plan) ? null : nextTask(plan);
       return { target, done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length, waiting: next?.kind === 'user' ? next : null };
     } catch (err) {

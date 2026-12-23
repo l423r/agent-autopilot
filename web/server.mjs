@@ -11,7 +11,7 @@ import { chatRoutes } from './chat-routes.mjs';
 import { fetchLimits, fetchCodexLimits } from './limits.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { codexHomeFor } from '../lib/codex-limits.mjs';
-import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies, withoutWorkload } from '../lib/plan.mjs';
+import { planView, planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies, withoutWorkload } from '../lib/plan.mjs';
 import { livePid } from '../lib/pidfile.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { loadState } from '../lib/state.mjs';
@@ -81,7 +81,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   const readPlanText = (projectDir, planPath) => {
     if (!projectDir) ({ projectDir, planPath } = effectiveConfig(cfg));
     const path = resolve(projectDir, planPath);
-    return { path, markdown: readFileSync(path, 'utf8') };
+    const plan = loadWorkerState(cfg.stateDir)?.plans[planIdFor({ projectDir, planPath })];
+    return { path, markdown: planView(readFileSync(path, 'utf8'), plan) };
   };
 
   // Keep the primary view for existing clients. Only a live assignment
@@ -102,7 +103,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       try {
         const error = projectError(project);
         if (error) return { name: project.name, error };
-        plans = listPlans(project).map(p => ({ ...p, planTitle: planTitle(readFileSync(resolve(project.projectDir, p.planPath), 'utf8'), p.planPath) }));
+        plans = listPlans(project, snapshot).map(p => ({ ...p, planTitle: planTitle(readFileSync(resolve(project.projectDir, p.planPath), 'utf8'), p.planPath) }));
       } catch (err) {
         return { name: project.name, error: err.message };
       }
@@ -135,7 +136,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       if (isRunning(running, target.projectDir, target.planPath)) row.running = true;
       try {
         const markdown = readFileSync(resolve(target.projectDir, target.planPath), 'utf8');
-        const plan = parsePlan(markdown);
+        const plan = parsePlan(planView(markdown, snapshot?.plans[row.planId]));
         const next = allDone(plan) ? null : nextTask(plan);
         Object.assign(row, { planTitle: planTitle(markdown, target.planPath), done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length });
         if (next?.kind === 'user') {

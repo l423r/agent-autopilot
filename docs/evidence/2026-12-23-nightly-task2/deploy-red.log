@@ -1,0 +1,149 @@
+Wed Dec 23 20:00:21 UTC 2026
+node --test --test-name-pattern='^(afan1 demo requires exact day checks and preserves the pending night and production block|production rechecks branch proof on confirmation and refuses outdated coverage|urgent production runs the cycle only on valid confirmation and stops on a finding)$' test/nightly-gates.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/fb3dde00-f475-4d33-9b17-c8133d0c420d-Task_2 Node=v22.23.3 git version 2.43.0 build=source linux=x86_64
+79ab11b3318fff54066d58d01332d503f3afec3f
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/overview.mjs
+ M lib/plan-intake.mjs
+ M lib/plan.mjs
+ M lib/projects.mjs
+ M lib/prompt.mjs
+ M lib/queue.mjs
+ M lib/report-events.mjs
+ M lib/worker-snapshot.mjs
+ M planner-task-prompt.md
+ M prompt-codex.md
+ M prompt.md
+ M web/control.mjs
+ M web/ideas-plan.mjs
+ M web/planner-prompt.md
+ M web/reports.mjs
+ M web/server.mjs
+?? test/nightly-gates.test.mjs
+2a6fb515e8576b728ce95767d8cbb820f22b709cf71660abe5606ac6f014c685  README.md
+d37d6a26ca72a627beda8b5945bc95b8cf1a80e7fedac571f30ac7703bf5430b  lib/dispatcher.mjs
+9590c40a6b32e84b1b14b2b4327a68bf11e692584abb83cea1a814b7aaa0cfbe  lib/evening-queue.mjs
+fdbe0bc9afd3539c3bb015a74577daa1031df82e343255e5d92fb1102e35aa44  lib/overview.mjs
+eaf4a040c27856250080e768b4e1781e84fc0d1b77d01ab23fd1de0000ad8e5b  lib/plan-intake.mjs
+cdc72d287197ce77cb39a48a20b2b6b9d8315e02e381222691766302431b968c  lib/plan.mjs
+d14e9063e7b3b6e1382fe351522334b0ed3edf00d7fce4ebb5158d5c8a6a5891  lib/projects.mjs
+70c82b720312fe0c61ee25d0a95a83aaf4e1fc6d6d3ae6f8c13ddc6c1fece2d8  lib/prompt.mjs
+ab6b6012bf45ab3c1242f7ce4b103413ccae9a50d9faf29e950315d68a0c2c55  lib/queue.mjs
+380a1a7e533c04ff1deaa51f883e7eaad1b577cd018ce087808ac6c33c26f4a0  lib/report-events.mjs
+19717c6f9b28752669d75f63828064e4a77fc35fd1f29e8e06884c42855a42b8  lib/worker-snapshot.mjs
+4d2d856ad72f405eff98dc88d0e2e90a8a0ccf48fd7406b47fb310fb7c8b1bb2  planner-task-prompt.md
+b6efa2f4cb1e38fab913cdbf58599699df52690fb9f6aa628353e4c49710e680  prompt-codex.md
+7f11e44f4d88cb171a5895c8df8b6f1058314c0f419719667811c1ad0806d65e  prompt.md
+fee8fc7c11e2670424859cce826ef494bd379e051bc9e2a78e49734178e6695c  test/nightly-gates.test.mjs
+c491d2039bbec26c247393555ef120bf82318e5e9921f1148c20d5cde78ade8f  web/control.mjs
+09cb6b7abe67505151c421cb97a2dabbf1642edc51480f17738fe1300e85d3a6  web/ideas-plan.mjs
+c15e63f79e42237af8f3844d2f0a95a52981e9394c97bf517c04a571468f0b99  web/planner-prompt.md
+3889c410bc7bcf80cda164fcca8228304ecb8ff9d9cd730ab1d03b97d3b96d83  web/reports.mjs
+ac6be78004ae5171ec2aec09f6f0ffaf00a4f849a1c99682fd21e9ed5883bcff  web/server.mjs
+TAP version 13
+# Subtest: afan1 demo requires exact day checks and preserves the pending night and production block
+not ok 1 - afan1 demo requires exact day checks and preserves the pending night and production block
+  ---
+  duration_ms: 1063.499133
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:314:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+\u0020\u0020\u0020\u0020
+    + {
+    +   action: 'deploy',
+    +   backup: 'snapshot',
+    +   dataChanges: 'none',
+    +   from: 'old',
+    +   recovery: 'restore',
+    +   to: '421d475f896b92a38d54ea995c4342e997a0c79f',
+    +   version: '28a01f43-af29-40d0-b0a7-95ec4800ca23.5375c4ba65303b8edc1f5acb62de8001610eff03b87b981a44d0c32b5b0c924d'
+    + }
+    - undefined
+\u0020\u0020\u0020\u0020
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+    action: 'deploy'
+    from: 'old'
+    to: '421d475f896b92a38d54ea995c4342e997a0c79f'
+    dataChanges: 'none'
+    backup: 'snapshot'
+    recovery: 'restore'
+    version: '28a01f43-af29-40d0-b0a7-95ec4800ca23.5375c4ba65303b8edc1f5acb62de8001610eff03b87b981a44d0c32b5b0c924d'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:320:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: production rechecks branch proof on confirmation and refuses outdated coverage
+not ok 2 - production rechecks branch proof on confirmation and refuses outdated coverage
+  ---
+  duration_ms: 984.332296
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:341:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+\u0020\u0020\u0020\u0020
+    + {
+    +   action: 'deploy',
+    +   backup: 'snapshot',
+    +   dataChanges: 'none',
+    +   from: 'old',
+    +   recovery: 'restore',
+    +   to: 'b61c2a21a6ae7460b02e23c4f66d6312f7b3e37d',
+    +   version: 'c6f57a81-0c09-46f2-b765-84fb2b33b26c.de3c9620f3946b33160a8862da15b1c07f2d80a11e711bfa1f1637453fafff74'
+    + }
+    - undefined
+\u0020\u0020\u0020\u0020
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+    action: 'deploy'
+    from: 'old'
+    to: 'b61c2a21a6ae7460b02e23c4f66d6312f7b3e37d'
+    dataChanges: 'none'
+    backup: 'snapshot'
+    recovery: 'restore'
+    version: 'c6f57a81-0c09-46f2-b765-84fb2b33b26c.de3c9620f3946b33160a8862da15b1c07f2d80a11e711bfa1f1637453fafff74'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:344:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: urgent production runs the cycle only on valid confirmation and stops on a finding
+not ok 3 - urgent production runs the cycle only on valid confirmation and stops on a finding
+  ---
+  duration_ms: 942.582732
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:361:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 409
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-fb3dde00-f475-4d33-9b17-c8133d0c420d/test/nightly-gates.test.mjs:377:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3370.497048
+exit=1

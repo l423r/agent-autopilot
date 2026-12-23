@@ -4,7 +4,7 @@ import { lstatSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { digest, fail, readLocalFile } from '../lib/memory-store.mjs';
 import { canonicalPath, planIdFor } from '../lib/plan-id.mjs';
-import { parsePlan, planTitle, withoutWorkload } from '../lib/plan.mjs';
+import { planView, parsePlan, planTitle, withoutWorkload } from '../lib/plan.mjs';
 import { listPlanPaths, listProjects } from '../lib/projects.mjs';
 import { reportEnvironment } from '../lib/report-data.mjs';
 import { projectReports } from '../lib/report-events.mjs';
@@ -80,7 +80,8 @@ function details(cfg, projectId, planId) {
   function markdown({ planPath }) {
     const bytes = readLocalFile(resolve(project.projectDir, planPath), Infinity);
     if (!bytes) fail(404);
-    return withoutWorkload(bytes.toString('utf8'));
+    const text = bytes.toString('utf8');
+    return withoutWorkload(planId ? planView(text, loadWorkerState(cfg.stateDir)?.plans[planId]) : text);
   }
   if (planId === undefined) return { plans: plans.map(p => ({ ...p, planTitle: planTitle(markdown(p), p.planPath) })) };
   const plan = plans.find(p => p.planId === planId);
