@@ -238,3 +238,32 @@ test('chat planning rules group small changes and retain workload, model and acc
     'после ревью и исправлений', 'визуальной проверке', 'view_image', '<!-- report: v1 -->'])
     assert.ok(chat.includes(rule), rule);
 });
+
+test('a real test named after its file counts, an empty Node file wrapper never does', t => {
+  const { cwd, run } = fixture(t, [file]);
+  writeFileSync(join(cwd, file), "import test from 'node:test'; test('one.test.mjs', () => {});");
+  const covered = run([first, second()]);
+  assert.equal(covered.status, 0, covered.stdout);
+  assert.deepEqual(JSON.parse(covered.stdout).batches[0].missing, []);
+  const empty = run([{ ...first, filter: 'unmatched' }]);
+  assert.equal(empty.status, 1);
+  assert.deepEqual(JSON.parse(empty.stdout).batches[0].missing, [file]);
+});
+
+test('the executor follows the selected plan from the prompt when no plan override is set', async t => {
+  const { promptTemplate } = await import('../lib/prompt.mjs');
+  const { buildPrompt } = await import('../lib/runner.mjs');
+  const { cwd } = fixture(t, [file]);
+  const cfg = { projectDir: cwd, planPath: 'selected plan.md', progressPath: 'selected.progress.md' };
+  const task = { id: 'Task 1', title: 'Run', kind: 'auto' };
+  const initial = '### Task 1: Run\n- [ ] step\n';
+  for (const path of ['plan.md', cfg.planPath]) writeFileSync(join(cwd, path), initial);
+  const prompt = buildPrompt(promptTemplate(task, 'claude', cfg), task, cfg);
+  const fake = fileURLToPath(new URL('./fixtures/fake-claude.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [fake, '-p', prompt], {
+    cwd, env: { ...process.env, FAKE_MODE: 'tick', FAKE_PLAN: '' }, encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(cwd, 'plan.md'), 'utf8'), initial);
+  assert.equal(readFileSync(join(cwd, cfg.planPath), 'utf8'), initial.replace('[ ]', '[x]'));
+});

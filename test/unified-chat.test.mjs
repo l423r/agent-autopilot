@@ -4,8 +4,7 @@ import { test } from 'node:test';
 import { workspace, button, input, hasPath } from './fixtures/chat-steer-workspace.mjs';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import * as curator from '../scripts/system-curator-release.mjs';
-import * as shell from '../scripts/unified-shell-release.mjs';
+import { curator, shell } from './fixtures/release-source.mjs';
 import { progress, rows } from './fixtures/progress-table.mjs';
 import { loadState, saveState } from '../lib/state.mjs';
 

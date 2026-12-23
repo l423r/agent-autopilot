@@ -4,8 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as curator from '../scripts/system-curator-release.mjs';
-import * as shell from '../scripts/unified-shell-release.mjs';
+import { curator, shell, releaseRoot } from './fixtures/release-source.mjs';
 import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
 import { fixture } from './fixtures/parallel.mjs';
 import { heartbeat } from '../lib/state.mjs';
@@ -28,13 +27,13 @@ test('both manifests pin the metrics route, collector and dependencies, only the
     server: manifest.inputs['web/server.mjs'], previous: page.previous, next: page.next }));
   assert.equal(page.curator, manifest.version);
   assert.equal(manifest.inputs['web/index.html'], curator.originalHtml);
-  assert.equal(page.inputs['web/index.html'], hash('web/index.html'));
+  assert.equal(page.inputs['web/index.html'], hash(join(releaseRoot, 'web/index.html')));
   assert.doesNotMatch(readFileSync(join(dir, 'next/web/index.html'), 'utf8'), /api\/server-metrics/);
   assert.match(html.toString(), /api\/server-metrics/);
   assert.equal(html.toString().match(/<figure class="server-metrics-chart">/g)?.length, 3);
   assert.ok(existsSync(module), 'web/server-metrics.mjs missing from Curator package');
   for (const name of [metrics, 'web/server.mjs', 'lib/state.mjs', 'lib/now.mjs', 'lib/worker-budget.mjs']) {
-    assert.equal(manifest.inputs[name], hash(name), name);
+    assert.equal(manifest.inputs[name], hash(join(releaseRoot, name)), name);
     assert.equal(page.inputs[name], manifest.inputs[name], name);
     for (const key of ['next', 'executor']) assert.equal(hash(join(dir, key, name)), manifest.inputs[name]);
     const changed = { ...manifest, inputs: { ...manifest.inputs, [name]: '0'.repeat(64) } };

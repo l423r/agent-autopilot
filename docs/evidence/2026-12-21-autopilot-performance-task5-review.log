@@ -1,0 +1,1428 @@
+Task 5 | Ubuntu 24.04 | UTC | trailing whitespace removed, shell arguments quoted
+All runs used the isolated tree mounted at /tmp/src. No outbound route.
+Local X11 packages extracted into the private layer after SHA-256 verification against apt metadata:
+x11-utils x11-xserver-utils xdotool libxdo3 libxxf86dga1
+Before the PGID check, xvfb-run ran without setsid -w. No changes to the host.
+Shell for the final run (bash stand npm test):
+set -eu
+d="$TMPDIR/review"
+id=$(mktemp -d "$d/stand.XXXXXX")
+mkdir -p "$id"/{home,tmp/src,var}
+chmod 1777 "$id"/{tmp,var}
+env -i HOME=/tmp/user TMPDIR=/var/tmp LANG=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file unshare --mount --pid --fork --mount-proc --net --ipc --propagation private bash -ec '
+layer=$1; stage=$2; shift 2
+for dir in bin lib/x86_64-linux-gnu; do
+  mount -t overlay overlay -o lowerdir="$layer/usr/$dir:/usr/$dir" "/usr/$dir"
+done
+mount --bind "$stage/tmp" /tmp
+mount --bind "$PWD" /tmp/src
+cd /tmp/src
+mount --bind "$stage/var" /var/tmp
+mkdir -m 700 "$HOME"
+ip link set lo up
+ip link add eth0 type dummy
+ip addr add 192.0.2.1/24 dev eth0
+ip link set eth0 up
+setsid -w xvfb-run -a -s "-screen 0 1440x900x24 -nolisten tcp" "$@"
+echo "isolation complete"
+' bash "$d/tools/layer" "$id" "$@"
+
+Input fingerprint (bash):
+set -eu
+echo "HEAD $(git rev-parse HEAD)"
+echo "Git $(git --version) Node $(node -v)"
+echo "Source checksum (sorted SHA-256 list excluding documentation, evidence, and Git metadata)"
+git ls-files --cached --others --exclude-standard -z -- lib web test scripts systemd package.json package-lock.json prompt.md prompt-codex.md planner-task-prompt.md autopilot.mjs README.md | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+echo "Dependencies"
+find node_modules -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+echo "Changed inputs"
+git ls-files -m -o --exclude-standard -z -- scripts test lib web | LC_ALL=C sort -z | xargs -0 sha256sum
+
+[inputs]
+HEAD 0de3101a2929f973711ab652b9ab96fba8221869
+Git git version 2.43.0 Node v22.23.3
+Source checksum (sorted SHA-256 list excluding documentation, evidence, and Git metadata)
+c88ec2f2bed261c483b5198cdfdd8c0df5a6667a80a8bffbbaf94bad5ef3c24a  -
+Dependencies
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+Changed inputs
+9560842e2ed6b49e365a55dcacc1a041ab9593b61e2734b1a3bce312e66eb51f  scripts/check-batches.mjs
+7d757b707456478cbfd28f9cee374ab24c88336cea045d62cb585b91e144d1f1  test/check-batches.test.mjs
+2b66211868ec9e346f130584455a453744cfbbee73be22a554b073d8824ecf1d  test/curator-recovery.test.mjs
+2c08f0b2288feee02024b81cbcc44492c8f42d681275ee425c9648d668da0e9f  test/fixtures/release-cli.mjs
+50f6271dfcf7334578ada84fab978d74113972a2fcdea92b29bfea07c838f4e4  test/fixtures/release-operator.mjs
+fde3e50cfb21c9ea4322fdcd8f3005baa2f013ae7e9922a6ea0e8a016c467a9a  test/fixtures/release-source.mjs
+798c078e1d4dc6be84a39b7d4c4311ef7ccf91d9890f7a5dba033569646663e5  test/server-metrics-release.test.mjs
+483956e578f7e2f66de1aa1abf72fef8aeb8112c38a77dc443e03adb37685c04  test/system-curator-release.test.mjs
+964bb7125a723f4d1cc185e9c30ec0f4a4b2512d21b55c9b6d1005b3682b968b  test/unified-chat.test.mjs
+e1ef243957ac060fbbda1af81cae8e1eaf9bcf9025e85bbde75f8044512b584f  test/unified-shell-release.test.mjs
+
+[environment]
+lo               UNKNOWN        127.0.0.1/8
+eth0             UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+xdotool version 3.20160805.1
+0de3101a2929f973711ab652b9ab96fba8221869
+v22.23.3
+10.9.9
+3
+ M scripts/check-batches.mjs
+ M test/check-batches.test.mjs
+ M test/curator-recovery.test.mjs
+ M test/fixtures/release-cli.mjs
+ M test/fixtures/release-operator.mjs
+ M test/server-metrics-release.test.mjs
+ M test/system-curator-release.test.mjs
+ M test/unified-chat.test.mjs
+ M test/unified-shell-release.test.mjs
+?? test/fixtures/release-source.mjs
+isolation complete
+
+[release-red]
+TZ=UTC node --test '--test-name-pattern=one-shot Curator|local decision policy|both manifests pin|archive pins|Chromium and protected Caddy' test/system-curator-release.test.mjs test/server-metrics-release.test.mjs test/curator-recovery.test.mjs test/unified-shell-release.test.mjs
+start=2026-12-23T00:06:14Z
+TAP version 13
+# Subtest: archive pins rolled-back receipt, original claim, finished, private backup and prior packages
+not ok 1 - archive pins rolled-back receipt, original claim, finished, private backup and prior packages
+  ---
+  duration_ms: 691.01844
+  type: 'test'
+  location: '/tmp/src/test/curator-recovery.test.mjs:81:1'
+  failureType: 'testCodeFailure'
+  error: 'incompatible-git'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/scripts/system-curator-release.mjs:66:46)
+    Module.build (file:///tmp/src/scripts/system-curator-release.mjs:207:5)
+    base (file:///tmp/src/test/curator-recovery.test.mjs:52:23)
+    TestContext.<anonymous> (file:///tmp/src/test/curator-recovery.test.mjs:83:39)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+not ok 2 - both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+  ---
+  duration_ms: 882.836834
+  type: 'test'
+  location: '/tmp/src/test/server-metrics-release.test.mjs:24:1'
+  failureType: 'testCodeFailure'
+  error: 'incompatible-git'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/scripts/system-curator-release.mjs:66:46)
+    Module.build (file:///tmp/src/scripts/system-curator-release.mjs:207:5)
+    build (file:///tmp/src/test/server-metrics-release.test.mjs:20:28)
+    TestContext.<anonymous> (file:///tmp/src/test/server-metrics-release.test.mjs:25:37)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: local decision policy stays pinned to the daemon without becoming an operator input
+not ok 3 - local decision policy stays pinned to the daemon without becoming an operator input
+  ---
+  duration_ms: 886.183642
+  type: 'test'
+  location: '/tmp/src/test/system-curator-release.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: 'incompatible-git'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/scripts/system-curator-release.mjs:66:46)
+    build (file:///tmp/src/scripts/system-curator-release.mjs:207:5)
+    TestContext.<anonymous> (file:///tmp/src/test/system-curator-release.test.mjs:33:20)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: one-shot Curator and shell use the reviewed service sources across later desktop changes
+not ok 4 - one-shot Curator and shell use the reviewed service sources across later desktop changes
+  ---
+  duration_ms: 77.173848
+  type: 'test'
+  location: '/tmp/src/test/system-curator-release.test.mjs:1256:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    lib/desktop-control.mjs
+    + actual - expected
+
+    + '1ad2d83942356f74d17cd86ff326c7e7941e1f3e18bb1fb2876ab9593a87a93f'
+    - '2f2c5b52dd00aeb6a13a26e784b0ebfa7b9338d1ece3e8e6b5831e04863ff024'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2f2c5b52dd00aeb6a13a26e784b0ebfa7b9338d1ece3e8e6b5831e04863ff024'
+  actual: '1ad2d83942356f74d17cd86ff326c7e7941e1f3e18bb1fb2876ab9593a87a93f'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/src/test/system-curator-release.test.mjs:1262:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+not ok 5 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 696.19791
+  type: 'test'
+  location: '/tmp/src/test/unified-shell-release.test.mjs:179:1'
+  failureType: 'testCodeFailure'
+  error: 'incompatible-git'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/scripts/system-curator-release.mjs:66:46)
+    Module.build (file:///tmp/src/scripts/system-curator-release.mjs:207:5)
+    TestContext.<anonymous> (file:///tmp/src/test/unified-shell-release.test.mjs:186:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2900.927645
+end=2026-12-23T00:06:17Z exit=1
+
+[release-green]
+TZ=UTC node --test '--test-name-pattern=one-shot Curator|local decision policy|both manifests pin|archive pins|Chromium and protected Caddy' test/system-curator-release.test.mjs test/server-metrics-release.test.mjs test/curator-recovery.test.mjs test/unified-shell-release.test.mjs
+start=2026-12-23T00:06:47Z
+TAP version 13
+# Subtest: archive pins rolled-back receipt, original claim, finished, private backup and prior packages
+ok 1 - archive pins rolled-back receipt, original claim, finished, private backup and prior packages
+  ---
+  duration_ms: 2416.810161
+  type: 'test'
+  ...
+# Subtest: both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+ok 2 - both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+  ---
+  duration_ms: 1679.403335
+  type: 'test'
+  ...
+# {"curator":"7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a","shell":"d7455519b128ee4bb9356d3528d73b198c7765d68e0859d716d5253db6f27c80","collector":true,"server":"916d56b83840380f0f892075937d8c2a6a4bfdc723ac560e6cffa5be4ecda6ff","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"89a428040a3951d460c4b39e15e243bd4f349ae9b2ea13e11d70906c4757a8ce"}
+# Subtest: local decision policy stays pinned to the daemon without becoming an operator input
+ok 3 - local decision policy stays pinned to the daemon without becoming an operator input
+  ---
+  duration_ms: 1897.447556
+  type: 'test'
+  ...
+# Subtest: one-shot Curator and shell use the reviewed service sources across later desktop changes
+ok 4 - one-shot Curator and shell use the reviewed service sources across later desktop changes
+  ---
+  duration_ms: 166.677439
+  type: 'test'
+  ...
+# Subtest: Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+ok 5 - Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback
+  ---
+  duration_ms: 10438.518725
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14682.186217
+isolation complete
+end=2026-12-23T00:07:02Z exit=0
+
+[coverage-red]
+TZ=UTC node --test '--test-name-pattern=real test named' test/check-batches.test.mjs
+start=2026-12-23T00:07:16Z
+TAP version 13
+# Subtest: a real test named after its file counts, an empty Node file wrapper never does
+not ok 1 - a real test named after its file counts, an empty Node file wrapper never does
+  ---
+  duration_ms: 387.799371
+  type: 'test'
+  location: '/tmp/src/test/check-batches.test.mjs:242:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"batches":[{"reasons":[],"files":["one.test.mjs"],"requirements":[{"id":"first","files":["one.test.mjs"]},{"id":"second","files":["one.test.mjs"]}],"exit":0,"complete":true,"missing":["one.test.mjs"]}]}
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/src/test/check-batches.test.mjs:246:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 548.740521
+end=2026-12-23T00:07:17Z exit=1
+
+[coverage-green]
+TZ=UTC node --test '--test-name-pattern=real test named|rejects empty matches' test/check-batches.test.mjs
+start=2026-12-23T00:07:38Z
+TAP version 13
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+ok 1 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 1619.616541
+  type: 'test'
+  ...
+# Subtest: a real test named after its file counts, an empty Node file wrapper never does
+ok 2 - a real test named after its file counts, an empty Node file wrapper never does
+  ---
+  duration_ms: 711.027585
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2483.809147
+isolation complete
+end=2026-12-23T00:07:40Z exit=0
+
+[review]
+TZ=UTC node --test test/check-batches.test.mjs test/runner.test.mjs test/web-chat.test.mjs test/docs.test.mjs test/performance-audit.test.mjs test/runs.test.mjs test/performance-pairs.test.mjs test/benchmark-performance.test.mjs
+start=2026-12-23T00:07:40Z
+TAP version 13
+# Subtest: measurement needs explicit isolation, a bounded pair count and no arbitrary command
+ok 1 - measurement needs explicit isolation, a bounded pair count and no arbitrary command
+  ---
+  duration_ms: 1514.713443
+  type: 'test'
+  ...
+# Subtest: each pair has separate cold and warm starts, order reverses, rates use wall time
+ok 2 - each pair has separate cold and warm starts, order reverses, rates use wall time
+  ---
+  duration_ms: 204.847342
+  type: 'test'
+  ...
+# Subtest: compare every TAP name, remove exactly the proven overlap and reject partial or skipped results
+ok 3 - compare every TAP name, remove exactly the proven overlap and reject partial or skipped results
+  ---
+  duration_ms: 18.949575
+  type: 'test'
+  ...
+# Subtest: bench runs both policies with fixed work, resource locks, delayed admission and Git refusal
+ok 4 - bench runs both policies with fixed work, resource locks, delayed admission and Git refusal
+  ---
+  duration_ms: 25594.332444
+  type: 'test'
+  ...
+# Subtest: release audit has 78 common names and one shared file, mapped to both requirements
+ok 5 - release audit has 78 common names and one shared file, mapped to both requirements
+  ---
+  duration_ms: 878.184103
+  type: 'test'
+  ...
+# Subtest: the two TMPDIR settings from the audit run the shared file twice in their own environments
+ok 6 - the two TMPDIR settings from the audit run the shared file twice in their own environments
+  ---
+  duration_ms: 719.728862
+  type: 'test'
+  ...
+# Subtest: each input is required and each change or explicit boundary splits adjacent lists
+ok 7 - each input is required and each change or explicit boundary splits adjacent lists
+  ---
+  duration_ms: 18.686719
+  type: 'test'
+  ...
+# Subtest: explicit repetitions run separately and a new invocation after an edit runs again
+ok 8 - explicit repetitions run separately and a new invocation after an edit runs again
+  ---
+  duration_ms: 983.127328
+  type: 'test'
+  ...
+# Subtest: a change to working files during checks invalidates the batch and restores original checks
+ok 9 - a change to working files during checks invalidates the batch and restores original checks
+  ---
+  duration_ms: 915.376339
+  type: 'test'
+  ...
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+ok 10 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 1687.093691
+  type: 'test'
+  ...
+# Subtest: cancellation and failure keep a nonzero result and later checks still run
+ok 11 - cancellation and failure keep a nonzero result and later checks still run
+  ---
+  duration_ms: 970.666287
+  type: 'test'
+  ...
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+ok 12 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 15.924175
+  type: 'test'
+  ...
+# Subtest: invalid input fails before spawning any test, including flags, env and escaping paths
+ok 13 - invalid input fails before spawning any test, including flags, env and escaping paths
+  ---
+  duration_ms: 981.104194
+  type: 'test'
+  ...
+# Subtest: a prior separate check changing installed dependencies prevents a later merge
+ok 14 - a prior separate check changing installed dependencies prevents a later merge
+  ---
+  duration_ms: 846.991469
+  type: 'test'
+  ...
+# Subtest: missing context and an explicitly separate command never merge in the CLI
+ok 15 - missing context and an explicitly separate command never merge in the CLI
+  ---
+  duration_ms: 1361.300869
+  type: 'test'
+  ...
+# Subtest: a nested suite reports actual tests and a failure never becomes success
+ok 16 - a nested suite reports actual tests and a failure never becomes success
+  ---
+  duration_ms: 1121.97863
+  type: 'test'
+  ...
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+ok 17 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 165.825104
+  type: 'test'
+  ...
+# Subtest: chat planning rules group small changes and retain workload, model and acceptance rules
+ok 18 - chat planning rules group small changes and retain workload, model and acceptance rules
+  ---
+  duration_ms: 1.057955
+  type: 'test'
+  ...
+# Subtest: a real test named after its file counts, an empty Node file wrapper never does
+ok 19 - a real test named after its file counts, an empty Node file wrapper never does
+  ---
+  duration_ms: 1363.990249
+  type: 'test'
+  ...
+# Subtest: config.example.json accounts parse with the real loader
+ok 20 - config.example.json accounts parse with the real loader
+  ---
+  duration_ms: 4.790667
+  type: 'test'
+  ...
+# Subtest: config.example.json shows the codex executor
+ok 21 - config.example.json shows the codex executor
+  ---
+  duration_ms: 3.086915
+  type: 'test'
+  ...
+# Subtest: README has the codex executor section
+ok 22 - README has the codex executor section
+  ---
+  duration_ms: 4.028077
+  type: 'test'
+  ...
+# Subtest: planner prompt tells the planner how to write steps for Codex
+ok 23 - planner prompt tells the planner how to write steps for Codex
+  ---
+  duration_ms: 0.764297
+  type: 'test'
+  ...
+# Subtest: README has the spare-account section with its setup, login and status lines
+ok 24 - README has the spare-account section with its setup, login and status lines
+  ---
+  duration_ms: 1.844029
+  type: 'test'
+  ...
+# Subtest: README documents the current status view and temporary-file cleanup
+ok 25 - README documents the current status view and temporary-file cleanup
+  ---
+  duration_ms: 4.589736
+  type: 'test'
+  ...
+# Subtest: README covers the panel release, controls and recovery with working local references
+ok 26 - README covers the panel release, controls and recovery with working local references
+  ---
+  duration_ms: 2.856668
+  type: 'test'
+  ...
+# Subtest: fixture reports overlapping completed runs and reproduces published aggregates separately
+ok 27 - fixture reports overlapping completed runs and reproduces published aggregates separately
+  ---
+  duration_ms: 234.175005
+  type: 'test'
+  ...
+# Subtest: clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+ok 28 - clips occupancy at UTC bounds, includes finish at cutoff and excludes censored runs
+  ---
+  duration_ms: 91.279111
+  type: 'test'
+  ...
+# Subtest: waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+ok 29 - waits use confirmed evidence only, merge duplicates and mark ambiguity across a restart
+  ---
+  duration_ms: 80.875634
+  type: 'test'
+  ...
+# Subtest: groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+ok 30 - groups by recorded dimensions, counts retries by plan and task, and separates closure from delivery
+  ---
+  duration_ms: 105.577164
+  type: 'test'
+  ...
+# Subtest: allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+ok 31 - allocates nested checks to their own phase and keeps missing or conflicting measurements unknown
+  ---
+  duration_ms: 96.552168
+  type: 'test'
+  ...
+# Subtest: empty data leaves duration and phase totals unknown, invalid input stays private
+ok 32 - empty data leaves duration and phase totals unknown, invalid input stays private
+  ---
+  duration_ms: 448.38173
+  type: 'test'
+  ...
+# Subtest: current plan holds are separate from idle time and stale wait state
+ok 33 - current plan holds are separate from idle time and stale wait state
+  ---
+  duration_ms: 89.243689
+  type: 'test'
+  ...
+# Subtest: rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+ok 34 - rejects conflicting ledger duplicates and does not infer a dispatcher version from a snapshot counter
+  ---
+  duration_ms: 112.595236
+  type: 'test'
+  ...
+# Subtest: aliases stay comparable across windows of one snapshot and quantiles use completed durations
+ok 35 - aliases stay comparable across windows of one snapshot and quantiles use completed durations
+  ---
+  duration_ms: 217.183351
+  type: 'test'
+  ...
+# Subtest: isolated run measures preparation, fake model, nested Node checks and local delivery
+ok 36 - isolated run measures preparation, fake model, nested Node checks and local delivery
+  ---
+  duration_ms: 397.226754
+  type: 'test'
+  ...
+# {"setup":{"ms":0,"runs":1},"model":{"ms":16,"runs":1},"checks":{"ms":210,"runs":1},"delivery":{"ms":1,"runs":1},"unknownMs":77}
+# Subtest: legacy stats text is preserved for an isolated runs.jsonl
+ok 37 - legacy stats text is preserved for an isolated runs.jsonl
+  ---
+  duration_ms: 318.731753
+  type: 'test'
+  ...
+# Subtest: one queued project then a late neighbour, experiment=false
+ok 38 - one queued project then a late neighbour, experiment=false
+  ---
+  duration_ms: 456.942932
+  type: 'test'
+  ...
+# Subtest: one queued project then a late neighbour, experiment=true
+ok 39 - one queued project then a late neighbour, experiment=true
+  ---
+  duration_ms: 463.644274
+  type: 'test'
+  ...
+# Subtest: ambiguous availability, paused neighbour and missing metrics do not justify a full mask
+ok 40 - ambiguous availability, paused neighbour and missing metrics do not justify a full mask
+  ---
+  duration_ms: 327.173565
+  type: 'test'
+  ...
+# trial {"experiment":false,"late":false,"cpus":"0-1","elapsedMs":2529,"admissionMs":null}
+# trial {"experiment":true,"late":false,"cpus":"0-2","elapsedMs":1217,"admissionMs":null}
+# trial {"experiment":false,"late":true,"cpus":"0-1","elapsedMs":2170,"admissionMs":51}
+# trial {"experiment":true,"late":true,"cpus":"0-2","elapsedMs":1535,"admissionMs":1399}
+# Subtest: runner keeps its original mask and measures the time to admit a late project
+ok 41 - runner keeps its original mask and measures the time to admit a late project
+  ---
+  duration_ms: 8361.640238
+  type: 'test'
+  ...
+# Subtest: nearest compatible neighbour skips locks, honours age, urgency and an explicit next plan
+ok 42 - nearest compatible neighbour skips locks, honours age, urgency and an explicit next plan
+  ---
+  duration_ms: 1799.065292
+  type: 'test'
+  ...
+# Subtest: resource limits, unknown masks and unpartitioned workloads cannot yield a second CPU lane
+ok 43 - resource limits, unknown masks and unpartitioned workloads cannot yield a second CPU lane
+  ---
+  duration_ms: 513.776396
+  type: 'test'
+  ...
+# Subtest: unverified test database, duplicate configuration and exclusive operations stay alone
+ok 44 - unverified test database, duplicate configuration and exclusive operations stay alone
+  ---
+  duration_ms: 329.668113
+  type: 'test'
+  ...
+# Subtest: aging cannot bypass journal, port, database or service locks
+ok 45 - aging cannot bypass journal, port, database or service locks
+  ---
+  duration_ms: 487.396607
+  type: 'test'
+  ...
+# Subtest: needs-solo and an aged exclusive task drain both places even with another compatible neighbour
+ok 46 - needs-solo and an aged exclusive task drain both places even with another compatible neighbour
+  ---
+  duration_ms: 517.235954
+  type: 'test'
+  ...
+# Subtest: empty queue, stale plans, pause and missing metrics leave no duplicate reservations
+ok 47 - empty queue, stale plans, pause and missing metrics leave no duplicate reservations
+  ---
+  duration_ms: 391.930987
+  type: 'test'
+  ...
+# Subtest: legacy assignments with no lane or worker identity are preserved across policy changes
+ok 48 - legacy assignments with no lane or worker identity are preserved across policy changes
+  ---
+  duration_ms: 260.825075
+  type: 'test'
+  ...
+# Subtest: fixed masks and reuse after the second worker exits on 7
+ok 49 - fixed masks and reuse after the second worker exits on 7
+  ---
+  duration_ms: 312.958558
+  type: 'test'
+  ...
+# Subtest: fixed masks and reuse after the second worker exits on 2,7
+ok 50 - fixed masks and reuse after the second worker exits on 2,7
+  ---
+  duration_ms: 425.735355
+  type: 'test'
+  ...
+# Subtest: fixed masks and reuse after the second worker exits on 0-2,5,7
+ok 51 - fixed masks and reuse after the second worker exits on 0-2,5,7
+  ---
+  duration_ms: 399.54063
+  type: 'test'
+  ...
+# Subtest: restart before spawn with rollback recovers the reservation once and retains the late project
+ok 52 - restart before spawn with rollback recovers the reservation once and retains the late project
+  ---
+  duration_ms: 1487.469909
+  type: 'test'
+  ...
+# Subtest: buildPrompt substitutes placeholders
+ok 53 - buildPrompt substitutes placeholders
+  ---
+  duration_ms: 2.909024
+  type: 'test'
+  ...
+# Subtest: captures output and exit code
+ok 54 - captures output and exit code
+  ---
+  duration_ms: 98.091902
+  type: 'test'
+  ...
+# Subtest: step report channel streams complete records for both executors independently of stdout
+ok 55 - step report channel streams complete records for both executors independently of stdout
+  ---
+  duration_ms: 1542.175241
+  type: 'test'
+  ...
+# Subtest: step report reader keeps counting after 64 KiB and skips an oversized partial record
+ok 56 - step report reader keeps counting after 64 KiB and skips an oversized partial record
+  ---
+  duration_ms: 107.403954
+  type: 'test'
+  ...
+# Subtest: optional step report failure (open) preserves the executor result and cleanup
+ok 57 - optional step report failure (open) preserves the executor result and cleanup
+  ---
+  duration_ms: 85.27943
+  type: 'test'
+  ...
+# Subtest: optional step report failure (read) preserves the executor result and cleanup
+ok 58 - optional step report failure (read) preserves the executor result and cleanup
+  ---
+  duration_ms: 690.065663
+  type: 'test'
+  ...
+# Subtest: optional step report failure (handler) preserves the executor result and cleanup
+ok 59 - optional step report failure (handler) preserves the executor result and cleanup
+  ---
+  duration_ms: 685.89054
+  type: 'test'
+  ...
+# Subtest: model adds --model to claude arguments
+ok 60 - model adds --model to claude arguments
+  ---
+  duration_ms: 105.674317
+  type: 'test'
+  ...
+# Subtest: no model → no --model
+ok 61 - no model → no --model
+  ---
+  duration_ms: 119.306642
+  type: 'test'
+  ...
+# Subtest: timeout kills process
+ok 62 - timeout kills process
+  ---
+  duration_ms: 511.615045
+  type: 'test'
+  ...
+# Subtest: killOrphan kills leftover child
+ok 63 - killOrphan kills leftover child
+  ---
+  duration_ms: 516.098832
+  type: 'test'
+  ...
+# Subtest: killOrphan ignores a pid recorded in another boot
+ok 64 - killOrphan ignores a pid recorded in another boot
+  ---
+  duration_ms: 210.198728
+  type: 'test'
+  ...
+# Subtest: codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+ok 65 - codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last
+  ---
+  duration_ms: 20.365609
+  type: 'test'
+  ...
+# Subtest: codex: no model, or a mark missing from codexModels → codex default model, no -m
+ok 66 - codex: no model, or a mark missing from codexModels → codex default model, no -m
+  ---
+  duration_ms: 32.484151
+  type: 'test'
+  ...
+# Subtest: CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+ok 67 - CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR
+  ---
+  duration_ms: 92.403577
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after ok
+ok 68 - claude: private TMPDIR is removed after ok
+  ---
+  duration_ms: 91.238531
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after error
+ok 69 - claude: private TMPDIR is removed after error
+  ---
+  duration_ms: 90.572503
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after signal
+ok 70 - claude: private TMPDIR is removed after signal
+  ---
+  duration_ms: 76.708016
+  type: 'test'
+  ...
+# Subtest: claude: private TMPDIR is removed after timeout
+ok 71 - claude: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1014.304122
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after ok
+ok 72 - codex: private TMPDIR is removed after ok
+  ---
+  duration_ms: 107.835774
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after error
+ok 73 - codex: private TMPDIR is removed after error
+  ---
+  duration_ms: 103.897166
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after signal
+ok 74 - codex: private TMPDIR is removed after signal
+  ---
+  duration_ms: 93.714774
+  type: 'test'
+  ...
+# Subtest: codex: private TMPDIR is removed after timeout
+ok 75 - codex: private TMPDIR is removed after timeout
+  ---
+  duration_ms: 1012.186725
+  type: 'test'
+  ...
+# Subtest: spawn failure also removes private TMPDIR
+ok 76 - spawn failure also removes private TMPDIR
+  ---
+  duration_ms: 11.046319
+  type: 'test'
+  ...
+# Subtest: pid record failure stops the spawned process and removes its TMPDIR
+ok 77 - pid record failure stops the spawned process and removes its TMPDIR
+  ---
+  duration_ms: 161.296232
+  type: 'test'
+  ...
+# Subtest: TMPDIR fixture leaves no artifacts when discovered by node --test
+ok 78 - TMPDIR fixture leaves no artifacts when discovered by node --test
+  ---
+  duration_ms: 78.713887
+  type: 'test'
+  ...
+# Subtest: claude: timeout stops a stubborn descendant with closed output before returning
+ok 79 - claude: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1020.722998
+  type: 'test'
+  ...
+# Subtest: claude: group signal stops a stubborn descendant with closed output before returning
+ok 80 - claude: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 167.89803
+  type: 'test'
+  ...
+# Subtest: claude: graceful group signal stops a stubborn descendant with closed output before returning
+ok 81 - claude: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 189.388943
+  type: 'test'
+  ...
+# Subtest: codex: timeout stops a stubborn descendant with closed output before returning
+ok 82 - codex: timeout stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 1015.444899
+  type: 'test'
+  ...
+# Subtest: codex: group signal stops a stubborn descendant with closed output before returning
+ok 83 - codex: group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 209.640839
+  type: 'test'
+  ...
+# Subtest: codex: graceful group signal stops a stubborn descendant with closed output before returning
+ok 84 - codex: graceful group signal stops a stubborn descendant with closed output before returning
+  ---
+  duration_ms: 168.827201
+  type: 'test'
+  ...
+# Subtest: neutral levels keep Claude fallback arguments compatible
+ok 85 - neutral levels keep Claude fallback arguments compatible
+  ---
+  duration_ms: 230.718088
+  type: 'test'
+  ...
+# Subtest: Codex receives new-key model and effort for both new and old plan marks
+ok 86 - Codex receives new-key model and effort for both new and old plan marks
+  ---
+  duration_ms: 27.68322
+  type: 'test'
+  ...
+# Subtest: descendant check handles a PID reaped during stat but propagates other read errors
+ok 87 - descendant check handles a PID reaped during stat but propagates other read errors
+  ---
+  duration_ms: 1.129674
+  type: 'test'
+  ...
+# Subtest: usageOf reads tokens and cost from the result JSON
+ok 88 - usageOf reads tokens and cost from the result JSON
+  ---
+  duration_ms: 3.611744
+  type: 'test'
+  ...
+# Subtest: usageOf without JSON → nulls
+ok 89 - usageOf without JSON → nulls
+  ---
+  duration_ms: 0.56456
+  type: 'test'
+  ...
+# Subtest: summarizeRuns groups by model and skips broken lines
+ok 90 - summarizeRuns groups by model and skips broken lines
+  ---
+  duration_ms: 3.578137
+  type: 'test'
+  ...
+# Subtest: appendRun writes one JSON line to runs.jsonl
+ok 91 - appendRun writes one JSON line to runs.jsonl
+  ---
+  duration_ms: 1.811602
+  type: 'test'
+  ...
+# Subtest: stats on an empty log → «Запусков пока нет»
+ok 92 - stats on an empty log → «Запусков пока нет»
+  ---
+  duration_ms: 326.183639
+  type: 'test'
+  ...
+# Subtest: stats reports an unreadable history without a CLI failure
+ok 93 - stats reports an unreadable history without a CLI failure
+  ---
+  duration_ms: 317.327145
+  type: 'test'
+  ...
+# Subtest: once writes a run line, also when the run fails; stats shows it
+ok 94 - once writes a run line, also when the run fails; stats shows it
+  ---
+  duration_ms: 1650.646713
+  type: 'test'
+  ...
+# Subtest: summarizeRuns normalizes history and counts each attempt once
+ok 95 - summarizeRuns normalizes history and counts each attempt once
+  ---
+  duration_ms: 1.645672
+  type: 'test'
+  ...
+# Subtest: ok: three deltas then done, history and session saved
+ok 96 - ok: three deltas then done, history and session saved
+  ---
+  duration_ms: 138.426288
+  type: 'test'
+  ...
+# Subtest: separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+ok 97 - separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+  ---
+  duration_ms: 104.140385
+  type: 'test'
+  ...
+# Subtest: чат: ошибка до запуска Claude в истории
+ok 98 - чат: ошибка до запуска Claude в истории
+  ---
+  duration_ms: 30.427178
+  type: 'test'
+  ...
+# Subtest: history survives a new chat instance (read from history.jsonl)
+ok 99 - history survives a new chat instance (read from history.jsonl)
+  ---
+  duration_ms: 104.14791
+  type: 'test'
+  ...
+# Subtest: spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+ok 100 - spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+  ---
+  duration_ms: 102.176501
+  type: 'test'
+  ...
+# Subtest: second message resumes the saved session
+ok 101 - second message resumes the saved session
+  ---
+  duration_ms: 211.323658
+  type: 'test'
+  ...
+# Subtest: busy during slow answer; second send throws busy
+ok 102 - busy during slow answer; second send throws busy
+  ---
+  duration_ms: 1006.740329
+  type: 'test'
+  ...
+# Subtest: answer is saved even if the listener throws (client gone)
+ok 103 - answer is saved even if the listener throws (client gone)
+  ---
+  duration_ms: 1035.632756
+  type: 'test'
+  ...
+# Subtest: stop during slow kills the process and records "остановлено"
+ok 104 - stop during slow kills the process and records "остановлено"
+  ---
+  duration_ms: 444.785348
+  type: 'test'
+  ...
+# Subtest: badresume: error in history, session dropped, next send starts fresh
+ok 105 - badresume: error in history, session dropped, next send starts fresh
+  ---
+  duration_ms: 207.594352
+  type: 'test'
+  ...
+# Subtest: limit: error entry carries the limit text
+ok 106 - limit: error entry carries the limit text
+  ---
+  duration_ms: 102.603422
+  type: 'test'
+  ...
+# Subtest: missing binary: error entry, not busy, no crash
+ok 107 - missing binary: error entry, not busy, no crash
+  ---
+  duration_ms: 17.129802
+  type: 'test'
+  ...
+# Subtest: history returns the last 500 entries without rewriting the original records
+ok 108 - history returns the last 500 entries without rewriting the original records
+  ---
+  duration_ms: 136.378064
+  type: 'test'
+  ...
+# Subtest: appending after a missing final newline keeps the last record intact
+ok 109 - appending after a missing final newline keeps the last record intact
+  ---
+  duration_ms: 95.953052
+  type: 'test'
+  ...
+# Subtest: reset clears history and session
+ok 110 - reset clears history and session
+  ---
+  duration_ms: 215.660023
+  type: 'test'
+  ...
+# Subtest: send: исключение до запуска снимает занятость
+ok 111 - send: исключение до запуска снимает занятость
+  ---
+  duration_ms: 18.123338
+  type: 'test'
+  ...
+# Subtest: stop: таймер SIGKILL снимается после выхода
+ok 112 - stop: таймер SIGKILL снимается после выхода
+  ---
+  duration_ms: 929.626003
+  type: 'test'
+  ...
+# Subtest: stop после готового result не выбрасывает ответ
+ok 113 - stop после готового result не выбрасывает ответ
+  ---
+  duration_ms: 403.636591
+  type: 'test'
+  ...
+# Subtest: прерванный ответ отмечается при создании чата
+ok 114 - прерванный ответ отмечается при создании чата
+  ---
+  duration_ms: 29.338622
+  type: 'test'
+  ...
+# Subtest: правила: в планах нет шага git push (planner-prompt и README)
+ok 115 - правила: в планах нет шага git push (planner-prompt и README)
+  ---
+  duration_ms: 4.255271
+  type: 'test'
+  ...
+# Subtest: правила: [planner]/[manual] и очередь (planner-prompt и README)
+ok 116 - правила: [planner]/[manual] и очередь (planner-prompt и README)
+  ---
+  duration_ms: 3.462879
+  type: 'test'
+  ...
+# Subtest: claude runs with the env of the current account, read at each send
+ok 117 - claude runs with the env of the current account, read at each send
+  ---
+  duration_ms: 214.088808
+  type: 'test'
+  ...
+# Subtest: Codex chat starts with prior panel history and resumes its own thread with images
+ok 118 - Codex chat starts with prior panel history and resumes its own thread with images
+  ---
+  duration_ms: 6387.394295
+  type: 'test'
+  ...
+1..118
+# tests 118
+# suites 0
+# pass 118
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 46561.404875
+isolation complete
+end=2026-12-23T00:08:27Z exit=0
+
+[regression]
+TZ=UTC node --test test/curator-recovery.test.mjs test/server-metrics-release.test.mjs test/unified-chat.test.mjs test/desktop-session.test.mjs
+start=2026-12-23T00:19:49Z
+TAP version 13
+# Subtest: only recovery Task 4 accepts the new proof and exact plan shape
+ok 1 - only recovery Task 4 accepts the new proof and exact plan shape
+  ---
+  duration_ms: 27.923571
+  type: 'test'
+  ...
+# Subtest: archive pins rolled-back receipt, original claim, finished, private backup and prior packages
+ok 2 - archive pins rolled-back receipt, original claim, finished, private backup and prior packages
+  ---
+  duration_ms: 2422.822422
+  type: 'test'
+  ...
+# Subtest: refuse foreign worker, active worker or drop-in before using existing systemd unit
+ok 3 - refuse foreign worker, active worker or drop-in before using existing systemd unit
+  ---
+  duration_ms: 2.746368
+  type: 'test'
+  ...
+# Subtest: recovery binds the isolated assignment and atomically archives the first release once
+ok 4 - recovery binds the isolated assignment and atomically archives the first release once
+  ---
+  duration_ms: 18563.977101
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a","matched":["id","runId","planId","head"]}
+# Subtest: ESM CLI preflight reaches the shell build after validating the original rollback
+ok 5 - ESM CLI preflight reaches the shell build after validating the original rollback
+  ---
+  duration_ms: 2934.344866
+  type: 'test'
+  ...
+# Subtest: ESM CLI execute loads recovery and returns exactly one refusal for an unsafe claim
+ok 6 - ESM CLI execute loads recovery and returns exactly one refusal for an unsafe claim
+  ---
+  duration_ms: 2157.478348
+  type: 'test'
+  ...
+# Subtest: ESM CLI status checks the shell for a replaced Curator page
+ok 7 - ESM CLI status checks the shell for a replaced Curator page
+  ---
+  duration_ms: 2003.261184
+  type: 'test'
+  ...
+# Subtest: CLI only allows isolated rehearsal here and refuses path or command overrides
+ok 8 - CLI only allows isolated rehearsal here and refuses path or command overrides
+  ---
+  duration_ms: 1146.831936
+  type: 'test'
+  ...
+# Subtest: lost reply after acceptance is reconciled by status only, restart during switch returns both bases
+ok 9 - lost reply after acceptance is reconciled by status only, restart during switch returns both bases
+  ---
+  duration_ms: 12737.634554
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a","matched":["id","runId","planId","head"]}
+# Subtest: failure after claim before exchange never replaces the old receipt or sends again
+ok 10 - failure after claim before exchange never replaces the old receipt or sends again
+  ---
+  duration_ms: 9372.120819
+  type: 'test'
+  ...
+# Subtest: applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+not ok 11 - applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+  ---
+  duration_ms: 125.96437
+  type: 'test'
+  location: '/tmp/src/test/curator-recovery.test.mjs:394:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/lib/worker-snapshot.mjs:22:18)
+    validate (file:///tmp/src/lib/worker-snapshot.mjs:156:7)
+    file:///tmp/src/lib/worker-snapshot.mjs:207:57
+    withStateLock (file:///tmp/src/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///tmp/src/lib/worker-snapshot.mjs:194:10)
+    TestContext.<anonymous> (file:///tmp/src/test/curator-recovery.test.mjs:410:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: interruption before systemd start requires verified requested package and resumes once
+ok 12 - interruption before systemd start requires verified requested package and resumes once
+  ---
+  duration_ms: 13846.598201
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a","matched":["id","runId","planId","head"]}
+# Subtest: refused shell permits Curator return only with the verified previous page
+ok 13 - refused shell permits Curator return only with the verified previous page
+  ---
+  duration_ms: 15417.690108
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a","matched":["id","runId","planId","head"]}
+# Subtest: packaged CLI resumes waiting without another handoff and returns both releases
+ok 14 - packaged CLI resumes waiting without another handoff and returns both releases
+  ---
+  duration_ms: 30654.643903
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"curator-recovery","phase":"waiting","version":"4c55c05a7850fdbf9cc811fb1a2feb964946f9fd40f4ad3dc29b2af14c4d31c7","matched":["id","runId","planId","head"]}
+# {"isolated":true,"kind":"unified-shell","phase":"applied","version":"bf4dd9a25967d9898778af629fdfd2e59cb211f8aeadac9f9a4db0fafea6bc0a","matched":["id","runId","planId","head"]}
+# Subtest: each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+ok 15 - each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+  ---
+  duration_ms: 750.389867
+  type: 'test'
+  ...
+# Subtest: disabled flag and tasks not explicitly configured keep the existing executor environment
+ok 16 - disabled flag and tasks not explicitly configured keep the existing executor environment
+  ---
+  duration_ms: 98.851489
+  type: 'test'
+  ...
+# Subtest: registration failure cannot release an agent or leave a desktop or socket
+ok 17 - registration failure cannot release an agent or leave a desktop or socket
+  ---
+  duration_ms: 309.644067
+  type: 'test'
+  ...
+# Subtest: a process without a registered identity cannot claim a desktop
+ok 18 - a process without a registered identity cannot claim a desktop
+  ---
+  duration_ms: 329.100528
+  type: 'test'
+  ...
+# Subtest: private bus, inaccessible host state and step reports survive an isolated mount
+ok 19 - private bus, inaccessible host state and step reports survive an isolated mount
+  ---
+  duration_ms: 867.192162
+  type: 'test'
+  ...
+# Subtest: failed graphical startup also cleans the assignment temporary directory
+ok 20 - failed graphical startup also cleans the assignment temporary directory
+  ---
+  duration_ms: 53.376463
+  type: 'test'
+  ...
+# Subtest: both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+ok 21 - both manifests pin the metrics route, collector and dependencies, only the shell adds graphs
+  ---
+  duration_ms: 1664.877392
+  type: 'test'
+  ...
+# {"curator":"7f642b09051951ceff897ed0bc75b698cde14ef9ab661ddd51aa02fd24ecd84a","shell":"d7455519b128ee4bb9356d3528d73b198c7765d68e0859d716d5253db6f27c80","collector":true,"server":"916d56b83840380f0f892075937d8c2a6a4bfdc723ac560e6cffa5be4ecda6ff","previous":"a2596b3eaf9c5079d524fe4fdc36046516b4c605622e44160d830470ad945fb4","next":"89a428040a3951d460c4b39e15e243bd4f349ae9b2ea13e11d70906c4757a8ce"}
+# Subtest: protected API serves the old client and shell through one collector across switch and return
+ok 22 - protected API serves the old client and shell through one collector across switch and return
+  ---
+  duration_ms: 8213.804026
+  type: 'test'
+  ...
+# Subtest: the release probe rejects a missing lazy module even when the owner page works
+ok 23 - the release probe rejects a missing lazy module even when the owner page works
+  ---
+  duration_ms: 5217.995905
+  type: 'test'
+  ...
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 24 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 7104.120439
+  type: 'test'
+  ...
+# Subtest: открытие панелей сразу после прокрутки сохраняет конец ответа или место чтения
+ok 25 - открытие панелей сразу после прокрутки сохраняет конец ответа или место чтения
+  ---
+  duration_ms: 6254.197599
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 26 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 6341.797113
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 27 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5228.221138
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 28 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 7750.937224
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 29 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 8301.812234
+  type: 'test'
+  ...
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+ok 30 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 12184.851353
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 29
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111715.133612
+end=2026-12-23T00:21:41Z exit=1
+
+[identity]
+Before setsid
+{ pid: 25, pgid: 0 }
+isolation complete
+After setsid -w
+{ pid: 25, pgid: 12 }
+isolation complete
+
+[pgid-green]
+TZ=UTC node --test '--test-name-pattern=applied evidence goes only' test/curator-recovery.test.mjs
+start=2026-12-23T00:21:46Z
+TAP version 13
+# Subtest: applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+ok 1 - applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+  ---
+  duration_ms: 427.117402
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 794.798975
+isolation complete
+end=2026-12-23T00:21:47Z exit=0
+
+[diff]
+git diff --check
+exit=0
+
+[short-run input: TZ=UTC node --input-type=module]
+import { measure, schedule, summary } from './scripts/benchmark-performance.mjs';
+import { mkdtempSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import assert from 'node:assert/strict';
+const dir = mkdtempSync(join(tmpdir(), 'short-'));
+const rows = [];
+try {
+  for (const item of schedule(5)) {
+    const work = join(dir, item.pair + '-' + item.candidate);
+    const cache = join(work, 'cache');
+    if (item.start === 'cold') mkdirSync(cache, {recursive:true});
+    else assert.ok(readdirSync(cache, {recursive:true}).length > 1);
+    process.env.NODE_COMPILE_CACHE = cache;
+    const row = { scenario:'duplicates', ...item, ...await measure('duplicates', item.candidate, work) };
+    assert.equal(row.tests, item.candidate ? 3 : 4);
+    rows.push(row);
+    console.log(JSON.stringify(row));
+  }
+  for (const start of ['cold','warm']) for (const candidate of [false,true]) {
+    const group = rows.filter(r=>r.start === start && r.candidate === candidate);
+    console.log(JSON.stringify({summary:'duplicates',start,candidate,...summary(group.map(r=>r.ms),1)}));
+  }
+} finally { rmSync(dir,{recursive:true,force:true}); }
+
+[series]
+TZ=UTC node --input-type=module
+start=2026-12-23T00:19:33Z
+{"scenario":"duplicates","pair":1,"start":"cold","candidate":false,"ms":511.227,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":1,"start":"cold","candidate":true,"ms":503.697,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":1,"start":"warm","candidate":false,"ms":490.206,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":1,"start":"warm","candidate":true,"ms":473.146,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":2,"start":"cold","candidate":true,"ms":475.37,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":2,"start":"cold","candidate":false,"ms":491.51700000000005,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":2,"start":"warm","candidate":true,"ms":473.402,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":2,"start":"warm","candidate":false,"ms":476.025,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":3,"start":"cold","candidate":false,"ms":467.85,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":3,"start":"cold","candidate":true,"ms":482.925,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":3,"start":"warm","candidate":false,"ms":486.62800000000004,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":3,"start":"warm","candidate":true,"ms":640.513,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":4,"start":"cold","candidate":true,"ms":494.143,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":4,"start":"cold","candidate":false,"ms":442.341,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":4,"start":"warm","candidate":true,"ms":473.347,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":4,"start":"warm","candidate":false,"ms":456.272,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":5,"start":"cold","candidate":false,"ms":488.00699999999995,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":5,"start":"cold","candidate":true,"ms":522.898,"tasks":1,"tests":3}
+{"scenario":"duplicates","pair":5,"start":"warm","candidate":false,"ms":521.614,"tasks":1,"tests":4}
+{"scenario":"duplicates","pair":5,"start":"warm","candidate":true,"ms":568.966,"tasks":1,"tests":3}
+{"summary":"duplicates","start":"cold","candidate":false,"medianMs":488.00699999999995,"p90Ms":511.227,"perSecond":2.082515945824597}
+{"summary":"duplicates","start":"cold","candidate":true,"medianMs":494.143,"p90Ms":522.898,"perSecond":2.0169154666355795}
+{"summary":"duplicates","start":"warm","candidate":false,"medianMs":486.62800000000004,"p90Ms":521.614,"perSecond":2.0569825300473723}
+{"summary":"duplicates","start":"warm","candidate":true,"medianMs":473.402,"p90Ms":640.513,"perSecond":1.901593307000069}
+isolation complete
+end=2026-12-23T00:19:44Z exit=0
+
+[Independent recalculation: python3 verify.py all, logs in sibling logs/ directory]
+from pathlib import Path
+import json,sys,re,statistics,math
+base=Path('docs/evidence')
+logs=Path(__file__).parent/'logs'
+doc=(base/'autopilot-performance.md').read_text()
+def unpack(file):
+    return [json.loads(l) for l in file.read_text().splitlines() if l.startswith('{')]
+def control(file):
+    taps=file.read_text().split('TAP version 13\n')[1:]
+    assert len(taps)==3
+    tests=[]
+    for tap in taps:
+        names=re.findall('^ok [0-9]+ - (.+)$',tap,re.M)
+        assert len(set(names))==len(names)>0
+        assert re.search(r'^1\.\.'+str(len(names))+'\n# tests '+str(len(names))+'\n# suites 0\n# pass '+str(len(names))+'\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n',tap,re.M)
+        tests.append(set(names))
+    a,b,c=tests
+    assert a|b==c and len(a&b)==78
+    lines=unpack(file)
+    runs=[r['ms'] for r in lines if r.get('exit')==0]
+    assert len(runs)==3
+    assert lines[-1]['control']=={'original':len(a)+len(b),'merged':len(c),'shared':len(a&b)}
+    assert math.isclose(sum(runs[:2]),lines[-1]['baseMs']) and runs[2]==lines[-1]['candidateMs']
+    print(file.name,'TAP',len(a),len(b),len(c),'shared',len(a&b),'ms',runs,'reduction %.2f%%'%((1-runs[2]/sum(runs[:2]))*100))
+    return a,b,c
+def series(file,original):
+    j=unpack(file)
+    rows=[r for r in j if 'scenario' in r]
+    summaries=[r for r in j if 'summary' in r]
+    assert (len(rows),len(summaries))==((120,24) if original else (20,4))
+    labels=['Общий тест','Одна задача','Две независимые','Общий ресурс','Отказ Git','Поздний сосед']
+    for i,scenario in enumerate(['duplicates','solo','independent','shared','git','late'] if original else ['duplicates']):
+        xs=[r for r in rows if r['scenario']==scenario]
+        assert [(r['pair'],r['start'],r['candidate']) for r in xs]==[(p,s,k) for p in range(1,6) for s in ('cold','warm') for k in (p%2==0,p%2==1)]
+        for start in ('cold','warm'):
+            vals=[]
+            for cand in (False,True):
+                group=[r for r in xs if r['start']==start and r['candidate']==cand]
+                times=[r['ms'] for r in group]
+                ms=statistics.median(times)
+                p90=sorted(times)[math.ceil(.90*len(times))-1]
+                rate=sum(r['tasks'] for r in group)*1000/sum(times)
+                result,=[r for r in summaries if (r['summary'],r['start'],r['candidate'])==(scenario,start,cand)]
+                assert ms==result['medianMs'] and p90==result['p90Ms'] and math.isclose(rate,result['perSecond'])
+                if original:
+                    prefix='| '+labels[i]+' | '+('Х' if start=='cold' else 'Т')+' | '
+                    raw=prefix+('К' if cand else 'Б')+' | '+' | '.join(f'{v:.3f}' for v in times)+' |'
+                    assert raw in doc, raw
+                if scenario=='git': assert all(r['blocker']=='ahead' and r['tasks']==0 for r in group)
+                if scenario=='duplicates': assert all(r['tests']==4-cand for r in group)
+                if scenario in ('shared','independent','late','solo'):
+                    assert all(r['concurrent']==(scenario=='independent' or scenario=='late' and not cand) for r in group)
+                vals.append((ms,p90,rate))
+            delta=(vals[1][0]/vals[0][0]-1)*100
+            if original:
+                line,=[l for l in doc.splitlines() if l.startswith(prefix) and '→' in l]
+                data=[float(n) for n in re.findall(r'[-+]?\d+\.\d+',line)]
+                expected=[vals[0][0],vals[1][0],delta,vals[0][1],vals[1][1],vals[0][2],vals[1][2]]
+                assert len(data)==7 and all(abs(x-y)<=(0.05001 if i==2 else 0.00501) for i,(x,y) in enumerate(zip(data,expected)))
+            print(scenario,start,vals,'delta=%.1f%%'%delta)
+    print(file.name,len(rows),'raw measurements,',len(summaries),'summaries, order and controls OK')
+series(base/'2026-12-21-autopilot-performance-task4-series.log',True)
+old=control(base/'2026-12-21-autopilot-performance-task4-control.log')
+if len(sys.argv)>1:
+    new=control(logs/'control.log')
+    assert all(x<=y for x,y in zip(old,new))
+    print('additional tests',sorted(new[2]-old[2]))
+    series(logs/'series.log',False)
+
+[verification]
+duplicates cold [(468.98, 545.222, 2.0501297732146444), (514.474, 519.465, 1.9962709658358186)] delta=9.7%
+duplicates warm [(493.39, 531.405, 2.014049201610756), (498.719, 514.976, 2.018122742225182)] delta=1.1%
+solo cold [(1398.069, 1478.971, 0.7083302757076433), (1033.683, 1061.25, 0.9636726257612049)] delta=-26.1%
+solo warm [(1355.348, 1523.443, 0.7317864928020017), (1050.978, 1139.286, 0.9708142180013809)] delta=-22.5%
+independent cold [(2686.698, 2737.655, 0.7493125993541675), (2640.816, 2766.003, 0.7701062615722905)] delta=-1.7%
+independent warm [(2571.355, 2866.281, 0.7495270858851608), (2546.808, 2784.68, 0.7718796821739097)] delta=-1.0%
+shared cold [(2829.476, 2894.031, 0.7083773914555094), (2626.538, 2743.556, 0.7829041296313868)] delta=-7.2%
+shared warm [(2821.679, 2990.339, 0.7045281007373732), (2482.908, 2493.579, 0.8099193085492086)] delta=-12.0%
+git cold [(609.42, 671.815, 0.0), (590.173, 628.609, 0.0)] delta=-3.2%
+git warm [(575.711, 642.177, 0.0), (591.731, 609.05, 0.0)] delta=2.8%
+late cold [(2767.394, 2821.912, 0.7299933993996826), (2190.558, 2276.086, 0.9159237837837343)] delta=-20.8%
+late warm [(2856.796, 3042.82, 0.7019910924350281), (2121.221, 2271.059, 0.9444257395679914)] delta=-25.7%
+2026-12-21-autopilot-performance-task4-series.log 120 raw measurements, 24 summaries, order and controls OK
+2026-12-21-autopilot-performance-task4-control.log TAP 169 136 227 shared 78 ms [218574.12, 157208.748, 254900.834] reduction 32.17%
+control.log TAP 169 137 228 shared 78 ms [219676.427, 161929.082, 261224.865] reduction 31.55%
+additional tests ['one-shot Curator and shell use the reviewed service sources across later desktop changes']
+duplicates cold [(488.00699999999995, 511.227, 2.082515945824597), (494.143, 522.898, 2.0169154666355795)] delta=1.3%
+duplicates warm [(486.62800000000004, 521.614, 2.0569825300473723), (473.402, 640.513, 1.9015933070000695)] delta=-2.7%
+series.log 20 raw measurements, 4 summaries, order and controls OK

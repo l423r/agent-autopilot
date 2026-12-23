@@ -5,6 +5,7 @@ import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
+import { releaseRoot, curator, shell } from './fixtures/release-source.mjs';
 import { digest } from '../scripts/git-isolation-release.mjs';
 
 const sha = data => createHash('sha256').update(data).digest('hex');
@@ -20,7 +21,7 @@ function temp(t) {
 }
 async function api() {
   assert.ok(existsSync('scripts/system-curator-release.mjs'), 'missing system curator release procedure');
-  return import('../scripts/system-curator-release.mjs');
+  return curator;
 }
 
 test('local decision policy stays pinned to the daemon without becoming an operator input', async t => {
@@ -31,7 +32,6 @@ test('local decision policy stays pinned to the daemon without becoming an opera
   put(join(old.git, name), installed);
   assert.throws(() => pairBase(old.git, old.isolation), /incompatible-git/);
   const manifest = build(dir, old, { ...old.hashes, git: digest(old.git) });
-  const shell = await import('../scripts/unified-shell-release.mjs');
   for (const pkg of [manifest, shell.build().manifest]) assert.ok(!(name in pkg.inputs));
   for (const key of ['previous', 'next']) {
     assert.equal(read(join(dir, key, name)), installed);
@@ -62,7 +62,6 @@ test('both operator entry points load only their declared dependencies without t
 
 test('worker history ships matching modules in the daemon and executor, preserving the rollback base', async t => {
   const { build, previousFixture, verify } = await api();
-  const shell = await import('../scripts/unified-shell-release.mjs');
   const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
   const pkg = build(dir, old, old.hashes), page = shell.build().manifest;
   assert.equal(page.curator, pkg.version);
@@ -99,7 +98,7 @@ test('pin both installed packages, the verified runtime, timer and external exec
   assert.equal(read(join(dir, 'next/web/chat.mjs')), read(join(old.web, 'web/chat.mjs')));
   assert.equal(read(join(dir, 'next/autopilot.mjs')), read(join(old.git, 'autopilot.mjs')));
   for (const name of ['lib/dispatcher.mjs', 'lib/test-postgres-guard.mjs', 'web/server.mjs', 'scripts/system-curator.mjs'])
-    assert.equal(read(join(dir, 'next', name)), read(name));
+    assert.equal(read(join(dir, 'next', name)), read(join(releaseRoot, name)));
   for (const key of ['previous', 'previous-web', 'next', 'executor']) verify(dir, manifest, key);
   appendFileSync(join(dir, 'next/systemd/agent-autopilot-system-curator.timer'), 'changed');
   assert.throws(() => verify(dir, manifest, 'next'), /package-changed/);
@@ -321,7 +320,6 @@ function mountedPanel(home, dir) {
 
 test('packaged chat keeps the same topic across both pages and return to the old bound route', async t => {
   const { previousFixture, build, verify } = await api();
-  const shell = await import('../scripts/unified-shell-release.mjs');
   const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
   const pkg = build(dir, old, old.hashes);
   const route = 'web/chat-routes.mjs', next = join(dir, 'next');
@@ -377,7 +375,7 @@ test('packaged chat keeps the same topic across both pages and return to the old
   await turn(next, 'shell');
   assert.equal((await swap('rollback')).phase, 'rolled-back');
   await turn(restored, 'return');
-  for (const manifest of [pkg, shell.build().manifest]) assert.equal(manifest.inputs[route], sha(read(route)));
+  for (const manifest of [pkg, shell.build().manifest]) assert.equal(manifest.inputs[route], sha(read(join(releaseRoot, route))));
   verify(dir, pkg, 'previous-web');
   verify(dir, pkg, 'next');
   appendFileSync(join(next, route), '// changed');
@@ -882,7 +880,7 @@ test('both releases pin the exact TLS login and the authenticated route on that 
 
 test('both probes reject a missing challenge or redirect before sending credentials', async t => {
   const { checkAccess } = await api();
-  const { probePage } = await import('../scripts/unified-shell-release.mjs');
+  const { probePage } = shell;
   const base = 'https://141-11-228-55.sslip.io/pult/';
   let attempts = 0, redirected = false;
   t.mock.method(globalThis, 'fetch', async (url, { headers, redirect }) => {
@@ -971,7 +969,6 @@ test('packaged queues retain two unnumbered runs, a retry and owner pause across
 
 test('two actual packages apply and return in reverse order with two slots and unchanged receipts', async t => {
   const f = await fixture(t);
-  const shell = await import('../scripts/unified-shell-release.mjs');
   const web = join(f.dir, 'next/web'), index = join(web, 'index.html');
   const page = shell.build().manifest;
   const file = join(f.dir, 'receipt.json');
@@ -1088,7 +1085,7 @@ test('operator receives isolated Task 8, binds one request and waits for confirm
     appendFileSync(f.path(file), '// concurrent edit');
     await assert.rejects(handoff(), /source-changed/);
     assert.match(read(f.path(file)), /concurrent edit/);
-    f.put(file, readFileSync(file));
+    f.put(file, readFileSync(join(releaseRoot, file)));
   }
   chmodSync(f.path('config.json'), 0o644);
   await assert.rejects(handoff(), /unsafe-permissions/);
@@ -1251,4 +1248,14 @@ for (const neighbor of [false, true]) test('review: pending isolated rejection r
   f.finish();
   assert.equal((await f.step()).phase, 'applied');
   assert.equal(f.state().runs[old].pushStatus, 'pending');
+});
+
+test('one-shot Curator and shell use the reviewed service sources across later desktop changes', async () => {
+  const { inputs, serviceModules } = await api();
+  const daemon = inputs(), page = shell.build().manifest.inputs;
+  for (const file of serviceModules) {
+    const expected = sha(execFileSync('git', ['show', '3074fd1e23c810d9bf5c17ae506b6d40ebffeadd:' + file]));
+    assert.equal(daemon[file], expected, file);
+    assert.equal(page[file], expected, file);
+  }
 });

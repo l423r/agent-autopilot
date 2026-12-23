@@ -5,12 +5,11 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { releaseRoot as root, curator, shell } from './fixtures/release-source.mjs';
 import { workspace, input, history, hasPath } from './fixtures/chat-steer-workspace.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
 const script = 'scripts/unified-shell-release.mjs';
-const api = () => import('../' + script);
+const api = () => shell;
 const revision = '41eb0555ea0acdb8203e7b33547968a25a11e4d6';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = path => readFileSync(path, 'utf8');
@@ -23,7 +22,6 @@ test('reproducible page carries the reviewed Markdown module, old module URL rem
   assert.deepEqual(build().manifest, manifest);
   assert.match(manifest.version, /^[a-f0-9]{64}$/);
   assert.equal(manifest.previous, sha(previous('index.html')));
-  const curator = await import('../scripts/system-curator-release.mjs');
   assert.equal(manifest.curator, curator.version());
   assert.equal(manifest.next, sha(page));
   assert.equal(manifest.inputs[script], sha(readFileSync(join(root, script))));
@@ -180,7 +178,6 @@ test('Chromium and protected Caddy keep a live turn and draft across replacement
   { timeout: 45000 }, async t => {
     const { release, probePage, build } = await api();
     assert.equal(typeof probePage, 'function', 'missing protected cache check');
-    const curator = await import('../scripts/system-curator-release.mjs');
     const home = temp(t), dir = join(home, 'curator'), web = join(dir, 'next/web');
     const old = curator.previousFixture(home);
     curator.build(dir, old, old.hashes);
@@ -285,7 +282,7 @@ test('a rewritten receipt cannot authorize a different page even with a matching
 import { assignment } from './fixtures/release-operator.mjs';
 
 test('operator checks shell base, recovers a lost reply through status only', async t => {
-  const { operatorTransfer } = await import('../scripts/system-curator-release.mjs');
+  const { operatorTransfer } = curator;
   assert.equal(typeof operatorTransfer, 'function');
   const { manifest, options, index } = await fixture(t);
   const { release } = await api();
@@ -298,7 +295,7 @@ test('operator checks shell base, recovers a lost reply through status only', as
     appendFileSync(f.path(shared), '// concurrent edit');
     await assert.rejects(operatorTransfer('handoff', f.gate, () => assert.fail('operator used edited code')), /source-changed/);
     assert.match(read(f.path(shared)), /concurrent edit/);
-    f.put(shared, readFileSync(shared));
+    f.put(shared, readFileSync(join(root, shared)));
   }
   const { execFileSync } = await import('node:child_process');
   const ref = (...args) => execFileSync('git', args, { cwd: f.bare, encoding: 'utf8' }).trim();
@@ -317,7 +314,7 @@ test('operator checks shell base, recovers a lost reply through status only', as
 });
 
 for (const name of ['local.png', 'lib/decide.mjs']) test('changed owner file blocks the shell: ' + name, async t => {
-  const { operatorTransfer } = await import('../scripts/system-curator-release.mjs');
+  const { operatorTransfer } = curator;
   const { manifest } = await fixture(t);
   const f = await assignment(t, 'unified-shell', manifest);
   await operatorTransfer('preflight', f.gate, () => ({ phase: 'ready', version: manifest.version, runId: f.run.runId }));

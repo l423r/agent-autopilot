@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { registerPlan, updateWorkerState } from '../../lib/worker-state.mjs';
+import { releaseRoot } from './release-source.mjs';
 import { fixture, git } from './parallel.mjs';
 
-export async function assignment(t, kind, manifest, shell, source = '.') {
+export async function assignment(t, kind, manifest, shell, source = releaseRoot) {
   const f = fixture(t, ['pilot'], { workers: { count: 1 }, pushAfterTask: true, iterationTimeoutMinutes: 1 });
   const repo = f.path('pilot'), cfg = { ...f.cfg, autopilotDir: repo };
   const path = name => join(repo, name);

@@ -1,0 +1,199 @@
+Task 5 | previous and final full logs saved separately. UTC. Trailing whitespace removed.
+
+[prompt-red]
+TZ=UTC node --test '--test-name-pattern=executor follows the selected' test/check-batches.test.mjs
+start=2026-12-23T00:43:53Z
+TAP version 13
+# Subtest: the executor follows the selected plan from the prompt when no plan override is set
+not ok 1 - the executor follows the selected plan from the prompt when no plan override is set
+  ---
+  duration_ms: 253.957706
+  type: 'test'
+  location: '/tmp/src/test/check-batches.test.mjs:253:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    file:///tmp/src/test/fixtures/fake-claude.mjs:23
+      const planFile = process.env.FAKE_PLAN || resolve(prompt.match(/план `([^`]+)`/)[1]);
+                                                                                      ^
+
+    TypeError: Cannot read properties of null (reading '1')
+        at file:///tmp/src/test/fixtures/fake-claude.mjs:23:83
+
+    Node.js v22.23.3
+
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    file:///tmp/src/test/fixtures/fake-claude.mjs:23:83
+    TestContext.<anonymous> (file:///tmp/src/test/check-batches.test.mjs:266:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 419.748965
+end=2026-12-23T00:43:54Z exit=1
+
+[prompt-green]
+TZ=UTC node --test '--test-name-pattern=executor follows the selected|actual executor templates|switch: между задачами|switch: «пауза» после|switch: из остановленного|queue: A до|active plan missing|waiting-user: the tick finishes' test/check-batches.test.mjs test/cli.test.mjs
+start=2026-12-23T00:44:03Z
+TAP version 13
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+ok 1 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 369.390748
+  type: 'test'
+  ...
+# Subtest: the executor follows the selected plan from the prompt when no plan override is set
+ok 2 - the executor follows the selected plan from the prompt when no plan override is set
+  ---
+  duration_ms: 97.513815
+  type: 'test'
+  ...
+# Subtest: switch: между задачами — текущая задача A доходит до конца, дальше план B
+ok 3 - switch: между задачами — текущая задача A доходит до конца, дальше план B
+  ---
+  duration_ms: 7271.696098
+  type: 'test'
+  ...
+# Subtest: switch: «пауза» после запроса переключения — план B выбран, но автопилот на паузе
+ok 4 - switch: «пауза» после запроса переключения — план B выбран, но автопилот на паузе
+  ---
+  duration_ms: 5085.354536
+  type: 'test'
+  ...
+# Subtest: switch: из остановленного состояния демон сразу начинает план B
+ok 5 - switch: из остановленного состояния демон сразу начинает план B
+  ---
+  duration_ms: 1781.637386
+  type: 'test'
+  ...
+# Subtest: queue: A до [manual] → B, C убран, галочка в A → A после текущей задачи B → done
+ok 6 - queue: A до [manual] → B, C убран, галочка в A → A после текущей задачи B → done
+  ---
+  duration_ms: 9625.230725
+  type: 'test'
+  ...
+# Subtest: queue: the active plan missing from the queue goes to its end, not first
+ok 7 - queue: the active plan missing from the queue goes to its end, not first
+  ---
+  duration_ms: 568.899955
+  type: 'test'
+  ...
+# Subtest: waiting-user: the tick finishes the current plan → «План выполнен» and the next plan of the queue, no resume
+ok 8 - waiting-user: the tick finishes the current plan → «План выполнен» and the next plan of the queue, no resume
+  ---
+  duration_ms: 1903.75664
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26469.691528
+isolation complete
+end=2026-12-23T00:44:29Z exit=0
+
+[final-diff]
+git diff --check
+exit=0
+
+[final-inputs]
+HEAD 0de3101a2929f973711ab652b9ab96fba8221869
+Git git version 2.43.0 Node v22.23.3
+Source checksum (sorted SHA-256 list excluding documentation, evidence, and Git metadata)
+e0b2ecbc11f669278616ed2e55a91a5c509d93d9042b58dd9f0cb58dbad49dc2  -
+Dependencies
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+Changed inputs
+d4c7e59ca1a8569b9c4bdb031623229cce3073d45bb7f124e64e0334e8d8ee8b  prompt.md
+9560842e2ed6b49e365a55dcacc1a041ab9593b61e2734b1a3bce312e66eb51f  scripts/check-batches.mjs
+3dc8b3875d60b2b8658c54c02fc0617a3f9b3af164eb19ad89ad34253e288f04  test/check-batches.test.mjs
+2b66211868ec9e346f130584455a453744cfbbee73be22a554b073d8824ecf1d  test/curator-recovery.test.mjs
+2c08f0b2288feee02024b81cbcc44492c8f42d681275ee425c9648d668da0e9f  test/fixtures/release-cli.mjs
+50f6271dfcf7334578ada84fab978d74113972a2fcdea92b29bfea07c838f4e4  test/fixtures/release-operator.mjs
+fde3e50cfb21c9ea4322fdcd8f3005baa2f013ae7e9922a6ea0e8a016c467a9a  test/fixtures/release-source.mjs
+798c078e1d4dc6be84a39b7d4c4311ef7ccf91d9890f7a5dba033569646663e5  test/server-metrics-release.test.mjs
+483956e578f7e2f66de1aa1abf72fef8aeb8112c38a77dc443e03adb37685c04  test/system-curator-release.test.mjs
+964bb7125a723f4d1cc185e9c30ec0f4a4b2512d21b55c9b6d1005b3682b968b  test/unified-chat.test.mjs
+e1ef243957ac060fbbda1af81cae8e1eaf9bcf9025e85bbde75f8044512b584f  test/unified-shell-release.test.mjs
+
+[final-env]
+lo               UNKNOWN        127.0.0.1/8
+eth0             UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+xdotool version 3.20160805.1
+0de3101a2929f973711ab652b9ab96fba8221869
+v22.23.3
+10.9.9
+3
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs           9.0G  4.0K  9.0G   1% /var/tmp
+ M prompt.md
+ M scripts/check-batches.mjs
+ M test/check-batches.test.mjs
+ M test/curator-recovery.test.mjs
+ M test/fixtures/release-cli.mjs
+ M test/fixtures/release-operator.mjs
+ M test/server-metrics-release.test.mjs
+ M test/system-curator-release.test.mjs
+ M test/unified-chat.test.mjs
+ M test/unified-shell-release.test.mjs
+?? docs/evidence/2026-12-21-autopilot-performance-task5-control.log
+?? docs/evidence/2026-12-21-autopilot-performance-task5-full.log
+?? docs/evidence/2026-12-21-autopilot-performance-task5-review.log
+?? test/fixtures/release-source.mjs
+isolation complete
+
+[final shell: bash stand npm test]
+set -eu
+d="$TMPDIR/review"
+id=$(mktemp -d "$d/stand.XXXXXX")
+mkdir -p "$id"/{home,tmp/src,var}
+chmod 1777 "$id"/{tmp,var}
+env -i HOME=/tmp/user TMPDIR=/var/tmp LANG=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file unshare --mount --pid --fork --mount-proc --net --ipc --propagation private bash -ec '
+layer=$1; stage=$2; shift 2
+for dir in bin lib/x86_64-linux-gnu; do
+  mount -t overlay overlay -o lowerdir="$layer/usr/$dir:/usr/$dir" "/usr/$dir"
+done
+mount --bind "$stage/tmp" /tmp
+mount --bind "$PWD" /tmp/src
+cd /tmp/src
+mount -t tmpfs -o mode=1777,size=9G tmpfs /var/tmp
+export NODE_COMPILE_CACHE=/tmp/user/node-compile-cache
+mkdir -m 700 "$HOME"
+ip link set lo up
+ip link add eth0 type dummy
+ip addr add 192.0.2.1/24 dev eth0
+ip link set eth0 up
+setsid -w xvfb-run -a -s "-screen 0 1440x900x24 -nolisten tcp" "$@"
+echo "isolation complete"
+' bash "$d/tools/layer" "$id" "$@"
+
+[checksums]
+set -eu
+echo "HEAD $(git rev-parse HEAD)"
+echo "Git $(git --version) Node $(node -v)"
+echo "Source checksum (sorted SHA-256 list excluding documentation, evidence, and Git metadata)"
+git ls-files --cached --others --exclude-standard -z -- lib web test scripts systemd package.json package-lock.json prompt.md prompt-codex.md planner-task-prompt.md autopilot.mjs README.md | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+echo "Dependencies"
+find node_modules -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+echo "Changed inputs"
+git ls-files -m -o --exclude-standard -z -- prompt.md scripts test lib web | LC_ALL=C sort -z | xargs -0 sha256sum

@@ -107,11 +107,16 @@ function snapshot() {
 // for file coverage, independently of names and diagnostic text in TAP.
 export default async function* reporter(events) {
   const covered = new Set();
+  const fileEntries = new Map();
   async function* observe() {
     for await (const event of events) {
       const { type, data } = event;
+      // Node enqueues the file wrapper once. An actual test with the
+      // same name has its own enqueue event even at line 1, column 1.
+      if (type === 'test:enqueue' && data.file && resolve(data.name) === resolve(data.file))
+        fileEntries.set(data.file, (fileEntries.get(data.file) ?? 0) + 1);
       if (type === 'test:pass' && data.file && !data.skip && !data.todo &&
-          data.details.type !== 'suite' && resolve(data.name) !== resolve(data.file))
+          data.details.type !== 'suite' && (resolve(data.name) !== resolve(data.file) || fileEntries.get(data.file) > 1))
         covered.add(relative('.', data.file));
       yield event;
     }

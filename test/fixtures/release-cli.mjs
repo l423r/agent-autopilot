@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import * as curator from '../../scripts/system-curator-release.mjs';
-import * as shell from '../../scripts/unified-shell-release.mjs';
+import { curator, shell, releaseRoot } from './release-source.mjs';
 
 // Pin the public bases and local host adapters BEFORE computing either manifest.
 // Both isolated assignments commit these same bytes. The executor is built by
@@ -20,7 +19,7 @@ export async function cliPackages({ home, dir, old, pkg }) {
     FragmentPath: join(units, curator.worker), DropInPaths: '', UnitFileState: 'enabled', NeedDaemonReload: 'no' };
   const page = shell.build().manifest;
   for (const file of Object.keys({ ...pkg.inputs, ...page.inputs })) {
-    let code = readFileSync(file, 'utf8');
+    let code = readFileSync(join(releaseRoot, file), 'utf8');
     if (['scripts/curator-recovery.mjs', 'scripts/unified-shell-release.mjs', 'scripts/system-curator-release.mjs'].includes(file)) {
       code = code.replace("'/root/agent-autopilot'", "join(dirname(process.cwd()), 'pilot')")
         .replace("'/var/lib/agent-autopilot-system-curator'", JSON.stringify(dir))

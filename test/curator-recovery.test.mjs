@@ -7,8 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { dirname, join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { authorize, digest, status } from '../scripts/git-isolation-release.mjs';
-import * as curator from '../scripts/system-curator-release.mjs';
-import * as shell from '../scripts/unified-shell-release.mjs';
+import { curator, shell, releaseRoot } from './fixtures/release-source.mjs';
 import { assignment } from './fixtures/release-operator.mjs';
 import { cliPackages, launch } from './fixtures/release-cli.mjs';
 import { processIdentity } from '../lib/pidfile.mjs';
@@ -27,7 +26,7 @@ const put = (file, data) => {
 };
 async function api() {
   assert.ok(existsSync('scripts/curator-recovery.mjs'), 'missing recovery operator');
-  return import('../scripts/curator-recovery.mjs');
+  return import(join(releaseRoot, 'scripts/curator-recovery.mjs'));
 }
 
 test('only recovery Task 4 accepts the new proof and exact plan shape', () => {
@@ -245,7 +244,7 @@ function cliHost(t, home, dir, old, executor = false) {
   put(join(repo, 'config.json'), cfg);
   const root = executor ? join(dir, 'executor') : repo;
   if (!executor) {
-    for (const file of Object.keys(shell.build().manifest.inputs)) put(join(root, file), read(file));
+    for (const file of Object.keys(shell.build().manifest.inputs)) put(join(root, file), read(join(releaseRoot, file)));
     put(join(root, 'scripts/curator-recovery.mjs'), read('scripts/curator-recovery.mjs')
       .replace("'/var/lib/agent-autopilot-unified-shell'", JSON.stringify(join(home, 'shell'))));
     put(join(root, 'scripts/unified-shell-release.mjs'), read('scripts/unified-shell-release.mjs')
