@@ -664,6 +664,8 @@
   .overview-project-icon[data-color="2"] { background: #173d3c; color: #65decf; }
   .overview-card-question { background: linear-gradient(120deg, #2a2429, #241f2b); border-color: #594431; padding-block: 22px; }
   .overview-card-question .overview-button { margin-top: 16px; }
+  .overview-question-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 12px; }
+  .overview-card-question .overview-question-actions .overview-button { margin-top: 0; }
   .attention-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .attention-types .overview-button { min-height: 44px; }
   .attention-types [aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
@@ -768,6 +770,36 @@
   #tab-chat.project-topics-only #topics-panel { display: flex; grid-column: 1 / -1; }
   #tab-chat.project-topics-only :is(#chat-main, #project-panel, #topic-back) { display: none; }
   .decision-history p { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #decision-dialog {
+    width: min(620px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px);
+    overflow-wrap: anywhere;
+  }
+  #decision-dialog .overview-heading { flex-wrap: wrap; }
+  #decision-dialog p { white-space: pre-wrap; }
+  #decision-dialog fieldset {
+    display: grid; gap: 8px; min-inline-size: 0; padding: 0; margin: 16px 0 0; border: 0;
+  }
+  #decision-dialog legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+  .decision-choice {
+    display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: var(--radius-control); cursor: pointer;
+  }
+  .decision-choice:has(:checked) { border-color: var(--accent); background: var(--panel2); }
+  .decision-choice input { flex: none; accent-color: var(--accent); }
+  .decision-choice span { display: block; min-width: 0; }
+  .decision-form textarea { width: 100%; min-height: 88px; resize: vertical; font-size: 16px; }
+  .decision-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .decision-actions .btn { max-width: 100%; white-space: normal; }
+  .task-decision { padding: 0 12px 12px; }
+  @media (max-width: 640px) {
+    #decision-dialog {
+      position: fixed; inset: 0; width: 100%; height: 100dvh; max-height: none;
+      margin: 0; border: 0; border-radius: 0;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    .decision-actions .btn { width: 100%; }
+  }
   #worker-plan .focused-step { outline: 1px solid var(--accent); border-radius: 6px; padding: 4px; }
 
   @media (min-width: 1120px) {
@@ -859,6 +891,7 @@
     .overview-card-question h3 { line-height: 1.35; }
     .overview-card-head { margin-bottom: 11px; gap: 7px; }
     .overview-card-question .overview-button { width: 100%; margin-top: 12px; }
+    .overview-question-actions { gap: 6px; }
     .overview-card-work .overview-card-head { margin-bottom: 16px; }
     .overview-card-work h3 { max-width: none; font-size: 21px; }
     .overview-work-meta { margin-top: 16px !important; font-size: 13px; }
@@ -1370,6 +1403,14 @@
   </div>
   <div class="report-wrap" id="visual-content"></div>
 </dialog>
+<dialog id="decision-dialog" aria-labelledby="decision-title">
+  <div class="overview-heading">
+    <h2 id="decision-title">Ответить</h2>
+    <form method="dialog"><button class="btn ghost" autofocus>Закрыть</button></form>
+  </div>
+  <div id="decision-content"></div>
+  <p id="decision-status" role="status" tabindex="-1"></p>
+</dialog>
 <div class="toast hidden" id="toast" role="status"></div>
 <script type="module">
 import { renderMarkdown, splitSuggestion } from './markdown.mjs';
@@ -1423,6 +1464,7 @@ function goToTab(tab) {
 async function showLocation() {
   const address = panelAddress();
   if (address === renderedAddress) return;
+  if ($('decision-dialog').open) $('decision-dialog').close();
   renderedAddress = address;
   const fragment = new URLSearchParams(location.hash.slice(1));
   const chat = captureAddress();
@@ -2019,6 +2061,7 @@ async function restoreDecision(plan, button) {
     if (!plan.projectId) throw new Error('Проект недоступен. Обновите страницу');
     await api('api/decisions', { type: 'restore', projectId: plan.projectId, planId: plan.planId,
       taskId: plan.taskId, decisionId: plan.decisionId, planHash: plan.planHash });
+    refreshDecisionHistory(plan.planId);
     note.className = 'note ok';
     note.textContent = 'Вопрос возвращён';
   } catch (error) {
@@ -2086,7 +2129,7 @@ function renderWorkers(view) {
     card.append(el('h3', 'worker-name', `Вопрос · ${p.project} / ${p.planTitle}`),
       el('p', '', p.question),
       p.deferred ? workerButton('Вернуть', button => restoreDecision(p, button))
-        : workerButton('Решение принято', button => workerAction({ type: 'answer', planId: p.planId, taskId: p.taskId }, button)));
+        : decisionButton(p));
     return card;
   };
   const questionCards = questions.map(questionCard);
@@ -3926,11 +3969,236 @@ function taskBodies(markdown) {
   return bodies;
 }
 
-async function showDecisionHistory(row, scope) {
+function decisionButton(ref) {
+  const button = workerButton('Ответить', () => openDecision(ref, button));
+  button.dataset.decisionId = ref.decisionId;
+  button.setAttribute('aria-haspopup', 'dialog');
+  return button;
+}
+
+const decisionDialog = $('decision-dialog');
+const decisionClose = decisionDialog.querySelector('form button');
+let decisionOpener;
+
+decisionDialog.addEventListener('cancel', event => {
+  if (decisionClose.disabled) event.preventDefault();
+});
+decisionDialog.addEventListener('close', () => {
+  if (decisionDialog.open || !decisionOpener) return;
+  const { button, taskHeader, address } = decisionOpener;
+  decisionOpener = null;
+  if (address !== renderedAddress) return;
+  const replacement = button.dataset.decisionId && document.querySelector(
+    'section.active [data-decision-id="' + CSS.escape(button.dataset.decisionId) + '"]');
+  if (button.isConnected) button.focus({ preventScroll: true });
+  else if (replacement) replacement.focus({ preventScroll: true });
+  else if (taskHeader?.isConnected) taskHeader.focus({ preventScroll: true });
+  else $('shell-nav').querySelector('[aria-current]')?.focus({ preventScroll: true });
+});
+
+async function openDecision(ref, button) {
+  if (decisionDialog.open) return;
+  const { project, projectId, planId, taskId, decisionId } = ref;
+  const plan = ref.plan ?? ref.planPath;
+  const opening = { button, taskHeader: button.closest('.task')?.firstElementChild, address: renderedAddress };
+  decisionOpener = opening;
+  const content = $('decision-content');
+  const status = $('decision-status');
+  content.replaceChildren();
+  decisionClose.disabled = false;
+  status.textContent = 'Загружаю вопрос…';
+  decisionDialog.showModal();
+  decisionDialog.scrollTop = 0;
+  const current = () => decisionDialog.open && decisionOpener === opening;
   try {
-    const { history } = await api('api/decisions?' + new URLSearchParams(scope));
+    const data = await api('api/plan?' + new URLSearchParams({ project, plan }), undefined, AbortSignal.timeout(12000));
+    if (!current()) return;
+    if (!data.projectId) throw new Error('Для ответа нужен вход владельца');
+    if (data.planId !== planId || (projectId && data.projectId !== projectId)) throw new Error('План изменился');
+    const scope = { projectId: data.projectId, planId };
+    const { pending, history } = await api('api/decisions?' + new URLSearchParams(scope), undefined, AbortSignal.timeout(12000));
+    if (!current()) return;
+    if (!pending || pending.id !== decisionId || pending.taskId !== taskId || pending.deferred) {
+      status.textContent = history.some(item => item.id === decisionId) ? 'Ответ уже сохранён'
+        : pending?.id === decisionId && pending.deferred ? 'Вопрос отложен. Его можно вернуть в Статусе.'
+        : 'Вопрос изменился. Откройте актуальный план.';
+      refreshDecisionViews(planId);
+      return;
+    }
+    const task = data.tasks.find(task => task.id === taskId);
+    const title = data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? ref.planTitle ?? displayPlan({ plan });
+    content.append(el('p', 'meta', project + ' / ' + title),
+      el('h3', '', taskId + (task ? ' · ' + task.title : '')),
+      el('p', '', pending.question));
+    if (pending.reason) content.append(el('p', '', pending.reason));
+    if (pending.step) {
+      const step = overviewPlanHash({ project, plan, planId, taskId, decisionId }, 'question');
+      content.append(overviewLink('К шагу ' + pending.step, step, 'arrow-up-right', 'text', true, href => {
+        decisionOpener = null;
+        decisionDialog.close();
+        if (renderedAddress === withChatContext(href)) $('worker-plan').querySelector('.focused-step')?.focus();
+        else navigate(href);
+      }));
+    }
+    status.textContent = '';
+    renderDecisionForm(content, status, scope, pending, project, current);
+  } catch (error) {
+    if (current()) status.textContent = error.message;
+  }
+}
+
+function renderDecisionForm(content, status, scope, pending, project, current) {
+  const form = el('form', 'decision-form');
+  const options = el('fieldset');
+  options.append(el('legend', '', 'Ответ на вопрос'));
+  const addChoice = (value, title, detail, id) => {
+    const label = el('label', 'decision-choice');
+    const input = el('input');
+    input.type = 'radio';
+    input.name = 'decision-choice';
+    input.value = value;
+    const text = el('span', '', title);
+    if (id) text.id = id;
+    if (detail) text.append(el('span', 'meta', detail));
+    label.append(input, text);
+    options.append(label);
+    return input;
+  };
+  if (pending.recommendation) addChoice('recommendation',
+    'Рекомендация · ' + pending.recommendation.text, pending.recommendation.rationale);
+  pending.alternatives?.forEach((item, index) => addChoice(String(index),
+    'Альтернатива · ' + item.text, item.consequence));
+  const custom = addChoice('custom', 'Свой ответ', null, 'decision-custom-label');
+  const response = el('textarea');
+  response.setAttribute('aria-labelledby', 'decision-custom-label');
+  response.maxLength = 4000;
+  options.append(response);
+  const actions = el('div', 'decision-actions');
+  const save = el('button', 'btn', 'Сохранить ответ и продолжить');
+  save.type = 'submit';
+  const discuss = workerButton('Обсудить с планировщиком', () => {
+    decisionDialog.close();
+    navigate(tabHash('chat', { project }));
+  });
+  const defer = workerButton('Отложить', () => submit('defer'));
+  actions.append(save, discuss, defer);
+  form.append(options, actions);
+  content.append(form);
+
+  let busy = false;
+  let settled = false;
+  const selected = () => options.querySelector('input:checked')?.value;
+  const update = () => {
+    save.disabled = busy || settled || !selected() || (custom.checked && !/[^\s\p{Cf}]/u.test(response.value));
+    defer.disabled = busy || settled;
+    options.disabled = busy || settled;
+    discuss.disabled = busy;
+    decisionClose.disabled = busy;
+  };
+  response.addEventListener('input', () => { custom.checked = true; update(); });
+  options.addEventListener('change', update);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!save.disabled) submit('answer');
+  });
+  update();
+
+  async function submit(type) {
+    if (busy || settled) return;
+    const choice = selected();
+    const answer = type === 'defer' ? {}
+      : custom.checked ? { answer: response.value } : { choice: choice === 'recommendation' ? choice : Number(choice) };
+    busy = true;
+    update();
+    status.textContent = type === 'answer' ? 'Сохраняю ответ…' : 'Откладываю вопрос…';
+    try {
+      await api('api/decisions', { ...scope, type, taskId: pending.taskId, decisionId: pending.id, planHash: pending.planHash, ...answer },
+        AbortSignal.timeout(12000));
+      if (!current()) return;
+      settled = true;
+      form.hidden = true;
+      status.textContent = type === 'answer' ? 'Ответ сохранён. Уточняю состояние задачи…' : 'Вопрос отложен';
+      refreshDecisionViews(scope.planId);
+      if (type === 'answer') {
+        const state = await savedDecisionState(scope.planId, pending.taskId);
+        if (current()) status.textContent = 'Ответ сохранён. ' + state;
+      }
+    } catch (error) {
+      if (!current()) return;
+      if (error.status === 409) {
+        settled = true;
+        status.textContent = 'Вопрос или требования изменились. Откройте актуальный план.';
+        try {
+          const latest = await api('api/decisions?' + new URLSearchParams(scope), undefined, AbortSignal.timeout(12000));
+          if (!current()) return;
+          const saved = latest.history.find(item => item.id === pending.id);
+          if (saved) status.textContent = 'Ответ уже сохранён\n' + saved.answer;
+          else if (latest.pending) status.append('\nАктуальный вопрос\n' + latest.pending.question);
+        } catch { /* Keep the conflict message if the latest state cannot be read. */ }
+        refreshDecisionViews(scope.planId);
+      } else {
+        status.textContent = 'Не удалось применить действие. Повторите попытку. ' + error.message;
+      }
+    } finally {
+      if (current()) {
+        busy = false;
+        update();
+        status.focus();
+      }
+    }
+  }
+}
+
+async function savedDecisionState(planId, taskId) {
+  try {
+    const workers = await api('api/workers', undefined, AbortSignal.timeout(6000));
+    if (workers?.active.some(run => run.planId === planId && run.taskId === taskId)) return 'Задача уже работает.';
+    const plan = workers?.plans.find(item => item.planId === planId);
+    if (plan?.finished) return 'План выполнен.';
+    if (plan?.next?.id !== taskId) return 'Текущее состояние задачи недоступно.';
+    if (workers.paused || plan.paused) return 'Задача на паузе.';
+    if (plan.question) return 'Задача снова ждёт решения.';
+    if (workerStates[plan.status]) return 'Задача · ' + workerStates[plan.status].toLowerCase() + '.';
+    if (plan.queued) return 'Задача в очереди.';
+    return 'План вне очереди.';
+  } catch {
+    return 'Состояние задачи временно недоступно.';
+  }
+}
+
+function refreshDecisionHistory(planId) {
+  for (const row of document.querySelectorAll('[data-history-plan="' + CSS.escape(planId) + '"]'))
+    row.dispatchEvent(new Event('decision-updated'));
+}
+
+function refreshDecisionViews(planId) {
+  refreshDecisionHistory(planId);
+  if (currentTab === 'overview') openOverview();
+  else if (currentTab === 'status') loadStatus();
+}
+
+async function showDecisionHistory(row, scope, list, ctx) {
+  try {
+    const { pending, history } = await api('api/decisions?' + new URLSearchParams(scope));
+    if (!row.isConnected) return;
+    const reply = list.querySelector(':scope > .task > .task-decision');
+    const same = pending && !pending.deferred && reply?.firstElementChild.dataset.decisionId === pending.id;
+    if (!same) reply?.remove();
+    if (!same && pending && !pending.deferred && ctx && !ctx.readOnly) {
+      const task = [...list.children].find(node => node.dataset.id === pending.taskId && !node.classList.contains('done'));
+      if (task) {
+        const reply = el('div', 'task-decision');
+        reply.append(decisionButton({ ...scope, project: ctx.project, plan: ctx.plan,
+          taskId: pending.taskId, decisionId: pending.id }));
+        task.firstElementChild.after(reply);
+      }
+    }
+    const wasOpen = row.querySelector('details')?.open;
+    row.replaceChildren();
+    row.hidden = !history.length;
     if (!history.length) return;
     const details = el('details', 'decision-history');
+    details.open = Boolean(wasOpen);
     details.append(el('summary', '', 'История решений (' + history.length + ')'));
     for (const item of history) {
       details.append(el('p', 'meta', item.taskId + ' · ' + item.at),
@@ -3939,7 +4207,7 @@ async function showDecisionHistory(row, scope) {
     row.append(details);
   } catch (error) {
     if ([401, 403, 404].includes(error.status)) return;
-    row.append(el('p', 'meta', 'История решений временно недоступна'));
+    if (!row.childElementCount) row.append(el('p', 'meta', 'История решений временно недоступна'));
   }
   row.hidden = false;
 }
@@ -3977,9 +4245,12 @@ function renderTasks(list, p, open, ctx) {
   if (!p.tasks.length) list.append(el('li', 'empty', 'В плане нет задач.'));
   if (p.projectId && p.planId) {
     const row = el('li', 'note');
+    row.dataset.historyPlan = p.planId;
     row.hidden = true;
     list.append(row);
-    showDecisionHistory(row, { projectId: p.projectId, planId: p.planId });
+    const refresh = () => showDecisionHistory(row, { projectId: p.projectId, planId: p.planId }, list, ctx);
+    row.addEventListener('decision-updated', refresh);
+    refresh();
   }
 }
 
@@ -6426,7 +6697,13 @@ function decisionCard(item, at) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
       history.replaceState({ ...history.state, attentionReturn: card.dataset.attentionKey }, '');
     }, { capture: true });
-    card.append(link);
+    if (item.reason === 'question' && item.decisionId) {
+      const actions = el('div', 'overview-question-actions');
+      const reply = decisionButton(item);
+      reply.className = 'overview-button primary';
+      actions.append(reply, link);
+      card.append(actions);
+    } else card.append(link);
   }
   return card;
 }
@@ -6967,7 +7244,7 @@ function paintOverview(all, view) {
   const oldTop = scroll.scrollTop;
   const initial = !overviewView;
   const previous = overviewView?.decisions.items ?? [];
-  const remaining = new Set(view.decisions.items.map(attentionKey));
+  const remaining = new Set([...view.decisions.items, ...(view.deferred?.items ?? [])].map(attentionKey));
   const resolved = view.decisions.status === 'ok' && visibleAttention(previous).some(old => !remaining.has(attentionKey(old)));
   overviewAll = all;
   overviewView = view;
