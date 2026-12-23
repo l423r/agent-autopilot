@@ -7,6 +7,7 @@ import { panel } from './fixtures/system-curator-panel.mjs';
 import { git, read } from './fixtures/parallel.mjs';
 import { assignNext, finishWorkerRun } from '../lib/queue.mjs';
 import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
+import { memoryStore } from '../lib/memory-store.mjs';
 import { completeReport } from '../lib/report-events.mjs';
 
 const project = 'Каталог';
@@ -46,16 +47,36 @@ async function setup(t, serverOptions) {
   return { ...f, api, source, speed, first, second };
 }
 
+test('импорт из журнала не переносит ответы и контекст в память проекта', async t => {
+  const { cfg, put, state, api, source, first } = await setup(t);
+  const [{ projectId }] = await (await api('projects')).json();
+  const answer = 'Применить внутренний список.\nСогласовать с автором.';
+  const saved = await api('decisions', { projectId, planId: source, taskId, decisionId: first,
+    type: 'answer', planHash: state().runs[first].planHash, answer });
+  assert.equal(saved.status, 200);
+  const safe = 'Индексы обновляются ежедневно.';
+  put(project + '/progress.md', [safe, question, reason, ...answer.split('\n'), '# ' + recommendation.text,
+    'Под заголовком'].map(line => line.startsWith('#') ? line : 'Ruling: ' + line).join('\n'));
+  const preview = await api('memory/import/preview', { projectId, version: 'empty',
+    sources: [{ kind: 'document', path: 'progress.md' }] });
+  assert.equal(preview.status, 200);
+  const { candidates } = await preview.json();
+  put(project + '/plan.md', '# Импорт товаров\n### Task 1: Выбрать источник\n- [x] Загрузить список\n');
+  completeReport(cfg, cfg);
+  const { cards } = memoryStore(cfg.stateDir, projectId).backup();
+  for (const list of [cards, candidates]) assert.deepEqual(list.map(item => item.text), [safe]);
+});
+
 test('клиентский отчёт и PDF исключают даже случайно скопированные данные решений', async t => {
   const { cfg, put, state, api, source, first } = await setup(t);
   const [{ projectId }] = await (await api('projects')).json();
-  const answer = 'Выбрать апрельскую редакцию реестра.';
+  const answer = 'Выбрать апрельскую редакцию реестра.\nПодтвердить по внутренней ведомости.';
   const saved = await api('decisions', { projectId, planId: source, taskId, decisionId: first,
     type: 'answer', planHash: state().runs[first].planHash, answer });
   assert.equal(saved.status, 200);
   const results = 'Каталог готов к загрузке.';
   const nextSteps = 'Проверить список товаров.';
-  const privateData = [question, answer, reason, recommendation.text, recommendation.rationale,
+  const privateData = [question, ...answer.split('\n'), reason, recommendation.text, recommendation.rationale,
     alternative.text, alternative.consequence, speedQuestion, 'token=DEMO_ONLY', '<!-- suggest: HIDDEN-DEMO -->'];
   const at = new Date().toISOString();
   const block = { version: 1, planId: source, at, results: [{ key: 'import', text: 'Проверка импорта' }],
@@ -67,7 +88,7 @@ test('клиентский отчёт и PDF исключают даже слу�
   assert.deepEqual(data.result.client, { results: [results], nextSteps: [nextSteps] });
   const preview = text => api('reports/pdf', { project,
     items: [{ id, results, nextSteps: text, images: [] }] });
-  for (const text of [question, answer, recommendation.rationale, speedQuestion])
+  for (const text of [question, answer, ...answer.split('\n'), recommendation.rationale, speedQuestion])
     assert.equal((await preview(nextSteps + '\n' + text)).status, 400, text);
   const response = await preview(nextSteps);
   assert.equal(response.status, 200);

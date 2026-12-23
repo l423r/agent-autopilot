@@ -319,7 +319,10 @@ test('manual wait persists and rechecks, a decision parks only its own plan', as
   await f.wait(() => f.state().plans[a].status === 'done');
   rmSync(f.path('question-b'));
   const request = f.runs().find(run => run.planId === b);
-  planDecision(f.cfg, f.cfg.projects[1], { type: 'answer', projectId: randomUUID(), planId: b,
+  const projectId = randomUUID();
+  mkdirSync(f.path('state/web/chats'), { recursive: true });
+  f.put('state/web/chats/projects.json', JSON.stringify([{ active: true, projectId, projectDir: f.path('b') }]));
+  planDecision(f.cfg, f.cfg.projects[1], { type: 'answer', projectId, planId: b,
     taskId: request.taskId, decisionId: request.runId, planHash: request.planHash, answer: 'Use fixture' }, true);
   await p.success();
   assert.deepEqual(f.runs().map(r => [r.project, r.attempt]), [['b', 1], ['c', 1], ['b', 1]]);

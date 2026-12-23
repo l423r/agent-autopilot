@@ -26,11 +26,14 @@ const queue = 'f89337c5866c65eb2bfe5257c93396dfefc8b663cc229fee2a93b5a3a713b995'
 const copy = (src, dest) => cpSync(src, dest, { recursive: true, force: false, errorOnExist: true });
 const historical = (revision, name) => gitSync(root, ['show', revision + ':' + name], { encoding: 'buffer' });
 
+// The old services still import journal entries and produce client PDFs.
+const privacyFiles = ['lib/memory-sources.mjs', 'lib/memory-import.mjs', 'web/memory-routes.mjs'];
+
 export function manifest() {
   const { curator, shell, previousHtml, node, inputs } = chat.manifest();
-  for (const file of [script, compat, 'prompt.md', 'prompt-codex.md', 'web/server-metrics.mjs',
+  for (const file of [script, compat, 'prompt.md', 'prompt-codex.md', 'web/server-metrics.mjs', ...privacyFiles,
     ...['runner', 'worker-controls', 'classify', 'step-progress', 'node-test-progress', 'test-postgres-guard',
-      'worker-transfer', 'memory-sources'].map(name => 'lib/' + name + '.mjs')]) inputs[file] = sha(bytes(join(root, file)));
+      'worker-transfer'].map(name => 'lib/' + name + '.mjs')]) inputs[file] = sha(bytes(join(root, file)));
   const data = { curator, shell, previousHtml, queue, node, inputs };
   return { ...data, version: sha(JSON.stringify(data)) };
 }
@@ -81,6 +84,7 @@ export function verify(dir, m, key) {
   if (key === 'fallback') {
     const previous = fileHashes(join(dir, 'previous'));
     const guarded = rollbackQueue(bytes(join(dir, 'previous/lib/queue.mjs')));
+    for (const file of privacyFiles) previous[file] = inputs[file];
     check(same(hashes, { ...previous, 'lib/queue.mjs': sha(guarded) }), 'package-changed');
   }
 }
@@ -109,6 +113,7 @@ export function build(dir, old) {
     }
     writeFileSync(file, data, { mode: 0o600 });
   }
+  for (const file of privacyFiles) writeFileSync(join(fallback, file), bytes(join(next, file)));
   writeFileSync(join(fallback, 'lib/queue.mjs'), rollbackQueue(bytes(join(dir, 'previous/lib/queue.mjs'))));
   m.versions = { previous: old.hash, next: digest(next), fallback: digest(fallback) };
   for (const key of Object.keys(m.versions)) {

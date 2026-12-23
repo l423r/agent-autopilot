@@ -1950,12 +1950,15 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     let decisionVersion;
     let attention;
     if (decision) {
-      const { decisions, version } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
+      const { decisions, deferred, version } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
       if (renderedAddress !== address) return;
-      attention = decisions.items.find(item => item.taskId === taskId && item.reason === decision
-        && (item.step ?? 0) === step && (!decisionId || item.decisionId === decisionId));
+      const matches = item => item.taskId === taskId && item.reason === decision
+        && (item.step ?? 0) === step && (!decisionId || item.decisionId === decisionId);
+      attention = decisions.items.find(matches);
       if (!attention) {
-        tasks.replaceChildren(el('li', 'note', decisions.status === 'ok' ? 'Уже решено' : 'Часть данных недоступна'));
+        const message = deferred?.items.some(matches) ? deferredNotice
+          : decisions.status === 'ok' ? 'Уже решено' : 'Часть данных недоступна';
+        tasks.replaceChildren(el('li', 'note', message));
         title.focus();
         return;
       }
@@ -1965,6 +1968,11 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       ? await api('api/control?' + new URLSearchParams({ projectId, planId }))
       : await api('api/plan?' + new URLSearchParams({ project, plan }));
     if (renderedAddress !== address) return;
+    if (projectId && planId) {
+      if (data.projectId !== projectId || data.planId !== planId || data.planPath !== plan)
+        throw new Error('План изменился');
+      project = data.name;
+    }
     title.textContent = project + ' / ' + (data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
     const target = data.tasks.find(task => task.id === taskId);
     if (step && (!target || target.done || !target.manual)) {
@@ -4065,6 +4073,7 @@ function decisionButton(ref) {
 const decisionDialog = $('decision-dialog');
 const decisionClose = decisionDialog.querySelector('form button');
 const decisionDrafts = new Map();
+const deferredNotice = 'Вопрос отложен. Его можно вернуть в Статусе.';
 let decisionOpener;
 
 decisionDialog.addEventListener('cancel', event => {
@@ -4085,7 +4094,7 @@ decisionDialog.addEventListener('close', () => {
 
 async function openDecision(ref, button, proposal) {
   if (decisionDialog.open) return;
-  const { project, projectId, planId, taskId, decisionId } = ref;
+  const { projectId, planId, taskId, decisionId } = ref;
   const plan = ref.plan ?? ref.planPath;
   const opening = { button, taskHeader: button.closest('.task')?.firstElementChild, address: renderedAddress };
   decisionOpener = opening;
@@ -4099,18 +4108,19 @@ async function openDecision(ref, button, proposal) {
   const current = () => decisionDialog.open && decisionOpener === opening;
   try {
     const path = projectId ? 'api/control?' + new URLSearchParams({ projectId, planId })
-      : 'api/plan?' + new URLSearchParams({ project, plan });
+      : 'api/plan?' + new URLSearchParams({ project: ref.project, plan });
     const data = await api(path, undefined, AbortSignal.timeout(12000));
     if (!current()) return;
     if (!data.projectId) throw new Error('Для ответа нужен вход владельца');
     if (data.planId !== planId || (projectId && (data.projectId !== projectId || data.planPath !== plan)))
       throw new Error('План изменился');
+    const project = projectId ? data.name : ref.project;
     const scope = { projectId: data.projectId, planId };
     const { pending, history } = await api('api/decisions?' + new URLSearchParams(scope), undefined, AbortSignal.timeout(12000));
     if (!current()) return;
     if (!pending || pending.id !== decisionId || pending.taskId !== taskId || pending.deferred) {
       status.textContent = history.some(item => item.id === decisionId) ? 'Ответ уже сохранён'
-        : pending?.id === decisionId && pending.deferred ? 'Вопрос отложен. Его можно вернуть в Статусе.'
+        : pending?.id === decisionId && pending.deferred ? deferredNotice
         : 'Вопрос изменился. Откройте актуальный план.';
       refreshDecisionViews(planId);
       return;
@@ -4269,6 +4279,7 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
           if (!current()) return;
           const saved = latest.history.find(item => item.id === pending.id);
           if (saved) status.textContent = 'Ответ уже сохранён\n' + saved.answer;
+          else if (latest.pending?.id === pending.id && latest.pending.deferred) status.textContent = deferredNotice;
           else if (latest.pending) status.append('\nАктуальный вопрос\n' + latest.pending.question);
         } catch { /* Keep the conflict message if the latest state cannot be read. */ }
         refreshDecisionViews(scope.planId);

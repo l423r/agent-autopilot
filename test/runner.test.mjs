@@ -329,6 +329,9 @@ test('a short decision does not swallow a later question or leak an echoed answe
   const question = 'Где данные для Task 1?';
   const events = [
     { type: 'start', step: 1, text: 'Проверяю private-fixture-835' },
+    { type: 'start', step: 1, text: 'Проверяю ВТОРАЯ  СТРОКА' },
+    { type: 'start', step: 1, text: 'Выбран АБВ' },
+    { type: 'start', step: 1, text: 'Проверяю забвение' },
     { type: 'needs-decision', question },
   ];
   writeFileSync(binary, `#!/bin/sh
@@ -338,8 +341,8 @@ printf '%s\\n' ${events.map(e => "'" + JSON.stringify(e) + "'").join(' ')} >> "$
   const progress = [];
   const result = await runIteration({ cfg, stateDir, logDir, task, claudeBin: binary, timeoutMs: 5000,
     allowDecision: true, onStepReport: event => progress.push(event),
-    ownerDecisions: [{ question: 'Номер?', answer: '1' }, { question: 'Источник?', answer: 'private-fixture-835\nВторая строка' }] });
+    ownerDecisions: [{ question: 'Код?', answer: 'АБВ' }, { question: 'Номер?', answer: '1' }, { question: 'Источник?', answer: 'private-fixture-835\nВторая строка' }] });
   assert.equal(result.exitCode, 0);
   assert.equal(result.question, question);
-  assert.deepEqual(progress, []);
+  assert.deepEqual(progress, [{ type: 'start', step: 1, text: 'Проверяю забвение' }]);
 });

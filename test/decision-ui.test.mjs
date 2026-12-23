@@ -235,3 +235,49 @@ test('опрос сохраняет ввод и фокус, отложенный
   await dialog.getByRole('button', { name: 'Сохранить ответ и продолжить' }).click();
   await dialog.getByRole('status').getByText('Ответ сохранён. Задача уже работает.', { exact: true }).waitFor();
 });
+
+test('вопрос отложен на телефоне, старое окно ПК сохраняет ввод без возобновления', async t => {
+  const { url, page, dialog, overview, answer, authorization, origin, decisionId, planId, state } = await fixture(t, 1440);
+  await page.goto(url);
+  await answer(overview).click();
+  const draft = dialog.getByRole('textbox');
+  await draft.fill('Проверить ещё раз.');
+  const [{ projectId }] = await (await fetch(url + 'api/projects', { headers: { authorization } })).json();
+  const defer = await fetch(url + 'api/decisions', { method: 'POST',
+    headers: { authorization, origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'defer', projectId, planId, taskId, decisionId, planHash: state().runs[decisionId].planHash }) });
+  assert.equal(defer.status, 200);
+  const before = state();
+  const response = page.waitForResponse(r => r.url().endsWith('/api/decisions') && r.request().method() === 'POST');
+  const save = dialog.getByRole('button', { name: 'Сохранить ответ и продолжить' });
+  await save.click();
+  assert.equal((await response).status(), 409);
+  await dialog.getByText('Вопрос отложен. Его можно вернуть в Статусе.').waitFor();
+  assert.ok(await save.isDisabled());
+  assert.equal(await draft.inputValue(), 'Проверить ещё раз.');
+  assert.deepEqual(state(), before);
+  if (evidence) await page.screenshot({ path: join(evidence, 'defer-conflict-1440.png') });
+});
+
+test('устаревшее имя из ссылки не меняет проект в плане и диалоге ответа', async t => {
+  const { url, page, dialog, authorization, decisionId, planUrl } = await fixture(t);
+  const [{ projectId }] = await (await fetch(url + 'api/projects', { headers: { authorization } })).json();
+  await page.goto(planUrl.replace('project=a', 'project=b') + '&' + new URLSearchParams({ projectId, answer: decisionId }));
+  await dialog.getByText(reason, { exact: true }).waitFor();
+  assert.match(await dialog.locator('#decision-content > .meta').innerText(), /^a \/ plan/);
+  assert.match(await page.locator('#worker-plan .worker-name').first().innerText(), /^a \/ plan/);
+  if (evidence) await page.screenshot({ path: join(evidence, 'return-390.png') });
+});
+
+test('ссылка на шаг отложенного вопроса не сообщает о принятом решении', async t => {
+  const { url, page, dialog, overview, answer } = await fixture(t);
+  await page.goto(url);
+  await answer(overview).click();
+  const link = await dialog.getByRole('link', { name: 'К шагу 1' }).evaluate(node => node.href);
+  await dialog.getByRole('button', { name: 'Отложить' }).click();
+  await dialog.getByText('Вопрос отложен').waitFor();
+  await page.goto(link);
+  const note = page.locator('#worker-plan .note').first();
+  await note.waitFor();
+  assert.match(await note.innerText(), /Вопрос отложен/);
+});

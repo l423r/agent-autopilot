@@ -8,7 +8,7 @@ import { openChatStore } from '../web/chat.mjs';
 import { controlWorkers, parseWorkerPhoneCommand } from '../lib/worker-controls.mjs';
 import { panel } from './fixtures/system-curator-panel.mjs';
 import { git, plan, read } from './fixtures/parallel.mjs';
-import { assignNext, finishWorkerRun, workerCommand } from '../lib/queue.mjs';
+import { assignNext, finishWorkerRun, pickWorker, workerCommand } from '../lib/queue.mjs';
 import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 
 const question = 'Какой список использовать?';
@@ -322,4 +322,46 @@ process.exitCode = 1;
       if (fs.statSync(entry).isFile()) assert.ok(!read(entry).includes(marker), file);
     }
   }
+});
+
+test('follow-up quoting an answer still stops the dispatcher and stays private outside the owner dialog', async t => {
+  const { send, scope, command, get, put, start, state } = await fixture(t);
+  const answer = 'Выбранный список';
+  const followup = answer + ' недоступен. Запросить копию?';
+  await send({ ...command, answer });
+  put('fake', `#!/bin/sh
+cat >/dev/null
+printf '%s\\n' '${JSON.stringify({ type: 'needs-decision', question: followup })}' >> "$AUTOPILOT_STEP_REPORT"
+`);
+  await start('once').success();
+  const waiting = state().plans[scope.planId];
+  assert.equal(waiting.status, 'waiting-user');
+  assert.ok(!waiting.question.includes(answer));
+  for (const endpoint of ['status', 'now', 'workers', 'overview', 'queue'])
+    assert.ok(!JSON.stringify(await get(endpoint)).includes(answer), endpoint);
+  const { pending } = await send(scope);
+  assert.equal(pending.question, followup);
+  assert.notEqual(pending.id, command.decisionId);
+  await send({ ...command, decisionId: pending.id, answer: 'Запросить' });
+  assert.equal((await send(scope)).history.at(-1).question, followup);
+});
+
+test('missing or replaced project binding blocks only the assignment that needs an answer', async t => {
+  const { cfg, path, put, send, command, state, other } = await fixture(t);
+  await send({ ...command, answer: 'Использовать проверенный список' });
+  const file = 'state/web/chats/projects.json';
+  const original = read(path(file));
+  const select = () => pickWorker(state(), cfg, new Date(), { host: () => ({ slots: 1 }) });
+  assert.equal(select().target.planId, command.planId);
+  for (const value of ['[]', '{', original.replace(command.projectId, '00000000-0000-0000-0000-000000000001')]) {
+    put(file, value);
+    const { target, skipped } = select();
+    assert.equal(target.planId, other);
+    assert.ok(skipped.some(row => row.planId === command.planId && row.reason === 'blocked'));
+    assert.throws(() => assignNext(cfg, state().version, { ...command, revision: 'abc', tmpDir: path('test') },
+      new Date(), { host: () => ({ slots: 1 }) }), /no longer next/);
+  }
+  put(file, original);
+  assert.equal(select().target.planId, command.planId);
+  assert.equal(state().decisions.length, 1);
 });

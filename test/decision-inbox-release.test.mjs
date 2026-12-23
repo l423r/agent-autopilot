@@ -86,7 +86,8 @@ test('pinned packages protect local policy, parallel work, PostgreSQL, metrics, 
   assert.equal(digest(join(dir, 'previous')), old.hash);
   assert.equal(read(join(dir, 'next/lib/decide.mjs')), read(join(old.path, 'lib/decide.mjs')));
   for (const name of [script, 'lib/dispatcher.mjs', 'lib/runner.mjs', 'lib/classify.mjs', 'lib/step-progress.mjs',
-    'lib/memory-sources.mjs', 'lib/worker-controls.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-budget.mjs',
+    'lib/memory-sources.mjs', 'lib/memory-import.mjs', 'web/memory-routes.mjs',
+    'lib/worker-controls.mjs', 'lib/worker-snapshot.mjs', 'lib/worker-budget.mjs',
     'lib/test-postgres-guard.mjs',
     'lib/worker-transfer.mjs', 'lib/worker-resources.mjs', 'lib/queue.mjs', 'lib/node-test-progress.mjs',
     'web/server-metrics.mjs', 'web/chat-queue.mjs', 'web/desktop.mjs', 'web/index.html', 'web/server.mjs']) {
@@ -293,6 +294,17 @@ test('confirmed rollback preserves a later answer, rejects a blank legacy comman
   assert.doesNotMatch(JSON.stringify(r), /Закрытый|список/);
   assert.equal((await c.answer()).status, 404);
   await b.stopDaemon();
+  const { protectClient } = await import(join(dir, 'fallback/lib/memory-sources.mjs'));
+  const { collectProposals } = await import(join(dir, 'fallback/lib/memory-import.mjs'));
+  const { memoryStore } = await import(join(dir, 'fallback/lib/memory-store.mjs'));
+  const [{ answer, projectId }] = saved.decisions;
+  const safe = 'Загрузка завершена';
+  const data = { result: { results: [], client: { results: [safe, answer], nextSteps: [] } } };
+  protectClient(cfg, cfg, data);
+  assert.deepEqual(data.result.client.results, [safe]);
+  b.put('app/progress.md', 'Ruling: ' + answer + '\nRuling: ' + safe);
+  collectProposals(cfg, cfg);
+  assert.deepEqual(memoryStore(cfg.stateDir, projectId).backup().cards.map(c => c.text), [safe]);
   const old = await import(join(dir, 'fallback/lib/queue.mjs'));
   updateWorkerState(cfg.stateDir, null, 'updated', s => {
     s.paused = s.plans[other].paused = false;

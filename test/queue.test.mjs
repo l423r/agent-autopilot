@@ -331,11 +331,16 @@ test('workers: afan1 stays running, svoydev asks once, third takes the slot, ans
   assert.deepEqual(load().runs[first.runId], first);
   assert.throws(() => cmd('answer', b, 'Task 2'));
   assert.throws(() => cmd('answer', b, 'Task 1'), /пульт/);
-  planDecision(cfg, { ...projects[1], plansDir: '.' }, { type: 'answer', projectId: randomUUID(), planId: b,
+  const projectId = randomUUID();
+  planDecision(cfg, { ...projects[1], plansDir: '.' }, { type: 'answer', projectId, planId: b,
     taskId: second.taskId, decisionId: second.runId, planHash: second.planHash, answer: 'Тестовый список' }, true);
   assert.throws(() => cmd('answer', b, 'Task 1'));
   write(2, openTask.replaceAll('[ ]', '[x]'));
   finish(third, { kind: 'ok' }, 2);
+  assert.ok(pick(2).skipped.some(row => row.planId === b && row.reason === 'blocked'));
+  const registry = join(cfg.stateDir, 'web/chats');
+  mkdirSync(registry, { recursive: true });
+  writeFileSync(join(registry, 'projects.json'), JSON.stringify([{ active: true, projectId, projectDir: projects[1].projectDir }]));
   const version = load().version;
   const target = pick(2).target;
   const again = start(2, target, version);

@@ -51,7 +51,7 @@ export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBo
     };
   }
   const importer = apply => route((db, body, _, project) =>
-    importMemory(db, project, source => message(store, source), body, apply));
+    importMemory(cfg.stateDir, db, project, source => message(store, source), body, apply));
   return {
     'POST /api/memory/import/preview': importer(false),
     'POST /api/memory/import/apply': importer(true),
