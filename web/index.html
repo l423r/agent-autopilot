@@ -324,6 +324,23 @@
   .worker-name { margin: 0 0 6px; font-size: 16px; }
   .worker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
   .worker-actions .btn, .worker-actions select { min-height: 44px; }
+  .queue-controls > summary { min-height: 44px; align-content: center; color: var(--accent); }
+  .queue-controls .queue-remove { margin-inline-start: 4px; }
+  .queue-controls .queue-remove .queue-remove-label { display: none; }
+  .queue-controls .queue-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 600px) {
+    .qrow:has(.queue-controls) { display: block; }
+    .queue-controls .queue-remove { margin-inline-start: 0; }
+    .queue-controls .queue-remove .queue-remove-label { display: inline; }
+    .queue-controls .queue-buttons, .queue-controls .worker-actions { margin: 0 0 4px; }
+  }
+  @supports selector(details::details-content) {
+    @media (width > 600px) {
+      .queue-controls > summary { display: none; }
+      .queue-controls::details-content { content-visibility: visible; }
+      .qrow .queue-controls { flex: none; }
+    }
+  }
   .worker-settings { margin: 12px 0 18px; }
   .worker-settings form { display: grid; gap: 8px; margin-top: 8px; }
   .worker-settings label { display: flex; justify-content: space-between; align-items: center; gap: 8px; overflow-wrap: anywhere; }
@@ -347,6 +364,7 @@
   .md li.task.tick > span { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-top: 4px; }
 
   /* Limits */
+  #tab-limits .scroll > a { margin-bottom: 12px; }
   .limit { padding: 14px; margin-bottom: 12px; }
   .limit .row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
   .limit .lname { flex: 1; font-weight: 600; text-wrap: pretty; }
@@ -579,7 +597,7 @@
   #overview-summary:empty, #overview-connection:empty, #overview-note:empty { display: none; }
   .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(315px, 36%, 392px);
     gap: 32px; padding-top: 32px; }
-  .overview-main, .overview-context { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+  .overview-main, .overview-context, .overview-context-top { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
   .overview-main > div, .overview-context > div { min-width: 0; }
   #overview-work { container-type: inline-size; }
   #overview-system-monitor:empty { display: none; }
@@ -592,6 +610,17 @@
   #overview-system-monitor .overview-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
   #overview-system-monitor .overview-actions > * { width: 100%; margin: 0; }
   #overview-resources { margin-top: auto; }
+  @media (width > 760px) {
+    .overview-grid:has(#server-metrics-details[open]) .overview-context { display: contents; }
+    .overview-grid:has(#server-metrics-details[open]) #overview-resources { grid-column: 1 / -1; }
+    #overview-resources:has(#server-metrics-details[open]) .server-metrics-values {
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+    }
+    #overview-resources:has(#server-metrics-details[open]) .server-metrics-values > div {
+      flex-direction: column; align-items: flex-start; gap: 3px;
+    }
+    #server-metrics-details[open] .server-metrics-plot canvas { height: clamp(90px, 9vw, 130px); }
+  }
   .overview-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 11px; margin-bottom: 15px; }
   .overview-heading > :is(a,button) { margin-inline-start: auto; }
   .overview-meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -653,6 +682,8 @@
   .overview-meter { margin: 8px 0 17px; height: 6px; border-radius: 4px; background: #433958; overflow: hidden; }
   .overview-meter span { display: block; height: 100%; background: #a87bff; }
   #overview-resources p { margin: 0; }
+  #overview-resources-heading > a + a { margin-inline-start: 0; }
+  #overview-resources-heading > a:focus-visible { outline-offset: 1px; }
   .server-metrics-values { display: grid; gap: 5px; margin: 0 0 14px; font-variant-numeric: tabular-nums; }
   .server-metrics-values > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .server-metrics-values dt { flex: none; }
@@ -692,12 +723,13 @@
   .overview-picker input::placeholder { color: var(--muted); }
   #overview-projects { display: flex; flex-direction: column; gap: 4px; min-height: 56px; padding: 5px;
     overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #675a82 transparent; }
-  #overview-projects .overview-project { flex: none; justify-content: flex-start; gap: 11px; padding: 8px 14px;
+  #overview-projects .overview-project { flex: none; justify-content: flex-start; gap: 6px; padding: 8px 8px;
     min-width: 0; min-height: 46px;
     border: 0; border-radius: 9px; background: transparent; color: var(--muted); text-align: left; }
   #overview-projects .overview-project[aria-pressed="true"], #overview-projects .overview-project:hover {
     background: #272437; color: var(--text); }
   .overview-project .project-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .overview-project .overview-badge { flex: none; padding-inline: 5px; }
   .overview-project .dot { width: 8px; height: 8px; }
   #overview-filter-dialog { box-sizing: border-box; width: min(92vw, 360px); max-height: 85dvh; padding: 18px; }
   #overview-filter-dialog[open], #overview-dialog-picker { display: flex; flex-direction: column; min-height: 0; }
@@ -773,6 +805,13 @@
     .shell-one-row .shell-tools { grid-column: auto; }
     .shell-one-row #overview-filter { width: 44px; justify-content: center; gap: 0; }
     .shell-one-row #overview-filter > :not(:first-child) { display: none; }
+    body:has(#tab-chat.active) .shell-header {
+      grid-template: 63px / auto auto minmax(0, 1fr) auto auto;
+    }
+    body.shell-one-row:has(#tab-chat.active) .shell-header { grid-template-rows: 52px; }
+    body:has(#tab-chat.active) .shell-tools { grid-column: auto; }
+    body:has(#tab-chat.active) #overview-filter { width: 44px; justify-content: center; gap: 0; }
+    body:has(#tab-chat.active) #overview-filter > :not(:first-child) { display: none; }
   }
   @media (max-width: 760px) {
     body { --shell-gutter: 16px; }
@@ -780,7 +819,7 @@
     .shell-tools .overview-button { font-size: 12px; }
     #overview-scroll h2 { font-size: 18px; }
     .overview-grid { display: flex; flex-direction: column; reading-flow: flex-visual; gap: 21px; padding-top: 4px; }
-    .overview-main, .overview-context { display: contents; }
+    .overview-main, .overview-context, .overview-context-top { display: contents; }
     #overview-decisions { order: -1; }
     #overview-decisions.overview-no-questions { order: 3; }
     #overview-resources { order: 4; }
@@ -853,10 +892,7 @@
     <path d="m21 21-4.34-4.34" />
     <circle cx="11" cy="11" r="8" />
   </symbol>
-  <symbol id="icon-settings" viewBox="0 0 24 24">
-    <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
-    <circle cx="12" cy="12" r="3" />
-  </symbol>
+  <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="icon-chevron-down" viewBox="0 0 24 24">
     <path d="m6 9 6 6 6-6" />
   </symbol>
@@ -931,7 +967,7 @@
     <time class="overview-time" id="overview-time"></time>
   </div>
   <div class="shell-menu">
-    <button class="icon-btn" id="menu-btn" type="button" aria-label="Меню" aria-controls="menu" aria-expanded="false">⋮</button>
+    <button class="icon-btn" id="menu-btn" type="button" aria-label="Идеи, лимиты, чат" aria-controls="menu" aria-expanded="false">⋮</button>
     <div class="menu hidden" id="menu">
       <button id="ideas-btn">Входящие идеи</button>
       <button id="draft-idea-btn" hidden>Черновик в идеи</button>
@@ -966,9 +1002,11 @@
           <div id="overview-queue"></div>
         </div>
         <div class="overview-context">
-          <div id="overview-decisions"></div>
-          <div id="overview-system-monitor"></div>
-          <div id="overview-results"></div>
+          <div class="overview-context-top">
+            <div id="overview-decisions"></div>
+            <div id="overview-system-monitor"></div>
+            <div id="overview-results"></div>
+          </div>
           <div id="overview-resources">
             <div class="overview-heading" id="overview-resources-heading"><h2>Ресурсы</h2></div>
             <div class="overview-card">
@@ -1271,7 +1309,7 @@
       <div id="overview-project-links"></div>
     </div>
   </div>
-  <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-label="Настройки" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-settings"></use></svg><span class="shell-tooltip" aria-hidden="true">Настройки</span></button>
+  <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-label="Идеи, лимиты, чат" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-menu"></use></svg><span class="shell-tooltip" aria-hidden="true">Идеи, лимиты, чат</span></button>
 </nav>
 <dialog id="overview-filter-dialog" aria-labelledby="overview-filter-title">
   <div class="overview-heading">
@@ -1329,9 +1367,9 @@ const tabHash = (tab, params = {}) => '#' + new URLSearchParams({ tab, ...params
 const panelAddress = () => location.search + location.hash;
 const withChatContext = href => href.startsWith('#') ? location.search + href : href;
 
-function navigate(href) {
+function navigate(href, state = null) {
   const url = withChatContext(href);
-  if (panelAddress() !== url) history.pushState(null, '', location.pathname + url);
+  if (panelAddress() !== url) history.pushState(state, '', location.pathname + url);
   return showLocation();
 }
 
@@ -1368,6 +1406,7 @@ async function showLocation() {
   if (tab === 'overview' && fragment.has('resources')) {
     $('overview-grid').classList.remove('hidden');
     const details = $('server-metrics-details');
+    metricsBack.classList.toggle('hidden', !history.state?.fromStatus);
     details.open = true;
     $('overview-resources').scrollIntoView({ block: 'start' });
     details.querySelector('summary').focus({ preventScroll: true });
@@ -1383,7 +1422,13 @@ async function showLocation() {
     openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision') });
   }
   const saved = history.state?.queueReturn;
-  if (saved && (tab === 'status' || tab === 'plan')) {
+  const statusReturn = history.state?.statusReturn;
+  if (tab === 'status' && statusReturn) {
+    await showing;
+    if (address !== renderedAddress) return;
+    $('tab-status').querySelector('.scroll').scrollTop = statusReturn.top;
+    $(statusReturn.control)?.focus({ preventScroll: true });
+  } else if (saved && (tab === 'status' || tab === 'plan')) {
     await showing;
     if (address !== renderedAddress) return;
     restoreQueueFocus(saved);
@@ -1422,6 +1467,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   $('pill').classList.toggle('hidden', overview);
   for (const tab of ['plan', 'status', 'limits']) $(tab + '-refresh').classList.toggle('hidden', name !== tab);
   statusMetricsLink.classList.toggle('hidden', name !== 'status');
+  statusLimitsLink.classList.toggle('hidden', name !== 'status');
   for (const section of document.querySelectorAll('main section')) section.classList.toggle('active', section.id === `tab-${name}`);
   syncServerMetrics();
   fitChatViewport();
@@ -1434,7 +1480,10 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'plan') return loadPlan();
   if (name === 'reports') return openReports();
   if (name === 'status') return loadStatus();
-  if (name === 'overview') return openOverview({ entering: true });
+  if (name === 'overview') {
+    metricsBack.classList.add('hidden');
+    return openOverview({ entering: true });
+  }
   if (name === 'desktop' && !mountedDesktop) {
     const section = $('tab-desktop');
     section.textContent = 'Подключение к рабочему столу…';
@@ -1538,7 +1587,7 @@ function queueFocus(control) {
   const id = control.closest('[data-plan-id]')?.dataset.planId;
   if (!root || !id) return;
   return { root: root.id, id, top: control.getBoundingClientRect().top,
-    action: control.tagName === 'BUTTON' ? control.getAttribute('aria-label') ?? control.textContent : null };
+    action: control.matches('button, summary') ? control.getAttribute('aria-label') ?? control.textContent : null };
 }
 
 function restoreQueueFocus(saved) {
@@ -1546,7 +1595,7 @@ function restoreQueueFocus(saved) {
   const root = $(saved.root);
   const card = [...root.querySelectorAll('[data-plan-id]')].find(node => node.dataset.planId === saved.id);
   if (!card) return;
-  const target = saved.action ? [...card.querySelectorAll('button')].find(button =>
+  const target = saved.action ? [...card.querySelectorAll('button, summary')].find(button =>
     (button.getAttribute('aria-label') ?? button.textContent) === saved.action) : card.querySelector('a.qname');
   if (!target || !target.getClientRects().length) return;
   target.focus({ preventScroll: true });
@@ -1574,7 +1623,7 @@ function queueGroups(root, items, render, empty, listTag = 'ul') {
   if (running.length) nodes.push(el('div', 'phase', 'В работе'), group(running));
   if (completed.length) {
     const details = el('details', 'queue-group');
-    details.open = !!root.querySelector('details[open]');
+    details.open = !!root.querySelector(':scope > details[open]');
     details.append(el('summary', '', 'Выполнено (' + completed.length + ')'), group(completed));
     nodes.push(details);
   }
@@ -1583,7 +1632,26 @@ function queueGroups(root, items, render, empty, listTag = 'ul') {
   root.replaceChildren(...nodes);
 }
 
-function queueRow(item, controls) {
+function openQueueControls(root) {
+  return new Set([...root.querySelectorAll('.queue-controls[open]')].map(details =>
+    details.closest('[data-plan-id]').dataset.planId));
+}
+
+function queueControls(label, content, open) {
+  const details = el('details', 'queue-controls');
+  const summary = el('summary', '', label);
+  details.open = open;
+  details.append(summary, content);
+  details.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !details.open || !summary.getClientRects().length) return;
+    event.preventDefault();
+    details.open = false;
+    summary.focus();
+  });
+  return details;
+}
+
+function queueRow(item, openControls) {
   const li = el('li', 'qrow');
   const info = el('div', 'qinfo');
   const name = el(item.error ? 'div' : 'a', 'qname', `${item.n}. ${item.project} / ${displayPlan(item)}`);
@@ -1603,12 +1671,20 @@ function queueRow(item, controls) {
     : [`Выполнено ${item.done} из ${item.total}`, state].filter(Boolean).join(' · ')));
   if (!item.error) info.append(progressBar(item.done, item.total, 'bar small'));
   li.append(info);
-  if (controls) for (const [label, title, act] of [['↑', 'Выше', 'up'], ['✕', 'Убрать из очереди', 'remove']]) {
-    const b = workerButton(label, button => queueAct(act, item, button));
-    b.title = title;
-    b.setAttribute('aria-label', title);
-    if (act === 'up' && item.n === 1) b.disabled = true;
-    li.append(b);
+  if (openControls) {
+    const buttons = el('div', 'queue-buttons');
+    for (const [label, title, act] of [['↑', 'Выше', 'up'], ['✕', 'Убрать из очереди', 'remove']]) {
+      const button = workerButton(label, control => queueAct(act, item, control));
+      button.title = title;
+      button.setAttribute('aria-label', title);
+      if (act === 'up' && item.n === 1) button.disabled = true;
+      if (act === 'remove') {
+        button.classList.add('stop', 'queue-remove');
+        button.append(el('span', 'queue-remove-label', title));
+      }
+      buttons.append(button);
+    }
+    li.append(queueControls('Управление очередью', buttons, openControls.has(li.dataset.planId)));
   }
   return li;
 }
@@ -1624,11 +1700,12 @@ async function loadQueueView() {
   renderedQueue = signature;
   const focus = document.activeElement.closest('.qrow') && queueFocus(document.activeElement);
   $('queue-box').querySelector('summary').textContent = q.error ? 'Очередь недоступна' : 'Вся очередь (' + q.items.length + ')';
-  queueGroups($('queue'), q.items, item => queueRow({ ...item, version: q.version }, true), 'Очередь пуста');
+  const openControls = openQueueControls($('queue'));
+  queueGroups($('queue'), q.items, item => queueRow({ ...item, version: q.version }, openControls), 'Очередь пуста');
   const note = $('queue-note');
   note.classList.toggle('hidden', !q.error);
   if (q.error) { note.className = 'note bad'; note.textContent = `Очередь не читается: ${q.error}`; }
-  queueGroups($('next-queue'), q.items.filter(item => !item.waiting), item => queueRow(item, false),
+  queueGroups($('next-queue'), q.items.filter(item => !item.waiting), item => queueRow(item),
     q.error ? 'Очередь не читается: ' + q.error : q.items.length ? 'Нет готовых задач' : 'Очередь пуста');
   restoreQueueFocus(focus);
   const wl = $('waiting-list');
@@ -1822,7 +1899,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
 
 const activePlan = id => workerView?.active.some(run => run.planId === id);
 
-function workerCard(plan, run) {
+function workerCard(plan, run, commandsOpen) {
   const card = el('article', 'worker-card');
   card.dataset.planId = plan.planId;
   const position = plan.n ? plan.n + '. ' : '';
@@ -1861,13 +1938,12 @@ function workerCard(plan, run) {
   }));
   card.append(actions);
   if (!run || plan.n) {
-    let controls = actions;
+    const controls = el('div', 'worker-actions');
     if (run) {
       const details = el('details', 'queue-group');
-      controls = el('div', 'worker-actions');
       details.append(el('summary', '', 'Позиция в очереди'), controls);
       card.append(details);
-    }
+    } else card.append(queueControls('Управление очередью', controls, commandsOpen));
     const priority = el('select', '');
     priority.setAttribute('aria-label', `Приоритет · ${plan.project} / ${plan.planTitle}`);
     for (const [value, text] of Object.entries(workerPriorities)) {
@@ -1927,8 +2003,10 @@ function renderWorkers(view) {
   const extra = view.plans.filter(p => !p.queued && !activePlan(p.planId)
     && (p.question || p.retry || p.review || p.status === 'halted' || p.status === 'auth' || p.planId === view.standalonePlanId));
   const pending = queued.filter(p => !activePlan(p.planId));
-  queueGroups($('workers-queue'), pending, plan => workerCard(plan), queued.length ? 'Нет предстоящих планов' : 'Очередь пуста', 'div');
-  if (extra.length) $('workers-queue').append(el('div', 'phase', 'Вне очереди'), ...extra.map(plan => workerCard(plan)));
+  const openControls = openQueueControls($('workers-queue'));
+  const pendingCard = plan => workerCard(plan, null, openControls.has(plan.planId));
+  queueGroups($('workers-queue'), pending, pendingCard, queued.length ? 'Нет предстоящих планов' : 'Очередь пуста', 'div');
+  if (extra.length) $('workers-queue').append(el('div', 'phase', 'Вне очереди'), ...extra.map(pendingCard));
   const questions = view.plans.filter(p => p.question);
   const questionCards = questions.map(p => {
     const card = el('article', 'worker-card');
@@ -5676,7 +5754,7 @@ function outline(name) {
   return svg;
 }
 
-function overviewLink(label, href, glyph, style = '', arrowLast = false) {
+function overviewLink(label, href, glyph, style = '', arrowLast = false, follow = href => navigate(href)) {
   const link = el('a', 'overview-button ' + style, label);
   link.href = location.pathname + withChatContext(href);
   link.addEventListener('click', event => {
@@ -5684,7 +5762,7 @@ function overviewLink(label, href, glyph, style = '', arrowLast = false) {
     event.preventDefault();
     // The current URL won't trigger showTab, but the picker still needs to close.
     if ($('overview-filter-dialog').open) $('overview-filter-dialog').close();
-    navigate(href);
+    follow(href, link);
   });
   if (glyph) link[arrowLast ? 'append' : 'prepend'](outline(glyph));
   return link;
@@ -6039,7 +6117,15 @@ const usedMemory = memory => memory ? memory.totalBytes - memory.availableBytes 
 function drawMetricChart(canvas, end, maximum, series) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const { width, height } = canvas;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const scale = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * scale);
+  const pixelHeight = Math.round(height * scale);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
   const theme = getComputedStyle(canvas);
   ctx.clearRect(0, 0, width, height);
   ctx.lineWidth = 1;
@@ -6123,11 +6209,35 @@ function renderServerMetrics(point, workers) {
   renderMetricCharts();
 }
 
-$('server-metrics-details').addEventListener('toggle', renderMetricCharts);
+const metricsDetails = $('server-metrics-details');
+metricsDetails.addEventListener('toggle', () => {
+  const summary = metricsDetails.firstElementChild;
+  if (summary === document.activeElement) summary.scrollIntoView({ block: 'nearest' });
+  renderMetricCharts();
+});
+new ResizeObserver(renderMetricCharts).observe(metricsDetails);
 $('overview-resources-heading').append(overviewLink('Данные о лимитах', tabHash('limits'), 'chevron-right', 'text', true));
-const statusMetricsLink = overviewLink('Ресурсы', tabHash('overview', { resources: '1' }), 'server', 'text hidden');
+function openFromStatus(href, link) {
+  const top = $('tab-status').querySelector('.scroll').scrollTop;
+  history.replaceState({ ...history.state, statusReturn: { top, control: link.id } }, '');
+  return navigate(href, { fromStatus: true });
+}
+
+function returnToStatus(href) {
+  if (history.state?.fromStatus) history.back();
+  else navigate(href);
+}
+
+const statusMetricsLink = overviewLink('Ресурсы', tabHash('overview', { resources: '1' }), 'server', 'text hidden', false, openFromStatus);
+statusMetricsLink.id = 'status-metrics-link';
 statusMetricsLink.setAttribute('aria-label', 'Ресурсы сервера');
-$('status-refresh').before(statusMetricsLink);
+const metricsBack = overviewLink('К статусу', tabHash('status'), null, 'text hidden', false, returnToStatus);
+$('overview-resources-heading').append(metricsBack);
+const statusLimitsLink = overviewLink('Лимиты', tabHash('limits'), null, 'text hidden', false, openFromStatus);
+statusLimitsLink.id = 'status-limits-link';
+$('status-refresh').before(statusMetricsLink, statusLimitsLink);
+const limitsBack = overviewLink('К статусу', tabHash('status'), null, 'ghost', false, returnToStatus);
+$('limits').before(limitsBack);
 
 function serverMetricsVisible() {
   return currentTab === 'overview' && document.visibilityState === 'visible';
@@ -6236,8 +6346,10 @@ function renderOverviewProjects(focus) {
   $('overview-filter-label').textContent = filterLabel;
   const compactFilter = $('shell-projects');
   compactFilter.querySelector('.shell-tooltip').textContent = filterLabel;
-  if (overviewProject) compactFilter.setAttribute('aria-description', filterLabel);
-  else compactFilter.removeAttribute('aria-description');
+  for (const filter of [compactFilter, $('overview-filter')]) {
+    if (overviewProject) filter.setAttribute('aria-description', filterLabel);
+    else filter.removeAttribute('aria-description');
+  }
   const links = $('overview-project-links');
   links.classList.toggle('project-selected', Boolean(overviewProject));
   links.replaceChildren(overviewLink('Отчёты', tabHash('reports', overviewProject ? { project: overviewProject } : {}), 'files'),

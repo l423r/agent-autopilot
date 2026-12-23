@@ -178,7 +178,12 @@ test('единая шапка, порядок фокуса и меню по об
       }
       assert.equal(await page.locator('nav.tabs').count(), 1);
       assert.deepEqual(await layout(page), { nav: first.nav, order: sections.map(([key]) => key) }, width + '×' + height + ' · ' + title);
-      assert.deepEqual(await header.boundingBox(), bounds);
+      if (id === 'chat' && width < 1120) {
+        const { height: chatHeight, ...chatBounds } = await header.boundingBox();
+        const { height: _, ...originalBounds } = bounds;
+        assert.deepEqual(chatBounds, originalBounds);
+        assert.equal(chatHeight, width >= 640 && height < 600 ? 53 : 64);
+      } else assert.deepEqual(await header.boundingBox(), bounds);
       assert.deepEqual(await nav.locator('[aria-current]').evaluateAll(nodes =>
         nodes.map(button => [button.dataset.tab, button.getAttribute('aria-current')])), [[id, 'page']]);
       assert.ok(await nav.evaluate(node => {
@@ -198,7 +203,7 @@ test('единая шапка, порядок фокуса и меню по об
     await header.getByRole('heading', { name: 'Отчёты', exact: true }).waitFor();
     assert.deepEqual(await layout(page), first);
   }
-  const settings = page.getByRole('button', { name: 'Настройки', exact: true });
+  const settings = page.getByRole('button', { name: 'Идеи, лимиты, чат', exact: true });
   await settings.focus();
   await page.keyboard.press('Enter');
   assert.equal(await settings.getAttribute('aria-expanded'), 'true');
@@ -255,7 +260,7 @@ test('ширина меню, подсказки и независимая про
   const nav = page.getByRole('navigation', { name: 'Разделы пульта' });
   const toggle = nav.locator('#shell-toggle');
   const list = nav.locator('#overview-projects');
-  const settings = nav.getByRole('button', { name: 'Настройки', exact: true });
+  const settings = nav.getByRole('button', { name: 'Идеи, лимиты, чат', exact: true });
   const longProject = list.getByRole('button', { name: longName, exact: true });
   await longProject.waitFor();
   const full = await layout(page);
@@ -509,7 +514,7 @@ test('общие стили пульта: шрифт, поверхность, к
   assert.deepEqual(await styles(filter, 'background-color', 'border-color', 'border-radius', 'font-family'), field);
   const panel = await styles(page.locator('#report-filters'), 'background-color', 'border-color');
   assert.deepEqual(panel, ['rgb(29, 27, 44)', 'rgb(57, 52, 76)']);
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.getByRole('button', { name: 'Идеи, лимиты, чат', exact: true }).click();
   await page.getByRole('button', { name: 'Лимиты', exact: true }).click();
   await page.getByText('Нет данных о лимитах', { exact: true }).waitFor();
   assert.deepEqual(await styles(page.locator('#limits-refresh'), 'border-color', 'border-radius', 'font-weight'), button.slice(1));
@@ -657,7 +662,7 @@ test('защищённые ссылки, ручной шаг, PDF, лимиты 
   assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
   await shot(page, 'report-pdf-390');
 
-  const menu = page.getByRole('button', { name: 'Меню', exact: true });
+  const menu = page.getByRole('button', { name: 'Идеи, лимиты, чат', exact: true });
   await menu.click();
   await page.getByRole('button', { name: 'Входящие идеи', exact: true }).click();
   const settingsDialog = page.getByRole('dialog');
@@ -687,4 +692,142 @@ test('защищённые ссылки, ручной шаг, PDF, лимиты 
   assert.deepEqual(posts.slice(2).map(({ body }) => body), [
     { type: 'pause', planId: worker.planId, version: 1 }, { type: 'pause-all', version: 2 },
   ]);
+});
+
+function mockHostResources(view) {
+  view.resources = { status: 'ok', loadPerCpu: 0.25, memoryMiB: 3072, diskGiB: 64 };
+}
+
+test('Task 3 · имена проектов, меню действий и возврат из лимитов', async t => {
+  const longName = 'СогласованиеДокументов'.repeat(5);
+  const { url, browser, authorization } = await fixture(t, ['autopilot', longName]);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { authorization }, hasTouch: true });
+  page.setDefaultTimeout(5000);
+  await page.route('**/api/overview*', async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    mockHostResources(json);
+    const autopilot = json.projects.items.find(p => p.name === 'autopilot');
+    const activity = json.chats.items.find(item => item.project === 'autopilot');
+    if (autopilot && activity) {
+      Object.assign(autopilot, { questions: 12, active: true });
+      activity.topics = [{ chatId: 'sample', activity: 'sample' }];
+    }
+    await route.fulfill({ response, json });
+  });
+  await page.route('**/api/status', route => route.fulfill({ json: { text: 'Синтетический статус\n'.repeat(100) } }));
+  await page.route('**/api/server-metrics*', route => route.fulfill({ json: {
+    latest: { at: '2026-12-23T00:00:00Z', cpuPercent: 21, memory: { totalBytes: 8 * 2 ** 30, availableBytes: 3 * 2 ** 30 },
+      disk: { totalBytes: 80 * 2 ** 30, availableBytes: 64 * 2 ** 30 } },
+    history: [], cursor: 'sample',
+  } }));
+  const posts = [];
+  page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });
+  await page.goto(url);
+  const short = page.locator('.overview-project').filter({ hasText: 'autopilot' });
+  await short.locator('[aria-label="Непрочитанные темы: 1"]').waitFor();
+  await page.locator('#server-metrics-cpu', { hasText: '21 %' }).waitFor();
+  await shot(page, 'task3-projects-1440');
+  assert.equal(await short.locator('.project-name').evaluate(node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getClientRects().length;
+  }), 1, 'autopilot помещается рядом с индикаторами');
+
+  const long = page.getByRole('button', { name: longName, exact: true });
+  const fullName = () => long.locator('.project-name').evaluate(node =>
+    node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1);
+  await long.press('Enter');
+  assert.equal(await long.getAttribute('aria-pressed'), 'true');
+  assert.equal(await fullName(), true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const menu = page.getByRole('button', { name: 'Идеи, лимиты, чат', exact: true });
+  await menu.tap();
+  await page.getByRole('button', { name: 'Входящие идеи', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.evaluate(node => node === document.activeElement), true);
+  await page.getByRole('button', { name: 'Фильтр проектов' }).tap();
+  assert.equal(await fullName(), true);
+  await long.tap();
+  await page.getByRole('dialog', { name: 'Проекты' }).waitFor({ state: 'hidden' });
+  await page.getByRole('navigation').getByRole('button', { name: 'Статус' }).tap();
+  const status = page.locator('#tab-status .scroll');
+  await status.locator('#status-text', { hasText: 'Синтетический статус' }).waitFor();
+  const offset = await status.evaluate(node => {
+    node.scrollTop = node.scrollHeight;
+    return node.scrollTop;
+  });
+  assert.ok(offset > 0);
+  const limits = page.getByRole('link', { name: 'Лимиты', exact: true });
+  await limits.tap();
+  await page.getByRole('heading', { name: 'Лимиты', level: 1 }).waitFor();
+  await page.getByRole('link', { name: 'К статусу', exact: true }).tap();
+  await page.waitForFunction(() => document.activeElement?.id === 'status-limits-link');
+  assert.equal(await status.evaluate(node => node.scrollTop), offset);
+  assert.equal(await limits.evaluate(node => node === document.activeElement), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(posts, []);
+});
+
+test('Task 3 · графики используют широкую область и обновляются на телефоне', async t => {
+  const { url, browser, authorization } = await fixture(t);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { authorization }, hasTouch: true });
+  page.setDefaultTimeout(7500);
+  await page.route('**/api/status', route => route.fulfill({ json: { text: 'Синтетический статус\n'.repeat(100) } }));
+  await page.route('**/api/overview*', async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    mockHostResources(json);
+    await route.fulfill({ response, json });
+  });
+  let sample = 0;
+  const cursors = [];
+  const posts = [];
+  page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });
+  await page.route('**/api/server-metrics*', async route => {
+    cursors.push(new URL(route.request().url()).searchParams.get('since'));
+    const number = ++sample;
+    const point = { at: new Date(Date.UTC(2026, 11, 23) + number * 2000).toISOString(),
+      cpuPercent: 20 + number, memory: { totalBytes: 8 * 2 ** 30, availableBytes: 3 * 2 ** 30 },
+      network: { rxKiBps: number, txKiBps: 2 } };
+    const history = number === 1 ? Array.from({ length: 149 }, (_, index) => {
+      const ago = 149 - index;
+      return { ...point, at: new Date(Date.parse(point.at) - ago * 2000).toISOString(),
+        cpuPercent: 31 + 10 * Math.sin(ago / 5),
+        network: { rxKiBps: 6 + 4 * Math.sin(ago / 4), txKiBps: 2 + Math.sin(ago / 7) } };
+    }).concat(point) : [point];
+    await route.fulfill({ json: { latest: point, history, cursor: 'sample-' + number } });
+  });
+  await page.goto(url + '#tab=status');
+  const status = page.locator('#tab-status .scroll');
+  await status.locator('#status-text', { hasText: 'Синтетический статус' }).waitFor();
+  await status.evaluate(node => { node.scrollTop = 180; });
+  const resources = page.locator('#overview-resources');
+  const trigger = page.getByRole('link', { name: 'Ресурсы сервера' });
+  await trigger.press('Enter');
+  const chart = resources.locator('#server-metrics-cpu-chart');
+  const summary = resources.getByText('Графики и подробности', { exact: true });
+  await chart.waitFor();
+  await resources.locator('#server-metrics-time').waitFor();
+  await shot(page, 'task3-charts-1440');
+  assert.ok((await chart.boundingBox()).width > 650, 'график использует обе колонки');
+  assert.equal(await summary.evaluate(node => node === document.activeElement), true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const start = sample;
+  await page.waitForFunction(count =>
+    Number(document.getElementById('server-metrics-cpu').textContent.split(' ')[0]) >= 20 + count + 2, start);
+  assert.deepEqual(cursors.slice(start, start + 2), ['sample-' + start, 'sample-' + (start + 1)]);
+  await summary.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await shot(page, 'task3-charts-390');
+  assert.ok((await chart.boundingBox()).width > 230);
+  assert.equal(await resources.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.getByRole('link', { name: 'К статусу', exact: true }).tap();
+  await page.waitForFunction(() => document.activeElement?.id === 'status-metrics-link');
+  assert.equal(await status.evaluate(node => node.scrollTop), 180);
+  await trigger.tap();
+  await chart.waitFor();
+  await page.goBack();
+  await page.waitForFunction(() => document.activeElement?.id === 'status-metrics-link');
+  assert.deepEqual(posts, []);
 });

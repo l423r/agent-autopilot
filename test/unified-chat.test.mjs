@@ -196,11 +196,18 @@ for (const name of ['common', 'scope']) test('активный ответ, Пл�
   await input(page).focus();
   await page.setViewportSize({ width: 360, height: 800 });
   await snapshot(page, name + '-360');
+  assert.ok((await page.locator('#shell-header').boundingBox()).height <= 65,
+    'Шапка мобильного чата занимает одну строку');
   await checkLayout(page, ['input', 'voice-mic', 'steer-btn', 'stop-btn']);
   await visibleHeight(page, 460);
   await snapshot(page, name + '-keyboard');
   assert.equal(await page.locator('#chat-title').evaluate(n => n.scrollWidth <= n.clientWidth), true,
     'Короткое имя темы должно помещаться над клавиатурой');
+  await checkLayout(page, ['input', 'voice-mic', 'steer-btn', 'stop-btn']);
+  await button(page, 'Темы').press('Enter');
+  await button(page, 'Назад к чату').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#topics-toggle').evaluate(node => node === document.activeElement), true);
   await checkLayout(page, ['input', 'voice-mic', 'steer-btn', 'stop-btn']);
   for (const action of ['Уточнить', 'Стоп', 'Диктовать']) assert.ok(await button(page, action).isEnabled());
   assert.deepEqual(extraStreams, []);

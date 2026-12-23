@@ -702,9 +702,9 @@ test('45 позиций · Статус и План сохраняют адре�
   assert.match(await first.locator('h3').innerText(), /^10\. /);
   if (process.env.OVERVIEW_UI_SCREENSHOTS)
     await page.screenshot({ path: join(process.env.OVERVIEW_UI_SCREENSHOTS, 'status-queue-390.png') });
-  const completed = list.locator('details');
-  assert.ok((await completed.locator('summary').boundingBox()).y < (await first.boundingBox()).y);
-  await completed.locator('summary').click();
+  const completed = list.locator(':scope > details');
+  assert.ok((await completed.locator(':scope > summary').boundingBox()).y < (await first.boundingBox()).y);
+  await completed.locator(':scope > summary').click();
   assert.deepEqual(await ids(completed.locator('article')), queue.slice(0, 8));
   const old = completed.locator('article').first();
   const open = old.getByRole('button', { name: 'Открыть план' });
@@ -724,7 +724,8 @@ test('45 позиций · Статус и План сохраняют адре�
   await page.click('#status-refresh');
   await list.locator('article').filter({ hasText: 'Работа №13' }).getByText('Проект на паузе').waitFor();
   await open.waitFor();
-  await completed.locator('summary').click();
+  await completed.locator(':scope > summary').click();
+  await first.locator('.queue-controls > summary').click();
   await first.getByRole('button', { name: 'Выше' }).click();
   await page.locator('#workers-note', { hasText: 'Команда принята' }).waitFor();
   assert.deepEqual(posts, [{ type: 'up', version: fresh.version, planId: queue[9] }]);
@@ -735,6 +736,7 @@ test('45 позиций · Статус и План сохраняют адре�
   await page.locator('#queue-box > summary').click();
   const row = page.locator('#queue .qrow').filter({ hasText: 'Работа №10' });
   assert.match(await row.innerText(), /^9\. /);
+  await row.locator('.queue-controls > summary').click();
   const move = row.getByRole('button', { name: 'Выше' });
   await move.focus();
   const version = update(s => { s.plans[queue[13]].paused = true; }).version;
@@ -746,8 +748,8 @@ test('45 позиций · Статус и План сохраняют адре�
     [...document.querySelectorAll('#queue .qname')].some(n => n.textContent.startsWith('8. Стенд / Работа №10')));
   assert.deepEqual(posts[1], { planId: queue[9], version });
   assert.deepEqual(JSON.parse(snapshot()).queue, [...queue.slice(0, 7), queue[9], queue[7], queue[8], ...queue.slice(10)]);
-  await page.locator('#queue details summary').click();
-  const link = page.locator('#queue details a').last();
+  await page.locator('#queue > details > summary').click();
+  const link = page.locator('#queue > details a').last();
   await link.evaluate(node => node.scrollIntoView({ block: 'center' }));
   const y = (await link.boundingBox()).y;
   await link.click();
@@ -769,6 +771,14 @@ test('старая очередь · первая видимая команда 
   const row = page.locator('#queue .qrow:visible');
   await row.waitFor();
   assert.match(await row.innerText(), /^3\. /);
+  const controls = row.locator('.queue-controls > summary');
+  const remove = row.getByRole('button', { name: 'Убрать из очереди' });
+  assert.equal(await remove.isVisible(), false);
+  await controls.press('Enter');
+  await remove.waitFor();
+  await remove.press('Escape');
+  assert.equal(await controls.evaluate(node => node === document.activeElement), true);
+  await controls.press('Enter');
   const request = page.waitForRequest('**/api/queue/up');
   await row.getByRole('button', { name: 'Выше' }).click();
   await request;

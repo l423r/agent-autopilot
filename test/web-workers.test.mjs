@@ -339,6 +339,24 @@ for (const width of [360, 390, 1280]) {
       await button(active('beta'), 'Пауза проекта').waitFor();
 
       const priority = page.getByRole('combobox', { name: /gamma/ });
+      if (width < 1280) {
+        const card = queued('gamma');
+        await card.scrollIntoViewIfNeeded();
+        await screen('queue-closed');
+        assert.equal(await priority.isVisible(), false, 'вторичные команды свёрнуты');
+        assert.ok(await button(card, 'Открыть план').isVisible());
+        const more = card.locator('summary', { hasText: 'Управление очередью' });
+        await more.tap();
+        await priority.waitFor();
+        await screen('queue-open');
+        await priority.press('Escape');
+        await priority.waitFor({ state: 'hidden' });
+        assert.ok(await more.evaluate(node => node === document.activeElement));
+        await more.press('Enter');
+        await page.keyboard.press('Tab');
+        assert.ok(await priority.evaluate(node => node === document.activeElement
+          && getComputedStyle(node).outlineStyle === 'solid'));
+      }
       await priority.evaluate(node => node.scrollIntoView({ block: 'center' }));
       await priority.focus();
       const before = await priority.boundingBox();
