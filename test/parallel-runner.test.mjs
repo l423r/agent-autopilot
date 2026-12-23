@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { planDecision } from '../lib/worker-controls.mjs';
+import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -251,8 +252,11 @@ test('phone pause during two runs holds the third, notifications identify the co
   const addressed = (type, planId, id) => command('worker ' + JSON.stringify({
     type, planId, version: f.state().version,
   }), id);
+  addressed('answer', a, 'old-client');
+  await f.wait(() => messages.some(m => m.body.includes('пульт')));
+  assert.ok(!f.state().phoneCommands?.includes('old-client'));
   addressed('priority', a, 'disallowed');
-  await f.wait(() => messages.some(m => m.body.includes('отклонена')));
+  await f.wait(() => messages.filter(m => m.body.includes('отклонена')).length === 2);
   assert.equal(f.state().plans[a].priority, 'normal');
   addressed('pause', c, 'park-c');
   await f.wait(() => f.state().plans[c].paused);
@@ -314,7 +318,9 @@ test('manual wait persists and rechecks, a decision parks only its own plan', as
   f.put('a/plan.md', manual.replace('[ ]', '[x]'));
   await f.wait(() => f.state().plans[a].status === 'done');
   rmSync(f.path('question-b'));
-  workerCommand(f.cfg, f.state().version, { type: 'answer', planId: b, taskId: 'Task 1' });
+  const request = f.runs().find(run => run.planId === b);
+  planDecision(f.cfg, f.cfg.projects[1], { type: 'answer', projectId: randomUUID(), planId: b,
+    taskId: request.taskId, decisionId: request.runId, planHash: request.planHash, answer: 'Use fixture' }, true);
   await p.success();
   assert.deepEqual(f.runs().map(r => [r.project, r.attempt]), [['b', 1], ['c', 1], ['b', 1]]);
 });

@@ -97,13 +97,15 @@ test('worker cards preserve current and waiting runs, and commands address one v
     { type: 'primary', planId: beta },
     { type: 'pause-all' },
     { type: 'resume-all' },
-    { type: 'answer', planId: beta, taskId: 'Task 1' },
   ]) assert.equal((await post(base, { version: state().version, ...command })).status, 200);
   assert.equal(state().plans[alpha].paused, true);
   assert.equal(state().queue[1], gamma);
   assert.equal(state().plans[gamma].priority, 'urgent');
   assert.equal(state().primaryPlanId, beta);
-  assert.equal(state().plans[beta].question, undefined);
+  const legacy = await post(base, { version: state().version, type: 'answer', planId: beta, taskId: 'Task 1' });
+  assert.equal(legacy.status, 400);
+  assert.match((await legacy.json()).error, /пульт/);
+  assert.equal(state().plans[beta].question, 'Где документ?');
 });
 
 test('rejects invalid addresses/settings/methods without writing and applies valid settings', async t => {

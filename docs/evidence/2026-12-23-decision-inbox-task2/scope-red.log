@@ -1,0 +1,59 @@
+TAP version 13
+# Subtest: rejects invalid answers, obsolete question and changed requirements without side effects
+not ok 1 - rejects invalid answers, obsolete question and changed requirements without side effects
+  ---
+  duration_ms: 4108.441032
+  type: 'test'
+  location: '/var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:156:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+␠␠␠␠
+    200 !== 400
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    send (file:///var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:43:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:161:69)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: deferred list and counters stay separate from active questions until restored from Status
+not ok 2 - deferred list and counters stay separate from active questions until restored from Status
+  ---
+  duration_ms: 3984.000946
+  type: 'test'
+  location: '/var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:225:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+␠␠␠␠
+    + undefined
+    - '6beb44e1-2f5f-4c57-9cda-871e83a96b46'
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '6beb44e1-2f5f-4c57-9cda-871e83a96b46'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:237:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9395.742278
+exit=1

@@ -21,7 +21,8 @@ import { nowView, nowShort, sleepingWaitReason } from '../lib/now.mjs';
 import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, projectError } from '../lib/projects.mjs';
 import { loadQueue, saveQueue, removeAt, moveUp } from '../lib/queue.mjs';
 import { loadWorkerState, primaryState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
-import { controlWorkers } from '../lib/worker-controls.mjs';
+import * as workerControls from '../lib/worker-controls.mjs';
+import { chatRegistry } from './chat-migration.mjs';
 import { conflicts, heldResources, workerResources } from '../lib/worker-resources.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { completeReport, openReportCycle } from '../lib/report-events.mjs';
@@ -30,13 +31,15 @@ import { reportRoutes, overviewReports } from './reports.mjs';
 import { overview } from '../lib/overview.mjs';
 import { memoryProject } from '../lib/memory-sources.mjs';
 import { curatorRoutes, startCurators } from './curator.mjs';
-import { controlRoutes, migrateControl } from './control.mjs';
+import { controlRoutes, migrateControl, projectFor } from './control.mjs';
 import { ideasRoutes } from './ideas.mjs';
 import { releaseRoutes } from './release-center.mjs';
 import { visualRoutes } from './visual-acceptance.mjs';
 import { readSystemCuratorJournal, setSystemCuratorEnabled, systemCuratorStatus } from '../scripts/system-curator.mjs';
 import { listenForOwner, systemCuratorJournal, systemCuratorOverview } from './system-curator.mjs';
 
+// Older panel packages carry the previous worker-controls module.
+const { controlWorkers, planDecision } = workerControls;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
 const MAX_BODY = 256 * 1024;
@@ -234,7 +237,43 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   };
 
   let metricsFeed;
+  async function decisions(req, res, owner, confirmOwner) {
+    const write = req.method === 'POST';
+    const query = new URL(req.url, 'http://x').searchParams;
+    if (write && req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
+      return sendJson(res, 403, { error: 'Нужен защищённый запрос JSON' });
+    const body = write ? await readJson(req) : Object.fromEntries(query);
+    const keys = ['projectId', 'planId', 'chatId'];
+    if (write) keys.push('type', 'taskId', 'decisionId', 'planHash');
+    if (write && body?.type === 'answer') keys.push('answer', 'choice');
+    if (!body || typeof body !== 'object' || Array.isArray(body)
+        || (write ? query.size : query.size !== Object.keys(body).length)
+        || (write && ['taskId', 'decisionId', 'planHash'].some(key => typeof body[key] !== 'string'))
+        || Object.keys(body).some(k => !keys.includes(k))
+        || (write && !['answer', 'defer', 'restore'].includes(body.type)))
+      return sendJson(res, 400, { error: 'Неверный запрос решения' });
+    try {
+      const web = join(cfg.stateDir, 'web');
+      const result = withStateLock(cfg.stateDir, () => withStateLock(web, () => {
+        if (!confirmOwner()) throw Object.assign(new Error('Нет доступа'), { status: 403 });
+        const policy = currentPolicy();
+        const project = projectFor(policy, body.projectId);
+        if ('chatId' in body && !chatRegistry(join(web, 'chats')).some(topic =>
+          topic.projectId === body.projectId && topic.chatId === body.chatId && !topic.trashedAt))
+          throw Object.assign(new Error('Тема не найдена'), { status: 404 });
+        if (!planDecision) throw Object.assign(new Error('Обновите пульт и диспетчер'), { status: 503 });
+        return planDecision(policy, project, body, write);
+      }));
+      sendJson(res, 200, result);
+    } catch (error) {
+      if (error.status) throw error;
+      sendJson(res, 503, { error: 'Решения временно недоступны. Повторите запрос' });
+    }
+  }
+
   const routes = {
+    'GET /api/decisions': decisions,
+    'POST /api/decisions': decisions,
     ...releaseRoutes(currentPolicy, { readJson, sendJson }),
     ...controlRoutes(currentPolicy, { readJson, sendJson }),
     ...ideasRoutes(currentPolicy, { readJson, readBody, sendJson }, chats),
@@ -312,7 +351,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /api/limits': async (req, res) => sendJson(res, 200, await cachedLimits()),
     'GET /api/projects': (req, res) => sendJson(res, 200, projects()),
 
-    'GET /api/plan': (req, res) => {
+    'GET /api/plan': (req, res, owner) => {
       const query = new URL(req.url, 'http://x').searchParams;
       let target = [];
       if (query.has('planId')) {
@@ -328,7 +367,9 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       }
       const { path, markdown } = readPlanText(...target);
       const { tasks } = parsePlan(markdown);
-      sendJson(res, 200, { path, markdown: withoutWorkload(markdown), tasks, done: tasks.filter(t => t.done).length, total: tasks.length });
+      const projectId = owner && target.length && memoryProject(currentPolicy(), { projectDir: target[0] })?.projectId;
+      sendJson(res, 200, { path, ...(projectId && { projectId, planId: planIdFor({ projectDir: target[0], planPath: target[1] }) }),
+        markdown: withoutWorkload(markdown), tasks, done: tasks.filter(t => t.done).length, total: tasks.length });
     },
 
     'GET /api/now': (req, res) => {
@@ -505,7 +546,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
     const confirmOwner = () => confirmedOwner(req, viaProxy);
-    const owner = (path === '/api/overview' || path.startsWith('/api/system-curator/')) && confirmOwner();
+    const owner = (path === '/api/decisions' || path === '/api/plan' || path === '/api/overview' || path.startsWith('/api/system-curator/')) && confirmOwner();
+    if (path === '/api/decisions') {
+      if (!owner) return sendJson(res, viaProxy ? 403 : 401, { error: 'Нужен вход владельца' });
+      if (req.method === 'POST' && req.headers.origin !== owner.proxyOrigin)
+        return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
+    }
     if (path.startsWith('/api/system-curator/')) {
       if (!owner) return sendJson(res, 403, { error: 'Нет доступа' });
       if (req.url !== path) return sendJson(res, 400, { error: 'Неверные параметры запроса' });

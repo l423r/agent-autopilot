@@ -767,6 +767,7 @@
   #tab-chat.active.project-topics-only { grid-template-columns: minmax(0, 1fr); }
   #tab-chat.project-topics-only #topics-panel { display: flex; grid-column: 1 / -1; }
   #tab-chat.project-topics-only :is(#chat-main, #project-panel, #topic-back) { display: none; }
+  .decision-history p { white-space: pre-wrap; overflow-wrap: anywhere; }
   #worker-plan .focused-step { outline: 1px solid var(--accent); border-radius: 6px; padding: 4px; }
 
   @media (min-width: 1120px) {
@@ -2011,6 +2012,24 @@ function workerCard(plan, run, commandsOpen) {
   return card;
 }
 
+async function restoreDecision(plan, button) {
+  button.disabled = true;
+  const note = $('workers-note');
+  try {
+    if (!plan.projectId) throw new Error('Проект недоступен. Обновите страницу');
+    await api('api/decisions', { type: 'restore', projectId: plan.projectId, planId: plan.planId,
+      taskId: plan.taskId, decisionId: plan.decisionId, planHash: plan.planHash });
+    note.className = 'note ok';
+    note.textContent = 'Вопрос возвращён';
+  } catch (error) {
+    note.className = 'note bad';
+    note.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    await loadStatus();
+  }
+}
+
 function renderWorkers(view) {
   $('workers-panel').classList.toggle('hidden', !view);
   for (const id of ['now', 'legacy-next', 'pause-btn', 'resume-btn']) $(id).classList.toggle('hidden', Boolean(view));
@@ -2056,8 +2075,9 @@ function renderWorkers(view) {
   const pendingCard = plan => workerCard(plan, null, openControls.has(plan.planId));
   queueGroups($('workers-queue'), pending, pendingCard, queued.length ? 'Нет предстоящих планов' : 'Очередь пуста', 'div');
   if (extra.length) $('workers-queue').append(el('div', 'phase', 'Вне очереди'), ...extra.map(pendingCard));
-  const questions = view.plans.filter(p => p.question);
-  const questionCards = questions.map(p => {
+  const questions = view.plans.filter(p => p.question && !p.deferred);
+  const deferred = view.plans.filter(p => p.question && p.deferred);
+  const questionCard = p => {
     const card = el('article', 'worker-card');
     card.tabIndex = -1;
     card.dataset.planId = p.planId;
@@ -2065,10 +2085,13 @@ function renderWorkers(view) {
     card.id = `worker-question-${p.planId}`;
     card.append(el('h3', 'worker-name', `Вопрос · ${p.project} / ${p.planTitle}`),
       el('p', '', p.question),
-      workerButton('Решение принято', button => workerAction({ type: 'answer', planId: p.planId, taskId: p.taskId }, button)));
+      p.deferred ? workerButton('Вернуть', button => restoreDecision(p, button))
+        : workerButton('Решение принято', button => workerAction({ type: 'answer', planId: p.planId, taskId: p.taskId }, button)));
     return card;
-  });
+  };
+  const questionCards = questions.map(questionCard);
   if (questionCards.length) questionCards.unshift(el('h2', '', 'Вопросы · ' + questions.length));
+  if (deferred.length) questionCards.push(el('h2', '', 'Отложенные · ' + deferred.length), ...deferred.map(questionCard));
   $('workers-questions').replaceChildren(...questionCards);
 
   // Polling must not freeze the dashboard or move focus to a different project.
@@ -3903,6 +3926,24 @@ function taskBodies(markdown) {
   return bodies;
 }
 
+async function showDecisionHistory(row, scope) {
+  try {
+    const { history } = await api('api/decisions?' + new URLSearchParams(scope));
+    if (!history.length) return;
+    const details = el('details', 'decision-history');
+    details.append(el('summary', '', 'История решений (' + history.length + ')'));
+    for (const item of history) {
+      details.append(el('p', 'meta', item.taskId + ' · ' + item.at),
+        el('p', '', item.question), el('p', '', 'Ответ владельца · ' + item.answer));
+    }
+    row.append(details);
+  } catch (error) {
+    if ([401, 403, 404].includes(error.status)) return;
+    row.append(el('p', 'meta', 'История решений временно недоступна'));
+  }
+  row.hidden = false;
+}
+
 // Fills `list` with the plan's tasks; tasks whose ids are in `open` start expanded.
 function renderTasks(list, p, open, ctx) {
   const bodies = taskBodies(p.markdown);
@@ -3934,6 +3975,12 @@ function renderTasks(list, p, open, ctx) {
     if (open.has(t.id)) head.click();
   }
   if (!p.tasks.length) list.append(el('li', 'empty', 'В плане нет задач.'));
+  if (p.projectId && p.planId) {
+    const row = el('li', 'note');
+    row.hidden = true;
+    list.append(row);
+    showDecisionHistory(row, { projectId: p.projectId, planId: p.planId });
+  }
 }
 
 const PROJECT_STATUS = { running: 'работает', paused: 'пауза', 'waiting-user': 'ждёт тебя', done: 'готово', halted: 'застрял',

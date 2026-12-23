@@ -322,3 +322,24 @@ test('descendant check handles a PID reaped during stat but propagates other rea
   assert.equal(executing(123, () => '123 (child) Z 1'), false);
   assert.equal(executing(123, () => '123 (child) S 1'), true);
 });
+
+test('a short decision does not swallow a later question or leak an echoed answer line', async () => {
+  const { cfg, stateDir, logDir } = setup();
+  const binary = join(cfg.projectDir, 'fake');
+  const question = 'Где данные для Task 1?';
+  const events = [
+    { type: 'start', step: 1, text: 'Проверяю private-fixture-835' },
+    { type: 'needs-decision', question },
+  ];
+  writeFileSync(binary, `#!/bin/sh
+cat >/dev/null
+printf '%s\\n' ${events.map(e => "'" + JSON.stringify(e) + "'").join(' ')} >> "$AUTOPILOT_STEP_REPORT"
+`, { mode: 0o700 });
+  const progress = [];
+  const result = await runIteration({ cfg, stateDir, logDir, task, claudeBin: binary, timeoutMs: 5000,
+    allowDecision: true, onStepReport: event => progress.push(event),
+    ownerDecisions: [{ question: 'Номер?', answer: '1' }, { question: 'Источник?', answer: 'private-fixture-835\nВторая строка' }] });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.question, question);
+  assert.deepEqual(progress, []);
+});

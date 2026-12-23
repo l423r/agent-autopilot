@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { planDecision } from '../lib/worker-controls.mjs';
 import { workerContext } from '../lib/commands.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -314,7 +316,7 @@ function schedule(t, setup = () => {}) {
 }
 
 test('workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once', t => {
-  const { ids: [a, b, c], load, pick, start, finish, cmd, write } = schedule(t);
+  const { cfg, projects, ids: [a, b, c], load, pick, start, finish, cmd, write } = schedule(t);
   const first = start();
   const second = start();
   assert.deepEqual([first.planId, second.planId], [a, b]);
@@ -328,7 +330,9 @@ test('workers: afan1 stays running, svoydev asks once, third takes the slot, ans
   assert.equal(third.planId, c);
   assert.deepEqual(load().runs[first.runId], first);
   assert.throws(() => cmd('answer', b, 'Task 2'));
-  cmd('answer', b, 'Task 1');
+  assert.throws(() => cmd('answer', b, 'Task 1'), /пульт/);
+  planDecision(cfg, { ...projects[1], plansDir: '.' }, { type: 'answer', projectId: randomUUID(), planId: b,
+    taskId: second.taskId, decisionId: second.runId, planHash: second.planHash, answer: 'Тестовый список' }, true);
   assert.throws(() => cmd('answer', b, 'Task 1'));
   write(2, openTask.replaceAll('[ ]', '[x]'));
   finish(third, { kind: 'ok' }, 2);

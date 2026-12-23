@@ -1,0 +1,65 @@
+TAP version 13
+# Subtest: two devices, one receipt and no repeated transition, even after another task updates the queue
+not ok 1 - two devices, one receipt and no repeated transition, even after another task updates the queue
+  ---
+  duration_ms: 4060.359019
+  type: 'test'
+  location: '/var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:186:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+␠␠␠␠
+    409 !== 200
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    send (file:///var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:42:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:216:20)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: deferred list and counters stay separate from active questions until restored from Status
+not ok 2 - deferred list and counters stay separate from active questions until restored from Status
+  ---
+  duration_ms: 3901.851032
+  type: 'test'
+  location: '/var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:223:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+␠␠␠␠
+      [
+    +   '56321457441932c5a9aa8b2398f4b9ca256511010f0a1a024c71391e7198f1a7',
+        'b20cc92944cb7382b50791159691ecb238a62dc512810d244306cc5d727d6a3c'
+      ]
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'b20cc92944cb7382b50791159691ecb238a62dc512810d244306cc5d727d6a3c'
+  actual:
+    0: '56321457441932c5a9aa8b2398f4b9ca256511010f0a1a024c71391e7198f1a7'
+    1: 'b20cc92944cb7382b50791159691ecb238a62dc512810d244306cc5d727d6a3c'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-ba28a177-0b78-4408-aff5-973c176c502b/test/decision-api.test.mjs:228:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9219.978035
+exit=1
