@@ -5,10 +5,13 @@ import { canonicalPath, planIdFor } from '../lib/plan-id.mjs';
 import { effectiveConfig, findPlan, listProjects } from '../lib/projects.mjs';
 import { loadQueue } from '../lib/queue.mjs';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
-import { deploymentsFor, readReportJournal } from '../lib/report-data.mjs';
-import { importReport, listReports, projectReports, readReport, retryReport } from '../lib/report-events.mjs';
+import { digest } from '../lib/memory-store.mjs';
+import { resultPlan } from '../lib/overview.mjs';
+import { deploymentsFor, readReportJournal, resultLocations } from '../lib/report-data.mjs';
+import { importReport, listReports, projectReports, readReport, resultReports, retryReport } from '../lib/report-events.mjs';
+import { projectFor } from './control.mjs';
 import { createReportPdf } from './report-pdf.mjs';
-import { journalPath, localPath, regularPath, reportImage, reportPdf } from './report-files.mjs';
+import { journalPath, localPath, regularPath, reportImage, reportPdf, reportVisualImage } from './report-files.mjs';
 
 function fail(status, message = 'Не найдено') {
   throw Object.assign(new Error(message), { status });
@@ -74,6 +77,64 @@ function card(project, reports, id) {
   const { data } = report;
   return { ...metadata(report), ...(data && { data: { ...data,
     deployments: availability(project, reports, data.deployments) } }) };
+}
+
+function resultImages(cfg, project, report) {
+  const { result } = report.data;
+  const captured = new Set(result.visuals?.flatMap(group => [group.before, group.after]));
+  const images = [];
+  for (const [index, link] of result.links.entries()) {
+    if (!/\.(?:png|jpe?g|webp)$/i.test(link.href)) continue;
+    const snapshot = captured.has(index);
+    const image = snapshot ? reportVisualImage(cfg, report, index) : reportImage(project, report, String(index));
+    if (image) images.push({ index, snapshot, digest: digest(image.bytes) });
+  }
+  return images;
+}
+
+// Read-only model. An explicit report always addresses its own cycle. With
+// no reportId, live work and an open cycle take precedence over history.
+export function resultCard(cfg, input) {
+  const { projectId, planId, reportId } = input;
+  const project = projectFor(cfg, projectId);
+  if (typeof planId !== 'string' || !/^[a-f0-9]{64}$/.test(planId)) fail(404);
+  const live = resultPlan(cfg, project, planId);
+  if (!live && reportId == null) fail(404);
+  const selection = resultReports(cfg, project.projectDir, planId, reportId);
+  if (reportId != null && !selection.report) fail(404);
+  const snapshot = selection.report?.plan;
+  const changed = snapshot?.planVersion && snapshot.planVersion !== live?.planVersion;
+  const conflict = reportId == null && live?.status === 'plan' && changed;
+  const useReport = reportId != null || (live?.status === 'plan' && !conflict);
+  const report = useReport ? selection.report : null;
+  const plan = report ? report.plan : live;
+  const taskId = plan.taskId ?? null;
+  if (input.taskId != null && input.taskId !== taskId) fail(404);
+  const step = !report && live.steps?.find(s => input.step == null || input.step === s.n);
+  if (input.step != null && !step) fail(404);
+  const history = !!report && (selection.historical || live?.status !== 'plan' || !!changed);
+  let status = report?.status ?? (live.status === 'plan' && selection.pending ? 'pending' : live.status);
+  const result = report?.data?.result;
+  if (status === 'ready' && !result) status = 'no-result';
+  if (conflict) status = 'conflict';
+  const images = result ? resultImages(cfg, project, report) : [];
+  const ref = { projectId, planId, taskId, reportId: report?.id ?? null, ...(step && { step: step.n }) };
+  // Later evidence changes availability, not the version of the work.
+  const source = report ? report.cycle : [status, live.runId];
+  const version = digest(JSON.stringify([ref, plan.planVersion, source, images,
+    result && { ...result, client: undefined }]));
+  if (input.resultVersion != null && input.resultVersion !== version) fail(409, 'Версия результата изменилась');
+  let locations = [];
+  if (result?.deployments.length) {
+    const reports = selection.reports();
+    const releases = reports.flatMap(r => r.data?.deployments ?? []);
+    locations = resultLocations(result, availability(project, reports, releases));
+  }
+  return { ref: { ...ref, resultVersion: version }, project: project.name, title: plan.title,
+    status, history, planAvailable: !!live, at: report?.completedAt ?? report?.importedAt ?? null,
+    ...(!report && live.runId && { runId: live.runId }),
+    results: result?.results ?? [], locations, criteria: step?.text ? [step.text] : result?.acceptance ?? [],
+    checks: result?.checks ?? [], images };
 }
 
 function summarize(project, reports, selected) {

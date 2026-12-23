@@ -182,3 +182,46 @@ test('review: production aliases share rollback evidence, test and staging remai
   const data = reportData.collectReportData({ ...a, completedAt: instant(40) });
   assert.deepEqual(data.deployments.map(d => d.status), ['rolled-back', 'confirmed', 'confirmed']);
 });
+
+test('явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста', t => {
+  const { a, journal } = setup(t);
+  const acceptance = ['Открыть осмотр', 'Сверить список фото'];
+  const good = result(a, { acceptance });
+  writeFileSync(journal, block(good) + block(result(a, { acceptance: [''] })) +
+    block(result(a, { acceptance: [{ text: 'Не строка' }] })));
+  const data = reportData.collectReportData(a);
+  assert.deepEqual(data.result, good);
+  assert.equal(data.journal.invalid, 2);
+  assert.equal(data.plan.taskId, 'Task 1');
+  assert.match(data.plan.planVersion, /^[a-f0-9]{64}$/);
+});
+
+test('адрес принадлежит выбранному результату и точному свидетельству в этой среде', t => {
+  const { a } = setup(t);
+  const href = 'https://demo.example.test/check';
+  const demo = { ...deployment('демо', 'v1', 'confirmed', 10), evidence: [href] };
+  const entry = result(a, { links: [{ text: 'Стенд', href }], deployments: [demo] });
+  const targets = (evidence, source = entry) => reportData.resultLocations(source, evidence);
+  assert.deepEqual(targets([demo]), [{ environment: 'демо', version: 'v1', status: 'confirmed',
+    at: demo.at, href }]);
+  assert.deepEqual(targets([], result(a)), []);
+  for (const status of ['rolled-back', 'unconfirmed', 'failed']) {
+    const [where] = targets([{ ...demo, status }]);
+    assert.equal(where.status, status);
+    assert.equal(where.href, null);
+  }
+  assert.equal(targets([{ ...demo, evidence: ['https://other.example.test/'] }])[0].href, null);
+  assert.equal(targets([demo, { ...demo, environment: 'demo', version: 'v2' }])[0].status, 'conflict');
+  assert.equal(targets([demo, { ...demo, environment: 'test', version: 'v2' }]).length, 1);
+  assert.equal(targets([{ ...demo, version: 'v2' }])[0].status, 'unconfirmed');
+  for (const unsafe of ['javascript:x', '//demo.example.test', 'https://name:pass@example.test',
+    'https://bad:port/', 'https://example.test/?token=private', 'file:///tmp/x', 'docs/log.txt']) {
+    const release = { ...demo, evidence: [unsafe] };
+    const source = result(a, { links: [{ text: 'Проверить', href: unsafe }], deployments: [release] });
+    assert.equal(targets([release], source)[0].href, null);
+  }
+  const visual = result(a, { deployments: [demo], visuals: [{ page: 'План', build: 'v1', demo: href, width: 390, after: 0 }] });
+  assert.equal(targets([demo], visual)[0].href, href);
+  visual.visuals[0].build = 'v2';
+  assert.equal(targets([demo], visual)[0].href, null);
+});
