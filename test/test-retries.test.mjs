@@ -18,8 +18,10 @@ const executorRules = [
   'минимальную доступную группу',
   'при сбое окружения сначала проверь его готовность',
   'обоснуй ранний полный повтор в журнале',
+  'целевые проверки не заменяют полный прогон',
   'после успешных целевых проверок',
-  'повтори цикл',
+  'после независимого ревью и исправлений',
+  'при новом падении повтори цикл с целевых проверок',
   'не складывай результаты разных запусков',
   'на тех же проверяемых файлах, с той же командой и окружением',
 ];
@@ -29,6 +31,14 @@ for (const [role, prompt] of [
   ['Claude', promptTemplate(task, 'claude')],
   ['[planner]', promptTemplate({ ...task, kind: 'planner' })],
 ]) {
+  test(`${role} requires evidence of complete coverage when resuming a full run`, () => {
+    const reuse = prompt.match(/В рамках того же этапа [^.]+/u)?.[0] ?? '';
+    for (const rule of ['код выхода 0', 'все обязательные тесты выполнены', 'без ошибок и отмен']) {
+      assert.ok(reuse.includes(rule), `missing full run evidence: ${rule}`);
+    }
+    assert.ok(prompt.includes('команду, результат и ссылку на доступный лог'));
+  });
+
   test(`${role} receives the retry cycle in the actual task prompt`, () => {
     const instructions = prompt.toLowerCase();
     for (const rule of executorRules) {

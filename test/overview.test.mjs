@@ -170,14 +170,14 @@ test('one slot shows actual holds, drops resolved manual steps and reports only 
 test('bad legacy target cannot hide a valid row or transfer its question to another project', t => {
   const { cfg, plan, save, read } = fixture(t);
   const a = plan(0, 'a'), b = plan(1, 'b');
-  save('queue.json', [{ ...a, planPath: 'bad\0file' }, b]);
+  save('queue.json', [{ ...a, planPath: 'PRIVATE_PREFIX\0PRIVATE_SUFFIX' }, b]);
   save('state.json', { status: 'auth', heartbeatAt: at(0), reason: 'NONPUBLIC' });
   const v = read();
   assert.equal(v.queue.status, 'partial');
   assert.deepEqual(v.queue.items.map(r => r.n), [2]);
   assert.equal(v.decisions.items[0].reason, 'auth');
   assert.equal(v.decisions.items[0].planId, planIdFor(a));
-  assert.doesNotMatch(JSON.stringify(v), /NONPUBLIC|bad/);
+  assert.doesNotMatch(JSON.stringify(v), /NONPUBLIC|PRIVATE_PREFIX|PRIVATE_SUFFIX/);
 });
 
 test('a removed active file does not make the worker disappear or disclose its private data', t => {

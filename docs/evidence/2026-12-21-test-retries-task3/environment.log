@@ -1,0 +1,170 @@
+=== x11.sha256 ===
+3506c2824a74255439813f824a1629387452d52c6efd6d7916b8b54e458175e8  libxdo3_3.20160805.1-5build1_amd64.deb
+bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20  libxxf86dga1_1.1.5-1build1_amd64.deb
+ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74  x11-utils_7.7+6build2_amd64.deb
+ed933dc434b230239073640278f6eada663e6321e831f1f487743f8bf0558356  x11-xserver-utils_7.7+10build2_amd64.deb
+58a202c74bce31ca2d72d4d514942a5ab6191932696adc5d21d909c9216b13cb  xdotool_3.20160805.1-5build1_amd64.deb
+
+=== stand.log ===
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+v22.23.3
+10.9.9
+git version 2.43.0
+3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+xdotool version 3.20160805.1
+xdpyinfo: error while loading shared libraries: libXxf86dga.so.1: cannot open shared object file: No such file or directory
+exit=1
+
+=== stand-ready.log ===
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+v22.23.3
+10.9.9
+git version 2.43.0
+3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+xdotool version 3.20160805.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+TZ=UTC node --test --test-concurrency=1 test/desktop-session.test.mjs
+TAP version 13
+# Subtest: each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+ok 1 - each assigned graphical worker gets a private unprivileged display and leaves no profile or log data
+  ---
+  duration_ms: 567.41505
+  type: 'test'
+  ...
+# Subtest: disabled flag and tasks not explicitly configured keep the existing executor environment
+ok 2 - disabled flag and tasks not explicitly configured keep the existing executor environment
+  ---
+  duration_ms: 92.267433
+  type: 'test'
+  ...
+# Subtest: registration failure cannot release an agent or leave a desktop or socket
+ok 3 - registration failure cannot release an agent or leave a desktop or socket
+  ---
+  duration_ms: 268.292031
+  type: 'test'
+  ...
+# Subtest: a process without a registered identity cannot claim a desktop
+ok 4 - a process without a registered identity cannot claim a desktop
+  ---
+  duration_ms: 257.080531
+  type: 'test'
+  ...
+# Subtest: private bus, inaccessible host state and step reports survive an isolated mount
+ok 5 - private bus, inaccessible host state and step reports survive an isolated mount
+  ---
+  duration_ms: 903.859081
+  type: 'test'
+  ...
+# Subtest: failed graphical startup also cleans the assignment temporary directory
+ok 6 - failed graphical startup also cleans the assignment temporary directory
+  ---
+  duration_ms: 44.854732
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2415.299541
+exit=0
+
+=== pgid.log ===
+current stand
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+v22.23.3
+10.9.9
+git version 2.43.0
+3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+xdotool version 3.20160805.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+node --input-type=module -e 'import { processIdentity } from "./lib/pidfile.mjs"; const {pid, pgid} = processIdentity(process.pid); console.log({pid,pgid}); if(pgid<=0)process.exitCode=1'
+{ pid: 68, pgid: 0 }
+exit=1
+own session inside PID namespace
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+v22.23.3
+10.9.9
+git version 2.43.0
+3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+xdotool version 3.20160805.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+setsid -w node --input-type=module -e 'import { processIdentity } from "./lib/pidfile.mjs"; const {pid, pgid} = processIdentity(process.pid); console.log({pid,pgid}); if(pgid<=0)process.exitCode=1'
+{ pid: 67, pgid: 67 }
+exit=0
+
+=== retry.log ===
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+v22.23.3
+10.9.9
+git version 2.43.0
+3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+xdotool version 3.20160805.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+{ pid: 68, pgid: 30 }
+TZ=UTC node --test --test-concurrency=1 --test-name-pattern='only reviewed Task 9|applied evidence goes only|only reviewed Task 8|waits for the actual worker process|two Task 1 assignments' test/chat-queue-release.test.mjs test/curator-recovery.test.mjs test/decision-inbox-release.test.mjs test/pult-release.test.mjs test/worker-state.test.mjs
+TAP version 13
+# Subtest: only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+ok 1 - only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+  ---
+  duration_ms: 3643.801343
+  type: 'test'
+  ...
+# Task 9: isolated receipt matched id, phase, version, runId, planId, head
+# Subtest: applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+ok 2 - applied evidence goes only to assigned final tasks without config, chats, usernames or raw events
+  ---
+  duration_ms: 411.538965
+  type: 'test'
+  ...
+# Subtest: only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+ok 3 - only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+  ---
+  duration_ms: 3521.396788
+  type: 'test'
+  ...
+# Subtest: waits for the actual worker process even after the journal is finalized
+ok 4 - waits for the actual worker process even after the journal is finalized
+  ---
+  duration_ms: 488.775472
+  type: 'test'
+  ...
+# Subtest: two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 5 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+  ---
+  duration_ms: 196.410063
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10486.668594
+exit=0

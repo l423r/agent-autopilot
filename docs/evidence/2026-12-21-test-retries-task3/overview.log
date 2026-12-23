@@ -1,0 +1,588 @@
+=== verify-overview.mjs ===
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const log = readFileSync(new URL('./final.log', import.meta.url), 'utf8');
+const view = JSON.parse(log.match(/not ok 1001 - bad legacy target[^]*?\n  actual: '(.*)'\n/)[1]);
+const fixture = readFileSync('test/overview.test.mjs', 'utf8').split("test('bad legacy target")[1].split("\ntest(")[0];
+const markers = fixture.match(/planPath: '([^']+)'/)[1].split('\\0');
+const check = new RegExp(fixture.match(/doesNotMatch\(JSON.stringify\(v\), \/([^/]+)\//)[1]);
+assert.equal(markers.length, 2);
+assert.match(view.decisions.items[0].planId, /^[a-f0-9]{64}$/);
+assert.ok(view.decisions.items[0].planId.includes('bad'));
+assert.ok(!JSON.stringify(view, (k,v) => k === 'planId' ? '' : v).includes('bad'));
+test('valid public response with bad inside the plan identifier passes', () => {
+  assert.equal(check.test(JSON.stringify(view)), false);
+});
+for (const value of ['NONPUBLIC', ...markers]) {
+  test('exposure is rejected: ' + value, () => {
+    assert.equal(check.test(JSON.stringify({ exposed: value })), true);
+  });
+}
+
+=== overview-red.log ===
+TAP version 13
+# Subtest: valid public response with bad inside the plan identifier passes
+not ok 1 - valid public response with bad inside the plan identifier passes
+  ---
+  duration_ms: 3.981084
+  type: 'test'
+  location: '/var/tmp/autopilot/83052064-782e-45fa-82ba-7bf282e7e07a-Task_3/review/verify-overview.mjs:13:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/83052064-782e-45fa-82ba-7bf282e7e07a-Task_3/review/verify-overview.mjs:14:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: exposure is rejected: NONPUBLIC
+ok 2 - exposure is rejected: NONPUBLIC
+  ---
+  duration_ms: 0.429613
+  type: 'test'
+  ...
+# Subtest: exposure is rejected: bad
+ok 3 - exposure is rejected: bad
+  ---
+  duration_ms: 2.799302
+  type: 'test'
+  ...
+# Subtest: exposure is rejected: file
+ok 4 - exposure is rejected: file
+  ---
+  duration_ms: 0.309057
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 182.039851
+exit=1
+
+=== overview-replay-red.log ===
+TAP version 13
+# Subtest: valid public response with bad inside the plan identifier passes
+not ok 1 - valid public response with bad inside the plan identifier passes
+  ---
+  duration_ms: 6.612852
+  type: 'test'
+  location: '/var/tmp/autopilot/83052064-782e-45fa-82ba-7bf282e7e07a-Task_3/review/verify-overview.mjs:13:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/83052064-782e-45fa-82ba-7bf282e7e07a-Task_3/review/verify-overview.mjs:14:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: exposure is rejected: NONPUBLIC
+ok 2 - exposure is rejected: NONPUBLIC
+  ---
+  duration_ms: 1.014632
+  type: 'test'
+  ...
+# Subtest: exposure is rejected: bad
+ok 3 - exposure is rejected: bad
+  ---
+  duration_ms: 4.179232
+  type: 'test'
+  ...
+# Subtest: exposure is rejected: file
+not ok 4 - exposure is rejected: file
+  ---
+  duration_ms: 0.762443
+  type: 'test'
+  location: '/var/tmp/autopilot/83052064-782e-45fa-82ba-7bf282e7e07a-Task_3/review/verify-overview.mjs:17:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/83052064-782e-45fa-82ba-7bf282e7e07a-Task_3/review/verify-overview.mjs:18:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 207.078664
+exit=1
+
+=== overview-green.log ===
+TAP version 13
+# Subtest: valid public response with bad inside the plan identifier passes
+ok 1 - valid public response with bad inside the plan identifier passes
+  ---
+  duration_ms: 1.973685
+  type: 'test'
+  ...
+# Subtest: exposure is rejected: NONPUBLIC
+ok 2 - exposure is rejected: NONPUBLIC
+  ---
+  duration_ms: 0.420486
+  type: 'test'
+  ...
+# Subtest: exposure is rejected: PRIVATE_PREFIX
+ok 3 - exposure is rejected: PRIVATE_PREFIX
+  ---
+  duration_ms: 2.121348
+  type: 'test'
+  ...
+# Subtest: exposure is rejected: PRIVATE_SUFFIX
+ok 4 - exposure is rejected: PRIVATE_SUFFIX
+  ---
+  duration_ms: 0.244182
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 180.017004
+exit=0
+
+=== exact.log ===
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+v22.23.3
+10.9.9
+git version 2.43.0
+2
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+xdotool version 3.20160805.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+{ pid: 67, pgid: 30 }
+TZ=UTC node --test --test-name-pattern='bad legacy target|200 KB renders' test/overview.test.mjs test/web-markdown.test.mjs
+TAP version 13
+# Subtest: bad legacy target cannot hide a valid row or transfer its question to another project
+ok 1 - bad legacy target cannot hide a valid row or transfer its question to another project
+  ---
+  duration_ms: 50.89573
+  type: 'test'
+  ...
+# Subtest: 200 KB renders under 200 ms
+ok 2 - 200 KB renders under 200 ms
+  ---
+  duration_ms: 197.925938
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 559.889001
+exit=0
+
+=== overview-related.log ===
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+v22.23.3
+10.9.9
+git version 2.43.0
+2
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+xdotool version 3.20160805.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+{ pid: 66, pgid: 30 }
+TZ=UTC node --test test/overview.test.mjs test/web-markdown.test.mjs
+TAP version 13
+# Subtest: empty installation needs no migration, chosen project, chat or report service
+ok 1 - empty installation needs no migration, chosen project, chat or report service
+  ---
+  duration_ms: 30.814017
+  type: 'test'
+  ...
+# Subtest: legacy run, real positions, first pending manual step, duplicate targets and private data
+ok 2 - legacy run, real positions, first pending manual step, duplicate targets and private data
+  ---
+  duration_ms: 33.332513
+  type: 'test'
+  ...
+# Subtest: two live assignments use one version, separate task counts, pauses, stops and timed retries
+ok 3 - two live assignments use one version, separate task counts, pauses, stops and timed retries
+  ---
+  duration_ms: 79.415312
+  type: 'test'
+  ...
+# Subtest: broken queue, optional readers and unsafe text cannot spoil the other sections
+ok 4 - broken queue, optional readers and unsafe text cannot spoil the other sections
+  ---
+  duration_ms: 23.214159
+  type: 'test'
+  ...
+# Subtest: damaged imported snapshot never resurrects legacy work
+ok 5 - damaged imported snapshot never resurrects legacy work
+  ---
+  duration_ms: 10.758077
+  type: 'test'
+  ...
+# Subtest: one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+ok 6 - one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+  ---
+  duration_ms: 69.345692
+  type: 'test'
+  ...
+# Subtest: bad legacy target cannot hide a valid row or transfer its question to another project
+ok 7 - bad legacy target cannot hide a valid row or transfer its question to another project
+  ---
+  duration_ms: 15.005465
+  type: 'test'
+  ...
+# Subtest: a removed active file does not make the worker disappear or disclose its private data
+ok 8 - a removed active file does not make the worker disappear or disclose its private data
+  ---
+  duration_ms: 10.299845
+  type: 'test'
+  ...
+# Subtest: overview review: configured notification credential is hidden even in a short label
+ok 9 - overview review: configured notification credential is hidden even in a short label
+  ---
+  duration_ms: 6.892836
+  type: 'test'
+  ...
+# Subtest: private paths, configured command token and opaque reasons stay out of public fields
+ok 10 - private paths, configured command token and opaque reasons stay out of public fields
+  ---
+  duration_ms: 44.881292
+  type: 'test'
+  ...
+# Subtest: missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+ok 11 - missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+  ---
+  duration_ms: 11.769315
+  type: 'test'
+  ...
+# Subtest: unreadable legacy state does not hide plans, queue or reports
+ok 12 - unreadable legacy state does not hide plans, queue or reports
+  ---
+  duration_ms: 11.014268
+  type: 'test'
+  ...
+# Subtest: выполненный план на паузе не попадает в предстоящую работу
+ok 13 - выполненный план на паузе не попадает в предстоящую работу
+  ---
+  duration_ms: 39.739258
+  type: 'test'
+  ...
+# Subtest: heading → h3
+ok 14 - heading → h3
+  ---
+  duration_ms: 3.586906
+  type: 'test'
+  ...
+# Subtest: bold, italic, inline code
+ok 15 - bold, italic, inline code
+  ---
+  duration_ms: 1.130569
+  type: 'test'
+  ...
+# Subtest: inline code is not further formatted
+ok 16 - inline code is not further formatted
+  ---
+  duration_ms: 1.057806
+  type: 'test'
+  ...
+# Subtest: unordered list
+ok 17 - unordered list
+  ---
+  duration_ms: 0.562458
+  type: 'test'
+  ...
+# Subtest: ordered list
+ok 18 - ordered list
+  ---
+  duration_ms: 0.424295
+  type: 'test'
+  ...
+# Subtest: checkbox items
+ok 19 - checkbox items
+  ---
+  duration_ms: 0.342763
+  type: 'test'
+  ...
+# Subtest: code block keeps indentation and escapes contents
+ok 20 - code block keeps indentation and escapes contents
+  ---
+  duration_ms: 0.534015
+  type: 'test'
+  ...
+# Subtest: code block is not formatted as markdown
+ok 21 - code block is not formatted as markdown
+  ---
+  duration_ms: 2.020721
+  type: 'test'
+  ...
+# Subtest: https link
+ok 22 - https link
+  ---
+  duration_ms: 0.845838
+  type: 'test'
+  ...
+# Subtest: paragraphs split by blank line, lines joined with <br>
+ok 23 - paragraphs split by blank line, lines joined with <br>
+  ---
+  duration_ms: 0.760666
+  type: 'test'
+  ...
+# Subtest: XSS: script tag stays text
+ok 24 - XSS: script tag stays text
+  ---
+  duration_ms: 0.475963
+  type: 'test'
+  ...
+# Subtest: XSS: img onerror stays text
+ok 25 - XSS: img onerror stays text
+  ---
+  duration_ms: 0.215478
+  type: 'test'
+  ...
+# Subtest: XSS: javascript: link is not a link
+ok 26 - XSS: javascript: link is not a link
+  ---
+  duration_ms: 0.254767
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in link url cannot break out of href
+ok 27 - XSS: quotes in link url cannot break out of href
+  ---
+  duration_ms: 0.409953
+  type: 'test'
+  ...
+# Subtest: XSS: html inside headings, lists and links stays text
+ok 28 - XSS: html inside headings, lists and links stays text
+  ---
+  duration_ms: 0.310098
+  type: 'test'
+  ...
+# Subtest: 200 KB renders under 200 ms
+ok 29 - 200 KB renders under 200 ms
+  ---
+  duration_ms: 172.917103
+  type: 'test'
+  ...
+# Subtest: pathological input renders fast
+ok 30 - pathological input renders fast
+  ---
+  duration_ms: 3.896067
+  type: 'test'
+  ...
+# Subtest: markdown: код внутри ссылки
+ok 31 - markdown: код внутри ссылки
+  ---
+  duration_ms: 0.677113
+  type: 'test'
+  ...
+# Subtest: suggestion: last line is cut, text trimmed
+ok 32 - suggestion: last line is cut, text trimmed
+  ---
+  duration_ms: 2.208072
+  type: 'test'
+  ...
+# Subtest: suggestion: line in the middle → no suggestion, line hidden, text kept
+ok 33 - suggestion: line in the middle → no suggestion, line hidden, text kept
+  ---
+  duration_ms: 0.522046
+  type: 'test'
+  ...
+# Subtest: suggestion: no line → null
+ok 34 - suggestion: no line → null
+  ---
+  duration_ms: 0.250935
+  type: 'test'
+  ...
+# Subtest: suggestion: empty → null
+ok 35 - suggestion: empty → null
+  ---
+  duration_ms: 0.304071
+  type: 'test'
+  ...
+# Subtest: suggestion: longer than 200 chars → null
+ok 36 - suggestion: longer than 200 chars → null
+  ---
+  duration_ms: 0.392251
+  type: 'test'
+  ...
+# Subtest: suggestion: service line never reaches rendered chat
+ok 37 - suggestion: service line never reaches rendered chat
+  ---
+  duration_ms: 0.643334
+  type: 'test'
+  ...
+# Subtest: suggestion: markup stays plain text
+ok 38 - suggestion: markup stays plain text
+  ---
+  duration_ms: 0.26611
+  type: 'test'
+  ...
+# Subtest: upload image → clickable thumbnail
+ok 39 - upload image → clickable thumbnail
+  ---
+  duration_ms: 0.466267
+  type: 'test'
+  ...
+# Subtest: upload link → link
+ok 40 - upload link → link
+  ---
+  duration_ms: 0.302836
+  type: 'test'
+  ...
+# Subtest: upload image: every supported extension
+ok 41 - upload image: every supported extension
+  ---
+  duration_ms: 0.813878
+  type: 'test'
+  ...
+# Subtest: XSS: image urls other than uploads are not rendered
+ok 42 - XSS: image urls other than uploads are not rendered
+  ---
+  duration_ms: 0.667043
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in image caption are escaped
+ok 43 - XSS: quotes in image caption are escaped
+  ---
+  duration_ms: 0.382827
+  type: 'test'
+  ...
+# Subtest: image caption carries no markup
+ok 44 - image caption carries no markup
+  ---
+  duration_ms: 0.300342
+  type: 'test'
+  ...
+# Subtest: bare http(s) urls become links
+ok 45 - bare http(s) urls become links
+  ---
+  duration_ms: 0.399909
+  type: 'test'
+  ...
+# Subtest: bare url: trailing punctuation stays outside the link
+ok 46 - bare url: trailing punctuation stays outside the link
+  ---
+  duration_ms: 0.246011
+  type: 'test'
+  ...
+# Subtest: bare url in bold or italic: the closing asterisks stay outside the link
+ok 47 - bare url in bold or italic: the closing asterisks stay outside the link
+  ---
+  duration_ms: 0.425535
+  type: 'test'
+  ...
+# Subtest: bare url does not break [text](url) links or images
+ok 48 - bare url does not break [text](url) links or images
+  ---
+  duration_ms: 0.355643
+  type: 'test'
+  ...
+# Subtest: XSS: bare urls with quotes, angle brackets and javascript: scheme
+ok 49 - XSS: bare urls with quotes, angle brackets and javascript: scheme
+  ---
+  duration_ms: 0.418774
+  type: 'test'
+  ...
+# Subtest: markdown table preserves escaped pipes and stops before the next heading
+ok 50 - markdown table preserves escaped pipes and stops before the next heading
+  ---
+  duration_ms: 1.08527
+  type: 'test'
+  ...
+# Subtest: Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+ok 51 - Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+  ---
+  duration_ms: 1.09375
+  type: 'test'
+  ...
+# Subtest: sandbox targets stay out of HTML in links, images, tables and unfinished stream text
+ok 52 - sandbox targets stay out of HTML in links, images, tables and unfinished stream text
+  ---
+  duration_ms: 2.098243
+  type: 'test'
+  ...
+# Subtest: пробелы перед sandbox в ссылке и незавершённом изображении не раскрывают путь
+ok 53 - пробелы перед sandbox в ссылке и незавершённом изображении не раскрывают путь
+  ---
+  duration_ms: 0.402464
+  type: 'test'
+  ...
+# Subtest: вложенные скобки в подписи sandbox не раскрывают путь
+ok 54 - вложенные скобки в подписи sandbox не раскрывают путь
+  ---
+  duration_ms: 0.497476
+  type: 'test'
+  ...
+# Subtest: миниатюра из другой темы внутри sandbox не показывает адрес вложения
+ok 55 - миниатюра из другой темы внутри sandbox не показывает адрес вложения
+  ---
+  duration_ms: 0.878103
+  type: 'test'
+  ...
+# Subtest: чат принимает только адреса вложений этой темы и существующие адреса отчётов
+ok 56 - чат принимает только адреса вложений этой темы и существующие адреса отчётов
+  ---
+  duration_ms: 0.995583
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 56
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1091.047566
+exit=0
