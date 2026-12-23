@@ -1,0 +1,431 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual as same } from 'node:util';
+import { livePid } from '../lib/pidfile.mjs';
+import { onlyTaskTicks, parsePlan } from '../lib/plan.mjs';
+import { syncDir, withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
+import { gitSync } from '../lib/worker-resources.mjs';
+import { loadWorkerState, updateWorkerState } from '../lib/worker-snapshot.mjs';
+import { chatsFree, digest, drained, record, space, status } from './git-isolation-release.mjs';
+import { bytes, check, checkAccess, checkout, json, loginAccount,
+  loginTarget, property, safe, sha, system, units } from './system-curator-release.mjs';
+import { operatorTransfer } from './operator-release.mjs';
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const mkdir = path => mkdirSync(path, { mode: 0o700, recursive: true });
+const copy = (src, dest) => cpSync(src, dest, { recursive: true, force: false, errorOnExist: true });
+
+// Shared two-service handoff. Only a separate, authenticated systemd worker
+// can reach the live switch. Package layout and health probes are release-specific.
+export function servicePair({ name, script, planPath, finalTask, journal, dropIn, manifest, build, verify,
+  previousFixture, liveBase, fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
+  const configHash = cfg => sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
+  const reason = e => ['base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
+    'state-changed', 'busy', 'chat-active', 'interrupted', 'foreign-unit', 'wrong-service', 'incompatible-dispatcher',
+    'unconfirmed-run', 'unconfirmed-commit', 'wrong-run', 'no-space', 'service-not-ready', 'stop-failed',
+    'decisions-unavailable'].includes(e?.message) ? e.message : 'check-failed';
+
+  function request(dir, cfg, m, { runId, planId, head, destination }) {
+    return withStateLock(dir, () => {
+      check(status(dir).phase === 'absent', 'already-requested');
+      check(same(json(join(dir, 'manifest.json')), m), 'package-changed');
+      return record(dir, 'waiting', { id: randomUUID(), acceptedAt: new Date().toISOString(), runId, planId, head,
+        destination, config: configHash(cfg), version: m.version, versions: m.versions,
+        manifest: sha(bytes(join(dir, 'manifest.json'))) });
+    });
+  }
+
+  function rollback(dir, cfg) {
+    return withStateLock(dir, () => {
+      const applied = status(dir);
+      check(applied.phase === 'applied', 'inactive');
+      check(digest(join(dir, 'backup')) === applied.backup, 'backup-changed');
+      return record(dir, 'waiting', { undo: true, config: configHash(cfg), installBackup: applied.backup, backup: null });
+    });
+  }
+
+  function packages(dir, r, previousOnly = r.undo) {
+    check(sha(bytes(join(dir, 'manifest.json'))) === r.manifest, 'package-changed');
+    const m = json(join(dir, 'manifest.json'));
+    check(m.version === r.version && same(m.versions, r.versions), 'package-changed');
+    verify(dir, m, 'previous');
+    if (fallback !== 'previous') verify(dir, m, fallback);
+    if (!previousOnly) verify(dir, m, 'next');
+  }
+
+  const backupPath = (dir, r) => join(dir, r.undo ? 'return-backup' : 'backup');
+  function backup(dir, cfg, r) {
+    const dest = backupPath(dir, r);
+    space(dir, cfg);
+    mkdir(dest);
+    const source = join(cfg.stateDir, 'web');
+    const hash = digest(source);
+    copy(source, join(dest, 'web'));
+    if (backupWorkers) backupWorkers(dest, cfg);
+    writeAtomic(dest, 'config.json', bytes(join(cfg.autopilotDir, 'config.json')));
+    check(sha(bytes(join(dest, 'config.json'))) === r.config && digest(join(dest, 'web')) === hash
+      && digest(source) === hash, 'backup-changed');
+    execFileSync('sync', ['-f', dest]);
+    return digest(dest);
+  }
+
+  function opened(dir, id) {
+    const file = join(dir, 'opened');
+    return existsSync(file) && bytes(file, 0o077).toString() === id;
+  }
+
+  function releaseGate(dir, cfg, r) {
+    // Persist the outcome before admitting any message. Never replace live
+    // state with the backup: cancellation and later uploads must survive.
+    if (r.phase === 'applied' || (fallback !== 'previous' && r.phase === 'rolled-back')) {
+      if (existsSync(join(dir, 'opened'))) check(opened(dir, r.id), 'unconfirmed');
+      else writeAtomic(dir, 'opened', r.id);
+    }
+    withStateLock(cfg.stateDir, () => {
+      if (loadWorkerState(cfg.stateDir).policyGuard !== r.id) return;
+      updateWorkerState(cfg.stateDir, null, 'updated', s => {
+        if (blockAssignments && s.releaseBlock === r.id) {
+          check(s.block === 'paused', 'guard-changed');
+          s.block = null;
+          delete s.releaseBlock;
+        }
+        delete s.policyGuard;
+      });
+    });
+    return r;
+  }
+
+  async function inspect(dir, io) {
+    const r = status(dir);
+    if (['applied', 'rolled-back'].includes(r.phase)) {
+      const key = r.phase === 'applied' ? 'next' : fallback;
+      packages(dir, r, key === fallback);
+      if (r.undo) check(digest(join(dir, 'backup')) === r.installBackup, 'backup-changed');
+      if (r.backup) check(digest(backupPath(dir, r)) === r.backup, 'backup-changed');
+      check(r.active === r.versions[key] && (key === 'previous' || opened(dir, r.id))
+        && loadWorkerState(io.cfg.stateDir).policyGuard !== r.id, 'unconfirmed');
+      await io.check(key);
+    }
+    return r;
+  }
+
+  async function advance(dir, io) {
+    const { cfg } = io, state = () => loadWorkerState(cfg.stateDir);
+    let r = status(dir);
+    if (['applied', 'rolled-back', 'refused'].includes(r.phase)) return releaseGate(dir, cfg, r);
+    const guarded = () => {
+      const s = state();
+      check(s.policyGuard === r.id && (!blockAssignments || s.block), 'guard-changed');
+    };
+    const old = r.undo ? 'next' : 'previous';
+    const restore = async error => {
+      record(dir, 'rolling-back', { active: null, reason: reason(error) });
+      try {
+        guarded();
+        await io.stop();
+        packages(dir, r, true);
+        await io.start(fallback);
+        await io.check(fallback);
+        if (r.backup) {
+          check(digest(backupPath(dir, r)) === r.backup, 'backup-changed');
+          checkWorkers?.(backupPath(dir, r), cfg);
+        }
+        check(configHash(cfg) === r.config, 'config-changed');
+        guarded();
+      } catch (failure) {
+        return record(dir, 'rollback-failed', { rollbackReason: reason(failure) });
+      }
+      return releaseGate(dir, cfg, record(dir, 'rolled-back', { active: r.versions[fallback] }));
+    };
+    if (['switching', 'rolling-back'].includes(r.phase)) return restore(Error('interrupted'));
+    check(['waiting', 'draining'].includes(r.phase), 'inactive');
+    try {
+      if (r.phase === 'waiting') {
+        if (!r.undo && !io.confirmed(r)) return r;
+        if (!drained(state(), r.runId)) return r;
+        packages(dir, r);
+        await io.check(old);
+        // The old dispatcher does not check policyGuard when assigning work.
+        // Use its existing technical block without changing owner pauses.
+        updateWorkerState(cfg.stateDir, null, 'updated', s => {
+          check((!s.policyGuard || s.policyGuard === r.id) && drained(s, r.runId), 'busy');
+          s.policyGuard = r.id;
+          if (blockAssignments && !s.block) {
+            s.block = 'paused';
+            s.releaseBlock = r.id;
+          }
+        });
+        r = record(dir, 'draining');
+      }
+      guarded();
+      // A worker may have received independent work in the meantime. Let
+      // chats through while it finishes instead of holding the admission gate.
+      if (!drained(state(), r.runId)) return releaseGate(dir, cfg, record(dir, 'waiting'));
+      // An HTTP round trip after setting the gate lets a synchronous
+      // admission already in progress publish its PID. Waiting rows have none.
+      if (!await io.idle() || !chatsFree(cfg.stateDir)) return r;
+      check(configHash(cfg) === r.config, 'config-changed');
+      packages(dir, r);
+      guarded();
+      check(drained(state(), r.runId), 'busy');
+    } catch (error) {
+      return releaseGate(dir, cfg, record(dir, 'refused', { reason: reason(error) }));
+    }
+    record(dir, 'switching', { active: null });
+    try {
+      await io.stop();
+      guarded();
+      const hash = backup(dir, cfg, r);
+      r = record(dir, 'switching', { backup: hash });
+      packages(dir, r);
+      const target = r.undo ? fallback : 'next';
+      await io.start(target);
+      await io.check(target);
+      checkWorkers?.(backupPath(dir, r), cfg);
+      guarded();
+      check(digest(backupPath(dir, r)) === hash, 'backup-changed');
+      check(configHash(cfg) === r.config, 'config-changed');
+    } catch (error) { return restore(error); }
+    return releaseGate(dir, cfg, record(dir, r.undo ? 'rolled-back' : 'applied',
+      { active: r.versions[r.undo ? fallback : 'next'] }));
+  }
+
+  function confirmed(repo, state, r) {
+    const run = state.runs[r.runId];
+    check(run?.projectDir === repo && run.planPath === planPath && run.planId === r.planId
+      && run.taskId === 'Task ' + finalTask && run.revision === r.head, 'wrong-run');
+    if (!run.finishedAt) return false;
+    check(run.result === 'ok' && run.pushStatus === 'sent' && run.delivery?.phase === 'confirmed'
+      && run.delivery.tip === run.commit && run.reports.destination === r.destination, 'unconfirmed-run');
+    const get = (...args) => gitSync(repo, args);
+    const before = get('show', r.head + ':' + planPath), after = get('show', run.commit + ':' + planPath);
+    const tasks = parsePlan(after).tasks;
+    const progress = planPath.replace('.md', '.progress.md');
+    check(get('show', '-s', '--format=%P', run.commit).trim() === r.head
+      && get('rev-parse', 'HEAD').trim() === run.commit && onlyTaskTicks(before, after, run.taskId)
+      && tasks.length === finalTask && tasks.every(t => t.done) && tasks.at(-1).kind === 'planner'
+      && get('show', run.commit + ':' + progress).startsWith(get('show', r.head + ':' + progress))
+      && !get('diff', '--name-only', r.head, run.commit, '--', 'lib', 'web', 'scripts', 'autopilot.mjs',
+        'prompt.md', 'prompt-codex.md', 'package.json', 'package-lock.json'),
+    'unconfirmed-commit');
+    return true;
+  }
+
+  const daemon = 'agent-autopilot.service', panel = 'agent-autopilot-web.service';
+  const worker = 'agent-autopilot-' + name + '.service';
+  const args = (name, dir) => name === daemon ? [join(dir, 'autopilot.mjs'), 'run']
+    : ['--import=' + join(dir, 'scripts/pult-gate.mjs'), join(dir, 'web/server.mjs')];
+
+  function overrides(dir, folder, key, verifyOnly = false) {
+    check(['next', 'previous', fallback].includes(key), 'wrong-unit');
+    const changes = [daemon, panel].map(name => {
+      const parent = join(folder, name + '.d'), file = join(parent, dropIn);
+      safe(parent, true);
+      const unit = target => '[Service]\nExecStart=\nExecStart=/usr/bin/node ' + args(name, join(dir, target)).join(' ') + '\n';
+      const text = unit(key);
+      const present = existsSync(file);
+      const current = present && bytes(file).toString();
+      if (present) check(current === unit('next') || (fallback !== 'previous' && current === unit(fallback)), 'foreign-unit');
+      if (verifyOnly) check(key === 'previous' ? !present : current === text, 'wrong-unit');
+      return { file, text, present, current };
+    });
+    if (verifyOnly) return;
+    for (const { file, text, present, current } of changes) {
+      if (key !== 'previous' && current !== text) {
+        if (present) writeAtomic(dirname(file), dropIn, text);
+        else writeFileSync(file, text, { flag: 'wx', mode: 0o600, flush: true });
+      }
+      if (key === 'previous' && present) rmSync(file);
+      syncDir(dirname(file));
+    }
+  }
+
+  function liveServices(cfg) {
+    const { owner, authorization } = loginAccount(cfg);
+    const tcp = 'http://127.0.0.1:7690/';
+    const base = loginTarget(cfg, bytes('/etc/caddy/Caddyfile').toString(), owner, 'next');
+    const installed = liveBase().path;
+    const path = key => key === 'previous' ? installed : join(journal, key);
+    const state = () => loadWorkerState(cfg.stateDir);
+    const pid = name => Number(property(name, 'MainPID'));
+    const alone = name => {
+      const id = pid(name);
+      return id > 0 && readFileSync('/sys/fs/cgroup/system.slice/' + name + '/cgroup.procs', 'utf8').trim() === String(id);
+    };
+    const running = name => {
+      const id = pid(name);
+      if (!id) return null;
+      const cmd = readFileSync('/proc/' + id + '/cmdline', 'utf8').split('\0').slice(0, -1);
+      for (const key of ['previous', 'next', fallback])
+        if (same(cmd, ['/usr/bin/node', ...args(name, path(key))])) return key;
+      throw Error('wrong-service');
+    };
+    const ensure = () => {
+      const r = status(journal), s = state();
+      check(s.policyGuard === r.id && drained(s, r.runId) && chatsFree(cfg.stateDir), 'busy');
+      check(liveBase().hash === r.versions.previous, 'base-changed');
+    };
+    return {
+      cfg, confirmed: r => confirmed(checkout, state(), r),
+      async idle() {
+        const response = await fetch(tcp + 'api/chats', { redirect: 'error', signal: AbortSignal.timeout(8000) });
+        check(response.ok && Array.isArray((await response.json()).projects), 'chats-failed');
+        return alone(daemon) && alone(panel);
+      },
+      async stop() {
+        ensure();
+        if (running(daemon)) {
+          // reserve() rechecks the snapshot version under this same lock.
+          // Invalidate pending reservations after requesting graceful stop,
+          // before letting a competing assignNext acquire the lock.
+          updateWorkerState(cfg.stateDir, null, 'heartbeat', s => {
+            check(s.policyGuard === status(journal).id && drained(s, status(journal).runId) && alone(daemon), 'busy');
+            system('--no-block', 'stop', daemon);
+            check(['deactivating', 'inactive'].includes(property(daemon, 'ActiveState')), 'stop-failed');
+          });
+          system('stop', daemon);
+        }
+        ensure();
+        if (running(panel)) {
+          check(alone(panel), 'chat-active');
+          system('stop', panel);
+        }
+        check(!running(panel) && !running(daemon), 'stop-failed');
+      },
+      async start(key) {
+        ensure();
+        // A manual return also starts behind the GET-only probe gate.
+        if (key !== 'previous' && key === fallback && existsSync(join(journal, 'opened'))) {
+          check(opened(journal, status(journal).id), 'unconfirmed');
+          renameSync(join(journal, 'opened'), join(journal, 'install-opened'));
+          syncDir(journal);
+        }
+        if (key !== 'previous') writeAtomic(journal, 'probe', randomUUID());
+        overrides(journal, units, key);
+        system('daemon-reload');
+        system('start', panel);
+        system('start', daemon);
+      },
+      async check(key) {
+        const saved = status(journal);
+        if (saved.versions) check(liveBase().hash === saved.versions.previous, 'base-changed');
+        overrides(journal, units, key, true);
+        for (let i = 0; ; i++) {
+          const ready = [[daemon, 'daemon.lock'], [panel, 'web/server.pid']].every(([name, lock]) =>
+            running(name) === key && property(name, 'ActiveState') === 'active'
+              && livePid(join(cfg.stateDir, lock)) === pid(name));
+          if (ready) break;
+          check(i < 40, 'service-not-ready');
+          await sleep(250);
+        }
+        const marker = json(join(cfg.stateDir, 'system-curator/dispatcher.json'));
+        check(marker.protocol === 1 && marker.invocation === property(daemon, 'InvocationID')
+          && property('agent-autopilot-system-curator.timer', 'ActiveState') === 'active', 'incompatible-dispatcher');
+        const probe = key !== 'previous' && !existsSync(join(journal, 'opened')) && bytes(join(journal, 'probe'), 0o077).toString();
+        const access = { base, tcp, owner, authorization, html: join(path(key), 'web/index.html'), probe };
+        await checkAccess(access, 'next');
+        if (key === 'next') await checkNext?.(access, marker, pid(daemon), saved.planId);
+      },
+    };
+  }
+
+  async function isolated(mode) {
+    const home = mkdtempSync(join(tmpdir(), name + '-'));
+    try {
+      const m = build(join(home, 'release'), previousFixture(home));
+      if (mode === 'rehearse') {
+        execFileSync(process.execPath, ['--test', 'test/' + name + '-release.test.mjs'], {
+          cwd: root, stdio: 'inherit', env: { PATH: process.env.PATH, HOME: home, TMPDIR: home, TZ: 'UTC',
+            GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file' },
+        });
+        check(manifest().version === m.version, 'source-changed');
+      }
+      return { phase: mode === 'rehearse' ? 'rehearsed' : 'ready', ...m };
+    } finally { rmSync(home, { recursive: true, force: true }); }
+  }
+
+  // No service commands run in the assignment. A trusted operator launches a
+  // separate process while the reviewed checkout is still bound to that run.
+  async function launch() {
+    execFileSync('/usr/bin/systemd-run', ['--unit=' + worker, '--collect', '--property=Type=exec',
+      '--property=UMask=0077', '--property=Restart=on-failure', '--property=RestartSec=5',
+      '--working-directory=' + checkout, '/usr/bin/node', join(checkout, script), 'execute', '--live'],
+    { stdio: 'pipe', timeout: 30000 });
+    for (let i = 0; i < 100; i++) {
+      const r = status(journal);
+      if (r.phase !== 'requested') return r;
+      await sleep(200);
+    }
+    throw Error('missing-acknowledgement');
+  }
+
+  async function submit(mode, options, io, validate) {
+    const { cfg, runId } = options;
+    check(!existsSync(journal), 'already-requested');
+    space(dirname(journal), cfg);
+    const dir = mkdtempSync(journal + '-stage-');
+    try {
+      const m = build(dir, liveBase());
+      check(m.version === options.manifest.version, 'source-changed');
+      await io.check('previous');
+      validate();
+      check(liveBase().hash === m.versions.previous, 'base-changed');
+      if (mode === 'preflight') return { phase: 'ready', runId, ...m };
+      const claim = json(join(cfg.stateDir, 'release-' + runId + '.json'));
+      check(claim.phase === 'claimed' && claim.binding.runId === runId && claim.binding.version === m.version
+        && configHash(cfg) === claim.binding.config, 'wrong-request');
+      request(dir, cfg, m, claim.binding);
+      record(dir, 'requested', { acceptedAt: null });
+      execFileSync('sync', ['-f', dir]);
+      check(!existsSync(journal), 'already-requested');
+      renameSync(dir, journal);
+      syncDir(dirname(journal));
+      return await launch();
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+
+  async function execute(io) {
+    check(Number(property(worker, 'MainPID')) === process.pid, 'external-worker-required');
+    const current = status(journal);
+    if (current.phase === 'requested') {
+      packages(journal, current);
+      record(journal, 'waiting', { acceptedAt: new Date().toISOString() });
+    }
+    while (true) {
+      const result = await advance(journal, io);
+      if (!['waiting', 'draining'].includes(result.phase)) return result;
+      await sleep(1000);
+    }
+  }
+
+  async function main(mode, flag) {
+    if (flag === '--isolated' && ['preflight', 'rehearse'].includes(mode)) return isolated(mode);
+    check(flag === '--live' && ['preflight', 'handoff', 'status', 'rollback', 'execute'].includes(mode)
+      && root === checkout && process.cwd() === checkout && process.getuid() === 0, 'invalid-mode');
+    const cfg = json(join(checkout, 'config.json'));
+    check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web') && cfg.codexOnly
+      && (!checkNext || cfg.systemCurator?.recovery === true) && (cfg.webPort ?? 7690) === 7690, 'unsupported-config');
+    safe(cfg.stateDir, true);
+    if (mode === 'status' && status(journal).phase === 'absent') return status(journal);
+    const io = liveServices(cfg);
+    if (mode === 'execute') return execute(io);
+    if (mode === 'rollback') {
+      check((await inspect(journal, io)).phase === 'applied', 'inactive');
+      rollback(journal, cfg);
+      return launch();
+    }
+    const runId = process.env.AUTOPILOT_RELEASE_RUN;
+    if (mode === 'status' && !runId) return inspect(journal, io);
+    check(/^[0-9a-f-]{36}$/.test(runId), 'wrong-run');
+    const options = { cfg, runId, planPath, manifest: manifest() };
+    return operatorTransfer(mode, options, validate =>
+      mode === 'status' ? inspect(journal, io) : submit(mode, options, io, validate));
+  }
+
+  return { request, rollback, inspect, advance, confirmed, overrides, main };
+}

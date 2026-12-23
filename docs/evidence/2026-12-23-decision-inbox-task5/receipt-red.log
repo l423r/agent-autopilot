@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+not ok 1 - confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+  ---
+  duration_ms: 8252.966331
+  type: 'test'
+  location: '/var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:219:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+␠␠␠␠
+    + undefined
+    - '9d4b86975230dba5947eb9cd2c9d71d1a57a5308d18d201a42ebecf47723000d'
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '9d4b86975230dba5947eb9cd2c9d71d1a57a5308d18d201a42ebecf47723000d'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:237:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+ok 2 - only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+  ---
+  duration_ms: 3857.47121
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12534.271492
+exit 1

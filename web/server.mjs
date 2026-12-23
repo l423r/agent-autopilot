@@ -12,6 +12,7 @@ import { fetchLimits, fetchCodexLimits } from './limits.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { codexHomeFor } from '../lib/codex-limits.mjs';
 import { planTitle, parsePlan, nextTask, allDone, tickStep, taskSteps, taskBodies, withoutWorkload } from '../lib/plan.mjs';
+import { livePid } from '../lib/pidfile.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { loadState } from '../lib/state.mjs';
 import { listAccounts } from '../lib/accounts.mjs';
@@ -236,6 +237,18 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     Object.assign(result, { commit: false, error });
   };
 
+  // A stale marker from the last successful boot cannot authorize a different daemon.
+  function compatibleDispatcher() {
+    if (loadWorkerState(cfg.stateDir)?.policyGuard) return false;
+    if (!cfg.systemCurator?.recovery) return true;
+    try {
+      const file = join(cfg.stateDir, 'system-curator/dispatcher.json');
+      const marker = JSON.parse(readFileSync(file, 'utf8'));
+      return marker.protocol === 1 && marker.decisionProtocol === 1 && marker.pid > 0
+        && livePid(join(cfg.stateDir, 'daemon.lock')) === marker.pid;
+    } catch { return false; }
+  }
+
   let metricsFeed;
   async function decisions(req, res, owner, confirmOwner) {
     const write = req.method === 'POST';
@@ -259,7 +272,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         if (!confirmOwner()) throw Object.assign(new Error('Нет доступа'), { status: 403 });
         const policy = currentPolicy();
         const project = projectFor(policy, body.projectId);
-        if (!planDecision) throw Object.assign(new Error('Обновите пульт и диспетчер'), { status: 503 });
+        if (!planDecision || (write && !compatibleDispatcher())) throw Object.assign(new Error('Обновите пульт и диспетчер'), { status: 503 });
         const topic = 'chatId' in body && chatRegistry(join(web, 'chats')).find(topic =>
           topic.projectId === body.projectId && topic.chatId === body.chatId && !topic.trashedAt);
         if ('chatId' in body && !topic)

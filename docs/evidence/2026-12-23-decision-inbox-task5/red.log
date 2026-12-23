@@ -1,0 +1,57 @@
+TAP version 13
+# Subtest: mismatched or missing dispatcher refuses writes but leaves questions readable
+not ok 1 - mismatched or missing dispatcher refuses writes but leaves questions readable
+  ---
+  duration_ms: 3820.246742
+  type: 'test'
+  location: '/var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:44:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+␠␠␠␠
+    200 !== 503
+␠␠␠␠
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 503
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:55:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+not ok 2 - pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+  ---
+  duration_ms: 1.975402
+  type: 'test'
+  location: '/var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:67:1'
+  failureType: 'testCodeFailure'
+  error: 'missing decision inbox release CLI'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:68:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4257.306517
+exit 1

@@ -1,0 +1,38 @@
+TAP version 13
+# Subtest: external switch waits for exit, active work and chat, recovers a failure between services once
+ok 1 - external switch waits for exit, active work and chat, recovers a failure between services once
+  ---
+  duration_ms: 7645.111902
+  type: 'test'
+  ...
+# Subtest: confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+not ok 2 - confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+  ---
+  duration_ms: 8351.633617
+  type: 'test'
+  location: '/var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:213:1'
+  failureType: 'testCodeFailure'
+  error: 'Task is no longer next'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    file:///var/tmp/autopilot/094b2403-418d-43e1-8e65-9e6ce37ee42a-Task_5/t/inbox-IHf6hl/release/fallback/lib/legacy-queue.mjs:284:13
+    file:///var/tmp/autopilot/094b2403-418d-43e1-8e65-9e6ce37ee42a-Task_5/t/inbox-IHf6hl/release/fallback/lib/worker-snapshot.mjs:203:20
+    withStateLock (file:///var/tmp/autopilot/094b2403-418d-43e1-8e65-9e6ce37ee42a-Task_5/t/inbox-IHf6hl/release/fallback/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///var/tmp/autopilot/094b2403-418d-43e1-8e65-9e6ce37ee42a-Task_5/t/inbox-IHf6hl/release/fallback/lib/worker-snapshot.mjs:194:10)
+    Module.assignNext (file:///var/tmp/autopilot/094b2403-418d-43e1-8e65-9e6ce37ee42a-Task_5/t/inbox-IHf6hl/release/fallback/lib/legacy-queue.mjs:274:10)
+    Module.assignNext (file:///var/tmp/autopilot/094b2403-418d-43e1-8e65-9e6ce37ee42a-Task_5/t/inbox-IHf6hl/release/fallback/lib/queue.mjs:29:17)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-094b2403-418d-43e1-8e65-9e6ce37ee42a/test/decision-inbox-release.test.mjs:263:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16465.427042
+exit 1
