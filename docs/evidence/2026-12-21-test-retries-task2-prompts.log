@@ -1,0 +1,239 @@
+Task 2 — формирование задания без запуска исполнителей
+f5d926ba8b1643eb67dac8b9be4614b80394ba26
+v22.23.3
+TZ=UTC
+TMPDIR=/var/tmp/autopilot-19032e17-retries.TSb0Vp
+cbbb394bbbf973a77060694736154d1bebb2bf658ed314735583e993514acdd0  lib/prompt.mjs
+e1ff54c0de7cef4eb6e582b549f7dc983266aa5843e5267e5af6dc2f8011cff5  lib/runner.mjs
+f8c5928cb20ced2c9698ef48e4bd959d40c4603d63fafc13358a52d8cc323b82  lib/dispatcher.mjs
+9a6c7e9cf247ca45f2ca9dc13b410ea8101e93f821e4f78dbfe9ef45a6c7f8cc  prompt-codex.md
+a63676e289218b08e0f2a0adfdf805fb7f450e7eb08ff9a2fe836c3eef4a085e  prompt.md
+438675d7e639b4e8a2f477f74aba8d9866ff8e0460ecd7cf3e18d63efe676e48  planner-task-prompt.md
+080d850abe97b170d79c8b178451d5c5c66a630f7a34ba52d66697ad5a2238bc  web/planner-prompt.md
+0a0c0a83b366b3b0ea09302fd40ef7e9cc4f3143f13bfa188e37bbdfb323a678  README.md
+
+Временная проверка probe-prompts.mjs:
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const root = process.cwd();
+const load = path => import(pathToFileURL(join(root, path)).href);
+const read = path => readFileSync(join(root, path), 'utf8');
+const { promptTemplate } = await load('lib/prompt.mjs');
+const { buildPrompt } = await load('lib/runner.mjs');
+
+const common = [
+  'при повторной попытке задачи сначала прочитай предыдущие результаты',
+  'дай начатому полному прогону завершиться',
+  'код выхода, команду, окружение и состояние проверяемых файлов',
+  'ошибки, отмены и незапущенные проверки',
+  'после каждой правки сначала запускай только упавшие, отменённые и связанные проверки',
+  'по именам и счётчикам',
+  'пустую выборку не засчитывай',
+  'минимальную доступную группу',
+  'при сбое окружения сначала проверь его готовность',
+  'обоснуй ранний полный повтор в журнале',
+  'сохраняй команды действующего плана, правила повторов и обязательную приёмку',
+  'запускай проверки раздельно',
+  'целевые проверки не заменяют полный прогон',
+  'после независимого ревью и исправлений',
+  'при новом падении повтори цикл',
+  'не складывай результаты разных запусков',
+  'на тех же проверяемых файлах, с той же командой и окружением',
+];
+const roles = [
+  ['Codex', 'auto', 'codex', () => read('prompt-codex.md')],
+  ['Claude', 'auto', 'claude', () => read('prompt.md')],
+  ['[planner]', 'planner', 'claude', () =>
+    read('web/planner-prompt.md').replace(/^.*<!-- workload: light -->.*\n/gm, '') +
+    read('planner-task-prompt.md')],
+];
+const projects = [
+  ['registry', 'Сверить реестр', 'TZ=UTC node --test test/registry.test.mjs'],
+  ['gallery', 'Сверить галерею', 'TZ=Europe/Warsaw node --test test/gallery.test.mjs'],
+];
+const contains = (prompt, rules, label) => {
+  for (const rule of rules) assert.ok(prompt.toLowerCase().includes(rule.toLowerCase()), label + ': ' + rule);
+};
+
+for (const [name, title, command] of projects) {
+  const projectDir = join(process.env.TMPDIR, name);
+  mkdirSync(join(projectDir, 'docs'), { recursive: true });
+  const planPath = 'docs/' + name + '.md';
+  const progressPath = 'docs/' + name + '.progress.md';
+  const target = { projectDir, planPath, progressPath };
+  const path = join(projectDir, planPath);
+  const markdown = round => [
+    '### Task ' + round + ': ' + title + ' (' + round + ')',
+    '- [ ] ' + command,
+    '- [ ] Проверить PNG через view_image',
+    '',
+  ].join('\n');
+  writeFileSync(join(projectDir, progressPath), '# Журнал\n');
+
+  for (const round of [1, 2]) {
+    writeFileSync(path, markdown(round));
+    for (const [role, kind, executor, expected] of roles) {
+      const task = { id: 'Task ' + round, title: title + ' (' + round + ')', kind };
+      const label = name + ' / ' + role + ' / формирование ' + round;
+      const template = promptTemplate(task, executor, target);
+      assert.equal(template, expected(), label + ': исходник из текущего дерева');
+      assert.equal(template, promptTemplate(task, executor, target, markdown(round)), label + ': путь диспетчера');
+      const prompt = buildPrompt(template, task, target);
+      contains(prompt, [planPath, progressPath, task.id + ': ' + task.title, ...common], label);
+      assert.doesNotMatch(prompt, /\{\{(?:taskId|taskTitle|planPath|progressPath)\}\}/, label);
+      if (kind === 'planner') {
+        contains(prompt, [
+          'разрешено тебе только то, что в них перечислено',
+          'если шаг разрешает исправление и повтор',
+          'если план назначает этой задаче финальную проверку',
+          'сделай откат, описанный в шаге',
+          'как выбрать упавшие и связанные тесты',
+          'команды действующих планов не меняй',
+          'сохраняй требования к визуальной проверке',
+          'открыть каждый PNG инструментом `view_image`',
+        ], label);
+        assert.doesNotMatch(prompt, /<!-- workload: light -->/, label);
+      } else {
+        contains(prompt, ['TDD', 'для старых планов без распределения проверок сохрани полный набор'], label);
+        if (executor === 'codex') contains(prompt, ['view_image'], label);
+      }
+      assert.equal(readFileSync(path, 'utf8'), markdown(round), label + ': команды плана сохранены');
+      console.log('PASS ' + label);
+    }
+  }
+}
+
+contains(read('web/planner-prompt.md'), [
+  'указывай целевые команды и ожидаемый результат',
+  'как выбрать упавшие и связанные тесты и проверить фактическое выполнение',
+  'полный набор тестов на итоговом состоянии после ревью и исправлений',
+  'сохраняй требования к визуальной проверке',
+  'команды действующих планов не меняй',
+  'если возможны браузер, полный набор тестов, Docker, миграция, выкладка, работа над автопилотом или [planner], оставь задачу без метки',
+], 'чат планировщика');
+console.log('PASS чат планировщика: команды, выбор тестов, полная и визуальная проверка, ограничения лёгких задач');
+
+$ TZ=UTC node "$TMPDIR/probe-prompts.mjs"
+PASS registry / Codex / формирование 1
+PASS registry / Claude / формирование 1
+PASS registry / [planner] / формирование 1
+PASS registry / Codex / формирование 2
+PASS registry / Claude / формирование 2
+PASS registry / [planner] / формирование 2
+PASS gallery / Codex / формирование 1
+PASS gallery / Claude / формирование 1
+PASS gallery / [planner] / формирование 1
+PASS gallery / Codex / формирование 2
+PASS gallery / Claude / формирование 2
+PASS gallery / [planner] / формирование 2
+PASS чат планировщика: команды, выбор тестов, полная и визуальная проверка, ограничения лёгких задач
+exit=0
+
+retries-rules
+$ TZ=UTC node --test --test-concurrency=1 test/test-retries.test.mjs
+TAP version 13
+# Subtest: Codex receives the retry cycle in the actual task prompt
+ok 1 - Codex receives the retry cycle in the actual task prompt
+  ---
+  duration_ms: 2.325282
+  type: 'test'
+  ...
+# Subtest: Claude receives the retry cycle in the actual task prompt
+ok 2 - Claude receives the retry cycle in the actual task prompt
+  ---
+  duration_ms: 0.405302
+  type: 'test'
+  ...
+# Subtest: [planner] receives the retry cycle in the actual task prompt
+ok 3 - [planner] receives the retry cycle in the actual task prompt
+  ---
+  duration_ms: 0.491996
+  type: 'test'
+  ...
+# Subtest: the chat planner writes targeted retry commands and preserves final acceptance
+ok 4 - the chat planner writes targeted retry commands and preserves final acceptance
+  ---
+  duration_ms: 0.851923
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 178.474767
+exit=0
+
+related-regressions
+$ TZ=UTC node --test --test-concurrency=1 --test-name-pattern=actual\ executor\ templates\|chat\ planning\ rules\|rejects\ empty\ matches\|a\ zero\ exit\ with\ truncated\|an\ empty\ Node\ file\ wrapper\|promptTemplate:\ ordinary\|both\ executors\ get\|planner\ prompt\ tells\|планировщик\ показывает\ картинки test/check-batches.test.mjs test/cli.test.mjs test/docs.test.mjs test/report-data.test.mjs test/web-share-image.test.mjs
+TAP version 13
+# Subtest: rejects empty matches even inside a passing group and accepts real filtered coverage
+ok 1 - rejects empty matches even inside a passing group and accepts real filtered coverage
+  ---
+  duration_ms: 1726.987141
+  type: 'test'
+  ...
+# Subtest: a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+ok 2 - a zero exit with truncated, cancelled or inconsistent TAP cannot pass
+  ---
+  duration_ms: 13.832352
+  type: 'test'
+  ...
+# Subtest: actual executor templates preserve mandatory checks and use a verified handoff for old plans
+ok 3 - actual executor templates preserve mandatory checks and use a verified handoff for old plans
+  ---
+  duration_ms: 150.9883
+  type: 'test'
+  ...
+# Subtest: chat planning rules group small changes and retain workload, model and acceptance rules
+ok 4 - chat planning rules group small changes and retain workload, model and acceptance rules
+  ---
+  duration_ms: 0.745306
+  type: 'test'
+  ...
+# Subtest: a real test named after its file counts, an empty Node file wrapper never does
+ok 5 - a real test named after its file counts, an empty Node file wrapper never does
+  ---
+  duration_ms: 769.610556
+  type: 'test'
+  ...
+# Subtest: promptTemplate: ordinary task on codex gets prompt-codex.md, planner and claude keep theirs
+ok 6 - promptTemplate: ordinary task on codex gets prompt-codex.md, planner and claude keep theirs
+  ---
+  duration_ms: 9.586417
+  type: 'test'
+  ...
+# Subtest: planner prompt tells the planner how to write steps for Codex
+ok 7 - planner prompt tells the planner how to write steps for Codex
+  ---
+  duration_ms: 4.439589
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 8 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 27.332824
+  type: 'test'
+  ...
+# Subtest: правила: планировщик показывает картинки через share-image (planner-prompt и README)
+ok 9 - правила: планировщик показывает картинки через share-image (planner-prompt и README)
+  ---
+  duration_ms: 7.159791
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3488.500085
+exit=0
