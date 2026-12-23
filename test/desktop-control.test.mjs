@@ -432,3 +432,17 @@ test('disabling control for the live assignment revokes the channel without losi
   assert.equal(c.hello.mode, 'paused');
   assert.equal((await c.call('return', { pauseId: active.pauseId })).mode, 'view');
 });
+
+test('return during a paste waits for the current batch and cancels the rest', async t => {
+  const { tab, ticks } = await setup(t);
+  const a = await tab();
+  const active = await take(a);
+  const before = ticks();
+  a.send('paste', { ...active, text: 'я'.repeat(256) });
+  a.send('return', active);
+  const reply = await a.read();
+  assert.equal(reply.mode, 'view');
+  assert.ok(!reply.error && !reply.lease);
+  await sleep(120);
+  assert.ok(ticks() > before);
+});

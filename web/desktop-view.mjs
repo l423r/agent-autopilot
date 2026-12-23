@@ -11,7 +11,7 @@ const duration = ms => {
 };
 const target = card => api + '/' + card.id + '/' + card.generation;
 const webSocket = url => url.replace(/^http/, 'ws');
-const keyOf = card => card.id ?? JSON.stringify([card.project, card.taskId]);
+const keyOf = card => card.id ?? card.runKey;
 const hasVideo = card => card.available && card.id && card.generation;
 
 function element(tag, text, className) {
@@ -92,7 +92,7 @@ function keyboard(send, hide) {
   const actions = element('div', '', 'desktop-keys');
   const keys = element('div', '', 'desktop-letter-rows');
   const mods = new Set();
-  let latin = false, shift = false, numeric = false;
+  let latin = false, shift = false, numeric = false, pasteRequest = 0;
   function input(key, down) { send('input', { key, down }); }
   function tap(key) {
     for (const mod of mods) input(mod, true);
@@ -127,8 +127,15 @@ function keyboard(send, hide) {
   }
   actions.append(button('Ввести текст', () => enter(), 'desktop-primary'),
     button('Вставить', async () => {
-      try { enter((await navigator.clipboard.readText()).slice(0, 2048)); }
-      catch { field.placeholder = 'Вставьте текст в поле'; field.focus(); }
+      const request = ++pasteRequest;
+      try {
+        const text = await navigator.clipboard.readText();
+        if (request === pasteRequest) enter(text.slice(0, 2048));
+      } catch {
+        if (request !== pasteRequest) return;
+        field.placeholder = 'Вставьте текст в поле';
+        field.focus();
+      }
     }), button('Скрыть клавиатуру', hide));
   field.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); enter(); }
@@ -165,7 +172,7 @@ function keyboard(send, hide) {
   return { pane, show(visible) {
     pane.hidden = !visible;
     if (visible) field.focus({ preventScroll: true });
-    else { field.value = ''; clearModifiers(); }
+    else { pasteRequest++; field.value = ''; clearModifiers(); }
   } };
 }
 
@@ -285,6 +292,7 @@ export function mountDesktop(root) {
       toolbox.textContent = toolbar.hidden ? 'Показать панель' : 'Скрыть панель';
     });
     const reconnect = button('Подключить управление', connectCommands);
+    const refreshStatus = button('Обновить статус', () => send('status'));
     shot.hidden = card.role !== 'owner';
     runtime.classList.add('desktop-runtime');
     reconnect.hidden = true;
@@ -293,9 +301,10 @@ export function mountDesktop(root) {
     bar.append(frameStatus, toolbar, expandButton, toolbox);
     if (!hasVideo(card) || !video) { stage.hidden = toolbar.hidden = expandButton.hidden = true; }
     if (hasVideo(card) && video) stage.append(frame, cursor);
-    node.append(header, stage, bar, control, reconnect, message, keypanel.pane, progress, journal);
+    node.append(header, stage, bar, control, reconnect, message, refreshStatus, keypanel.pane, progress, journal);
     function state(next, connected) {
       commandState = next;
+      refreshStatus.hidden = !(connected && next.mode === 'view' && next.reason);
       const wasControlling = controlling;
       controlling = next.mode === 'control' && Boolean(next.lease && next.pauseId);
       mark.hidden = !controlling;
@@ -352,6 +361,21 @@ export function mountDesktop(root) {
     }
     const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updateStream(); });
     visibility.observe(stage);
+    let journalKey;
+    function updateJournal(progress) {
+      if (!single || card.role !== 'owner' || !hasVideo(card)) return;
+      const key = JSON.stringify([progress?.id, progress?.firstFailure]);
+      if (journalKey === key) return;
+      journalKey = key;
+      progressMessage.textContent = '';
+      journal.replaceChildren(element('h3', 'Действия агента'), progressMessage);
+      get(target(card) + '/journal', { signal: request.signal }).then(response => response.json()).then(({ events }) => {
+        if (closed || journalKey !== key) return;
+        for (const event of events) journal.append(element('p', time.format(Date.parse(event.at)) + '  ' + event.text));
+      }).catch(() => {
+        if (!closed && journalKey === key) progressMessage.textContent = 'Журнал недоступен';
+      });
+    }
     const item = {
       node, expandButton,
       update(next) {
@@ -363,6 +387,7 @@ export function mountDesktop(root) {
         if (signature !== progress.dataset.signature) {
           progress.dataset.signature = signature;
           showProgress(progress, next.testProgress);
+          updateJournal(next.testProgress);
         }
         if (stopStream && lastFrame) {
           const age = Math.floor((Date.now() - lastFrame) / 1000);
@@ -403,6 +428,7 @@ export function mountDesktop(root) {
       },
       close() {
         closed = true;
+        keypanel.show(false);
         commands?.close();
         stopStream?.();
         pointer.close();
@@ -414,12 +440,6 @@ export function mountDesktop(root) {
     state({ mode: 'view', reason: controls ? 'Подключение управления…' : undefined }, false);
     toolbox.hidden = true;
     if (controls) connectCommands();
-    if (single && card.role === 'owner' && hasVideo(card)) {
-      journal.append(element('h3', 'Действия агента'), progressMessage);
-      get(target(card) + '/journal', { signal: request.signal }).then(response => response.json()).then(({ events }) => {
-        for (const event of events) journal.append(element('p', time.format(Date.parse(event.at)) + '  ' + event.text));
-      }).catch(() => { progressMessage.textContent = 'Журнал недоступен'; });
-    }
     if (hasVideo(card) && video && card.role !== 'owner' && single)
       message.textContent = 'Доступен просмотр';
     return item;
@@ -433,8 +453,8 @@ export function mountDesktop(root) {
   let topology;
   function redraw(force = false) {
     if (selected && !screens.some(card => keyOf(card) === selected)) selected = undefined;
-    const signature = JSON.stringify([selected, video, screens.map(({ id, generation, project, taskId, available, role }) =>
-      [id, generation, project, taskId, available, role])]);
+    const signature = JSON.stringify([selected, video, screens.map(card =>
+      [keyOf(card), card.generation, card.project, card.taskId, card.available, card.role])]);
     if (force || topology !== signature) {
       topology = signature;
       clear();

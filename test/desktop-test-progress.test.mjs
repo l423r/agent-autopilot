@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { desktopServer } from '../web/desktop.mjs';
@@ -133,4 +133,48 @@ test('live Node progress is scoped to the run, including without video', async t
   assert.equal(recovered.counts.failed, 1);
   cfg.desktop.acl = cfg.desktop.acl.filter(entry => entry.subject !== 'viewer');
   assert.equal((await get('/api/desktop', 'viewer', viewer)).status, 403);
+});
+
+async function failingRun(t, files) {
+  const { cfg, assign, launch } = stand(t);
+  cfg.desktop.tasks = [];
+  const run = assign(0);
+  for (const [file, code] of Object.entries(files)) writeFileSync(join(run.projectDir, file), code);
+  await launch(run, `
+    unset NODE_TEST_CONTEXT
+    export AUTOPILOT_TEST_KIND=full AUTOPILOT_TEST_PUBLIC_NAMES='["later failure","cancelled"]'
+    "${process.execPath}" --test --test-concurrency=1 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" ${Object.keys(files).join(' ')} || test $? = 1
+    cp "$AUTOPILOT_TEST_PROGRESS_DIR"/node-test-*.json result.json
+  `).result;
+  const record = JSON.parse(readFileSync(join(run.projectDir, 'result.json'), 'utf8'));
+  assert.equal(record.state, 'finished');
+  assert.doesNotMatch(JSON.stringify(record), /private/);
+  assert.ok(record.firstFailure.at);
+  return record;
+}
+
+test('a failed Node file load is the first failure even when a named test fails later', async t => {
+  const record = await failingRun(t, {
+    'a-private.mjs': "throw Error('private-detail')",
+    'b.mjs': `
+      import { test } from 'node:test';
+      test('later failure', () => { throw Error('private-detail'); });
+    `,
+  });
+  assert.equal(record.counts.failed, 2);
+  assert.equal(record.firstFailure.name, undefined, 'show a generic label for the earlier load failure');
+});
+
+test('an aborted test does not displace the first failed test', async t => {
+  const record = await failingRun(t, {
+    'cancel.mjs': `
+      import { test } from 'node:test';
+      const ac = new AbortController();
+      test('cancelled', { signal: ac.signal }, () => ac.abort(new Error('stop')));
+      test('later failure', () => { throw Error('private-detail'); });
+    `,
+  });
+  assert.equal(record.counts.cancelled, 1);
+  assert.equal(record.counts.failed, 1);
+  assert.equal(record.firstFailure.name, 'later failure');
 });

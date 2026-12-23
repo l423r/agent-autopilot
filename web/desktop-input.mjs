@@ -162,6 +162,7 @@ export function openCommands(url, csrf, render) {
     try {
       if (closed) return;
       const state = JSON.parse(data);
+      if (inflight?.action === 'return' && state.mode === 'control' && state.accepted) return;
       channel = state.channel ?? channel;
       ({ mode, lease, reason } = state);
       if (mode !== 'control') {
@@ -186,7 +187,16 @@ export function openCommands(url, csrf, render) {
   return {
     send(action, payload = {}) {
       if (closed || !channel || socket.readyState !== WebSocket.OPEN) return;
-      if (action === 'return') queue.length = 0;
+      if (inflight?.action === 'return') return;
+      if (action === 'return') {
+        queue.length = 0;
+        // The server revokes input immediately, then waits for the current
+        // X11 operation. Do not wait here for an entire multi-batch paste.
+        if (inflight?.action === 'paste' || inflight?.action === 'input') {
+          clearTimeout(deadline);
+          inflight = undefined;
+        }
+      }
       const last = queue.at(-1);
       if (action === 'input' && payload.x !== undefined && last?.action === 'input' && last.x !== undefined) {
         Object.assign(last, payload);

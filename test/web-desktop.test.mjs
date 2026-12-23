@@ -71,6 +71,7 @@ test('desktop view responds to viewport, display selection and confirmed control
     });
   });
   const commands = [];
+  let latePause = false;
   await page.routeWebSocket('**/commands', ws => {
     let mode = 'view';
     const lease = 'lease';
@@ -78,6 +79,10 @@ test('desktop view responds to viewport, display selection and confirmed control
     ws.onMessage(raw => {
       const command = JSON.parse(raw);
       commands.push({ ...command, target: ws.url() });
+      if (latePause && command.action === 'pause') {
+        mode = 'paused';
+        return ws.send(JSON.stringify({ mode: 'view', reason: 'Остановка не подтверждена вовремя' }));
+      }
       if (command.action === 'control') mode = 'control';
       if (command.action === 'return') mode = 'view';
       ws.send(JSON.stringify({ mode, lease, pauseId, accepted: true }));
@@ -130,6 +135,12 @@ test('desktop view responds to viewport, display selection and confirmed control
     await page.screenshot({ path: join(process.env.DESKTOP_SCREENSHOTS, 'typing-920.png') });
   await button('Ввести текст').click();
   await button('Esc').click();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      readText: () => new Promise(resolve => { window.completePaste = resolve; }),
+    } });
+  });
+  await button('Вставить').click();
   await button('Вернуть агенту').click();
   await button('Взять управление').waitFor();
   assert.ok(commands.some(c => c.action === 'input' && Math.abs(c.x - 640) <= 2 && Math.abs(c.y - 360) <= 2));
@@ -137,6 +148,21 @@ test('desktop view responds to viewport, display selection and confirmed control
   assert.deepEqual(commands.filter(c => c.action === 'paste').map(c => c.text), ['Покажи лог #814']);
   assert.deepEqual(commands.filter(c => c.key === 'Escape').map(c => c.down), [true, false]);
   assert.ok(commands.every(c => c.target.includes(screens[0].id)));
+  await button('Взять управление').click();
+  await button('Клавиатура').click();
+  await page.evaluate(() => window.completePaste('obsolete'));
+  await button('Esc').click();
+  await button('Вернуть агенту').click();
+  await button('Взять управление').waitFor();
+  assert.equal(commands.filter(c => c.action === 'paste').length, 1, 'clipboard result belongs to a previous lease');
+
+  latePause = true;
+  await button('Пауза').click();
+  await page.getByText('Остановка не подтверждена вовремя').waitFor();
+  await button('Обновить статус').click();
+  await button('Вернуть агенту').click();
+  await button('Вернуть агенту').waitFor({ state: 'hidden' });
+  assert.deepEqual(commands.slice(-3).map(c => c.action), ['pause', 'status', 'return']);
   await button('Без видео').click();
   await page.getByText('Видео выключено', { exact: true }).waitFor();
   assert.equal(await page.locator('canvas').count(), 0);
@@ -146,6 +172,17 @@ test('desktop view responds to viewport, display selection and confirmed control
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: join(process.env.DESKTOP_SCREENSHOTS, 'no-video-390.png') });
   }
+  const offline = { project: 'Same', taskId: 'Task 1', available: false };
+  screens.splice(0, 2, { ...offline, runKey: 'one', testProgress: screens[0].testProgress },
+    { ...offline, runKey: 'two' });
+  await page.getByRole('heading', { name: 'Same' }).first().waitFor();
+  const summaries = page.locator('.desktop-progress');
+  assert.match(await summaries.first().innerText(), /Проверка очереди/);
+  assert.match(await summaries.last().innerText(), /Данных о прогонах пока нет/);
+  screens.shift();
+  await page.getByRole('heading', { name: 'Same' }).nth(1).waitFor({ state: 'detached' });
+  assert.equal(await summaries.count(), 1);
+  assert.doesNotMatch(await page.locator('body').innerText(), /Проверка очереди/);
 });
 
 test('panel tab uses real authorized frames and downloads a protected snapshot', { timeout: 25000 }, async t => {
@@ -226,4 +263,32 @@ test('disabled flag omits the desktop tab and API listener', async t => {
   const base = 'http://127.0.0.1:' + panel.port;
   assert.doesNotMatch(await (await fetch(base)).text(), /<button data-tab="desktop"/);
   assert.equal((await fetch(base + '/api/desktop/view')).status, 404);
+});
+
+test('return has priority over pending input and discards queued or late commands', async t => {
+  const { openCommands } = await import('../web/desktop-input.mjs');
+  const sent = [];
+  let socket;
+  const original = globalThis.WebSocket;
+  t.after(() => { globalThis.WebSocket = original; });
+  globalThis.WebSocket = class {
+    static OPEN = 1;
+    readyState = 1;
+    constructor() { socket = this; }
+    send(data) { sent.push(JSON.parse(data)); }
+    close() {}
+  };
+  const client = openCommands('ws://stand', 'token', () => {});
+  t.after(client.close);
+  const active = { channel: 'channel', mode: 'control', lease: 'old', pauseId: 'pause' };
+  const receive = state => socket.onmessage({ data: JSON.stringify(state) });
+  receive(active);
+  client.send('paste', { text: 'long' });
+  client.send('input', { key: 'a', down: true });
+  client.send('return', { lease: 'old', pauseId: 'pause' });
+  assert.deepEqual(sent.map(c => c.action), ['paste', 'return']);
+  receive({ ...active, accepted: true });
+  client.send('paste', { text: 'late' });
+  receive({ mode: 'view' });
+  assert.deepEqual(sent.map(c => c.id), [1, 2]);
 });

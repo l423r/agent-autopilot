@@ -85,7 +85,9 @@ test('only the private panel socket authenticates a subject, never Basic, TCP he
   assert.deepEqual(await list(headers, 0), []);
   assign(0);
   assign(1);
-  assert.deepEqual(await list(headers, 0), [{ project: 'A', taskId: 'Task 1', available: false }]);
+  const [{ runKey, ...offline }, ...rest] = await list(headers, 0);
+  assert.match(runKey, /^[a-f0-9]{64}$/);
+  assert.deepEqual([offline, ...rest], [{ project: 'A', taskId: 'Task 1', available: false }]);
   cfg.desktop.acl = [];
   assert.equal((await http(api, headers)).status, 403);
   cfg.reloadWorkers = () => { throw new Error('inaccessible ACL'); };
@@ -276,4 +278,19 @@ test('an expired panel session is refused without relying on the browser to disc
   const now = Date.now();
   t.mock.method(Date, 'now', () => now + 301000);
   assert.equal((await http(api, owner)).status, 401);
+});
+
+test('no-video runs have distinct stable opaque keys even with identical labels', async t => {
+  const { cfg, assign, login, list } = await panel(t);
+  const runs = [assign(0), assign(1)];
+  cfg.projects[1].name = cfg.projects[0].name;
+  const owner = await login('owner');
+  const cards = await list(owner, 0);
+  assert.equal(cards[0].project, cards[1].project);
+  assert.notEqual(cards[0].runKey, cards[1].runKey);
+  assert.deepEqual(await list(owner, 0), cards);
+  for (const [i, card] of cards.entries()) {
+    assert.ok(card.runKey && card.runKey !== runs[i].runId);
+    assert.equal(card.id, undefined);
+  }
 });

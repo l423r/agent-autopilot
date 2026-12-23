@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, chownSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname } from 'node:path';
@@ -50,6 +50,7 @@ function screens(cfg, acl) {
     const name = (cfg.projects ?? [cfg]).find(p => p.projectDir === run.projectDir).name;
     const card = { project: name ?? basename(run.projectDir), taskId: run.taskId, available: !!desktop };
     if (desktop) Object.assign(card, { id: desktop.id, generation: desktop.generation, role, startedAt: desktop.startedAt });
+    else card.runKey = createHash('sha256').update(run.runId).digest('hex');
     items.push({ card, run, desktop, owner: role === 'owner' });
   }
   return items;

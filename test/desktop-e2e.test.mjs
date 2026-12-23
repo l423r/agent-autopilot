@@ -248,8 +248,15 @@ test('two live desktops keep separate Node progress through a failed test, recon
   await Promise.all(pages.map(page => page.reload()));
   await checkBoth(a);
   for (const page of pages) await button(page, 'Без видео').click();
+  await button(phone, 'A').click();
+  const journal = card(phone, 'A').locator('.desktop-journal');
+  await journal.getByText(/Ошибка: Сборка пакета/).waitFor();
   signal(0, 'retry');
   const retry = await totals(directories[0], 'retry', 1, 0);
+  await checkResult(phone, 'A', retry);
+  await journal.getByText(/Рабочий стол подключён/).waitFor();
+  assert.doesNotMatch(await journal.innerText(), /Сборка пакета/, 'journal must match the new run');
+  await button(phone, 'Оба экрана').click();
   await checkBoth(retry);
   assert.equal((await pc.request.get(fragment)).status(), 404);
   await Promise.all(pages.map(page => page.reload()));
@@ -302,7 +309,12 @@ async function receiver(t, cfg, job, color) {
     pack .name -anchor w -padx 80 -pady 80
     entry .text -textvariable text -font {Sans 28} -bg #121220 -fg white -insertbackground white
     pack .text -fill x -padx 80 -ipady 18
-    proc changed {args} {puts $::text; flush stdout}
+    # Simulate a busy application with X events queued after the first key.
+    proc changed {args} {
+      if {[string length $::text] == 1} {after 230}
+      puts $::text
+      flush stdout
+    }
     trace add variable text write changed
     update
     focus -force .text
