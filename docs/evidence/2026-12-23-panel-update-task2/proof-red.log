@@ -1,0 +1,65 @@
+TAP version 13
+# Subtest: delivery requires the sole planner commit, exact remote tip and unchanged owner files
+not ok 1 - delivery requires the sole planner commit, exact remote tip and unchanged owner files
+  ---
+  duration_ms: 507.54149
+  type: 'test'
+  location: '/var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/test/panel-update-release.test.mjs:247:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /unconfirmed-commit/. Input:
+
+    'Error: unconfirmed-remote'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'unconfirmed-remote'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/scripts/operator-release.mjs:61:18)
+    panelDelivery (file:///var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/scripts/operator-release.mjs:218:3)
+    confirmed (file:///var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/scripts/service-pair.mjs:246:16)
+    check (file:///var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/test/panel-update-release.test.mjs:251:23)
+    getActual (node:assert:609:5)
+    Function.throws (node:assert:757:24)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/test/panel-update-release.test.mjs:261:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/test/panel-update-release.test.mjs:261:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: only the two applied historical receipts and the exact shell manifest match
+not ok 2 - only the two applied historical receipts and the exact shell manifest match
+  ---
+  duration_ms: 116.20754
+  type: 'test'
+  location: '/var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/test/panel-update-release.test.mjs:513:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/var/tmp/autopilot/6d62cda3-80c8-4bd5-80c7-3f748e0062e3-Task_2/panel-base-pJrQja/systemd/agent-autopilot-system-curator.service'"
+  code: 'ENOENT'
+  stack: |-
+    lstatSync (node:fs:1722:25)
+    safe (file:///var/tmp/autopilot/6d62cda3-80c8-4bd5-80c7-3f748e0062e3-Task_2/panel-base-pJrQja/scripts/system-curator-release.mjs:102:13)
+    bytes (file:///var/tmp/autopilot/6d62cda3-80c8-4bd5-80c7-3f748e0062e3-Task_2/panel-base-pJrQja/scripts/system-curator-release.mjs:108:3)
+    file:///var/tmp/autopilot/6d62cda3-80c8-4bd5-80c7-3f748e0062e3-Task_2/panel-base-pJrQja/scripts/system-curator-release.mjs:130:59
+    Array.map (<anonymous>)
+    inputs (file:///var/tmp/autopilot/6d62cda3-80c8-4bd5-80c7-3f748e0062e3-Task_2/panel-base-pJrQja/scripts/system-curator-release.mjs:129:93)
+    version (file:///var/tmp/autopilot/6d62cda3-80c8-4bd5-80c7-3f748e0062e3-Task_2/panel-base-pJrQja/scripts/system-curator-release.mjs:133:39)
+    Module.build (file:///var/tmp/autopilot/6d62cda3-80c8-4bd5-80c7-3f748e0062e3-Task_2/panel-base-pJrQja/scripts/unified-shell-release.mjs:42:27)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-6d62cda3-80c8-4bd5-80c7-3f748e0062e3/test/panel-update-release.test.mjs:520:30)
+    async Test.run (node:internal/test_runner/test:1054:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 835.042058
+exit 1

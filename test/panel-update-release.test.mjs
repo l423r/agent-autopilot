@@ -1,14 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { gitSync } from '../lib/worker-resources.mjs';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { livePid, processIdentity } from '../lib/pidfile.mjs';
+import { tmpIdentity } from '../lib/tmpclean.mjs';
+import { fileDigest, inspectChanges, sourceDigest } from '../lib/worker-git.mjs';
+import { destinationId, gitSync, workerResources } from '../lib/worker-resources.mjs';
+import { assignRun, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import * as chat from '../scripts/chat-queue-release.mjs';
 import * as inbox from '../scripts/decision-inbox-release.mjs';
 import { digest, fileHashes } from '../scripts/git-isolation-release.mjs';
-import { json, sha } from '../scripts/system-curator-release.mjs';
+import { operatorTransfer } from '../scripts/operator-release.mjs';
+import { checkAccess, json, sha } from '../scripts/system-curator-release.mjs';
+import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
 import { installed, installedBase, privateFiles, publicBase } from './fixtures/panel-base.mjs';
+import { fixture } from './fixtures/parallel.mjs';
 
 function temp(t) {
   const home = mkdtempSync(join(tmpdir(), 'panel-base-'));
@@ -83,4 +94,471 @@ test('the legacy builds reject a foreign entry point even when the tree digest i
     }
   }
   assertRejected(home, changed);
+});
+
+const script = 'scripts/panel-update-release.mjs';
+const planPath = 'docs/plans/2026-12-23-panel-update.md';
+const progress = planPath.replace('.md', '.progress.md');
+const read = file => readFileSync(file, 'utf8');
+
+function assignment(t, manifest) {
+  const f = fixture(t, ['pilot'], { pushAfterTask: true });
+  const repo = f.path('pilot'), cfg = { ...f.cfg, autopilotDir: repo };
+  const git = (...args) => gitSync(repo, args);
+  function put(file, content) {
+    mkdirSync(dirname(join(repo, file)), { recursive: true });
+    writeFileSync(join(repo, file), content, { mode: 0o600 });
+  }
+  const plan = read(planPath).replace(/^- \[[x ]\]/gm, (_, i, text) =>
+    i < text.indexOf('### Task 5:') ? '- [x]' : '- [ ]');
+  put(planPath, plan);
+  put(progress, 'Panel-Update-Verified: review full rehearse ' + manifest.version + '\n');
+  for (const file of ['docs/plans/2026-12-21-release-compatibility.md', 'docs/release-compatibility-result.md',
+    'scripts/operator-release.mjs', ...Object.keys(manifest.inputs)]) put(file, readFileSync(file));
+  put('.gitignore', 'config.json\n');
+  put('config.json', JSON.stringify(cfg));
+  git('add', '.');
+  git('commit', '-qm', 'reviewed');
+  f.connect('pilot');
+  git('fetch', '-q', 'origin');
+  const head = git('rev-parse', 'HEAD').trim();
+  const stamp = randomUUID(), tmpDir = join(cfg.tmpBase, stamp + '-Task_5'), checkout = join(cfg.tmpBase, 'task-' + stamp);
+  mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
+  mkdirSync(checkout, { mode: 0o700 });
+  git('worktree', 'add', '--quiet', '--detach', checkout, head);
+  put('owner', 'local');
+  if (manifest.inputs['autopilot.mjs']) appendFileSync(join(repo, 'autopilot.mjs'), '\n// owner override\n');
+  const branch = 'refs/heads/main';
+  const { dirty, ownerV1 } = inspectChanges(repo, git('status', '--porcelain=v2', '--no-renames', '-z', '--untracked-files=all',
+    '--ignore-submodules=none'));
+  const reports = { checkout, ownerV1, index: sha(git('ls-files', '-v', '--stage', '-z', '--full-name')), dirty,
+    tmpIdentity: tmpIdentity(tmpDir), branch, pushRequired: true, destination: destinationId(repo, branch) };
+  const { primaryPlanId: planId, version } = updateWorkerState(cfg.stateDir, null, 'queue', s => {
+    const p = registerPlan(s, { projectDir: repo, planPath, progressPath: progress });
+    s.queue = [p.planId];
+    s.primaryPlanId = p.planId;
+  });
+  const { runId } = assignRun(cfg.stateDir, version, { tmpDir, planId, revision: head, taskId: 'Task 5', reports }).events.at(-1);
+  updateWorkerState(cfg.stateDir, null, 'updated', s => {
+    const run = s.runs[runId];
+    run.locks = workerResources(run, cfg);
+    run.process = processIdentity(process.pid);
+    return run;
+  });
+  writeFileSync(join(tmpDir, 'release-request'), runId + ' ' + head + '\n', { mode: 0o600 });
+  const result = { id: randomUUID(), phase: 'waiting', version: manifest.version, runId, planId, head };
+  const receipt = { ...result, config: sha(JSON.stringify(cfg)), acceptedAt: new Date().toISOString(),
+    destination: reports.destination, text: 'private' };
+  const ready = () => ({ phase: 'ready', version: manifest.version, runId });
+  return { ...f, cfg, repo, git, put, tmpDir, checkout, receipt, ready, result, plan,
+    options: { cfg, runId, planPath, manifest } };
+}
+
+test('only reviewed panel Task 5 receives one handoff, status recovers a lost reply', async t => {
+  const manifest = { version: 'a'.repeat(64), inputs: {} };
+  const { options, ready, result, receipt, tmpDir, state } = assignment(t, manifest);
+  await operatorTransfer('preflight', options, ready);
+  for (const path of ['docs/plans/other.md', 'docs/plans/2026-12-23-result-acceptance.md'])
+    await assert.rejects(operatorTransfer('preflight', { ...options, planPath: path }, ready), /wrong-task/);
+  await assert.rejects(operatorTransfer('preflight', { ...options, manifest: { ...manifest, version: 'b'.repeat(64) } },
+    ready), /missing-review/);
+  await assert.rejects(operatorTransfer('handoff', options, validate => { validate(); throw Error('reply-lost'); }), /reply-lost/);
+  await assert.rejects(operatorTransfer('handoff', options, () => assert.fail('duplicate')), /already-requested/);
+  const claim = json(join(options.cfg.stateDir, 'release-' + result.runId + '.json'));
+  const run = state().runs[result.runId];
+  assert.equal(claim.binding.source, sourceDigest(run));
+  assert.equal(claim.binding.tmp, run.reports.tmpIdentity);
+  await assert.rejects(operatorTransfer('status', options, () => ({ ...receipt, planId: 'foreign' })), /wrong-receipt/);
+  assert.equal(existsSync(join(tmpDir, 'release-result.json')), false);
+  await operatorTransfer('status', options, () => receipt);
+  assert.deepEqual(json(join(tmpDir, 'release-result.json')), result);
+});
+
+const api = () => import('../' + script);
+test('pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker', async () => {
+  assert.ok(existsSync(script), 'missing panel release CLI');
+  const { panelRelease } = await import('../scripts/operator-release.mjs');
+  assert.throws(() => panelRelease('docs/plans/other.md'), /wrong-task/);
+  const pair = panelRelease(planPath);
+  assert.equal(pair.proof, 'Panel-Update');
+  assert.equal(pair.finalTask, 5);
+  assert.equal(pair.journal, '/var/lib/agent-autopilot-panel-update');
+  assert.equal(pair.script, script);
+  const next = panelRelease('docs/plans/2026-12-23-result-acceptance.md');
+  assert.equal(next.finalTask, 8);
+  assert.equal(next.proof, 'Result-Acceptance');
+  assert.equal(next.journal, '/var/lib/agent-autopilot-result-acceptance');
+  for (const args of [['handoff', '--isolated'], ['status', '--isolated'], ['rollback', '--isolated'],
+    ['execute', '--isolated'], ['rehearse', '--live'], ['preflight', '--isolated', 'other']]) {
+    const run = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, '');
+    assert.match(run.stderr, /^invalid-(mode|arguments)\n$/);
+  }
+});
+
+const exact = existsSync(process.env.PANEL_BASE_DIR ?? join(tmpdir(), 'panel-base'));
+test('operator rejects dirty assignment, changed source, index and owner snapshot before transfer', async t => {
+  const manifest = (await api()).manifest();
+  const b = assignment(t, manifest);
+  const check = () => operatorTransfer('preflight', b.options, b.ready);
+  const file = join(b.checkout, 'autopilot.mjs');
+  appendFileSync(file, '\n');
+  await assert.rejects(check(), /wrong-checkout|source-changed/);
+  writeFileSync(file, read('autopilot.mjs'));
+  b.git('add', 'owner');
+  await assert.rejects(check(), /wrong-head/);
+  b.git('restore', '--staged', 'owner');
+  await check();
+  assert.ok(read(join(b.repo, 'autopilot.mjs')).endsWith('// owner override\n'));
+  appendFileSync(join(b.repo, 'web/server.mjs'), '\n');
+  await assert.rejects(check(), /source-changed/);
+  b.put('owner', 'other');
+  b.put('web/server.mjs', read('web/server.mjs'));
+  await assert.rejects(check(), /owner-changed/);
+});
+
+test('panel refuses a recomputed public digest and unsupported receipts', async t => {
+  const home = temp(t), release = await api();
+  const old = publicBase(home);
+  assert.throws(() => release.build(join(home, 'invalid'), old), /base-changed/);
+  assert.equal(existsSync(join(home, 'invalid')), false);
+  assert.throws(() => release.predecessor({}, {}, {}), /wrong-predecessor/);
+});
+
+if (exact) test('pinned installation and merged Git sources produce a repeatable, executable service pair', async t => {
+  const release = await api();
+  const home = temp(t), dir = join(home, 'release');
+  const old = release.previousFixture(home);
+  const m = release.build(dir, old);
+  assert.deepEqual(m, release.build(join(home, 'again'), old));
+  assert.equal(m.version, release.manifest().version);
+  assert.equal(m.versions.previous, installed);
+  const outputs = fileHashes(join(dir, 'next'));
+  for (const file of ['web/reports.mjs', 'lib/report-data.mjs', 'lib/report-events.mjs', 'lib/decide.mjs',
+    'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md', 'web/planner-prompt.md',
+    'scripts/unified-shell-release.mjs', script]) assert.equal(m.inputs[file], sha(read(file)), file);
+  assert.equal(outputs['autopilot.mjs'], '8437130361c3a1f23751b98625c3c8355dab6df8a7f75b9abed2961f93a29761');
+  assert.equal(outputs['lib/decide.mjs'], 'c4a2fffe0bc6ce1b97f9b5abf48a9b51285387c2fa6578001c832b8307f1aa90');
+  for (const file of ['lib/notify.mjs', 'lib/prompt.mjs']) assert.equal(outputs[file], privateFiles[file]);
+  assert.equal(digest(old.path), installed);
+  for (const key of ['next', 'fallback', 'previous']) {
+    assert.equal(existsSync(join(dir, key, 'config.json')), false);
+    release.verify(dir, m, key);
+    appendFileSync(join(dir, key, 'lib/dispatcher.mjs'), '\n');
+    assert.throws(() => release.verify(dir, m, key), /package-changed/);
+  }
+  appendFileSync(join(old.path, 'lib/prompt.mjs'), '\n');
+  assert.throws(() => release.build(join(home, 'changed'), { ...old, hash: digest(old.path) }), /base-changed/);
+});
+
+test('delivery requires the sole planner commit, exact remote tip and unchanged owner files', async t => {
+  const { confirmed } = await api();
+  const b = assignment(t, { version: 'a'.repeat(64), inputs: {} });
+  const state = b.state(), run = state.runs[b.receipt.runId];
+  const check = () => confirmed(b.repo, state, b.receipt);
+  assert.equal(check(), false);
+  b.put(planPath, b.plan.replaceAll('- [ ]', '- [x]'));
+  appendFileSync(join(b.repo, progress), 'done\n');
+  b.put('docs/panel-update-result.md', '# Result');
+  b.git('add', 'docs');
+  b.git('commit', '-qm', 'final artifact');
+  const commit = b.git('rev-parse', 'HEAD').trim();
+  Object.assign(run, { commit, finishedAt: new Date().toISOString(), result: 'ok',
+    delivery: { phase: 'confirmed', tip: commit }, pushStatus: 'sent' });
+  assert.throws(check, /unconfirmed-commit/);
+  const files = b.git('diff', '--name-only', run.revision, commit).trim().split('\n').map(file => join(b.repo, file));
+  run.reports.proof = { source: sourceDigest(run), target: commit, dirty: run.reports.dirty,
+    index: sha(b.git('ls-files', '-v', '--stage', '-z', '--full-name')),
+    files: fileDigest(files.map(file => ({ mode: statSync(file).mode, output: readFileSync(file) }))) };
+  assert.throws(check, /unconfirmed-remote/);
+  gitSync(b.path('pilot.git'), ['fetch', '-q', b.repo, commit + ':refs/heads/main']);
+  assert.equal(check(), true);
+  run.delivery.tip = run.revision;
+  assert.throws(check, /unconfirmed-run/);
+  run.delivery.tip = commit;
+  b.put('owner', 'edited');
+  assert.throws(check, /owner-changed/);
+});
+
+async function bench(t) {
+  const release = await api();
+  let web, daemon, current;
+  const stop = async () => {
+    await daemon?.stop();
+    await web?.stop();
+    web = daemon = current = null;
+  };
+  t.after(stop);
+  const home = temp(t), dir = join(home, 'release');
+  const m = release.build(dir, release.previousFixture(home));
+  const sockets = mkdtempSync(join(process.cwd(), '.pu-'));
+  t.after(() => rmSync(sockets, { recursive: true, force: true }));
+  const origin = await caddyOrigin(), tcp = await caddyOrigin() + '/', base = origin + '/pult/';
+  const socket = join(sockets, 'p.sock');
+  const f = fixture(t, ['app'], { executor: 'codex', codexOnly: true, accounts: [{ name: 'local', kind: 'codex', codexHome: home }],
+    systemCurator: { owner: 'owner', proxySocket: socket, proxyOrigin: origin, recovery: true },
+    ntfyTopic: 'test', ntfyCommands: true, ntfyServer: origin, webPort: Number(new URL(tcp).port) });
+  const { cfg, path, state, put } = f;
+  cfg.autopilotDir = path('bin');
+  const config = path('bin/config.json');
+  writeFileSync(config, JSON.stringify(cfg), { mode: 0o600 });
+  mkdirSync(path('state/system-curator'));
+  put('app/second.md', read(path('app/plan.md')));
+  const planId = state().primaryPlanId;
+  const s = updateWorkerState(cfg.stateDir, null, 'queue', s => {
+    const p = registerPlan(s, { projectDir: path('app'), planPath: 'second.md', progressPath: 'second.progress.md' });
+    s.queue.push(p.planId);
+    for (const id of s.queue) Object.assign(s.plans[id], { status: 'waiting-user', currentTask: 'Task 1',
+      waitingTask: 'Task 1', question: id === planId ? 'Первый вопрос?' : 'Другой вопрос?' });
+    s.paused = true;
+    p.paused = true;
+    s.settings = { maxLoadPerCpu: 0.6, minMemoryMiB: 1850 };
+    s.accounts.accountLimits = { spare: '2030-01-01T00:00:00.000Z' };
+  });
+  const other = s.queue[1];
+  put('model.cjs', '#!/usr/bin/env node\nObject.assign(process.env,' +
+    JSON.stringify({ HOME: home, CALLS: path('calls'), SCENARIO: 'progress' }) + ');\n' + read('test/fixtures/chat-app-server'));
+  const env = { PATH: process.env.PATH, HOME: home, TMPDIR: home, TZ: 'UTC', GIT_CONFIG_NOSYSTEM: '1',
+    GIT_ALLOW_PROTOCOL: 'file', AUTOPILOT_CONFIG: config, AUTOPILOT_CODEX: path('model.cjs'), AUTOPILOT_CLAUDE: '/bin/false' };
+  function launch(args) {
+    const child = spawn(process.execPath, args, { cwd: home, env, stdio: 'ignore' });
+    const closed = once(child, 'close');
+    return { child, async stop() { child.kill(); await closed; } };
+  }
+  const starts = [];
+  const { authorization } = await caddy(t, { root: home, origin, upstream: read('web/system-curator.caddy'),
+    env: { AUTOPILOT_OWNER_SOCKET: socket } });
+  const access = key => ({ base, tcp, owner: 'owner', authorization, html: join(dir, key, 'web/index.html'),
+    probe: key !== 'previous' && !existsSync(join(dir, 'opened')) && read(join(dir, 'probe')) });
+  const io = { cfg, stop, confirmed: () => true, idle: async () => true,
+    async start(key) {
+      const tree = join(dir, key), cli = join(tree, 'autopilot.mjs');
+      const list = spawnSync(process.execPath, [cli, 'workers'], { cwd: home, env, encoding: 'utf8' });
+      assert.equal(list.status, 0, 'workers CLI ' + key);
+      assert.deepEqual(JSON.parse(list.stdout).queue, state().queue);
+      const gate = key === 'previous' ? [] : ['--import=' + join(tree, 'scripts/pult-gate.mjs')];
+      if (gate.length) writeFileSync(join(dir, 'probe'), randomUUID(), { mode: 0o600 });
+      env.INVOCATION_ID = randomUUID().replaceAll('-', '');
+      rmSync(socket, { force: true }); // Same as the Curator ExecStartPre.
+      web = launch([...gate, join(tree, 'web/server.mjs')]);
+      starts.push('web-' + key);
+      if (key === 'next' && io.partial) throw Error('service-not-ready');
+      daemon = launch([cli, 'run']);
+      starts.push('daemon-' + key);
+      for (let i = 0; i < 250; i++) {
+        assert.equal(web.child.exitCode, null, 'web CLI ' + key);
+        assert.equal(daemon.child.exitCode, null, 'dispatcher CLI ' + key);
+        if (existsSync(socket) && livePid(path('state/web/server.pid')) === web.child.pid
+          && livePid(path('state/daemon.lock')) === daemon.child.pid && existsSync(path('state/system-curator/dispatcher.json'))
+          && json(path('state/system-curator/dispatcher.json')).invocation === env.INVOCATION_ID) {
+          current = key;
+          return;
+        }
+        await sleep(20);
+      }
+      assert.fail('service not ready');
+    },
+    async check(key) {
+      assert.equal(current, key);
+      const login = access(key);
+      if (login.probe) assert.equal((await fetch(tcp)).status, 503);
+      await checkAccess(login, 'next');
+      if (key === 'next') {
+        if (io.denied) {
+          const denied = await fetch(base + 'api/decisions', { headers: { authorization: 'Basic invalid' } });
+          assert.equal(denied.status, 401);
+          throw Error('owner-unconfirmed');
+        }
+        await release.checkNext(login, json(path('state/system-curator/dispatcher.json')), daemon.child.pid, planId, state());
+      }
+    },
+  };
+  for (const action of ['start', 'check']) {
+    const call = io[action];
+    io[action] = async key => {
+      try { await call(key); }
+      catch (error) {
+        t.diagnostic(action + ' ' + key + ' ' + error.name + ' ' +
+          (/^[a-z-]+$/.test(error.message) ? error.message : error.stack.split('\n').find(line => line.includes('panel-update-release.test'))));
+        throw error;
+      }
+    };
+  }
+  await io.start('previous');
+  const request = async (route, body, expected = 200) => {
+    const response = await fetch(base + 'api/' + route, { headers: { authorization, origin, 'content-type': 'application/json' },
+      method: body ? 'POST' : 'GET', body: JSON.stringify(body) });
+    assert.equal(response.status, expected, route + ' returned ' + response.status);
+    if (expected !== 404) return response.json();
+  };
+  return { ...f, io, dir, request, starts, planId, other, m, access,
+    submit: () => release.request(dir, cfg, m, { runId: 'job', planId, head: 'base', destination: 'origin' }),
+    advance: () => release.advance(dir, io), rollback: () => release.rollback(dir, cfg),
+    inspect: () => release.inspect(dir, io) };
+}
+
+if (exact) test('real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot', async t => {
+  const b = await bench(t);
+  await b.io.check('previous');
+  assert.equal(b.state().decisions, undefined);
+  b.submit();
+  const result = await b.advance();
+  assert.equal(result.phase, 'applied', result.reason);
+  assert.deepEqual(b.starts, ['web-previous', 'daemon-previous', 'web-next', 'daemon-next']);
+  assert.equal((await b.inspect()).active, b.m.versions.next);
+  appendFileSync(join(b.dir, 'backup/workers/state.json'), ' ');
+  assert.throws(b.rollback, /backup-changed/);
+});
+
+if (exact) test('busy legacy chat drains before blocking, retries and two questions survive manual rollback', async t => {
+  const b = await bench(t);
+  const { request, planId, other, state, cfg, dir } = b;
+  const before = state();
+  const { projects: [, { projectId }] } = await request('chats');
+  const scope = await request('chats', { projectId, title: 'Проверка' }, 201);
+  const topic = { projectId, chatId: scope.chatId };
+  const history = () => request('history?' + new URLSearchParams(topic));
+  assert.deepEqual((await history()).entries, []);
+  const message = { ...topic, text: 'Проверить список', requestId: 'old', version: topic.chatId };
+  const accepted = await request('chat', message, 202);
+  assert.equal((await history()).busy, true);
+  const submit = b.submit();
+  assert.throws(b.submit, /already-requested/);
+  b.io.confirmed = () => false;
+  assert.equal((await b.advance()).phase, 'waiting');
+  b.io.confirmed = () => true;
+  const busy = await b.advance();
+  b.put('calls.release', '### Прогресс\nОтвет готов');
+  for (let i = 0; i < 80 && (await history()).busy; i++) await sleep(20);
+  assert.equal((await history()).entries.at(-1).text, '### Прогресс\nОтвет готов');
+  assert.equal(busy.phase, 'waiting');
+  assert.ok(!state().block && !state().policyGuard);
+  assert.equal(b.starts.length, 2);
+  const applied = await b.advance();
+  assert.equal(applied.phase, 'applied', applied.reason);
+  assert.equal((await request('chat', message, 202)).runId, accepted.runId);
+  const view = id => request('decisions?' + new URLSearchParams({ projectId, planId: id }));
+  const pending = (await view(planId)).pending;
+  const second = (await view(other)).pending;
+  assert.notEqual(pending.id, second.id);
+  const answer = { projectId, planId, taskId: pending.taskId, decisionId: pending.id, planHash: pending.planHash,
+    type: 'answer', answer: 'Принято первое решение' };
+  const saved = await request('decisions', answer);
+  assert.deepEqual(await request('decisions', answer), saved);
+  assert.equal((await view(planId)).history.length, 1);
+  assert.deepEqual((await view(other)).pending, second);
+  updateWorkerState(cfg.stateDir, null, 'updated', s => { s.accounts.accountLimits.local = '2030-01-01T00:00:00.000Z'; });
+  const queued = { ...topic, text: 'Дождаться квоты', requestId: 'later', version: (await history()).version, mode: 'execute' };
+  const receipt = await request('chat/queue', queued, 202);
+  assert.deepEqual(await request('chat/queue', queued, 202), receipt);
+  const later = { ...queued, text: 'Следующее сообщение', requestId: 'last' };
+  const last = await request('chat/queue', later, 202);
+  assert.notEqual(last.queueId, receipt.queueId);
+  const queue = b.path('state/web/message-queue/queue.json');
+  const bytes = read(queue), atReturn = state();
+  assert.equal(b.rollback().phase, 'waiting');
+  const result = await b.advance();
+  assert.equal(result.phase, 'rolled-back', result.reason);
+  assert.equal((await b.inspect()).active, b.m.versions.fallback);
+  assert.equal(result.installBackup, applied.backup);
+  assert.equal(digest(join(dir, 'return-backup')), result.backup);
+  const undo = json(join(dir, 'rollback-receipt.json'));
+  assert.equal(undo.installId, submit.id);
+  assert.notEqual(undo.id, submit.id);
+  assert.equal(undo.phase, 'rolled-back');
+  assert.deepEqual(json(join(dir, 'install-receipt.json')), applied);
+  assert.equal(undo.reason, 'requested-return');
+  assert.equal(undo.active, b.m.versions.fallback);
+  assert.doesNotMatch(JSON.stringify(undo), /Принято|вопрос|квоты/);
+  const after = state();
+  assert.deepEqual(after.queue, before.queue);
+  assert.deepEqual(after.settings, before.settings);
+  assert.equal(after.paused, true);
+  assert.equal(after.plans[other].paused, true);
+  assert.equal(after.plans[other].question, 'Другой вопрос?');
+  assert.ok(!after.block && !after.policyGuard);
+  assert.equal(after.decisions.length, 1);
+  assert.deepEqual(after.decisions, atReturn.decisions);
+  assert.deepEqual(after.accounts, atReturn.accounts);
+  assert.deepEqual(json(join(dir, 'return-backup/workers/state.json')).decisions, atReturn.decisions);
+  assert.equal(read(queue), bytes);
+  assert.ok(bytes.includes(receipt.queueId) && bytes.indexOf(receipt.queueId) < bytes.indexOf(last.queueId));
+  assert.equal((await history()).entries.length, 2);
+  assert.equal(read(b.path('calls')).split('\n').filter(line => line.includes('"method":"spawn"')).length, 1);
+  await request('workers/command', { type: 'answer', planId: other, taskId: 'Task 1', version: state().version }, 400);
+  assert.equal(state().plans[other].question, 'Другой вопрос?');
+  assert.throws(b.rollback, /inactive/);
+});
+
+if (exact) for (const [fault, reason] of [['partial', 'service-not-ready'], ['denied', 'owner-unconfirmed']]) {
+  test('switch restores the previous pair and records an independent receipt after ' + fault, async t => {
+    const b = await bench(t);
+    const before = b.state(), install = b.submit();
+    b.io[fault] = true;
+    const result = await b.advance();
+    assert.equal(result.phase, 'rolled-back', result.rollbackReason);
+    assert.equal(result.reason, reason);
+    assert.equal((await b.inspect()).active, b.m.versions.fallback);
+    assert.equal(result.backup, digest(join(b.dir, 'backup')));
+    const receipt = json(join(b.dir, 'rollback-receipt.json'));
+    assert.equal(receipt.reason, reason);
+    assert.equal(receipt.installId, install.id);
+    assert.notEqual(receipt.id, install.id);
+    assert.equal(receipt.active, b.m.versions.fallback);
+    assert.deepEqual(b.state().queue, before.queue);
+    assert.deepEqual(b.state().accounts, before.accounts);
+    assert.deepEqual(b.state().plans, before.plans);
+    assert.equal(b.state().paused, true);
+    assert.ok(!b.state().policyGuard && !b.state().block);
+    assert.equal((await b.advance()).phase, 'rolled-back');
+    assert.deepEqual(b.starts.slice(-2), ['web-fallback', 'daemon-fallback']);
+    assert.equal(b.starts.filter(key => key === 'web-next').length, 1);
+  });
+}
+
+test('only the two applied historical receipts and the exact shell manifest match', async t => {
+  const { predecessor } = await api();
+  const home = temp(t);
+  const input = gitSync('.', ['archive', 'c5b2bba', '--', 'lib', 'web', 'scripts', 'systemd'], { encoding: 'buffer' });
+  execFileSync('tar', ['--no-same-permissions', '-xf', '-', '-C', home], { input });
+  const shell = await import(join(home, 'scripts/unified-shell-release.mjs'));
+  const historical = await import(join(home, 'scripts/system-curator-release.mjs'));
+  const { manifest } = shell.build();
+  const log = read('docs/evidence/2026-12-22-unified-shell-task8/release.log');
+  const [c, receipt] = [...log.matchAll(/^\{\n[\s\S]*?^\}/gm)].map(match => JSON.parse(match[0]));
+  const page = { ...manifest, ...receipt, active: manifest.next };
+  const m = { inputs: historical.inputs(), version: historical.version(), node: process.version,
+    versions: { next: 'd970b8177aa758b953e07f8c35fb5ef9a0bfd9821ba589fbd67eb60740927342' } };
+  Object.assign(c, { versions: m.versions, active: m.versions.next, web: m.versions.next });
+  predecessor(c, page, m);
+  for (const patch of [{ phase: 'waiting' }, { id: randomUUID() }, { undo: true }, { version: 'b'.repeat(64) }]) {
+    assert.throws(() => predecessor({ ...c, ...patch }, page, m), /wrong-predecessor/);
+    assert.throws(() => predecessor(c, { ...page, ...patch }, m), /wrong-predecessor/);
+  }
+  assert.throws(() => predecessor(c, { ...page, inputs: {} }, m), /wrong-predecessor/);
+  assert.throws(() => predecessor(c, page, { ...m, inputs: { 'web/index.html': page.previous } }), /wrong-predecessor/);
+});
+
+test('both unit overrides target the same sealed tree and reject a foreign drop-in before writing', async t => {
+  const { overrides } = await api();
+  const home = temp(t), units = join(home, 'systemd');
+  const files = ['agent-autopilot', 'agent-autopilot-web'].map(unit => {
+    const dir = join(units, unit + '.service.d');
+    mkdirSync(dir, { recursive: true });
+    return join(dir, 'zzzzz-panel-update.conf');
+  });
+  overrides(home, units, 'previous', true);
+  for (const key of ['next', 'fallback']) {
+    overrides(home, units, key);
+    overrides(home, units, key, true);
+    assert.ok(read(files[0]).includes(join(home, key, 'autopilot.mjs') + ' run'));
+    assert.ok(read(files[1]).includes('--import=' + join(home, key, 'scripts/pult-gate.mjs')));
+    assert.ok(read(files[1]).includes(join(home, key, 'web/server.mjs')));
+  }
+  writeFileSync(files[1], 'foreign');
+  const before = read(files[0]);
+  assert.throws(() => overrides(home, units, 'next'), /foreign-unit/);
+  assert.equal(read(files[0]), before);
+  assert.equal(read(files[1]), 'foreign');
 });

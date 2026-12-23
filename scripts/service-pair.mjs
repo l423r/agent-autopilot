@@ -9,12 +9,13 @@ import { isDeepStrictEqual as same } from 'node:util';
 import { livePid } from '../lib/pidfile.mjs';
 import { onlyTaskTicks, parsePlan } from '../lib/plan.mjs';
 import { syncDir, withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
+import { sourceDigest } from '../lib/worker-git.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
 import { loadWorkerState, updateWorkerState } from '../lib/worker-snapshot.mjs';
-import { chatsFree, digest, drained, record, space, status } from './git-isolation-release.mjs';
+import { chatsFree, digest, drained, record as save, space, status } from './git-isolation-release.mjs';
 import { bytes, check, checkAccess, checkout, json, loginAccount,
   loginTarget, property, safe, sha, system, units } from './system-curator-release.mjs';
-import { operatorTransfer } from './operator-release.mjs';
+import { operatorTransfer, panelDelivery } from './operator-release.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const mkdir = path => mkdirSync(path, { mode: 0o700, recursive: true });
@@ -22,13 +23,34 @@ const copy = (src, dest) => cpSync(src, dest, { recursive: true, force: false, e
 
 // Shared two-service handoff. Only a separate, authenticated systemd worker
 // can reach the live switch. Package layout and health probes are release-specific.
-export function servicePair({ name, script, planPath, finalTask, journal, dropIn, manifest, build, verify,
-  previousFixture, liveBase, fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
+export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
+  previousFixture, rehearsalEnv, liveBase, fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
   const configHash = cfg => sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
   const reason = e => ['base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
     'state-changed', 'busy', 'chat-active', 'interrupted', 'foreign-unit', 'wrong-service', 'incompatible-dispatcher',
     'unconfirmed-run', 'unconfirmed-commit', 'wrong-run', 'no-space', 'service-not-ready', 'stop-failed',
-    'decisions-unavailable'].includes(e?.message) ? e.message : 'check-failed';
+    'decisions-unavailable', 'unconfirmed-remote', 'owner-changed', 'source-changed', 'wrong-head', 'owner-unconfirmed',
+    'chats-failed', 'queue-changed', 'login-unprotected', 'wrong-interface', 'untrusted-access', 'metrics-unavailable',
+    'panel-unavailable', 'wrong-predecessor', 'wrong-request'].includes(e?.message) ? e.message : 'check-failed';
+
+  const returnReceipt = r => ({ id: r.rollbackId, installId: r.id, runId: r.runId, version: r.version,
+    phase: r.phase, at: r.at, reason: r.reason, active: r.active, backup: r.backup,
+    ...(r.rollbackReason && { rollbackReason: r.rollbackReason }) });
+
+  function record(dir, phase, patch = {}) {
+    if (!proof) return save(dir, phase, patch);
+    const prior = status(dir);
+    if ((patch.undo || phase === 'rolling-back') && !prior.rollbackId) {
+      patch.rollbackId = randomUUID();
+      if (patch.undo) {
+        writeJsonAtomic(dir, 'install-receipt.json', prior);
+        patch.reason = 'requested-return';
+      }
+    }
+    const r = save(dir, phase, patch);
+    if (r.rollbackId) writeJsonAtomic(dir, 'rollback-receipt.json', returnReceipt(r));
+    return r;
+  }
 
   function request(dir, cfg, m, { runId, planId, head, destination }) {
     return withStateLock(dir, () => {
@@ -102,6 +124,10 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
 
   async function inspect(dir, io) {
     const r = status(dir);
+    if (proof && r.phase === 'rolled-back') {
+      check(r.rollbackId && r.rollbackId !== r.id
+        && same(json(join(dir, 'rollback-receipt.json')), returnReceipt(r)), 'unconfirmed');
+    }
     if (['applied', 'rolled-back'].includes(r.phase)) {
       const key = r.phase === 'applied' ? 'next' : fallback;
       packages(dir, r, key === fallback);
@@ -124,7 +150,7 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
     };
     const old = r.undo ? 'next' : 'previous';
     const restore = async error => {
-      record(dir, 'rolling-back', { active: null, reason: reason(error) });
+      record(dir, 'rolling-back', { active: null, reason: r.phase === 'rolling-back' ? r.reason : reason(error) });
       try {
         guarded();
         await io.stop();
@@ -148,6 +174,9 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
       if (r.phase === 'waiting') {
         if (!r.undo && !io.confirmed(r)) return r;
         if (!drained(state(), r.runId)) return r;
+        // A busy conversation must not suspend unrelated work. Check again
+        // under the gate below to cover admission during the health probes.
+        if (proof && (!chatsFree(cfg.stateDir) || !await io.idle())) return r;
         packages(dir, r);
         await io.check(old);
         // The old dispatcher does not check policyGuard when assigning work.
@@ -168,7 +197,9 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
       if (!drained(state(), r.runId)) return releaseGate(dir, cfg, record(dir, 'waiting'));
       // An HTTP round trip after setting the gate lets a synchronous
       // admission already in progress publish its PID. Waiting rows have none.
-      if (!await io.idle() || !chatsFree(cfg.stateDir)) return r;
+      if (!await io.idle() || !chatsFree(cfg.stateDir))
+        return proof ? releaseGate(dir, cfg, record(dir, 'waiting')) : r;
+      if (proof && !r.undo) check(io.confirmed(r), 'unconfirmed-run');
       check(configHash(cfg) === r.config, 'config-changed');
       packages(dir, r);
       guarded();
@@ -213,6 +244,7 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
       && !get('diff', '--name-only', r.head, run.commit, '--', 'lib', 'web', 'scripts', 'autopilot.mjs',
         'prompt.md', 'prompt-codex.md', 'package.json', 'package-lock.json'),
     'unconfirmed-commit');
+    if (proof) panelDelivery(repo, run, r);
     return true;
   }
 
@@ -271,7 +303,18 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
       check(liveBase().hash === r.versions.previous, 'base-changed');
     };
     return {
-      cfg, confirmed: r => confirmed(checkout, state(), r),
+      cfg,
+      confirmed(r) {
+        const snapshot = state();
+        if (proof) {
+          const run = snapshot.runs[r.runId];
+          const claim = json(join(cfg.stateDir, 'release-' + r.runId + '.json'));
+          const { runId, planId, head, config, destination, version } = r;
+          check(run && claim.phase === 'claimed' && same(claim.binding, { runId, planId, planPath, head, config,
+            destination, version, source: sourceDigest(run), tmp: run.reports.tmpIdentity }), 'wrong-request');
+        }
+        return confirmed(checkout, snapshot, r);
+      },
       async idle() {
         const response = await fetch(tcp + 'api/chats', { redirect: 'error', signal: AbortSignal.timeout(8000) });
         check(response.ok && Array.isArray((await response.json()).projects), 'chats-failed');
@@ -329,7 +372,7 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
         const probe = key !== 'previous' && !existsSync(join(journal, 'opened')) && bytes(join(journal, 'probe'), 0o077).toString();
         const access = { base, tcp, owner, authorization, html: join(path(key), 'web/index.html'), probe };
         await checkAccess(access, 'next');
-        if (key === 'next') await checkNext?.(access, marker, pid(daemon), saved.planId);
+        if (key === 'next') await checkNext?.(access, marker, pid(daemon), saved.planId, state());
       },
     };
   }
@@ -341,7 +384,7 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
       if (mode === 'rehearse') {
         execFileSync(process.execPath, ['--test', 'test/' + name + '-release.test.mjs'], {
           cwd: root, stdio: 'inherit', env: { PATH: process.env.PATH, HOME: home, TMPDIR: home, TZ: 'UTC',
-            GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file' },
+            GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'file', ...rehearsalEnv?.() },
         });
         check(manifest().version === m.version, 'source-changed');
       }
@@ -370,7 +413,7 @@ export function servicePair({ name, script, planPath, finalTask, journal, dropIn
     space(dirname(journal), cfg);
     const dir = mkdtempSync(journal + '-stage-');
     try {
-      const m = build(dir, liveBase());
+      const m = build(dir, liveBase(), options.manifest);
       check(m.version === options.manifest.version, 'source-changed');
       await io.check('previous');
       validate();
