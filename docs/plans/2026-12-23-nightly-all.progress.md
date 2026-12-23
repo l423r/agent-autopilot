@@ -59,3 +59,61 @@ Node v22.23.3, Git 2.43.0, TZ=UTC, без сборки. Каждый лог со
 - Профили и установщик остаются в Task 3. [Прежняя сборка](../../scripts/panel-update-release.mjs) исключает локальный lib/prompt.mjs и фиксирует совмещённую версию autopilot.mjs. Оба файла изменены в Task 2. При подготовке нового пакета сверить локальные правки, дневные инструкции и CLI, пересчитать хеши. Данные о версии `91b5b04f` из `e9a2507` относятся ко времени планирования. Визуальная приёмка предусмотрена в Task 4, независимое ревью и полный npm test в Task 5, активация в Task 6. Открытых вопросов для владельца по Task 2 нет.
 
 - 2026-12-23 20:14:38 UTC Task 2: сделано — дневные проверки связаны с общим ночным ревью и полным прогоном, отдельными отчётами планов и условиями допуска демо и прода.
+
+## Task 3 · проверка доступности исходников, 23 декабря 2026
+
+Проверен чистый HEAD `e508bccc45550cdbdc4af406bf87aa726a5c3be5`. Предыдущих попыток Task 3 нет. Отдельная Spec не указана, AGENTS.md в дереве отсутствует. Сверены [сводка Task 2](#сводка-для-task-3), [README](../../README.md#проверки-перед-выпуском), [замеры](../autopilot-performance-result.md), [повторы](../test-retries-result.md), [план пилота](2026-12-21-evening-regression.md) и [его Task 2](2026-12-21-evening-regression.progress.md#task-2) для `68c196d`, [история сборки пульта](2026-12-23-panel-update.progress.md#исправление-по-регрессии).
+
+1. Для [autopilot](../../package.json) подтверждены Node >=20, package-lock.json и `npm test` с TZ=UTC. В изолированном дереве и истории HEAD нет манифестов семи остальных проектов. [Пример регистрации](../../config.example.json) не задаёт реальные профили. В test/fixtures/projects только учебные планы alpha и beta. Для afan1 [защита PostgreSQL](../../lib/test-postgres-guard.mjs) требует сверки файлов запуска и помощника, для проверки восстановления нужны [ещё два файла](../parallel-test-pairs.md). Исходников этих файлов нет. Нельзя подтвердить по инструкциям проектов ветки, команды, локальные TZ и подготовку для sigaret, svoydev, afan1, afan2, interview-prep, cpr2, poe2. Подстановка предполагаемых команд могла бы пропустить обязательные наборы.
+2. [Манифест 91b5b04f](../evidence/2026-12-23-panel-update-task2/preflight.log) совпал с `e9a2507` по 118 входам. В HEAD изменились 23 из них. [Комплектование](../../scripts/panel-update-release.mjs) отдельно совмещало два файла и сохраняло ещё два локальных. У всех четырёх отсутствует совпадение с историей по соответствующему пути. В частности, Task 2 затрагивает autopilot.mjs и lib/prompt.mjs. Для точной репетиции нужны изолированные копии этих четырёх файлов проверенной версии или проверенное преобразование для восстановления. [Хеш дерева next 8ba5d2fc](../evidence/2026-12-23-panel-update-task2/manifest-check.log) относится к прежней сборке. Состояние работающих служб не опрашивалось.
+
+<details>
+<summary>Проверка состава и SHA-256, команда и полный лог, код 0</summary>
+
+```bash
+TZ=UTC node --input-type=module <<'JS'
+import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {privateFiles} from './scripts/panel-base.mjs'
+const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer: 8*1024*1024}).trim()
+const sha = data => createHash('sha256').update(data).digest('hex')
+console.log(process.version, process.env.TZ, git('rev-parse','HEAD'), 'clean', !git('status','--porcelain'))
+const files = git('ls-files').split('\n')
+const history = git('rev-list','--objects','HEAD').split('\n')
+const names = /(^|\/)(AGENTS\.md|package(-lock)?\.json|requirements[^/]*\.txt|pyproject\.toml|test-db\.mjs|test\/helpers\.mjs|test\/deploy\.test\.mjs|deploy\/backup\.sh|[^/]*\.bundle)$/
+console.log('tree', files.filter(p => names.test(p)))
+console.log('history', [...new Set(history.map(line => line.slice(41)).filter(p => names.test(p)))])
+const pkg = JSON.parse(readFileSync('package.json'))
+console.log(pkg.name, pkg.scripts.test, pkg.engines.node)
+const prior = JSON.parse(readFileSync('docs/evidence/2026-12-23-panel-update-task2/preflight.log','utf8').split('\n')[0])
+const inputs = Object.entries(prior.inputs)
+const blob = ref => execFileSync('git',['cat-file','blob',ref])
+console.log(prior.version, 'e9a2507 matches', inputs.filter(([p,h])=>sha(blob('e9a2507:'+p))===h).length, '/', inputs.length)
+console.log('changed inputs', inputs.filter(([p,h])=>sha(readFileSync(p))!==h).length)
+for (const [file, hash] of Object.entries({...privateFiles,...prior.merged})) {
+  const versions = history.filter(line => line.slice(41) === file)
+  console.log(file, hash.slice(0,8), 'matching blobs', versions.filter(line=>sha(blob(line.slice(0,40)))===hash).length, '/', versions.length)
+}
+JS
+```
+
+```text
+v22.23.3 UTC e508bccc45550cdbdc4af406bf87aa726a5c3be5 clean true
+tree [ 'package-lock.json', 'package.json' ]
+history [ 'package-lock.json', 'package.json' ]
+agent-autopilot TZ=UTC node --test >=20
+91b5b04ff3ed088d61de27c8677939a23d463f9556c575f688445eb50f7c0909 e9a2507 matches 118 / 118
+changed inputs 23
+autopilot.mjs 84371303 matching blobs 0 / 49
+lib/decide.mjs c4a2fffe matching blobs 0 / 13
+lib/notify.mjs 0b54778e matching blobs 0 / 9
+lib/prompt.mjs b51908e3 matching blobs 0 / 6
+exit 0
+```
+
+</details>
+
+Остановка на первом пункте до реализации. TDD, `TZ=UTC node --test test/nightly-runner.test.mjs test/report-data.test.mjs test/worker-budget.test.mjs` и `TZ=UTC node scripts/nightly-release.mjs rehearse --isolated` не запускались. Исполнитель, тест и установщик ещё не созданы. Изменён только журнал. При повторе продолжить с проверки инструкций и манифестов семи проектов, включая обе части interview-prep, desktop cpr2, Python tests afan2 и test/*.test.mjs poe2. Не включать расписание и не переключать службы.
+
+- 2026-12-23 20:17:25 UTC Task 3: НЕ СДЕЛАНО — в изолированном дереве нет исходных данных для доверенных профилей семи проектов и точной репетиции. Нужны изолированные снимки инструкций, веток, зависимостей и тестовой подготовки этих проектов и четыре локальных файла пакета 91b5b04f без секретов.
