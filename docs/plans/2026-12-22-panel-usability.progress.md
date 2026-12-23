@@ -179,3 +179,220 @@ Node v22.23.3, Google Chrome for Testing 156.0.8078.4, Playwright, TZ=UTC, HOME 
 - После повторного ревью `git diff --check` — [код 0](../../logs/panel-usability/task6/verified-diff.exit). Итоговый `TMPDIR=/var/tmp TZ=UTC npm test` с виртуальным интерфейсом stand, доступными CPU 0–3 и тремя параллельными файлами Node — [1902/1902 за 986,37 с](../../logs/panel-usability/task6/verified.txt), [код 0](../../logs/panel-usability/task6/verified.exit), [версии и время UTC](../../logs/panel-usability/task6/verified.time). Провалов, отмен, пропусков и TODO нет. В обоих полных прогонах сопоставлены все 1902 имени TAP в том же порядке. `sha256sum --quiet -c` для final-code.sha256 и screens.sha256 до и после итогового прогона — код 0. Проверены размер каждой части до 1 МиБ, UTF-8 и отсутствие NUL.
 
 - 2026-12-23 06:02 UTC Task 6: сделано — проверены итоговый diff и 73 снимка, исправлены замечания ревью и стенда, полный набор прошёл 1902/1902 за 986,37 с.
+
+## 2026-12-23 · Task 7
+
+### Фактический итог
+
+```report-result
+{
+  "version": 1,
+  "planId": "b0e353a733dca2ccac0ae9caa9a7cbcc1024a9c05460d1c0596729838a41dab3",
+  "at": "2026-12-23T07:18:26Z",
+  "results": [
+    {
+      "key": "active-plan-and-queue",
+      "text": "Обзор показывает предстоящие позиции, а План открывает фактически выполняемую задачу. Исходные номера очереди сохранены."
+    },
+    {
+      "key": "attention-categories",
+      "text": "Вопросы, ручные проверки, остановки и обращения Куратора сгруппированы с переходом к нужной карточке."
+    },
+    {
+      "key": "responsive-navigation",
+      "text": "На телефоне доступны основные команды очереди и меню чата. Возврат из Лимитов восстанавливает место в Статусе."
+    },
+    {
+      "key": "reports-and-chat-materials",
+      "text": "Итоги отчётов сгруппированы по планам, версии можно раскрывать и копировать. Чат показывает доступные материалы по штатным адресам."
+    }
+  ],
+  "checks": [
+    {
+      "text": "Шесть разделов и пять маршрутов чтения на четырёх размерах, без изменения данных стенда",
+      "status": "passed"
+    },
+    {
+      "text": "Маршруты, очередь и материалы чата после ревью, 13 из 13",
+      "status": "passed"
+    },
+    {
+      "text": "Доступ, происхождение запросов и привязка объектов к проекту, 32 из 32",
+      "status": "passed"
+    },
+    {
+      "text": "Полный прогон Task 6 на a79c2d0, 1902 из 1902 за 986,37 с",
+      "status": "passed"
+    },
+    {
+      "text": "Ссылки на обезличенные снимки, размеры и контрольные суммы",
+      "status": "passed"
+    },
+    {
+      "text": "Выкладка и проверка действующего Пульта вне объёма этого плана",
+      "status": "skipped"
+    }
+  ],
+  "findings": [
+    "Независимое ревью завершено на Task 6. Затронутые сценарии повторены после исправлений.",
+    "Материалы визуальной приёмки относятся к стенду Task 5. Полный прогон относится к ревизии Task 6 до последующих изменений плана ответов владельца.",
+    "При ширине 360 px на прокрученном кадре Статуса верх заголовка выходит за видимую область, кнопки карточки доступны.",
+    "Для действующего Пульта выкладка этой версии не подтверждена."
+  ],
+  "nextSteps": [
+    "После отдельной выкладки сверить установленную версию и повторить пять маршрутов на компьютере и телефоне."
+  ],
+  "links": [
+    {
+      "text": "Итоговый отчёт со сравнением до и после",
+      "href": "docs/panel-usability-result.md"
+    },
+    {
+      "text": "Сценарии на четырёх размерах",
+      "href": "logs/panel-usability/task5/routes-verified.txt"
+    },
+    {
+      "text": "Повтор сценариев после ревью",
+      "href": "logs/panel-usability/task6/regressions.txt"
+    },
+    {
+      "text": "Проверка прав и привязки данных к проекту",
+      "href": "logs/panel-usability/task6/access.txt"
+    },
+    {
+      "text": "Полный тестовый прогон",
+      "href": "logs/panel-usability/task6/verified.txt"
+    },
+    {
+      "text": "Код выхода полного прогона",
+      "href": "logs/panel-usability/task6/verified.exit"
+    },
+    {
+      "text": "Время прогона и версии инструментов",
+      "href": "logs/panel-usability/task6/verified.time"
+    },
+    {
+      "text": "Контрольные суммы проверенных файлов",
+      "href": "logs/panel-usability/task6/final-code.sha256"
+    },
+    {
+      "text": "Контрольные суммы снимков стенда",
+      "href": "logs/panel-usability/task6/screens.sha256"
+    },
+    {
+      "text": "Обзор на стенде, 390×844, до",
+      "href": "logs/panel-usability/task5/before/overview-390.png"
+    },
+    {
+      "text": "Обзор на стенде, 390×844, после",
+      "href": "logs/panel-usability/task5/after/overview-390.png"
+    },
+    {
+      "text": "Чат на стенде, 390×844, до",
+      "href": "logs/panel-usability/task5/before/chat-390.png"
+    },
+    {
+      "text": "Чат на стенде, 390×844, после",
+      "href": "logs/panel-usability/task5/after/chat-390.png"
+    },
+    {
+      "text": "План на стенде, 390×844, до",
+      "href": "logs/panel-usability/task5/before/plan-390.png"
+    },
+    {
+      "text": "План на стенде, 390×844, после",
+      "href": "logs/panel-usability/task5/after/plan-390.png"
+    },
+    {
+      "text": "Статус на стенде, 390×844, до",
+      "href": "logs/panel-usability/task5/before/status-390.png"
+    },
+    {
+      "text": "Статус на стенде, 390×844, после",
+      "href": "logs/panel-usability/task5/after/status-390.png"
+    },
+    {
+      "text": "Отчёты на стенде, 390×844, до",
+      "href": "logs/panel-usability/task5/before/reports-390.png"
+    },
+    {
+      "text": "Отчёты на стенде, 390×844, после",
+      "href": "logs/panel-usability/task5/after/reports-390.png"
+    },
+    {
+      "text": "Лимиты на стенде, 390×844, до",
+      "href": "logs/panel-usability/task5/before/limits-390.png"
+    },
+    {
+      "text": "Лимиты на стенде, 390×844, после",
+      "href": "logs/panel-usability/task5/after/limits-390.png"
+    }
+  ],
+  "deployments": [],
+  "client": {
+    "results": [
+      "На стенде видно, какая задача выполняется и какие планы ждут в очереди.",
+      "Вопросы, ручные проверки и остановки сгруппированы по типам и открываются из Обзора.",
+      "На телефоне проверены команды очереди, меню чата и возврат из Лимитов.",
+      "В отчётах видны результаты по планам и версии, в чате открываются доступные материалы.",
+      "Сценарии проверены на телефоне, планшете и компьютере. Выкладка на действующий Пульт не подтверждена."
+    ],
+    "nextSteps": [
+      "После выпуска повторить основные сценарии на телефоне и компьютере."
+    ]
+  },
+  "visuals": [
+    {
+      "page": "Обзор",
+      "width": 390,
+      "build": "1b52fb0",
+      "after": 10,
+      "before": 9
+    },
+    {
+      "page": "Чат",
+      "width": 390,
+      "build": "1b52fb0",
+      "after": 12,
+      "before": 11
+    },
+    {
+      "page": "План",
+      "width": 390,
+      "build": "1b52fb0",
+      "after": 14,
+      "before": 13
+    },
+    {
+      "page": "Статус",
+      "width": 390,
+      "build": "1b52fb0",
+      "after": 16,
+      "before": 15
+    },
+    {
+      "page": "Отчёты",
+      "width": 390,
+      "build": "1b52fb0",
+      "after": 18,
+      "before": 17
+    },
+    {
+      "page": "Лимиты",
+      "width": 390,
+      "build": "1b52fb0",
+      "after": 20,
+      "before": 19
+    }
+  ]
+}
+```
+
+### Проверка артефакта
+
+- `PANEL_ARTIFACT_CHECK=artifact node --input-type=module` с проверками из stdin — до написания ожидаемо отсутствовал итоговый файл, сверка сохранённого прогона прошла. После написания 2/2, код 0. `PANEL_ARTIFACT_CHECK=journal node --input-type=module` после уточнения абсолютного пути показал ожидаемое отсутствие блока. Итоговый `node --input-type=module` — 3/3, 4,92 с, код 0. Штатный обработчик Пульта прочитал один блок без ошибок и открыл 12 изображений для шести сравнений. Проверены локальные ссылки, клиентские поля, размеры и целостность 48 PNG. Все 12 снимков 390×844 из блока открыты через `view_image`. [Полный лог без потерь, строки JSONL](../../logs/panel-usability/task7/artifact-check.jsonl)
+- `sha256sum --quiet -c logs/panel-usability/task6/screens.sha256` — код 0, совпали все 73 снимка. Содержимое 302 файлов по контрольным суммам подтверждено на `a79c2d0`. Сохранённый `TMPDIR=/var/tmp TZ=UTC npm test` — [1902/1902, 986,37 с](../../logs/panel-usability/task6/verified.txt), [код 0](../../logs/panel-usability/task6/verified.exit). Последующие коммиты плана ответов владельца изменили часть проверяемых файлов. Прогон указан для ревизии Task 6, Task 7 меняет отчёт и журнал.
+- `TMPDIR="$PWD/t" HOME="$PWD/t/home" TZ=UTC node --test test/report-data.test.mjs test/visual-acceptance.test.mjs` — [13/13, 36,07 с, код 0](../../logs/panel-usability/task7/report-regressions.txt). Проверены чтение результата, сохранение исходных изображений, доступ к сравнению и возврат из темы. Временный стенд работал на локальных портах в изолированном дереве.
+- `git diff --check` и `git diff --cached --check` — код 0. Diff плана ограничен двумя галочками Task 7. Итоги, выводы ревью и границы доказательств собраны в [артефакте](../panel-usability-result.md).
+
+- 2026-12-23 07:20 UTC Task 7: сделано — подготовлены итоговый отчёт со снимками и проверенный блок report-result для Пульта.
