@@ -1,0 +1,254 @@
+2026-12-23T17:55:47Z
+TZ=UTC TMPDIR=logs/nightly-tmp node=v22.23.3 git=git version 2.43.0 OS=Linux x86_64 build=source
+fddbde3066b2a994b516d86e23f6923beba0abb0
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/queue.mjs
+ M lib/worker-budget.mjs
+ M lib/worker-resources.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-state.mjs
+?? test/nightly-schedule.test.mjs
+1f841d86dfbd9ebeb8014881d362117d33b770e29cbd2398051b39e501a65bf2  lib/evening-queue.mjs
+3cfad73042088dae2b1cef0ca28dfabba5c40618d0449c031199f4d37dca45bc  lib/dispatcher.mjs
+04a5161ca34375318152634acdf81156a495dd2ffd9b98a26c0634ca8f3bf8ff  lib/queue.mjs
+57aac7db480b1e8f9cb807f6a88fa8ec4b3f4176fd24c1883cf9c11f4b1ecfb3  lib/worker-state.mjs
+c8784c885466c0027d8a6d3381779dba32b459c0b138497c3fd9601377063f87  lib/worker-snapshot.mjs
+940368a7b30c90fdea416da047e0e749be5945f4860d58128cf4b183ef9d0222  lib/worker-budget.mjs
+18ca46f21463017e68bad0e0f8c4e75e8b07149619b7cb83e82117925df1e98d  lib/worker-resources.mjs
+9f90d9fa6fc3ba618ea25d9c5878ae54e2c5ba50ae9917077c01c7c6f0dfde1d  test/nightly-schedule.test.mjs
+node --test --test-name-pattern='^nightly (accepts|changed|registration)' test/nightly-schedule.test.mjs
+TAP version 13
+# Subtest: nightly accepts only unambiguous UTC activation and rejects a shifted cutoff
+not ok 1 - nightly accepts only unambiguous UTC activation and rejects a shifted cutoff
+  ---
+  duration_ms: 171.243958
+  type: 'test'
+  location: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+
+      {
+        accounts: {},
+        block: null,
+        blocks: {},
+        events: [
+    ...
+          },
+    +     {
+    +       at: '2026-12-23T17:55:48.382Z',
+    +       eventId: '2773f604-7ed8-46a9-9cb7-dc99b1317e2b',
+    +       planId: null,
+    +       runId: null,
+    +       schemaVersion: 1,
+    +       taskId: null,
+    +       type: 'queue'
+    +     }
+        ],
+        heartbeatAt: null,
+    +   nightly: {
+    +     activatedAt: '2026-12-20',
+    +     windows: [
+    +       {
+    +         branch: 'refs/heads/main',
+    +         cutoff: '2026-12-21T00:00:00.000Z',
+    +         git: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0/.git',
+    +         id: 'db56c1b8-80ac-488b-bcf3-84080b4e502b',
+    +         key: '["/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0/.git","refs/heads/main"]',
+    +         snapshot: {
+    +           base: null,
+    +           branch: 'refs/heads/main',
+    +           command: 'full',
+    +           commits: [
+    +             'b134df736726a67b3c5477e1bcdb2c85dc3bc3d2'
+    +           ],
+    +           demo: null,
+    +           environment: 'isolated',
+    +           projectDir: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0',
+    +           reports: [],
+    +           revision: 'b134df736726a67b3c5477e1bcdb2c85dc3bc3d2',
+    +           tasks: []
+    +         },
+    +         status: 'queued'
+    +       }
+    +     ]
+    +   },
+        pauseAfterTask: false,
+        paused: false,
+        plans: {
+          ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8: {
+            attempts: {},
+    ...
+        standalonePlanId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8',
+    +   version: 2,
+    -   version: 1,
+        workerCount: 1
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    schemaVersion: 1
+    version: 1
+    workerCount: 1
+    primaryPlanId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+    queue:
+    plans:
+      ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8:
+        projectDir: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0'
+        planPath: 'plan.md'
+        progressPath: 'journal.md'
+        planId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+        status: 'idle'
+        currentTask: ~
+        attempts:
+        nextAttemptAt: ~
+        reason: ~
+        updatedAt: ~
+        priority: 'normal'
+        paused: false
+        block: ~
+    runs:
+    events:
+      0:
+        schemaVersion: 1
+        eventId: 'a7fcdf21-bef0-479a-a262-7d271979a432'
+        at: '2026-12-23T17:55:48.305Z'
+        type: 'import'
+        planId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+        taskId: ~
+        runId: ~
+    accounts:
+    blocks:
+    heartbeatAt: ~
+    paused: false
+    pauseAfterTask: false
+    block: ~
+    standalonePlanId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+  actual:
+    schemaVersion: 1
+    version: 2
+    workerCount: 1
+    primaryPlanId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+    queue:
+    plans:
+      ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8:
+        projectDir: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0'
+        planPath: 'plan.md'
+        progressPath: 'journal.md'
+        planId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+        status: 'idle'
+        currentTask: ~
+        attempts:
+        nextAttemptAt: ~
+        reason: ~
+        updatedAt: ~
+        priority: 'normal'
+        paused: false
+        block: ~
+    runs:
+    events:
+      0:
+        schemaVersion: 1
+        eventId: 'a7fcdf21-bef0-479a-a262-7d271979a432'
+        at: '2026-12-23T17:55:48.305Z'
+        type: 'import'
+        planId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+        taskId: ~
+        runId: ~
+      1:
+        schemaVersion: 1
+        eventId: '2773f604-7ed8-46a9-9cb7-dc99b1317e2b'
+        at: '2026-12-23T17:55:48.382Z'
+        type: 'queue'
+        planId: ~
+        taskId: ~
+        runId: ~
+    accounts:
+    blocks:
+    heartbeatAt: ~
+    paused: false
+    pauseAfterTask: false
+    block: ~
+    standalonePlanId: 'ea185d861e90c1d7611dd774969fee19896a982f384cab29730bb58f02049ec8'
+    nightly:
+      activatedAt: '2026-12-20'
+      windows:
+        0:
+          key: '["/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0/.git","refs/heads/main"]'
+          git: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0/.git'
+          branch: 'refs/heads/main'
+          cutoff: '2026-12-21T00:00:00.000Z'
+          id: 'db56c1b8-80ac-488b-bcf3-84080b4e502b'
+          status: 'queued'
+          snapshot:
+            projectDir: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/logs/nightly-tmp/nightly-GDAmrt/project-0'
+            branch: 'refs/heads/main'
+            command: 'full'
+            environment: 'isolated'
+            revision: 'b134df736726a67b3c5477e1bcdb2c85dc3bc3d2'
+            base: ~
+            commits:
+              0: 'b134df736726a67b3c5477e1bcdb2c85dc3bc3d2'
+            tasks:
+            reports:
+            demo: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:320:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: nightly changed registrations keep independent bases after an incomplete run
+ok 2 - nightly changed registrations keep independent bases after an incomplete run
+  ---
+  duration_ms: 5278.480435
+  type: 'test'
+  ...
+# Subtest: nightly registration resources follow the selected branch even in a shared checkout
+not ok 3 - nightly registration resources follow the selected branch even in a shared checkout
+  ---
+  duration_ms: 286.941823
+  type: 'test'
+  location: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:357:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+    +   'disk:main'
+    -   'disk:other'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'disk:other'
+  actual:
+    0: 'disk:main'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:367:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 1
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6064.407949
+exit=1

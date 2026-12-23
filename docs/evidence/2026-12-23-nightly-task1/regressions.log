@@ -1,0 +1,1405 @@
+2026-12-23T17:57:59Z
+TZ=UTC TMPDIR=/var/tmp/autopilot/21c9c25d-2cc2-42d9-b081-0ab140467e35-Task_1 node=v22.23.3 git=git version 2.43.0 OS=Linux x86_64 build=source
+fddbde3066b2a994b516d86e23f6923beba0abb0
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/queue.mjs
+ M lib/worker-budget.mjs
+ M lib/worker-resources.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-state.mjs
+?? test/nightly-schedule.test.mjs
+66b690b5ba9bc4da1815c007c8c8df923a87da6377f91cbc11ba6b76c0b32fdc  lib/evening-queue.mjs
+3a3cfd51198581dc0c38aae332d85e1a1eeb856e4f0df679c1086aae83ea917a  lib/dispatcher.mjs
+04a5161ca34375318152634acdf81156a495dd2ffd9b98a26c0634ca8f3bf8ff  lib/queue.mjs
+57aac7db480b1e8f9cb807f6a88fa8ec4b3f4176fd24c1883cf9c11f4b1ecfb3  lib/worker-state.mjs
+4d7ca0b78902a7cec3c0c715702bfa420be96fdf5f7c4599587a2cd51fcc0b71  lib/worker-snapshot.mjs
+940368a7b30c90fdea416da047e0e749be5945f4860d58128cf4b183ef9d0222  lib/worker-budget.mjs
+18ca46f21463017e68bad0e0f8c4e75e8b07149619b7cb83e82117925df1e98d  lib/worker-resources.mjs
+4f58869b937ec36cb4ae42c0e1ed76bb8f1f731d36a2b8384e6682b5cee23bdb  test/nightly-schedule.test.mjs
+node --test --test-concurrency=2 test/worker-budget.test.mjs test/worker-history-state.test.mjs test/parallel-policy.test.mjs test/parallel-runner.test.mjs test/parallel-candidates.test.mjs test/parallel-development.test.mjs test/report-data.test.mjs test/git-plan-intake.test.mjs
+TAP version 13
+# Subtest: intake keeps a private commit, installs only the plan and records a durable queue receipt
+ok 1 - intake keeps a private commit, installs only the plan and records a durable queue receipt
+  ---
+  duration_ms: 2648.850429
+  type: 'test'
+  ...
+# Subtest: only registered projects, new basenames, readable syntax and unambiguous tasks
+ok 2 - only registered projects, new basenames, readable syntax and unambiguous tasks
+  ---
+  duration_ms: 210.502035
+  type: 'test'
+  ...
+# Subtest: same request is stable, conflicting bytes and requeue after removal are refused
+ok 3 - same request is stable, conflicting bytes and requeue after removal are refused
+  ---
+  duration_ms: 523.993517
+  type: 'test'
+  ...
+# Subtest: CLI validates inherited topic, project binding and state directory for submit and status
+ok 4 - CLI validates inherited topic, project binding and state directory for submit and status
+  ---
+  duration_ms: 2703.03392
+  type: 'test'
+  ...
+# Subtest: absent directory, dangling link, substituted parent, changed project and name collision fail closed
+ok 5 - absent directory, dangling link, substituted parent, changed project and name collision fail closed
+  ---
+  duration_ms: 673.381629
+  type: 'test'
+  ...
+# Subtest: old and empty snapshots, owner pauses, history and priorities survive replay and migration
+ok 6 - old and empty snapshots, owner pauses, history and priorities survive replay and migration
+  ---
+  duration_ms: 1151.664671
+  type: 'test'
+  ...
+# Subtest: detached or changed branch, new HEAD, foreign index lock and low disk preserve the request
+ok 7 - detached or changed branch, new HEAD, foreign index lock and low disk preserve the request
+  ---
+  duration_ms: 798.781447
+  type: 'test'
+  ...
+# Subtest: restart at draft publishes one commit and one queue entry
+ok 8 - restart at draft publishes one commit and one queue entry
+  ---
+  duration_ms: 1026.757485
+  type: 'test'
+  ...
+# Subtest: restart at waiting publishes one commit and one queue entry
+ok 9 - restart at waiting publishes one commit and one queue entry
+  ---
+  duration_ms: 893.455631
+  type: 'test'
+  ...
+# Subtest: restart at prepared publishes one commit and one queue entry
+ok 10 - restart at prepared publishes one commit and one queue entry
+  ---
+  duration_ms: 1026.96111
+  type: 'test'
+  ...
+# Subtest: restart at lock publishes one commit and one queue entry
+ok 11 - restart at lock publishes one commit and one queue entry
+  ---
+  duration_ms: 1074.248012
+  type: 'test'
+  ...
+# Subtest: restart at file publishes one commit and one queue entry
+ok 12 - restart at file publishes one commit and one queue entry
+  ---
+  duration_ms: 1040.366166
+  type: 'test'
+  ...
+# Subtest: restart at index publishes one commit and one queue entry
+ok 13 - restart at index publishes one commit and one queue entry
+  ---
+  duration_ms: 991.563089
+  type: 'test'
+  ...
+# Subtest: restart at committed publishes one commit and one queue entry
+ok 14 - restart at committed publishes one commit and one queue entry
+  ---
+  duration_ms: 1000.852753
+  type: 'test'
+  ...
+# Subtest: restart at full publishes one commit and one queue entry
+ok 15 - restart at full publishes one commit and one queue entry
+  ---
+  duration_ms: 1021.968175
+  type: 'test'
+  ...
+# Subtest: restart at queued publishes one commit and one queue entry
+ok 16 - restart at queued publishes one commit and one queue entry
+  ---
+  duration_ms: 928.024314
+  type: 'test'
+  ...
+# Subtest: lost lock protects the competing writer and holds only the affected project
+ok 17 - lost lock protects the competing writer and holds only the affected project
+  ---
+  duration_ms: 1327.149928
+  type: 'test'
+  ...
+# Subtest: substitution during installation cannot create a plan in another directory
+ok 18 - substitution during installation cannot create a plan in another directory
+  ---
+  duration_ms: 778.300088
+  type: 'test'
+  ...
+# Subtest: reject corrupt recovery metadata and registration bypass while a commit awaits replay
+ok 19 - reject corrupt recovery metadata and registration bypass while a commit awaits replay
+  ---
+  duration_ms: 810.334717
+  type: 'test'
+  ...
+# Subtest: simultaneous submissions serialize duplicates and conflicting names without losing another plan
+ok 20 - simultaneous submissions serialize duplicates and conflicting names without losing another plan
+  ---
+  duration_ms: 1482.96798
+  type: 'test'
+  ...
+# Subtest: missing branch history, a shared repository hold and a policy guard prevent publication
+ok 21 - missing branch history, a shared repository hold and a policy guard prevent publication
+  ---
+  duration_ms: 640.904559
+  type: 'test'
+  ...
+# Subtest: run drains two concurrent submissions after a slow job, preserving its baseline
+ok 22 - run drains two concurrent submissions after a slow job, preserving its baseline
+  ---
+  duration_ms: 2649.479719
+  type: 'test'
+  ...
+# Subtest: once drains two concurrent submissions after a slow job, preserving its baseline
+ok 23 - once drains two concurrent submissions after a slow job, preserving its baseline
+  ---
+  duration_ms: 2589.8704
+  type: 'test'
+  ...
+# Subtest: a switch request cannot bypass or crash registration replay
+ok 24 - a switch request cannot bypass or crash registration replay
+  ---
+  duration_ms: 1623.553698
+  type: 'test'
+  ...
+# Subtest: registration rechecks the published file after dropping the private ref
+ok 25 - registration rechecks the published file after dropping the private ref
+  ---
+  duration_ms: 754.464467
+  type: 'test'
+  ...
+# Subtest: CLI only reads files, reports JSON without free text, never starts jobs or assumes stability
+ok 26 - CLI only reads files, reports JSON without free text, never starts jobs or assumes stability
+  ---
+  duration_ms: 746.738644
+  type: 'test'
+  ...
+# Subtest: only the nearest open task in the queue, no skipping a decision or a retry
+ok 27 - only the nearest open task in the queue, no skipping a decision or a retry
+  ---
+  duration_ms: 381.997509
+  type: 'test'
+  ...
+# Subtest: two actual grants need stable double reserve, known quota and two enabled slots in either order
+ok 28 - two actual grants need stable double reserve, known quota and two enabled slots in either order
+  ---
+  duration_ms: 1121.698017
+  type: 'test'
+  ...
+# Subtest: unknown, ambiguous and heavy profiles stay solo even with owner grants
+ok 29 - unknown, ambiguous and heavy profiles stay solo even with owner grants
+  ---
+  duration_ms: 381.290877
+  type: 'test'
+  ...
+# Subtest: unresolved dependencies veto only the affected task, without reading unrelated plans
+ok 30 - unresolved dependencies veto only the affected task, without reading unrelated plans
+  ---
+  duration_ms: 174.262848
+  type: 'test'
+  ...
+# Subtest: a prerequisite reopened during quota reads or awaiting an answer cannot unlock a task
+ok 31 - a prerequisite reopened during quota reads or awaiting an answer cannot unlock a task
+  ---
+  duration_ms: 85.849036
+  type: 'test'
+  ...
+# Subtest: reserve quota in dispatcher order when only an urgent task can use the spare account
+ok 32 - reserve quota in dispatcher order when only an urgent task can use the spare account
+  ---
+  duration_ms: 289.513642
+  type: 'test'
+  ...
+# Subtest: missing or stale running profile never confers light-pair privileges
+ok 33 - missing or stale running profile never confers light-pair privileges
+  ---
+  duration_ms: 237.209536
+  type: 'test'
+  ...
+# Subtest: owner examples require pinned hashes and explicit bounds and never change either input
+ok 34 - owner examples require pinned hashes and explicit bounds and never change either input
+  ---
+  duration_ms: 656.604755
+  type: 'test'
+  ...
+# Subtest: project data, duplicate proposals, unsafe checks, aliases and incomplete bounds grant nothing
+ok 35 - project data, duplicate proposals, unsafe checks, aliases and incomplete bounds grant nothing
+  ---
+  duration_ms: 431.568577
+  type: 'test'
+  ...
+# Subtest: both sides expose a safe conflict code for shared git
+ok 36 - both sides expose a safe conflict code for shared git
+  ---
+  duration_ms: 257.176974
+  type: 'test'
+  ...
+# Subtest: both sides expose a safe conflict code for shared directory
+ok 37 - both sides expose a safe conflict code for shared directory
+  ---
+  duration_ms: 162.437371
+  type: 'test'
+  ...
+# Subtest: both sides expose a safe conflict code for shared journal
+ok 38 - both sides expose a safe conflict code for shared journal
+  ---
+  duration_ms: 149.21782
+  type: 'test'
+  ...
+# Subtest: both sides expose a safe conflict code for shared port
+ok 39 - both sides expose a safe conflict code for shared port
+  ---
+  duration_ms: 132.087436
+  type: 'test'
+  ...
+# Subtest: both sides expose a safe conflict code for shared resource
+ok 40 - both sides expose a safe conflict code for shared resource
+  ---
+  duration_ms: 177.210127
+  type: 'test'
+  ...
+# Subtest: panel needs real existing isolation and external analysis, never external development
+ok 41 - panel needs real existing isolation and external analysis, never external development
+  ---
+  duration_ms: 394.733859
+  type: 'test'
+  ...
+# Subtest: a concurrent edit during quota reads invalidates both actual grants and examples
+ok 42 - a concurrent edit during quota reads invalidates both actual grants and examples
+  ---
+  duration_ms: 254.17482
+  type: 'test'
+  ...
+# Subtest: missing owner inputs and invalid CLI data cannot leak secrets, create files or execute checks
+ok 43 - missing owner inputs and invalid CLI data cannot leak secrets, create files or execute checks
+  ---
+  duration_ms: 482.32129
+  type: 'test'
+  ...
+# Subtest: use the ratio of median wall times, count only the common interval
+ok 44 - use the ratio of median wall times, count only the common interval
+  ---
+  duration_ms: 2.48669
+  type: 'test'
+  ...
+# Subtest: one failed check leaves its task open and preserves its successful neighbour
+ok 45 - one failed check leaves its task open and preserves its successful neighbour
+  ---
+  duration_ms: 1859.386852
+  type: 'test'
+  ...
+# Subtest: recheck the second assignment when free memory drops from 3072 to 3071 MiB
+ok 46 - recheck the second assignment when free memory drops from 3072 to 3071 MiB
+  ---
+  duration_ms: 2474.98538
+  type: 'test'
+  ...
+# Subtest: recover both commits after dispatcher SIGKILL, then select one slot without replay
+ok 47 - recover both commits after dispatcher SIGKILL, then select one slot without replay
+  ---
+  duration_ms: 2581.02924
+  type: 'test'
+  ...
+# Subtest: a shared resource serializes two otherwise eligible developments
+ok 48 - a shared resource serializes two otherwise eligible developments
+  ---
+  duration_ms: 1927.340146
+  type: 'test'
+  ...
+# Subtest: two repositories: simulated 4 GiB, queue a,b
+ok 49 - two repositories: simulated 4 GiB, queue a,b
+  ---
+  duration_ms: 12295.02353
+  type: 'test'
+  ...
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":1,"count":1,"reason":"full","elapsedMs":1717,"cpuMs":1690,"peakKiB":189172,"hostAvailableMiB":6696.77734375,"swapInPages":0,"swapOutPages":0,"runIds":["2182d8fc-b6ee-450f-9454-694138c9bc81","93b204c6-a201-4fa8-b20f-225c497ae1d8"],"intervals":[[1798048695706,1798048696228],[1798048696376,1798048696899]],"work":[[1798048695847,1798048696116],[1798048696501,1798048696768]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":1,"count":2,"reason":"development-memory","elapsedMs":1625,"cpuMs":1610,"peakKiB":190060,"hostAvailableMiB":6625.671875,"swapInPages":0,"swapOutPages":0,"runIds":["89832a4f-5de7-497d-a757-ca4e08ee18a5","ee0e9c17-18cb-4eff-805e-006cc777e3e4"],"intervals":[[1798048697669,1798048698177],[1798048698285,1798048698778]],"work":[[1798048697837,1798048698089],[1798048698423,1798048698666]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":2,"count":2,"reason":"development-memory","elapsedMs":2003,"cpuMs":1770,"peakKiB":193472,"hostAvailableMiB":6683.0078125,"swapInPages":0,"swapOutPages":0,"runIds":["caf340e5-8542-41dc-821c-de6d100bae49","7278121b-ba7e-48a4-8355-725f37cf6e23"],"intervals":[[1798048699678,1798048700228],[1798048700423,1798048701107]],"work":[[1798048699870,1798048700123],[1798048700748,1798048700998]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":2,"count":1,"reason":"full","elapsedMs":1564,"cpuMs":1590,"peakKiB":189740,"hostAvailableMiB":6728.51953125,"swapInPages":0,"swapOutPages":0,"runIds":["ca6f2fea-0e84-4743-a478-0106d655ea26","9b346102-d93b-4265-a8d2-54f1cd65aaa4"],"intervals":[[1798048701794,1798048702256],[1798048702375,1798048702885]],"work":[[1798048701926,1798048702167],[1798048702492,1798048702788]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":3,"count":1,"reason":"full","elapsedMs":1763,"cpuMs":1670,"peakKiB":190800,"hostAvailableMiB":6717.1484375,"swapInPages":0,"swapOutPages":0,"runIds":["a487b114-ab91-48ce-9295-1cbb6a243630","220694f2-bda8-4e3c-93e1-4b7d4d0f6d25"],"intervals":[[1798048703874,1798048704425],[1798048704542,1798048705035]],"work":[[1798048704030,1798048704294],[1798048704669,1798048704926]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":3,"count":2,"reason":"development-memory","elapsedMs":1765,"cpuMs":1740,"peakKiB":191228,"hostAvailableMiB":6777.46484375,"swapInPages":0,"swapOutPages":0,"runIds":["a2418f0b-d0b3-42b7-9b3b-59e5c7aba54a","d103178f-2d75-4140-b09c-3d3b25f9e147"],"intervals":[[1798048705939,1798048706536],[1798048706661,1798048707136]],"work":[[1798048706182,1798048706426],[1798048706810,1798048707049]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","serialMs":1717,"twoSlotsMs":1765,"speedup":0.9728045325779037}
+# Subtest: two repositories: simulated 4 GiB, queue b,a
+ok 50 - two repositories: simulated 4 GiB, queue b,a
+  ---
+  duration_ms: 12101.177679
+  type: 'test'
+  ...
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":1,"count":1,"reason":"full","elapsedMs":1740,"cpuMs":1790,"peakKiB":189548,"hostAvailableMiB":6853.9296875,"swapInPages":0,"swapOutPages":0,"runIds":["6ee78c71-1de8-4782-9e34-98eb1dd5a180","a6e5428e-1861-433a-ad11-a1377a19fbe6"],"intervals":[[1798048707973,1798048708534],[1798048708657,1798048709159]],"work":[[1798048708134,1798048708431],[1798048708786,1798048709050]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":1,"count":2,"reason":"development-memory","elapsedMs":1744,"cpuMs":1770,"peakKiB":189508,"hostAvailableMiB":6846.3671875,"swapInPages":0,"swapOutPages":0,"runIds":["a5681f05-c303-4324-9f0b-22db30e39d5a","c04e58d1-ec7d-4a55-9221-d179f6a79020"],"intervals":[[1798048710050,1798048710581],[1798048710705,1798048711211]],"work":[[1798048710227,1798048710472],[1798048710850,1798048711110]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":2,"count":2,"reason":"development-memory","elapsedMs":1680,"cpuMs":1740,"peakKiB":189536,"hostAvailableMiB":6835.75,"swapInPages":0,"swapOutPages":0,"runIds":["40551ff7-e244-48cc-8cc5-e285eac4edf0","a8ee0f78-0294-44ce-ab3b-25868e598a43"],"intervals":[[1798048712027,1798048712546],[1798048712646,1798048713136]],"work":[[1798048712187,1798048712452],[1798048712783,1798048713033]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":2,"count":1,"reason":"full","elapsedMs":1650,"cpuMs":1650,"peakKiB":187684,"hostAvailableMiB":6820.8125,"swapInPages":0,"swapOutPages":0,"runIds":["fdb8a720-d6e0-45d1-b273-cdf288a39ff7","3678445e-6d90-47d6-8f2e-74f0cd677aa9"],"intervals":[[1798048713949,1798048714460],[1798048714584,1798048715081]],"work":[[1798048714096,1798048714346],[1798048714707,1798048714992]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":3,"count":1,"reason":"full","elapsedMs":1662,"cpuMs":1750,"peakKiB":190396,"hostAvailableMiB":6867.1328125,"swapInPages":0,"swapOutPages":0,"runIds":["d45f04f9-c630-44de-a80c-a3e2775721b0","b52a6ad2-ea30-4099-8969-a169d7f98f97"],"intervals":[[1798048715895,1798048716388],[1798048716507,1798048716994]],"work":[[1798048716040,1798048716287],[1798048716625,1798048716898]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":3,"count":2,"reason":"development-memory","elapsedMs":1975,"cpuMs":2020,"peakKiB":190316,"hostAvailableMiB":6848.84765625,"swapInPages":0,"swapOutPages":0,"runIds":["b3eebe2c-caa6-4d94-8d60-966e2970acde","4b0f4384-7da2-4a26-907a-652918dc06f1"],"intervals":[[1798048717916,1798048718529],[1798048718651,1798048719214]],"work":[[1798048718111,1798048718401],[1798048718804,1798048719108]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","serialMs":1662,"twoSlotsMs":1744,"speedup":0.9529816513761468}
+# Subtest: two repositories: simulated 8 GiB, queue a,b
+ok 51 - two repositories: simulated 8 GiB, queue a,b
+  ---
+  duration_ms: 11096.270236
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":1,"reason":"full","elapsedMs":1855,"cpuMs":1800,"peakKiB":188704,"hostAvailableMiB":6683.91796875,"swapInPages":0,"swapOutPages":0,"runIds":["fd8594de-17cd-480e-9113-a6f4f03ac586","d2a2302c-d6ec-43b3-80e0-3fe88e7032ea"],"intervals":[[1798048720151,1798048720723],[1798048720897,1798048721398]],"work":[[1798048720281,1798048720567],[1798048721039,1798048721305]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":2,"reason":null,"elapsedMs":1282,"cpuMs":1820,"peakKiB":213732,"hostAvailableMiB":6690.484375,"swapInPages":0,"swapOutPages":0,"runIds":["34101182-504b-46ff-b74e-5250e5448163","1e1a3bbb-f827-45b5-bc20-1822cb103ec8"],"intervals":[[1798048722192,1798048722723],[1798048722419,1798048722937]],"work":[[1798048722357,1798048722616],[1798048722550,1798048722802]],"overlapMs":304,"workMs":66,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":2,"reason":null,"elapsedMs":1266,"cpuMs":1910,"peakKiB":216312,"hostAvailableMiB":6719.27734375,"swapInPages":0,"swapOutPages":0,"runIds":["90c0f7e2-c40b-4dc7-acc2-3d95793b5c9d","37e4596d-c335-48ff-a694-32813287fe34"],"intervals":[[1798048723731,1798048724240],[1798048723944,1798048724464]],"work":[[1798048723886,1798048724131],[1798048724070,1798048724344]],"overlapMs":296,"workMs":61,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":1,"reason":"full","elapsedMs":2130,"cpuMs":1810,"peakKiB":190096,"hostAvailableMiB":6651.20703125,"swapInPages":0,"swapOutPages":0,"runIds":["9adbb841-33da-4527-8510-e8c74a6687b0","10001b40-f5c0-4505-b850-b29ca96bb4d5"],"intervals":[[1798048725293,1798048725852],[1798048726065,1798048726817]],"work":[[1798048725451,1798048725730],[1798048726334,1798048726703]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":1,"reason":"full","elapsedMs":1684,"cpuMs":1770,"peakKiB":190192,"hostAvailableMiB":6656.80859375,"swapInPages":0,"swapOutPages":0,"runIds":["39afa26a-529f-4067-82db-9477c447f52a","847ba9c6-3879-4272-886f-3c91c4555543"],"intervals":[[1798048727685,1798048728186],[1798048728295,1798048728762]],"work":[[1798048727847,1798048728096],[1798048728425,1798048728668]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":2,"reason":null,"elapsedMs":1298,"cpuMs":1840,"peakKiB":210900,"hostAvailableMiB":6719.5703125,"swapInPages":0,"swapOutPages":0,"runIds":["f8874622-cc38-41a4-b39e-2db7c12256cc","5bfaef06-66f3-47a6-8b70-a2a0afeb12bb"],"intervals":[[1798048729550,1798048730107],[1798048729778,1798048730298]],"work":[[1798048729701,1798048730000],[1798048729932,1798048730197]],"overlapMs":329,"workMs":68,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","serialMs":1855,"twoSlotsMs":1282,"speedup":1.4469578783151327}
+# Subtest: two repositories: simulated 8 GiB, queue b,a
+ok 52 - two repositories: simulated 8 GiB, queue b,a
+  ---
+  duration_ms: 10765.1205
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":1,"reason":"full","elapsedMs":1668,"cpuMs":1730,"peakKiB":190396,"hostAvailableMiB":6753.140625,"swapInPages":0,"swapOutPages":0,"runIds":["fc57f428-7da6-43af-a784-e28bcdd77716","92ed884f-0c89-4520-bae5-b758772a34fb"],"intervals":[[1798048731200,1798048731703],[1798048731833,1798048732325]],"work":[[1798048731358,1798048731600],[1798048731966,1798048732235]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":2,"reason":null,"elapsedMs":1304,"cpuMs":1830,"peakKiB":196660,"hostAvailableMiB":6741.45703125,"swapInPages":0,"swapOutPages":0,"runIds":["9c7aa296-325e-44d4-a360-2431aa94e1d1","2ddfbfec-33fd-4fb5-8734-d82d8523e1aa"],"intervals":[[1798048733155,1798048733665],[1798048733386,1798048733888]],"work":[[1798048733319,1798048733565],[1798048733517,1798048733774]],"overlapMs":279,"workMs":48,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":2,"reason":null,"elapsedMs":1446,"cpuMs":1850,"peakKiB":218564,"hostAvailableMiB":6635.609375,"swapInPages":0,"swapOutPages":0,"runIds":["7a5ed0b4-c4e6-4cda-a4d8-dc99aab1734a","968a2243-aa47-480d-beb2-44d072fd860c"],"intervals":[[1798048734682,1798048735294],[1798048734921,1798048735566]],"work":[[1798048734865,1798048735200],[1798048735067,1798048735382]],"overlapMs":373,"workMs":133,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":1,"reason":"full","elapsedMs":1675,"cpuMs":1760,"peakKiB":189080,"hostAvailableMiB":6718.18359375,"swapInPages":0,"swapOutPages":0,"runIds":["9360fe1a-34d8-4939-9cc0-6c370de7005d","e11bd162-bcd8-4f1b-a7f9-3df7329f5fcb"],"intervals":[[1798048736401,1798048736935],[1798048737061,1798048737539]],"work":[[1798048736555,1798048736813],[1798048737181,1798048737443]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":1,"reason":"full","elapsedMs":1602,"cpuMs":1690,"peakKiB":191092,"hostAvailableMiB":6713.43359375,"swapInPages":0,"swapOutPages":0,"runIds":["1d88c00a-403a-43d5-a81b-ccd4a65affb9","ac9c37a4-3c38-4643-ace5-0dd070742f44"],"intervals":[[1798048738298,1798048738793],[1798048738913,1798048739390]],"work":[[1798048738446,1798048738685],[1798048739032,1798048739285]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":2,"reason":null,"elapsedMs":1473,"cpuMs":1920,"peakKiB":204080,"hostAvailableMiB":6728.91796875,"swapInPages":0,"swapOutPages":0,"runIds":["01429b2e-5a61-4784-ad0d-a90dd072d949","860d0b94-c639-4015-9154-c4010ab24ede"],"intervals":[[1798048740212,1798048740745],[1798048740468,1798048741060]],"work":[[1798048740401,1798048740646],[1798048740606,1798048740870]],"overlapMs":277,"workMs":40,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","serialMs":1668,"twoSlotsMs":1446,"speedup":1.1535269709543567}
+# Subtest: light remains for analysis and documentation, a misleading marker cannot authorize code changes
+ok 53 - light remains for analysis and documentation, a misleading marker cannot authorize code changes
+  ---
+  duration_ms: 17.012783
+  type: 'test'
+  ...
+# Subtest: scope covers shared requirements, phase, title, fenced text and steps, without unrelated tasks
+ok 54 - scope covers shared requirements, phase, title, fenced text and steps, without unrelated tasks
+  ---
+  duration_ms: 8.281734
+  type: 'test'
+  ...
+# Subtest: only local owner config grants development for an exact project, plan, task and scope
+ok 55 - only local owner config grants development for an exact project, plan, task and scope
+  ---
+  duration_ms: 265.961335
+  type: 'test'
+  ...
+# Subtest: fail closed on ambiguous grants, path escapes, aliases and unbounded checks
+ok 56 - fail closed on ambiguous grants, path escapes, aliases and unbounded checks
+  ---
+  duration_ms: 269.183816
+  type: 'test'
+  ...
+# Subtest: the external matrix is symmetric, missing profiles and missing measurements fail closed
+ok 57 - the external matrix is symmetric, missing profiles and missing measurements fail closed
+  ---
+  duration_ms: 129.531928
+  type: 'test'
+  ...
+# Subtest: two development tasks need sustained extra memory, a drop resets only the extra reserve
+ok 58 - two development tasks need sustained extra memory, a drop resets only the extra reserve
+  ---
+  duration_ms: 66.40414
+  type: 'test'
+  ...
+# Subtest: common Git, nested roots, common or cross-project journals, ports and named locks veto either order
+ok 59 - common Git, nested roots, common or cross-project journals, ports and named locks veto either order
+  ---
+  duration_ms: 132.899995
+  type: 'test'
+  ...
+# Subtest: mixed plan isolates the selected task but heavy shared rules veto all grants and markers
+ok 60 - mixed plan isolates the selected task but heavy shared rules veto all grants and markers
+  ---
+  duration_ms: 308.585102
+  type: 'test'
+  ...
+# Subtest: panel requires an isolated temporary Git worktree, web-only changes and an external analysis
+ok 61 - panel requires an isolated temporary Git worktree, web-only changes and an external analysis
+  ---
+  duration_ms: 226.96196
+  type: 'test'
+  ...
+# Subtest: a copy of a worktree pointer is not a registered temporary checkout
+ok 62 - a copy of a worktree pointer is not a registered temporary checkout
+  ---
+  duration_ms: 86.231005
+  type: 'test'
+  ...
+# Subtest: explicit checks must be bounded and included in the owner grant
+ok 63 - explicit checks must be bounded and included in the owner grant
+  ---
+  duration_ms: 115.151092
+  type: 'test'
+  ...
+# Subtest: fixed ports in task instructions also conflict with configured resource locks
+ok 64 - fixed ports in task instructions also conflict with configured resource locks
+  ---
+  duration_ms: 90.979711
+  type: 'test'
+  ...
+# Subtest: declared code changes cannot hide behind analysis or escape the approved path list
+ok 65 - declared code changes cannot hide behind analysis or escape the approved path list
+  ---
+  duration_ms: 169.705137
+  type: 'test'
+  ...
+# Subtest: a focused name and owner grant cannot override browser use in a test file
+ok 66 - a focused name and owner grant cannot override browser use in a test file
+  ---
+  duration_ms: 74.905834
+  type: 'test'
+  ...
+# Subtest: assignment rechecks grant, plan, locks and host under lock, first development
+ok 67 - assignment rechecks grant, plan, locks and host under lock, first development
+  ---
+  duration_ms: 274.268542
+  type: 'test'
+  ...
+# Subtest: assignment rechecks grant, plan, locks and host under lock, first analysis
+ok 68 - assignment rechecks grant, plan, locks and host under lock, first analysis
+  ---
+  duration_ms: 274.176362
+  type: 'test'
+  ...
+# Subtest: assignment needs extra memory for development, legacy live profiles drain, ports persist
+ok 69 - assignment needs extra memory for development, legacy live profiles drain, ports persist
+  ---
+  duration_ms: 364.557033
+  type: 'test'
+  ...
+# Subtest: assignment can pass an incompatible pair but drains for a long-waiting solo task
+ok 70 - assignment can pass an incompatible pair but drains for a long-waiting solo task
+  ---
+  duration_ms: 355.590645
+  type: 'test'
+  ...
+# Subtest: assignment never pairs two focused test runs
+ok 71 - assignment never pairs two focused test runs
+  ---
+  duration_ms: 148.685795
+  type: 'test'
+  ...
+# Subtest: an aged solo task drains even when its resource is held by the live neighbour
+ok 72 - an aged solo task drains even when its resource is held by the live neighbour
+  ---
+  duration_ms: 186.401234
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: analysis + analysis
+ok 73 - light memory floor and locked assignment: analysis + analysis
+  ---
+  duration_ms: 345.553022
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: analysis + tests
+ok 74 - light memory floor and locked assignment: analysis + tests
+  ---
+  duration_ms: 366.653825
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: tests + analysis
+ok 75 - light memory floor and locked assignment: tests + analysis
+  ---
+  duration_ms: 381.002816
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: analysis + development
+ok 76 - light memory floor and locked assignment: analysis + development
+  ---
+  duration_ms: 324.920203
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: development + analysis
+ok 77 - light memory floor and locked assignment: development + analysis
+  ---
+  duration_ms: 333.596623
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: tests + tests
+ok 78 - light memory floor and locked assignment: tests + tests
+  ---
+  duration_ms: 217.479839
+  type: 'test'
+  ...
+# Subtest: light memory respects explicit config and dashboard floors and critical boundaries
+ok 79 - light memory respects explicit config and dashboard floors and critical boundaries
+  ---
+  duration_ms: 375.330794
+  type: 'test'
+  ...
+# Subtest: swap window separates light and strict candidates, repeats under lock and can be disabled
+ok 80 - swap window separates light and strict candidates, repeats under lock and can be disabled
+  ---
+  duration_ms: 309.133404
+  type: 'test'
+  ...
+# Subtest: light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload
+ok 81 - light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload
+  ---
+  duration_ms: 395.484593
+  type: 'test'
+  ...
+# Subtest: review: ambiguous source edits and builds cannot pass as light analysis
+ok 82 - review: ambiguous source edits and builds cannot pass as light analysis
+  ---
+  duration_ms: 298.786276
+  type: 'test'
+  ...
+# Subtest: review: development requires Git to verify the approved commit
+ok 83 - review: development requires Git to verify the approved commit
+  ---
+  duration_ms: 43.732975
+  type: 'test'
+  ...
+# Subtest: cross-project development includes local browsers and suites, respects locks, grants and reserve
+ok 84 - cross-project development includes local browsers and suites, respects locks, grants and reserve
+  ---
+  duration_ms: 212.267894
+  type: 'test'
+  ...
+# Subtest: approved test PostgreSQL reserves container and port; live Docker remains exclusive
+ok 85 - approved test PostgreSQL reserves container and port; live Docker remains exclusive
+  ---
+  duration_ms: 228.171805
+  type: 'test'
+  ...
+# Subtest: test PostgreSQL checks actual checkout and rejects a shared or misconfigured container
+ok 86 - test PostgreSQL checks actual checkout and rejects a shared or misconfigured container
+  ---
+  duration_ms: 44.680147
+  type: 'test'
+  ...
+# Subtest: experimental restore locks and instructions require owner hashes and a local test scope
+ok 87 - experimental restore locks and instructions require owner hashes and a local test scope
+  ---
+  duration_ms: 112.403577
+  type: 'test'
+  ...
+# Subtest: once after import records one assignment, its Git revision, process, progress and result
+ok 88 - once after import records one assignment, its Git revision, process, progress and result
+  ---
+  duration_ms: 944.286373
+  type: 'test'
+  ...
+# Subtest: two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+ok 89 - two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+  ---
+  duration_ms: 2823.543696
+  type: 'test'
+  ...
+# Subtest: one timeout preserves its later neighbour, output and TMPDIR
+ok 90 - one timeout preserves its later neighbour, output and TMPDIR
+  ---
+  duration_ms: 3114.454402
+  type: 'test'
+  ...
+# Subtest: SIGKILL before commit: reconcile once, never replay a task or transfer
+ok 91 - SIGKILL before commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 1891.025691
+  type: 'test'
+  ...
+# Subtest: SIGKILL after commit: reconcile once, never replay a task or transfer
+ok 92 - SIGKILL after commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 1712.568085
+  type: 'test'
+  ...
+# Subtest: SIGKILL sending commit: reconcile once, never replay a task or transfer
+ok 93 - SIGKILL sending commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 2137.757191
+  type: 'test'
+  ...
+# Subtest: SIGTERM drains both groups and leaves neither task eligible for blind retry
+ok 94 - SIGTERM drains both groups and leaves neither task eligible for blind retry
+  ---
+  duration_ms: 1527.750989
+  type: 'test'
+  ...
+# Subtest: a stale identity cannot kill an unrelated PID or clean another temporary directory
+ok 95 - a stale identity cannot kill an unrelated PID or clean another temporary directory
+  ---
+  duration_ms: 1109.906966
+  type: 'test'
+  ...
+# Subtest: an unfinished dirty tree blocks its shared resource, independent work continues
+ok 96 - an unfinished dirty tree blocks its shared resource, independent work continues
+  ---
+  duration_ms: 1445.830336
+  type: 'test'
+  ...
+# Subtest: a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+ok 97 - a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+  ---
+  duration_ms: 2719.796119
+  type: 'test'
+  ...
+# Subtest: phone pause during two runs holds the third, notifications identify the correct plan and task
+ok 98 - phone pause during two runs holds the third, notifications identify the correct plan and task
+  ---
+  duration_ms: 2909.752221
+  type: 'test'
+  ...
+# Subtest: manual wait persists and rechecks, a decision parks only its own plan
+ok 99 - manual wait persists and rechecks, a decision parks only its own plan
+  ---
+  duration_ms: 2143.449748
+  type: 'test'
+  ...
+# Subtest: a light task can yield for a solo run without losing an attempt
+ok 100 - a light task can yield for a solo run without losing an attempt
+  ---
+  duration_ms: 1505.981379
+  type: 'test'
+  ...
+# Subtest: autopilot tasks hold both slots even from a linked worktree
+ok 101 - autopilot tasks hold both slots even from a linked worktree
+  ---
+  duration_ms: 1343.47026
+  type: 'test'
+  ...
+# Subtest: cleanup never follows a replacement of the worker TMPDIR
+ok 102 - cleanup never follows a replacement of the worker TMPDIR
+  ---
+  duration_ms: 888.441948
+  type: 'test'
+  ...
+# Subtest: a failed task leaving a partial commit requires review even with clean status
+ok 103 - a failed task leaving a partial commit requires review even with clean status
+  ---
+  duration_ms: 851.610101
+  type: 'test'
+  ...
+# Subtest: existing unrelated local edits are preserved on successful completion
+ok 104 - existing unrelated local edits are preserved on successful completion
+  ---
+  duration_ms: 1616.721824
+  type: 'test'
+  ...
+# Subtest: partial commit with an owner edit: preserved
+ok 105 - partial commit with an owner edit: preserved
+  ---
+  duration_ms: 2658.53843
+  type: 'test'
+  ...
+# {"dirtyChanged":true,"uncertain":false,"blocked":false,"pushStatus":"sent","pushProcess":true,"calls":"sent\\n","origin":"d89d4dbffe65cd9fb6847ffd9ab8422c0d63809d"}
+# Subtest: partial commit with an owner edit: damaged
+ok 106 - partial commit with an owner edit: damaged
+  ---
+  duration_ms: 1229.613992
+  type: 'test'
+  ...
+# Subtest: partial commit with an owner edit: unrelated
+ok 107 - partial commit with an owner edit: unrelated
+  ---
+  duration_ms: 2877.908053
+  type: 'test'
+  ...
+# {"dirtyChanged":false,"uncertain":false,"blocked":false,"pushStatus":"sent","pushProcess":true,"calls":"sent\\n","origin":"61e461af0d479d8018c5e72f507b3472f8f3481c"}
+# Subtest: a commit with a required but unconfirmed transfer remains blocked across config changes
+ok 108 - a commit with a required but unconfirmed transfer remains blocked across config changes
+  ---
+  duration_ms: 1374.869583
+  type: 'test'
+  ...
+# Subtest: recovery stops an owned descendant when the group leader has already exited
+ok 109 - recovery stops an owned descendant when the group leader has already exited
+  ---
+  duration_ms: 1261.972014
+  type: 'test'
+  ...
+# Subtest: two legacy callers with the same timestamp and task keep independent logs and temporary files
+ok 110 - two legacy callers with the same timestamp and task keep independent logs and temporary files
+  ---
+  duration_ms: 150.884449
+  type: 'test'
+  ...
+# Subtest: once refreshes an overdue heartbeat without taking a second assignment
+ok 111 - once refreshes an overdue heartbeat without taking a second assignment
+  ---
+  duration_ms: 1429.816638
+  type: 'test'
+  ...
+# Subtest: isolated queue: each Task 1 commits exactly once, mode legacy
+ok 112 - isolated queue: each Task 1 commits exactly once, mode legacy
+  ---
+  duration_ms: 2023.540896
+  type: 'test'
+  ...
+# {"mode":"legacy","elapsedMs":1820,"peakKiB":103152,"launches":3,"timeline":[{"name":"a","waitMs":453,"committedMs":725},{"name":"b","waitMs":927,"committedMs":1201},{"name":"c","waitMs":1379,"committedMs":1652}]}
+# Subtest: isolated queue: each Task 1 commits exactly once, mode 1
+ok 113 - isolated queue: each Task 1 commits exactly once, mode 1
+  ---
+  duration_ms: 2562.11987
+  type: 'test'
+  ...
+# {"mode":1,"elapsedMs":2313,"peakKiB":102784,"launches":3,"timeline":[{"name":"c","waitMs":594,"committedMs":864},{"name":"a","waitMs":1252,"committedMs":1529},{"name":"b","waitMs":1856,"committedMs":2131}]}
+# Subtest: isolated queue: each Task 1 commits exactly once, mode 2
+ok 114 - isolated queue: each Task 1 commits exactly once, mode 2
+  ---
+  duration_ms: 2448.583228
+  type: 'test'
+  ...
+# {"mode":2,"elapsedMs":2168,"peakKiB":112900,"launches":3,"timeline":[{"name":"c","waitMs":652,"committedMs":1172},{"name":"a","waitMs":880,"committedMs":1157},{"name":"b","waitMs":1705,"committedMs":1975}]}
+# Subtest: exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+ok 115 - exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+  ---
+  duration_ms: 2845.255195
+  type: 'test'
+  ...
+# Subtest: review: a commit deleting an open checkbox must not trigger a transfer or advance the plan
+ok 116 - review: a commit deleting an open checkbox must not trigger a transfer or advance the plan
+  ---
+  duration_ms: 885.428289
+  type: 'test'
+  ...
+# Subtest: review: a commit marking another task cannot skip that task on restart
+ok 117 - review: a commit marking another task cannot skip that task on restart
+  ---
+  duration_ms: 963.672089
+  type: 'test'
+  ...
+# Subtest: limited assignment prompt bounds checks and yields before heavy work without penalty
+ok 118 - limited assignment prompt bounds checks and yields before heavy work without penalty
+  ---
+  duration_ms: 1481.33737
+  type: 'test'
+  ...
+# Subtest: limited assignment stops admitting neighbours after local config revocation
+ok 119 - limited assignment stops admitting neighbours after local config revocation
+  ---
+  duration_ms: 2029.844589
+  type: 'test'
+  ...
+# Subtest: limited assignment with an unapproved commit requires review before transfer
+ok 120 - limited assignment with an unapproved commit requires review before transfer
+  ---
+  duration_ms: 1069.546061
+  type: 'test'
+  ...
+# Subtest: panel isolation keeps the live checkout untouched until verified and preserves staged hunks
+ok 121 - panel isolation keeps the live checkout untouched until verified and preserves staged hunks
+  ---
+  duration_ms: 1958.280694
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with extra and never sends
+ok 122 - panel isolation preserves work on conflict with extra and never sends
+  ---
+  duration_ms: 1737.421268
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with foreign and never sends
+ok 123 - panel isolation preserves work on conflict with foreign and never sends
+  ---
+  duration_ms: 1702.760914
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with head and never sends
+ok 124 - panel isolation preserves work on conflict with head and never sends
+  ---
+  duration_ms: 1793.880335
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with revoked and never sends
+ok 125 - panel isolation preserves work on conflict with revoked and never sends
+  ---
+  duration_ms: 1680.961601
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with merge and never sends
+ok 126 - panel isolation preserves work on conflict with merge and never sends
+  ---
+  duration_ms: 1841.757429
+  type: 'test'
+  ...
+# Subtest: panel isolation falls back to solo on an already changed destination
+ok 127 - panel isolation falls back to solo on an already changed destination
+  ---
+  duration_ms: 1829.005507
+  type: 'test'
+  ...
+# Subtest: panel isolation cannot overwrite a change hidden by assume-unchanged
+ok 128 - panel isolation cannot overwrite a change hidden by assume-unchanged
+  ---
+  duration_ms: 1724.252724
+  type: 'test'
+  ...
+# Subtest: panel isolation refuses swapped checkboxes belonging to a different task
+ok 129 - panel isolation refuses swapped checkboxes belonging to a different task
+  ---
+  duration_ms: 1188.730722
+  type: 'test'
+  ...
+# Subtest: panel isolation falls back once when Git cannot create a worktree
+ok 130 - panel isolation falls back once when Git cannot create a worktree
+  ---
+  duration_ms: 937.897768
+  type: 'test'
+  ...
+# Subtest: panel recovery: simultaneous completion and owner pause, first panel
+ok 131 - panel recovery: simultaneous completion and owner pause, first panel
+  ---
+  duration_ms: 4343.778684
+  type: 'test'
+  ...
+# Subtest: panel recovery: simultaneous completion and owner pause, first a
+ok 132 - panel recovery: simultaneous completion and owner pause, first a
+  ---
+  duration_ms: 4460.19724
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash before commit or transfer, no second assignment
+ok 133 - panel recovery: crash before commit or transfer, no second assignment
+  ---
+  duration_ms: 1859.649036
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash after commit or transfer, no second assignment
+ok 134 - panel recovery: crash after commit or transfer, no second assignment
+  ---
+  duration_ms: 2638.754235
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash sending commit or transfer, no second assignment
+ok 135 - panel recovery: crash sending commit or transfer, no second assignment
+  ---
+  duration_ms: 3210.056565
+  type: 'test'
+  ...
+# Subtest: panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+ok 136 - panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+  ---
+  duration_ms: 3567.731952
+  type: 'test'
+  ...
+# Subtest: panel refuses a dirty initial checkout before the executor starts
+ok 137 - panel refuses a dirty initial checkout before the executor starts
+  ---
+  duration_ms: 1160.248121
+  type: 'test'
+  ...
+# Subtest: panel keeps its bounded prompt even when the owner enables just one slot
+ok 138 - panel keeps its bounded prompt even when the owner enables just one slot
+  ---
+  duration_ms: 1815.991602
+  type: 'test'
+  ...
+# {
+#   names: [ 'analysis', 'panel' ],
+#   ms: 2645,
+#   peakKiB: 236472,
+#   times: [ [ 782, 1309 ], [ 1235, 1664 ] ],
+#   overlap: 74
+# }
+# Subtest: policy trial: concurrent executors, first analysis
+ok 139 - policy trial: concurrent executors, first analysis
+  ---
+  duration_ms: 2966.575931
+  type: 'test'
+  ...
+# {
+#   names: [ 'panel', 'analysis' ],
+#   ms: 2573,
+#   peakKiB: 241388,
+#   times: [ [ 814, 1512 ], [ 1065, 1140 ] ],
+#   overlap: 75
+# }
+# { seconds: 0, swap: 0, memoryMiB: 4000, result: 'swap' }
+# { seconds: 60, swap: 0, memoryMiB: 4000, result: 'sampling' }
+# { seconds: 90, swap: 0, memoryMiB: 4000, result: 'panel' }
+# { seconds: 91, swap: 1, memoryMiB: 4000, result: 'swap' }
+# { seconds: 150, swap: 1, memoryMiB: 4000, result: 'swap' }
+# { seconds: 151, swap: 1, memoryMiB: 4000, result: 'sampling' }
+# { seconds: 181, swap: 1, memoryMiB: 4000, result: 'panel' }
+# { seconds: 182, swap: 1, memoryMiB: 1100, result: 'memory' }
+# { seconds: 183, swap: 1, memoryMiB: 500, result: 'critical-memory' }
+# local edit: panel-dirty, reports 4/5: solo, policy at 3600001 ms: solo first
+# Subtest: policy trial: concurrent executors, first panel
+ok 140 - policy trial: concurrent executors, first panel
+  ---
+  duration_ms: 2891.918877
+  type: 'test'
+  ...
+# Subtest: policy trial: swap, recovery, low memory, solo exclusions and drain
+ok 141 - policy trial: swap, recovery, low memory, solo exclusions and drain
+  ---
+  duration_ms: 1395.575532
+  type: 'test'
+  ...
+# {
+#   names: [ 'analysis', 'tests' ],
+#   memoryMiB: 1024,
+#   readPages: 11,
+#   overlap: 365
+# }
+# Subtest: policy trial: light processes overlap at 1024 MiB after a small read, first analysis
+ok 142 - policy trial: light processes overlap at 1024 MiB after a small read, first analysis
+  ---
+  duration_ms: 1331.788907
+  type: 'test'
+  ...
+# {
+#   names: [ 'tests', 'analysis' ],
+#   memoryMiB: 1024,
+#   readPages: 11,
+#   overlap: 291
+# }
+# Subtest: policy trial: light processes overlap at 1024 MiB after a small read, first tests
+ok 143 - policy trial: light processes overlap at 1024 MiB after a small read, first tests
+  ---
+  duration_ms: 1436.890602
+  type: 'test'
+  ...
+# Subtest: policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues
+ok 144 - policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues
+  ---
+  duration_ms: 1428.567726
+  type: 'test'
+  ...
+# Subtest: panel isolation checks local changes to read-only test inputs before preparing a worktree
+ok 145 - panel isolation checks local changes to read-only test inputs before preparing a worktree
+  ---
+  duration_ms: 1855.355614
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, next task
+ok 146 - review: development commit protects plan and journal, next task
+  ---
+  duration_ms: 976.958507
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, journal
+ok 147 - review: development commit protects plan and journal, journal
+  ---
+  duration_ms: 1017.509352
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, append
+ok 148 - review: development commit protects plan and journal, append
+  ---
+  duration_ms: 1736.446528
+  type: 'test'
+  ...
+# Subtest: two consecutive partial commits preserve owner bytes and release the repository
+ok 149 - two consecutive partial commits preserve owner bytes and release the repository
+  ---
+  duration_ms: 5275.957591
+  type: 'test'
+  ...
+# Subtest: two consecutive partial commits preserve owner bytes and release the repository with multiple hunks
+ok 150 - two consecutive partial commits preserve owner bytes and release the repository with multiple hunks
+  ---
+  duration_ms: 5376.109265
+  type: 'test'
+  ...
+# Subtest: owner proof rejects captured
+ok 151 - owner proof rejects captured
+  ---
+  duration_ms: 1471.432583
+  type: 'test'
+  ...
+# Subtest: owner proof rejects staged
+ok 152 - owner proof rejects staged
+  ---
+  duration_ms: 1587.343475
+  type: 'test'
+  ...
+# Subtest: owner proof rejects transient
+ok 153 - owner proof rejects transient
+  ---
+  duration_ms: 1115.730772
+  type: 'test'
+  ...
+# Subtest: owner proof rejects untracked
+ok 154 - owner proof rejects untracked
+  ---
+  duration_ms: 1075.354129
+  type: 'test'
+  ...
+# Subtest: owner proof rejects binary
+ok 155 - owner proof rejects binary
+  ---
+  duration_ms: 1095.833119
+  type: 'test'
+  ...
+# Subtest: owner proof rejects symlink
+ok 156 - owner proof rejects symlink
+  ---
+  duration_ms: 1089.979679
+  type: 'test'
+  ...
+# Subtest: owner proof rejects rename
+ok 157 - owner proof rejects rename
+  ---
+  duration_ms: 1198.515978
+  type: 'test'
+  ...
+# Subtest: owner proof rejects deleted
+ok 158 - owner proof rejects deleted
+  ---
+  duration_ms: 1291.58807
+  type: 'test'
+  ...
+# Subtest: owner proof rejects mode
+ok 159 - owner proof rejects mode
+  ---
+  duration_ms: 1141.938759
+  type: 'test'
+  ...
+# Subtest: owner proof rejects same-stat capture
+ok 160 - owner proof rejects same-stat capture
+  ---
+  duration_ms: 1279.500558
+  type: 'test'
+  ...
+# Subtest: owner proof rejects ambiguous context
+ok 161 - owner proof rejects ambiguous context
+  ---
+  duration_ms: 1149.146987
+  type: 'test'
+  ...
+# Subtest: cross-project dispatcher runs two unmarked development tasks concurrently
+ok 162 - cross-project dispatcher runs two unmarked development tasks concurrently
+  ---
+  duration_ms: 1611.674343
+  type: 'test'
+  ...
+# Subtest: experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged
+ok 163 - experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged
+  ---
+  duration_ms: 1.59485
+  type: 'test'
+  ...
+# Subtest: af08ace → 96f33f3 executor fixes staged logs before its only commit
+ok 164 - af08ace → 96f33f3 executor fixes staged logs before its only commit
+  ---
+  duration_ms: 5603.812076
+  type: 'test'
+  ...
+# Subtest: 33bafb1 → 6d664d6 stops before fc877c5, another repository finishes
+ok 165 - 33bafb1 → 6d664d6 stops before fc877c5, another repository finishes
+  ---
+  duration_ms: 2191.382496
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 166 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 29.500925
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 167 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 5.853079
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 168 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 8.374807
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 169 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 7.228821
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 170 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 16.335811
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 171 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 4.94117
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 172 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 4.083049
+  type: 'test'
+  ...
+# Subtest: явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+ok 173 - явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+  ---
+  duration_ms: 4.882565
+  type: 'test'
+  ...
+# Subtest: адрес принадлежит выбранному результату и точному свидетельству в этой среде
+ok 174 - адрес принадлежит выбранному результату и точному свидетельству в этой среде
+  ---
+  duration_ms: 9.151111
+  type: 'test'
+  ...
+# Subtest: light requires a separate line immediately after the heading and stays out of task text
+ok 175 - light requires a separate line immediately after the heading and stays out of task text
+  ---
+  duration_ms: 16.039213
+  type: 'test'
+  ...
+# Subtest: one slot by default, explicit observation can recommend but never assign a neighbour
+ok 176 - one slot by default, explicit observation can recommend but never assign a neighbour
+  ---
+  duration_ms: 208.833593
+  type: 'test'
+  ...
+# Subtest: validate settings, fail closed on invalid thresholds
+ok 177 - validate settings, fail closed on invalid thresholds
+  ---
+  duration_ms: 1.145917
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 0% allows 0
+ok 178 - weekly primary only, remaining 0% allows 0
+  ---
+  duration_ms: 72.078538
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 4% allows 0
+ok 179 - weekly primary only, remaining 4% allows 0
+  ---
+  duration_ms: 106.754891
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 5% allows 1
+ok 180 - weekly primary only, remaining 5% allows 1
+  ---
+  duration_ms: 148.598581
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 11% allows 1
+ok 181 - weekly primary only, remaining 11% allows 1
+  ---
+  duration_ms: 130.324105
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 19.9% allows 1
+ok 182 - weekly primary only, remaining 19.9% allows 1
+  ---
+  duration_ms: 153.912835
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 20% allows 2
+ok 183 - weekly primary only, remaining 20% allows 2
+  ---
+  duration_ms: 163.187579
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 89% allows 2
+ok 184 - weekly primary only, remaining 89% allows 2
+  ---
+  duration_ms: 151.169885
+  type: 'test'
+  ...
+# Subtest: smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+ok 185 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+  ---
+  duration_ms: 269.129128
+  type: 'test'
+  ...
+# Subtest: shared capacity and explicit refusal follow the quota key, login follows the account
+ok 186 - shared capacity and explicit refusal follow the quota key, login follows the account
+  ---
+  duration_ms: 353.670949
+  type: 'test'
+  ...
+# Subtest: only two approved light projects, including the already running one
+ok 187 - only two approved light projects, including the already running one
+  ---
+  duration_ms: 164.7682
+  type: 'test'
+  ...
+# Subtest: solo tasks drain the other slot even with a light marker and a third light project
+ok 188 - solo tasks drain the other slot even with a light marker and a third light project
+  ---
+  duration_ms: 371.886099
+  type: 'test'
+  ...
+# Subtest: a private solo request yields without penalty, drains and resumes before new light work
+ok 189 - a private solo request yields without penalty, drains and resumes before new light work
+  ---
+  duration_ms: 331.072344
+  type: 'test'
+  ...
+# Subtest: host needs stable samples, idle swap for 60s, and current measurements on all disks
+ok 190 - host needs stable samples, idle swap for 60s, and current measurements on all disks
+  ---
+  duration_ms: 102.219561
+  type: 'test'
+  ...
+# Subtest: completed work and uncertain writes cannot swallow a refusal for another plan
+ok 191 - completed work and uncertain writes cannot swallow a refusal for another plan
+  ---
+  duration_ms: 204.497947
+  type: 'test'
+  ...
+# Subtest: Claude panel data is reused without a model call and the plan API hides the marker
+ok 192 - Claude panel data is reused without a model call and the plan API hides the marker
+  ---
+  duration_ms: 342.625073
+  type: 'test'
+  ...
+# Subtest: exhausted window stays blocked until reset, even if sample ages, then only one
+ok 193 - exhausted window stays blocked until reset, even if sample ages, then only one
+  ---
+  duration_ms: 64.753976
+  type: 'test'
+  ...
+# Subtest: codexOnly never falls back to Claude and permits a solo planner on Codex
+ok 194 - codexOnly never falls back to Claude and permits a solo planner on Codex
+  ---
+  duration_ms: 121.115007
+  type: 'test'
+  ...
+# Subtest: reducing the configured maximum prevents a second start without interrupting the first
+ok 195 - reducing the configured maximum prevents a second start without interrupting the first
+  ---
+  duration_ms: 142.36675
+  type: 'test'
+  ...
+# Subtest: unknown data on either account cannot authorize a parallel fallback
+ok 196 - unknown data on either account cannot authorize a parallel fallback
+  ---
+  duration_ms: 195.07641
+  type: 'test'
+  ...
+# Subtest: a late or invalid host sample cannot keep a previous authorization
+ok 197 - a late or invalid host sample cannot keep a previous authorization
+  ---
+  duration_ms: 1.023261
+  type: 'test'
+  ...
+# Subtest: heavy shell commands in Markdown cannot override the solo requirement
+ok 198 - heavy shell commands in Markdown cannot override the solo requirement
+  ---
+  duration_ms: 0.5697
+  type: 'test'
+  ...
+# Subtest: owner settings take effect in admission without rewriting the configuration file
+ok 199 - owner settings take effect in admission without rewriting the configuration file
+  ---
+  duration_ms: 181.309692
+  type: 'test'
+  ...
+# Subtest: review: saved dashboard settings cannot override a reduced configuration maximum
+ok 200 - review: saved dashboard settings cannot override a reduced configuration maximum
+  ---
+  duration_ms: 139.086979
+  type: 'test'
+  ...
+# Subtest: review: enabling parallel work waits for a run started without the solo signal
+ok 201 - review: enabling parallel work waits for a run started without the solo signal
+  ---
+  duration_ms: 262.868548
+  type: 'test'
+  ...
+# Subtest: review: settings above the configured maximum are rejected without a write
+ok 202 - review: settings above the configured maximum are rejected without a write
+  ---
+  duration_ms: 61.906296
+  type: 'test'
+  ...
+# Subtest: vmstat sample includes both counters and the actual page size
+ok 203 - vmstat sample includes both counters and the actual page size
+  ---
+  duration_ms: 6.767218
+  type: 'test'
+  ...
+# Subtest: swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+ok 204 - swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+  ---
+  duration_ms: 1.121169
+  type: 'test'
+  ...
+# Subtest: swap window expires entire intervals and uses non-4K pages
+ok 205 - swap window expires entire intervals and uses non-4K pages
+  ---
+  duration_ms: 0.302548
+  type: 'test'
+  ...
+# Subtest: light monitor needs a full new window after invalid samples, discontinuities and restart
+ok 206 - light monitor needs a full new window after invalid samples, discontinuities and restart
+  ---
+  duration_ms: 2.167706
+  type: 'test'
+  ...
+# Subtest: light monitor keeps implicit memory separate from saved settings and owner limits
+ok 207 - light monitor keeps implicit memory separate from saved settings and owner limits
+  ---
+  duration_ms: 114.084907
+  type: 'test'
+  ...
+# (node:21329) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+ok 208 - snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+  ---
+  duration_ms: 611.952912
+  type: 'test'
+  ...
+# Assignment fields: account, allowSolo, attempt, executor, finishedAt, heartbeatAt, lastOutputAt, locks, maxAttempts, model, planHash, planId, planPath, planTitle, process, profile, progressPath, project, projectDir, pushStatus, reports, revision, runId, startedAt, taskId, taskTitle, tmpDir, total, workerNumber, workload
+# Subtest: one assignment transaction reserves a free number, including after 2 → 1 → 2
+ok 209 - one assignment transaction reserves a free number, including after 2 → 1 → 2
+  ---
+  duration_ms: 443.256479
+  type: 'test'
+  ...
+# Subtest: empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+ok 210 - empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+  ---
+  duration_ms: 382.129222
+  type: 'test'
+  ...
+# Subtest: global pause and exclusive work affect only available slots, no scheduler side effects
+ok 211 - global pause and exclusive work affect only available slots, no scheduler side effects
+  ---
+  duration_ms: 191.952878
+  type: 'test'
+  ...
+# Subtest: two legacy runs have no known numbers and stale controls cannot revive a lost observation
+ok 212 - two legacy runs have no known numbers and stale controls cannot revive a lost observation
+  ---
+  duration_ms: 260.242492
+  type: 'test'
+  ...
+# Subtest: observation records only changes, closes gaps at the last heartbeat and bounds growth
+ok 213 - observation records only changes, closes gaps at the last heartbeat and bounds growth
+  ---
+  duration_ms: 146.747368
+  type: 'test'
+  ...
+# Subtest: scheduler distinguishes CPU, configuration, quota, login and local plan holds
+ok 214 - scheduler distinguishes CPU, configuration, quota, login and local plan holds
+  ---
+  duration_ms: 212.08426
+  type: 'test'
+  ...
+# Subtest: dispatcher records a quota wait and a clean stop without recording account names
+ok 215 - dispatcher records a quota wait and a clean stop without recording account names
+  ---
+  duration_ms: 460.719256
+  type: 'test'
+  ...
+# Subtest: unchanged polls do not write, a policy change with the same reason is recorded
+ok 216 - unchanged polls do not write, a policy change with the same reason is recorded
+  ---
+  duration_ms: 2102.925209
+  type: 'test'
+  ...
+# Subtest: abrupt loss and restart preserve the same attempt, graceful stop ends observation
+ok 217 - abrupt loss and restart preserve the same attempt, graceful stop ends observation
+  ---
+  duration_ms: 1283.649979
+  type: 'test'
+  ...
+1..217
+# tests 217
+# suites 0
+# pass 217
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 186896.797191
+exit=0

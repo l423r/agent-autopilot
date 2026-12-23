@@ -1,0 +1,53 @@
+2026-12-23T17:56:40Z
+TZ=UTC TMPDIR=logs/nightly-tmp node=v22.23.3 git=git version 2.43.0 OS=Linux x86_64 build=source
+fddbde3066b2a994b516d86e23f6923beba0abb0
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/queue.mjs
+ M lib/worker-budget.mjs
+ M lib/worker-resources.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-state.mjs
+?? test/nightly-schedule.test.mjs
+b95579dae24b9da662e2fd56f478a4072f4c12eb385cfe78264573c3be9507ff  lib/evening-queue.mjs
+3cfad73042088dae2b1cef0ca28dfabba5c40618d0449c031199f4d37dca45bc  lib/dispatcher.mjs
+04a5161ca34375318152634acdf81156a495dd2ffd9b98a26c0634ca8f3bf8ff  lib/queue.mjs
+57aac7db480b1e8f9cb807f6a88fa8ec4b3f4176fd24c1883cf9c11f4b1ecfb3  lib/worker-state.mjs
+4d7ca0b78902a7cec3c0c715702bfa420be96fdf5f7c4599587a2cd51fcc0b71  lib/worker-snapshot.mjs
+940368a7b30c90fdea416da047e0e749be5945f4860d58128cf4b183ef9d0222  lib/worker-budget.mjs
+18ca46f21463017e68bad0e0f8c4e75e8b07149619b7cb83e82117925df1e98d  lib/worker-resources.mjs
+4f58869b937ec36cb4ae42c0e1ed76bb8f1f731d36a2b8384e6682b5cee23bdb  test/nightly-schedule.test.mjs
+node --test --test-name-pattern='^nightly dispatcher starts waiting work immediately when the project becomes free$' test/nightly-schedule.test.mjs
+TAP version 13
+# Subtest: nightly dispatcher starts waiting work immediately when the project becomes free
+not ok 1 - nightly dispatcher starts waiting work immediately when the project becomes free
+  ---
+  duration_ms: 1396.341652
+  type: 'test'
+  location: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:371:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:388:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1754.692064
+exit=1
