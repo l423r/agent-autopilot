@@ -68,6 +68,29 @@ test('GET combines live rollback evidence, latest three results and separate act
   assert.deepEqual(contents(cfg.stateDir), before);
 });
 
+test('Обзор различает версии с общим длинным началом и скрывает небезопасные подписи', async t => {
+  const { cfg, base, a, write } = await panel(t);
+  const target = { ...a, progressPath: 'a.progress.md' };
+  write(a, '# Готово\n### Task 1: Итог\n- [x] Шаг');
+  const record = {
+    version: 1, planId: planIdFor(a), at: at(1), results: [], checks: [],
+    findings: [], links: [], nextSteps: [], client: { results: [], nextSteps: [] },
+    deployments: ['v1', 'v2', '/private/file'].map(suffix => ({
+      environment: 'demo', version: 'build.2026.'.repeat(18) + ' ' + suffix,
+      status: 'confirmed', at: at(1), evidence: ['proof'],
+    })),
+  };
+  write({ ...a, planPath: target.progressPath }, '\n```report-result\n' + JSON.stringify(record) + '\n```\n');
+  assert.equal(completeReport(cfg, target, { completedAt: at(2) }).status, 'ready');
+  const { results } = await (await fetch(base + '/api/overview')).json();
+  const versions = results.items[0].deployments.map(d => d.version);
+  assert.equal(versions.length, 3);
+  assert.equal(versions[2], null);
+  assert.notEqual(versions[0], versions[1]);
+  assert.match(versions[0], /v1/);
+  assert.match(versions[1], /v2/);
+});
+
 test('temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control', async t => {
   const f = await panel(t);
   const { cfg, a, b, write } = f;

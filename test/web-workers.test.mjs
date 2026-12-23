@@ -44,6 +44,19 @@ const post = (base, command) => fetch(base + '/api/workers/command', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command),
 });
 
+test('карточка видит запуск при завершающем слеше в каталоге проекта', async t => {
+  const { cfg, initial, base, bytes } = await fixture(t);
+  cfg.projects[1].projectDir += '/';
+  assignRun(cfg.stateDir, initial.version, {
+    planId: initial.queue[1], taskId: 'Task 1', revision: 'head', tmpDir: '/unused',
+  });
+  const before = bytes();
+  const projects = await (await fetch(base + '/api/projects')).json();
+  assert.deepEqual(projects.find(p => p.name === 'beta').runningPlans, ['plan.md']);
+  assert.deepEqual(projects.find(p => p.name === 'alpha').runningPlans, []);
+  assert.equal(bytes(), before);
+});
+
 test('worker cards preserve current and waiting runs, and commands address one version and plan', async t => {
   const { cfg, initial, base, state, bytes } = await fixture(t);
   const [alpha, beta, gamma] = initial.queue;

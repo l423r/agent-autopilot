@@ -1,0 +1,364 @@
+TAP version 13
+# Subtest: local decision policy stays pinned to the daemon without becoming an operator input
+not ok 1 - local decision policy stays pinned to the daemon without becoming an operator input
+  ---
+  duration_ms: 1544.857227
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/system-curator-release.test.mjs:27:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Command failed: /usr/bin/node --input-type=module -e await import("./lib/dispatcher.mjs")
+    file:///var/tmp/sc-k1PKF6/release/next/lib/decide.mjs:3
+    import { validDecisionDetails } from './step-progress.mjs';
+             ^^^^^^^^^^^^^^^^^^^^
+    SyntaxError: The requested module './step-progress.mjs' does not provide an export named 'validDecisionDetails'
+        at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+        at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+        at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+        at async file:///var/tmp/sc-k1PKF6/release/next/[eval1]:1:1
+
+    Node.js v22.23.3
+
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+    async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+    async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    async file:///var/tmp/sc-k1PKF6/release/next/[eval1]:1:1
+    genericNodeError (node:internal/errors:983:15)
+    wrappedFn (node:internal/errors:537:14)
+    checkExecSyncError (node:child_process:916:11)
+    execFileSync (node:child_process:952:15)
+    command (file:///var/tmp/release-source-Qc7bvq/scripts/system-curator-release.mjs:96:41)
+    build (file:///var/tmp/release-source-Qc7bvq/scripts/system-curator-release.mjs:214:5)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/system-curator-release.test.mjs:34:20)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: worker history ships matching modules in the daemon and executor, preserving the rollback base
+not ok 2 - worker history ships matching modules in the daemon and executor, preserving the rollback base
+  ---
+  duration_ms: 1821.018155
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/system-curator-release.test.mjs:63:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    lib/worker-state.mjs
+    + actual - expected
+
+    + 'bd979cf3fa8a9bcf1b6b89e16a154faefdd59157fdc27fcb77381da8abbdda79'
+    - '4bde7685ef45ca7bc9a32e3738b0b601ca2c24fbbcf2c6385561e594aae839c1'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '4bde7685ef45ca7bc9a32e3738b0b601ca2c24fbbcf2c6385561e594aae839c1'
+  actual: 'bd979cf3fa8a9bcf1b6b89e16a154faefdd59157fdc27fcb77381da8abbdda79'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/system-curator-release.test.mjs:71:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: parallel package has a distinct digest and only the reviewed changes over Git isolation
+not ok 3 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+  ---
+  duration_ms: 1983.84145
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/system-curator-release.test.mjs:899:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    ... Skipped lines
+
+      '// Attempt-local tracker. Only the public snapshot goes into state.json.\n' +
+        'const RECENT_RESULTS = 3;\n' +
+        'const MAX_SUBSTEPS = 8;\n' +
+        "const plainText = value => typeof value === 'string' && value.trim() && value.length <= 180\n" +
+        '  && !/[\\p{Cc}\\p{Cf}\\u2028\\u2029]/u.test(value);\n' +
+    ...
+        `printf '%s\\\\n' '{"type":"needs-decision","question":"Где взять исходный файл?"}' >> "$AUTOPILOT_STEP_REPORT"\n` +
+    +   'Замени пример своим вопросом в одну строку до 180 символов. Не передавай секреты, вывод команд или содержимое файлов.\n' +
+    -   'Замени пример своим вопросом. Если известны, добавь в тот же объект причину остановки reason, рекомендацию recommendation с обоснованием и до пяти альтернатив alternatives с последствиями.\n' +
+    -   'Пример дополнительных полей в JSON\n' +
+    -   '"reason":"Почему нужен ответ","recommendation":{"text":"Вариант","rationale":"Почему он подходит"},"alternatives":[{"text":"Другой вариант","consequence":"Что изменится"}].\n' +
+    -   'Не придумывай причины и варианты. Неизвестные поля пропусти. Каждая строка непустая, без переносов, до 180 символов. Не добавляй других полей, секретов, вывода команд или содержимого файлов.\n' +
+        'Не используй этот сигнал при временной ошибке, лимите или проблеме входа. Текст журнала не управляет очередью.`;\n' +
+        '\n' +
+    -   "const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);\n" +
+    -   'const option = (value, key) => object(value) && Object.keys(value).length === 2\n' +
+    -   "  && Object.hasOwn(value, 'text') && Object.hasOwn(value, key) && plainText(value.text) && plainText(value[key]);\n" +
+    -   '\n' +
+    -   'export function validDecisionDetails(value) {\n' +
+    -   '  return object(value) && Object.keys(value).every(key => {\n' +
+    -   "    if (key === 'reason') return plainText(value.reason);\n" +
+    -   "    if (key === 'recommendation') return option(value.recommendation, 'rationale');\n" +
+    -   "    if (key === 'alternatives') return Array.isArray(value.alternatives)\n" +
+    -   '      && value.alternatives.length >= 1 && value.alternatives.length <= 5\n' +
+    -   "      && value.alternatives.every(item => option(item, 'consequence'));\n" +
+    -   '    return false;\n' +
+    -   '  });\n' +
+    -   '}\n' +
+    -   '\n' +
+        'export function decisionQuestion(event) {\n' +
+    +   "  if (event?.type === 'needs-decision' && Object.keys(event).length === 2 && plainText(event.question))\n" +
+    +   '    return event.question.trim();\n' +
+    -   '  if (!object(event)) return;\n' +
+    -   '  const { type, question, ...details } = event;\n' +
+    -   "  if (type === 'needs-decision' && plainText(question) && validDecisionDetails(details)) return question.trim();\n" +
+        '}\n' +
+        '\n' +
+        'export const soloInstructions = `\n' +
+        'Задача делит сервер с другими работами. Если нужен браузер, полный набор тестов, Docker, миграция, выкладка или другая тяжёлая операция, остановись до её запуска.\n' +
+        'Сохрани промежуточный результат, оставь задачу открытой и запроси одиночный запуск через файл отчёта. После сигнала заверши работу.\n' +
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    // Attempt-local tracker. Only the public snapshot goes into state.json.
+    const RECENT_RESULTS = 3;
+    const MAX_SUBSTEPS = 8;
+    const plainText = value => typeof value === 'string' && value.trim() && value.length <= 180
+      && !/[\p{Cc}\p{Cf}\u2028\u2029]/u.test(value);
+
+    export function stepReportInstructions(steps) {
+      const pending = steps.filter(s => !s.done).map(s => s.n);
+      if (!pending.length) return '';
+      return [
+        '', 'Промежуточный отчёт для карточки «Сейчас». Используй shell-вызовы этой сессии, не запускай отдельную модель.',
+        `Номера открытых чекбоксов задачи сверху вниз: ${pending.join(', ')}. Нумерация с 1, закрытые чекбоксы пропускай, не перенумеровывая.`,
+        ...(steps.length === 1 ? [
+          'Если единственный чекбокс требует долгой работы, перед первым действием запиши 2–8 фактических подшагов и дальше используй их номера.',
+          'Пример команды: printf \'%s\\n\' \'{"type":"steps","steps":["Воспроизвести ошибку","Исправить","Проверить"]}\' >> "$AUTOPILOT_STEP_REPORT"',
+        ] : []),
+        'В начале шага назови конкретное действие и объект простыми словами, при завершении запиши наблюдаемый результат.',
+        'printf \'%s\\n\' \'{"type":"start","step":1,"text":"Проверяю очередь на телефоне"}\' >> "$AUTOPILOT_STEP_REPORT"',
+        'printf \'%s\\n\' \'{"type":"done","step":1,"text":"Кнопка возврата доступна при ширине 390 px"}\' >> "$AUTOPILOT_STEP_REPORT"',
+        'Подставляй подходящие номер и текст (одна строка, до 180 символов). Веди один шаг за раз. Если действие внутри шага изменилось, передай новый start с тем же номером.',
+        'Не записывай вывод команд, содержимое файлов или секреты. Долгую проверку назови перед запуском. Если переменная AUTOPILOT_STEP_REPORT не задана или запись не удалась, продолжай работу.',
+        'Эти отчёты не меняют план и не заменяют проверки, журнал, финальные галочки или коммит.', '',
+      ].join('\n');
+    }
+
+    export function trackSteps(steps) {
+      let total = steps.length;
+      const completed = new Set(steps.filter(s => s.done).map(s => s.n));
+      const initial = total ? { completed: completed.size, total } : undefined;
+      let declared = false;
+      let activeStep = null;
+      let lastAction = null;
+      let actions = new Set();
+      let recentResults = [];
+
+      function report(event, at) {
+        if (!event || typeof event !== 'object') return;
+        const { type, step, text } = event;
+        if (type === 'steps') {
+          if (declared || total !== 1 || activeStep || completed.size
+            || !Array.isArray(event.steps) || event.steps.length < 2 || event.steps.length > MAX_SUBSTEPS
+            || !event.steps.every(plainText) || Object.keys(event).length !== 2
+            || new Set(event.steps.map(s => s.trim())).size !== event.steps.length) return;
+          declared = true;
+          total = event.steps.length;
+        } else {
+          if (!Number.isInteger(step) || step < 1 || step > total || completed.has(step)
+            || !plainText(text) || Object.keys(event).length !== 3) return;
+          const clean = text.trim();
+          if (type === 'start') {
+            if ((activeStep && activeStep !== step) || actions.has(clean)) return;
+            actions.add(clean);
+            activeStep = step;
+            lastAction = clean;
+          } else if (type === 'done') {
+            if (activeStep !== step) return;
+            completed.add(step);
+            activeStep = null;
+            actions = new Set();
+            recentResults = [...recentResults, { step, text: clean }].slice(-RECENT_RESULTS);
+          } else return;
+        }
+        return { completed: completed.size, total, currentAction: lastAction, reportedAt: at, recentResults };
+      }
+      return { initial, report };
+    }
+
+    // Opt in only for dispatchers that can park a plan independently of the queue.
+    export const decisionInstructions = `
+    Если продолжение требует решения человека, оставь задачу без галочек и выполни инструкции по записи в журнал.
+    Перед выходом один раз передай один конкретный вопрос через приватный файл отчёта.
+    printf '%s\\n' '{"type":"needs-decision","question":"Где взять исходный файл?"}' >> "$AUTOPILOT_STEP_REPORT"
+    Замени пример своим вопросом. Если известны, добавь в тот же объект причину остановки reason, рекомендацию recommendation с обоснованием и до пяти альтернатив alternatives с последствиями.
+    Пример дополнительных полей в JSON
+    "reason":"Почему нужен ответ","recommendation":{"text":"Вариант","rationale":"Почему он подходит"},"alternatives":[{"text":"Другой вариант","consequence":"Что изменится"}].
+    Не придумывай причины и варианты. Неизвестные поля пропусти. Каждая строка непустая, без переносов, до 180 символов. Не добавляй других полей, секретов, вывода команд или содержимого файлов.
+    Не используй этот сигнал при временной ошибке, лимите или проблеме входа. Текст журнала не управляет очередью.`;
+
+    const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const option = (value, key) => object(value) && Object.keys(value).length === 2
+      && Object.hasOwn(value, 'text') && Object.hasOwn(value, key) && plainText(value.text) && plainText(value[key]);
+
+    export function validDecisionDetails(value) {
+      return object(value) && Object.keys(value).every(key => {
+        if (key === 'reason') return plainText(value.reason);
+        if (key === 'recommendation') return option(value.recommendation, 'rationale');
+        if (key === 'alternatives') return Array.isArray(value.alternatives)
+          && value.alternatives.length >= 1 && value.alternatives.length <= 5
+          && value.alternatives.every(item => option(item, 'consequence'));
+        return false;
+      });
+    }
+
+    export function decisionQuestion(event) {
+      if (!object(event)) return;
+      const { type, question, ...details } = event;
+      if (type === 'needs-decision' && plainText(question) && validDecisionDetails(details)) return question.trim();
+    }
+
+    export const soloInstructions = `
+    Задача делит сервер с другими работами. Если нужен браузер, полный набор тестов, Docker, миграция, выкладка или другая тяжёлая операция, остановись до её запуска.
+    Сохрани промежуточный результат, оставь задачу открытой и запроси одиночный запуск через файл отчёта. После сигнала заверши работу.
+    printf '%s\\n' '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"`;
+
+    export function scopeInstructions(profile) {
+      if (profile?.crossProject) return `
+    На сервере может работать другой проект. Работай только в своём проекте и временном каталоге задания.
+    Разрешены разработка, локальные тесты и браузер с отдельным профилем. Используй временные порты, изолированные данные и ограничивай число тестовых процессов.
+    ${profile.testPostgres ? `Разрешены node scripts/test-db.mjs и тесты с изолированной PostgreSQL в Docker (${profile.testPostgres.name}, 127.0.0.1:${profile.testPostgres.port}). Разрешены создание, миграции и удаление только своих одноразовых тестовых БД через test/helpers.mjs. Не меняй эти скрипты, контейнер, настройки Docker и чужие базы. Если условия изменились, остановись.
+    ${profile.testPostgres.restore ? 'В составе npm test разрешены также проверенные тесты test/deploy.test.mjs с deploy/backup.sh и временной БД sits_restore_check на этом же тестовом порту. Не изменяй эти файлы, не запускай два набора в одном проекте одновременно. При изменении входных условий запроси одиночный запуск.' : ''}
+    Перед любыми другими операциями Docker или миграциями` : 'Перед обращением к Docker или миграцией'}, доступом к общим службам, боевым данным, выкладкой, перезапуском или изменением общего окружения остановись. При нехватке ресурсов также остановись.
+    Сохрани промежуточный результат, оставь задачу открытой и запроси одиночный запуск. После сигнала заверши работу.
+    printf '%s\\n' '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"`;
+      if (!profile || profile.kind === 'solo') return '';
+      const scope = profile.paths ? 'Разрешённые файлы для разработки — ' + profile.paths.join(', ')
+        : 'Допускаются только анализ и документация. Код и тесты не изменяй';
+      const checks = profile.checks.length ? profile.checks.join(', ') : 'только чтение и статический анализ';
+      return `
+    Ограничения совместного запуска имеют приоритет над требованиями проекта.
+    ${scope}. Дополнительно разрешены галочки своей задачи и дополнение журнала плана.
+    Допустимые проверки — ${checks}. Если нужен другой файл, проверка, порт или ресурс, перед этим запроси needs-solo.
+    ${profile.kind === 'panel' ? 'Работай только в текущем временном дереве. Тестовые данные и логи храни в TMPDIR. Используй AUTOPILOT_CONFIG и только временные порты на 127.0.0.1 (порт 0). Для временного Caddy отключи admin и auto_https. Не обращайся к рабочим данным, основному дереву или службам.' : ''}
+    Оставь дерево чистым, сохрани допустимые изменения локальным коммитом. Не меняй чужие файлы, ветки и службы.`;
+    }
+
+  actual: |-
+    // Attempt-local tracker. Only the public snapshot goes into state.json.
+    const RECENT_RESULTS = 3;
+    const MAX_SUBSTEPS = 8;
+    const plainText = value => typeof value === 'string' && value.trim() && value.length <= 180
+      && !/[\p{Cc}\p{Cf}\u2028\u2029]/u.test(value);
+
+    export function stepReportInstructions(steps) {
+      const pending = steps.filter(s => !s.done).map(s => s.n);
+      if (!pending.length) return '';
+      return [
+        '', 'Промежуточный отчёт для карточки «Сейчас». Используй shell-вызовы этой сессии, не запускай отдельную модель.',
+        `Номера открытых чекбоксов задачи сверху вниз: ${pending.join(', ')}. Нумерация с 1, закрытые чекбоксы пропускай, не перенумеровывая.`,
+        ...(steps.length === 1 ? [
+          'Если единственный чекбокс требует долгой работы, перед первым действием запиши 2–8 фактических подшагов и дальше используй их номера.',
+          'Пример команды: printf \'%s\\n\' \'{"type":"steps","steps":["Воспроизвести ошибку","Исправить","Проверить"]}\' >> "$AUTOPILOT_STEP_REPORT"',
+        ] : []),
+        'В начале шага назови конкретное действие и объект простыми словами, при завершении запиши наблюдаемый результат.',
+        'printf \'%s\\n\' \'{"type":"start","step":1,"text":"Проверяю очередь на телефоне"}\' >> "$AUTOPILOT_STEP_REPORT"',
+        'printf \'%s\\n\' \'{"type":"done","step":1,"text":"Кнопка возврата доступна при ширине 390 px"}\' >> "$AUTOPILOT_STEP_REPORT"',
+        'Подставляй подходящие номер и текст (одна строка, до 180 символов). Веди один шаг за раз. Если действие внутри шага изменилось, передай новый start с тем же номером.',
+        'Не записывай вывод команд, содержимое файлов или секреты. Долгую проверку назови перед запуском. Если переменная AUTOPILOT_STEP_REPORT не задана или запись не удалась, продолжай работу.',
+        'Эти отчёты не меняют план и не заменяют проверки, журнал, финальные галочки или коммит.', '',
+      ].join('\n');
+    }
+
+    export function trackSteps(steps) {
+      let total = steps.length;
+      const completed = new Set(steps.filter(s => s.done).map(s => s.n));
+      const initial = total ? { completed: completed.size, total } : undefined;
+      let declared = false;
+      let activeStep = null;
+      let lastAction = null;
+      let actions = new Set();
+      let recentResults = [];
+
+      function report(event, at) {
+        if (!event || typeof event !== 'object') return;
+        const { type, step, text } = event;
+        if (type === 'steps') {
+          if (declared || total !== 1 || activeStep || completed.size
+            || !Array.isArray(event.steps) || event.steps.length < 2 || event.steps.length > MAX_SUBSTEPS
+            || !event.steps.every(plainText) || Object.keys(event).length !== 2
+            || new Set(event.steps.map(s => s.trim())).size !== event.steps.length) return;
+          declared = true;
+          total = event.steps.length;
+        } else {
+          if (!Number.isInteger(step) || step < 1 || step > total || completed.has(step)
+            || !plainText(text) || Object.keys(event).length !== 3) return;
+          const clean = text.trim();
+          if (type === 'start') {
+            if ((activeStep && activeStep !== step) || actions.has(clean)) return;
+            actions.add(clean);
+            activeStep = step;
+            lastAction = clean;
+          } else if (type === 'done') {
+            if (activeStep !== step) return;
+            completed.add(step);
+            activeStep = null;
+            actions = new Set();
+            recentResults = [...recentResults, { step, text: clean }].slice(-RECENT_RESULTS);
+          } else return;
+        }
+        return { completed: completed.size, total, currentAction: lastAction, reportedAt: at, recentResults };
+      }
+      return { initial, report };
+    }
+
+    // Opt in only for dispatchers that can park a plan independently of the queue.
+    export const decisionInstructions = `
+    Если продолжение требует решения человека, оставь задачу без галочек и выполни инструкции по записи в журнал.
+    Перед выходом один раз передай один конкретный вопрос через приватный файл отчёта.
+    printf '%s\\n' '{"type":"needs-decision","question":"Где взять исходный файл?"}' >> "$AUTOPILOT_STEP_REPORT"
+    Замени пример своим вопросом в одну строку до 180 символов. Не передавай секреты, вывод команд или содержимое файлов.
+    Не используй этот сигнал при временной ошибке, лимите или проблеме входа. Текст журнала не управляет очередью.`;
+
+    export function decisionQuestion(event) {
+      if (event?.type === 'needs-decision' && Object.keys(event).length === 2 && plainText(event.question))
+        return event.question.trim();
+    }
+
+    export const soloInstructions = `
+    Задача делит сервер с другими работами. Если нужен браузер, полный набор тестов, Docker, миграция, выкладка или другая тяжёлая операция, остановись до её запуска.
+    Сохрани промежуточный результат, оставь задачу открытой и запроси одиночный запуск через файл отчёта. После сигнала заверши работу.
+    printf '%s\\n' '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"`;
+
+    export function scopeInstructions(profile) {
+      if (profile?.crossProject) return `
+    На сервере может работать другой проект. Работай только в своём проекте и временном каталоге задания.
+    Разрешены разработка, локальные тесты и браузер с отдельным профилем. Используй временные порты, изолированные данные и ограничивай число тестовых процессов.
+    ${profile.testPostgres ? `Разрешены node scripts/test-db.mjs и тесты с изолированной PostgreSQL в Docker (${profile.testPostgres.name}, 127.0.0.1:${profile.testPostgres.port}). Разрешены создание, миграции и удаление только своих одноразовых тестовых БД через test/helpers.mjs. Не меняй эти скрипты, контейнер, настройки Docker и чужие базы. Если условия изменились, остановись.
+    ${profile.testPostgres.restore ? 'В составе npm test разрешены также проверенные тесты test/deploy.test.mjs с deploy/backup.sh и временной БД sits_restore_check на этом же тестовом порту. Не изменяй эти файлы, не запускай два набора в одном проекте одновременно. При изменении входных условий запроси одиночный запуск.' : ''}
+    Перед любыми другими операциями Docker или миграциями` : 'Перед обращением к Docker или миграцией'}, доступом к общим службам, боевым данным, выкладкой, перезапуском или изменением общего окружения остановись. При нехватке ресурсов также остановись.
+    Сохрани промежуточный результат, оставь задачу открытой и запроси одиночный запуск. После сигнала заверши работу.
+    printf '%s\\n' '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"`;
+      if (!profile || profile.kind === 'solo') return '';
+      const scope = profile.paths ? 'Разрешённые файлы для разработки — ' + profile.paths.join(', ')
+        : 'Допускаются только анализ и документация. Код и тесты не изменяй';
+      const checks = profile.checks.length ? profile.checks.join(', ') : 'только чтение и статический анализ';
+      return `
+    Ограничения совместного запуска имеют приоритет над требованиями проекта.
+    ${scope}. Дополнительно разрешены галочки своей задачи и дополнение журнала плана.
+    Допустимые проверки — ${checks}. Если нужен другой файл, проверка, порт или ресурс, перед этим запроси needs-solo.
+    ${profile.kind === 'panel' ? 'Работай только в текущем временном дереве. Тестовые данные и логи храни в TMPDIR. Используй AUTOPILOT_CONFIG и только временные порты на 127.0.0.1 (порт 0). Для временного Caddy отключи admin и auto_https. Не обращайся к рабочим данным, основному дереву или службам.' : ''}
+    Оставь дерево чистым, сохрани допустимые изменения локальным коммитом. Не меняй чужие файлы, ветки и службы.`;
+    }
+
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/system-curator-release.test.mjs:909:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5858.452317

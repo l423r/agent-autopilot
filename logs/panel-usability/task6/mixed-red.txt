@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: миниатюра из другой темы внутри sandbox не показывает адрес вложения
+not ok 1 - миниатюра из другой темы внутри sandbox не показывает адрес вложения
+  ---
+  duration_ms: 8.945688
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/web-markdown.test.mjs:241:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '<p><span class="img-gone">![Фото [осмотр]](uploads/0b7e2c3a-1f4d-4e6a-9c8b-2d5f7a9e1c30.png?projectId=general&amp;chatId=0b7e2c3a-1f4d-4e6a-9c8b-2d5f7a9e1c30) · Файл недоступен в пульте</span></p>'
+    - '<p><span class="img-gone">Фото [осмотр] · Файл недоступен в пульте</span></p>'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '<p><span class="img-gone">Фото [осмотр] · Файл недоступен в пульте</span></p>'
+  actual: '<p><span class="img-gone">![Фото [осмотр]](uploads/0b7e2c3a-1f4d-4e6a-9c8b-2d5f7a9e1c30.png?projectId=general&amp;chatId=0b7e2c3a-1f4d-4e6a-9c8b-2d5f7a9e1c30) · Файл недоступен в пульте</span></p>'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b65b6e51-5cc6-4f92-97ff-fedd30c6d904/test/web-markdown.test.mjs:245:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.915046

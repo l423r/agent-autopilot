@@ -85,6 +85,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   const liveTargets = (snapshot, state) => snapshot
     ? Object.values(snapshot.runs).filter(run => !run.finishedAt).map(run => snapshot.plans[run.planId])
     : state.status === 'running' && state.run ? [state.run] : [];
+  const isRunning = (running, projectDir, planPath) => running.some(r =>
+    r.planPath === planPath && typeof r.projectDir === 'string' && resolve(r.projectDir) === resolve(projectDir));
   const projects = () => {
     const snapshot = loadWorkerState(cfg.stateDir);
     const active = snapshot ? snapshot.plans[snapshot.primaryPlanId] : effectiveConfig(cfg);
@@ -106,8 +108,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         name: project.name, projectDir: project.projectDir, active: isActive,
         projectId: memoryProject(cfg, project)?.projectId,
         status: isActive ? state.status : null, currentPlan, plans,
-        runningPlans: plans.filter(p => running.some(r => r.projectDir === project.projectDir &&
-          r.planPath === p.planPath)).map(p => p.planPath),
+        runningPlans: plans.filter(p => isRunning(running, project.projectDir, p.planPath)).map(p => p.planPath),
         ...(isActive && state.status === 'sleeping' && { waitReason: sleepingWaitReason(state) }),
       };
     });
@@ -127,7 +128,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         row.paused = plan.paused || plan.status === 'paused';
         row.status = plan.status;
       }
-      if (running.some(r => r.projectDir === target.projectDir && r.planPath === target.planPath)) row.running = true;
+      if (isRunning(running, target.projectDir, target.planPath)) row.running = true;
       try {
         const markdown = readFileSync(resolve(target.projectDir, target.planPath), 'utf8');
         const plan = parsePlan(markdown);

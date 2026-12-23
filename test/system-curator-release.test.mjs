@@ -28,7 +28,8 @@ test('local decision policy stays pinned to the daemon without becoming an opera
   const { build, previousFixture, verify, pairBase } = await api();
   const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
   const name = 'lib/decide.mjs';
-  const installed = read(name) + '\n// synthetic local policy\n';
+  // The installed policy must import the step-progress API of this release.
+  const installed = read(join(releaseRoot, name)) + '\n// synthetic local policy\n';
   put(join(old.git, name), installed);
   assert.throws(() => pairBase(old.git, old.isolation), /incompatible-git/);
   const manifest = build(dir, old, { ...old.hashes, git: digest(old.git) });
@@ -67,7 +68,7 @@ test('worker history ships matching modules in the daemon and executor, preservi
   assert.equal(page.curator, pkg.version);
   for (const name of ['dispatcher', 'queue', 'worker-quotas', 'worker-snapshot', 'worker-state']) {
     const file = 'lib/' + name + '.mjs';
-    const hash = sha(readFileSync(file));
+    const hash = sha(readFileSync(join(releaseRoot, file)));
     assert.equal(pkg.inputs[file], hash, file);
     if (name !== 'dispatcher') assert.equal(page.inputs[file], hash, file);
     for (const key of ['next', 'executor'])
@@ -75,7 +76,7 @@ test('worker history ships matching modules in the daemon and executor, preservi
   }
   const quotas = 'lib/worker-quotas.mjs';
   const previous = read(join(old.git, quotas));
-  assert.notEqual(previous, read(quotas));
+  assert.notEqual(previous, read(join(releaseRoot, quotas)));
   assert.equal(read(join(dir, 'previous', quotas)), previous);
   for (const key of ['next', 'executor']) {
     put(join(dir, key, quotas), previous);
@@ -906,14 +907,14 @@ test('parallel package has a distinct digest and only the reviewed changes over 
   for (const name of ['plan', 'queue', 'step-progress', 'worker-budget', 'worker-git', 'worker-transfer',
     'test-postgres-guard']) {
     const file = 'lib/' + name + '.mjs';
-    assert.equal(read(join(dir, 'next', file)), read(file));
+    assert.equal(read(join(dir, 'next', file)), read(join(releaseRoot, file)));
     assert.ok(manifest.inputs[file]);
   }
   for (const name of ['queue', 'worker-transfer', 'dispatcher', 'git-delivery']) {
     const file = 'lib/' + name + '.mjs';
     const oldHash = sha(read(join(old.git, file)));
     assert.equal(sha(read(join(dir, 'previous', file))), oldHash);
-    assert.equal(manifest.inputs[file], sha(read(file)));
+    assert.equal(manifest.inputs[file], sha(read(join(releaseRoot, file))));
     assert.equal(sha(read(join(dir, 'next', file))), manifest.inputs[file]);
     assert.notEqual(oldHash, manifest.inputs[file]);
   }

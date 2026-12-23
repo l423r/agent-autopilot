@@ -221,6 +221,30 @@ test('sandbox targets stay out of HTML in links, images, tables and unfinished s
   assert.doesNotMatch(hostile, /<a|<b>|sandbox:|private/);
 });
 
+test('пробелы перед sandbox в ссылке и незавершённом изображении не раскрывают путь', () => {
+  const html = renderMarkdown('[Документ]( sandbox:/private/file.pdf ) и ![Фото](\t<sandbox:/private/photo');
+  assert.doesNotMatch(html, /sandbox:|private|<img|<a /);
+  assert.match(html, /Документ · Файл недоступен в пульте/);
+  assert.match(html, /Фото · Файл недоступен в пульте/);
+});
+
+test('вложенные скобки в подписи sandbox не раскрывают путь', () => {
+  const html = renderMarkdown('[Акт [PDF]](sandbox:/private/report.pdf) и ![Фото [вид [сбоку]]](sandbox:/private/photo');
+  assert.doesNotMatch(html, /sandbox:|private|<img|<a /);
+  assert.ok(html.includes('Акт [PDF] · Файл недоступен в пульте'));
+  assert.ok(html.includes('Фото [вид [сбоку]] · Файл недоступен в пульте'));
+  const preview = renderMarkdown('[![Фото](sandbox:/private/preview.png)](sandbox:/private/full.png)');
+  assert.doesNotMatch(preview, /sandbox:|private|<img|<a /);
+  assert.equal(preview, '<p><span class="img-gone">Фото · Файл недоступен в пульте</span></p>');
+});
+
+test('миниатюра из другой темы внутри sandbox не показывает адрес вложения', () => {
+  const chat = { projectId: 'general', chatId: '6a370646-87ca-4fd7-9783-fa58bb80a8cc' };
+  const other = UP + '?projectId=general&chatId=0b7e2c3a-1f4d-4e6a-9c8b-2d5f7a9e1c30';
+  const html = renderMarkdown(`[![Фото [осмотр]](${other})](sandbox:/private/full.png)`, { chat });
+  assert.equal(html, '<p><span class="img-gone">Фото [осмотр] · Файл недоступен в пульте</span></p>');
+});
+
 test('чат принимает только адреса вложений этой темы и существующие адреса отчётов', () => {
   const chat = { projectId: 'general', chatId: '6a370646-87ca-4fd7-9783-fa58bb80a8cc' };
   const id = '0b7e2c3a-1f4d-4e6a-9c8b-2d5f7a9e1c30';

@@ -762,6 +762,36 @@ test('45 позиций · Статус и План сохраняют адре�
   assert.ok(Math.abs((await link.boundingBox()).y - y) <= 1);
 });
 
+for (const viaLimits of [true, false]) {
+  test('Статус · возврат к строке очереди ' + (viaLimits ? 'после Лимитов' : 'при наличии вопроса по плану'), async t => {
+    const { page, url, queue, snapshot, posts, update } = await longQueue(t);
+    const planId = queue[12];
+    if (!viaLimits) update(s => Object.assign(s.plans[planId], {
+      status: 'waiting-user', waitingTask: 'Task 1', question: 'Какая проверка нужна?',
+    }));
+    const before = snapshot();
+    await page.goto(url + '#tab=status');
+    const open = page.locator('#workers-queue [data-plan-id="' + planId + '"]').getByRole('button', { name: 'Открыть план' });
+    await open.waitFor();
+    if (viaLimits) {
+      await page.click('#status-limits-link');
+      await page.getByRole('link', { name: 'К статусу' }).click();
+      await page.waitForFunction(() => document.activeElement?.id === 'status-limits-link');
+    } else await page.locator('#worker-question-' + planId).waitFor();
+    await open.evaluate(node => node.scrollIntoView({ block: 'center' }));
+    const top = (await open.boundingBox()).y;
+    await open.click();
+    await page.locator('#worker-plan .task').first().waitFor();
+    await page.goBack();
+    await open.waitFor();
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Открыть план');
+    assert.ok(await open.evaluate(node => node === document.activeElement));
+    assert.ok(Math.abs((await open.boundingBox()).y - top) <= 1);
+    assert.equal(snapshot(), before);
+    assert.deepEqual(posts, []);
+  });
+}
+
 test('старая очередь · первая видимая команда использует исходный номер после выполненных', async t => {
   const { page, url, posts } = await longQueue(t);
   const items = [1, 2, 3].map(n => ({ n, project: 'Стенд', plan: 'plans/item-' + n + '.md',

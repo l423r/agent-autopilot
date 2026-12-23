@@ -21,12 +21,22 @@ const chatLinks = { image: imageLink(`${UPLOAD}|${REPORT_IMAGE}`), text: textLin
 const heldMarkup = new RegExp(`${MARK}(\\d+)${MARK}`, 'g');
 
 function sandboxLinks(line, unavailable) {
-  const opening = /!?\[([^\[\]\n]*)\]\((&lt;)?sandbox:/gi;
+  // Match a balanced caption in one pass, including labels like [Акт [PDF]].
+  const brackets = /\\[\[\]]|\[|\](\([ \t]*(&lt;)?sandbox:)?/gi;
+  const starts = [];
   const parts = [];
   let end = 0;
-  for (let match; (match = opening.exec(line));) {
-    parts.push(line.slice(end, match.index), unavailable(match[1]));
-    end = opening.lastIndex;
+  for (let match; (match = brackets.exec(line));) {
+    if (match[0] === '[') starts.push({ index: match.index, end, count: parts.length });
+    if (match[0][0] !== ']') continue;
+    const start = starts.pop();
+    if (!match[1] || !start) continue;
+    const from = line[start.index - 1] === '!' ? start.index - 1 : start.index;
+    // For a linked preview reuse the already sanitized image caption.
+    const label = parts[start.count + 1] ?? unavailable(line.slice(start.index + 1, match.index));
+    parts.length = start.count;
+    parts.push(line.slice(start.end, from), label);
+    end = brackets.lastIndex;
     if (match[2]) {
       const bracket = line.indexOf('&gt;', end);
       end = bracket < 0 ? line.length : bracket + 4;
@@ -38,7 +48,7 @@ function sandboxLinks(line, unavailable) {
       if (char === '(') depth++;
       if (char === ')') depth--;
     }
-    opening.lastIndex = end;
+    brackets.lastIndex = end;
   }
   return parts.length ? parts.join('') + line.slice(end) : line;
 }
@@ -54,7 +64,10 @@ function inline(raw, uploadScope) {
 
   const caption = text => release(text).replace(/<[^>]*>/g, '');
   const unavailable = text => {
-    const name = caption(text).trim();
+    // A linked preview can contain an upload from another topic. Its address
+    // must not become part of the fallback text for the outer link.
+    const target = text.indexOf('](');
+    const name = caption(target < 0 ? text : text.slice(0, target).replace(/^!?\[/, '')).trim();
     const path = /(?:^|\s)(?:sandbox:|file:|[a-z]:[\\/]|[.~]*[\\/])/i;
     return hold(`<span class="img-gone">${name && !path.test(name) ? name : 'Материал'} · Файл недоступен в пульте</span>`);
   };

@@ -1627,10 +1627,16 @@ function queueFocus(control) {
     action: control.matches('button, summary') ? control.getAttribute('aria-label') ?? control.textContent : null };
 }
 
+// A question and its queue card share a planId, but have different actions.
+function queueCard(root, planId) {
+  return [...root.querySelectorAll('[data-plan-id]')].find(node =>
+    node.dataset.planId === planId && !node.closest('#workers-questions'));
+}
+
 function restoreQueueFocus(saved) {
   if (!saved) return;
   const root = $(saved.root);
-  const card = [...root.querySelectorAll('[data-plan-id]')].find(node => node.dataset.planId === saved.id);
+  const card = queueCard(root, saved.id);
   if (!card) return;
   const target = saved.action ? [...card.querySelectorAll('button, summary')].find(button =>
     (button.getAttribute('aria-label') ?? button.textContent) === saved.action) : card.querySelector('a.qname');
@@ -1863,7 +1869,7 @@ async function workerAction(body, button, version = workerView?.version, note = 
 }
 
 function openWorkerPlan(plan, button) {
-  history.replaceState({ ...history.state, queueReturn: queueFocus(button) }, '');
+  history.replaceState({ ...history.state, statusReturn: null, queueReturn: queueFocus(button) }, '');
   return navigate(overviewPlanHash(plan));
 }
 
@@ -6635,7 +6641,7 @@ new ResizeObserver(renderMetricCharts).observe(metricsDetails);
 $('overview-resources-heading').append(overviewLink('Данные о лимитах', tabHash('limits'), 'chevron-right', 'text', true));
 function openFromStatus(href, link) {
   const top = $('tab-status').querySelector('.scroll').scrollTop;
-  history.replaceState({ ...history.state, statusReturn: { top, control: link.id } }, '');
+  history.replaceState({ ...history.state, queueReturn: null, statusReturn: { top, control: link.id } }, '');
   return navigate(href, { fromStatus: true });
 }
 
@@ -7065,8 +7071,7 @@ function focusStatusTarget(target, planId, taskId) {
   const visibleWorkerStatus = !$('workers-panel').classList.contains('hidden');
   let node;
   if (target === 'project') {
-    const card = [...$('workers-panel').querySelectorAll('article[data-plan-id]')]
-      .find(card => card.dataset.planId === planId);
+    const card = queueCard($('workers-panel'), planId);
     node = [...(card?.querySelectorAll('button') ?? [])]
       .find(button => ['Пауза проекта', 'Продолжить проект'].includes(button.textContent));
   } else if (target === 'question' && visibleWorkerStatus) {
