@@ -116,3 +116,33 @@ Ruling: AGENTS.md в этом дереве отсутствует (`git ls-files
 Decision-Inbox-Verified: review full rehearse d2cb5ab503c44a0b841ed7b981c486303d31e28490ddf3ebb95755d4f026440d
 
 - 2026-12-23 08:55 UTC Task 7: сделано — независимое ревью и исправления шести замечаний, проверены 37 снимков, все 1934 теста и 7 проверок изолированной репетиции прошли, откат подтверждён.
+
+## Task 8 · 2026-12-23 UTC · проверка перед передачей
+
+- В изолированном дереве `de3e8a1` совпали 308 контрольных сумм [итогового прогона](../evidence/2026-12-23-decision-inbox-task7/final-code.sha256). Сверены manifest(), SHA-256 всех 63 файлов [пакета](../evidence/2026-12-23-decision-inbox-task7/manifest.json), отметка ревью и три хеша [репетиции](../evidence/2026-12-23-decision-inbox-task7/rehearsal.log). Хеш previous относится к стенду. Проверить рабочую резервную копию не удалось.
+- Обе команды остановились [на проверке каталога](../../scripts/service-pair.mjs#L408) до чтения рабочего конфига. [Требуемая основная копия](../../scripts/system-curator-release.mjs#L24) вне разрешённого дерева. Фаза ready не получена. Запрос оператору и handoff не отправлялись, квитанции и времени передачи нет. Состояние выкладки `unconfirmed`. Службы, очередь, паузы и вопросы не менялись, откат не требовался.
+
+Полный вывод проверок
+
+```text
+node --input-type=module
+manifest inputs 63 version d2cb5ab503c44a0b841ed7b981c486303d31e28490ddf3ebb95755d4f026440d
+rehearsal rehearsed {
+  previous: '8611d8db74f04d48a0da21e94f7e4b81f6686571cc133d892e7076f4a3f39aa6',
+  next: '9fa724b0370eafdbdf6c01775392185c55905bfe744cc26dafd70b6b87b33c7a',
+  fallback: '649c50f8dfb445ae55fcdaf4f2506f404fa18f53a5f0ff11473814955d438f39'
+}
+exit 0
+sha256sum --quiet -c docs/evidence/2026-12-23-decision-inbox-task7/final-code.sha256
+exit 0
+2026-12-23T08:57:08Z
+node scripts/decision-inbox-release.mjs preflight --live
+invalid-mode
+exit 1
+2026-12-23T08:57:13Z
+node scripts/decision-inbox-release.mjs status --live
+invalid-mode
+exit 1
+```
+
+- 2026-12-23 08:57:46 UTC Task 8: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: обеспечить участие [доверенного оператора](../../scripts/operator-release.mjs#L66) при следующем активном запуске Task 8 для проверки рабочего выпуска, однократной передачи только при ready и возврата квитанции через status.
