@@ -1456,7 +1456,7 @@ async function showLocation() {
     if (tab === 'chat') return topic;
   } else if (tab === 'chat' && !selected) return openWorkspace();
   if (tab === 'plan' && project && plan) {
-    openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision') });
+    openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision'), decisionId: fragment.get('decisionId') });
   }
   const saved = history.state?.queueReturn;
   const statusReturn = history.state?.statusReturn;
@@ -1867,7 +1867,7 @@ function openWorkerPlan(plan, button) {
   return navigate(overviewPlanHash(plan));
 }
 
-async function openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision }) {
+async function openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision, decisionId }) {
   const panel = $('worker-plan');
   panel.classList.remove('hidden');
   panel.dataset.planId = planId ?? '';
@@ -1883,7 +1883,8 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     if (decision) {
       const { decisions, version } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
       if (renderedAddress !== address) return;
-      attention = decisions.items.find(item => item.taskId === taskId && item.reason === decision && (item.step ?? 0) === step);
+      attention = decisions.items.find(item => item.taskId === taskId && item.reason === decision
+        && (item.step ?? 0) === step && (!decisionId || item.decisionId === decisionId));
       if (!attention) {
         tasks.replaceChildren(el('li', 'note', decisions.status === 'ok' ? 'Уже решено' : 'Часть данных недоступна'));
         title.focus();
@@ -1912,17 +1913,22 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     if (attention && decision !== 'manual') {
       const notice = el('li', 'note', attention.text);
       if (taskId && (!target || target.done)) notice.append(el('p', 'meta', 'Указанная задача недоступна.'));
+      if (attention.discussionHint) notice.append(el('p', 'meta', attention.discussionHint));
       if (decision === 'question' && decisionVersion != null) {
         notice.append(' ', overviewLink('К вопросу в Статусе',
           tabHash('status', { target: 'question', planId, ...(taskId && { task: taskId }) }), 'arrow-up-right', 'text', true));
       }
       tasks.prepend(notice);
     }
-    const stepRow = step > 0 && [...tasks.children].find(row => row.dataset.id === taskId)
-      ?.querySelectorAll('.body li.task')[step - 1];
+    const focusStep = attention?.questionStep ?? step;
+    const stepRow = focusStep > 0 && [...tasks.children].find(row => row.dataset.id === taskId)
+      ?.querySelectorAll('.body li.task')[focusStep - 1];
     if (stepRow && !stepRow.classList.contains('done')) {
       stepRow.classList.add('focused-step');
-      stepRow.querySelector('input')?.focus();
+      if (attention?.questionStep) {
+        stepRow.tabIndex = -1;
+        stepRow.focus();
+      } else stepRow.querySelector('input')?.focus();
     } else {
       if (step && target) tasks.prepend(el('li', 'note', 'Уже решено'));
       title.focus();
@@ -6183,6 +6189,7 @@ function overviewPlanHash(item, decision) {
     ...(item.planId && { planId: item.planId }), ...(item.taskId && { task: item.taskId }),
     ...(item.step && { step: item.step }),
     ...(decision && { decision }),
+    ...(decision === 'question' && item.decisionId && { decisionId: item.decisionId }),
   });
 }
 

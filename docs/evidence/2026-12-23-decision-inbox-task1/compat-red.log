@@ -1,0 +1,58 @@
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /usr/bin/node --input-type=module -e for (const name of process.argv.slice(1)) await import("./" + name) lib/dispatcher.mjs web/server.mjs web/codex-transport.mjs scripts/chat-queue-release.mjs web/desktop.mjs
+file:///var/tmp/autopilot/cf9f3cf2-7e07-4f39-99da-240b08521fec-Task_1/compat-doLQYq/release/next/lib/worker-state.mjs:10
+import { validDecisionDetails } from './step-progress.mjs';
+         ^^^^^^^^^^^^^^^^^^^^
+SyntaxError: The requested module './step-progress.mjs' does not provide an export named 'validDecisionDetails'
+    at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async file:///var/tmp/autopilot/cf9f3cf2-7e07-4f39-99da-240b08521fec-Task_1/compat-doLQYq/release/next/[eval1]:1:43
+
+Node.js v22.23.3
+
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at build (file:///var/tmp/autopilot/task-cf9f3cf2-7e07-4f39-99da-240b08521fec/scripts/chat-queue-release.mjs:128:5)
+    at file:///var/tmp/autopilot/task-cf9f3cf2-7e07-4f39-99da-240b08521fec/[eval1]:7:1
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(699) [Uint8Array] [
+      102, 105, 108, 101, 58,  47,  47,  47, 118,  97, 114,  47,
+      116, 109, 112,  47, 97, 117, 116, 111, 112, 105, 108, 111,
+      116,  47,  99, 102, 57, 102,  51,  99, 102,  50,  45,  55,
+      101,  48,  55,  45, 52, 102,  51,  57,  45,  57,  57, 100,
+       97,  45,  50,  52, 48,  98,  48,  56,  53,  50,  49, 102,
+      101,  99,  45,  84, 97, 115, 107,  95,  49,  47,  99, 111,
+      109, 112,  97, 116, 45, 100, 111,  76,  81,  89, 113,  47,
+      114, 101, 108, 101, 97, 115, 101,  47, 110, 101, 120, 116,
+       47, 108, 105,  98,
+      ... 599 more items
+    ]
+  ],
+  pid: 1455304,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(699) [Uint8Array] [
+    102, 105, 108, 101, 58,  47,  47,  47, 118,  97, 114,  47,
+    116, 109, 112,  47, 97, 117, 116, 111, 112, 105, 108, 111,
+    116,  47,  99, 102, 57, 102,  51,  99, 102,  50,  45,  55,
+    101,  48,  55,  45, 52, 102,  51,  57,  45,  57,  57, 100,
+     97,  45,  50,  52, 48,  98,  48,  56,  53,  50,  49, 102,
+    101,  99,  45,  84, 97, 115, 107,  95,  49,  47,  99, 111,
+    109, 112,  97, 116, 45, 100, 111,  76,  81,  89, 113,  47,
+    114, 101, 108, 101, 97, 115, 101,  47, 110, 101, 120, 116,
+     47, 108, 105,  98,
+    ... 599 more items
+  ]
+}
+
+Node.js v22.23.3

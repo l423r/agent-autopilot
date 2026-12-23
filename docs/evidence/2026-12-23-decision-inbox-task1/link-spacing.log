@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: existing question link opens the original unchecked step with a discussion hint, without a write
+not ok 1 - existing question link opens the original unchecked step with a discussion hint, without a write
+  ---
+  duration_ms: 1810.539056
+  type: 'test'
+  location: '/var/tmp/autopilot/task-cf9f3cf2-7e07-4f39-99da-240b08521fec/test/decision-state.test.mjs:110:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+    +   ' Сверить'
+    -   'Сверить'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Сверить'
+  actual:
+    0: ' Сверить'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-cf9f3cf2-7e07-4f39-99da-240b08521fec/test/decision-state.test.mjs:127:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2954.052573
