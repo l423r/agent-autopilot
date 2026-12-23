@@ -27,6 +27,20 @@ function button(text, action, className) {
   return node;
 }
 
+function compactIcon(node, path) {
+  const label = node.getAttribute('aria-label') ?? node.textContent;
+  node.title = label;
+  node.setAttribute('aria-label', label);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  const shape = document.createElementNS(svg.namespaceURI, 'path');
+  shape.setAttribute('d', path);
+  svg.append(shape);
+  node.replaceChildren(svg, element('span', node.textContent));
+  node.classList.add('desktop-icon');
+}
+
 async function get(url, options = {}) {
   const response = await fetch(url, { cache: 'no-store', ...options });
   if (!response.ok) throw Object.assign(new Error('Рабочий стол недоступен'), { status: response.status });
@@ -37,6 +51,7 @@ function journalUrl(path) {
 }
 
 function showProgress(shell, progress) {
+  const focusedJournal = shell.contains(document.activeElement) && document.activeElement.href;
   const content = element('div');
   if (progress) {
     const { counts, elapsedMs, stale, total, kind, firstFailure } = progress;
@@ -63,6 +78,8 @@ function showProgress(shell, progress) {
     }
   } else content.textContent = 'Данных о прогонах пока нет';
   shell.replaceChildren(content);
+  const journal = content.querySelector('a');
+  if (focusedJournal && journal?.href === focusedJournal) journal.focus({ preventScroll: true });
 }
 
 function keyboard(send, hide) {
@@ -147,7 +164,8 @@ function keyboard(send, hide) {
   pane.hidden = true;
   return { pane, show(visible) {
     pane.hidden = !visible;
-    if (!visible) { field.value = ''; clearModifiers(); }
+    if (visible) field.focus({ preventScroll: true });
+    else { field.value = ''; clearModifiers(); }
   } };
 }
 
@@ -190,6 +208,9 @@ export function mountDesktop(root) {
   function build(card, single) {
     const node = element('article', '', 'desktop-card');
     const header = element('div', '', 'desktop-card-header');
+    const number = element('span', String(screens.indexOf(card) + 1).padStart(2, '0'), 'desktop-number');
+    number.setAttribute('aria-hidden', 'true');
+    if (screens.indexOf(card) === 1) number.dataset.secondary = '';
     const title = element('div');
     const task = element('div', card.taskId, 'desktop-muted desktop-task');
     title.append(element('h3', card.project), task);
@@ -253,6 +274,12 @@ export function mountDesktop(root) {
     const fit = button('Вписать', () => pointer.zoom(1));
     const rotate = button('Повернуть', () => pointer.rotate());
     const expandButton = button('На весь экран', () => expand(item, true));
+    compactIcon(shot, 'M3 7h5l2-3h4l2 3h5v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0');
+    compactIcon(zoomOut, 'M5 12h14');
+    compactIcon(zoomIn, 'M5 12h14 M12 5v14');
+    compactIcon(fit, 'M3 8h5V3 M16 3v5h5 M3 16h5v5 M16 21v-5h5');
+    compactIcon(rotate, 'M4 10a8 8 0 1 1 2 8 M4 4v6h6');
+    compactIcon(expandButton, 'M3 9V3h6 M15 3h6v6 M3 15v6h6 M15 21h6v-6');
     const toolbox = button('Скрыть панель', () => {
       toolbar.hidden = !toolbar.hidden;
       toolbox.textContent = toolbar.hidden ? 'Показать панель' : 'Скрыть панель';
@@ -261,12 +288,12 @@ export function mountDesktop(root) {
     shot.hidden = card.role !== 'owner';
     runtime.classList.add('desktop-runtime');
     reconnect.hidden = true;
-    header.append(leave, title, mark, paused, runtime);
+    header.append(leave, number, title, mark, paused, runtime);
     toolbar.append(touchpad, direct, grip, keys, shot, zoomOut, zoomIn, fit, rotate);
-    bar.append(frameStatus, expandButton, toolbox);
+    bar.append(frameStatus, toolbar, expandButton, toolbox);
     if (!hasVideo(card) || !video) { stage.hidden = toolbar.hidden = expandButton.hidden = true; }
     if (hasVideo(card) && video) stage.append(frame, cursor);
-    node.append(header, stage, bar, control, reconnect, message, toolbar, keypanel.pane, progress, journal);
+    node.append(header, stage, bar, control, reconnect, message, keypanel.pane, progress, journal);
     function state(next, connected) {
       commandState = next;
       const wasControlling = controlling;
@@ -278,7 +305,9 @@ export function mountDesktop(root) {
       pointer.enable(controlling);
       if (!controlling && !keypanel.pane.hidden) showKeyboard(false);
       if (controls) renderButtons(connected ? next : { mode: 'view', reason: next.reason ?? 'Подключение…' });
-      message.textContent = next.mode === 'waiting' ? 'Ожидание остановки агента…' : next.error ?? next.reason ?? (next.mode === 'paused' ? 'Агент на паузе' : '');
+      message.textContent = next.mode === 'waiting' ? 'Ожидание остановки агента…' : next.error ?? next.reason
+        ?? (next.mode === 'paused' ? 'Агент на паузе' : connected && next.mode === 'view'
+          ? 'При перехвате агент остановится. Управлять экраном сможете только вы.' : '');
       if (controlling && !wasControlling && !full) expand(item);
       if (wasControlling && next.mode === 'view' && !next.reason && !next.error && full) collapse();
       control.classList.toggle('desktop-return', controlling);
@@ -345,8 +374,13 @@ export function mountDesktop(root) {
         full = value;
         node.classList.toggle('desktop-full', value);
         leave.hidden = toolbox.hidden = !value;
-        if (value) header.append(frameStatus);
-        else bar.prepend(frameStatus);
+        if (value) {
+          header.append(frameStatus);
+          keypanel.pane.before(toolbar);
+        } else {
+          bar.prepend(frameStatus, toolbar);
+          toolbox.textContent = 'Скрыть панель';
+        }
         if (stopStream && lastFrame) {
           const age = Math.floor((Date.now() - lastFrame) / 1000);
           frameStatus.textContent = (value ? 'Кадр ' : 'Наблюдение · кадр ') + (age ? age + ' с назад' : 'только что');
@@ -407,10 +441,18 @@ export function mountDesktop(root) {
       const options = screens.map(card => [card.project, keyOf(card)]);
       if (screens.length > 1) options.unshift(['Оба экрана', undefined]);
       nav.replaceChildren(...options.map(([label, choice]) => {
-        const tab = button(label, () => { selected = choice; redraw(); });
+        const tab = button(label, () => {
+          selected = choice;
+          redraw();
+          nav.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+        });
         tab.setAttribute('aria-pressed', selected === choice || screens.length === 1);
         return tab;
-      }), button(video ? 'Без видео' : 'Включить видео', () => { video = !video; redraw(); }));
+      }), button(video ? 'Без видео' : 'Включить видео', () => {
+        video = !video;
+        redraw();
+        nav.lastElementChild.focus({ preventScroll: true });
+      }));
       for (const card of screens) {
         const key = keyOf(card);
         if (selected && selected !== key) continue;
@@ -445,8 +487,17 @@ export function mountDesktop(root) {
       for (const item of cards.values()) item.suspend();
     } else refresh();
   }
-  function keyboardExit(event) {
-    if (event.key === 'Escape' && expanded && !document.fullscreenElement) collapse();
+  function fullscreenKeys(event) {
+    if (!expanded || event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'Escape' && !document.fullscreenElement) return collapse();
+    if (event.key !== 'Tab') return;
+    const controls = [...expanded.node.querySelectorAll('button:enabled, input:enabled, a[href]')]
+      .filter(el => el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (!first || (expanded.node.contains(document.activeElement)
+      && document.activeElement !== (event.shiftKey ? first : last))) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
   }
   function fullscreenChanged() {
     if (!document.fullscreenElement && expanded) collapse();
@@ -456,7 +507,7 @@ export function mountDesktop(root) {
   const suspend = () => { for (const item of cards.values()) item.suspend(); };
   addEventListener('pagehide', suspend);
   document.addEventListener('fullscreenchange', fullscreenChanged);
-  document.addEventListener('keydown', keyboardExit);
+  document.addEventListener('keydown', fullscreenKeys);
   refresh();
   return () => {
     active = false;
@@ -465,7 +516,7 @@ export function mountDesktop(root) {
     document.removeEventListener('visibilitychange', visibility);
     removeEventListener('pagehide', suspend);
     document.removeEventListener('fullscreenchange', fullscreenChanged);
-    document.removeEventListener('keydown', keyboardExit);
+    document.removeEventListener('keydown', fullscreenKeys);
     clear();
     root.replaceChildren();
   };

@@ -154,7 +154,9 @@ export function openCommands(url, csrf, render) {
     if (isInput && mode !== 'control') return flush();
     inflight = message;
     socket.send(JSON.stringify({ csrf, channel, id: next++, ...message, ...(isInput && { lease }) }));
-    deadline = setTimeout(() => socket.close(), 7500);
+    // Non-ASCII text may need a keyboard remapping delay per character.
+    const typingMs = message.action === 'paste' ? message.text.length * 15 : 0;
+    deadline = setTimeout(() => socket.close(), 7500 + typingMs);
   }
   socket.onmessage = ({ data }) => {
     try {

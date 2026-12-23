@@ -5,6 +5,7 @@
   font: 15px/1.45 system-ui, sans-serif;
   color-scheme: dark;
 }
+#tab-desktop .desktop-view { width: 100%; overflow-y: auto; }
 .desktop-view {
   --desktop-bg: #171423;
   --desktop-panel: #231e32;
@@ -14,7 +15,7 @@
   --desktop-text: #f3efff;
   max-width: 1280px;
   margin: 0 auto;
-  padding: clamp(12px, 2vw, 24px);
+  padding: 12px clamp(16px, 3vw, 42px);
   color: var(--desktop-text);
 }
 .desktop-view *, .desktop-view *::before { box-sizing: border-box; }
@@ -30,7 +31,7 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.desktop-switch { padding: 4px; background: var(--desktop-panel); border-radius: 12px; margin-bottom: 14px; }
+.desktop-switch { padding: 4px; background: var(--desktop-panel); border-radius: 12px; margin-bottom: 10px; }
 .desktop-view button, .desktop-keyboard input {
   font: inherit;
   color: var(--desktop-text);
@@ -41,20 +42,62 @@
   padding: 6px 10px;
 }
 .desktop-view button { cursor: pointer; }
+.desktop-view button, .desktop-view h3 { max-width: 100%; overflow-wrap: anywhere; }
 .desktop-view button[aria-pressed="true"], .desktop-view button:hover:not(:disabled) { background: #49356d; }
 .desktop-view button:focus-visible, .desktop-keyboard input:focus-visible { outline: 2px solid #d5b9ff; outline-offset: 1px; }
 .desktop-view button:disabled { opacity: .63; cursor: default; }
-.desktop-switch button { flex: 1 1 auto; background: transparent; }
-.desktop-list { display: grid; gap: 16px; }
+.desktop-switch button { flex: 1 1 auto; background: transparent; font-size: 13px; font-weight: 600; }
+.desktop-list { display: grid; gap: 8px; }
 .desktop-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  padding-bottom: 14px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--desktop-border);
 }
-.desktop-card-header { gap: 8px 12px; }
+.desktop-card-header { gap: 8px 12px; line-height: 1.2; }
+.desktop-list:has(> :nth-child(2)) .desktop-card:not(.desktop-full) { gap: 4px; padding-bottom: 6px; }
+.desktop-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #392957;
+  color: #d3b7ff;
+  font-weight: 650;
+}
+.desktop-number[data-secondary] { background: #153739; color: #64e6c6; }
+.desktop-runtime:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  background: #51ddb7;
+  border-radius: 50%;
+}
+.desktop-card > :is(.desktop-journal, .desktop-actions, .desktop-muted):empty { display: none; }
+.desktop-card > .desktop-control-actions:not(:has(button:not([hidden]))) { display: none; }
+.desktop-card:not(.desktop-full) .desktop-control-actions button { flex: 1; min-height: 46px; font-weight: 600; }
+.desktop-card:not(.desktop-full) .desktop-control-actions button:first-child { flex: 2; }
+.desktop-card:not(.desktop-full) .desktop-actions:has(.desktop-toolbar) { gap: 2px; }
+.desktop-actions .desktop-toolbar:not([hidden]) { display: contents; }
+.desktop-actions .desktop-icon { width: 36px; padding: 6px; background: transparent; color: var(--desktop-muted); }
+.desktop-icon svg { display: none; }
+.desktop-actions .desktop-icon span, .desktop-full .desktop-number { display: none; }
+.desktop-actions .desktop-icon svg {
+  display: block;
+  margin: auto;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .desktop-card-header > .desktop-muted:last-of-type { margin-inline-start: auto; }
 .desktop-stage {
   position: relative;
@@ -80,8 +123,9 @@
 .desktop-toolbar button { min-width: 34px; }
 .desktop-actions > .desktop-muted { flex: 1; }
 .desktop-progress { background: var(--desktop-panel); border-radius: 8px; padding: 8px 10px; }
+.desktop-progress:not(:has(strong)) { background: transparent; padding: 0; }
 .desktop-progress strong { color: var(--desktop-text); }
-.desktop-journal { padding-top: 8px; }
+.desktop-journal { padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--desktop-border); }
 .desktop-journal > p { margin-top: 5px; font-size: 13px; }
 .desktop-card .desktop-primary, .desktop-return button, .desktop-control-actions button:first-child:not(:disabled) {
   background: var(--desktop-accent);
@@ -103,6 +147,7 @@
   background: var(--desktop-panel);
   border-block-end: 1px solid var(--desktop-border);
 }
+.desktop-full .desktop-card-header { position: sticky; top: 0; z-index: 2; }
 .desktop-full .desktop-stage {
   flex: 1 0 64px;
   aspect-ratio: auto;

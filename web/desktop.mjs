@@ -90,10 +90,10 @@ export async function desktopServer(config, sendJson) {
       if (valid) return { session, key };
       for (const [k, s] of sessions) if (s.expires <= Date.now()) sessions.delete(k);
       check(sessions.size < 1024, 429);
-      const key = token();
-      const session = { subject, csrf: token(), expires: Date.now() + lifetime };
-      sessions.set(key, session);
-      return { session, key };
+      const newKey = token();
+      const newSession = { subject, csrf: token(), expires: Date.now() + lifetime };
+      sessions.set(newKey, newSession);
+      return { session: newSession, key: newKey };
     }
     check(valid, 401);
     if (req.method === 'POST') check(headers['x-csrf-token'] === session.csrf);
