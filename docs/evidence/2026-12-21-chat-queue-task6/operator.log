@@ -1,0 +1,29 @@
+TAP version 13
+# Subtest: only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+not ok 1 - only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+  ---
+  duration_ms: 730.533846
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:192:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '<tree>/logs/q6/ap-dispatch-fixture/pilot/docs/plans/2026-12-21-release-compatibility.md'"
+  code: 'ENOENT'
+  stack: |-
+    lstatSync (node:fs:1722:25)
+    safe (file://<tree>/scripts/operator-release.mjs:49:16)
+    committed (file://<tree>/scripts/operator-release.mjs:111:19)
+    operatorBinding (file://<tree>/scripts/operator-release.mjs:121:26)
+    operatorTransfer (file://<tree>/scripts/operator-release.mjs:160:22)
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:248:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 948.756281

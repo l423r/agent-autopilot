@@ -267,14 +267,15 @@ async function openRoutes(cfg, dir, {
     },
   };
 
-  async function send(req, res, wait = false) {
+  async function send(req, res, { wait = false, discussionOnly = false } = {}) {
     const body = await readJson(req);
     const { chat, legacy } = resolveChat(req, body);
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const images = body.images ?? [];
     const field = fields(req, body);
     const mode = field('mode') === undefined ? 'execute' : field('mode');
-    if (!['execute', 'discussion'].includes(mode) || (mode === 'discussion' && !chat.projectDir))
+    if ((discussionOnly && mode !== 'discussion') || !['execute', 'discussion'].includes(mode)
+      || (mode === 'discussion' && !chat.projectDir))
       fail(400, 'Неизвестный или недоступный режим сообщения');
     if (field('runId') !== undefined) fail(400, 'Для уточнения используйте отдельную операцию');
     const requestId = field('requestId');
@@ -526,7 +527,8 @@ async function openRoutes(cfg, dir, {
         }) });
     },
     'POST /api/chat': (req, res) => send(req, res),
-    'POST /api/chat/queue': (req, res) => send(req, res, true),
+    'POST /api/chat/discussion': (req, res) => send(req, res, { discussionOnly: true }),
+    'POST /api/chat/queue': (req, res) => send(req, res, { wait: true }),
     'GET /api/chat/queue': (req, res) => {
       const scope = requestedAddress(req);
       const chat = store.open(scope.projectId, scope.chatId);

@@ -1,0 +1,116 @@
+TAP version 13
+# Subtest: a discussion from a tab left open on rollback cannot become a legacy write
+not ok 1 - a discussion from a tab left open on rollback cannot become a legacy write
+  ---
+  duration_ms: 7.951297
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:16:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /mode === 'discussion' \? 'api\/chat\/discussion' : 'api\/chat'/. Input:
+
+    "mode = 'execute') {\n" +
+      '  if (!displayedChat || busy) return;\n' +
+      '  const scope = selected;\n' +
+      '  const draft = stateFor(scope);\n' +
+      '  const value = input.value;\n' +
+      '  const text = value.trim();\n' +
+      '  const sent = [...draft.attachments];\n' +
+      '  const images = sent.map(a => a.id);\n' +
+      "  if ((!text && !images.length) || sent.some(a => a.state !== 'ready') || draft.sending) return;\n" +
+      "  const signature = JSON.stringify(mode === 'execute' ? [text, images] : [mode, text, images]);\n" +
+      '  const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();\n' +
+      '  draft.request = { id: requestId, signature };\n' +
+      '  draft.sending = true;\n' +
+      '  saveDraft(scope);\n' +
+      '  updateSend();\n' +
+      "  mentionBox.classList.add('hidden');\n" +
+      '  try {\n' +
+      "    const result = await api('api/chat', { ...pair(scope), version: displayedChat.version, requestId, text, images,\n" +
+      "      ...(mode === 'discussion' && { mode }) });\n" +
+      '    '
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    mode = 'execute') {
+      if (!displayedChat || busy) return;
+      const scope = selected;
+      const draft = stateFor(scope);
+      const value = input.value;
+      const text = value.trim();
+      const sent = [...draft.attachments];
+      const images = sent.map(a => a.id);
+      if ((!text && !images.length) || sent.some(a => a.state !== 'ready') || draft.sending) return;
+      const signature = JSON.stringify(mode === 'execute' ? [text, images] : [mode, text, images]);
+      const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();
+      draft.request = { id: requestId, signature };
+      draft.sending = true;
+      saveDraft(scope);
+      updateSend();
+      mentionBox.classList.add('hidden');
+      try {
+        const result = await api('api/chat', { ...pair(scope), version: displayedChat.version, requestId, text, images,
+          ...(mode === 'discussion' && { mode }) });
+
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:18:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: reproducible client, server, transport and dispatcher, immutable previous package
+not ok 2 - reproducible client, server, transport and dispatcher, immutable previous package
+  ---
+  duration_ms: 0.901662
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:28:1'
+  failureType: 'testCodeFailure'
+  error: 'missing chat queue release CLI'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:29:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: release CLI rejects isolated handoff
+not ok 3 - release CLI rejects isolated handoff
+  ---
+  duration_ms: 1.499805
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '<tree>/scripts/chat-queue-release.mjs' imported from <tree>/test/chat-queue-release.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 200.211603

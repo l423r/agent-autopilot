@@ -63,7 +63,8 @@ test('на телефоне во время работы проекта можн
   await button(page, 'Обсудить без изменений').tap();
   await history(page, 'Какие материалы есть в проекте?').waitFor();
   await page.locator('#msgs').getByText('Тестовое обсуждение', { exact: true }).waitFor();
-  assert.equal(w.posts.find(r => hasPath(r, 'chat')).postDataJSON().mode, 'discussion');
+  assert.equal(w.posts.find(r => hasPath(r, 'chat/discussion')).postDataJSON().mode, 'discussion');
+  assert.equal(w.posts.some(r => hasPath(r, 'chat')), false);
   assert.equal(queuePosts(w).length, 0);
   await page.goBack();
   assert.equal(await input(page).inputValue(), 'Черновик Общего');

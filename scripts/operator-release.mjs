@@ -39,6 +39,7 @@ export async function runReleaseCli(main, failed = () => false) {
 
 const curator = 'docs/plans/2026-12-21-system-curator.md';
 const shell = 'docs/plans/2026-12-21-unified-shell.md';
+const chatQueue = 'docs/plans/2026-12-21-chat-queue.md';
 const branch = 'refs/heads/main';
 const sha = data => createHash('sha256').update(data).digest('hex');
 function check(ok, code) {
@@ -63,8 +64,8 @@ function assignment({ cfg, runId, planPath }, accepted = false) {
     && Object.values(state.runs).filter(r => !r.finishedAt).length === 1, 'wrong-run');
   const p = state.plans[run.planId];
   const retry = planPath === recovery.plan;
-  const taskId = retry ? 'Task 4' : 'Task 8';
-  check([curator, shell, recovery.plan].includes(planPath) && run.projectDir === repo && run.planPath === planPath
+  const taskId = retry ? 'Task 4' : planPath === chatQueue ? 'Task 9' : 'Task 8';
+  check([curator, shell, recovery.plan, chatQueue].includes(planPath) && run.projectDir === repo && run.planPath === planPath
     && run.taskId === taskId && run.progressPath === planPath.replace('.md', '.progress.md')
     && p.projectDir === repo && p.planPath === planPath && p.progressPath === run.progressPath
     && run.planId === planIdFor(run) && state.queue.includes(run.planId)
@@ -76,7 +77,7 @@ function assignment({ cfg, runId, planPath }, accepted = false) {
     && !run.delivery && !run.pushProcess && run.reports.branch === branch, 'unconfirmed-run');
   const base = cfg.tmpBase ?? RUN_TMP_BASE;
   // reserve creates the scratch directory before recordAssignment allocates runId.
-  const stamp = basename(run.tmpDir).match(/^([a-f0-9-]{36})-Task_[48]$/)?.[1];
+  const stamp = basename(run.tmpDir).match(/^([a-f0-9-]{36})-Task_[489]$/)?.[1];
   check(stamp && run.tmpDir === join(base, stamp + '-' + taskId.replace(' ', '_')) && run.reports.tmpIdentity
     && run.reports.tmpIdentity === tmpIdentity(run.tmpDir), 'wrong-directory');
   safe(run.tmpDir, true, 0o077);
@@ -113,7 +114,8 @@ export function operatorBinding(options) {
   };
   const task = nextTask(parsePlan(committed(planPath).toString()));
   const retry = planPath === recovery.plan;
-  const proof = retry ? 'Curator-Recovery' : planPath === curator ? 'System-Curator' : 'Unified-Shell';
+  const proof = retry ? 'Curator-Recovery' : planPath === curator ? 'System-Curator'
+    : planPath === chatQueue ? 'Chat-Queue' : 'Unified-Shell';
   check(task?.id === run.taskId && task.kind === 'planner' && committed(run.progressPath).toString().split('\n')
     .includes(proof + '-Verified: review full rehearse ' + manifest.version), 'missing-review');
   const prep = parsePlan(committed('docs/plans/2026-12-21-release-compatibility.md').toString());
@@ -201,8 +203,10 @@ export async function operatorTransfer(mode, options, invoke) {
           if (planPath === recovery.plan) check(result.recovery?.planId === run.planId
             && result.recovery.shell === bound.shell && same(result.recovery.archive, bound.archive)
             && bound.tmp === run.reports.tmpIdentity, 'wrong-receipt');
+          // Queue handoff waits for delivery before closing chat admission.
           check(result.acceptedAt && result.head === bound.head && result.destination === bound.destination
-            && result.config === bound.config && loadWorkerState(stateDir).policyGuard === id, 'wrong-receipt');
+            && result.config === bound.config && (planPath === chatQueue
+              ? result.planId === run.planId : loadWorkerState(stateDir).policyGuard === id), 'wrong-receipt');
         } else check(result.active === manifest.next, 'wrong-receipt');
         writeJsonAtomic(run.tmpDir, 'release-result.json', { id, phase, version, runId, planId: run.planId, head: run.revision });
       });

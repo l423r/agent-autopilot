@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+not ok 1 - only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+  ---
+  duration_ms: 488.951167
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:192:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /missing-review/. Input:
+
+    'Error: wrong-task'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'wrong-task'
+  stack: |-
+    check (file://<tree>/scripts/operator-release.mjs:45:18)
+    assignment (file://<tree>/scripts/operator-release.mjs:67:3)
+    operatorBinding (file://<tree>/scripts/operator-release.mjs:91:15)
+    operatorTransfer (file://<tree>/scripts/operator-release.mjs:158:22)
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:246:24)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:246:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 682.272988

@@ -1,0 +1,45 @@
+TAP version 13
+# Subtest: reproducible client, server, transport and dispatcher, immutable previous package
+not ok 1 - reproducible client, server, transport and dispatcher, immutable previous package
+  ---
+  duration_ms: 1235.224373
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:39:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:47:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: failed health probe restores the verified pair and preserves owner pause and settings
+not ok 2 - failed health probe restores the verified pair and preserves owner pause and settings
+  ---
+  duration_ms: 6426.205495
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:204:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:219:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8982.95051

@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: both service overrides switch together, preserve Curator and refuse foreign edits
+not ok 1 - both service overrides switch together, preserve Curator and refuse foreign edits
+  ---
+  duration_ms: 13.296374
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:261:1'
+  failureType: 'testCodeFailure'
+  error: 'overrides is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:269:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: release rejects an unconfirmed final task and accepts only its confirmed child commit
+not ok 2 - release rejects an unconfirmed final task and accepts only its confirmed child commit
+  ---
+  duration_ms: 122.935237
+  type: 'test'
+  location: '<tree>/test/chat-queue-release.test.mjs:283:1'
+  failureType: 'testCodeFailure'
+  error: 'confirmed is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-release.test.mjs:298:16)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 334.537784

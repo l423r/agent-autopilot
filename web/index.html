@@ -3387,7 +3387,9 @@ async function sendMessage(mode = 'execute') {
   updateSend();
   mentionBox.classList.add('hidden');
   try {
-    const result = await api('api/chat', { ...pair(scope), version: displayedChat.version, requestId, text, images,
+    // Older servers ignore mode on api/chat. Fail closed after a rollback.
+    const result = await api(mode === 'discussion' ? 'api/chat/discussion' : 'api/chat', {
+      ...pair(scope), version: displayedChat.version, requestId, text, images,
       ...(mode === 'discussion' && { mode }) });
     if (!result.runId || keyOf(result) !== keyOf(scope)) throw new Error('Запуск сообщения не подтверждён.');
     const active = showing(scope);
