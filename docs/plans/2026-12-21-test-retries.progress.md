@@ -1,0 +1,13 @@
+# Прогресс · повторные прогоны тестов
+
+## Task 1. Уточнить порядок повторных проверок
+
+- Отдельной Spec и прежнего журнала плана не было. Сверены [выбор шаблона](../../lib/prompt.mjs) и [проверки предыдущих инструкций](2026-12-21-autopilot-performance.progress.md#task-2-убрать-дубли-тестов-и-лишнюю-подготовку). `promptTemplate` уже читает Markdown из рабочего дерева и соединяет инструкции чата и исполнения для `[planner]`.
+- В шаблонах Codex, Claude и `[planner]` закреплены разбор предыдущего прогона, точечное восстановление с контролем покрытия и отдельная полная проверка итогового состояния. В правилах планировщика указано, как описывать целевой повтор в новом плане. Сохранены действующие команды, визуальная проверка, ограничения лёгких задач и предписанный планом откат для `[planner]`.
+- `TZ=UTC node --test test/test-retries.test.mjs`: [красный результат](../evidence/2026-12-21-test-retries-task1.log#L1) — четыре ожидаемых падения из-за отсутствующих правил, код 1. [После обновления шаблонов](../evidence/2026-12-21-test-retries-task1.log#L186) — 4/4, код 0.
+- `TZ=UTC node --test test/test-retries.test.mjs test/runner.test.mjs test/web-chat.test.mjs test/docs.test.mjs`: [первая попытка](../evidence/2026-12-21-test-retries-task1.log#L234) — 69/70, код 1. Фикстура CLI Codex без расширения попала в область пакета Node `type: module` и не смогла выполнить `require`. [Проба и точечный повтор](../evidence/2026-12-21-test-retries-task1.log#L707) с отдельным TMPDIR задания вне пакета — 1/1, код 0, исходники фикстуры сохранены.
+- Та же обязательная команда на итоговых шаблонах с изолированным TMPDIR — [70/70](../evidence/2026-12-21-test-retries-task1.log#L747), код 0, без пропусков и отмен. Совпадает с ожидаемым результатом Task 1. Версия Node, базовый HEAD, контрольные суммы правок и времена сохранены в логе.
+- [Целевые регрессии загрузки шаблонов](../evidence/2026-12-21-test-retries-task1.log#L1195) — `TZ=UTC node --test --test-name-pattern='promptTemplate|actual executor templates|chat planning rules|executor follows the selected plan|executor and planner select|both executors get|планировщик показывает картинки' test/check-batches.test.mjs test/cli.test.mjs test/memory-context.test.mjs test/report-data.test.mjs test/web-share-image.test.mjs`, 7/7 по именам, код 0, без пропусков и отмен. В сохранённом логе убраны только пробелы в концах строк.
+- Проверены итоговый diff и границы Task 1. База `0cef160` с изменениями пяти Markdown-файлов инструкций и новым тестом. Независимое ревью и `TZ=UTC npm test` предусмотрены в Task 3.
+
+- 2026-12-23 09:02:33 UTC Task 1: сделано — обновлены инструкции повторных проверок, обязательный набор прошёл 70/70 и дополнительные регрессии 7/7.
