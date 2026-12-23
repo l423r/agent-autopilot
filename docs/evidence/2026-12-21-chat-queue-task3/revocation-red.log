@@ -1,0 +1,57 @@
+TAP version 13
+# Subtest: отзыв доступа закрывает уже открытый поток до передачи следующего ответа
+not ok 1 - отзыв доступа закрывает уже открытый поток до передачи следующего ответа
+  ---
+  duration_ms: 3623.469301
+  type: 'test'
+  location: '<tree>/test/chat-queue-api.test.mjs:290:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-api.test.mjs:302:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: режим обсуждения, подмена адресата и повтор отменённого сообщения
+not ok 2 - режим обсуждения, подмена адресата и повтор отменённого сообщения
+  ---
+  duration_ms: 418.938165
+  type: 'test'
+  location: '<tree>/test/chat-queue-api.test.mjs:306:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat/queue returned 202
+
+    202 !== 404
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 404
+  actual: 202
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file://<tree>/test/chat-queue-api.test.mjs:53:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<tree>/test/chat-queue-api.test.mjs:315:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4390.04813

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { rmSync } from 'node:fs';
+import { realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { askPlanner, plannerTurn } from './curator-planner.mjs';
 import { visualTopic } from './visual-acceptance.mjs';
@@ -111,7 +111,13 @@ async function openRoutes(cfg, dir, {
 
   function requestedAddress(req, body) {
     const field = fields(req, body);
-    return { projectId: field('projectId'), chatId: field('chatId') };
+    if (Object.keys(req.headers).some(key => /^(?:x-)?(?:pult-)?(?:project|chat)(?:-?(?:id|dir|path))?$/.test(key))
+      || ['projectDir', 'chatDir', 'projectPath', 'chatPath', 'path', 'project'].some(key => field(key) !== undefined))
+      fail(404);
+    const scope = { projectId: field('projectId'), chatId: field('chatId') };
+    if ((field('targetProjectId') !== undefined && field('targetProjectId') !== scope.projectId)
+      || (field('targetChatId') !== undefined && field('targetChatId') !== scope.chatId)) fail(404);
+    return scope;
   }
 
   function resolveChat(req, body, { openGeneral = false } = {}) {
@@ -126,9 +132,27 @@ async function openRoutes(cfg, dir, {
     return { chat: store.open(projectId, chatId), legacy };
   }
 
+  // Recheck the configured binding even for an already open stream. Avoid
+  // taking registry locks or creating new bindings on every streamed delta.
+  function canStream(chat) {
+    if (chat.projectId === GENERAL.projectId) return true;
+    try {
+      return listProjects(currentPolicy()).some(project => {
+        if (!project.projectDir || (project.projectId && project.projectId !== chat.projectId)) return false;
+        try { return realpathSync(project.projectDir) === chat.projectDir; }
+        catch { return false; }
+      });
+    } catch { return false; }
+  }
+
   function broadcast(chat, event) {
+    const group = clients.get(chat.chatId);
+    if (!group) return;
     const frame = sseFrame({ ...address(chat), ...event });
-    for (const res of clients.get(chat.chatId) ?? []) res.write(frame);
+    for (const [res, subscription] of group) {
+      if (subscription.projectId !== chat.projectId || !canStream(subscription)) res.end();
+      else res.write(frame);
+    }
   }
 
   // Warm up the same host measurements used by the dispatcher even while idle.
@@ -221,7 +245,7 @@ async function openRoutes(cfg, dir, {
     },
   };
 
-  async function send(req, res) {
+  async function send(req, res, wait = false) {
     const body = await readJson(req);
     const { chat, legacy } = resolveChat(req, body);
     const text = typeof body.text === 'string' ? body.text.trim() : '';
@@ -237,6 +261,12 @@ async function openRoutes(cfg, dir, {
     if (!Array.isArray(images) || images.length > MAX_IMAGES
       || !images.every(id => typeof id === 'string' && UPLOAD_ID.test(id))) fail(400, 'Картинки: до 5 загруженных');
     if ((!text && !images.length) || text.length > MAX_TEXT) fail(400, 'Нужен текст до 20000 символов или картинка');
+    if (wait) {
+      if (legacy) fail(404);
+      const result = store.queue.enqueue({ ...address(chat), version: field('version'), requestId, mode, text, images });
+      broadcast(chat, { type: 'queue' });
+      return sendJson(res, result.status === 'waiting' ? 202 : 200, result);
+    }
     const accepted = runId => sendJson(res, 202, { ok: true, ...address(chat), runId });
     const previous = requestId && chat.request(requestId);
     if (previous) {
@@ -244,7 +274,8 @@ async function openRoutes(cfg, dir, {
         fail(409, 'Идентификатор уже использован для другого сообщения');
       return accepted(previous.runId);
     }
-    checkVersion(chat, fields(req, body)('version'));
+    if (requestId && store.queue.has(chat, requestId)) fail(409, 'Идентификатор уже использован для ожидания');
+    checkVersion(chat, field('version'));
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
     const reservation = admit(chat, true, mode);
     const runId = randomUUID();
@@ -308,16 +339,18 @@ async function openRoutes(cfg, dir, {
   }
 
   function events(req, res) {
-    const { chat } = resolveChat(req, undefined, { openGeneral: true });
+    const expected = fields(req)('version');
+    const { chat } = resolveChat(req, undefined, { openGeneral: expected === undefined });
+    checkVersion(chat, expected);
     const run = active.get(chat.chatId);
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
     });
     res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(), text: run?.text ?? '' }));
-    const group = clients.get(chat.chatId) ?? new Set();
+    const group = clients.get(chat.chatId) ?? new Map();
     clients.set(chat.chatId, group);
-    group.add(res);
-    const beat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
+    group.set(res, chat);
+    const beat = setInterval(() => canStream(chat) ? res.write(': ping\n\n') : res.end(), HEARTBEAT_MS);
     beat.unref();
     res.on('close', () => {
       clearInterval(beat);
@@ -361,7 +394,7 @@ async function openRoutes(cfg, dir, {
       if (body.confirm !== true && !(action === 'reset' && body.confirm === undefined)) fail(400, 'Подтвердите перенос в корзину');
       const result = action === 'delete' ? chat.remove() : chat.reset();
       voice.cancelTopic(chat.chatId);
-      for (const stream of clients.get(chat.chatId) ?? []) stream.end();
+      for (const stream of clients.get(chat.chatId)?.keys() ?? []) stream.end();
       sendJson(res, 200, { ok: true, ...result });
     };
   }
@@ -371,8 +404,6 @@ async function openRoutes(cfg, dir, {
       const body = await readJson(req);
       const field = fields(req, body);
       const { projectId, chatId } = requestedAddress(req, body);
-      const target = field('targetProjectId');
-      if (target !== undefined && target !== projectId) fail(404);
       const chat = store.open(projectId, chatId);
       const result = chat.fork(kind, {
         version: field('version'), requestId: field('requestId'), messageId: field('messageId'),
@@ -412,7 +443,7 @@ async function openRoutes(cfg, dir, {
       const requestId = taskKey === undefined ? fields(req, body)('requestId') : undefined;
       if (requestId !== undefined && (typeof requestId !== 'string' || !requestId.trim() || requestId.length > 128))
         fail(400, 'Неверный идентификатор запроса');
-      sendJson(res, 201, store.createTopic(projectId, title, taskKey, requestId));
+      sendJson(res, 201, store.createTopic(projectId, title, taskKey, requestId, fields(req, body)('version')));
     },
     'GET /api/history': (req, res) => {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
@@ -426,7 +457,22 @@ async function openRoutes(cfg, dir, {
           visualReview: visualTopic(currentPolicy(), chat),
         }) });
     },
-    'POST /api/chat': send,
+    'POST /api/chat': (req, res) => send(req, res),
+    'POST /api/chat/queue': (req, res) => send(req, res, true),
+    'GET /api/chat/queue': (req, res) => {
+      const scope = requestedAddress(req);
+      const chat = store.open(scope.projectId, scope.chatId);
+      checkVersion(chat, fields(req)('version'));
+      sendJson(res, 200, { ...scope, version: version(chat), items: store.queue.list(scope) });
+    },
+    'POST /api/chat/queue/cancel': async (req, res) => {
+      const body = await readJson(req);
+      const field = fields(req, body);
+      const scope = requestedAddress(req, body);
+      const result = store.queue.cancel({ ...scope, queueId: field('queueId'), version: field('version') });
+      broadcast(scope, { type: 'queue' });
+      sendJson(res, 200, result);
+    },
     'POST /api/chat/steer': steer,
     'GET /api/events': events,
     'POST /api/upload': async (req, res) => {
@@ -492,7 +538,7 @@ async function openRoutes(cfg, dir, {
     voice.close();
     clearInterval(monitor);
     clearInterval(cleanup);
-    for (const group of clients.values()) for (const res of group) res.end();
+    for (const group of clients.values()) for (const res of group.keys()) res.end();
     clients.clear();
   }
 

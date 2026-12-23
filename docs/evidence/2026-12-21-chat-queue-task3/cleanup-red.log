@@ -1,0 +1,39 @@
+TAP version 13
+# Subtest: очистка удаляет только просроченную тему и её ожидания, защищая вложения соседей
+not ok 1 - очистка удаляет только просроченную тему и её ожидания, защищая вложения соседей
+  ---
+  duration_ms: 736.793066
+  type: 'test'
+  location: '<tree>/test/chat-queue-api.test.mjs:252:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(!data.includes(a.queueId) && !data.includes(expired))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<tree>/test/chat-queue-api.test.mjs:270:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: переполнение API оставляет прежние записи, отмена освобождает место
+ok 2 - переполнение API оставляет прежние записи, отмена освобождает место
+  ---
+  duration_ms: 2116.390665
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3323.452725

@@ -23,7 +23,7 @@ function metadata(topic) {
 }
 
 // All mutations use the web directory lock, including the clock check.
-export function chatTrash({ dir, now, inProject, newTopic, opened }) {
+export function chatTrash({ dir, now, inProject, newTopic, opened, queue }) {
   const root = join(dir, 'chats');
   const save = topics => writeJsonAtomic(root, 'topics.json', topics);
 
@@ -101,6 +101,7 @@ export function chatTrash({ dir, now, inProject, newTopic, opened }) {
       // Persist intent before unlinking. An interrupted sweep can resume even
       // if some of the registered directories have already disappeared.
       save(topics);
+      queue.purge(expired);
       markOriginalPurged(root, expired);
       const removed = new Set();
       for (const topic of expired) {

@@ -16,6 +16,7 @@ import { contextMeter, estimateTokens, runUsage } from './chat-meter.mjs';
 import { estimateHistory, prepareContext, readSummary } from './chat-compaction.mjs';
 import { startCodexTurn, unavailable } from './codex-transport.mjs';
 import { chatTrash } from './chat-trash.mjs';
+import { messageQueue } from './chat-queue.mjs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pidRecord, livePid, processIdentity } from '../lib/pidfile.mjs';
@@ -71,7 +72,10 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
     return 'Новый чат ' + number;
   }
 
-  function createTopic(projectId, title, taskKey, requestId) {
+  const catalogVersion = (projectId, topics) => digest(JSON.stringify([projectId,
+    topics.filter(t => t.projectId === projectId && !t.trashedAt).map(t => [t.chatId, t.revision])]));
+
+  function createTopic(projectId, title, taskKey, requestId, expected) {
     return inProject(projectId, (_, topics) => {
       const projectTopics = topics.filter(t => t.projectId === projectId);
       const existing = taskKey && projectTopics.find(t => !t.trashedAt && t.taskKey === taskKey);
@@ -84,6 +88,8 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
           throw Object.assign(new Error('Идентификатор запроса уже использован'), { status: 409 });
         return publicTopic(previous);
       }
+      if (expected !== undefined && expected !== catalogVersion(projectId, topics))
+        throw Object.assign(new Error('Список тем изменился'), { status: 409 });
       const topicTitle = taskKey ? title : requestedTitle || defaultTitle(projectTopics);
       const topic = newTopic(projectId, topicTitle);
       if (taskKey) topic.taskKey = taskKey;
@@ -93,7 +99,8 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
     });
   }
 
-  const trash = chatTrash({ dir, now, inProject, newTopic, opened });
+  const queue = messageQueue({ dir, now, open });
+  const trash = chatTrash({ dir, now, inProject, newTopic, opened, queue });
 
   function open(projectId, chatId) {
     function inTopic(change) {
@@ -136,7 +143,7 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
           forkChat({ root, path, topic: latest, topics, newTopic, now }, kind, request)),
         origin: () => topic.source ? inTopic((_, path, latest, topics) => origin(root, latest, topics)) : {},
         archive: value => change(value ? 'archive' : 'unarchive'), revision: topic.revision,
-        dir: path, projectDir, projectName, projectId, chatId, taskKey: topic.taskKey };
+        dir: path, projectDir, projectName, projectId, chatId, archived: !!topic.archived, taskKey: topic.taskKey };
       opened.set(chatId, handle);
       return handle;
     });
@@ -174,10 +181,11 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
       .map(t => ({ projectId: t.projectId, chatId: t.chatId, activity: activity(t) })),
     catalog: (filter, withActivity = false) => access((projects, topics) => projects
       .filter(p => filter === undefined || p.projectId === filter)
-      .map(({ projectId, name }) => ({ projectId, name, topics: visible(topics, projectId).map(topic =>
+      .map(({ projectId, name }) => ({ projectId, name, version: catalogVersion(projectId, topics), topics: visible(topics, projectId).map(topic =>
         withActivity ? { ...topic, activity: activity(topic) } : topic) }))),
     projects: () => access(projects => projects),
     topics: projectId => inProject(projectId, (_, topics) => visible(topics, projectId)),
+    queue,
     createTopic, open, trash: trash.list, restore: (...args) => publicTopic(trash.restore(...args)),
     sweep: trash.sweep, expiresAt: trash.expiresAt,
   };
