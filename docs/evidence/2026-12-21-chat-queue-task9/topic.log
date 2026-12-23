@@ -1,0 +1,138 @@
+UTC, temporary HOME and TMPDIR under logs/chat-queue-task9, loopback only for fixture, local dependencies
+2026-12-23T21:44:08Z
+f1c7ef3e545429345027654541fdb7804607861a
+e9a2507d75a6cb7dcfa8e44f2db7974a4e7d8418
+v22.23.3
+2.6.2
+Google Chrome for Testing 156.0.8078.4
+git archive e9a2507 -- web lib scripts package.json package-lock.json test/chat-topic-create.test.mjs test/fixtures/caddy.mjs test/fixtures/chat-context.mjs | tar -xf - -C logs/chat-queue-task9/src
+exported inputs verified against 91b5b04ff3ed088d61de27c8677939a23d463f9556c575f688445eb50f7c0909 114 / 118 Git sources only
+d11deb63208a508f6e27409bc2920ff6ee9de2421afdeebd59a25703533bb40b  test/chat-topic-create.test.mjs
+f6103b8d54726a79e106e0a777cab34cb9024cf74ac1e93f780ec3ef61ad3bc3  test/fixtures/chat-context.mjs
+23917cec3126d22264006acc00120104317d477a4d2b3009d743a00939ea4a92  test/fixtures/caddy.mjs
+2e4aa571b933de0f6a16f536b82353de1268b6bbd29068b22b8fb7c579183066  web/chat.mjs
+c6f669bf8a2ada4162e53101f5202a2259afa896e50e155220ae3f30d9baa80c  web/chat-routes.mjs
+c8944e4e3b25bb8cb84f14a41bcfa8b62bac06b71d9f3442185688fd1a1c7d2d  web/server.mjs
+3cb886c1ee2317a52807b7dec43ba8bfea1ec9dac141ebe05e7fafe90fc51adc  web/index.html
+TOPIC_CREATE_SCREENSHOT=docs/evidence/2026-12-21-chat-queue-task9/390-topic.png (absolute from workspace), TZ=UTC node --test test/chat-topic-create.test.mjs
+TAP version 13
+# Subtest: создание, загрузка истории и отправка имеют отдельные результаты
+ok 1 - создание, загрузка истории и отправка имеют отдельные результаты
+  ---
+  duration_ms: 859.246354
+  type: 'test'
+  ...
+# Subtest: в проекте без тем можно создать тему, не передавая название
+ok 2 - в проекте без тем можно создать тему, не передавая название
+  ---
+  duration_ms: 259.794663
+  type: 'test'
+  ...
+# Subtest: идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+ok 3 - идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+  ---
+  duration_ms: 632.525022
+  type: 'test'
+  ...
+# Subtest: из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+not ok 4 - из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+  ---
+  duration_ms: 2443.408776
+  type: 'test'
+  location: '<task>/logs/chat-queue-task9/src/test/chat-topic-create.test.mjs:119:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    browserType.launch: Target page, context or browser has been closed
+    Browser logs:
+
+    <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --user-data-dir=<task>/logs/chat-queue-task9/tmp/playwright_chromiumdev_profile-Wj2Rvn --remote-debugging-pipe --no-startup-window
+    <launched> pid=530106
+    [pid=530106][err] [530106:530106:1223/214413.488132:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: <task>/logs/chat-queue-task9/tmp/org.chromium.Chromium.YIALS4/SingletonSocket.
+    [pid=530106][err] [1223/214413.512335:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
+    [pid=530106][err] [1223/214413.512482:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
+    [pid=530106][err] Received signal 6
+    [pid=530106][err] #0 0x5748e3805e33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)
+    [pid=530106][err] #1 0x5748e8829d34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)
+    [pid=530106][err] #2 0x70c77c445330 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4532f)
+    [pid=530106][err] #3 0x70c77c44527e (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4527d)
+    [pid=530106][err] #4 0x70c77c4288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)
+    [pid=530106][err] #5 0x5748e8820205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)
+    [pid=530106][err] #6 0x5748e87deecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)
+    [pid=530106][err] #7 0x5748e87dee1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)
+    [pid=530106][err] #8 0x5748e17b7cf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)
+    [pid=530106][err] #9 0x5748e320db99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)
+    [pid=530106][err] #10 0x5748e330fe90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)
+    [pid=530106][err] #11 0x5748e30090d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)
+    [pid=530106][err] #12 0x5748e3009064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)
+    [pid=530106][err] #13 0x5748e366ea79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)
+    [pid=530106][err] #14 0x5748e366da93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)
+    [pid=530106][err] #15 0x5748e277659c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)
+    [pid=530106][err] #16 0x5748e27746fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)
+    [pid=530106][err] #17 0x5748e277106f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)
+    [pid=530106][err] #18 0x70c77c42a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    [pid=530106][err] #19 0x70c77c42a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)
+    [pid=530106][err] #20 0x5748e3a9538a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)
+    [pid=530106][err]   r8: 00003870000689f1  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246
+    [pid=530106][err]  r12: 0000000000000006 r13: 00000000000000f2 r14: 0000000000000016 r15: 00007ffd0dbbcbd0
+    [pid=530106][err]   di: 00000000000816ba  si: 00000000000816ba  bp: 00007ffd0dbbc550  bx: 00000000000816ba
+    [pid=530106][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 000070c77c49e8fc  sp: 00007ffd0dbbc510
+    [pid=530106][err]   ip: 000070c77c49e8fc efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000
+    [pid=530106][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000
+    [pid=530106][err] [end of stack trace]
+    Call log:
+      - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --user-data-dir=<task>/logs/chat-queue-task9/tmp/playwright_chromiumdev_profile-Wj2Rvn --remote-debugging-pipe --no-startup-window
+      - <launched> pid=530106
+      - [pid=530106][err] [530106:530106:1223/214413.488132:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: <task>/logs/chat-queue-task9/tmp/org.chromium.Chromium.YIALS4/SingletonSocket.
+      - [pid=530106][err] [1223/214413.512335:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
+      - [pid=530106][err] [1223/214413.512482:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
+      - [pid=530106][err] Received signal 6
+      - [pid=530106][err] #0 0x5748e3805e33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)
+      - [pid=530106][err] #1 0x5748e8829d34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)
+      - [pid=530106][err] #2 0x70c77c445330 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4532f)
+      - [pid=530106][err] #3 0x70c77c44527e (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4527d)
+      - [pid=530106][err] #4 0x70c77c4288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)
+      - [pid=530106][err] #5 0x5748e8820205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)
+      - [pid=530106][err] #6 0x5748e87deecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)
+      - [pid=530106][err] #7 0x5748e87dee1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)
+      - [pid=530106][err] #8 0x5748e17b7cf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)
+      - [pid=530106][err] #9 0x5748e320db99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)
+      - [pid=530106][err] #10 0x5748e330fe90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)
+      - [pid=530106][err] #11 0x5748e30090d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)
+      - [pid=530106][err] #12 0x5748e3009064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)
+      - [pid=530106][err] #13 0x5748e366ea79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)
+      - [pid=530106][err] #14 0x5748e366da93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)
+      - [pid=530106][err] #15 0x5748e277659c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)
+      - [pid=530106][err] #16 0x5748e27746fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)
+      - [pid=530106][err] #17 0x5748e277106f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)
+      - [pid=530106][err] #18 0x70c77c42a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+      - [pid=530106][err] #19 0x70c77c42a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)
+      - [pid=530106][err] #20 0x5748e3a9538a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)
+      - [pid=530106][err]   r8: 00003870000689f1  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246
+      - [pid=530106][err]  r12: 0000000000000006 r13: 00000000000000f2 r14: 0000000000000016 r15: 00007ffd0dbbcbd0
+      - [pid=530106][err]   di: 00000000000816ba  si: 00000000000816ba  bp: 00007ffd0dbbc550  bx: 00000000000816ba
+      - [pid=530106][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 000070c77c49e8fc  sp: 00007ffd0dbbc510
+      - [pid=530106][err]   ip: 000070c77c49e8fc efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000
+      - [pid=530106][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000
+      - [pid=530106][err] [end of stack trace]
+      - [pid=530106] <gracefully close start>
+      - [pid=530106] <kill>
+      - [pid=530106] <will force kill>
+      - [pid=530106] <process did exit: exitCode=null, signal=SIGABRT>
+      - [pid=530106] starting temporary directories cleanup
+      - [pid=530106] finished temporary directories cleanup
+      - [pid=530106] <gracefully close end>
+
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (<task>/logs/chat-queue-task9/src/test/chat-topic-create.test.mjs:123:34)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5476.170965
+exit 1
