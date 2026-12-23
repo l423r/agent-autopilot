@@ -1,0 +1,102 @@
+TZ=UTC node --test test/evening-queue.test.mjs
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 3.170951
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 175.610051
+  type: 'test'
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 117.323548
+  type: 'test'
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 219.690504
+  type: 'test'
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 312.563725
+  type: 'test'
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 226.517028
+  type: 'test'
+  ...
+# Subtest: worker transactions reject duplicate windows, invalid commits and forged success
+ok 7 - worker transactions reject duplicate windows, invalid commits and forged success
+  ---
+  duration_ms: 137.074868
+  type: 'test'
+  ...
+# Subtest: seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+ok 8 - seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+  ---
+  duration_ms: 947.21067
+  type: 'test'
+  ...
+# Subtest: only exact successful results advance the baseline, failures roll forward
+ok 9 - only exact successful results advance the baseline, failures roll forward
+  ---
+  duration_ms: 556.381224
+  type: 'test'
+  ...
+# Subtest: account limit releases locks and resumes the same snapshot with a new token after pause
+ok 10 - account limit releases locks and resumes the same snapshot with a new token after pause
+  ---
+  duration_ms: 283.577825
+  type: 'test'
+  ...
+# Subtest: active workers, chat, shared resources and host pressure prevent a claim without losing the job
+ok 11 - active workers, chat, shared resources and host pressure prevent a claim without losing the job
+  ---
+  duration_ms: 298.95284
+  type: 'test'
+  ...
+# Subtest: unavailable baseline and a changed test environment require the complete snapshot
+ok 12 - unavailable baseline and a changed test environment require the complete snapshot
+  ---
+  duration_ms: 229.914553
+  type: 'test'
+  ...
+# Subtest: PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+ok 13 - PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+  ---
+  duration_ms: 177.498413
+  type: 'test'
+  ...
+# Subtest: a later date cannot overtake the original queue entry after a change of command
+ok 14 - a later date cannot overtake the original queue entry after a change of command
+  ---
+  duration_ms: 194.143584
+  type: 'test'
+  ...
+# Subtest: unconfirmed and future journal claims never identify the installed demo version
+ok 15 - unconfirmed and future journal claims never identify the installed demo version
+  ---
+  duration_ms: 137.306943
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4477.786122
+exit=0

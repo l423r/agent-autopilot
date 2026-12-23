@@ -1,0 +1,193 @@
+TZ=UTC node --test test/evening-queue.test.mjs
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 5.0118
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+not ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 180.874
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:52:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+
+      [
+        {
+          at: '2026-12-21T15:00:00.000Z',
+          checks: [
+            {
+    ...
+          ],
+    -     links: [
+    -       {
+    -         href: 'details.log',
+    -         text: 'details'
+    -       }
+    -     ],
+          planId: '7b423b02851657cc23b33b6ec7a7b04007686214257bf212b00e5f003646e0fd'
+        }
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      planId: '7b423b02851657cc23b33b6ec7a7b04007686214257bf212b00e5f003646e0fd'
+      at: '2026-12-21T15:00:00.000Z'
+      checks:
+        0:
+          text: 'smoke'
+          status: 'passed'
+      links:
+        0:
+          text: 'details'
+          href: 'details.log'
+  actual:
+    0:
+      planId: '7b423b02851657cc23b33b6ec7a7b04007686214257bf212b00e5f003646e0fd'
+      at: '2026-12-21T15:00:00.000Z'
+      checks:
+        0:
+          text: 'smoke'
+          status: 'passed'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:73:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 138.435116
+  type: 'test'
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 252.378505
+  type: 'test'
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 314.649449
+  type: 'test'
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 254.323397
+  type: 'test'
+  ...
+# Subtest: worker transactions reject duplicate windows, invalid commits and forged success
+ok 7 - worker transactions reject duplicate windows, invalid commits and forged success
+  ---
+  duration_ms: 135.989462
+  type: 'test'
+  ...
+# Subtest: seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+ok 8 - seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+  ---
+  duration_ms: 1032.099669
+  type: 'test'
+  ...
+# Subtest: only exact successful results advance the baseline, failures roll forward
+ok 9 - only exact successful results advance the baseline, failures roll forward
+  ---
+  duration_ms: 563.465688
+  type: 'test'
+  ...
+# Subtest: account limit releases locks and resumes the same snapshot with a new token after pause
+ok 10 - account limit releases locks and resumes the same snapshot with a new token after pause
+  ---
+  duration_ms: 267.735798
+  type: 'test'
+  ...
+# Subtest: active workers, chat, shared resources and host pressure prevent a claim without losing the job
+ok 11 - active workers, chat, shared resources and host pressure prevent a claim without losing the job
+  ---
+  duration_ms: 315.081104
+  type: 'test'
+  ...
+# Subtest: unavailable baseline and a changed test environment require the complete snapshot
+ok 12 - unavailable baseline and a changed test environment require the complete snapshot
+  ---
+  duration_ms: 249.497866
+  type: 'test'
+  ...
+# Subtest: PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+ok 13 - PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+  ---
+  duration_ms: 201.773655
+  type: 'test'
+  ...
+# Subtest: a later date cannot overtake the original queue entry after a change of command
+ok 14 - a later date cannot overtake the original queue entry after a change of command
+  ---
+  duration_ms: 185.569779
+  type: 'test'
+  ...
+# Subtest: unconfirmed and future journal claims never identify the installed demo version
+not ok 15 - unconfirmed and future journal claims never identify the installed demo version
+  ---
+  duration_ms: 157.312773
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:322:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + {
+    +   at: '2026-12-22T20:00:00.000Z',
+    +   environment: 'demo',
+    +   evidence: [
+    +     'release.log'
+    +   ],
+    +   status: 'confirmed',
+    +   version: '97c21ba2a9f442672574ef8b61050b1842b09397'
+    + }
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    environment: 'demo'
+    version: '97c21ba2a9f442672574ef8b61050b1842b09397'
+    status: 'confirmed'
+    at: '2026-12-22T20:00:00.000Z'
+    evidence:
+      0: 'release.log'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:332:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 13
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4620.271298
+exit=1

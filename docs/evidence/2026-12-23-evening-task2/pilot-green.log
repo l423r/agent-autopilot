@@ -1,0 +1,78 @@
+TZ=UTC node --test test/evening-queue.test.mjs
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 3.254537
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 158.928624
+  type: 'test'
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 100.98743
+  type: 'test'
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 209.726378
+  type: 'test'
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 264.388196
+  type: 'test'
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 219.987388
+  type: 'test'
+  ...
+# Subtest: worker transactions reject duplicate windows, invalid commits and forged success
+ok 7 - worker transactions reject duplicate windows, invalid commits and forged success
+  ---
+  duration_ms: 110.963
+  type: 'test'
+  ...
+# Subtest: seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+ok 8 - seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+  ---
+  duration_ms: 961.232958
+  type: 'test'
+  ...
+# Subtest: only exact successful results advance the baseline, failures roll forward
+ok 9 - only exact successful results advance the baseline, failures roll forward
+  ---
+  duration_ms: 541.834412
+  type: 'test'
+  ...
+# Subtest: account limit releases locks and resumes the same snapshot with a new token after pause
+ok 10 - account limit releases locks and resumes the same snapshot with a new token after pause
+  ---
+  duration_ms: 242.737987
+  type: 'test'
+  ...
+# Subtest: active workers, chat, shared resources and host pressure prevent a claim without losing the job
+ok 11 - active workers, chat, shared resources and host pressure prevent a claim without losing the job
+  ---
+  duration_ms: 255.172728
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3328.574296
+exit=0

@@ -1,0 +1,260 @@
+TZ=UTC node --test test/evening-queue.test.mjs
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 3.011864
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 179.587587
+  type: 'test'
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 92.99583
+  type: 'test'
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 241.904023
+  type: 'test'
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 280.181015
+  type: 'test'
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 217.378312
+  type: 'test'
+  ...
+# Subtest: worker transactions reject duplicate windows, invalid commits and forged success
+ok 7 - worker transactions reject duplicate windows, invalid commits and forged success
+  ---
+  duration_ms: 145.153627
+  type: 'test'
+  ...
+# Subtest: seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+ok 8 - seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+  ---
+  duration_ms: 984.435613
+  type: 'test'
+  ...
+# Subtest: only exact successful results advance the baseline, failures roll forward
+ok 9 - only exact successful results advance the baseline, failures roll forward
+  ---
+  duration_ms: 547.722376
+  type: 'test'
+  ...
+# Subtest: account limit releases locks and resumes the same snapshot with a new token after pause
+ok 10 - account limit releases locks and resumes the same snapshot with a new token after pause
+  ---
+  duration_ms: 247.450002
+  type: 'test'
+  ...
+# Subtest: active workers, chat, shared resources and host pressure prevent a claim without losing the job
+ok 11 - active workers, chat, shared resources and host pressure prevent a claim without losing the job
+  ---
+  duration_ms: 259.513335
+  type: 'test'
+  ...
+# Subtest: unavailable baseline and a changed test environment require the complete snapshot
+not ok 12 - unavailable baseline and a changed test environment require the complete snapshot
+  ---
+  duration_ms: 106.196411
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:278:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Command failed: git --literal-pathspecs -c core.hooksPath=/dev/null merge-base aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 924db4452cafb63bb77f06b4c729fd1e6d7c04b5
+    fatal: Not a valid commit name aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    genericNodeError (node:internal/errors:983:15)
+    wrappedFn (node:internal/errors:537:14)
+    checkExecSyncError (node:child_process:916:11)
+    execFileSync (node:child_process:952:15)
+    gitSync (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/lib/worker-resources.mjs:17:18)
+    Module.eveningSnapshot (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/lib/evening-queue.mjs:40:24)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:281:26)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+# Subtest: PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+not ok 13 - PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+  ---
+  duration_ms: 140.529202
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:292:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + {
+    +   account: 'основная',
+    +   cutoff: '2026-12-21T20:00:00.000Z',
+    +   id: 'dc0e6e7c-a287-462c-a5fb-d5b302df8afe',
+    +   locks: {
+    +     git: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1/.git',
+    +     journal: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1',
+    +     resources: [
+    +       'db'
+    +     ],
+    +     root: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1'
+    +   },
+    +   snapshot: {
+    +     base: null,
+    +     branch: 'refs/heads/main',
+    +     command: 'npm test',
+    +     commits: [
+    +       '97c21ba2a9f442672574ef8b61050b1842b09397'
+    +     ],
+    +     demo: null,
+    +     environment: 'node22-pg16',
+    +     projectDir: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1',
+    +     reports: [],
+    +     revision: '97c21ba2a9f442672574ef8b61050b1842b09397',
+    +     tasks: []
+    +   },
+    +   status: 'running',
+    +   token: 'e7583dc2-8b37-4375-8bb6-aed094b1d619'
+    + }
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    cutoff: '2026-12-21T20:00:00.000Z'
+    id: 'dc0e6e7c-a287-462c-a5fb-d5b302df8afe'
+    status: 'running'
+    snapshot:
+      projectDir: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1'
+      branch: 'refs/heads/main'
+      command: 'npm test'
+      environment: 'node22-pg16'
+      revision: '97c21ba2a9f442672574ef8b61050b1842b09397'
+      base: ~
+      commits:
+        0: '97c21ba2a9f442672574ef8b61050b1842b09397'
+      tasks:
+      reports:
+      demo: ~
+    token: 'e7583dc2-8b37-4375-8bb6-aed094b1d619'
+    account: 'основная'
+    locks:
+      root: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1'
+      git: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1/.git'
+      journal: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-P2lmzv/afan1'
+      resources:
+        0: 'db'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:299:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a later date cannot overtake the original queue entry after a change of command
+not ok 14 - a later date cannot overtake the original queue entry after a change of command
+  ---
+  duration_ms: 178.004938
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:311:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + {
+    +   account: 'основная',
+    +   cutoff: '2026-12-22T20:00:00.000Z',
+    +   id: '3bb10b02-4c43-4b34-a66b-9d678ed511b0',
+    +   locks: {
+    +     git: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1/.git',
+    +     journal: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1',
+    +     resources: [
+    +       'db'
+    +     ],
+    +     root: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1'
+    +   },
+    +   snapshot: {
+    +     base: null,
+    +     branch: 'refs/heads/main',
+    +     command: 'npm run full',
+    +     commits: [
+    +       '97c21ba2a9f442672574ef8b61050b1842b09397'
+    +     ],
+    +     demo: null,
+    +     environment: 'node22-pg16',
+    +     projectDir: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1',
+    +     reports: [],
+    +     revision: '97c21ba2a9f442672574ef8b61050b1842b09397',
+    +     tasks: []
+    +   },
+    +   status: 'running',
+    +   token: 'b758085f-9235-45d8-9598-c95f884a5959'
+    + }
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    cutoff: '2026-12-22T20:00:00.000Z'
+    id: '3bb10b02-4c43-4b34-a66b-9d678ed511b0'
+    status: 'running'
+    snapshot:
+      projectDir: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1'
+      branch: 'refs/heads/main'
+      command: 'npm run full'
+      environment: 'node22-pg16'
+      revision: '97c21ba2a9f442672574ef8b61050b1842b09397'
+      base: ~
+      commits:
+        0: '97c21ba2a9f442672574ef8b61050b1842b09397'
+      tasks:
+      reports:
+      demo: ~
+    token: 'b758085f-9235-45d8-9598-c95f884a5959'
+    account: 'основная'
+    locks:
+      root: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1'
+      git: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1/.git'
+      journal: '/var/tmp/autopilot/fd7265fa-bd88-4b90-a8b9-77ce8b5a2798-Task_2/evening-xPubPh/afan1'
+      resources:
+        0: 'db'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:316:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 11
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3901.376155
+exit=1

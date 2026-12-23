@@ -1,0 +1,127 @@
+TZ=UTC node --test test/evening-queue.test.mjs
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 2.935291
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 180.034641
+  type: 'test'
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+not ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 79.233011
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:88:1'
+  failureType: 'testCodeFailure'
+  error: 'queue.scheduleEvening is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:90:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+not ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 73.190641
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:97:1'
+  failureType: 'testCodeFailure'
+  error: 'queue.scheduleEvening is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    tick (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:83:16)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:99:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+not ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 103.85945
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:116:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + Comparison {}
+    - Comparison {
+    -   code: 'STALE_VERSION'
+    - }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    code: 'STALE_VERSION'
+  actual:
+  error: 'queue.scheduleEvening is not a function'
+  name: 'TypeError'
+  stack: |-
+    tick (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:83:16)
+    assert.throws.code (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:119:23)
+    getActual (node:assert:609:5)
+    Function.throws (node:assert:757:24)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:119:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:119:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+not ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 100.729781
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:131:1'
+  failureType: 'testCodeFailure'
+  error: 'queue.scheduleEvening is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    tick (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:83:16)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:139:21)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 2
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 792.370192
+exit=1

@@ -1,0 +1,134 @@
+TZ=UTC node --test test/evening-queue.test.mjs
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 2.838117
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 188.776745
+  type: 'test'
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 97.367344
+  type: 'test'
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 226.128368
+  type: 'test'
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 301.610573
+  type: 'test'
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 226.689594
+  type: 'test'
+  ...
+# Subtest: worker transactions reject duplicate windows, invalid commits and forged success
+ok 7 - worker transactions reject duplicate windows, invalid commits and forged success
+  ---
+  duration_ms: 148.605871
+  type: 'test'
+  ...
+# Subtest: seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+not ok 8 - seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+  ---
+  duration_ms: 155.065959
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:169:1'
+  failureType: 'testCodeFailure'
+  error: 'queue.claimEvening is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    claim (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:161:16)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:178:17)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: only exact successful results advance the baseline, failures roll forward
+not ok 9 - only exact successful results advance the baseline, failures roll forward
+  ---
+  duration_ms: 111.553957
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:200:1'
+  failureType: 'testCodeFailure'
+  error: 'queue.claimEvening is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    claim (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:161:16)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:203:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: account limit releases locks and resumes the same snapshot with a new token after pause
+not ok 10 - account limit releases locks and resumes the same snapshot with a new token after pause
+  ---
+  duration_ms: 124.471025
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:227:1'
+  failureType: 'testCodeFailure'
+  error: 'queue.claimEvening is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    claim (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:161:16)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:230:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: active workers, chat, shared resources and host pressure prevent a claim without losing the job
+not ok 11 - active workers, chat, shared resources and host pressure prevent a claim without losing the job
+  ---
+  duration_ms: 131.151794
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:249:1'
+  failureType: 'testCodeFailure'
+  error: 'queue.claimEvening is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    claim (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:161:16)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fd7265fa-bd88-4b90-a8b9-77ce8b5a2798/test/evening-queue.test.mjs:256:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 7
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1950.734261
+exit=1
