@@ -16,9 +16,12 @@ import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migra
 import { chatVersion as version } from './chat-history.mjs';
 import { voiceRoutes } from './voice-routes.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
+import { prepareDiscussion } from './chat-discussion.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
 
+const unknownWriter = run => run.mode !== 'discussion' && !run.locks;
+const BUSY = 'Проект занят. Выберите «Обсудить без изменений» или «В очередь».';
 const MAX_TEXT = 20_000;
 const MAX_IMAGES = 5;
 const HEARTBEAT_MS = 25_000;
@@ -75,7 +78,7 @@ export async function chatRoutes(cfg, options) {
 
 async function openRoutes(cfg, dir, {
   chatRetention: { now = Date.now, sweepMs = 3600_000 } = {},
-  currentPolicy, chatAccount, chatCapacity = createHostMonitor(), attachmentLabel, readJson, readBody, sendJson, sendFile, ...bins
+  currentPolicy, chatAccount, discussion, chatCapacity = createHostMonitor(), attachmentLabel, readJson, readBody, sendJson, sendFile, ...bins
 }) {
   await recover(dir);
   const migration = migrateChats(dir);
@@ -149,7 +152,7 @@ async function openRoutes(cfg, dir, {
     if (locks) {
       const held = workers ? heldResources(workers, policy) : runs.map(r => resources({ ...effectiveConfig(cfg), ...r }));
       if ([...held, ...replies.map(r => r.locks).filter(Boolean)].some(other => conflicts(locks, other)))
-        fail(409, 'Проект занят. Поставьте исполнителя на паузу и дождитесь завершения задачи.');
+        fail(409, BUSY);
     }
     return locks;
   }
@@ -159,20 +162,28 @@ async function openRoutes(cfg, dir, {
     const workers = loadWorkerState(cfg.stateDir);
     const state = loadState(cfg.stateDir);
     const replies = [...active.values()];
-    if (workers?.policyGuard || replies.some(r => !r.locks)
+    if (workers?.policyGuard || replies.some(unknownWriter)
       || (!workers && !state.run && state.status === 'running')) fail(409, 'Проект занят');
     checkResources(project, policy, workers, [state.run].filter(Boolean), replies);
   }
 
-  function admit(chat, interactive = false) {
+  function admit(chat, interactive = false, mode = 'execute') {
     const policy = currentPolicy();
     const workers = loadWorkerState(cfg.stateDir);
     if (workers?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
     const state = loadState(cfg.stateDir);
     const runs = workers ? Object.values(workers.runs).filter(r => !r.finishedAt) : [state.run].filter(Boolean);
     const replies = [...active.values()];
-    if (replies.some(r => r.projectId === chat.projectId)) fail(409, 'Планировщик ещё отвечает в этом проекте');
-    const locks = checkResources(chat, policy, workers, runs, replies);
+    if (chat.chatId && active.has(chat.chatId)) fail(409, 'В этой теме уже идёт ответ. Дождитесь его или выберите «В очередь».');
+    let locks;
+    if (mode === 'execute') {
+      if (replies.some(r => r.projectId === chat.projectId && r.mode !== 'discussion'))
+        fail(409, chat.projectDir ? BUSY : 'Планировщик ещё отвечает в этом проекте');
+      // Legacy state can report a running task before its run record
+      // appears. Keep the whole active repository reserved in that gap.
+      const writes = !workers && !state.run && state.status === 'running' ? [effectiveConfig(cfg)] : runs;
+      locks = checkResources(chat, policy, workers, writes, replies);
+    }
     const { slots } = capacity(policy, workers);
     // Only user replies have separate capacity. Even unscoped background
     // requests must share slots and quota with the dispatcher.
@@ -182,7 +193,7 @@ async function openRoutes(cfg, dir, {
     if (state.status === 'auth' || state.accountAuth?.includes(account)) fail(409, 'Требуется вход в учётную запись');
     const available = availableAccounts(policy, state, reservations, new Date(), workerSettings(policy, workers));
     if (!available('normal').some(a => a.name === account)) fail(409, 'Недостаточно квоты для ответа');
-    return { locks, account };
+    return { locks, account, mode };
   }
 
   const planner = {
@@ -190,7 +201,7 @@ async function openRoutes(cfg, dir, {
       const account = chatAccount();
       const state = loadState(cfg.stateDir);
       if (state.status === 'auth' || state.accountAuth?.includes(account.name) ||
-        state.waitReason === 'limit' || [...active.values()].some(r => !r.locks)) return;
+        state.waitReason === 'limit' || [...active.values()].some(unknownWriter)) return;
       let reservation;
       try { reservation = admit(project); }
       catch (error) { if (error.status === 409) return; throw error; }
@@ -215,7 +226,12 @@ async function openRoutes(cfg, dir, {
     const { chat, legacy } = resolveChat(req, body);
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const images = body.images ?? [];
-    const requestId = fields(req, body)('requestId');
+    const field = fields(req, body);
+    const mode = field('mode') === undefined ? 'execute' : field('mode');
+    if (!['execute', 'discussion'].includes(mode) || (mode === 'discussion' && !chat.projectDir))
+      fail(400, 'Неизвестный или недоступный режим сообщения');
+    if (field('runId') !== undefined) fail(400, 'Для уточнения используйте отдельную операцию');
+    const requestId = field('requestId');
     if (requestId !== undefined && (typeof requestId !== 'string' || !requestId.trim() || requestId.length > 128))
       fail(400, 'Неверный идентификатор запроса');
     if (!Array.isArray(images) || images.length > MAX_IMAGES
@@ -224,23 +240,35 @@ async function openRoutes(cfg, dir, {
     const accepted = runId => sendJson(res, 202, { ok: true, ...address(chat), runId });
     const previous = requestId && chat.request(requestId);
     if (previous) {
-      if (previous.text !== text || JSON.stringify(previous.images ?? []) !== JSON.stringify(images))
+      if ((previous.mode ?? 'execute') !== mode || previous.text !== text || JSON.stringify(previous.images ?? []) !== JSON.stringify(images))
         fail(409, 'Идентификатор уже использован для другого сообщения');
       return accepted(previous.runId);
     }
     checkVersion(chat, fields(req, body)('version'));
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
-    const reservation = admit(chat, true);
-    const attachments = paths.length
-      ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n')
-      : null;
-    const extra = [context(cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
+    const reservation = admit(chat, true, mode);
     const runId = randomUUID();
     const run = { ...reservation, runId, legacy, projectId: chat.projectId, text: '' };
-    const done = chat.start(text, event => {
+    const emit = event => {
       if (event.type === 'delta') run.text += event.text;
       broadcast(chat, { runId, ...event });
-    }, { id: runId, requestId, extra, images });
+    };
+    let done;
+    if (mode === 'discussion') {
+      if (paths.length) fail(400, 'Обсуждение без изменений принимает только текст. Вложения остались в черновике.');
+      const answer = prepareDiscussion(discussion, chat, text, now);
+      // A release may have started while Git was being read. Publish the
+      // activity marker under the same lock as the service update guard.
+      withStateLock(cfg.stateDir, () => {
+        if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
+        done = chat.discuss(text, emit, { id: runId, requestId, answer });
+      });
+      run.stop = chat.stop;
+    } else {
+      const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
+      const extra = [context(cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
+      done = chat.start(text, emit, { id: runId, requestId, extra, images });
+    }
     active.set(chat.chatId, run);
     broadcast(chat, { type: 'busy', busy: true, runId, canSteer: false, text: '' });
     done.catch(() => broadcast(chat, { type: 'error', runId, text: 'Не удалось сохранить ответ' })).finally(() => {
@@ -460,6 +488,7 @@ async function openRoutes(cfg, dir, {
 
   function close() {
     planner.cancel();
+    for (const run of active.values()) run.stop?.();
     voice.close();
     clearInterval(monitor);
     clearInterval(cleanup);

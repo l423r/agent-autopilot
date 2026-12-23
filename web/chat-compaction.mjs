@@ -34,6 +34,7 @@ function questionIndex(entries, answer) {
 // Answers can quote an injected rule which has since been revoked. Neither
 // the saved summary nor the replay may become another copy of that memory.
 function visible(entry, i, entries, memoryKey) {
+  if (entry.mode === 'discussion') return false;
   if (entry.kind === 'steer') return entry.status === 'acknowledged';
   const question = entry.role === 'assistant' && entries[questionIndex(entries, i)];
   return entry.role === 'summary' || entry.role === 'user' || (entry.role === 'assistant' && question?.role === 'user' &&
@@ -129,7 +130,7 @@ export function prepareContext({ dir, sessionId, summary, meter, history, memory
   if (full || !fits(text)) {
     const turns = [];
     for (let i = entries.length - 1; i > start && turns.length < 2; i--) {
-      if (entries[i].role !== 'assistant') continue;
+      if (entries[i].role !== 'assistant' || entries[i].mode === 'discussion') continue;
       const question = questionIndex(entries, i);
       if (question >= start && entries[question].role === 'user') turns.push(question);
     }

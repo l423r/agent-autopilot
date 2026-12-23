@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+ok 1 - занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+  ---
+  duration_ms: 732.804524
+  type: 'test'
+  ...
+# Subtest: без безопасного транспорта нет запуска, смены темы или очистки черновика
+ok 2 - без безопасного транспорта нет запуска, смены темы или очистки черновика
+  ---
+  duration_ms: 491.602791
+  type: 'test'
+  ...
+# Subtest: обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+not ok 3 - обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+  ---
+  duration_ms: 243.313768
+  type: 'test'
+  location: '<tree>/test/chat-discussion.test.mjs:114:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat {"error":"Обсуждение без изменений сейчас недоступно. Сообщение осталось в черновике."}
+
+    503 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 503
+  operator: 'strictEqual'
+  stack: |-
+    api (file://<tree>/test/chat-discussion.test.mjs:63:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<tree>/test/chat-discussion.test.mjs:133:16)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+not ok 4 - привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+  ---
+  duration_ms: 490.858978
+  type: 'test'
+  location: '<tree>/test/chat-discussion.test.mjs:160:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat {"error":"Обсуждение без изменений сейчас недоступно. Сообщение осталось в черновике."}
+
+    503 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 503
+  operator: 'strictEqual'
+  stack: |-
+    api (file://<tree>/test/chat-discussion.test.mjs:63:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<tree>/test/chat-discussion.test.mjs:168:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+not ok 5 - ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+  ---
+  duration_ms: 265.657317
+  type: 'test'
+  location: '<tree>/test/chat-discussion.test.mjs:185:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat {"error":"Обсуждение без изменений сейчас недоступно. Сообщение осталось в черновике."}
+
+    503 !== 400
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 503
+  operator: 'strictEqual'
+  stack: |-
+    api (file://<tree>/test/chat-discussion.test.mjs:63:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file://<tree>/test/chat-discussion.test.mjs:198:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 2
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2591.892153

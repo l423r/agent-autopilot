@@ -6,6 +6,13 @@ const BLOCK = 64 * 1024;
 
 // Only offsets live in the cache. An append extends the index, including
 // the separator added after the last unterminated legacy record.
+// Older planners replay all user turns, ignoring mode. Keep the text
+// readable on rollback under the one legacy role excluded from replay.
+export function historyLine(entry) {
+  return JSON.stringify(entry.mode === 'discussion'
+    ? { ...entry, role: 'error', discussionRole: entry.role } : entry);
+}
+
 export function chatHistory(file) {
   let index;
 
@@ -43,6 +50,11 @@ export function chatHistory(file) {
         let entry;
         try { entry = JSON.parse(bytes.toString('utf8', 0, length)); }
         catch { continue; } // Keep the legacy panel readable after a malformed line.
+        if (entry?.mode === 'discussion' && entry.role === 'error' &&
+            ['user', 'assistant', 'error'].includes(entry.discussionRole)) {
+          entry.role = entry.discussionRole;
+          delete entry.discussionRole;
+        }
         if (entry?.steerId) {
           if (!deliveries.has(entry.steerId)) deliveries.set(entry.steerId, entry);
           continue;

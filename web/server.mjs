@@ -50,7 +50,7 @@ const TICK_ERRORS = {
 };
 const COMMANDS_OFF = 'У автопилота выключены команды (ntfyCommands) — команду никто не выполнит';
 
-export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, claudeBin, codexBin, metricsOptions, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
+export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetention, chatCapacity, discussion, claudeBin, codexBin, metricsOptions, indexFile = join(HERE, 'index.html'), limitsFetch = account => fetchLimits(account.credentialsFile ? { credentialsFile: account.credentialsFile } : {}) } = {}) {
   workerSettings(cfg);
   listAccounts(cfg);
   // The planner talks on the account the daemon currently uses; with several accounts the primary has no
@@ -68,7 +68,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
   migrateControl(cfg.stateDir);
   const chats = await chatRoutes(cfg, {
-    currentPolicy, chatAccount, chatRetention, chatCapacity, claudeBin, codexBin,
+    currentPolicy, chatAccount, chatRetention, chatCapacity, discussion, claudeBin, codexBin,
     attachmentLabel: cfg.codexOnly ? 'Вложения (изображения также переданы в Codex):' : 'Вложения (открой инструментом Read):',
     readJson, readBody, sendJson, sendFile,
   });
@@ -615,6 +615,9 @@ export function loadConfig() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const cfg = loadConfig();
-  const { port } = await startServer({ ...cfg, reloadWorkers: loadConfig });
+  // The text-only API is opt-in. Never forward its credential to child processes.
+  const discussion = { apiKey: process.env.AUTOPILOT_DISCUSSION_API_KEY, model: process.env.AUTOPILOT_DISCUSSION_MODEL };
+  delete process.env.AUTOPILOT_DISCUSSION_API_KEY;
+  const { port } = await startServer({ ...cfg, reloadWorkers: loadConfig }, { discussion });
   console.log(`Пульт слушает http://127.0.0.1:${port}/`);
 }

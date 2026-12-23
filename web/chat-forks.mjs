@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { digest } from '../lib/memory-store.mjs';
 import { writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 import { continuationSummary, unsafeSummary } from './chat-compaction.mjs';
-import { chatHistory, chatVersion } from './chat-history.mjs';
+import { chatHistory, chatVersion, historyLine } from './chat-history.mjs';
 import { checkChatFiles, chatRegistry } from './chat-migration.mjs';
 import { uploadPath } from './uploads.mjs';
 
@@ -56,6 +56,7 @@ function copyPrefix(entries, path, target, child) {
     });
     if (runId && !runs.has(runId)) runs.set(runId, randomUUID());
     return { id, role, text, at, images, memory, memoryKey, runId: runs.get(runId),
+      ...(entry.mode === 'discussion' && { mode: entry.mode }),
       ...(entry.kind === 'steer' && { kind: 'steer', sequence: entry.sequence, status: entry.status, reason: entry.reason }),
       ...(role === 'summary' && { source: entry.source }),
       ...(entry.proposalSource && { proposalSource: { kind: 'message', projectId, chatId, messageId: id } }) };
@@ -108,7 +109,7 @@ export function forkChat({ root, path, topic, topics, newTopic, now }, kind, req
     const records = branch ? copyPrefix(entries.slice(0, end + 1), path, target, child)
       : [{ id: randomUUID(), role: 'summary', text: summary, source, at: new Date(now()).toISOString() }];
     if (branch) child.branchPointId = records.at(-1).id;
-    writeAtomic(target, 'history.jsonl', records.map(e => JSON.stringify(e)).join('\n') + '\n');
+    writeAtomic(target, 'history.jsonl', records.map(historyLine).join('\n') + '\n');
     writeJsonAtomic(root, 'topics.json', [...topics, child]);
     return result(child);
   } catch (error) {

@@ -11,14 +11,14 @@ import { chatProjects } from '../lib/projects.mjs';
 import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { chatRegistry, GENERAL, requireIdle, checkChatFiles } from './chat-migration.mjs';
 import { forkChat, origin } from './chat-forks.mjs';
-import { chatHistory } from './chat-history.mjs';
+import { chatHistory, historyLine } from './chat-history.mjs';
 import { contextMeter, estimateTokens, runUsage } from './chat-meter.mjs';
 import { estimateHistory, prepareContext, readSummary } from './chat-compaction.mjs';
 import { startCodexTurn, unavailable } from './codex-transport.mjs';
 import { chatTrash } from './chat-trash.mjs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pidRecord, livePid } from '../lib/pidfile.mjs';
+import { pidRecord, livePid, processIdentity } from '../lib/pidfile.mjs';
 
 export { migrateChats, rollbackChats } from './chat-migration.mjs';
 
@@ -102,12 +102,12 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
         if (!topic) throw Object.assign(new Error('Unknown chat'), { status: 404 });
         const path = join(root, topic.chatId);
         checkChatFiles(path);
-        return change(project.projectDir, path, topic, topics);
+        return change(project.projectDir, path, topic, topics, project.name);
       });
     }
-    return inTopic((projectDir, path, topic) => {
+    return inTopic((projectDir, path, topic, _, projectName) => {
       const cached = opened.get(chatId);
-      if (cached && cached.projectDir === projectDir && cached.revision === topic.revision) return cached;
+      if (cached && cached.projectDir === projectDir && cached.revision === topic.revision) return { ...cached, projectName };
       requireIdle(path);
       const guard = change => inTopic((current, _, latest) => {
         if (latest.revision !== topic.revision) throw Object.assign(new Error('Тема изменилась'), { status: 409 });
@@ -136,7 +136,7 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, now = Date.
           forkChat({ root, path, topic: latest, topics, newTopic, now }, kind, request)),
         origin: () => topic.source ? inTopic((_, path, latest, topics) => origin(root, latest, topics)) : {},
         archive: value => change(value ? 'archive' : 'unarchive'), revision: topic.revision,
-        dir: path, projectDir, projectId, chatId, taskKey: topic.taskKey };
+        dir: path, projectDir, projectName, projectId, chatId, taskKey: topic.taskKey };
       opened.set(chatId, handle);
       return handle;
     });
@@ -216,7 +216,7 @@ function fileChat({
   const engine = codex ? 'Codex' : 'Claude';
   const sessionFile = join(dir, codex ? 'codex-session.json' : 'session.json');
   const pidFile = join(dir, 'child.pid');
-  let transport;
+  let transport, discussion;
   let child = null;
   let running = false;
   let stopped = false;
@@ -254,12 +254,12 @@ function fileChat({
   const pendingSteers = new Map();
 
   function record(data) {
-    appendFileSync(historyFile, separator(historyFile) + JSON.stringify(data) + '\n', { mode: 0o600 });
+    appendFileSync(historyFile, separator(historyFile) + historyLine(data) + '\n', { mode: 0o600 });
   }
 
   function append(role, text, fields = {}) {
     const entry = { id: randomUUID(), runId, role, text, ...fields, at: new Date().toISOString() };
-    if (role === 'user' && topic && topic.projectId !== GENERAL.projectId &&
+    if (role === 'user' && entry.mode !== 'discussion' && topic && topic.projectId !== GENERAL.projectId &&
         /^запомни[,:]?\s+\S/iu.test(text) && !sensitive(text)) {
       entry.proposalSource = { kind: 'message', projectId: topic.projectId, chatId: topic.chatId, messageId: entry.id };
     }
@@ -294,6 +294,7 @@ function fileChat({
         throw Object.assign(new Error('Идентификатор уже использован для другого уточнения'), { status: 409 });
       return pendingSteers.get(previous.id) ?? previous;
     }
+    if (discussion && expectedRun === runId) return { status: 'not_sent', reason: 'STEER_UNAVAILABLE' };
     const channel = transport;
     if (expectedRun !== runId || !running || stopped || channel?.ended()) return { status: 'not_sent', reason: 'ENDED' };
     const before = steerTail;
@@ -342,6 +343,34 @@ function fileChat({
     }
     rmSync(pidFile, { force: true });
     append('error', INTERRUPTED);
+  }
+
+  // Kept outside start/answer so neither a saved session, a compaction,
+  // steering nor a CLI compatibility retry can turn this into a write.
+  function discuss(text, emit, { id, requestId, answer }) {
+    if (running) throw new Error('busy');
+    guard(() => {
+      requireIdle(dir);
+      runId = id;
+      // In-process request. A weak record blocks maintenance while the
+      // panel is alive but cannot authorize orphan recovery to signal it.
+      writeFileSync(pidFile, process.pid + ' unknown ' + processIdentity(process.pid).startTime, { mode: 0o600 });
+      try { append('user', text, { mode: 'discussion', requestId }); }
+      catch (error) { rmSync(pidFile, { force: true }); throw error; }
+    });
+    running = true;
+    discussion = new AbortController();
+    const { signal } = discussion;
+    return answer(signal).catch(() => null).then(reply => {
+      const error = signal.aborted ? 'Остановлено кнопкой «Стоп».'
+        : !reply ? 'Не удалось получить ответ без изменений. Сообщение сохранено в истории.' : null;
+      guard(() => append(error ? 'error' : 'assistant', error ?? reply, { mode: 'discussion' }));
+      emit({ type: error ? 'error' : 'done', text: error ?? reply });
+    }).finally(() => {
+      discussion = null;
+      running = false;
+      rmSync(pidFile, { force: true });
+    });
   }
 
   // `extra` goes to the planner after the text but not into history; `images` (upload ids) go into history.
@@ -555,6 +584,7 @@ function fileChat({
   }
 
   function stop() {
+    if (discussion) return discussion.abort();
     if (transport) {
       if (transport.stop()) stopped = true;
       return;
@@ -588,7 +618,7 @@ function fileChat({
       if (!transport) throw unavailable();
       return transport.steer(text, clientUserMessageId);
     },
-    start, send: async (...args) => start(...args), stop, reset: () => guard(reset),
+    discuss, start, send: async (...args) => start(...args), stop, reset: () => guard(reset),
   };
 }
 

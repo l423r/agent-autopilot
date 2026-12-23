@@ -1,0 +1,448 @@
+TAP version 13
+# Subtest: branch at first, middle and last user and assistant messages copies exactly the inclusive prefix
+ok 1 - branch at first, middle and last user and assistant messages copies exactly the inclusive prefix
+  ---
+  duration_ms: 1488.711764
+  type: 'test'
+  ...
+# Subtest: branch before a compaction boundary excludes later messages, state and duplicate commands
+ok 2 - branch before a compaction boundary excludes later messages, state and duplicate commands
+  ---
+  duration_ms: 1137.45072
+  type: 'test'
+  ...
+# Subtest: branch owns only prefix uploads and Markdown images even after clear and permanent purge
+ok 3 - branch owns only prefix uploads and Markdown images even after clear and permanent purge
+  ---
+  duration_ms: 860.896307
+  type: 'test'
+  ...
+# Subtest: unsafe or missing uploads fail without publishing a partial branch
+ok 4 - unsafe or missing uploads fail without publishing a partial branch
+  ---
+  duration_ms: 299.275819
+  type: 'test'
+  ...
+# Subtest: a branch of Общий never becomes the destination for unscoped legacy requests
+ok 5 - a branch of Общий never becomes the destination for unscoped legacy requests
+  ---
+  duration_ms: 414.000311
+  type: 'test'
+  ...
+# Subtest: 1200 original messages page backwards by stable ID, including across byte boundaries
+ok 6 - 1200 original messages page backwards by stable ID, including across byte boundaries
+  ---
+  duration_ms: 845.97659
+  type: 'test'
+  ...
+# Subtest: local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+ok 7 - local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+  ---
+  duration_ms: 744.346291
+  type: 'test'
+  ...
+# Subtest: failed atomic write rejects before accepting the draft, retry starts fresh only once
+ok 8 - failed atomic write rejects before accepting the draft, retry starts fresh only once
+  ---
+  duration_ms: 680.604367
+  type: 'test'
+  ...
+# Subtest: revoked decision and assistant echoes stay out of both summary and tail across restart
+ok 9 - revoked decision and assistant echoes stay out of both summary and tail across restart
+  ---
+  duration_ms: 988.306933
+  type: 'test'
+  ...
+# Subtest: unsafe summary path cannot expose data or replace a file
+ok 10 - unsafe summary path cannot expose data or replace a file
+  ---
+  duration_ms: 69.881711
+  type: 'test'
+  ...
+# Subtest: current memory permits the complete exchange in the tail, revocation invalidates it
+ok 11 - current memory permits the complete exchange in the tail, revocation invalidates it
+  ---
+  duration_ms: 507.770939
+  type: 'test'
+  ...
+# Subtest: restart between summary publication and new run never resumes the old prefix
+ok 12 - restart between summary publication and new run never resumes the old prefix
+  ---
+  duration_ms: 510.751319
+  type: 'test'
+  ...
+# Subtest: damaged summary blocks unsafe replay but original messages remain readable via API
+ok 13 - damaged summary blocks unsafe replay but original messages remain readable via API
+  ---
+  duration_ms: 367.919851
+  type: 'test'
+  ...
+# Subtest: page reads do not load the full file or materialize all older messages
+ok 14 - page reads do not load the full file or materialize all older messages
+  ---
+  duration_ms: 396.736025
+  type: 'test'
+  ...
+# Subtest: the prompt and full last turn must fit the usable window before accepting the next draft
+ok 15 - the prompt and full last turn must fit the usable window before accepting the next draft
+  ---
+  duration_ms: 255.609613
+  type: 'test'
+  ...
+# Subtest: local editable preview has five sections, cancels without writes and excludes private material
+ok 16 - local editable preview has five sections, cancels without writes and excludes private material
+  ---
+  duration_ms: 614.777885
+  type: 'test'
+  ...
+# Subtest: only approved text and reference survive restart, parent expiry and the first fresh provider session
+ok 17 - only approved text and reference survive restart, parent expiry and the first fresh provider session
+  ---
+  duration_ms: 1052.647072
+  type: 'test'
+  ...
+# Subtest: assistant echoes of revoked memory stay out of previews and branched replay
+ok 18 - assistant echoes of revoked memory stay out of previews and branched replay
+  ---
+  duration_ms: 659.228123
+  type: 'test'
+  ...
+# Subtest: source changes after preview invalidate confirmation and branch, including restore
+ok 19 - source changes after preview invalidate confirmation and branch, including restore
+  ---
+  duration_ms: 356.152538
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ enforces owner, origin, project, version, PID and safe paths on all three POSTs
+ok 20 - Caddy /pult/ enforces owner, origin, project, version, PID and safe paths on all three POSTs
+  ---
+  duration_ms: 4158.190983
+  type: 'test'
+  ...
+# Subtest: confirmation binds the preview to its source even with identical legacy versions in two projects
+ok 21 - confirmation binds the preview to its source even with identical legacy versions in two projects
+  ---
+  duration_ms: 329.456351
+  type: 'test'
+  ...
+# Subtest: approved free-form summary and reference still reach a fresh session after local compaction
+ok 22 - approved free-form summary and reference still reach a fresh session after local compaction
+  ---
+  duration_ms: 650.852024
+  type: 'test'
+  ...
+# Subtest: latest request at 79% of usable window controls next resume across restart
+ok 23 - latest request at 79% of usable window controls next resume across restart
+  ---
+  duration_ms: 441.821003
+  type: 'test'
+  ...
+# Subtest: latest request at 80% of usable window controls next resume across restart
+ok 24 - latest request at 80% of usable window controls next resume across restart
+  ---
+  duration_ms: 421.717747
+  type: 'test'
+  ...
+# Subtest: latest request at 81% of usable window controls next resume across restart
+ok 25 - latest request at 81% of usable window controls next resume across restart
+  ---
+  duration_ms: 446.07327
+  type: 'test'
+  ...
+# Subtest: custom threshold uses unrounded values, meter and session are isolated by model and topic
+ok 26 - custom threshold uses unrounded values, meter and session are isolated by model and topic
+  ---
+  duration_ms: 650.129568
+  type: 'test'
+  ...
+# Subtest: missing telemetry uses a labelled estimate only with a known capacity, never totals or quota
+ok 27 - missing telemetry uses a labelled estimate only with a known capacity, never totals or quota
+  ---
+  duration_ms: 374.267957
+  type: 'test'
+  ...
+# Subtest: last_token_usage counts cached input once and ignores cumulative and weekly values
+ok 28 - last_token_usage counts cached input once and ignores cumulative and weekly values
+  ---
+  duration_ms: 378.21701
+  type: 'test'
+  ...
+# Subtest: same model retains the measured capacity without reusing stale usage on a later run
+ok 29 - same model retains the measured capacity without reusing stale usage on a later run
+  ---
+  duration_ms: 286.608219
+  type: 'test'
+  ...
+# Subtest: reject a draft that cannot fit with a full exchange and the response reserve
+ok 30 - reject a draft that cannot fit with a full exchange and the response reserve
+  ---
+  duration_ms: 196.245908
+  type: 'test'
+  ...
+# Subtest: a configured capacity can change, only a measured window overrides it
+ok 31 - a configured capacity can change, only a measured window overrides it
+  ---
+  duration_ms: 291.321702
+  type: 'test'
+  ...
+# Subtest: review: a final assistant request without usage must not inherit a tool turn measurement
+ok 32 - review: a final assistant request without usage must not inherit a tool turn measurement
+  ---
+  duration_ms: 291.633161
+  type: 'test'
+  ...
+# Subtest: empty installation has one empty Общий topic and no project history
+ok 33 - empty installation has one empty Общий topic and no project history
+  ---
+  duration_ms: 112.167153
+  type: 'test'
+  ...
+# Subtest: verified byte copies, both sessions and links survive import, restart and rollback
+ok 34 - verified byte copies, both sessions and links survive import, restart and rollback
+  ---
+  duration_ms: 313.167547
+  type: 'test'
+  ...
+# Subtest: invalid history reports the line and leaves every original available for retry
+ok 35 - invalid history reports the line and leaves every original available for retry
+  ---
+  duration_ms: 65.405446
+  type: 'test'
+  ...
+# Subtest: migration refuses a live PID (including old format), unknown PID or linked files
+ok 36 - migration refuses a live PID (including old format), unknown PID or linked files
+  ---
+  duration_ms: 68.988999
+  type: 'test'
+  ...
+# Subtest: disk full, copy mismatch or new process before publication never exposes a partial store
+ok 37 - disk full, copy mismatch or new process before publication never exposes a partial store
+  ---
+  duration_ms: 174.062677
+  type: 'test'
+  ...
+# Subtest: rollback refuses a running topic and detects backup or legacy corruption
+ok 38 - rollback refuses a running topic and detects backup or legacy corruption
+  ---
+  duration_ms: 128.294354
+  type: 'test'
+  ...
+# Subtest: project and topic pairs isolate files, history, PID, recovery and sessions
+ok 39 - project and topic pairs isolate files, history, PID, recovery and sessions
+  ---
+  duration_ms: 385.2687
+  type: 'test'
+  ...
+# Subtest: open handles cannot modify the old tree after a transition or access a detached project
+ok 40 - open handles cannot modify the old tree after a transition or access a detached project
+  ---
+  duration_ms: 158.058478
+  type: 'test'
+  ...
+# Subtest: a live legacy-format PID cannot be overwritten by topic recovery
+ok 41 - a live legacy-format PID cannot be overwritten by topic recovery
+  ---
+  duration_ms: 41.061857
+  type: 'test'
+  ...
+# Subtest: a malformed session, symlinked uploads directory or topic must fail closed
+ok 42 - a malformed session, symlinked uploads directory or topic must fail closed
+  ---
+  duration_ms: 92.407403
+  type: 'test'
+  ...
+# Subtest: a panel with no configured projects still opens Общий
+ok 43 - a panel with no configured projects still opens Общий
+  ---
+  duration_ms: 59.693206
+  type: 'test'
+  ...
+# Subtest: refused import keeps the old panel readable and preserves the bad line verbatim
+ok 44 - refused import keeps the old panel readable and preserves the bad line verbatim
+  ---
+  duration_ms: 14.850997
+  type: 'test'
+  ...
+# Subtest: a change of directory needs an explicit binding to recover the same topic
+ok 45 - a change of directory needs an explicit binding to recover the same topic
+  ---
+  duration_ms: 222.074293
+  type: 'test'
+  ...
+# Subtest: review: migrated session cannot resume over a newer run by another provider
+ok 46 - review: migrated session cannot resume over a newer run by another provider
+  ---
+  duration_ms: 181.409878
+  type: 'test'
+  ...
+# Subtest: steers have their own ordered history and SSE entries, search hits and branch point
+ok 47 - steers have their own ordered history and SSE entries, search hits and branch point
+  ---
+  duration_ms: 987.257186
+  type: 'test'
+  ...
+# Subtest: restart preserves legacy IDs and resolves interrupted delivery once without replay
+ok 48 - restart preserves legacy IDs and resolves interrupted delivery once without replay
+  ---
+  duration_ms: 350.672063
+  type: 'test'
+  ...
+# Subtest: compaction keeps whole turns, short clarifications and the original question’s memory boundary
+ok 49 - compaction keeps whole turns, short clarifications and the original question’s memory boundary
+  ---
+  duration_ms: 17.686153
+  type: 'test'
+  ...
+# Subtest: two devices share one pending request, serialize the next, and replay receipts across runs
+ok 50 - two devices share one pending request, serialize the next, and replay receipts across runs
+  ---
+  duration_ms: 1108.116437
+  type: 'test'
+  ...
+# Subtest: stop with a pending and a queued request cannot forward either into another topic or turn
+ok 51 - stop with a pending and a queued request cannot forward either into another topic or turn
+  ---
+  duration_ms: 825.38908
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: lost
+ok 52 - delivery result survives retries without another RPC: lost
+  ---
+  duration_ms: 460.633162
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: ended
+ok 53 - delivery result survives retries without another RPC: ended
+  ---
+  duration_ms: 391.896871
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: wrong
+ok 54 - delivery result survives retries without another RPC: wrong
+  ---
+  duration_ms: 465.273098
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: reject
+ok 55 - delivery result survives retries without another RPC: reject
+  ---
+  duration_ms: 529.108355
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: unsupported
+ok 56 - delivery result survives retries without another RPC: unsupported
+  ---
+  duration_ms: 473.10336
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: internal
+ok 57 - delivery result survives retries without another RPC: internal
+  ---
+  duration_ms: 544.838509
+  type: 'test'
+  ...
+# Subtest: /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+ok 58 - /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+  ---
+  duration_ms: 4552.875498
+  type: 'test'
+  ...
+# Subtest: /pult/ general chat exposes unsupported steering without retrying as a new message
+ok 59 - /pult/ general chat exposes unsupported steering without retrying as a new message
+  ---
+  duration_ms: 4123.143748
+  type: 'test'
+  ...
+# Subtest: completed general turn offers a separate message while the process is still closing
+ok 60 - completed general turn offers a separate message while the process is still closing
+  ---
+  duration_ms: 549.786172
+  type: 'test'
+  ...
+# Subtest: steering in general requires an explicit address even for legacy chat
+ok 61 - steering in general requires an explicit address even for legacy chat
+  ---
+  duration_ms: 3907.062609
+  type: 'test'
+  ...
+# Subtest: confirmed steer has the same message version in worker memory and panel history
+ok 62 - confirmed steer has the same message version in worker memory and panel history
+  ---
+  duration_ms: 549.337858
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+ok 63 - Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+  ---
+  duration_ms: 4937.634103
+  type: 'test'
+  ...
+# Subtest: message link survives pagination, reset keeps the rule with an unavailable source
+ok 64 - message link survives pagination, reset keeps the rule with an unavailable source
+  ---
+  duration_ms: 583.732391
+  type: 'test'
+  ...
+# Subtest: document versions flag drift and reject unsafe sources, global preferences require explicit scope
+ok 65 - document versions flag drift and reject unsafe sources, global preferences require explicit scope
+  ---
+  duration_ms: 659.229357
+  type: 'test'
+  ...
+# Subtest: Git preview bound to HEAD and exact rule, excludes private metadata and preserves the index
+ok 66 - Git preview bound to HEAD and exact rule, excludes private metadata and preserves the index
+  ---
+  duration_ms: 1482.321644
+  type: 'test'
+  ...
+# Subtest: Git rejects private text, busy workers, locked index and substituted directories
+ok 67 - Git rejects private text, busy workers, locked index and substituted directories
+  ---
+  duration_ms: 1881.649618
+  type: 'test'
+  ...
+# Subtest: Git remains authoritative until a reviewed replacement is published, failed ref update rolls back
+ok 68 - Git remains authoritative until a reviewed replacement is published, failed ref update rolls back
+  ---
+  duration_ms: 1534.499786
+  type: 'test'
+  ...
+# Subtest: dispatcher assignment blocks Git publication without mutating worker state
+ok 69 - dispatcher assignment blocks Git publication without mutating worker state
+  ---
+  duration_ms: 508.573606
+  type: 'test'
+  ...
+# Subtest: Git never copies the source message or older private revisions
+ok 70 - Git never copies the source message or older private revisions
+  ---
+  duration_ms: 1018.936252
+  type: 'test'
+  ...
+# Subtest: large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+ok 71 - large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+  ---
+  duration_ms: 1289.159792
+  type: 'test'
+  ...
+# Subtest: unsafe source and Git paths are rejected, private file links never enter a preview
+ok 72 - unsafe source and Git paths are rejected, private file links never enter a preview
+  ---
+  duration_ms: 747.980342
+  type: 'test'
+  ...
+# Subtest: failed local snapshot write cannot leave a commit or change the index
+ok 73 - failed local snapshot write cannot leave a commit or change the index
+  ---
+  duration_ms: 531.531661
+  type: 'test'
+  ...
+1..73
+# tests 73
+# suites 0
+# pass 73
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32306.647514
