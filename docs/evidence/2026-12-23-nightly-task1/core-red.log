@@ -1,0 +1,96 @@
+2026-12-23T17:50:43Z
+TZ=UTC TMPDIR=logs/nightly-tmp node=v22.23.3 git=git version 2.43.0 OS=Linux x86_64 build=source
+fddbde3066b2a994b516d86e23f6923beba0abb0
+?? test/nightly-schedule.test.mjs
+34aa7259aeebc87c75e86d1e0fb49896320dc581ac796e3493a10da20cb27b79  lib/evening-queue.mjs
+17e957cf0ad386621feff8100dc0a8a13a6b4ac46fb2fd7ef754066d1e958356  lib/dispatcher.mjs
+971b95cd85401ea7b6615eaa8120585c0b9dcfaa3f525a055269f9d712859ebf  lib/queue.mjs
+25fe604c1a709a7b55c79fe7251458d970ba2b0095ea9c6ea1326cf8842c53f5  lib/worker-state.mjs
+d2088dd9dc6bbc6691f682e2f322dbb4c5ac2c3509be20ce4ff172fa4295886f  lib/worker-snapshot.mjs
+aefc3c9c47e9d51d5c77f8d29f420ae5c8cad086bb0cb7eaa2961e19532defa5  lib/worker-budget.mjs
+f94bd74dc8fa4931c2eb1f861cf7f8e2b88d9ff17aed7859e551fd65eaf37310  lib/worker-resources.mjs
+f08fc846012308abcfe6837f9a2aeed2936f76c20a275fdcfd504803190aca6f  test/nightly-schedule.test.mjs
+node --test test/nightly-schedule.test.mjs
+TAP version 13
+# Subtest: nightly dispatcher reserves eight projects once and isolates a failed runner
+not ok 1 - nightly dispatcher reserves eight projects once and isolates a failed runner
+  ---
+  duration_ms: 990.242065
+  type: 'test'
+  location: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:57:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 8
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 8
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:67:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: nightly catch up uses the cutoff then advances only on complete evidence
+not ok 2 - nightly catch up uses the cutoff then advances only on complete evidence
+  ---
+  duration_ms: 112.320821
+  type: 'test'
+  location: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:74:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    undefined !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:80:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: nightly verified pilot history supplies the base without a second Warsaw job
+not ok 3 - nightly verified pilot history supplies the base without a second Warsaw job
+  ---
+  duration_ms: 203.678549
+  type: 'test'
+  location: '/var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:98:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    undefined !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-21c9c25d-2cc2-42d9-b081-0ab140467e35/test/nightly-schedule.test.mjs:109:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1696.064056
+exit=1

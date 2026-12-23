@@ -1,0 +1,73 @@
+2026-12-23T17:54:44Z
+TZ=UTC TMPDIR=logs/nightly-tmp node=v22.23.3 git=git version 2.43.0 OS=Linux x86_64 build=source
+fddbde3066b2a994b516d86e23f6923beba0abb0
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/queue.mjs
+ M lib/worker-budget.mjs
+ M lib/worker-resources.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-state.mjs
+?? test/nightly-schedule.test.mjs
+1f841d86dfbd9ebeb8014881d362117d33b770e29cbd2398051b39e501a65bf2  lib/evening-queue.mjs
+3cfad73042088dae2b1cef0ca28dfabba5c40618d0449c031199f4d37dca45bc  lib/dispatcher.mjs
+04a5161ca34375318152634acdf81156a495dd2ffd9b98a26c0634ca8f3bf8ff  lib/queue.mjs
+57aac7db480b1e8f9cb807f6a88fa8ec4b3f4176fd24c1883cf9c11f4b1ecfb3  lib/worker-state.mjs
+c8784c885466c0027d8a6d3381779dba32b459c0b138497c3fd9601377063f87  lib/worker-snapshot.mjs
+940368a7b30c90fdea416da047e0e749be5945f4860d58128cf4b183ef9d0222  lib/worker-budget.mjs
+18ca46f21463017e68bad0e0f8c4e75e8b07149619b7cb83e82117925df1e98d  lib/worker-resources.mjs
+a435ad70b488eada70fb00f996d15fa65d8db918d4add5a9aa95748210e9511d  test/nightly-schedule.test.mjs
+node --test --test-name-pattern='^(nightly catch up uses the cutoff then advances only on complete evidence|nightly verified pilot history supplies the base without a second Warsaw job|nightly limit keeps checkpoint across pause and rejects late tokens or duplicate receipts|nightly holds solo capacity and skips projects competing for shared database or disk|nightly plan pause blocks only that project until resumed|nightly takes over the pending pilot identity and checkpoint exactly once|nightly preserves a cancelled pilot and does not repeat a live pilot snapshot)$' test/nightly-schedule.test.mjs
+TAP version 13
+# Subtest: nightly catch up uses the cutoff then advances only on complete evidence
+ok 1 - nightly catch up uses the cutoff then advances only on complete evidence
+  ---
+  duration_ms: 542.829267
+  type: 'test'
+  ...
+# Subtest: nightly verified pilot history supplies the base without a second Warsaw job
+ok 2 - nightly verified pilot history supplies the base without a second Warsaw job
+  ---
+  duration_ms: 247.430323
+  type: 'test'
+  ...
+# Subtest: nightly limit keeps checkpoint across pause and rejects late tokens or duplicate receipts
+ok 3 - nightly limit keeps checkpoint across pause and rejects late tokens or duplicate receipts
+  ---
+  duration_ms: 342.814622
+  type: 'test'
+  ...
+# Subtest: nightly holds solo capacity and skips projects competing for shared database or disk
+ok 4 - nightly holds solo capacity and skips projects competing for shared database or disk
+  ---
+  duration_ms: 630.663403
+  type: 'test'
+  ...
+# Subtest: nightly plan pause blocks only that project until resumed
+ok 5 - nightly plan pause blocks only that project until resumed
+  ---
+  duration_ms: 378.923371
+  type: 'test'
+  ...
+# Subtest: nightly takes over the pending pilot identity and checkpoint exactly once
+ok 6 - nightly takes over the pending pilot identity and checkpoint exactly once
+  ---
+  duration_ms: 493.187196
+  type: 'test'
+  ...
+# Subtest: nightly preserves a cancelled pilot and does not repeat a live pilot snapshot
+ok 7 - nightly preserves a cancelled pilot and does not repeat a live pilot snapshot
+  ---
+  duration_ms: 399.93891
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3442.430716
+exit=0
