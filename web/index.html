@@ -465,6 +465,10 @@
   #topic-actions button { display: block; width: 100%; margin-bottom: 4px; text-align: left; }
   #topic-actions button:last-child { margin-bottom: 0; }
   #workspace-dialog { width: min(620px, calc(100% - 24px)); max-height: 88dvh; overflow-wrap: anywhere; }
+  #workspace-dialog:has(#topic-title-optional) {
+    inset-block: var(--chat-offset, 0px) calc(100% - var(--chat-height, 100dvh) - var(--chat-offset, 0px));
+    max-height: calc(var(--chat-height, 100dvh) - 24px);
+  }
   #workspace-dialog h2 { margin: 0 0 8px; font-size: 19px; }
   #workspace-dialog p { margin: 8px 0; }
   #workspace-dialog .idea-check { width: fit-content; max-width: 100%; gap: 10px; cursor: pointer; }
@@ -3177,10 +3181,10 @@ function updateSend() {
   const hasContent = Boolean(input.value.trim() || files.length);
   $('send-btn').classList.toggle('hidden', Boolean(reason));
   $('send-btn').disabled = Boolean(blocked || reason || !hasContent);
-  const canDiscuss = Boolean(reason && displayedChat && admission && !busy && !admission.discussion);
+  const checking = Boolean(draft?.queueRequest);
+  const canDiscuss = Boolean(reason && displayedChat && admission && !busy && !checking && !admission.discussion);
   $('discuss-btn').hidden = !canDiscuss;
   $('discuss-btn').disabled = Boolean(blocked || files.length || !input.value.trim());
-  const checking = Boolean(draft?.queueRequest);
   $('queue-btn').hidden = checking || !(reason && displayedChat && admission?.canQueue);
   $('composer').classList.toggle('queue-next', busy && !$('queue-btn').hidden);
   $('queue-btn').disabled = Boolean(blocked || !hasContent);
@@ -3190,11 +3194,11 @@ function updateSend() {
     ? 'Обсуждение использует ревизию, время и сводку по файлам Git. Только текст, без действий.'
     : reason && !busy && admission?.discussion && admission.discussion !== reason && selected?.projectId !== 'general'
       ? admission.discussion : '';
-  const checkingNote = checking ? 'Постановка в очередь сверяется по исходному запросу.' : '';
-  const modeNotice = [reason, detail, checkingNote].filter(Boolean).join(' ');
+  const notices = [reason, checking ? 'Сверка по исходному запросу.' : detail].filter(Boolean);
+  const modeNotice = notices.join(' ');
   if ($('chat-mode-notice').dataset.notice !== modeNotice) {
     $('chat-mode-notice').dataset.notice = modeNotice;
-    $('chat-mode-notice').replaceChildren(...[reason, detail, checkingNote].filter(Boolean).map(text => el('span', '', text)));
+    $('chat-mode-notice').replaceChildren(...notices.map(text => el('span', '', text)));
   }
   $('chat-mode').hidden = !displayedChat || !(reason || checking);
   $('steer-btn').disabled = !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
