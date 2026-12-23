@@ -1,0 +1,286 @@
+2026-12-23T11:20:16Z
+v22.23.3
+TZ=UTC node --test --test-name-pattern='^Markdown' "$probe_dir/verify.test.mjs"
+TAP version 13
+# Subtest: Markdown: команды, результаты и доступные ссылки
+not ok 1 - Markdown: команды, результаты и доступные ссылки
+  ---
+  duration_ms: 2.877166
+  type: 'test'
+  location: '/var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: 'Нужен итоговый Markdown'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:27:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 155.532477
+exit=1
+
+TZ=UTC node --test --test-name-pattern='^Markdown' "$probe_dir/verify.test.mjs"
+TAP version 13
+# Subtest: Markdown: команды, результаты и доступные ссылки
+ok 1 - Markdown: команды, результаты и доступные ссылки
+  ---
+  duration_ms: 29.334369
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 182.877816
+exit=0
+
+git diff --check
+exit=0
+
+TZ=UTC node --test --test-name-pattern='^report-result' "$probe_dir/verify.test.mjs"
+TAP version 13
+# Subtest: report-result: штатный парсер принимает итог и все доказательства доступны
+not ok 1 - report-result: штатный парсер принимает итог и все доказательства доступны
+  ---
+  duration_ms: 6.033571
+  type: 'test'
+  location: '/var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Нужен один валидный блок итогов текущего плана
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:49:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 200.59506
+exit=1
+
+TZ=UTC node --test --test-name-pattern='^report-result' "$probe_dir/verify.test.mjs"
+TAP version 13
+# Subtest: report-result: штатный парсер принимает итог и все доказательства доступны
+not ok 1 - report-result: штатный парсер принимает итог и все доказательства доступны
+  ---
+  duration_ms: 4.701519
+  type: 'test'
+  location: '/var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Нужен один валидный блок итогов текущего плана
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:49:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 182.988304
+exit=1
+
+sha256sum --quiet -c docs/evidence/2026-12-21-test-retries-task3/files.sha256
+exit=0
+
+The probe now passes an absolute path, as collectReportData does. Baseline is the unchanged journal at HEAD.
+
+RETRY_JOURNAL_FIXTURE="$probe_dir/baseline.progress.md" TZ=UTC node --test --test-name-pattern='^report-result' "$probe_dir/verify.test.mjs"
+TAP version 13
+# Subtest: report-result: штатный парсер принимает итог и все доказательства доступны
+not ok 1 - report-result: штатный парсер принимает итог и все доказательства доступны
+  ---
+  duration_ms: 7.276805
+  type: 'test'
+  location: '/var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Нужен один валидный блок итогов текущего плана
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-565610e1-9b06-4620-9654-ef9a226e5b8c/.retry-artifact.tIi8DG/verify.test.mjs:50:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 159.663034
+exit=1
+
+TZ=UTC node --test "$probe_dir/verify.test.mjs"
+TAP version 13
+# Subtest: Markdown: команды, результаты и доступные ссылки
+ok 1 - Markdown: команды, результаты и доступные ссылки
+  ---
+  duration_ms: 36.424288
+  type: 'test'
+  ...
+# Subtest: report-result: штатный парсер принимает итог и все доказательства доступны
+ok 2 - report-result: штатный парсер принимает итог и все доказательства доступны
+  ---
+  duration_ms: 14.982222
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 229.33289
+exit=0
+
+Source of the temporary verification test:
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import test from 'node:test';
+import { readReportJournal } from '../lib/report-data.mjs';
+
+const artifact = 'docs/test-retries-result.md';
+const journal = process.env.RETRY_JOURNAL_FIXTURE ?? 'docs/plans/2026-12-21-test-retries.progress.md';
+const planId = '542a40e405c3e3c80ba3d524224c09114cdce6e4bc0788498d88a4c31d199b5a';
+const evidence = 'docs/evidence/2026-12-21-test-retries-task3/full.log';
+
+function inspectLink(directory, href) {
+  const [path, anchor] = href.split('#');
+  const target = resolve(directory, path);
+  assert.ok(existsSync(target) && statSync(target).isFile(), `Доступна ссылка ${href}`);
+  const content = readFileSync(target, 'utf8');
+  if (anchor && /^L\d+$/.test(anchor)) {
+    assert.ok(content.split('\n')[Number(anchor.slice(1)) - 1]?.trim(), `Доступна строка ${href}`);
+  } else if (anchor) {
+    const headings = [...content.matchAll(/^#+ (.+)$/gm)]
+      .map(([, title]) => title.toLowerCase().replaceAll(' ', '-'));
+    assert.ok(headings.includes(anchor), `Доступен раздел ${href}`);
+  }
+}
+
+test('Markdown: команды, результаты и доступные ссылки', () => {
+  assert.ok(existsSync(artifact), 'Нужен итоговый Markdown');
+  const body = readFileSync(artifact, 'utf8');
+  for (const fragment of [
+    'node --test sample.test.mjs', "--test-name-pattern='^retry:'",
+    "--test-name-pattern='^missing:'", '1/3', '1/2', '2/2', '3/3',
+    '1941/1941', 'TZ=UTC npm test', 'Codex', 'Claude', '[planner]',
+  ]) assert.ok(body.includes(fragment), `В Markdown есть ${fragment}`);
+  const links = [...body.matchAll(/\]\(([^\s)]+)\)/g)].map(([, href]) => href);
+  for (const path of ['prompt-codex.md', 'prompt.md', 'planner-task-prompt.md',
+    'web/planner-prompt.md', 'lib/prompt.mjs', 'full.log', 'files.sha256']) {
+    assert.ok(links.some(link => link.split('#')[0].endsWith('/' + path)), `Есть ссылка на ${path}`);
+  }
+  for (const href of links) inspectLink(dirname(artifact), href);
+  const full = readFileSync(evidence, 'utf8');
+  assert.match(full, /^TZ=UTC npm test$/m);
+  assert.match(full, /^# tests 1941\n# suites 0\n# pass 1941\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2916075\.\d+\nexit=0$/m);
+  assert.match(full, /^sha256=OK files=653$/m);
+});
+
+test('report-result: штатный парсер принимает итог и все доказательства доступны', () => {
+  const parsed = readReportJournal(resolve(journal), planId);
+  assert.equal(parsed.status, 'read', 'Журнал доступен через штатный читатель');
+  assert.equal(parsed.invalid, 0);
+  assert.equal(parsed.results.length, 1, 'Нужен один валидный блок итогов текущего плана');
+  const [result] = parsed.results;
+  assert.ok(Date.parse(result.at) <= Date.now());
+  assert.ok(result.results.length >= 2 && result.client.results.length >= 2);
+  assert.ok(result.checks.some(check => check.status === 'passed' && check.text.includes('1941/1941')));
+  assert.deepEqual(result.deployments, []);
+  assert.ok(result.links.some(link => link.href === artifact));
+  assert.ok(result.links.some(link => link.href === evidence));
+  for (const { href } of result.links) inspectLink('.', href);
+  assert.doesNotMatch(JSON.stringify(result.client), /(?:https?:|\.mjs|\.md|\/var\/|AUTOPILOT|planId)/i);
+});
+
+Final artifact verification: TZ=UTC node --test "$probe_dir/verify.test.mjs"
+TAP version 13
+# Subtest: Markdown: команды, результаты и доступные ссылки
+ok 1 - Markdown: команды, результаты и доступные ссылки
+  ---
+  duration_ms: 32.058455
+  type: 'test'
+  ...
+# Subtest: report-result: штатный парсер принимает итог и все доказательства доступны
+ok 2 - report-result: штатный парсер принимает итог и все доказательства доступны
+  ---
+  duration_ms: 9.614731
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 209.183721
+exit=0
+
+TAP output retained in full with trailing whitespace removed.
