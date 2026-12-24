@@ -27,17 +27,18 @@ export function chatTrash({ dir, now, inProject, newTopic, opened, queue }) {
   const root = join(dir, 'chats');
   const save = topics => writeJsonAtomic(root, 'topics.json', topics);
 
-  function list(projectId) {
-    return inProject(projectId, (_, topics) => {
+  function list(projectId, canListRun) {
+    return inProject(projectId, (project, topics) => {
       const at = now();
-      return topics.filter(t => t.projectId === projectId && available(t, at)).map(metadata);
+      return topics.filter(t => t.projectId === projectId && available(t, at)
+        && (!t.workerRun || canListRun?.(t.workerRun, project.projectDir))).map(metadata);
     });
   }
 
-  function restore(projectId, chatId, expected) {
-    return inProject(projectId, (_, topics) => {
+  function restore(projectId, chatId, expected, authorizeRun) {
+    return inProject(projectId, (project, topics) => {
       const topic = topics.find(t => t.projectId === projectId && t.chatId === chatId);
-      if (!topic || !available(topic, now())) throw Object.assign(new Error('Тема недоступна'), { status: 404 });
+      if (!topic || (topic.workerRun && !authorizeRun?.(topic, project.projectDir)) || !available(topic, now())) throw Object.assign(new Error('Тема недоступна'), { status: 404 });
       if (expected !== version(topic)) throw Object.assign(new Error('Корзина изменилась'), { status: 409 });
       const path = join(root, chatId);
       checkChatFiles(path);

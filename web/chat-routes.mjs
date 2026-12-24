@@ -16,6 +16,7 @@ import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migra
 import { chatVersion as version } from './chat-history.mjs';
 import { voiceRoutes } from './voice-routes.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
+import { runSnapshot, runState } from './run-chat.mjs';
 import { prepareDiscussion } from './chat-discussion.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
@@ -122,6 +123,45 @@ async function openRoutes(cfg, dir, {
     return scope;
   }
 
+  const sameOrigin = (req, origin) => req.headers['sec-fetch-site'] !== 'cross-site'
+    && (req.headers.origin ?? origin) === origin;
+
+  function runAccess(req, viewerProject) {
+    const identity = req.panelIdentity();
+    if (!identity) fail(401, 'Нужен вход в пульт');
+    const { owner, origin, subject, acl } = identity;
+    // Only a project-wide grant permits a summary. Screen grants do not
+    // authorize historical runs or any operations on the conversation.
+    if (!owner && !(viewerProject && Array.isArray(acl) && acl.some(entry =>
+      entry.subject === subject && entry.projectDir === viewerProject && entry.screenId === undefined
+      && ['viewer', 'owner'].includes(entry.role)
+      && (entry.expiresAt === undefined || Date.parse(entry.expiresAt) > Date.now())))) fail(403);
+    if (!sameOrigin(req, origin)) fail(403);
+    if (req.method === 'POST') {
+      if (!owner || req.headers.origin !== origin) fail(403);
+      if (req.url.split('?')[0] !== '/api/upload'
+        && req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
+        fail(415, 'Нужен запрос application/json');
+    }
+    return !!owner;
+  }
+
+  function listRuns(req) {
+    const identity = req.panelIdentity();
+    if (!identity?.owner || !sameOrigin(req, identity.origin)) return;
+    let state;
+    return (key, projectDir) => {
+      state ??= runState(cfg);
+      const run = state?.runs[key.runId];
+      return run && run.projectDir === projectDir && run.taskId === key.taskId && run.planId === key.planId;
+    };
+  }
+
+  const authorizeRun = req => (topic, projectDir) => {
+    runAccess(req);
+    return runSnapshot(currentPolicy(), { projectDir, projectId: topic.projectId }, topic.workerRun, now());
+  };
+
   function resolveChat(req, body, { openGeneral = false } = {}) {
     let { projectId, chatId } = requestedAddress(req, body);
     const legacy = projectId === undefined && chatId === undefined;
@@ -131,14 +171,15 @@ async function openRoutes(cfg, dir, {
       if (!chatId && openGeneral) chatId = store.createTopic(projectId, GENERAL.name).chatId;
     }
     if (typeof projectId !== 'string' || typeof chatId !== 'string') fail(404);
-    return { chat: store.open(projectId, chatId), legacy };
+    return { chat: store.open(projectId, chatId, authorizeRun(req)), legacy };
   }
 
   // Recheck the configured binding even for an already open stream. Avoid
   // taking registry locks or creating new bindings on every streamed delta.
-  function canStream(chat) {
+  function canStream(chat, req) {
     if (chat.projectId === GENERAL.projectId) return true;
     try {
+      if (chat.workerRun) authorizeRun(req)(chat, chat.projectDir);
       return listProjects(currentPolicy()).some(project => {
         if (!project.projectDir || (project.projectId && project.projectId !== chat.projectId)) return false;
         try { return realpathSync(project.projectDir) === chat.projectDir; }
@@ -151,8 +192,8 @@ async function openRoutes(cfg, dir, {
     const group = clients.get(chat.chatId);
     if (!group) return;
     const frame = sseFrame({ ...address(chat), ...event });
-    for (const [res, subscription] of group) {
-      if (subscription.projectId !== chat.projectId || !canStream(subscription)) res.end();
+    for (const [res, { chat: subscription, req }] of group) {
+      if (subscription.projectId !== chat.projectId || !canStream(subscription, req)) res.end();
       else res.write(frame);
     }
   }
@@ -228,6 +269,7 @@ async function openRoutes(cfg, dir, {
 
   function blocker(chat, mode, queued = false) {
     if (chat.archived) return 'Тема в архиве.';
+    if (chat.workerRun && mode !== 'discussion') return 'В этой теме доступно только обсуждение по журналу.';
     if (mode === 'discussion' && (!chat.projectDir || !discussion?.apiKey?.trim() || !discussion.model?.trim()))
       return 'Обсуждение без изменений недоступно.';
     try {
@@ -273,7 +315,14 @@ async function openRoutes(cfg, dir, {
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     const images = body.images ?? [];
     const field = fields(req, body);
-    const mode = field('mode') === undefined ? 'execute' : field('mode');
+    if (chat.workerRun) {
+      if (wait) fail(409, 'Вопрос о запуске нельзя отложить в очередь.');
+      if (query(req).size || Object.keys(body).some(k =>
+        !['projectId', 'chatId', 'version', 'text', 'requestId', 'images', 'mode'].includes(k))) fail(400);
+      if (field('version') === undefined) fail(409, 'Обновите тему');
+    }
+    const mode = field('mode') === undefined ? (chat.workerRun ? 'discussion' : 'execute') : field('mode');
+    if (chat.workerRun && mode === 'execute') fail(409, 'В этой теме доступно только обсуждение по журналу.');
     if ((discussionOnly && mode !== 'discussion') || !['execute', 'discussion'].includes(mode)
       || (mode === 'discussion' && !chat.projectDir))
       fail(400, 'Неизвестный или недоступный режим сообщения');
@@ -321,22 +370,23 @@ async function openRoutes(cfg, dir, {
     if (chat.archived) fail(409, 'Тема в архиве.');
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
     const reservation = admit(chat, true, mode, queued);
-    let answer, extra;
+    let answer, extra, evidence;
     if (mode === 'discussion') {
       if (paths.length) fail(400, 'Обсуждение без изменений принимает только текст. Вложения остались в черновике.');
-      answer = prepareDiscussion(discussion, chat, text, now);
+      if (chat.workerRun) evidence = runSnapshot(currentPolicy(), chat, chat.workerRun, now());
+      answer = prepareDiscussion(discussion, chat, text, now, evidence);
     } else {
       if (queued) requireModel(chat);
       const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
       extra = [context(queued ? currentPolicy() : cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
     }
     return runId => launch(chat, { ...reservation, runId, legacy, projectId: chat.projectId, text: '' },
-      { text, requestId, images, answer, extra, queued });
+      { text, requestId, images, answer, evidence, extra, queued });
   }
 
   const notify = row => broadcast(row, { type: 'queue' });
 
-  function launch(chat, run, { text, requestId, images, answer, extra, queued }) {
+  function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued }) {
     const { runId } = run;
     const emit = event => {
       if (event.type === 'delta') run.text += event.text;
@@ -346,7 +396,7 @@ async function openRoutes(cfg, dir, {
     if (run.mode === 'discussion') {
       withStateLock(cfg.stateDir, () => {
         if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
-        done = chat.discuss(text, emit, { id: runId, requestId, answer });
+        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence });
       });
       run.stop = chat.stop;
     } else {
@@ -419,8 +469,8 @@ async function openRoutes(cfg, dir, {
     res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(), text: run?.text ?? '' }));
     const group = clients.get(chat.chatId) ?? new Map();
     clients.set(chat.chatId, group);
-    group.set(res, chat);
-    const beat = setInterval(() => canStream(chat) ? res.write(': ping\n\n') : res.end(), HEARTBEAT_MS);
+    group.set(res, { chat, req });
+    const beat = setInterval(() => canStream(chat, req) ? res.write(': ping\n\n') : res.end(), HEARTBEAT_MS);
     beat.unref();
     res.on('close', () => {
       clearInterval(beat);
@@ -442,8 +492,9 @@ async function openRoutes(cfg, dir, {
       const body = await readJson(req);
       const { projectId, chatId } = requestedAddress(req, body);
       const expected = fields(req, body)('version');
-      if (action === 'restore') return sendJson(res, 200, store.restore(projectId, chatId, expected));
-      const chat = action === 'reset' ? resolveChat(req, body).chat : store.open(projectId, chatId);
+      if (action === 'restore') return sendJson(res, 200, store.restore(projectId, chatId, expected, authorizeRun(req)));
+      const chat = action === 'reset' ? resolveChat(req, body).chat : store.open(projectId, chatId, authorizeRun(req));
+      if (chat.workerRun && ['reset', 'clear'].includes(action)) fail(409, 'Создайте отдельный новый чат.');
       if (chat.busy()) fail(409, 'Сначала остановите ответ');
       if (action !== 'reset' && expected === undefined) fail(409, 'Обновите тему');
       checkVersion(chat, expected);
@@ -474,7 +525,8 @@ async function openRoutes(cfg, dir, {
       const body = await readJson(req);
       const field = fields(req, body);
       const { projectId, chatId } = requestedAddress(req, body);
-      const chat = store.open(projectId, chatId);
+      const chat = store.open(projectId, chatId, authorizeRun(req));
+      if (chat.workerRun) fail(409, 'Создайте отдельный новый чат.');
       const result = chat.fork(kind, {
         version: field('version'), requestId: field('requestId'), messageId: field('messageId'),
         summary: body.summary, confirm: body.confirm, previewId: body.previewId,
@@ -483,13 +535,42 @@ async function openRoutes(cfg, dir, {
     };
   }
 
+  async function runChat(req, res, journal = false) {
+    const create = req.method === 'POST';
+    const body = create ? await readJson(req) : {};
+    const field = fields(req, body);
+    const { projectId } = requestedAddress(req, body);
+    if ((create && query(req).size) || [...Object.keys(body), ...query(req).keys()]
+      .some(k => !['projectId', 'runId', 'taskId', 'planId'].includes(k))) fail(400, 'Неверные поля запуска');
+    const key = {
+      runId: field('runId'), taskId: field('taskId'), planId: field('planId'),
+    };
+    if (create) {
+      runAccess(req);
+      const topic = store.createRunTopic(projectId, project => runSnapshot(currentPolicy(), project, key, now()));
+      return sendJson(res, 200, { ...topic, newChat: { projectId } });
+    }
+    const project = store.projects().find(p => p.projectId === projectId);
+    if (!project?.projectDir) fail(404);
+    const owner = runAccess(req, !journal && project.projectDir);
+    const run = runSnapshot(currentPolicy(), project, key, now(), journal);
+    if (!owner) {
+      delete run.links;
+      delete run.revision;
+    }
+    sendJson(res, 200, journal ? run : { run });
+  }
+
   const routes = {
     ...voice.routes,
     ...memoryRoutes(cfg, { store, fields, requireFreeRepository, readBody, sendJson }),
+    'POST /api/run-chat': (req, res) => runChat(req, res),
+    'GET /api/run-chat': (req, res) => runChat(req, res),
+    'GET /api/run-chat/journal': (req, res) => runChat(req, res, true),
     'GET /api/chats': (req, res) => {
       const { projectId: filter, chatId } = requestedAddress(req);
       if (chatId !== undefined) fail(404);
-      const projects = store.catalog(filter, fields(req)('activity') === 'true');
+      const projects = store.catalog(filter, fields(req)('activity') === 'true', listRuns(req));
       if (!projects.length) fail(404);
       sendJson(res, 200, { projects });
     },
@@ -499,7 +580,7 @@ async function openRoutes(cfg, dir, {
       const q = field('q')?.trim().toLowerCase();
       if (typeof projectId !== 'string' || field('chatId') !== undefined) fail(404);
       if (!q || q.length > 200) fail(400, 'Введите запрос до 200 символов');
-      sendJson(res, 200, { topics: store.search(projectId, q) });
+      sendJson(res, 200, { topics: store.search(projectId, q, listRuns(req)) });
     },
     'POST /api/chats': async (req, res) => {
       const body = await readJson(req);
@@ -523,6 +604,7 @@ async function openRoutes(cfg, dir, {
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
         nextBefore, meter: chat.meter(), ...chat.origin(),
+        ...(chat.workerRun && { run: runSnapshot(currentPolicy(), chat, chat.workerRun, now()) }),
         ...(chat.taskKey?.startsWith('decision:') && { decisionDiscussion: true }),
         ...(chat.taskKey?.startsWith('plan:v1:') && { planDiscussion: true }),
         ...(before === undefined && chat.taskKey?.startsWith('visual:') && {
@@ -534,9 +616,9 @@ async function openRoutes(cfg, dir, {
     'POST /api/chat/queue': (req, res) => send(req, res, { wait: true }),
     'GET /api/chat/queue': (req, res) => {
       const scope = requestedAddress(req);
-      const chat = store.open(scope.projectId, scope.chatId);
+      const chat = store.open(scope.projectId, scope.chatId, authorizeRun(req));
       checkVersion(chat, fields(req)('version'));
-      const { items, receipts } = store.queue.state(scope);
+      const { items, receipts } = chat.workerRun ? { items: [], receipts: [] } : store.queue.state(scope);
       for (const [index, item] of items.entries()) {
         if (item.status === 'waiting') item.reason = index > 0
           ? 'Предыдущее сообщение в этой теме.'
@@ -545,7 +627,7 @@ async function openRoutes(cfg, dir, {
       sendJson(res, 200, { ...scope, version: version(chat), items, receipts, admission: {
         execute: blocker(chat, 'execute'),
         discussion: blocker(chat, 'discussion'),
-        canQueue: !chat.archived,
+        canQueue: !chat.archived && !chat.workerRun,
       } });
     },
     'POST /api/chat/queue/cancel': async (req, res) => {
@@ -582,11 +664,11 @@ async function openRoutes(cfg, dir, {
     'GET /api/chats/trash': (req, res) => {
       const { projectId, chatId } = requestedAddress(req);
       if (chatId !== undefined) fail(404);
-      sendJson(res, 200, { topics: store.trash(projectId) });
+      sendJson(res, 200, { topics: store.trash(projectId, listRuns(req)) });
     },
     'GET /api/chats/preview': (req, res) => {
       const { projectId, chatId } = requestedAddress(req);
-      const chat = store.open(projectId, chatId);
+      const chat = store.open(projectId, chatId, authorizeRun(req));
       if (chat.busy()) fail(409, 'Сначала остановите ответ');
       checkVersion(chat, fields(req)('version'));
       sendJson(res, 200, { ...address(chat), version: version(chat), expiresAt: store.expiresAt() });

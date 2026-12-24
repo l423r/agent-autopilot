@@ -80,7 +80,7 @@ function topicFor(cfg, source) {
   const root = resolve(cfg.stateDir, 'web/chats');
   if (source.projectId !== 'general') projectFor(cfg, source.projectId);
   const topic = chatRegistry(root).find(item => item.chatId === source.chatId && item.projectId === source.projectId
-    && !item.trashedAt && !item.archived);
+    && !item.trashedAt && !item.archived && !item.workerRun);
   if (!topic) fail(404, 'Источник недоступен');
   const path = join(root, topic.chatId);
   checkChatFiles(path);

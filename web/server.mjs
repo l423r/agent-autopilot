@@ -640,14 +640,18 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
   const proxyConfig = cfg.systemCurator && { ...cfg.systemCurator };
   let ownerProxy, trustedSocket;
-  function confirmedOwner(req, viaProxy) {
-    if (!viaProxy || !trustedSocket?.() || req.headers['x-pult-user'] !== proxyConfig.owner) return null;
+  function panelIdentity(req, viaProxy) {
+    const subject = req.headers['x-pult-user'];
+    if (!viaProxy || !trustedSocket?.() || !subject) return null;
     try {
       const current = cfg.reloadWorkers ? cfg.reloadWorkers() : cfg;
       if (current.stateDir === cfg.stateDir && ['owner', 'proxySocket', 'proxyOrigin', 'proxyGid']
-        .every(key => current.systemCurator?.[key] === proxyConfig[key])) return current.systemCurator;
-    } catch { /* An unreadable identity policy denies owner routes. */ }
-    return null;
+        .every(key => current.systemCurator?.[key] === proxyConfig[key])) return {
+          subject, owner: subject === proxyConfig.owner ? current.systemCurator : null,
+          acl: current.desktop?.acl, origin: proxyConfig.proxyOrigin,
+        };
+    } catch { /* An unreadable identity policy denies access. */ }
+    return { subject, owner: null };
   }
   const handle = async (req, res, viaProxy = false) => {
     let path;
@@ -655,7 +659,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     if (path !== req.url.split('?', 1)[0]) return sendJson(res, 404, { error: 'Не найдено' });
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
-    const confirmOwner = () => confirmedOwner(req, viaProxy);
+    req.panelIdentity = () => panelIdentity(req, viaProxy);
+    const confirmOwner = () => req.panelIdentity()?.owner ?? null;
     const results = path === '/api/results' || path.startsWith('/api/results/');
     if (results && (!viaProxy || !trustedSocket?.() || !req.headers['x-pult-user']))
       return sendJson(res, 401, { error: 'Нужен вход в пульт' });

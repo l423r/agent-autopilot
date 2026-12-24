@@ -1,0 +1,358 @@
+TZ=UTC node --test --test-concurrency=1 test/chat-discussion.test.mjs test/chat-queue-api.test.mjs test/chat-trash.test.mjs test/chat-topic-create.test.mjs test/chat-migration.test.mjs
+HOME=/var/tmp/autopilot/fdc9d2f9-c345-4e3d-b7fa-382eea902ec4-Task_2/h TMPDIR=/var/tmp/autopilot/fdc9d2f9-c345-4e3d-b7fa-382eea902ec4-Task_2; isolated Git + temporary port, source (no build)
+v22.23.3
+Linux x86_64
+2ad7154b26ab8221e9b565e4839232cd891e5d04
+ M web/chat-discussion.mjs
+ M web/chat-routes.mjs
+ M web/chat-trash.mjs
+ M web/chat.mjs
+ M web/ideas.mjs
+ M web/server.mjs
+?? test/run-chat.test.mjs
+?? web/run-chat.mjs
+55c69fbb4eeee3bbcbfb3d97a81bd6cbac498df896b757017b13bcf3508dbbac  test/run-chat.test.mjs
+925c44caa65fe0b039961abf0b9287a38bbd5f8517981c2953861439f3a47e6f  web/run-chat.mjs
+5e1505a1162ea914c4fe39d8bae3bef54d340d9a4f391bb0a5f1649d436486c7  web/chat-discussion.mjs
+a603daa64c6e8eccc5da0d85f7761ad2737779a9944f7ae0d06fee8a16b2ee46  web/chat-routes.mjs
+bcf67743c85ab40a7595349c210d547a24a2b0670694c56228b72ab7e3b44c3a  web/chat-trash.mjs
+6274a19ace1520392fc9d8af2b245799e17133dfe41071fed2425ec1b10186d2  web/chat.mjs
+02d796ca0379d107f64ab27966a227ba797ec32c4c6146d5d8453c7e9a17d7f6  web/ideas.mjs
+daf1144a8b82e54e29c095d15b263ef58b4acdf8c352a22f02efa85a9587fcca  web/server.mjs
+TAP version 13
+# Subtest: занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+ok 1 - занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+  ---
+  duration_ms: 894.83528
+  type: 'test'
+  ...
+# Subtest: без безопасного транспорта нет запуска, смены темы или очистки черновика
+ok 2 - без безопасного транспорта нет запуска, смены темы или очистки черновика
+  ---
+  duration_ms: 513.546407
+  type: 'test'
+  ...
+# Subtest: обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+ok 3 - обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+  ---
+  duration_ms: 419.168656
+  type: 'test'
+  ...
+# Subtest: привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+ok 4 - привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+  ---
+  duration_ms: 1376.529797
+  type: 'test'
+  ...
+# Subtest: ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+ok 5 - ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+  ---
+  duration_ms: 504.46993
+  type: 'test'
+  ...
+# Subtest: подмена Git другой темой и данные доступа не попадают в запрос модели
+ok 6 - подмена Git другой темой и данные доступа не попадают в запрос модели
+  ---
+  duration_ms: 298.839049
+  type: 'test'
+  ...
+# Subtest: два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+ok 7 - два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+  ---
+  duration_ms: 1000.455784
+  type: 'test'
+  ...
+# Subtest: обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+ok 8 - обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+  ---
+  duration_ms: 645.086876
+  type: 'test'
+  ...
+# Subtest: нет старта при исчерпании ресурсов, квоты, входа или обновлении служб
+ok 9 - нет старта при исчерпании ресурсов, квоты, входа или обновлении служб
+  ---
+  duration_ms: 303.354595
+  type: 'test'
+  ...
+# Subtest: ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+ok 10 - ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+  ---
+  duration_ms: 261.741993
+  type: 'test'
+  ...
+# Subtest: обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+ok 11 - обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+  ---
+  duration_ms: 3901.276499
+  type: 'test'
+  ...
+# Subtest: empty installation has one empty Общий topic and no project history
+ok 12 - empty installation has one empty Общий topic and no project history
+  ---
+  duration_ms: 115.253931
+  type: 'test'
+  ...
+# Subtest: verified byte copies, both sessions and links survive import, restart and rollback
+ok 13 - verified byte copies, both sessions and links survive import, restart and rollback
+  ---
+  duration_ms: 298.409651
+  type: 'test'
+  ...
+# Subtest: invalid history reports the line and leaves every original available for retry
+ok 14 - invalid history reports the line and leaves every original available for retry
+  ---
+  duration_ms: 58.360993
+  type: 'test'
+  ...
+# Subtest: migration refuses a live PID (including old format), unknown PID or linked files
+ok 15 - migration refuses a live PID (including old format), unknown PID or linked files
+  ---
+  duration_ms: 88.969911
+  type: 'test'
+  ...
+# Subtest: disk full, copy mismatch or new process before publication never exposes a partial store
+ok 16 - disk full, copy mismatch or new process before publication never exposes a partial store
+  ---
+  duration_ms: 173.383001
+  type: 'test'
+  ...
+# Subtest: rollback refuses a running topic and detects backup or legacy corruption
+ok 17 - rollback refuses a running topic and detects backup or legacy corruption
+  ---
+  duration_ms: 116.911823
+  type: 'test'
+  ...
+# Subtest: project and topic pairs isolate files, history, PID, recovery and sessions
+ok 18 - project and topic pairs isolate files, history, PID, recovery and sessions
+  ---
+  duration_ms: 411.795886
+  type: 'test'
+  ...
+# Subtest: open handles cannot modify the old tree after a transition or access a detached project
+ok 19 - open handles cannot modify the old tree after a transition or access a detached project
+  ---
+  duration_ms: 144.265112
+  type: 'test'
+  ...
+# Subtest: a live legacy-format PID cannot be overwritten by topic recovery
+ok 20 - a live legacy-format PID cannot be overwritten by topic recovery
+  ---
+  duration_ms: 39.346811
+  type: 'test'
+  ...
+# Subtest: a malformed session, symlinked uploads directory or topic must fail closed
+ok 21 - a malformed session, symlinked uploads directory or topic must fail closed
+  ---
+  duration_ms: 79.871429
+  type: 'test'
+  ...
+# Subtest: a panel with no configured projects still opens Общий
+ok 22 - a panel with no configured projects still opens Общий
+  ---
+  duration_ms: 56.589003
+  type: 'test'
+  ...
+# Subtest: refused import keeps the old panel readable and preserves the bad line verbatim
+ok 23 - refused import keeps the old panel readable and preserves the bad line verbatim
+  ---
+  duration_ms: 20.104805
+  type: 'test'
+  ...
+# Subtest: a change of directory needs an explicit binding to recover the same topic
+ok 24 - a change of directory needs an explicit binding to recover the same topic
+  ---
+  duration_ms: 224.152255
+  type: 'test'
+  ...
+# Subtest: review: migrated session cannot resume over a newer run by another provider
+ok 25 - review: migrated session cannot resume over a newer run by another provider
+  ---
+  duration_ms: 191.005526
+  type: 'test'
+  ...
+# Subtest: ожидание только по явному запросу, два клиента, возврат прежней версии и отмена
+ok 26 - ожидание только по явному запросу, два клиента, возврат прежней версии и отмена
+  ---
+  duration_ms: 1431.108922
+  type: 'test'
+  ...
+# Subtest: прежний requestId, активный ответ, архив и корзина не становятся поручениями
+ok 27 - прежний requestId, активный ответ, архив и корзина не становятся поручениями
+  ---
+  duration_ms: 1052.149888
+  type: 'test'
+  ...
+# Subtest: архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat
+ok 28 - архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat
+  ---
+  duration_ms: 562.580968
+  type: 'test'
+  ...
+# Subtest: архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat/discussion
+ok 29 - архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat/discussion
+  ---
+  duration_ms: 521.606036
+  type: 'test'
+  ...
+# Subtest: повреждённое хранилище не перезаписывается и не вызывает модель
+ok 30 - повреждённое хранилище не перезаписывается и не вызывает модель
+  ---
+  duration_ms: 469.394149
+  type: 'test'
+  ...
+# Subtest: матрица /pult/ для тем, отправки, обсуждения, ожидания, событий и отмены
+    # Subtest: вход, источник, пара, подмена через URL, тело, путь и чужая загрузка
+    ok 1 - вход, источник, пара, подмена через URL, тело, путь и чужая загрузка
+      ---
+      duration_ms: 2122.334948
+      type: 'test'
+      ...
+    # Subtest: заголовок не подменяет адрес
+    ok 2 - заголовок не подменяет адрес
+      ---
+      duration_ms: 28.795623
+      type: 'test'
+      ...
+    # Subtest: устаревшая версия не изменяет данные и не открывает поток
+    ok 3 - устаревшая версия не изменяет данные и не открывает поток
+      ---
+      duration_ms: 191.285778
+      type: 'test'
+      ...
+    1..3
+ok 31 - матрица /pult/ для тем, отправки, обсуждения, ожидания, событий и отмены
+  ---
+  duration_ms: 4990.479349
+  type: 'test'
+  ...
+# Subtest: очистка удаляет только просроченную тему и её ожидания, защищая вложения соседей
+ok 32 - очистка удаляет только просроченную тему и её ожидания, защищая вложения соседей
+  ---
+  duration_ms: 613.885993
+  type: 'test'
+  ...
+# Subtest: переполнение API оставляет прежние записи, отмена освобождает место
+ok 33 - переполнение API оставляет прежние записи, отмена освобождает место
+  ---
+  duration_ms: 2377.359002
+  type: 'test'
+  ...
+# Subtest: отзыв доступа закрывает уже открытый поток до передачи следующего ответа
+ok 34 - отзыв доступа закрывает уже открытый поток до передачи следующего ответа
+  ---
+  duration_ms: 3665.788278
+  type: 'test'
+  ...
+# Subtest: режим обсуждения, подмена адресата и повтор отменённого сообщения
+ok 35 - режим обсуждения, подмена адресата и повтор отменённого сообщения
+  ---
+  duration_ms: 583.838052
+  type: 'test'
+  ...
+# Subtest: создание, загрузка истории и отправка имеют отдельные результаты
+ok 36 - создание, загрузка истории и отправка имеют отдельные результаты
+  ---
+  duration_ms: 735.038555
+  type: 'test'
+  ...
+# Subtest: в проекте без тем можно создать тему, не передавая название
+ok 37 - в проекте без тем можно создать тему, не передавая название
+  ---
+  duration_ms: 277.631429
+  type: 'test'
+  ...
+# Subtest: идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+ok 38 - идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+  ---
+  duration_ms: 591.752901
+  type: 'test'
+  ...
+# Subtest: из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+ok 39 - из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+  ---
+  duration_ms: 5888.409371
+  type: 'test'
+  ...
+# Subtest: migration, legacy reset on desktop, cancellation, then restore on a separate phone client
+ok 40 - migration, legacy reset on desktop, cancellation, then restore on a separate phone client
+  ---
+  duration_ms: 3735.411382
+  type: 'test'
+  ...
+# Subtest: clear hides history, files, memory source and handles, restore preserves both conversations
+ok 41 - clear hides history, files, memory source and handles, restore preserves both conversations
+  ---
+  duration_ms: 1506.564349
+  type: 'test'
+  ...
+# Subtest: exact UTC cutoff, repeated startup purge of migrated chat, verified rollback and shared attachments
+ok 42 - exact UTC cutoff, repeated startup purge of migrated chat, verified rollback and shared attachments
+  ---
+  duration_ms: 686.940796
+  type: 'test'
+  ...
+# Subtest: archive survives periodic purge, last second restore wins, another expired topic is purged
+ok 43 - archive survives periodic purge, last second restore wins, another expired topic is purged
+  ---
+  duration_ms: 1090.869424
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ trash matrix includes preview, wrong pair, CSRF, confirmation and stale versions
+ok 44 - Caddy /pult/ trash matrix includes preview, wrong pair, CSRF, confirmation and stale versions
+  ---
+  duration_ms: 4372.529289
+  type: 'test'
+  ...
+# Subtest: busy topic, live PID and substituted paths cannot be removed or restored
+ok 45 - busy topic, live PID and substituted paths cannot be removed or restored
+  ---
+  duration_ms: 640.28368
+  type: 'test'
+  ...
+# Отложена очистка темы 409
+# Subtest: a live PID in one expired directory does not block the rest, restart finishes an interrupted purge
+ok 46 - a live PID in one expired directory does not block the rest, restart finishes an interrupted purge
+  ---
+  duration_ms: 868.133319
+  type: 'test'
+  ...
+# Subtest: restore holding the web lock just before expiry survives a concurrent sweep at the deadline
+ok 47 - restore holding the web lock just before expiry survives a concurrent sweep at the deadline
+  ---
+  duration_ms: 872.785602
+  type: 'test'
+  ...
+# Subtest: deleting the only Общий creates no successor on stale upload links and remains restartable
+ok 48 - deleting the only Общий creates no successor on stale upload links and remains restartable
+  ---
+  duration_ms: 589.440848
+  type: 'test'
+  ...
+# Subtest: legacy reset respects explicit cancellation
+ok 49 - legacy reset respects explicit cancellation
+  ---
+  duration_ms: 247.646798
+  type: 'test'
+  ...
+# Subtest: a damaged timestamp never authorizes purging
+ok 50 - a damaged timestamp never authorizes purging
+  ---
+  duration_ms: 395.486789
+  type: 'test'
+  ...
+# Subtest: review: unscoped migrated image follows its original Общий through restore only
+ok 51 - review: unscoped migrated image follows its original Общий through restore only
+  ---
+  duration_ms: 480.771543
+  type: 'test'
+  ...
+1..51
+# tests 54
+# suites 0
+# pass 54
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55139.589565
+exit=0

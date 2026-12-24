@@ -101,10 +101,29 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
     });
   }
 
+  function createRunTopic(projectId, snapshot) {
+    return inProject(projectId, (project, topics) => {
+      const run = snapshot(project);
+      const { runId, taskId, planId } = run;
+      const previous = topics.find(t => t.projectId === projectId && t.workerRun?.runId === runId);
+      if (previous) {
+        if (previous.trashedAt) throw Object.assign(new Error('Восстановите тему из корзины.'), { status: 404 });
+        if (previous.workerRun.planId !== planId || previous.workerRun.taskId !== taskId)
+          throw Object.assign(new Error('Запуск изменился'), { status: 409 });
+        return { ...publicTopic(previous), run };
+      }
+      const title = [taskId, run.title !== taskId && run.title, run.startedAt].filter(Boolean).join(' · ');
+      const topic = newTopic(projectId, title.slice(0, 200));
+      topic.workerRun = { planId, taskId, runId };
+      writeJsonAtomic(root, 'topics.json', [...topics, topic]);
+      return { ...publicTopic(topic), run };
+    });
+  }
+
   const queue = messageQueue({ dir, now, open, currentConfig, currentAccount });
   const trash = chatTrash({ dir, now, inProject, newTopic, opened, queue });
 
-  function open(projectId, chatId) {
+  function open(projectId, chatId, authorizeRun) {
     function inTopic(change) {
       return inProject(projectId, (project, topics) => {
         const topic = topics.find(t => !t.trashedAt && t.projectId === projectId && t.chatId === chatId);
@@ -115,6 +134,9 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
       });
     }
     return inTopic((projectDir, path, topic, _, projectName) => {
+      // Check even cached handles, before history recovery or opening files.
+      if (topic.workerRun && !authorizeRun?.(topic, projectDir))
+        throw Object.assign(new Error('Тема недоступна'), { status: 404 });
       const cached = opened.get(chatId);
       if (cached && cached.projectDir === projectDir && cached.revision === topic.revision) return { ...cached, projectName };
       requireIdle(path);
@@ -145,13 +167,14 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
           forkChat({ root, path, topic: latest, topics, newTopic, now }, kind, request)),
         origin: () => topic.source ? inTopic((_, path, latest, topics) => origin(root, latest, topics)) : {},
         archive: value => change(value ? 'archive' : 'unarchive'), revision: topic.revision,
-        dir: path, projectDir, projectName, projectId, chatId, archived: !!topic.archived, taskKey: topic.taskKey };
+        dir: path, projectDir, projectName, projectId, chatId, workerRun: topic.workerRun, archived: !!topic.archived, taskKey: topic.taskKey };
       opened.set(chatId, handle);
       return handle;
     });
   }
 
-  const visible = (topics, projectId) => topics.filter(t => !t.trashedAt && t.projectId === projectId).map(publicTopic);
+  const visible = (topics, project, canListRun) => topics.filter(t =>
+    !t.trashedAt && t.projectId === project.projectId && (!t.workerRun || canListRun?.(t.workerRun, project.projectDir))).map(publicTopic);
   function activity(topic) {
     const path = join(root, topic.chatId);
     try {
@@ -166,9 +189,9 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
   }
 
   return {
-    search: (projectId, query) => inProject(projectId, (_, topics) => {
+    search: (projectId, query, canListRun) => inProject(projectId, (project, topics) => {
       const matches = [];
-      for (const topic of visible(topics, projectId)) {
+      for (const topic of visible(topics, project, canListRun)) {
         const path = join(root, topic.chatId);
         checkChatFiles(path);
         const match = topic.title.toLowerCase().includes(query) ? {}
@@ -179,16 +202,17 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
       return matches;
     }),
     // The overview must never rebind projects or open a conversation.
-    activity: () => chatRegistry(root).filter(t => !t.trashedAt && !t.archived)
+    activity: () => chatRegistry(root).filter(t => !t.trashedAt && !t.archived && !t.workerRun)
       .map(t => ({ projectId: t.projectId, chatId: t.chatId, activity: activity(t) })),
-    catalog: (filter, withActivity = false) => access((projects, topics) => projects
+    catalog: (filter, withActivity = false, canListRun) => access((projects, topics) => projects
       .filter(p => filter === undefined || p.projectId === filter)
-      .map(({ projectId, name }) => ({ projectId, name, version: catalogVersion(projectId, topics), topics: visible(topics, projectId).map(topic =>
-        withActivity ? { ...topic, activity: activity(topic) } : topic) }))),
+      .map(project => ({ projectId: project.projectId, name: project.name, version: catalogVersion(project.projectId, topics),
+        topics: visible(topics, project, canListRun).map(topic =>
+          withActivity ? { ...topic, activity: activity(topic) } : topic) }))),
     projects: () => access(projects => projects),
-    topics: projectId => inProject(projectId, (_, topics) => visible(topics, projectId)),
+    topics: projectId => inProject(projectId, (project, topics) => visible(topics, project)),
     queue,
-    createTopic, open, trash: trash.list, restore: (...args) => publicTopic(trash.restore(...args)),
+    createTopic, createRunTopic, open, trash: trash.list, restore: (...args) => publicTopic(trash.restore(...args)),
     sweep: trash.sweep, expiresAt: trash.expiresAt,
   };
 }
@@ -357,7 +381,7 @@ function fileChat({
 
   // Kept outside start/answer so neither a saved session, a compaction,
   // steering nor a CLI compatibility retry can turn this into a write.
-  function discuss(text, emit, { id, requestId, answer }) {
+  function discuss(text, emit, { id, requestId, answer, evidence }) {
     if (running) throw new Error('busy');
     guard(() => {
       requireIdle(dir);
@@ -374,8 +398,9 @@ function fileChat({
     return answer(signal).catch(() => null).then(reply => {
       const error = signal.aborted ? 'Остановлено кнопкой «Стоп».'
         : !reply ? 'Не удалось получить ответ без изменений. Сообщение сохранено в истории.' : null;
-      guard(() => append(error ? 'error' : 'assistant', error ?? reply, { mode: 'discussion' }));
-      emit({ type: error ? 'error' : 'done', text: error ?? reply });
+      const source = evidence ? { source: 'journal', evidence } : {};
+      guard(() => append(error ? 'error' : 'assistant', error ?? reply, { mode: 'discussion', ...source }));
+      emit({ type: error ? 'error' : 'done', text: error ?? reply, ...source });
     }).finally(() => {
       discussion = null;
       running = false;
