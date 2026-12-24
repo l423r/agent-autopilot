@@ -25,7 +25,7 @@ const drained = (s, runId) => !runningCheck(s) && workersDrained(s, runId);
 // Shared two-service handoff. Only a separate, authenticated systemd worker
 // can reach the live switch. Package layout and health probes are release-specific.
 export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
-  previousFixture, rehearsalEnv, liveBase, activate, holdGroups, returnReady, previousPlain = false,
+  previousFixture, rehearsalEnv, liveBase, activate, holdGroups, returnReady, previousPlain = false, inspectPrevious = false,
   fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
   const configHash = cfg => sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
   const reason = e => ['base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
@@ -149,6 +149,12 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
 
   async function inspect(dir, io) {
     const r = status(dir);
+    if (inspectPrevious && r.phase === 'absent') {
+      const { version, versionFrom, previous } = manifest();
+      await io.check('previous');
+      check(status(dir).phase === 'absent', 'wrong-predecessor');
+      return { phase: 'absent', active: previous, versionFrom, candidate: version };
+    }
     if (proof && r.phase === 'rolled-back') {
       check(r.rollbackId && r.rollbackId !== r.id
         && same(json(join(dir, 'rollback-receipt.json')), returnReceipt(r)), 'unconfirmed');
@@ -391,6 +397,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       async check(key) {
         const saved = status(journal);
         if (saved.versions) check(liveBase().hash === saved.versions.previous, 'base-changed');
+        else if (inspectPrevious) check(liveBase().hash === manifest().previous, 'wrong-predecessor');
         overrides(journal, units, key, true);
         for (let i = 0; ; i++) {
           const ready = [[daemon, 'daemon.lock'], [panel, 'web/server.pid']].every(([name, lock]) =>
@@ -488,7 +495,8 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     check(cfg.autopilotDir === checkout && cfg.stateDir === join(checkout, 'state-web') && cfg.codexOnly
       && (!checkNext || cfg.systemCurator?.recovery === true) && (cfg.webPort ?? 7690) === 7690, 'unsupported-config');
     safe(cfg.stateDir, true);
-    if (mode === 'status' && status(journal).phase === 'absent') return status(journal);
+    if (mode === 'status' && status(journal).phase === 'absent')
+      return inspectPrevious ? inspect(journal, liveServices(cfg)) : status(journal);
     const io = liveServices(cfg);
     if (mode === 'execute') return execute(io);
     if (mode === 'rollback') {

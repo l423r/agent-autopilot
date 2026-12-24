@@ -1,0 +1,46 @@
+Thu Dec 24 19:09:10 UTC 2026
+65e0b349d59583dbbcb424536c99e13c0bbbcb31
+Linux x86_64, Node v22.23.3, git version 2.43.0, TZ=UTC, temporary HOME/TMPDIR, GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+ M scripts/operator-release.mjs
+ M scripts/run-chat-release.mjs
+ M scripts/service-pair.mjs
+ M web/server-metrics.mjs
+?? scripts/worker-history-release.mjs
+?? test/worker-history-release.test.mjs
+2e9ce461979e03c219095b666cc1d9763e831f5de218b7f30b989321badc5fe7  scripts/operator-release.mjs
+b63ffbee816cce62587d82de182fde5690948d615a55263c12f5d85a042a9068  scripts/run-chat-release.mjs
+ee570456ba0541ae18eb5d62e8c7170fa8ee5ab55b70d9c7998f9495b01d4dac  scripts/service-pair.mjs
+1f90aad511b2515b72256d071807a2a3a8871f07805f866f5560fee7cf1e8591  scripts/worker-history-release.mjs
+5ba6ad89ad4aa6230e7f4705b1892ce25c4f49b4eb2ea3519e1e63debfa9d9c2  test/worker-history-release.test.mjs
+0495f378b9189929a8fd374d56888d4b2cbbba9155df531c2ab17d24df7cedd8  web/server-metrics.mjs
+TZ=UTC node --test test/worker-history-release.test.mjs
+TAP version 13
+# Subtest: operator only accepts this plan at planner Task 8 and isolates the rehearsal
+ok 1 - operator only accepts this plan at planner Task 8 and isolates the rehearsal
+  ---
+  duration_ms: 31.424442
+  type: 'test'
+  ...
+# Subtest: one pinned package rejects mixed versions and supports first use without history
+ok 2 - one pinned package rejects mixed versions and supports first use without history
+  ---
+  duration_ms: 6028.798602
+  type: 'test'
+  ...
+# {"version":"a16ac53dda9a7e5c681b8826a6eb2b0fbae3faac6fce4e5d3c86369c1560442b","versions":{"previous":"6a880fa7a0ab2d8a21b9691ea0375d0e77a52a6b41edf4d19f83a6ddc829b0c5","next":"acda146325af3c3f7cc89c659f8deb56bd8e0c5d51102a0f8f92b9db9acebdc9","fallback":"a802c2ed32e46b9ed911a1b080b307052d432e9345b9a0bbcfa73a70e695330b"},"fixture":true,"versionFrom":"91b5b04ff3ed088d61de27c8677939a23d463f9556c575f688445eb50f7c0909","previous":"8ba5d2fcda5366cae69a17dec2e49c10103e3407b432df4a69f3a4f5d7a9ba10","count":135}
+# Subtest: backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links
+ok 3 - backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links
+  ---
+  duration_ms: 268.275239
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6586.053135
+exit=0

@@ -186,6 +186,12 @@ function cpuArchive(dir, wallNow) {
   };
 }
 
+// Read the same validated, unexpired records for release verification,
+// without starting a collector or writing an unfinished minute.
+export function readCpuMinutes(dir, now) {
+  return cpuArchive(dir, () => now).read(0, now + 1).points;
+}
+
 export function createServerMetrics(server, cfg, {
   readFile = readFileSync, stat = statSync, statfs = statfsSync,
   load1 = () => loadavg()[0], cpus = availableParallelism,

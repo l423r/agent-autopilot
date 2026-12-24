@@ -1,0 +1,77 @@
+Thu Dec 24 19:08:06 UTC 2026
+65e0b349d59583dbbcb424536c99e13c0bbbcb31
+Linux x86_64, Node v22.23.3, git version 2.43.0, TZ=UTC, temporary HOME/TMPDIR, GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+?? test/worker-history-release.test.mjs
+5ba6ad89ad4aa6230e7f4705b1892ce25c4f49b4eb2ea3519e1e63debfa9d9c2  test/worker-history-release.test.mjs
+TZ=UTC node --test test/worker-history-release.test.mjs
+TAP version 13
+# Subtest: operator only accepts this plan at planner Task 8 and isolates the rehearsal
+not ok 1 - operator only accepts this plan at planner Task 8 and isolates the rehearsal
+  ---
+  duration_ms: 2.461632
+  type: 'test'
+  location: '/var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs:40:1'
+  failureType: 'testCodeFailure'
+  error: 'wrong-task'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/scripts/operator-release.mjs:63:18)
+    panelRelease (file:///var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/scripts/operator-release.mjs:54:3)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs:41:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: one pinned package rejects mixed versions and supports first use without history
+not ok 2 - one pinned package rejects mixed versions and supports first use without history
+  ---
+  duration_ms: 2.021727
+  type: 'test'
+  location: '/var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs:52:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/scripts/worker-history-release.mjs' imported from /var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+# Subtest: backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links
+not ok 3 - backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links
+  ---
+  duration_ms: 1.113457
+  type: 'test'
+  location: '/var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs:91:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/scripts/worker-history-release.mjs' imported from /var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 250.268298
+exit=1

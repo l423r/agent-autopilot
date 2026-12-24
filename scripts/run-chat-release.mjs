@@ -20,7 +20,7 @@ const original = 'e9a2507d75a6cb7dcfa8e44f2db7974a4e7d8418';
 const versionFrom = '91b5b04ff3ed088d61de27c8677939a23d463f9556c575f688445eb50f7c0909';
 const previous = '8ba5d2fcda5366cae69a17dec2e49c10103e3407b432df4a69f3a4f5d7a9ba10';
 const blob = file => gitSync(root, ['cat-file', 'blob', original + ':' + file], { encoding: 'buffer' });
-const sources = () => panel.sources([release.script, 'scripts/nightly-release.mjs']);
+export const pairSources = (extra = []) => panel.sources([release.script, 'scripts/nightly-release.mjs', ...extra]);
 const fixtureEdit = '// isolated owner edit\n';
 
 // The operator's four private files stay on the host. Exercise the same
@@ -77,7 +77,7 @@ function identity(inputs) {
   return { ...data, version: sha(JSON.stringify(data)) };
 }
 
-export function manifest(data = sources()) {
+export function manifest(data = pairSources()) {
   return identity(Object.fromEntries(Object.entries(data).map(([file, value]) => [file, sha(value)])));
 }
 
@@ -125,11 +125,17 @@ export function verify(dir, m, key) {
 }
 
 export function build(dir, old, expected) {
+  return buildPair(dir, old, expected);
+}
+
+// Later releases from this same pinned installation need the chat and
+// nightly fallback guards too. Include their entry point in the hashed inputs.
+export function buildPair(dir, old, expected, extraImports = []) {
   checkTree(old.path);
   const before = fileHashes(old.path);
   checkBase(before, old.fixture);
   check(sha(JSON.stringify(before)) === old.hash, 'base-changed');
-  const data = sources(), m = manifest(data);
+  const data = pairSources(extraImports), m = manifest(data);
   if (expected) check(same(expected, m), 'source-changed');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   safe(dir, true, 0o077);
@@ -152,7 +158,7 @@ export function build(dir, old, expected) {
   for (const key of keys) {
     verify(dir, m, key);
     const imports = ['lib/dispatcher.mjs', 'web/server.mjs', 'web/desktop.mjs'];
-    if (key === 'next') imports.push(release.script, 'web/run-chat.mjs');
+    if (key === 'next') imports.push(release.script, 'web/run-chat.mjs', ...extraImports);
     execFileSync(process.execPath, ['--no-global-search-paths', '--input-type=module', '-e',
       'for (const name of process.argv.slice(1)) await import("./" + name)', ...imports],
     { cwd: join(dir, key), stdio: 'pipe', timeout: 20000, env: { PATH: process.env.PATH, HOME: dir, TMPDIR: dir, TZ: 'UTC' } });

@@ -1,0 +1,57 @@
+Thu Dec 24 19:17:27 UTC 2026
+65e0b349d59583dbbcb424536c99e13c0bbbcb31
+Linux x86_64, Node v22.23.3, git version 2.43.0, TZ=UTC, temporary HOME/TMPDIR, GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+ M scripts/chat-queue-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/run-chat-release.mjs
+ M scripts/service-pair.mjs
+ M test/run-chat-release.test.mjs
+ M web/server-metrics.mjs
+?? scripts/worker-history-release.mjs
+?? test/fixtures/panel-pair.mjs
+?? test/worker-history-release.test.mjs
+4d63e41f0d33448e62f00429bff2e82bc9e108c7123a44256494a96e4190cc97  scripts/chat-queue-release.mjs
+2e9ce461979e03c219095b666cc1d9763e831f5de218b7f30b989321badc5fe7  scripts/operator-release.mjs
+eee98bc11ddd9d03eb9dbdda22f4a48468062ea8bd7c656309b059e14cc4d917  scripts/run-chat-release.mjs
+b22e31763cba86736f00c94a822145929ca2209c142ac170b1bff9e438ec3094  scripts/service-pair.mjs
+0c82989e02a23beff503b984ce4be65d502d1986ca26bc1662fa4cb9e67d463b  scripts/worker-history-release.mjs
+f2b50cc0ebfee67505665e5d6fb5d13a6b3afbe7d32bb60a7b20ceda18a0e12c  test/fixtures/panel-pair.mjs
+d452d0adcd27319708ef1b03537c8007f71506800067f4a4b697af2601b21c4b  test/run-chat-release.test.mjs
+87b0e18c4ab03545f293e5bde46e963a0a7ff5a29af7c38c3c0913e32b6eacc7  test/worker-history-release.test.mjs
+0495f378b9189929a8fd374d56888d4b2cbbba9155df531c2ab17d24df7cedd8  web/server-metrics.mjs
+TZ=UTC node --test --test-concurrency=1 --test-name-pattern=legacy update|startup failure|drains tasks|failure between service starts test/worker-history-release.test.mjs test/run-chat-release.test.mjs
+TAP version 13
+# Subtest: drains tasks and chats, probes the correct run, preserves links and uploads on manual return without redelivery
+ok 1 - drains tasks and chats, probes the correct run, preserves links and uploads on manual return without redelivery
+  ---
+  duration_ms: 18940.7728
+  type: 'test'
+  ...
+# Subtest: failure between service starts restores the guarded pair once and preserves receipts
+ok 2 - failure between service starts restores the guarded pair once and preserves receipts
+  ---
+  duration_ms: 15735.584351
+  type: 'test'
+  ...
+# Subtest: legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses
+ok 3 - legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses
+  ---
+  duration_ms: 18795.460512
+  type: 'test'
+  ...
+# Subtest: startup failure after web start restores the guarded pair without losing the log or CPU archive
+ok 4 - startup failure after web start restores the guarded pair without losing the log or CPU archive
+  ---
+  duration_ms: 15124.28812
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69268.776331
+exit=0

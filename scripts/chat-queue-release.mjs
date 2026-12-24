@@ -35,7 +35,8 @@ const files = [...new Set([script, 'scripts/service-pair.mjs', ...operatorFiles,
     'runner', 'node-test-progress', 'worker-panel', 'worker-transfer', 'worker-controls',
     'run-progress', 'report-events', 'report-data', 'result-acceptance',
     'desktop-session', 'desktop-control', 'desktop-test-progress'].map(name => 'lib/' + name + '.mjs'),
-  'web/index.html', 'web/desktop-view.html', 'web/desktop-view.css',
+  'lib/worker-history.mjs', 'web/worker-history.mjs', 'web/worker-history-view.mjs', 'web/worker-history-view.css',
+  'web/server-metrics.mjs', 'web/index.html', 'web/desktop-view.html', 'web/desktop-view.css',
   ...['run-chat', 'result-routes', 'reports', 'ideas', 'control',
     'server', 'markdown', 'chat', 'chat-compaction', 'chat-discussion', 'chat-forks', 'chat-history',
     'chat-migration', 'chat-queue', 'chat-routes', 'chat-trash', 'uploads', 'codex-transport', 'desktop',
@@ -158,7 +159,7 @@ export function build(dir, old) {
   for (const key of ['previous', 'next']) {
     verify(dir, m, key);
     const imports = ['lib/dispatcher.mjs', 'web/server.mjs', 'web/codex-transport.mjs'];
-    if (key === 'next') imports.push(script, 'web/desktop.mjs');
+    if (key === 'next') imports.push(script, 'web/desktop.mjs', 'web/worker-history.mjs', 'web/server-metrics.mjs');
     execFileSync(process.execPath, ['--input-type=module', '-e',
       'for (const name of process.argv.slice(1)) await import("./" + name)', ...imports],
     { cwd: join(dir, key), stdio: 'pipe', timeout: 20000, env: { PATH: process.env.PATH, HOME: dir } });

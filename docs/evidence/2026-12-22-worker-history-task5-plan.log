@@ -1,0 +1,93 @@
+Thu Dec 24 19:16:36 UTC 2026
+65e0b349d59583dbbcb424536c99e13c0bbbcb31
+Linux x86_64, Node v22.23.3, git version 2.43.0, TZ=UTC, temporary HOME/TMPDIR, GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+ M scripts/chat-queue-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/run-chat-release.mjs
+ M scripts/service-pair.mjs
+ M test/run-chat-release.test.mjs
+ M web/server-metrics.mjs
+?? scripts/worker-history-release.mjs
+?? test/fixtures/panel-pair.mjs
+?? test/worker-history-release.test.mjs
+4d63e41f0d33448e62f00429bff2e82bc9e108c7123a44256494a96e4190cc97  scripts/chat-queue-release.mjs
+2e9ce461979e03c219095b666cc1d9763e831f5de218b7f30b989321badc5fe7  scripts/operator-release.mjs
+eee98bc11ddd9d03eb9dbdda22f4a48468062ea8bd7c656309b059e14cc4d917  scripts/run-chat-release.mjs
+b22e31763cba86736f00c94a822145929ca2209c142ac170b1bff9e438ec3094  scripts/service-pair.mjs
+0c82989e02a23beff503b984ce4be65d502d1986ca26bc1662fa4cb9e67d463b  scripts/worker-history-release.mjs
+6d2e89134ba3eab776ec1323bb008cdcd680f3c9ac18d56e8c23d9ebfddd903e  test/fixtures/panel-pair.mjs
+d452d0adcd27319708ef1b03537c8007f71506800067f4a4b697af2601b21c4b  test/run-chat-release.test.mjs
+87b0e18c4ab03545f293e5bde46e963a0a7ff5a29af7c38c3c0913e32b6eacc7  test/worker-history-release.test.mjs
+0495f378b9189929a8fd374d56888d4b2cbbba9155df531c2ab17d24df7cedd8  web/server-metrics.mjs
+TZ=UTC node --test test/worker-history-release.test.mjs
+TAP version 13
+# Subtest: operator only accepts this plan at planner Task 8 and isolates the rehearsal
+ok 1 - operator only accepts this plan at planner Task 8 and isolates the rehearsal
+  ---
+  duration_ms: 34.118876
+  type: 'test'
+  ...
+# Subtest: one pinned package rejects mixed versions and supports first use without history
+ok 2 - one pinned package rejects mixed versions and supports first use without history
+  ---
+  duration_ms: 5971.062697
+  type: 'test'
+  ...
+# {"version":"09edf06dd94ca36d174fd3cc876d0c0f05995f82fa772847afa03fe0de128cf4","versions":{"previous":"6a880fa7a0ab2d8a21b9691ea0375d0e77a52a6b41edf4d19f83a6ddc829b0c5","next":"9e12fccb082570b1dac858101036917243ef76fc201fb8b7eae002d74809afad","fallback":"a802c2ed32e46b9ed911a1b080b307052d432e9345b9a0bbcfa73a70e695330b"},"fixture":true,"versionFrom":"91b5b04ff3ed088d61de27c8677939a23d463f9556c575f688445eb50f7c0909","previous":"8ba5d2fcda5366cae69a17dec2e49c10103e3407b432df4a69f3a4f5d7a9ba10","count":135}
+# Subtest: backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links
+ok 3 - backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links
+  ---
+  duration_ms: 257.80783
+  type: 'test'
+  ...
+# Subtest: status checks both service versions before the first receipt and refuses a mixed pair
+ok 4 - status checks both service versions before the first receipt and refuses a mixed pair
+  ---
+  duration_ms: 210.472916
+  type: 'test'
+  ...
+# Subtest: legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses
+not ok 5 - legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses
+  ---
+  duration_ms: 14681.348657
+  type: 'test'
+  location: '/var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs:154:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'changes')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    preserved (file:///var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs:144:80)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-1a13dea6-5f2b-4e3e-a8f5-3b8b3ce6af27/test/worker-history-release.test.mjs:169:3)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: startup failure after web start restores the guarded pair without losing the log or CPU archive
+ok 6 - startup failure after web start restores the guarded pair without losing the log or CPU archive
+  ---
+  duration_ms: 15036.736493
+  type: 'test'
+  ...
+# Subtest: overlays shipping the current page also include its history imports and the minute collector
+ok 7 - overlays shipping the current page also include its history imports and the minute collector
+  ---
+  duration_ms: 34.79632
+  type: 'test'
+  ...
+# Subtest: release rejects a rewritten event journal even when runs and queue match
+ok 8 - release rejects a rewritten event journal even when runs and queue match
+  ---
+  duration_ms: 204.202842
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36702.05063
+exit=1

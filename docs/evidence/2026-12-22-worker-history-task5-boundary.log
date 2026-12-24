@@ -1,0 +1,45 @@
+Thu Dec 24 19:15:58 UTC 2026
+65e0b349d59583dbbcb424536c99e13c0bbbcb31
+Linux x86_64, Node v22.23.3, git version 2.43.0, TZ=UTC, temporary HOME/TMPDIR, GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+ M scripts/chat-queue-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/run-chat-release.mjs
+ M scripts/service-pair.mjs
+ M test/run-chat-release.test.mjs
+ M web/server-metrics.mjs
+?? scripts/worker-history-release.mjs
+?? test/fixtures/panel-pair.mjs
+?? test/worker-history-release.test.mjs
+4d63e41f0d33448e62f00429bff2e82bc9e108c7123a44256494a96e4190cc97  scripts/chat-queue-release.mjs
+2e9ce461979e03c219095b666cc1d9763e831f5de218b7f30b989321badc5fe7  scripts/operator-release.mjs
+eee98bc11ddd9d03eb9dbdda22f4a48468062ea8bd7c656309b059e14cc4d917  scripts/run-chat-release.mjs
+b22e31763cba86736f00c94a822145929ca2209c142ac170b1bff9e438ec3094  scripts/service-pair.mjs
+0c82989e02a23beff503b984ce4be65d502d1986ca26bc1662fa4cb9e67d463b  scripts/worker-history-release.mjs
+6d2e89134ba3eab776ec1323bb008cdcd680f3c9ac18d56e8c23d9ebfddd903e  test/fixtures/panel-pair.mjs
+d452d0adcd27319708ef1b03537c8007f71506800067f4a4b697af2601b21c4b  test/run-chat-release.test.mjs
+87b0e18c4ab03545f293e5bde46e963a0a7ff5a29af7c38c3c0913e32b6eacc7  test/worker-history-release.test.mjs
+0495f378b9189929a8fd374d56888d4b2cbbba9155df531c2ab17d24df7cedd8  web/server-metrics.mjs
+TZ=UTC node --test --test-name-pattern=legacy update|startup failure test/worker-history-release.test.mjs
+TAP version 13
+# Subtest: legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses
+ok 1 - legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses
+  ---
+  duration_ms: 17933.504917
+  type: 'test'
+  ...
+# Subtest: startup failure after web start restores the guarded pair without losing the log or CPU archive
+ok 2 - startup failure after web start restores the guarded pair without losing the log or CPU archive
+  ---
+  duration_ms: 14819.25738
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33060.35261
+exit=0

@@ -1,0 +1,441 @@
+Thu Dec 24 19:20:14 UTC 2026
+65e0b349d59583dbbcb424536c99e13c0bbbcb31
+Linux x86_64, Node v22.23.3, git version 2.43.0, TZ=UTC, temporary HOME/TMPDIR, GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+ M scripts/chat-queue-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/run-chat-release.mjs
+ M scripts/service-pair.mjs
+ M test/run-chat-release.test.mjs
+ M web/server-metrics.mjs
+?? scripts/worker-history-release.mjs
+?? test/fixtures/panel-pair.mjs
+?? test/worker-history-release.test.mjs
+4d63e41f0d33448e62f00429bff2e82bc9e108c7123a44256494a96e4190cc97  scripts/chat-queue-release.mjs
+2e9ce461979e03c219095b666cc1d9763e831f5de218b7f30b989321badc5fe7  scripts/operator-release.mjs
+eee98bc11ddd9d03eb9dbdda22f4a48468062ea8bd7c656309b059e14cc4d917  scripts/run-chat-release.mjs
+b22e31763cba86736f00c94a822145929ca2209c142ac170b1bff9e438ec3094  scripts/service-pair.mjs
+0c82989e02a23beff503b984ce4be65d502d1986ca26bc1662fa4cb9e67d463b  scripts/worker-history-release.mjs
+f2b50cc0ebfee67505665e5d6fb5d13a6b3afbe7d32bb60a7b20ceda18a0e12c  test/fixtures/panel-pair.mjs
+d452d0adcd27319708ef1b03537c8007f71506800067f4a4b697af2601b21c4b  test/run-chat-release.test.mjs
+87b0e18c4ab03545f293e5bde46e963a0a7ff5a29af7c38c3c0913e32b6eacc7  test/worker-history-release.test.mjs
+0495f378b9189929a8fd374d56888d4b2cbbba9155df531c2ab17d24df7cedd8  web/server-metrics.mjs
+TZ=UTC node --test --test-concurrency=1 test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs test/panel-update-release.test.mjs test/nightly-release.test.mjs test/run-chat-release.test.mjs test/worker-history-cpu.test.mjs test/server-metrics.test.mjs test/web-server-metrics.test.mjs test/web-worker-history.test.mjs
+TAP version 13
+# Subtest: a discussion from a tab left open on rollback cannot become a legacy write
+ok 1 - a discussion from a tab left open on rollback cannot become a legacy write
+  ---
+  duration_ms: 10.173603
+  type: 'test'
+  ...
+# Subtest: reproducible client, server, transport and dispatcher, immutable previous package
+ok 2 - reproducible client, server, transport and dispatcher, immutable previous package
+  ---
+  duration_ms: 4552.73281
+  type: 'test'
+  ...
+# Subtest: release CLI rejects isolated handoff
+ok 3 - release CLI rejects isolated handoff
+  ---
+  duration_ms: 1.722189
+  type: 'test'
+  ...
+# Subtest: drain a real answer, keep an old tab and rollback without replay of a blocked message
+ok 4 - drain a real answer, keep an old tab and rollback without replay of a blocked message
+  ---
+  duration_ms: 9813.779214
+  type: 'test'
+  ...
+# Subtest: failed health probe restores the verified pair and preserves owner pause and settings
+ok 5 - failed health probe restores the verified pair and preserves owner pause and settings
+  ---
+  duration_ms: 6451.673134
+  type: 'test'
+  ...
+# Subtest: only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+ok 6 - only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+  ---
+  duration_ms: 5492.732498
+  type: 'test'
+  ...
+# Task 9: isolated receipt matched id, phase, version, runId, planId, head
+# Subtest: both service overrides switch together, preserve Curator and refuse foreign edits
+ok 7 - both service overrides switch together, preserve Curator and refuse foreign edits
+  ---
+  duration_ms: 19.956629
+  type: 'test'
+  ...
+# Subtest: release rejects an unconfirmed final task and accepts only its confirmed child commit
+ok 8 - release rejects an unconfirmed final task and accepts only its confirmed child commit
+  ---
+  duration_ms: 225.846366
+  type: 'test'
+  ...
+# Subtest: isolated preflight prints the pinned versions and never reads host configuration
+ok 9 - isolated preflight prints the pinned versions and never reads host configuration
+  ---
+  duration_ms: 1508.523172
+  type: 'test'
+  ...
+# Subtest: mismatched or missing dispatcher refuses writes but leaves questions readable
+ok 10 - mismatched or missing dispatcher refuses writes but leaves questions readable
+  ---
+  duration_ms: 4056.623524
+  type: 'test'
+  ...
+# Subtest: pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+ok 11 - pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+  ---
+  duration_ms: 4699.53998
+  type: 'test'
+  ...
+# Subtest: reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+ok 12 - reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+  ---
+  duration_ms: 2318.880943
+  type: 'test'
+  ...
+# Subtest: external switch waits for exit, active work and chat, recovers a failure between services once
+ok 13 - external switch waits for exit, active work and chat, recovers a failure between services once
+  ---
+  duration_ms: 8410.177742
+  type: 'test'
+  ...
+# Subtest: confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+ok 14 - confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+  ---
+  duration_ms: 9548.572458
+  type: 'test'
+  ...
+# rollback confirmed, previous web and dispatcher, new answer retained, no replay
+# Subtest: only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+ok 15 - only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+  ---
+  duration_ms: 5662.052394
+  type: 'test'
+  ...
+# Subtest: both unit overrides restore the guarded predecessor and refuse foreign edits before changing either file
+ok 16 - both unit overrides restore the guarded predecessor and refuse foreign edits before changing either file
+  ---
+  duration_ms: 32.017491
+  type: 'test'
+  ...
+# Subtest: nightly release requires its own operator proof and complete profile configuration
+ok 17 - nightly release requires its own operator proof and complete profile configuration
+  ---
+  duration_ms: 25.876321
+  type: 'test'
+  ...
+# Subtest: return protects grouped plans from a dispatcher unaware of automatic steps
+ok 18 - return protects grouped plans from a dispatcher unaware of automatic steps
+  ---
+  duration_ms: 1.078135
+  type: 'test'
+  ...
+# Subtest: return waits for pending grouped intake before switching to the old dispatcher
+ok 19 - return waits for pending grouped intake before switching to the old dispatcher
+  ---
+  duration_ms: 394.463116
+  type: 'test'
+  ...
+# Subtest: reconstruct the installed inventory from Git, dependencies and four private checksums
+ok 20 - reconstruct the installed inventory from Git, dependencies and four private checksums
+  ---
+  duration_ms: 565.486285
+  type: 'test'
+  ...
+# Subtest: the installed fixture refuses the published entry point in place of the private one
+ok 21 - the installed fixture refuses the published entry point in place of the private one
+  ---
+  duration_ms: 430.617147
+  type: 'test'
+  ...
+# Subtest: both legacy overlays include the evening scheduler imported by the dispatcher
+ok 22 - both legacy overlays include the evening scheduler imported by the dispatcher
+  ---
+  duration_ms: 38.246015
+  type: 'test'
+  ...
+# Subtest: the legacy builds reject a foreign entry point even when the tree digest is current
+ok 23 - the legacy builds reject a foreign entry point even when the tree digest is current
+  ---
+  duration_ms: 5117.128135
+  type: 'test'
+  ...
+# Subtest: only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+ok 24 - only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+  ---
+  duration_ms: 2228.177575
+  type: 'test'
+  ...
+# Subtest: pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+ok 25 - pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+  ---
+  duration_ms: 1027.284744
+  type: 'test'
+  ...
+# Subtest: operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+ok 26 - operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+  ---
+  duration_ms: 8462.958778
+  type: 'test'
+  ...
+# Subtest: panel refuses a recomputed public digest and unsupported receipts
+ok 27 - panel refuses a recomputed public digest and unsupported receipts
+  ---
+  duration_ms: 452.275232
+  type: 'test'
+  ...
+# Subtest: direct installation and later grouped plans have separate pinned merges
+ok 28 - direct installation and later grouped plans have separate pinned merges
+  ---
+  duration_ms: 1154.181694
+  type: 'test'
+  ...
+# Subtest: delivery requires the sole planner commit, exact remote tip and unchanged owner files
+ok 29 - delivery requires the sole planner commit, exact remote tip and unchanged owner files
+  ---
+  duration_ms: 1269.64797
+  type: 'test'
+  ...
+# Subtest: only the two applied historical receipts and the exact shell manifest match
+ok 30 - only the two applied historical receipts and the exact shell manifest match
+  ---
+  duration_ms: 142.974895
+  type: 'test'
+  ...
+# Subtest: both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+ok 31 - both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+  ---
+  duration_ms: 27.60482
+  type: 'test'
+  ...
+# Subtest: operator binds the run-chat package to the reviewed planner Task 8 only
+ok 32 - operator binds the run-chat package to the reviewed planner Task 8 only
+  ---
+  duration_ms: 25.633306
+  type: 'test'
+  ...
+# Subtest: explicit operator files cannot fall back to the public rehearsal
+ok 33 - explicit operator files cannot fall back to the public rehearsal
+  ---
+  duration_ms: 472.611862
+  type: 'test'
+  ...
+# Subtest: rejects a changed base even with a recomputed digest before staging
+ok 34 - rejects a changed base even with a recomputed digest before staging
+  ---
+  duration_ms: 2410.105042
+  type: 'test'
+  ...
+# Subtest: one manifest covers both services, owner edits, the previous copy and the guarded return
+ok 35 - one manifest covers both services, owner edits, the previous copy and the guarded return
+  ---
+  duration_ms: 7249.483676
+  type: 'test'
+  ...
+# Subtest: drains tasks and chats, probes the correct run, preserves links and uploads on manual return without redelivery
+ok 36 - drains tasks and chats, probes the correct run, preserves links and uploads on manual return without redelivery
+  ---
+  duration_ms: 19542.811147
+  type: 'test'
+  ...
+# Subtest: failure between service starts restores the guarded pair once and preserves receipts
+ok 37 - failure between service starts restores the guarded pair once and preserves receipts
+  ---
+  duration_ms: 15483.188811
+  type: 'test'
+  ...
+# Subtest: collects only while clients are present and shares a single timer and history
+ok 38 - collects only while clients are present and shares a single timer and history
+  ---
+  duration_ms: 108.883018
+  type: 'test'
+  ...
+# Subtest: keeps at most 150 points within five monotonic minutes, including after a pause
+ok 39 - keeps at most 150 points within five monotonic minutes, including after a pause
+  ---
+  duration_ms: 23.939464
+  type: 'test'
+  ...
+# Subtest: the panel listener owns one collector and clears its timer at close
+ok 40 - the panel listener owns one collector and clears its timer at close
+  ---
+  duration_ms: 18.037455
+  type: 'test'
+  ...
+# Subtest: reports exact values, excludes guest double counting and container and loopback traffic
+ok 41 - reports exact values, excludes guest double counting and container and loopback traffic
+  ---
+  duration_ms: 2.403215
+  type: 'test'
+  ...
+# Subtest: preserves independent values when reads fail and distinguishes zero swap from missing swap
+ok 42 - preserves independent values when reads fail and distinguishes zero swap from missing swap
+  ---
+  duration_ms: 2.006886
+  type: 'test'
+  ...
+# Subtest: breaks CPU and network deltas on individual counter resets, source changes and long intervals
+ok 43 - breaks CPU and network deltas on individual counter resets, source changes and long intervals
+  ---
+  duration_ms: 2.204963
+  type: 'test'
+  ...
+# Subtest: uses the parent for a missing working path and inserts a gap when the selected disk changes
+ok 44 - uses the parent for a missing working path and inserts a gap when the selected disk changes
+  ---
+  duration_ms: 1.951582
+  type: 'test'
+  ...
+# Subtest: uses exact network deltas beyond Number precision and breaks on a missing interface
+ok 45 - uses exact network deltas beyond Number precision and breaks on a missing interface
+  ---
+  duration_ms: 1.6333
+  type: 'test'
+  ...
+# Subtest: server starts CPU sampling before any requests and shares the timer with live clients
+ok 46 - server starts CPU sampling before any requests and shares the timer with live clients
+  ---
+  duration_ms: 371.048935
+  type: 'test'
+  ...
+# Subtest: two clients share samples, incremental history and a clean restart even at the same UTC time
+# (node:749006) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+ok 47 - two clients share samples, incremental history and a clean restart even at the same UTC time
+  ---
+  duration_ms: 282.302428
+  type: 'test'
+  ...
+# Subtest: polling releases live metrics while background CPU stays active and clients resume with a gap
+ok 48 - polling releases live metrics while background CPU stays active and clients resume with a gap
+  ---
+  duration_ms: 205.29187
+  type: 'test'
+  ...
+# Subtest: slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 49 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+  ---
+  duration_ms: 552.772984
+  type: 'test'
+  ...
+# Subtest: stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 50 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+  ---
+  duration_ms: 309.013232
+  type: 'test'
+  ...
+# Subtest: legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 51 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+  ---
+  duration_ms: 185.914152
+  type: 'test'
+  ...
+# Subtest: invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 52 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+  ---
+  duration_ms: 179.889215
+  type: 'test'
+  ...
+# Subtest: loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 53 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+  ---
+  duration_ms: 4002.002868
+  type: 'test'
+  ...
+# Subtest: trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+ok 54 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+  ---
+  duration_ms: 3641.262826
+  type: 'test'
+  ...
+# Subtest: whole-window totals, joined outcome, original titles, safe links, card and combined filters
+ok 55 - whole-window totals, joined outcome, original titles, safe links, card and combined filters
+  ---
+  duration_ms: 412.090316
+  type: 'test'
+  ...
+# Subtest: rejects invalid windows, filters, duplicate and excessive inputs without reflection
+ok 56 - rejects invalid windows, filters, duplicate and excessive inputs without reflection
+  ---
+  duration_ms: 246.2891
+  type: 'test'
+  ...
+# Subtest: server CPU window returns only archived host samples with explicit gaps and upper bound
+ok 57 - server CPU window returns only archived host samples with explicit gaps and upper bound
+  ---
+  duration_ms: 212.426228
+  type: 'test'
+  ...
+# Subtest: 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+ok 58 - 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+  ---
+  duration_ms: 4884.406729
+  type: 'test'
+  ...
+# measurement 10k {"pages":50,"elapsedMs":2866,"rssDelta":16928768,"maxResponseBytes":194408,"stateBytes":11052883}
+# Subtest: direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+ok 59 - direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+  ---
+  duration_ms: 426.961662
+  type: 'test'
+  ...
+# Subtest: Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+ok 60 - Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+  ---
+  duration_ms: 5748.391441
+  type: 'test'
+  ...
+# Subtest: links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+ok 61 - links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+  ---
+  duration_ms: 663.989466
+  type: 'test'
+  ...
+# Subtest: long titles with 4096 changes stay within the response budget without losing intervals
+ok 62 - long titles with 4096 changes stay within the response budget without losing intervals
+  ---
+  duration_ms: 581.760963
+  type: 'test'
+  ...
+# Subtest: empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+ok 63 - empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+  ---
+  duration_ms: 54.425074
+  type: 'test'
+  ...
+# Subtest: 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+ok 64 - 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+  ---
+  duration_ms: 2731.464278
+  type: 'test'
+  ...
+# measurement CPU 30d {"elapsedMs":2723,"rssDelta":51261440,"disk":1728000}
+# Subtest: unwritable archive does not break collection, shutdown or the worker snapshot
+ok 65 - unwritable archive does not break collection, shutdown or the worker snapshot
+  ---
+  duration_ms: 5.803983
+  type: 'test'
+  ...
+# Subtest: archive cannot overwrite a hard-linked worker file
+ok 66 - archive cannot overwrite a hard-linked worker file
+  ---
+  duration_ms: 2.037987
+  type: 'test'
+  ...
+# Subtest: a range ending before the first measurement has no CPU even inside that minute
+ok 67 - a range ending before the first measurement has no CPU even inside that minute
+  ---
+  duration_ms: 2.447927
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 67
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 159998.973619
+exit=0
