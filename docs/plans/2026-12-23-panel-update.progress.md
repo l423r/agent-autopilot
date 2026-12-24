@@ -154,3 +154,226 @@ Panel-Update-Verified: review full rehearse 630d83f57ee67b0e55430bb4dafc50b321f0
 - 2026-12-24 07:54:03 UTC Task 4: сделано — независимое ревью и повторы завершены, проверены 19 снимков, исправлены сборка, переключение, возврат и фильтры отчётов, 2050/2050 и rehearsed 20/20.
 
 Для Task 5 подтверждена историческая прямая установка `91b5b04f…` по [сверке от 23 декабря](2026-12-23-panel-update.md#L32) и [репетиции Task 2](../evidence/2026-12-23-panel-update-task2/rehearse.log). Версия `630d83f5…` проверена только на стенде 2a96246 поверх d508f15. Её исправления в прямую установку не входили. Решений владельца для завершения Task 4 не требуется. Рабочий статус на более позднюю дату и содержание всех переписок не проверялись. Повторных передач, выкладки и смены служб не было.
+
+## Task 5 · 24 декабря 2026 · подтверждение прямой установки
+
+Исходный HEAD `c203b34da3b7496f9f2d7c51722446c6dc9dd4df`, рабочее дерево и индекс чистые. Отдельной Spec и AGENTS.md в дереве нет. Сверены README, [порядок оператора](../operations/2026-12-21-release-operator.md#L54), задачи 1–4, журналы и результаты [навигации](../panel-usability-result.md), [очереди сообщений](../chat-queue-result.md) и [ответов](../decision-inbox-result.md).
+
+- [Сверка 21:33 UTC](2026-12-23-panel-update.md#L32) и [повторное чтение в 21:43 UTC](../evidence/2026-12-21-chat-queue-task9/status.log#L7) относятся к 23 декабря. Установка `91b5b04f…` подтверждена в 17:22:33 UTC. [Сопоставление трёх комплектов](../evidence/2026-12-23-panel-update-task4/checked-historical.log#L6) и отчёты зависимостей согласуются. Отдельная команда статуса старого выпуска чата дала invalid-mode. Для общей прямой установки штатный статус absent ожидаем. Запросы на сервер, передачи, перезапуски и откат не выполнялись.
+- `TZ=UTC node --input-type=module` из корня изолированного дерева, Node v22.23.3, Git 2.43.0. Сверены SHA-256 через `git cat-file blob REV:PATH`, версии и манифесты репетиций, коды выхода, число фактически выполненных проверок TAP, размеры и хеши PNG. Для Task 4 взяты входы из коммита f9dbd3d. [Полный прогон](../evidence/2026-12-23-panel-update-task4/checked.jsonl) и [репетиция](../evidence/2026-12-23-panel-update-task4/rehearse.log) остаются результатами только стенда 2a96246. В Task 5 изменены только документы, повторного запуска тестов не было. Полный вывод сверки приведён ниже.
+
+```text
+e9a2507 91b5b04f 118/118 SHA-256 OK, rehearsed matches, HEAD differs on 35
+f9dbd3d 630d83f5 120/120 SHA-256 OK, rehearsed matches, HEAD differs on 10
+23 Dec: applied, next/previous/fallback, HTML, access, IDs and 2 related reports agree. 21:43 active x2, next x2, HTTP 401.
+Task 2 rehearse.log 15/15 fail/cancelled/skipped/todo 0, exit 0
+Task 3 access.log 40/40 fail/cancelled/skipped/todo 0, exit 0
+Task 3 plan.log 35/35 fail/cancelled/skipped/todo 0, exit 0
+Task 3 final.log 33/33 fail/cancelled/skipped/todo 0, exit 0
+Task 4 checked.jsonl 2050/2050 fail/cancelled/skipped/todo 0, exit 0
+Task 4 rehearse.log 20/20 fail/cancelled/skipped/todo 0, exit 0
+Task 3: 19/19 PNG hashes, dimensions and sizes OK. 0574ff30 applied, fallback matches.
+exit 0
+```
+
+[Итог и инструкция](../panel-update-result.md) содержат 23 локальные ссылки и 6 адресов Пульта. Адреса проверены по маршрутам HTML из e9a2507 без сетевого доступа. Вручную через `view_image` открыты все четыре PNG отчёта. На обоих размерах видны счётчик двух вопросов, одна ручная проверка, одна остановка, свёрнутые восемь выполненных позиций и начало очереди с №10. Снимки относятся к [стенду 0574ff30](../evidence/2026-12-23-panel-update-task3/final.log#L203).
+
+```report-result
+{
+  "version": 1,
+  "planId": "75948d8e278c021a96b0df2858d0cced608c9945e3f7c0902421c72ff7ae6856",
+  "at": "2026-12-24T08:48:44Z",
+  "results": [
+    {
+      "key": "panel-pair-direct-install",
+      "text": "23 декабря 2026 года в 17:22:33 UTC интерфейс и диспетчер установлены вместе. Подтверждена версия 91b5b04f."
+    },
+    {
+      "key": "panel-queue-navigation",
+      "text": "Из Обзора можно открыть выполняемую задачу. Завершённые позиции собраны отдельно, возврат из плана ведёт к строке очереди."
+    },
+    {
+      "key": "panel-chat-and-decisions",
+      "text": "В общий пакет вошли очередь сообщений и ответы владельца на отдельные вопросы задач."
+    },
+    {
+      "key": "panel-recovery-guide",
+      "text": "Подготовлена инструкция для телефона и компьютера с порядком проверки и возврата пары."
+    }
+  ],
+  "checks": [
+    {
+      "text": "23 декабря обе службы активны. Страница, API проектов и решений вернули 200 владельцу и 401 без входа.",
+      "status": "passed"
+    },
+    {
+      "text": "Совпали идентификаторы 48 из 48 прежних позиций и 9 из 9 прежних каталогов чатов.",
+      "status": "passed"
+    },
+    {
+      "text": "Выпуск 91b5b04f. Сверены 118 входов, три комплекта и HTML. Репетиция прошла 15 из 15 проверок.",
+      "status": "passed"
+    },
+    {
+      "text": "Стендовые проверки переходов 35/35 и доступа 40/40. Возврат и повторная установка на временных стендах 33/33. Интерфейс проверен при ширине 390 и 1440 px.",
+      "status": "passed"
+    },
+    {
+      "text": "После ревью на сборке 630d83f5 прошли 2050/2050 тестов и 20/20 проверок репетиции.",
+      "status": "passed"
+    },
+    {
+      "text": "Проверка текущей версии на сервере 24 декабря вне изолированного задания.",
+      "status": "skipped"
+    }
+  ],
+  "findings": [
+    "Последнее свидетельство работы служб относится к 23 декабря, 21:43 UTC. Штатной квитанции при прямой установке нет.",
+    "Сверка идентификаторов не покрывает содержимое каждой переписки и значения рабочих пауз.",
+    "Снимки относятся к стенду 0574ff30. Исправления сборки 630d83f5 не входили в прямую установку."
+  ],
+  "nextSteps": [
+    "При следующей проверке сверить действующую пару с её манифестом и пройти маршруты из инструкции без отправки данных. Старые передачи не повторять."
+  ],
+  "links": [
+    {
+      "text": "Итог, проверка и возврат",
+      "href": "docs/panel-update-result.md"
+    },
+    {
+      "text": "Сверка прямой установки 23 декабря в 21:33 UTC",
+      "href": "docs/plans/2026-12-23-panel-update.md"
+    },
+    {
+      "text": "Проверка служб и входа без авторизации в 21:43 UTC",
+      "href": "docs/evidence/2026-12-21-chat-queue-task9/status.log"
+    },
+    {
+      "text": "Манифест выпуска 91b5b04f",
+      "href": "docs/evidence/2026-12-23-panel-update-task2/preflight.log"
+    },
+    {
+      "text": "Сверка трёх комплектов и страницы",
+      "href": "docs/evidence/2026-12-23-panel-update-task4/checked-historical.log"
+    },
+    {
+      "text": "Репетиция выпуска 91b5b04f",
+      "href": "docs/evidence/2026-12-23-panel-update-task2/rehearse.log"
+    },
+    {
+      "text": "Сверка чатов с общей версией",
+      "href": "docs/evidence/2026-12-21-chat-queue-task9/coverage.log"
+    },
+    {
+      "text": "Сверка ответов с общей версией",
+      "href": "docs/evidence/2026-12-24-decision-inbox-task8/coverage.log"
+    },
+    {
+      "text": "Переходы между разделами",
+      "href": "docs/evidence/2026-12-23-panel-update-task3/plan.log"
+    },
+    {
+      "text": "Права и состояние данных",
+      "href": "docs/evidence/2026-12-23-panel-update-task3/access.log"
+    },
+    {
+      "text": "Возврат и новый стенд 0574ff30",
+      "href": "docs/evidence/2026-12-23-panel-update-task3/final.log"
+    },
+    {
+      "text": "Итоговый прогон стенда 630d83f5",
+      "href": "docs/evidence/2026-12-23-panel-update-task4/checked.jsonl"
+    },
+    {
+      "text": "Репетиция стенда 630d83f5",
+      "href": "docs/evidence/2026-12-23-panel-update-task4/rehearse.log"
+    },
+    {
+      "text": "Проверенные версии и счётчики тестов",
+      "href": "docs/evidence/2026-12-23-panel-update-task4/verified.log"
+    },
+    {
+      "text": "Порядок для оператора",
+      "href": "docs/operations/2026-12-21-release-operator.md"
+    },
+    {
+      "text": "Обзор на стенде 0574ff30, 390 px",
+      "href": "docs/evidence/2026-12-23-panel-update-task3/overview-390.png"
+    },
+    {
+      "text": "Обзор на стенде 0574ff30, 1440 px",
+      "href": "docs/evidence/2026-12-23-panel-update-task3/overview-1440.png"
+    },
+    {
+      "text": "Очередь на стенде 0574ff30, 390 px",
+      "href": "docs/evidence/2026-12-23-panel-update-task3/queue-390.png"
+    },
+    {
+      "text": "Очередь на стенде 0574ff30, 1440 px",
+      "href": "docs/evidence/2026-12-23-panel-update-task3/queue-1440.png"
+    }
+  ],
+  "visuals": [
+    {
+      "page": "Обзор",
+      "width": 390,
+      "build": "0574ff30ee154de88985389db1430c4cf9074c2c856b8cc711973482089f8c4b",
+      "after": 15
+    },
+    {
+      "page": "Обзор",
+      "width": 1440,
+      "build": "0574ff30ee154de88985389db1430c4cf9074c2c856b8cc711973482089f8c4b",
+      "after": 16
+    },
+    {
+      "page": "Очередь",
+      "width": 390,
+      "build": "0574ff30ee154de88985389db1430c4cf9074c2c856b8cc711973482089f8c4b",
+      "after": 17
+    },
+    {
+      "page": "Очередь",
+      "width": 1440,
+      "build": "0574ff30ee154de88985389db1430c4cf9074c2c856b8cc711973482089f8c4b",
+      "after": 18
+    }
+  ],
+  "deployments": [
+    {
+      "environment": "prod",
+      "version": "91b5b04ff3ed088d61de27c8677939a23d463f9556c575f688445eb50f7c0909",
+      "status": "confirmed",
+      "at": "2026-12-23T17:22:33Z",
+      "evidence": [
+        "docs/plans/2026-12-23-panel-update.md",
+        "docs/evidence/2026-12-21-chat-queue-task9/status.log",
+        "docs/evidence/2026-12-23-panel-update-task2/preflight.log",
+        "docs/evidence/2026-12-23-panel-update-task4/checked-historical.log",
+        "docs/evidence/2026-12-21-chat-queue-task9/coverage.log",
+        "docs/evidence/2026-12-24-decision-inbox-task8/coverage.log"
+      ]
+    }
+  ],
+  "client": {
+    "results": [
+      "23 декабря обновили Пульт. На телефоне и компьютере можно открыть текущую задачу и увидеть предстоящие планы отдельно от завершённых.",
+      "Сообщение можно поставить в очередь, а на каждый вопрос по задаче ответить отдельно."
+    ],
+    "nextSteps": [
+      "Откройте текущую задачу из Обзора. В Статусе проверьте, какие планы идут дальше."
+    ]
+  }
+}
+```
+
+- 2026-12-24 08:49:04 UTC Task 5: сделано — подтверждена прямая установка 23 декабря, подготовлены инструкция и отчёт без повторной выкладки.
+
+Итог для передачи. Проверена ревизия `c203b34da3b7496f9f2d7c51722446c6dc9dd4df`. Добавлен [итог](../panel-update-result.md), дополнен этот журнал и отмечены три пункта Task 5. Код и рабочие данные не менялись. `TZ=UTC node --input-type=module` с [readReportResults](../../lib/report-data.mjs), проверкой путей, хешей версии и ширины снимков по журналу на диске дал код 0.
+
+```text
+Result: local links 23 panel routes (offline) 6 PNG 4 OK
+Report: 1 valid, 0 invalid, 19 links, 4 visuals, 6 sources, 1 confirmed prod event
+```
+
+Открытых решений по этому выпуску нет. Состояние сервера после 21:43 UTC 23 декабря остаётся непроверенным. Для любой последующей установки, ошибки или отката нужна отдельная запись со временем, версией, средой и подтверждением.
