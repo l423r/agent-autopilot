@@ -1,0 +1,53 @@
+2026-12-24T06:34:08Z
+command review_suite node --test --test-name-pattern=only\ reviewed\ Task\ \[89\]\|only\ reviewed\ panel\|operator\ rejects\|delivery\ requires test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs test/panel-update-release.test.mjs
+d508f150193f40d56fa8f02b95dfa228147453b9
+ M docs/operations/2026-12-21-release-operator.md
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-update-release.test.mjs
+c99689bff5641b836425b17e6a27a0e8b0242de60c566ce6c9f1b801bc2c12cc  -
+TMPDIR=/var/tmp TZ=UTC PANEL_BASE_TEST=1 Node=v22.23.3
+TAP version 13
+# Subtest: only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+ok 1 - only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+  ---
+  duration_ms: 4239.689548
+  type: 'test'
+  ...
+# Task 9: isolated receipt matched id, phase, version, runId, planId, head
+# Subtest: only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+ok 2 - only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+  ---
+  duration_ms: 4149.588878
+  type: 'test'
+  ...
+# Subtest: only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+ok 3 - only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+  ---
+  duration_ms: 1683.970003
+  type: 'test'
+  ...
+# Subtest: operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+ok 4 - operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+  ---
+  duration_ms: 7238.518021
+  type: 'test'
+  ...
+# Subtest: delivery requires the sole planner commit, exact remote tip and unchanged owner files
+ok 5 - delivery requires the sole planner commit, exact remote tip and unchanged owner files
+  ---
+  duration_ms: 1171.320264
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11598.019351
+
+exit 0
+2026-12-24T06:34:20Z

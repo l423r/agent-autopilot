@@ -908,6 +908,36 @@ async function panelFixture(t, indexFile) {
   return { ...data, page, errors };
 }
 
+test('Пульт · период отчётов заблокирован до получения списка проектов', async t => {
+  const { page, url } = await panelFixture(t);
+  await page.goto(url);
+  await page.locator('#overview-work .overview-card-work').first().waitFor();
+  const period = page.locator('#report-period');
+  const filters = page.locator('#report-filters');
+  for (let visit = 0; visit < 2; visit++) {
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const hold = async route => {
+      await pending;
+      await route.continue();
+    };
+    await page.route('**/api/projects', hold);
+    try {
+      await page.locator('nav.tabs [data-tab=reports]').tap();
+      await page.getByText('Загружаю отчёты…', { exact: true }).waitFor();
+      assert.equal(await period.isDisabled(), true);
+      assert.equal(await filters.isVisible(), false);
+    } finally {
+      release();
+      await page.unroute('**/api/projects', hold);
+    }
+    await page.locator('#report-list a', { hasText: 'Список фото' }).first().waitFor();
+    assert.equal(await filters.isVisible(), true);
+    assert.equal(await period.isEnabled(), true);
+    if (!visit) await page.locator('nav.tabs [data-tab=overview]').tap();
+  }
+});
+
 test('Пульт · шесть разделов при долгой загрузке и повторе после ошибки', async t => {
   const dir = process.env.PANEL_SCREENSHOTS;
   const indexFile = dir && process.env.PANEL_BEFORE_HTML;

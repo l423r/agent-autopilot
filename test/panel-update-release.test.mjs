@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { livePid, processIdentity } from '../lib/pidfile.mjs';
+import { groupedPlan, nightlyMarker } from '../lib/plan.mjs';
 import { tmpIdentity } from '../lib/tmpclean.mjs';
 import { fileDigest, inspectChanges, sourceDigest } from '../lib/worker-git.mjs';
 import { destinationId, gitSync, workerResources } from '../lib/worker-resources.mjs';
@@ -234,6 +235,23 @@ test('panel refuses a recomputed public digest and unsupported receipts', async 
   assert.throws(() => release.predecessor({}, {}, {}), /wrong-predecessor/);
 });
 
+test('direct installation and later grouped plans have separate pinned merges', async () => {
+  const release = await api();
+  const { phase, versions, ...published } = JSON.parse(read('docs/evidence/2026-12-23-panel-update-task2/preflight.log').split('\n')[0]);
+  const original = Object.fromEntries(Object.keys(published.inputs).map(file =>
+    [file, gitSync('.', ['cat-file', 'blob', 'e9a2507d75a6cb7dcfa8e44f2db7974a4e7d8418:' + file], { encoding: 'buffer' })]));
+  assert.equal(phase, 'ready');
+  assert.equal(versions.next, '8ba5d2fcda5366cae69a17dec2e49c10103e3407b432df4a69f3a4f5d7a9ba10');
+  assert.equal(published.merged['autopilot.mjs'], '8437130361c3a1f23751b98625c3c8355dab6df8a7f75b9abed2961f93a29761');
+  assert.deepEqual(release.manifest(original), published);
+  const current = release.manifest();
+  assert.equal(current.inputs['lib/prompt.mjs'], sha(read('lib/prompt.mjs')));
+  assert.notEqual(current.version, published.version);
+  for (const file of ['lib/decide.mjs', 'autopilot.mjs', 'lib/prompt.mjs'])
+    assert.throws(() => release.manifest({ ...original, [file]: 'unknown' }), /source-changed/);
+  assert.throws(() => release.manifest({ ...original, 'autopilot.mjs': read('autopilot.mjs') }), /source-changed/);
+});
+
 if (exact) test('pinned installation and merged Git sources produce a repeatable, executable service pair', async t => {
   const release = await api();
   const home = temp(t), dir = join(home, 'release');
@@ -246,9 +264,11 @@ if (exact) test('pinned installation and merged Git sources produce a repeatable
   for (const file of ['web/reports.mjs', 'lib/report-data.mjs', 'lib/report-events.mjs', 'lib/decide.mjs',
     'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md', 'web/planner-prompt.md',
     'scripts/unified-shell-release.mjs', script]) assert.equal(m.inputs[file], sha(read(file)), file);
-  assert.equal(outputs['autopilot.mjs'], '8437130361c3a1f23751b98625c3c8355dab6df8a7f75b9abed2961f93a29761');
+  assert.equal(outputs['autopilot.mjs'], 'a2bebfaa7d3158c8e02e39c0fcd52ea98c99591aeeb8eee14a563526f4e67b13');
   assert.equal(outputs['lib/decide.mjs'], 'c4a2fffe0bc6ce1b97f9b5abf48a9b51285387c2fa6578001c832b8307f1aa90');
-  for (const file of ['lib/notify.mjs', 'lib/prompt.mjs']) assert.equal(outputs[file], privateFiles[file]);
+  assert.equal(outputs['lib/prompt.mjs'], '1018ee54197a3c38a4bff7830255a3ef0c74c755a716335431de4eadac9fa4e3');
+  assert.equal(outputs['lib/notify.mjs'], privateFiles['lib/notify.mjs']);
+  assert.equal(fileHashes(join(dir, 'fallback'))['lib/prompt.mjs'], privateFiles['lib/prompt.mjs']);
   assert.equal(digest(old.path), installed);
   for (const key of ['next', 'fallback', 'previous']) {
     assert.equal(existsSync(join(dir, key, 'config.json')), false);
@@ -311,7 +331,8 @@ async function bench(t) {
   cfg.autopilotDir = path('bin');
   const config = path('bin/config.json');
   writeFileSync(config, JSON.stringify(cfg), { mode: 0o600 });
-  mkdirSync(path('state/system-curator'));
+  mkdirSync(path('state/system-curator'), { mode: 0o700 });
+  assert.equal(statSync(path('state/system-curator')).mode & 0o777, 0o700);
   put('app/second.md', read(path('app/plan.md')));
   const planId = state().primaryPlanId;
   const s = updateWorkerState(cfg.stateDir, null, 'queue', s => {
@@ -341,12 +362,13 @@ async function bench(t) {
     probe: key !== 'previous' && !existsSync(join(dir, 'opened')) && read(join(dir, 'probe')) });
   const io = { cfg, stop, confirmed: () => true, idle: async () => true,
     async start(key) {
+      release.prepareGate(dir, key);
+      if (key === 'fallback') assert.equal(existsSync(join(dir, 'opened')), false, 'fallback must start behind probe gate');
       const tree = join(dir, key), cli = join(tree, 'autopilot.mjs');
       const list = spawnSync(process.execPath, [cli, 'workers'], { cwd: home, env, encoding: 'utf8' });
       assert.equal(list.status, 0, 'workers CLI ' + key);
       assert.deepEqual(JSON.parse(list.stdout).queue, state().queue);
       const gate = key === 'previous' ? [] : ['--import=' + join(tree, 'scripts/pult-gate.mjs')];
-      if (gate.length) writeFileSync(join(dir, 'probe'), randomUUID(), { mode: 0o600 });
       env.INVOCATION_ID = randomUUID().replaceAll('-', '');
       rmSync(socket, { force: true }); // Same as the Curator ExecStartPre.
       web = launch([...gate, join(tree, 'web/server.mjs')]);
@@ -405,6 +427,47 @@ async function bench(t) {
     advance: () => release.advance(dir, io), rollback: () => release.rollback(dir, cfg),
     inspect: () => release.inspect(dir, io) };
 }
+
+if (exact) test('fallback never assigns automatic nightly steps as ordinary work', async t => {
+  const release = await api(), home = temp(t), dir = join(home, 'release');
+  release.build(dir, release.previousFixture(home));
+  const old = await import(join(dir, 'fallback/lib/queue.mjs'));
+  const f = fixture(t, ['app']);
+  const state = f.state(), plan = state.plans[state.primaryPlanId];
+  const pick = () => old.pickWorker(state, f.cfg, new Date(), { host: () => ({ slots: 1 }) });
+  const day = read(f.path('app/plan.md'));
+  assert.equal(pick().target.taskId, 'Task 1');
+  const [steps, tail] = groupedPlan(day).split(nightlyMarker);
+  const grouped = steps.replaceAll('- [ ]', '- [x]') + nightlyMarker + tail;
+  f.put('app/plan.md', grouped);
+  plan.group = { reportId: randomUUID(), jobId: randomUUID(), planVersion: sha(grouped) };
+  assert.equal(pick().target?.taskId, undefined);
+  assert.equal(pick().skipped[0].reason, 'blocked');
+  delete plan.group;
+  assert.equal(pick().target, null);
+  f.put('app/plan.md', day);
+  assert.equal(pick().target.taskId, 'Task 1');
+});
+
+if (exact) test('panel waits for a running nightly check without blocking other assignments', async t => {
+  const b = await bench(t);
+  const { cfg } = b;
+  const locks = workerResources(cfg, cfg), branch = 'refs/heads/main';
+  const cutoff = '2026-12-24T00:00:00.000Z';
+  const revision = gitSync(cfg.projectDir, ['rev-parse', 'HEAD']).trim();
+  updateWorkerState(cfg.stateDir, null, 'updated', s => {
+    s.nightly = { activatedAt: '2026-12-23T00:00:00.000Z', windows: [{
+      id: randomUUID(), cutoff, locks, git: locks.git, branch, key: JSON.stringify([locks.git, branch]),
+      status: 'running', token: randomUUID(), account: 'local',
+      snapshot: { projectDir: cfg.projectDir, branch, revision, base: null, commits: [revision],
+        tasks: [], reports: [], command: 'npm test', environment: 'test' },
+    }] };
+  });
+  b.submit();
+  assert.equal((await b.advance()).phase, 'waiting');
+  assert.deepEqual(b.starts, ['web-previous', 'daemon-previous']);
+  assert.ok(!b.state().block && !b.state().policyGuard);
+});
 
 if (exact) test('real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot', async t => {
   const b = await bench(t);
@@ -469,6 +532,7 @@ if (exact) test('busy legacy chat drains before blocking, retries and two questi
   assert.equal(b.rollback().phase, 'waiting');
   const result = await b.advance();
   assert.equal(result.phase, 'rolled-back', result.reason);
+  assert.equal(read(join(dir, 'install-opened')), submit.id);
   assert.equal((await b.inspect()).active, b.m.versions.fallback);
   assert.equal(result.installBackup, applied.backup);
   assert.equal(digest(join(dir, 'return-backup')), result.backup);

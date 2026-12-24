@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual as same } from 'node:util';
 import { writeJsonAtomic } from '../lib/state-files.mjs';
+import { nightlyMarker } from '../lib/plan.mjs';
 import { loadWorkerState } from '../lib/worker-snapshot.mjs';
 import { combineEdits } from '../lib/worker-git.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
@@ -24,10 +25,26 @@ export const { journal } = release;
 const shellDir = '/var/lib/agent-autopilot-unified-shell';
 const revision = 'c5b2bba5624943c5838a7272f1564773b4ec0cc4';
 const beforeShell = 'd970b8177aa758b953e07f8c35fb5ef9a0bfd9821ba589fbd67eb60740927342';
-const merged = {
-  'autopilot.mjs': '8437130361c3a1f23751b98625c3c8355dab6df8a7f75b9abed2961f93a29761',
-  'lib/decide.mjs': 'c4a2fffe0bc6ce1b97f9b5abf48a9b51285387c2fa6578001c832b8307f1aa90',
-};
+// Keep the direct installation verifiable. The later grouped-plan change
+// updates both the entry point and the prompt, so only accept them together.
+function reviewedMerges(inputs) {
+  check(inputs['lib/decide.mjs'] === 'c16ef59b097bf922845ed9d37a2641726397dddac8a2a1ec1cdeae81b70d2391', 'source-changed');
+  const decide = 'c4a2fffe0bc6ce1b97f9b5abf48a9b51285387c2fa6578001c832b8307f1aa90';
+  if (!Object.hasOwn(inputs, 'lib/prompt.mjs')) {
+    check(inputs['autopilot.mjs'] === 'd9620d20db60f497640681e9f98fe17fdb7e8186f568121243981979082c3913', 'source-changed');
+    return {
+      'autopilot.mjs': '8437130361c3a1f23751b98625c3c8355dab6df8a7f75b9abed2961f93a29761',
+      'lib/decide.mjs': decide,
+    };
+  }
+  check(inputs['autopilot.mjs'] === '0d8e1f2526bca97bf2ee112ccb130ca8c15f392fe6797ff76ca6fb48547c3310'
+    && inputs['lib/prompt.mjs'] === '70c82b720312fe0c61ee25d0a95a83aaf4e1fc6d6d3ae6f8c13ddc6c1fece2d8', 'source-changed');
+  return {
+    'autopilot.mjs': 'a2bebfaa7d3158c8e02e39c0fcd52ea98c99591aeeb8eee14a563526f4e67b13',
+    'lib/decide.mjs': decide,
+    'lib/prompt.mjs': '1018ee54197a3c38a4bff7830255a3ef0c74c755a716335431de4eadac9fa4e3',
+  };
+}
 const baseDir = () => process.env.PANEL_BASE_DIR ?? join(tmpdir(), 'panel-base');
 export const previousFixture = home => installedBase(home, baseDir());
 
@@ -56,15 +73,14 @@ function liveBase() {
   return base;
 }
 
-// All runtime sources come from the assigned Git revision. The two unchanged
-// local policy modules and npm tree are covered by the pinned installation.
+// The unchanged notification module and npm tree come from the pinned installation.
 const git = (...args) => gitSync(root, args).trimEnd();
 const blob = (head, file) => gitSync(root, ['cat-file', 'blob', head + ':' + file], { encoding: 'buffer' });
 const tools = [release.script, 'scripts/panel-base.mjs', 'scripts/service-pair.mjs', 'scripts/operator-release.mjs'];
 function sources() {
   const head = git('rev-parse', 'HEAD');
   const runtime = git('ls-tree', '-r', '--name-only', head, '--', 'lib', 'web').split('\n')
-    .filter(file => !['lib/notify.mjs', 'lib/prompt.mjs'].includes(file));
+    .filter(file => file !== 'lib/notify.mjs');
   const names = new Set([...runtime, ...tools, ...operatorFiles, 'scripts/pult-gate.mjs', 'scripts/system-curator.mjs',
     'scripts/unified-shell-release.mjs', 'scripts/chat-queue-release.mjs', 'scripts/decision-inbox-release.mjs',
     'scripts/decision-inbox-compat.mjs', 'autopilot.mjs', 'package.json', 'package-lock.json',
@@ -80,7 +96,7 @@ function sources() {
 }
 
 function identity(inputs) {
-  const data = { ...chat.baseline, installed, merged, node: process.version, inputs };
+  const data = { ...chat.baseline, installed, merged: reviewedMerges(inputs), node: process.version, inputs };
   return { ...data, version: sha(JSON.stringify(data)) };
 }
 
@@ -89,6 +105,22 @@ export function manifest(data = sources()) {
 }
 
 const privacy = ['lib/memory-sources.mjs', 'lib/memory-import.mjs', 'web/memory-routes.mjs'];
+function fallbackQueue(dir, m) {
+  const queue = rollbackQueue(bytes(join(dir, 'previous/lib/queue.mjs')));
+  if (!m.inputs['lib/prompt.mjs']) return queue; // Exact December 23 fallback.
+  // The old dispatcher reads raw checkboxes and cannot resolve nightly reports.
+  // Keep these plans on hold even between the day commit and its state update.
+  const anchor = '    const d = decideWorkerPlan(';
+  check(queue.includes(anchor), 'base-changed');
+  return queue.replace(anchor, [
+    `    if (p.group || markdown.includes(${JSON.stringify('\n' + nightlyMarker + '\n')})) {`,
+    "      skip('blocked');",
+    '      continue;',
+    '    }',
+    anchor,
+  ].join('\n'));
+}
+
 export function verify(dir, m, key) {
   const { versions, ...details } = m;
   check(same(details, identity(m.inputs)) && versions.previous === installed
@@ -100,10 +132,10 @@ export function verify(dir, m, key) {
   if (key === 'previous') return;
   const previous = fileHashes(join(dir, 'previous'));
   check(sha(JSON.stringify(previous)) === installed, 'package-changed');
-  if (key === 'next') Object.assign(previous, m.inputs, merged);
+  if (key === 'next') Object.assign(previous, m.inputs, m.merged);
   else {
     for (const file of privacy) previous[file] = m.inputs[file];
-    previous['lib/queue.mjs'] = sha(rollbackQueue(bytes(join(dir, 'previous/lib/queue.mjs'))));
+    previous['lib/queue.mjs'] = sha(fallbackQueue(dir, m));
   }
   check(same(hashes, previous), 'package-changed');
 }
@@ -121,14 +153,14 @@ export function build(dir, old, expected) {
   for (const [file, input] of Object.entries(data)) {
     const path = join(next, file);
     let output = input;
-    if (Object.hasOwn(merged, file)) {
+    if (Object.hasOwn(m.merged, file)) {
       output = combineEdits(dir, blob(revision, file).toString(), bytes(path).toString(), input.toString());
-      check(sha(output) === merged[file], 'source-changed');
+      check(sha(output) === m.merged[file], 'source-changed');
     }
     writeFileSync(path, output, { mode: 0o600 });
   }
   for (const file of privacy) writeFileSync(join(fallback, file), data[file]);
-  writeFileSync(join(fallback, 'lib/queue.mjs'), rollbackQueue(bytes(join(dir, 'previous/lib/queue.mjs'))));
+  writeFileSync(join(fallback, 'lib/queue.mjs'), fallbackQueue(dir, m));
   m.versions = { previous: installed, next: digest(next), fallback: digest(fallback) };
   for (const key of keys) {
     verify(dir, m, key);
@@ -183,7 +215,7 @@ export async function checkNext(access, marker, pid, planId, state) {
   check(bytes(join(dirname(html), 'markdown.mjs')).equals(Buffer.from(await markdown.arrayBuffer())), 'wrong-interface');
 }
 
-export const { request, rollback, inspect, advance, confirmed, overrides, main } = servicePair({
+export const { request, rollback, inspect, advance, confirmed, overrides, prepareGate, main } = servicePair({
   ...release, manifest, build, verify, checkNext, previousFixture, liveBase, rehearsalEnv: () => ({ PANEL_BASE_DIR: baseDir() }),
   fallback: 'fallback', blockAssignments: true, backupWorkers, checkWorkers,
 });

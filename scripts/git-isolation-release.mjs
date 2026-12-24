@@ -22,7 +22,7 @@ const checkout = '/root/agent-autopilot';
 const journal = '/var/lib/agent-autopilot-git-isolation';
 const installed = '/var/lib/agent-autopilot-control-launch/package/next';
 const base = '4f077261e0285d0bd5c0bc838124d5bc9463bf832fb0c3199e449056827a6ef2';
-const overlays = ['dispatcher', 'test-postgres-guard', 'git-delivery', 'now', 'plan-intake', 'queue', 'runner', 'worker-git',
+const overlays = ['dispatcher', 'evening-queue', 'test-postgres-guard', 'git-delivery', 'now', 'plan', 'plan-intake', 'queue', 'runner', 'worker-git',
   'worker-panel', 'worker-resources', 'worker-snapshot', 'worker-state', 'worker-transfer'].map(name => 'lib/' + name + '.mjs');
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');

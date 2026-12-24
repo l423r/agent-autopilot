@@ -1,0 +1,74 @@
+2026-12-24T07:25:38Z
+command review_suite node --test --test-name-pattern=two\ live\ desktops\|live\ X11\|шесть\ разделов\ при\ долгой\|two\ repositories:\ simulated\ 8\ GiB test/desktop-e2e.test.mjs test/overview-navigation.test.mjs test/parallel-development.test.mjs
+50e59771dcb9ae2e86217e43e043121120941fc0
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+TMPDIR=/var/tmp TZ=UTC PANEL_BASE_TEST=1 Node=v22.23.3
+TAP version 13
+# TAP vs phone and desktop {
+#   a: { passed: 2, failed: 1, ms: 5680.83686 },
+#   b: { passed: 2, failed: 0, ms: 5156.918401 },
+#   retry: { passed: 1, failed: 0, ms: 215.591336 }
+# }
+# Subtest: two live desktops keep separate Node progress through a failed test, reconnect and targeted retry
+ok 1 - two live desktops keep separate Node progress through a failed test, reconnect and targeted retry
+  ---
+  duration_ms: 15223.430383
+  type: 'test'
+  ...
+# two agents, Xvfb, D-Bus, Openbox and Tk { cpuMs: 430, rssMiB: 116 }
+# panel, test and proxy {
+#   wallMs: 9429,
+#   cpuMs: 2477,
+#   rssMiB: 217,
+#   wsBytes: { up: 1831, down: 11280823 }
+# }
+# Subtest: live X11 handoff isolates input, survives disconnect and cleans both desktops
+ok 2 - live X11 handoff isolates input, survives disconnect and cleans both desktops
+  ---
+  duration_ms: 11119.310602
+  type: 'test'
+  ...
+# Subtest: Пульт · шесть разделов при долгой загрузке и повторе после ошибки
+ok 3 - Пульт · шесть разделов при долгой загрузке и повторе после ошибки
+  ---
+  duration_ms: 13219.54993
+  type: 'test'
+  ...
+# Subtest: two repositories: simulated 8 GiB, queue a,b
+ok 4 - two repositories: simulated 8 GiB, queue a,b
+  ---
+  duration_ms: 12604.100698
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":1,"reason":"full","elapsedMs":2229,"cpuMs":1860,"peakKiB":192712,"hostAvailableMiB":6190.6171875,"swapInPages":0,"swapOutPages":0,"runIds":["88c88a8e-c6ec-4d76-91d7-7e9c8d0e28b2","8083acb4-6de0-42a8-976c-c9aa046f97ec"],"intervals":[[1798097154777,1798097155583],[1798097155799,1798097156382]],"work":[[1798097155041,1798097155393],[1798097155953,1798097156293]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":2,"reason":null,"elapsedMs":1580,"cpuMs":1700,"peakKiB":225148,"hostAvailableMiB":6427.4140625,"swapInPages":0,"swapOutPages":0,"runIds":["e8654236-23b3-4715-837f-010939f16ed0","039660db-2485-4091-b64d-93a031acfc9d"],"intervals":[[1798097157502,1798097158092],[1798097157746,1798097158312]],"work":[[1798097157692,1798097157992],[1798097157864,1798097158145]],"overlapMs":346,"workMs":128,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":2,"reason":null,"elapsedMs":1563,"cpuMs":1750,"peakKiB":203544,"hostAvailableMiB":6417.96484375,"swapInPages":0,"swapOutPages":0,"runIds":["12236b58-6990-4145-9872-e5a8dbb00f3f","7236f718-73e2-4377-9954-f8a7de3117a2"],"intervals":[[1798097159221,1798097159925],[1798097159522,1798097160157]],"work":[[1798097159428,1798097159731],[1798097159690,1798097159997]],"overlapMs":403,"workMs":41,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":1,"reason":"full","elapsedMs":1780,"cpuMs":1730,"peakKiB":190704,"hostAvailableMiB":6432.609375,"swapInPages":0,"swapOutPages":0,"runIds":["02bb3727-6109-4571-957a-e1302fc79c30","5f3c2c46-3908-4e5f-b57a-3d7fbaa66565"],"intervals":[[1798097160949,1798097161570],[1798097161686,1798097162149]],"work":[[1798097161092,1798097161416],[1798097161814,1798097162060]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":1,"reason":"full","elapsedMs":1754,"cpuMs":1640,"peakKiB":188516,"hostAvailableMiB":6412.421875,"swapInPages":0,"swapOutPages":0,"runIds":["d56f5ac5-6a1d-4fc1-981d-84f376f9a01a","19d58cde-81c2-4de0-9c89-da113fe286d0"],"intervals":[[1798097162952,1798097163510],[1798097163625,1798097164173]],"work":[[1798097163087,1798097163372],[1798097163764,1798097164060]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":2,"reason":null,"elapsedMs":1761,"cpuMs":1980,"peakKiB":203792,"hostAvailableMiB":6369.10546875,"swapInPages":0,"swapOutPages":0,"runIds":["2f940d29-66c2-49d9-b570-7619f69aa741","834adfa1-6c52-4768-8734-525d4b0773f0"],"intervals":[[1798097165153,1798097165914],[1798097165397,1798097166205]],"work":[[1798097165326,1798097165705],[1798097165623,1798097166062]],"overlapMs":517,"workMs":82,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","serialMs":1780,"twoSlotsMs":1580,"speedup":1.1265822784810127}
+# Subtest: two repositories: simulated 8 GiB, queue b,a
+ok 5 - two repositories: simulated 8 GiB, queue b,a
+  ---
+  duration_ms: 10800.723359
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":1,"reason":"full","elapsedMs":1791,"cpuMs":1810,"peakKiB":188636,"hostAvailableMiB":6787.15234375,"swapInPages":0,"swapOutPages":0,"runIds":["7bf5ea85-659d-4d14-b2a5-784f01edb859","ff25d187-a0d8-4cbf-828e-58a7c5d54a5a"],"intervals":[[1798097167154,1798097167743],[1798097167868,1798097168342]],"work":[[1798097167317,1798097167627],[1798097167995,1798097168242]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":2,"reason":null,"elapsedMs":1320,"cpuMs":1900,"peakKiB":202844,"hostAvailableMiB":6806.05859375,"swapInPages":0,"swapOutPages":0,"runIds":["e6c2f17d-92cd-4c99-91e6-95f7e1a891ca","553abf0e-9afc-4553-861a-d4e7f71a0db4"],"intervals":[[1798097169160,1798097169688],[1798097169373,1798097169905]],"work":[[1798097169313,1798097169567],[1798097169520,1798097169795]],"overlapMs":315,"workMs":47,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":2,"reason":null,"elapsedMs":1381,"cpuMs":1920,"peakKiB":193576,"hostAvailableMiB":6804.1484375,"swapInPages":0,"swapOutPages":0,"runIds":["12cd0ee1-ee07-450d-89eb-cbf23c4991ba","d824ff53-3dc2-4c9f-8c6d-d61a2fefbd84"],"intervals":[[1798097170701,1798097171300],[1798097170954,1798097171529]],"work":[[1798097170879,1798097171175],[1798097171144,1798097171437]],"overlapMs":346,"workMs":31,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":1,"reason":"full","elapsedMs":1792,"cpuMs":1890,"peakKiB":190836,"hostAvailableMiB":6834.94921875,"swapInPages":0,"swapOutPages":0,"runIds":["0cb16b7c-58bb-4518-a2f5-7495a3fe7b69","c1a522bc-2827-4dbe-ae47-82a0bc9202cb"],"intervals":[[1798097172369,1798097172924],[1798097173062,1798097173561]],"work":[[1798097172524,1798097172807],[1798097173190,1798097173468]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":1,"reason":"full","elapsedMs":1645,"cpuMs":1830,"peakKiB":187736,"hostAvailableMiB":6838.5,"swapInPages":0,"swapOutPages":0,"runIds":["e05e0596-869e-40f1-b109-fc7eacb9ede4","ac89e9a7-4b83-4ddb-8be0-d4e969e103eb"],"intervals":[[1798097174353,1798097174866],[1798097174987,1798097175477]],"work":[[1798097174502,1798097174756],[1798097175105,1798097175370]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":2,"reason":null,"elapsedMs":1303,"cpuMs":1830,"peakKiB":198844,"hostAvailableMiB":6809.60546875,"swapInPages":0,"swapOutPages":0,"runIds":["7f7b3450-265d-4186-8dc8-e0462e3ae353","00853f7c-0786-48be-99fc-a2752ce22549"],"intervals":[[1798097176240,1798097176810],[1798097176480,1798097177010]],"work":[[1798097176410,1798097176701],[1798097176629,1798097176900]],"overlapMs":330,"workMs":72,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","serialMs":1791,"twoSlotsMs":1320,"speedup":1.356818181818182}
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38479.000897
+
+exit 0
+2026-12-24T07:26:17Z

@@ -10,9 +10,9 @@ import { livePid } from '../lib/pidfile.mjs';
 import { onlyTaskTicks, parsePlan } from '../lib/plan.mjs';
 import { syncDir, withStateLock, writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 import { sourceDigest } from '../lib/worker-git.mjs';
-import { gitSync } from '../lib/worker-resources.mjs';
+import { gitSync, runningCheck } from '../lib/worker-resources.mjs';
 import { loadWorkerState, updateWorkerState } from '../lib/worker-snapshot.mjs';
-import { chatsFree, digest, drained, record as save, space, status } from './git-isolation-release.mjs';
+import { chatsFree, digest, drained as workersDrained, record as save, space, status } from './git-isolation-release.mjs';
 import { bytes, check, checkAccess, checkout, json, loginAccount,
   loginTarget, property, safe, sha, system, units } from './system-curator-release.mjs';
 import { operatorTransfer, panelDelivery } from './operator-release.mjs';
@@ -20,6 +20,7 @@ import { operatorTransfer, panelDelivery } from './operator-release.mjs';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const mkdir = path => mkdirSync(path, { mode: 0o700, recursive: true });
 const copy = (src, dest) => cpSync(src, dest, { recursive: true, force: false, errorOnExist: true });
+const drained = (s, runId) => !runningCheck(s) && workersDrained(s, runId);
 
 // Shared two-service handoff. Only a separate, authenticated systemd worker
 // can reach the live switch. Package layout and health probes are release-specific.
@@ -99,6 +100,17 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
   function opened(dir, id) {
     const file = join(dir, 'opened');
     return existsSync(file) && bytes(file, 0o077).toString() === id;
+  }
+
+  function prepareGate(dir, key) {
+    if (key === 'previous') return;
+    // A manual return also starts behind the GET-only probe gate.
+    if (key === fallback && existsSync(join(dir, 'opened'))) {
+      check(opened(dir, status(dir).id), 'unconfirmed');
+      renameSync(join(dir, 'opened'), join(dir, 'install-opened'));
+      syncDir(dir);
+    }
+    writeAtomic(dir, 'probe', randomUUID());
   }
 
   function releaseGate(dir, cfg, r) {
@@ -342,13 +354,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       },
       async start(key) {
         ensure();
-        // A manual return also starts behind the GET-only probe gate.
-        if (key !== 'previous' && key === fallback && existsSync(join(journal, 'opened'))) {
-          check(opened(journal, status(journal).id), 'unconfirmed');
-          renameSync(join(journal, 'opened'), join(journal, 'install-opened'));
-          syncDir(journal);
-        }
-        if (key !== 'previous') writeAtomic(journal, 'probe', randomUUID());
+        prepareGate(journal, key);
         overrides(journal, units, key);
         system('daemon-reload');
         system('start', panel);
@@ -470,5 +476,5 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       mode === 'status' ? inspect(journal, io) : submit(mode, options, io, validate));
   }
 
-  return { request, rollback, inspect, advance, confirmed, overrides, main };
+  return { request, rollback, inspect, advance, confirmed, overrides, prepareGate, main };
 }

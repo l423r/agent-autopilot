@@ -5198,6 +5198,8 @@ async function openReports() {
     if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return reportCardMessage('Отчёт не найден.');
     reportCardMessage('Открываю отчёт…');
   } else {
+    reportPeriod.disabled = true;
+    $('report-filters').classList.add('hidden');
     $('report-overview-message').replaceChildren(el('p', 'report-panel meta', 'Загружаю отчёты…'));
     $('report-overview-content').classList.add('hidden');
   }

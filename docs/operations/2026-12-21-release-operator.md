@@ -53,6 +53,10 @@
 
 ## Обновление пары web и диспетчера 23 декабря
 
+**Передачу не повторять.** 23 декабря 2026 года в 17:22:33 UTC пару установили напрямую. Для [Task 5](../plans/2026-12-23-panel-update.md#L32) разрешена только сверка свидетельств. Не создавайте `release-request` и штатную квитанцию, не выполняйте рабочие preflight, handoff, переключение служб или откат. Штатный статус `absent` ожидаем при прямой установке. Маркер Task 4 относится к проверке более поздней сборки на стенде.
+
+### Архив процедуры передачи 23 декабря · не выполнять
+
 [Task 5 обновления пульта](../plans/2026-12-23-panel-update.md) использует только `scripts/panel-update-release.mjs`, журнал `/var/lib/agent-autopilot-panel-update` и строку `Panel-Update-Verified: review full rehearse <64 hex>` в закоммиченном журнале плана. Для [последующего выпуска приёмки](../plans/2026-12-23-result-acceptance.md) отдельно зарезервированы Task 8, `scripts/result-acceptance-release.mjs`, `/var/lib/agent-autopilot-result-acceptance` и собственная версия `Result-Acceptance-Verified`. Дождаться отдельной подготовки и проверки этого выпуска. Путь плана, команда и журнал из запроса не принимаются.
 
 1. До передачи выполнять только `node scripts/panel-update-release.mjs preflight --isolated` и `node scripts/panel-update-release.mjs rehearse --isolated`. Дежурный предоставляет четыре закрытых файла предыдущей установки в исходном TMPDIR/panel-base. Сверить версию, хеши базы и пакетов, нулевой код и итоговую фазу. Содержимое базы, ключи, ответы, рабочее состояние и копии остаются закрытыми.

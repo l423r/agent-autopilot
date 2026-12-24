@@ -1,0 +1,176 @@
+2026-12-24T06:55:50Z
+command review_suite node --test --test-name-pattern=preserve\ queue\ and\ run\ history\|wait\ for\ the\ actual\ pause\|legacy\ pending\ must\|a\ late\ owner\ pause\|external\ worker\ waits\|a\ crash\ after\ starting\|backup\ check\ rejects\|daemon\ package\ keeps\|real\ packaged\|busy\ legacy\|independent\ receipt\|packaged\ panel\|two\ repositories:\ simulated\ 8\ GiB\|pinned\ installation\|direct\ installation\|fallback\ never\|running\ nightly\|both\ unit\ overrides\|both\ legacy\ builds\ reject\|both\ legacy\ overlays test/git-isolation-release.test.mjs test/panel-update-release.test.mjs test/parallel-development.test.mjs
+50e59771dcb9ae2e86217e43e043121120941fc0
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+TMPDIR=/var/tmp TZ=UTC PANEL_BASE_TEST=1 Node=v22.23.3
+TAP version 13
+# Subtest: the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+  ---
+  duration_ms: 466.348948
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=false
+ok 2 - preserve queue and run history, apply once, modern=false
+  ---
+  duration_ms: 2615.477112
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=true
+ok 3 - preserve queue and run history, apply once, modern=true
+  ---
+  duration_ms: 1512.810955
+  type: 'test'
+  ...
+# Subtest: wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 4 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+  ---
+  duration_ms: 1922.121781
+  type: 'test'
+  ...
+# Subtest: legacy pending must predate the handoff and belong to its verified history
+ok 5 - legacy pending must predate the handoff and belong to its verified history
+  ---
+  duration_ms: 2480.422721
+  type: 'test'
+  ...
+# Subtest: a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 6 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+  ---
+  duration_ms: 4457.543119
+  type: 'test'
+  ...
+# Subtest: the external worker waits for the Git index lock without removing it
+ok 7 - the external worker waits for the Git index lock without removing it
+  ---
+  duration_ms: 2045.912238
+  type: 'test'
+  ...
+# Subtest: a crash after starting the new package recovers the prior version without a second activation
+ok 8 - a crash after starting the new package recovers the prior version without a second activation
+  ---
+  duration_ms: 2127.311012
+  type: 'test'
+  ...
+# Subtest: the backup check rejects losing a worker slot or changing saved settings during start
+ok 9 - the backup check rejects losing a worker slot or changing saved settings during start
+  ---
+  duration_ms: 3789.276905
+  type: 'test'
+  ...
+# Subtest: both legacy builds reject the exact installed tree at autopilot.mjs
+ok 10 - both legacy builds reject the exact installed tree at autopilot.mjs
+  ---
+  duration_ms: 2073.483472
+  type: 'test'
+  ...
+# Subtest: both legacy overlays include the evening scheduler imported by the dispatcher
+ok 11 - both legacy overlays include the evening scheduler imported by the dispatcher
+  ---
+  duration_ms: 19.659029
+  type: 'test'
+  ...
+# Subtest: direct installation and later grouped plans have separate pinned merges
+ok 12 - direct installation and later grouped plans have separate pinned merges
+  ---
+  duration_ms: 2006.705606
+  type: 'test'
+  ...
+# Subtest: pinned installation and merged Git sources produce a repeatable, executable service pair
+ok 13 - pinned installation and merged Git sources produce a repeatable, executable service pair
+  ---
+  duration_ms: 10075.132883
+  type: 'test'
+  ...
+# Subtest: fallback never assigns automatic nightly steps as ordinary work
+ok 14 - fallback never assigns automatic nightly steps as ordinary work
+  ---
+  duration_ms: 4215.290685
+  type: 'test'
+  ...
+# Subtest: panel waits for a running nightly check without blocking other assignments
+ok 15 - panel waits for a running nightly check without blocking other assignments
+  ---
+  duration_ms: 6748.110564
+  type: 'test'
+  ...
+# Subtest: real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot
+ok 16 - real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot
+  ---
+  duration_ms: 13441.761375
+  type: 'test'
+  ...
+# Subtest: busy legacy chat drains before blocking, retries and two questions survive manual rollback
+ok 17 - busy legacy chat drains before blocking, retries and two questions survive manual rollback
+  ---
+  duration_ms: 17074.701187
+  type: 'test'
+  ...
+# rolled-back 9075d988bba0b33c330062b476e6c20b525d274de8b74d5cb8a2476588e78425 · original HTML 89a428040a3951d460c4b39e15e243bd4f349ae9b2ea13e11d70906c4757a8ce, history and waiting messages retained
+# Subtest: switch restores the previous pair and records an independent receipt after partial
+ok 18 - switch restores the previous pair and records an independent receipt after partial
+  ---
+  duration_ms: 12959.850253
+  type: 'test'
+  ...
+# start next Error service-not-ready
+# Subtest: switch restores the previous pair and records an independent receipt after denied
+ok 19 - switch restores the previous pair and records an independent receipt after denied
+  ---
+  duration_ms: 13769.745613
+  type: 'test'
+  ...
+# check next Error owner-unconfirmed
+# Subtest: both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+ok 20 - both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+  ---
+  duration_ms: 87.20189
+  type: 'test'
+  ...
+# Subtest: packaged panel shows the ninth plan and keeps the first eight under completed
+ok 21 - packaged panel shows the ninth plan and keeps the first eight under completed
+  ---
+  duration_ms: 28991.655817
+  type: 'test'
+  ...
+# applied 21f8d0349ad812305181864faa55372244e75f93dbed6c39ead0d6cdaac5f831 tree fe85cddf3948d6739204675f1643780ac84ea429e8fb7c8cb5a38bdf2a2d4b88
+# 390×844 · 9 active, 8 completed, queue focus restored, two chart updates, limits, report and chat, GET only
+# 1440×900 · 9 active, 8 completed, queue focus restored, two chart updates, limits, report and chat, GET only
+# Subtest: two repositories: simulated 8 GiB, queue a,b
+ok 22 - two repositories: simulated 8 GiB, queue a,b
+  ---
+  duration_ms: 10908.866489
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":1,"reason":"full","elapsedMs":1701,"cpuMs":1670,"peakKiB":189336,"hostAvailableMiB":6526.76171875,"swapInPages":0,"swapOutPages":0,"runIds":["0998816c-712a-484c-aa2a-5929fa8d449d","5f831ee1-e159-40a0-adb0-f0660dac6920"],"intervals":[[1798095374013,1798095374512],[1798095374643,1798095375117]],"work":[[1798095374161,1798095374404],[1798095374775,1798095375028]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":2,"reason":null,"elapsedMs":1278,"cpuMs":1680,"peakKiB":222676,"hostAvailableMiB":6521.93359375,"swapInPages":0,"swapOutPages":0,"runIds":["bfb6939e-770e-41e7-b3f9-84b46b5b0d56","0e49d01c-1849-42a0-accb-8e0ea12c46ec"],"intervals":[[1798095375929,1798095376463],[1798095376154,1798095376662]],"work":[[1798095376097,1798095376362],[1798095376278,1798095376531]],"overlapMs":309,"workMs":84,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":2,"reason":null,"elapsedMs":1488,"cpuMs":1710,"peakKiB":198716,"hostAvailableMiB":6549.4375,"swapInPages":0,"swapOutPages":0,"runIds":["dc15e7a0-cdac-491b-8d25-007ad13cf2fa","b69c423f-2b04-479f-bf0e-898237951757"],"intervals":[[1798095377533,1798095378112],[1798095377774,1798095378358]],"work":[[1798095377719,1798095377992],[1798095377919,1798095378226]],"overlapMs":338,"workMs":73,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":1,"reason":"full","elapsedMs":1675,"cpuMs":1630,"peakKiB":189972,"hostAvailableMiB":6611.99609375,"swapInPages":0,"swapOutPages":0,"runIds":["9526d30b-6821-4dfd-abd3-ab54c90a40a7","b582f5d6-e29d-48e5-8d24-72f327943639"],"intervals":[[1798095379171,1798095379666],[1798095379801,1798095380293]],"work":[[1798095379309,1798095379567],[1798095379923,1798095380210]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":1,"reason":"full","elapsedMs":1676,"cpuMs":1650,"peakKiB":190204,"hostAvailableMiB":6569.30078125,"swapInPages":0,"swapOutPages":0,"runIds":["9b63c18f-a922-4085-8556-2778e6fcd133","bbf30adc-6473-4778-9037-f72a33a8f4a0"],"intervals":[[1798095381077,1798095381616],[1798095381731,1798095382191]],"work":[[1798095381230,1798095381517],[1798095381847,1798095382104]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":2,"reason":null,"elapsedMs":1483,"cpuMs":1670,"peakKiB":201032,"hostAvailableMiB":6549.87109375,"swapInPages":0,"swapOutPages":0,"runIds":["4592d199-a043-46ab-bc21-91b159bd4c5c","20ae3382-075c-4f49-b8e7-053f7eab35f6"],"intervals":[[1798095383046,1798095383617],[1798095383318,1798095383858]],"work":[[1798095383233,1798095383515],[1798095383474,1798095383755]],"overlapMs":299,"workMs":41,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","serialMs":1676,"twoSlotsMs":1483,"speedup":1.1301416048550237}
+# Subtest: two repositories: simulated 8 GiB, queue b,a
+ok 23 - two repositories: simulated 8 GiB, queue b,a
+  ---
+  duration_ms: 11686.985306
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":1,"reason":"full","elapsedMs":1706,"cpuMs":1750,"peakKiB":192348,"hostAvailableMiB":6607.55078125,"swapInPages":0,"swapOutPages":0,"runIds":["122aee0f-0ded-477b-9c4b-c2851ea3b07d","20be6b52-2725-4e1b-8ff4-c2e284a05b28"],"intervals":[[1798095384868,1798095385395],[1798095385512,1798095385959]],"work":[[1798095385016,1798095385296],[1798095385632,1798095385882]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":2,"reason":null,"elapsedMs":1837,"cpuMs":1740,"peakKiB":201224,"hostAvailableMiB":6645.9296875,"swapInPages":0,"swapOutPages":0,"runIds":["7c444236-7f19-429f-883d-db950b4357d0","bff6fd4c-8ae0-4c01-a42b-37a372309abb"],"intervals":[[1798095386763,1798095387324],[1798095386984,1798095387522]],"work":[[1798095386920,1798095387207],[1798095387140,1798095387416]],"overlapMs":340,"workMs":67,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":2,"reason":null,"elapsedMs":1531,"cpuMs":1740,"peakKiB":188972,"hostAvailableMiB":6644.93359375,"swapInPages":0,"swapOutPages":0,"runIds":["a2010098-1d3d-4b05-ac28-0d4d82c5a69c","c894af46-f808-4803-88bb-0bc1b0dd10e1"],"intervals":[[1798095388851,1798095389452],[1798095389145,1798095389807]],"work":[[1798095389034,1798095389353],[1798095389346,1798095389718]],"overlapMs":307,"workMs":7,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":1,"reason":"full","elapsedMs":1757,"cpuMs":1690,"peakKiB":189068,"hostAvailableMiB":6660.7890625,"swapInPages":0,"swapOutPages":0,"runIds":["0325bdef-8124-4593-8fb8-e72e3f4a0057","b71bd8a3-508b-4dd9-9821-36a96937f176"],"intervals":[[1798095390599,1798095391132],[1798095391330,1798095391781]],"work":[[1798095390744,1798095391028],[1798095391434,1798095391684]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":1,"reason":"full","elapsedMs":1776,"cpuMs":1770,"peakKiB":191780,"hostAvailableMiB":6645.796875,"swapInPages":0,"swapOutPages":0,"runIds":["f2fd6afc-6c9e-4d15-8f9e-a85db32a27c4","75e959da-1326-4a14-9189-c63daec331d0"],"intervals":[[1798095392615,1798095393123],[1798095393256,1798095393838]],"work":[[1798095392765,1798095393032],[1798095393392,1798095393714]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":2,"reason":null,"elapsedMs":1524,"cpuMs":1920,"peakKiB":193004,"hostAvailableMiB":6645.7578125,"swapInPages":0,"swapOutPages":0,"runIds":["83bf2f4b-10c3-4c9b-8174-a9e86c114dbf","ea8a63c8-d10d-4852-97af-d56851881354"],"intervals":[[1798095394693,1798095395285],[1798095394960,1798095395589]],"work":[[1798095394882,1798095395170],[1798095395165,1798095395465]],"overlapMs":325,"workMs":5,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","serialMs":1757,"twoSlotsMs":1531,"speedup":1.147615937295885}
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112775.641681
+
+exit 0
+2026-12-24T06:57:44Z

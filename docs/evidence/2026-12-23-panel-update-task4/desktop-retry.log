@@ -1,0 +1,46 @@
+2026-12-24T06:33:27Z
+command review_suite node --test --test-name-pattern=two\ live\ desktops\|live\ X11 test/desktop-e2e.test.mjs
+d508f150193f40d56fa8f02b95dfa228147453b9
+ M docs/operations/2026-12-21-release-operator.md
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-update-release.test.mjs
+c99689bff5641b836425b17e6a27a0e8b0242de60c566ce6c9f1b801bc2c12cc  -
+TMPDIR=/var/tmp TZ=UTC PANEL_BASE_TEST=1 Node=v22.23.3
+TAP version 13
+# TAP vs phone and desktop {
+#   a: { passed: 2, failed: 1, ms: 7757.16211 },
+#   b: { passed: 2, failed: 0, ms: 6279.910399 },
+#   retry: { passed: 1, failed: 0, ms: 190.959763 }
+# }
+# Subtest: two live desktops keep separate Node progress through a failed test, reconnect and targeted retry
+ok 1 - two live desktops keep separate Node progress through a failed test, reconnect and targeted retry
+  ---
+  duration_ms: 16964.297163
+  type: 'test'
+  ...
+# two agents, Xvfb, D-Bus, Openbox and Tk { cpuMs: 420, rssMiB: 116 }
+# panel, test and proxy {
+#   wallMs: 9862,
+#   cpuMs: 2752,
+#   rssMiB: 218,
+#   wsBytes: { up: 1847, down: 11277149 }
+# }
+# Subtest: live X11 handoff isolates input, survives disconnect and cleans both desktops
+ok 2 - live X11 handoff isolates input, survives disconnect and cleans both desktops
+  ---
+  duration_ms: 11627.452176
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29834.422518
+
+exit 0
+2026-12-24T06:33:57Z

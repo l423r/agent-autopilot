@@ -1,0 +1,719 @@
+2026-12-24T06:31:29Z
+command review_suite node --test test/panel-update-release.test.mjs test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs test/nightly-schedule.test.mjs test/decision-api.test.mjs test/chat-queue-api.test.mjs test/web-overview.test.mjs test/overview-navigation.test.mjs test/desktop-e2e.test.mjs
+d508f150193f40d56fa8f02b95dfa228147453b9
+ M docs/operations/2026-12-21-release-operator.md
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-update-release.test.mjs
+c99689bff5641b836425b17e6a27a0e8b0242de60c566ce6c9f1b801bc2c12cc  -
+TMPDIR=/var/tmp TZ=UTC PANEL_BASE_TEST=unset Node=v22.23.3
+TAP version 13
+# Subtest: ожидание только по явному запросу, два клиента, возврат прежней версии и отмена
+ok 1 - ожидание только по явному запросу, два клиента, возврат прежней версии и отмена
+  ---
+  duration_ms: 1520.697611
+  type: 'test'
+  ...
+# Subtest: прежний requestId, активный ответ, архив и корзина не становятся поручениями
+ok 2 - прежний requestId, активный ответ, архив и корзина не становятся поручениями
+  ---
+  duration_ms: 1170.409977
+  type: 'test'
+  ...
+# Subtest: архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat
+ok 3 - архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat
+  ---
+  duration_ms: 594.761451
+  type: 'test'
+  ...
+# Subtest: архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat/discussion
+ok 4 - архив запрещает новый запуск со второго устройства, сохраняя квитанцию: chat/discussion
+  ---
+  duration_ms: 557.893647
+  type: 'test'
+  ...
+# Subtest: повреждённое хранилище не перезаписывается и не вызывает модель
+ok 5 - повреждённое хранилище не перезаписывается и не вызывает модель
+  ---
+  duration_ms: 487.177094
+  type: 'test'
+  ...
+# Subtest: матрица /pult/ для тем, отправки, обсуждения, ожидания, событий и отмены
+    # Subtest: вход, источник, пара, подмена через URL, тело, путь и чужая загрузка
+    ok 1 - вход, источник, пара, подмена через URL, тело, путь и чужая загрузка
+      ---
+      duration_ms: 1856.719006
+      type: 'test'
+      ...
+    # Subtest: заголовок не подменяет адрес
+    ok 2 - заголовок не подменяет адрес
+      ---
+      duration_ms: 35.573969
+      type: 'test'
+      ...
+    # Subtest: устаревшая версия не изменяет данные и не открывает поток
+    ok 3 - устаревшая версия не изменяет данные и не открывает поток
+      ---
+      duration_ms: 178.026676
+      type: 'test'
+      ...
+    1..3
+ok 6 - матрица /pult/ для тем, отправки, обсуждения, ожидания, событий и отмены
+  ---
+  duration_ms: 4760.910836
+  type: 'test'
+  ...
+# Subtest: очистка удаляет только просроченную тему и её ожидания, защищая вложения соседей
+ok 7 - очистка удаляет только просроченную тему и её ожидания, защищая вложения соседей
+  ---
+  duration_ms: 906.855801
+  type: 'test'
+  ...
+# Subtest: переполнение API оставляет прежние записи, отмена освобождает место
+ok 8 - переполнение API оставляет прежние записи, отмена освобождает место
+  ---
+  duration_ms: 2446.28006
+  type: 'test'
+  ...
+# Subtest: отзыв доступа закрывает уже открытый поток до передачи следующего ответа
+ok 9 - отзыв доступа закрывает уже открытый поток до передачи следующего ответа
+  ---
+  duration_ms: 4445.673393
+  type: 'test'
+  ...
+# Subtest: режим обсуждения, подмена адресата и повтор отменённого сообщения
+ok 10 - режим обсуждения, подмена адресата и повтор отменённого сообщения
+  ---
+  duration_ms: 575.780419
+  type: 'test'
+  ...
+# Subtest: a discussion from a tab left open on rollback cannot become a legacy write
+ok 11 - a discussion from a tab left open on rollback cannot become a legacy write
+  ---
+  duration_ms: 6.183052
+  type: 'test'
+  ...
+# Subtest: reproducible client, server, transport and dispatcher, immutable previous package
+ok 12 - reproducible client, server, transport and dispatcher, immutable previous package
+  ---
+  duration_ms: 3116.778166
+  type: 'test'
+  ...
+# Subtest: release CLI rejects isolated handoff
+ok 13 - release CLI rejects isolated handoff
+  ---
+  duration_ms: 1.228995
+  type: 'test'
+  ...
+# Subtest: drain a real answer, keep an old tab and rollback without replay of a blocked message
+ok 14 - drain a real answer, keep an old tab and rollback without replay of a blocked message
+  ---
+  duration_ms: 9355.851301
+  type: 'test'
+  ...
+# Subtest: failed health probe restores the verified pair and preserves owner pause and settings
+ok 15 - failed health probe restores the verified pair and preserves owner pause and settings
+  ---
+  duration_ms: 7111.379989
+  type: 'test'
+  ...
+# Subtest: only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+not ok 16 - only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+  ---
+  duration_ms: 539.109611
+  type: 'test'
+  location: '/tmp/src/test/chat-queue-release.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/lib/worker-snapshot.mjs:22:18)
+    validate (file:///tmp/src/lib/worker-snapshot.mjs:317:7)
+    file:///tmp/src/lib/worker-snapshot.mjs:368:57
+    withStateLock (file:///tmp/src/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///tmp/src/lib/worker-snapshot.mjs:355:10)
+    TestContext.<anonymous> (file:///tmp/src/test/chat-queue-release.test.mjs:276:3)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: both service overrides switch together, preserve Curator and refuse foreign edits
+ok 17 - both service overrides switch together, preserve Curator and refuse foreign edits
+  ---
+  duration_ms: 25.594636
+  type: 'test'
+  ...
+# Subtest: release rejects an unconfirmed final task and accepts only its confirmed child commit
+ok 18 - release rejects an unconfirmed final task and accepts only its confirmed child commit
+  ---
+  duration_ms: 264.4139
+  type: 'test'
+  ...
+# Subtest: isolated preflight prints the pinned versions and never reads host configuration
+ok 19 - isolated preflight prints the pinned versions and never reads host configuration
+  ---
+  duration_ms: 1471.381417
+  type: 'test'
+  ...
+# Subtest: owner reads a request, defers and restores it, confirms a stored option or exact free text
+ok 20 - owner reads a request, defers and restores it, confirms a stored option or exact free text
+  ---
+  duration_ms: 4621.568826
+  type: 'test'
+  ...
+# Subtest: failed atomic publication retains the question and allows a new attempt
+ok 21 - failed atomic publication retains the question and allows a new attempt
+  ---
+  duration_ms: 4226.793958
+  type: 'test'
+  ...
+# Subtest: owner can expand plan history, answers are plain text across both plan routes
+ok 22 - owner can expand plan history, answers are plain text across both plan routes
+  ---
+  duration_ms: 5725.732016
+  type: 'test'
+  ...
+# Subtest: private owner socket, Origin, project and topic boundaries for GET and POST
+ok 23 - private owner socket, Origin, project and topic boundaries for GET and POST
+  ---
+  duration_ms: 4293.249385
+  type: 'test'
+  ...
+# Subtest: rejects invalid answers, obsolete question and changed requirements without side effects
+ok 24 - rejects invalid answers, obsolete question and changed requirements without side effects
+  ---
+  duration_ms: 4366.263053
+  type: 'test'
+  ...
+# Subtest: legacy web, CLI and ntfy commands direct the owner to the panel without clearing the wait
+ok 25 - legacy web, CLI and ntfy commands direct the owner to the panel without clearing the wait
+  ---
+  duration_ms: 4510.011057
+  type: 'test'
+  ...
+# Subtest: two devices, one receipt and no repeated transition, even after another task updates the queue
+ok 26 - two devices, one receipt and no repeated transition, even after another task updates the queue
+  ---
+  duration_ms: 3940.441491
+  type: 'test'
+  ...
+# Subtest: deferred list and counters stay separate from active questions until restored from Status
+ok 27 - deferred list and counters stay separate from active questions until restored from Status
+  ---
+  duration_ms: 5286.612148
+  type: 'test'
+  ...
+# Subtest: private answer reaches only this assignment and its retry across dispatcher restarts
+ok 28 - private answer reaches only this assignment and its retry across dispatcher restarts
+  ---
+  duration_ms: 8067.157041
+  type: 'test'
+  ...
+# Subtest: follow-up quoting an answer still stops the dispatcher and stays private outside the owner dialog
+ok 29 - follow-up quoting an answer still stops the dispatcher and stays private outside the owner dialog
+  ---
+  duration_ms: 5085.212824
+  type: 'test'
+  ...
+# Subtest: missing or replaced project binding blocks only the assignment that needs an answer
+ok 30 - missing or replaced project binding blocks only the assignment that needs an answer
+  ---
+  duration_ms: 4698.71951
+  type: 'test'
+  ...
+# Subtest: mismatched or missing dispatcher refuses writes but leaves questions readable
+ok 31 - mismatched or missing dispatcher refuses writes but leaves questions readable
+  ---
+  duration_ms: 4370.829329
+  type: 'test'
+  ...
+# Subtest: pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+ok 32 - pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+  ---
+  duration_ms: 4839.168169
+  type: 'test'
+  ...
+# Subtest: reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+ok 33 - reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+  ---
+  duration_ms: 1968.137006
+  type: 'test'
+  ...
+# Subtest: external switch waits for exit, active work and chat, recovers a failure between services once
+ok 34 - external switch waits for exit, active work and chat, recovers a failure between services once
+  ---
+  duration_ms: 8761.804739
+  type: 'test'
+  ...
+# Subtest: confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+ok 35 - confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+  ---
+  duration_ms: 9703.165757
+  type: 'test'
+  ...
+# rollback confirmed, previous web and dispatcher, new answer retained, no replay
+# Subtest: only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+not ok 36 - only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+  ---
+  duration_ms: 518.486015
+  type: 'test'
+  location: '/tmp/src/test/decision-inbox-release.test.mjs:339:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/lib/worker-snapshot.mjs:22:18)
+    validate (file:///tmp/src/lib/worker-snapshot.mjs:317:7)
+    file:///tmp/src/lib/worker-snapshot.mjs:368:57
+    withStateLock (file:///tmp/src/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///tmp/src/lib/worker-snapshot.mjs:355:10)
+    TestContext.<anonymous> (file:///tmp/src/test/decision-inbox-release.test.mjs:377:3)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: both unit overrides restore the guarded predecessor and refuse foreign edits before changing either file
+ok 37 - both unit overrides restore the guarded predecessor and refuse foreign edits before changing either file
+  ---
+  duration_ms: 48.373502
+  type: 'test'
+  ...
+# (node:2353) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 1)
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two live desktops keep separate Node progress through a failed test, reconnect and targeted retry
+not ok 38 - two live desktops keep separate Node progress through a failed test, reconnect and targeted retry
+  ---
+  duration_ms: 1366.822597
+  type: 'test'
+  location: '/tmp/src/test/desktop-e2e.test.mjs:191:1'
+  failureType: 'unhandledRejection'
+  error: 'Desktop service unavailable'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    ready (file:///tmp/src/lib/desktop-session.mjs:148:11)
+    async prepareDesktop (file:///tmp/src/lib/desktop-session.mjs:168:5)
+    async graphicalIteration (file:///tmp/src/lib/runner.mjs:40:15)
+  ...
+# (node:2353) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 3)
+# Subtest: live X11 handoff isolates input, survives disconnect and cleans both desktops
+not ok 39 - live X11 handoff isolates input, survives disconnect and cleans both desktops
+  ---
+  duration_ms: 981.603046
+  type: 'test'
+  location: '/tmp/src/test/desktop-e2e.test.mjs:345:1'
+  failureType: 'unhandledRejection'
+  error: 'Desktop service unavailable'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    ready (file:///tmp/src/lib/desktop-session.mjs:148:11)
+    async prepareDesktop (file:///tmp/src/lib/desktop-session.mjs:168:5)
+    async graphicalIteration (file:///tmp/src/lib/runner.mjs:40:15)
+  ...
+# Subtest: nightly dispatcher reserves eight projects once and isolates a failed runner
+ok 40 - nightly dispatcher reserves eight projects once and isolates a failed runner
+  ---
+  duration_ms: 3542.875929
+  type: 'test'
+  ...
+# Subtest: nightly catch up uses the cutoff then advances only on complete evidence
+ok 41 - nightly catch up uses the cutoff then advances only on complete evidence
+  ---
+  duration_ms: 403.83904
+  type: 'test'
+  ...
+# Subtest: nightly verified pilot history supplies the base without a second Warsaw job
+ok 42 - nightly verified pilot history supplies the base without a second Warsaw job
+  ---
+  duration_ms: 214.349723
+  type: 'test'
+  ...
+# Subtest: nightly Moscow midnight UTC in winter and summer includes day eight and missed nights
+ok 43 - nightly Moscow midnight UTC in winter and summer includes day eight and missed nights
+  ---
+  duration_ms: 1003.833573
+  type: 'test'
+  ...
+# Subtest: nightly project list reload and two local refs keep durable distinct cursors
+ok 44 - nightly project list reload and two local refs keep durable distinct cursors
+  ---
+  duration_ms: 405.632717
+  type: 'test'
+  ...
+# Subtest: nightly missing ref or broken repository does not suppress other snapshots
+ok 45 - nightly missing ref or broken repository does not suppress other snapshots
+  ---
+  duration_ms: 229.786147
+  type: 'test'
+  ...
+# Subtest: nightly rewritten history discards the obsolete baseline and ignores journal commands
+ok 46 - nightly rewritten history discards the obsolete baseline and ignores journal commands
+  ---
+  duration_ms: 277.177104
+  type: 'test'
+  ...
+# Subtest: nightly limit keeps checkpoint across pause and rejects late tokens or duplicate receipts
+ok 47 - nightly limit keeps checkpoint across pause and rejects late tokens or duplicate receipts
+  ---
+  duration_ms: 378.429108
+  type: 'test'
+  ...
+# Subtest: nightly holds solo capacity and skips projects competing for shared database or disk
+ok 48 - nightly holds solo capacity and skips projects competing for shared database or disk
+  ---
+  duration_ms: 632.831511
+  type: 'test'
+  ...
+# Subtest: nightly plan pause blocks only that project until resumed
+ok 49 - nightly plan pause blocks only that project until resumed
+  ---
+  duration_ms: 505.081447
+  type: 'test'
+  ...
+# Subtest: nightly takes over the pending pilot identity and checkpoint exactly once
+ok 50 - nightly takes over the pending pilot identity and checkpoint exactly once
+  ---
+  duration_ms: 491.399975
+  type: 'test'
+  ...
+# Subtest: nightly preserves a cancelled pilot and does not repeat a live pilot snapshot
+ok 51 - nightly preserves a cancelled pilot and does not repeat a live pilot snapshot
+  ---
+  duration_ms: 410.113586
+  type: 'test'
+  ...
+# Subtest: nightly accepts only unambiguous UTC activation and rejects a shifted cutoff
+ok 52 - nightly accepts only unambiguous UTC activation and rejects a shifted cutoff
+  ---
+  duration_ms: 173.110369
+  type: 'test'
+  ...
+# Subtest: nightly changed registrations keep independent bases after an incomplete run
+ok 53 - nightly changed registrations keep independent bases after an incomplete run
+  ---
+  duration_ms: 4664.720938
+  type: 'test'
+  ...
+# Subtest: nightly registration resources follow the selected branch even in a shared checkout
+ok 54 - nightly registration resources follow the selected branch even in a shared checkout
+  ---
+  duration_ms: 519.282303
+  type: 'test'
+  ...
+# Subtest: nightly dispatcher starts waiting work immediately when the project becomes free
+ok 55 - nightly dispatcher starts waiting work immediately when the project becomes free
+  ---
+  duration_ms: 881.183787
+  type: 'test'
+  ...
+# Subtest: 15 карточек внимания · категории, переходы и возврат без записи
+ok 56 - 15 карточек внимания · категории, переходы и возврат без записи
+  ---
+  duration_ms: 9603.332525
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 1440 px
+ok 57 - обзор и точные переходы при 1440 px
+  ---
+  duration_ms: 10461.187726
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 390 px
+ok 58 - обзор и точные переходы при 390 px
+  ---
+  duration_ms: 9994.916288
+  type: 'test'
+  ...
+# Subtest: обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+ok 59 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+  ---
+  duration_ms: 6261.937891
+  type: 'test'
+  ...
+# Subtest: первый экран обзора на пяти размерах, порядок фокуса и обновление
+ok 60 - первый экран обзора на пяти размерах, порядок фокуса и обновление
+  ---
+  duration_ms: 9014.205047
+  type: 'test'
+  ...
+# Subtest: 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+ok 61 - 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+  ---
+  duration_ms: 3091.907053
+  type: 'test'
+  ...
+# Subtest: 45 позиций · План открывает фактическую работу, поздняя очередь и возврат не сдвигают чтение
+ok 62 - 45 позиций · План открывает фактическую работу, поздняя очередь и возврат не сдвигают чтение
+  ---
+  duration_ms: 2413.518374
+  type: 'test'
+  ...
+# Subtest: 45 позиций · Статус и План сохраняют адреса команд и место при возврате из выполненного плана
+ok 63 - 45 позиций · Статус и План сохраняют адреса команд и место при возврате из выполненного плана
+  ---
+  duration_ms: 4513.790271
+  type: 'test'
+  ...
+# Subtest: Статус · возврат к строке очереди после Лимитов
+ok 64 - Статус · возврат к строке очереди после Лимитов
+  ---
+  duration_ms: 2468.931754
+  type: 'test'
+  ...
+# Subtest: Статус · возврат к строке очереди при наличии вопроса по плану
+ok 65 - Статус · возврат к строке очереди при наличии вопроса по плану
+  ---
+  duration_ms: 2127.066108
+  type: 'test'
+  ...
+# Subtest: старая очередь · первая видимая команда использует исходный номер после выполненных
+ok 66 - старая очередь · первая видимая команда использует исходный номер после выполненных
+  ---
+  duration_ms: 1656.679821
+  type: 'test'
+  ...
+# Subtest: Task 4 · Обзор сворачивает повторы и различает статусы версий
+ok 67 - Task 4 · Обзор сворачивает повторы и различает статусы версий
+  ---
+  duration_ms: 4934.654029
+  type: 'test'
+  ...
+# Subtest: Длинная тема · последняя команда доступна с клавиатуры над навигацией
+ok 68 - Длинная тема · последняя команда доступна с клавиатуры над навигацией
+  ---
+  duration_ms: 6514.599248
+  type: 'test'
+  ...
+# Subtest: Пульт · шесть разделов при долгой загрузке и повторе после ошибки
+ok 69 - Пульт · шесть разделов при долгой загрузке и повторе после ошибки
+  ---
+  duration_ms: 11801.504001
+  type: 'test'
+  ...
+# Subtest: Пульт · пять маршрутов чтения без записи
+ok 70 - Пульт · пять маршрутов чтения без записи
+  ---
+  duration_ms: 9120.045071
+  type: 'test'
+  ...
+# 390 · работа → план → назад · 2
+# 390 · внимание → второй вопрос · 2
+# 390 · очередь → завершённый план → отчёт · 4
+# 390 · чат → темы → назад · 2
+# 390 · нагрузка → лимиты → назад · 2
+# Subtest: Девятая позиция · ручной шаг, остановка и вопрос в одной очереди
+ok 71 - Девятая позиция · ручной шаг, остановка и вопрос в одной очереди
+  ---
+  duration_ms: 6569.663271
+  type: 'test'
+  ...
+# Subtest: Очередь через Caddy · доступ, контекст и версия команды
+ok 72 - Очередь через Caddy · доступ, контекст и версия команды
+  ---
+  duration_ms: 4767.668683
+  type: 'test'
+  ...
+# Subtest: reconstruct the installed inventory from Git, dependencies and four private checksums
+ok 73 - reconstruct the installed inventory from Git, dependencies and four private checksums
+  ---
+  duration_ms: 1042.059976
+  type: 'test'
+  ...
+# Subtest: the installed fixture refuses the published entry point in place of the private one
+ok 74 - the installed fixture refuses the published entry point in place of the private one
+  ---
+  duration_ms: 480.825902
+  type: 'test'
+  ...
+# Subtest: both legacy overlays include the evening scheduler imported by the dispatcher
+ok 75 - both legacy overlays include the evening scheduler imported by the dispatcher
+  ---
+  duration_ms: 24.430049
+  type: 'test'
+  ...
+# Subtest: the legacy builds reject a foreign entry point even when the tree digest is current
+ok 76 - the legacy builds reject a foreign entry point even when the tree digest is current
+  ---
+  duration_ms: 5023.029116
+  type: 'test'
+  ...
+# Subtest: only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+not ok 77 - only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+  ---
+  duration_ms: 368.639765
+  type: 'test'
+  location: '/tmp/src/test/panel-update-release.test.mjs:166:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/lib/worker-snapshot.mjs:22:18)
+    validate (file:///tmp/src/lib/worker-snapshot.mjs:317:7)
+    file:///tmp/src/lib/worker-snapshot.mjs:368:57
+    withStateLock (file:///tmp/src/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///tmp/src/lib/worker-snapshot.mjs:355:10)
+    assignment (file:///tmp/src/test/panel-update-release.test.mjs:151:3)
+    TestContext.<anonymous> (file:///tmp/src/test/panel-update-release.test.mjs:168:62)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+# Subtest: pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+ok 78 - pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+  ---
+  duration_ms: 1025.217946
+  type: 'test'
+  ...
+# Subtest: operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+not ok 79 - operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+  ---
+  duration_ms: 1827.386946
+  type: 'test'
+  location: '/tmp/src/test/panel-update-release.test.mjs:210:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/lib/worker-snapshot.mjs:22:18)
+    validate (file:///tmp/src/lib/worker-snapshot.mjs:317:7)
+    file:///tmp/src/lib/worker-snapshot.mjs:368:57
+    withStateLock (file:///tmp/src/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///tmp/src/lib/worker-snapshot.mjs:355:10)
+    assignment (file:///tmp/src/test/panel-update-release.test.mjs:151:3)
+    TestContext.<anonymous> (file:///tmp/src/test/panel-update-release.test.mjs:212:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: panel refuses a recomputed public digest and unsupported receipts
+ok 80 - panel refuses a recomputed public digest and unsupported receipts
+  ---
+  duration_ms: 519.771448
+  type: 'test'
+  ...
+# Subtest: direct installation and later grouped plans have separate pinned merges
+ok 81 - direct installation and later grouped plans have separate pinned merges
+  ---
+  duration_ms: 3790.830689
+  type: 'test'
+  ...
+# Subtest: pinned installation and merged Git sources produce a repeatable, executable service pair
+ok 82 - pinned installation and merged Git sources produce a repeatable, executable service pair
+  ---
+  duration_ms: 11184.015737
+  type: 'test'
+  ...
+# Subtest: delivery requires the sole planner commit, exact remote tip and unchanged owner files
+not ok 83 - delivery requires the sole planner commit, exact remote tip and unchanged owner files
+  ---
+  duration_ms: 397.50554
+  type: 'test'
+  location: '/tmp/src/test/panel-update-release.test.mjs:283:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid or incompatible worker state'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///tmp/src/lib/worker-snapshot.mjs:22:18)
+    validate (file:///tmp/src/lib/worker-snapshot.mjs:317:7)
+    file:///tmp/src/lib/worker-snapshot.mjs:368:57
+    withStateLock (file:///tmp/src/lib/state-files.mjs:22:20)
+    updateWorkerState (file:///tmp/src/lib/worker-snapshot.mjs:355:10)
+    assignment (file:///tmp/src/test/panel-update-release.test.mjs:151:3)
+    TestContext.<anonymous> (file:///tmp/src/test/panel-update-release.test.mjs:285:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: fallback never assigns automatic nightly steps as ordinary work
+ok 84 - fallback never assigns automatic nightly steps as ordinary work
+  ---
+  duration_ms: 4567.168322
+  type: 'test'
+  ...
+# Subtest: panel waits for a running nightly check without blocking other assignments
+ok 85 - panel waits for a running nightly check without blocking other assignments
+  ---
+  duration_ms: 7787.224808
+  type: 'test'
+  ...
+# Subtest: real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot
+ok 86 - real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot
+  ---
+  duration_ms: 16096.790796
+  type: 'test'
+  ...
+# Subtest: busy legacy chat drains before blocking, retries and two questions survive manual rollback
+ok 87 - busy legacy chat drains before blocking, retries and two questions survive manual rollback
+  ---
+  duration_ms: 21067.946233
+  type: 'test'
+  ...
+# rolled-back 9075d988bba0b33c330062b476e6c20b525d274de8b74d5cb8a2476588e78425 · original HTML 89a428040a3951d460c4b39e15e243bd4f349ae9b2ea13e11d70906c4757a8ce, history and waiting messages retained
+# Subtest: switch restores the previous pair and records an independent receipt after partial
+ok 88 - switch restores the previous pair and records an independent receipt after partial
+  ---
+  duration_ms: 16523.243954
+  type: 'test'
+  ...
+# start next Error service-not-ready
+# Subtest: switch restores the previous pair and records an independent receipt after denied
+ok 89 - switch restores the previous pair and records an independent receipt after denied
+  ---
+  duration_ms: 14917.828606
+  type: 'test'
+  ...
+# check next Error owner-unconfirmed
+# Subtest: only the two applied historical receipts and the exact shell manifest match
+ok 90 - only the two applied historical receipts and the exact shell manifest match
+  ---
+  duration_ms: 149.437517
+  type: 'test'
+  ...
+# Subtest: both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+ok 91 - both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+  ---
+  duration_ms: 105.498959
+  type: 'test'
+  ...
+# Subtest: packaged panel shows the ninth plan and keeps the first eight under completed
+ok 92 - packaged panel shows the ninth plan and keeps the first eight under completed
+  ---
+  duration_ms: 29456.394534
+  type: 'test'
+  ...
+# applied da10fda323762c1b2a8eeae45ff0468ec38abb80ec2460a45b2cfe8fc515b1e0 tree 760c3e6488fab75f1e1300cee088421c613fd516f1026ee56e614f351aca1699
+# 390×844 · 9 active, 8 completed, queue focus restored, two chart updates, limits, report and chat, GET only
+# 1440×900 · 9 active, 8 completed, queue focus restored, two chart updates, limits, report and chat, GET only
+# Subtest: GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 93 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+  ---
+  duration_ms: 482.823744
+  type: 'test'
+  ...
+# Subtest: Обзор различает версии с общим длинным началом и скрывает небезопасные подписи
+ok 94 - Обзор различает версии с общим длинным началом и скрывает небезопасные подписи
+  ---
+  duration_ms: 253.914385
+  type: 'test'
+  ...
+# Subtest: temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 95 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+  ---
+  duration_ms: 3702.918711
+  type: 'test'
+  ...
+# Subtest: a replaced project directory cannot take over a different project’s plan or chat binding
+ok 96 - a replaced project directory cannot take over a different project’s plan or chat binding
+  ---
+  duration_ms: 115.157967
+  type: 'test'
+  ...
+1..96
+# tests 99
+# suites 0
+# pass 92
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 190042.414477
+
+exit 1
+2026-12-24T06:34:39Z
