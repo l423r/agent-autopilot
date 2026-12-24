@@ -1,0 +1,81 @@
+2026-12-24T18:09:47+00:00
+command=TZ=UTC node logs/verify.mjs
+Node v22.23.3 Linux x86_64 HOME=logs/h TMPDIR=logs/t GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file build=none
+d062153da1d45860f4396a14649510824fe5cd83
+ M web/index.html
+?? test/run-chat-e2e.test.mjs
+6071ac16256fd9e5b9610f3aab9f3b56b3ad4a8f25e97318cfe737664fc7e23c  test/run-chat-e2e.test.mjs
+695dd9e3d3f8a94fdff7371bc50b8fc5a8f40d57760d0832c7e1550399e969e5  web/index.html
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { PNG } from 'pngjs';
+import { manifest } from '../scripts/run-chat-release.mjs';
+const dir = 'docs/evidence/2026-12-21-ask-running-agent-task6/';
+const files = readdirSync(dir).sort();
+const hash = data => createHash('sha256').update(data).digest('hex');
+const m = manifest();
+assert.equal(m.inputs['web/index.html'],hash(readFileSync('web/index.html')));
+console.log('manifest',m.version, Object.keys(m.inputs).length, m.inputs['web/index.html']);
+const pngs = files.filter(f=>f.endsWith('.png'));
+assert.equal(pngs.length,30);
+const stages = ['before','chat','upload','error','retry','choice','return','keyboard'];
+for(const stage of stages) {
+  for(const [w,h] of [[360,800],[390,844],[844,390],[1440,900]]) {
+    if(stage==='keyboard' && w>390) continue;
+    const name=stage+'-'+w+'.png', path=dir+name;
+    const data=readFileSync(path), img=PNG.sync.read(data);
+    assert.deepEqual([img.width,img.height],[w,stage==='keyboard'?h-340:h]);
+    assert.ok(!(statSync(path).mode & 0o111) && data.length<=4194304);
+    assert.ok(statSync(path).mtimeMs>statSync(dir+'18-empty.log').mtimeMs);
+    console.log(name, hash(data), data.length, img.width, img.height);
+  }
+}
+for(const [log,n] of [['19-plan.log',2],['22-adjacent.log',24]]) {
+ const data = readFileSync(dir+log,'utf8');
+ for(const name of ['test/run-chat-e2e.test.mjs','web/index.html','package-lock.json']) {
+   const bytes=readFileSync(name);
+   assert.deepEqual(readFileSync('logs/u/'+name),bytes);
+   assert.ok(data.includes(hash(bytes)+'  '+name));
+ }
+ const count=data.match(/^ok [0-9]+ - /gm)?.length;
+ console.log(log,count,hash(data));
+ assert.equal(count,n);
+ assert.ok(data.includes('# tests '+n+'\n# suites 0\n# pass '+n+'\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n'));
+ assert.ok(data.endsWith('exit=0\n'));
+}
+manifest eb04e7629f77aa71d4620977159d630411b9087066e70bdd78f34d14ef38013d 130 695dd9e3d3f8a94fdff7371bc50b8fc5a8f40d57760d0832c7e1550399e969e5
+before-360.png e767726159e2730b3e37527a5ba03f5d001430f68bb49576b07a57c0779fcc98 81563 360 800
+before-390.png caf23dd5364897b417a4c8d75d66d3a4793b9730f5478def15c8ffaa80606595 90289 390 844
+before-844.png 64f848d9f950ccf51270d6ea51f05c069c56cf04bdde1f7244345139bd8cc226 88161 844 390
+before-1440.png 1aa4060244c505bc7b5e1e99f667fc5e78899cf977bb8fef04ddc13e15a05e87 198357 1440 900
+chat-360.png 1ad51a4d73c58ec34d80ecd22243ef6da8f2d211bf918c9ad29eceaf701ad2bd 58446 360 800
+chat-390.png cd5e35660842629b6b8444399e24ed9243fe9ed15c4babdada95ef34d4d3492e 61517 390 844
+chat-844.png 1552e4b70ac0e17adaead8023f84b568036914a0681fc5d45da870d23cd097af 58546 844 390
+chat-1440.png e7e72edad739fdda3c60bb5decb402a2883681272df97d6aca9274d95807671d 111290 1440 900
+upload-360.png b9783de5e6401851707f24fdc0737d76e5f9311a3c312759006bf8908dbe1e52 61381 360 800
+upload-390.png 2840cce3d3bea8f63ee71986be4c49b91ade5031700f601fdcc589bc458297ed 63466 390 844
+upload-844.png 7e1d911ccdb0e08dbb3f050427e16acab0e837982b6d566f488f8adb8eeda86a 61234 844 390
+upload-1440.png 6c030888b7ab212cf2c090e4716e24f068c6987708a6b3612808f1cee38c40b6 113393 1440 900
+error-360.png 5c57934c2b0096301b4a6d55c92504a7b66b8c3354cc60d63545e86c1ead7e85 66523 360 800
+error-390.png 98bc318b30d3dbb0098e70ef72590d8d8a955a33b99f9dc2e7ecb816948f8381 68689 390 844
+error-844.png 7268744fd99758eee4df0e265c01e7cc7fdabe41937cfd9b83dc69995e80f1ae 65310 844 390
+error-1440.png c51cdbf8d8ec070abf8ed647b5bd76328db55b380d216774a60dc429a93cf99e 118807 1440 900
+retry-360.png d45c963a037b45d7350b83de8e00ff1c054ef5756b42275efc3d7e9c6e06c54a 60595 360 800
+retry-390.png 58b0beebc4708edd74e06ac933f3f3fa2ce7f424556fced74c1b96b34cb1ac41 63621 390 844
+retry-844.png 87593640d69278421b987538fea6b82aa7148a63a3cacca50c5eb254f587f151 61492 844 390
+retry-1440.png 23a19cdfb359348c9e110ab199e9f095bb8315a88853566fd87e883d130e227e 113646 1440 900
+choice-360.png e6ce3e8b33127ac8d81a3c3424fff698f2313904e54585d2f32a11ffc2b0c33c 46457 360 800
+choice-390.png 42e112afec3590bdb3721b3b24300f5afb90d9695d52a0a9e7f6c74c1940b0c3 46902 390 844
+choice-844.png 9ee98dca8f58962e0514510532146b3fc4ebc3e4e9236229f5ba116455b63e69 44366 844 390
+choice-1440.png 9d359b820e1584d7acc4479401ec61d8d4ca24706658d8541b77d07bba8e7e10 109027 1440 900
+return-360.png 0707a2523735bb647196edca0587f2af7ba9676ea8dd52cf2ef3fe5cd4982585 41174 360 800
+return-390.png 00452b6d610125a32b09c160f51f2fb4548dcc1dc6309953b713740cbda8f108 41690 390 844
+return-844.png 5458bcc8ecf4b0512154e605da6a62bed92745df45e4820cc551af98acc9d884 28534 844 390
+return-1440.png b28a300c183a7619bd46a4859b0d272c9e45cb731c9b272bc927a51308d03570 69356 1440 900
+keyboard-360.png 974798fa96da82898e45c390ed338bdccde422169dce4c75f821e63ca821d35d 50602 360 460
+keyboard-390.png ba29c32d0ad4c7daf03707d952bbd403075ce3672e9ac5e90703001bd41c3b5b 51638 390 504
+19-plan.log 2 a312e5e8ed3c07b9c448f385a96c63a4a2c517bbd1ed3dbf9cb2f459a51a77f4
+22-adjacent.log 24 da02a27d741fd63016d89ba067deab3b1ca3dfc606db398d85754c826134c769
+exit=0
