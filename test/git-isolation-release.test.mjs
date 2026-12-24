@@ -36,7 +36,11 @@ test('the daemon package keeps installed settings and entry point, pins both tre
   assert.notEqual(manifest.versions.next, manifest.versions.previous);
   for (const name of ['autopilot.mjs', 'lib/accounts.mjs', 'lib/decide.mjs', 'lib/prompt.mjs'])
     assert.equal(read(join(dir, 'next', name)), read(join(old, name)));
-  for (const name of ['dispatcher', 'evening-queue', 'plan', 'test-postgres-guard', 'worker-transfer', 'plan-intake', 'git-delivery', 'worker-state'])
+  await import(join(dir, 'next/lib/dispatcher.mjs'));
+  const observer = await import(join(dir, 'next/scripts/system-curator.mjs'));
+  assert.equal(typeof observer.gitWakeRequest, 'function');
+  for (const name of ['dispatcher', 'evening-queue', 'plan', 'test-postgres-guard', 'worker-transfer', 'plan-intake', 'git-delivery',
+    'worker-state', 'git-recovery', 'system-curator-git', 'system-curator-recovery', 'worker-controls'])
     assert.equal(read(join(dir, 'next/lib', name + '.mjs')), read(join(root, 'lib', name + '.mjs')));
   assert.equal(existsSync(join(dir, 'next/config.json')), false);
   verify(dir, manifest, 'next');

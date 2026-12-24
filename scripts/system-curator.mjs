@@ -207,6 +207,11 @@ function wakeGit(cfg, previous, state, decision, options) {
   });
 }
 
+export function gitControlEnabled(cfg) {
+  const state = load(directory(cfg));
+  return state.version > 0 && state.enabled;
+}
+
 export function gitWakeRequest(cfg) {
   try {
     const dir = directory(cfg);

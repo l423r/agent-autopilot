@@ -259,7 +259,8 @@ test('both worker and transfer groups must be absent, even with no surviving lea
     return true;
   });
   assert.equal(assignmentGroupsClear({ process: { pid: 100, pgid: 100 }, pushProcess: { pid: 101, pgid: 101 } }), false);
-  assert.deepEqual(calls, [[-100, 0], [-101, 0]]);
+  assert.equal(assignmentGroupsClear({ gitRecovery: { phase: 'sending', process: { pid: 102, pgid: 102 } } }), false);
+  assert.deepEqual(calls, [[-100, 0], [-101, 0], [-102, 0]]);
 });
 
 test('dispatcher advertises support for this invocation and consumes wake without polling', async t => {

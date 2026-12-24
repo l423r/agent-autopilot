@@ -1,0 +1,160 @@
+Thu Dec 24 14:54:46 UTC 2026
+ecba4d4107d7961c34eeb0e255a64c039ba101aa
+python3 audit-final.py full-final
+from pathlib import Path
+import collections,json,re,subprocess,sys,hashlib
+d=Path('docs/evidence/2026-12-24-curator-git-review')
+def read(name):return ''.join(json.loads(line) for line in (d/(name+'.jsonl')).read_text().splitlines())
+def cases(output,ok='ok'):return re.findall(r'^ *'+ok+r' [0-9]+ - (.+)$',output,re.M)
+def complete(name):
+ s=read(name)
+ stats={k:int(v) for k,v in re.findall(r'^# (tests|pass|fail|skipped|todo|cancelled) (\d+)$',s,re.M)}
+ actual=cases(s)
+ print(name,stats,'ok records',len(actual))
+ assert s.endswith('exit=0\n') and not cases(s,'not ok')
+ assert len(actual)==stats['pass']==stats['tests']>0 and all(stats[k]==0 for k in ('fail','skipped','todo','cancelled'))
+ return actual
+def checkSnapshot(name):
+ s=read(name)
+ head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+ assert s.count(head)>=2
+ paths=subprocess.check_output(['git','ls-files','-m','--','lib','test','scripts','web'],text=True).splitlines()
+ for p in paths:
+  item=hashlib.sha256(Path(p).read_bytes()).hexdigest()+'  '+p+'\n'
+  assert s.count(item)==2,p
+ digest=subprocess.check_output("git ls-files -z -- . ':(exclude)docs' ':(exclude)logs' | xargs -0 sha256sum | sha256sum",shell=True,text=True)
+ assert s.count(digest)==2
+ print(name, head, len(paths),'changed sources match before/after, non-docs digest:',digest.split()[0])
+def covers(required,actual):
+ missing=collections.Counter(required)-collections.Counter(actual)
+ print('required',len(required),'missing',dict(missing))
+ assert required and not missing
+first=read('full')
+failed=cases(first,'not ok')
+assert len(failed)==64
+print('All first-run failures included in focused retries')
+covers(failed,complete('protocol')+complete('shared'))
+for name in ['protocol','shared']:checkSnapshot(name)
+if len(sys.argv)==1:sys.exit(0)
+name=sys.argv[1]
+tests=complete(name)
+checkSnapshot('diff-final')
+checkSnapshot(name)
+assert read('diff-final').endswith('exit=0\n')
+print('Full suite includes all cases of the original run plus observer regression')
+covers(cases(first)+failed+['the historical observer loads with the matching release libraries'],tests)
+required=cases(read('related-final'))[:65]+[x for x in cases(read('green-post')) if x.startswith('a rewind during ')]
+assert len(required)==len(set(required))==66
+print('Git delivery 28, e2e 5, proof 11, resume 22')
+covers(required,tests)
+for case in required: print(tests.index(case)+1,case)
+for file in sorted(d.iterdir()):
+ b=file.read_bytes()
+ assert len(b)<=1048576 and b'\0' not in b and b.decode('utf8')
+ print(file.name,len(b))
+All first-run failures included in focused retries
+protocol {'tests': 7, 'pass': 7, 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0} ok records 7
+shared {'tests': 126, 'pass': 126, 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0} ok records 126
+required 64 missing {}
+protocol ecba4d4107d7961c34eeb0e255a64c039ba101aa 20 changed sources match before/after, non-docs digest: cbc0049744ddf607eccff342c639f8ab6695c70394aa7357c8f03a0b5e8ce3f2
+shared ecba4d4107d7961c34eeb0e255a64c039ba101aa 20 changed sources match before/after, non-docs digest: cbc0049744ddf607eccff342c639f8ab6695c70394aa7357c8f03a0b5e8ce3f2
+full-final {'tests': 2159, 'pass': 2159, 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0} ok records 2159
+diff-final ecba4d4107d7961c34eeb0e255a64c039ba101aa 20 changed sources match before/after, non-docs digest: cbc0049744ddf607eccff342c639f8ab6695c70394aa7357c8f03a0b5e8ce3f2
+full-final ecba4d4107d7961c34eeb0e255a64c039ba101aa 20 changed sources match before/after, non-docs digest: cbc0049744ddf607eccff342c639f8ab6695c70394aa7357c8f03a0b5e8ce3f2
+Full suite includes all cases of the original run plus observer regression
+required 2159 missing {}
+Git delivery 28, e2e 5, proof 11, resume 22
+required 66 missing {}
+540 question cannot hide ahead, wake contains only an id even while another project runs
+541 only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree
+542 missing permission or stale wake does not grant Git access
+543 two signals during send retain exclusive ownership against review until the group exits
+544 equal upstream needs proof and zero sends, malformed recovery receipts fail closed
+545 bounded delivery across ticks and restart: before
+546 bounded delivery across ticks and restart: lost
+547 bounded delivery across ticks and restart: crash
+548 bounded delivery across ticks and restart: offline
+549 bounded delivery across ticks and restart: unknown
+550 bounded delivery across ticks and restart: reject
+551 bounded delivery across ticks and restart: unavailable
+552 pauses, a shared resource, busy Git and stale state defer without losing the incident
+553 existing staged changes survive, new index or owner edits defer delivery
+554 change during live probe: owner
+555 change during live probe: disable
+556 change during live probe: destination
+557 change during live probe: state
+558 refuse history: behind
+559 refuse history: diverged
+560 refuse history: foreign
+561 refuse history: read-mismatch
+562 a second URL rewrite cannot redirect the pinned delivery alias
+563 a branch named like the approved SHA cannot select a different source ref
+564 a pause on the question that owns the transfer defers sending until resumed
+565 a live dispatcher still handles a fresh wake after changing the primary plan
+566 the already running dispatcher handles the wake without restarting or running an executor
+567 dispatcher rechecks critical capacity after the observer wakes it
+568 disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+569 unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+570 real transfer conflict keeps both edits for review without a send or automatic retry
+571 two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+572 Chromium owner overview before the block, on refusal and after recovery links to the open task
+573 dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn
+574 live base and equal HEAD both require a complete chain and leave the question open
+575 journal alone is sufficient, including a linear transfer of two commits
+576 reject a transferred source even after external synchronization
+577 reject a transferred partial checkbox even after external synchronization
+578 reject a transferred unapproved log even after external synchronization
+579 reject a transferred empty foreign insertion even after external synchronization
+580 a report needs the same explicit owner grant at verification
+581 a report grant revoked during execution cannot be restored retroactively
+582 foreign journal append by the same author before reservation is not a transfer
+583 split destinations require the same live read and write tips
+584 restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+585 interruption between review and retry rolls back both, restart cannot grant the same retry twice
+586 second ahead on the requeued task cannot cause another send or automatic retry
+587 changed plan after atomic retry and before assignment cannot turn it into a deployment
+588 queued retry rechecks destination before reservation
+589 queued retry rechecks control before reservation
+590 queued retry rechecks owner edits before reservation
+591 confirmed receipt never authorizes a send or release after upstream moves
+592 queued retry refuses a rewind even if the missing tail is a verified intake
+594 queued retry checks the read tip even when the write tip is unchanged
+595 queued retry checks control at the child gate after a slow probe
+596 old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+597 owner review and stale version supersede a wake without granting retry
+598 exclusive task cannot opt into automatic retry through plan text
+599 one addressed owner notice and journal link for a successful retry, without plan text or credentials
+600 owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery
+601 a running panel denies guest review when recovery was enabled after startup
+602 unproven delivery needs manual comparison and emits one refusal without remote data
+603 damaged worker file does not erase the existing owner monitor or journal
+604 another project keeps its hold and an assigned retry receipt cannot be consumed twice
+605 a saved owner decision on the affected task requires manual review
+593 a rewind during the retried task cannot resend an intake with the new result
+desktop.jsonl 6129
+diff-final.jsonl 5889
+diff.jsonl 4395
+evidence.log 3604
+full-final.jsonl 573477
+full.jsonl 734923
+green-grants.log 2184
+green-post.jsonl 8533
+green-probes.log 2454
+green-retry.log 3825
+green-rewind.jsonl 5960
+packages.jsonl 7057
+pair.jsonl 11375
+pairs-final.jsonl 14829
+protocol.jsonl 14307
+red-gate.log 3753
+red-grants.log 4852
+red-packages.jsonl 10727
+red-post.jsonl 5721
+red-probes.log 3875
+red-report.log 2507
+red-retry.log 3579
+red-rewind.jsonl 5814
+related-final.jsonl 67443
+related.log 23535
+shared.jsonl 40708
+exit=0

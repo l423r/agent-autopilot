@@ -1,0 +1,89 @@
+Thu Dec 24 13:04:54 UTC 2026
+ecba4d4107d7961c34eeb0e255a64c039ba101aa
+git version 2.43.0
+v22.23.3
+10.9.9
+Google Chrome for Testing 156.0.8078.4
+Source checkout, no build. Local temporary fixtures. Unset ambient AUTOPILOT_*; NO_COLOR=1. Git protocols: file
+ M test/curator-git-delivery.test.mjs
+ M test/curator-git-resume.test.mjs
+08f21caf627cd14f42bab73bf281640432a4587aa705db25141138ea886c4747  test/curator-git-delivery.test.mjs
+9c8ed88fb3ca6824b9d7db7ee0b626df367b8ea31c2340f1a67315b0ebcd62c9  test/curator-git-resume.test.mjs
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='branch named|pause on the question|changing the primary' test/curator-git-delivery.test.mjs
+TAP version 13
+# Subtest: a branch named like the approved SHA cannot select a different source ref
+not ok 1 - a branch named like the approved SHA cannot select a different source ref
+  ---
+  duration_ms: 4519.654531
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-delivery.test.mjs:351:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'c06c8b9ffce198beb026cf32b80cccbd09f71b20:refs/heads/main'
+    - 'c06c8b9ffce198beb026cf32b80cccbd09f71b20^{commit}:refs/heads/main'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'c06c8b9ffce198beb026cf32b80cccbd09f71b20^{commit}:refs/heads/main'
+  actual: 'c06c8b9ffce198beb026cf32b80cccbd09f71b20:refs/heads/main'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-delivery.test.mjs:358:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a pause on the question that owns the transfer defers sending until resumed
+not ok 2 - a pause on the question that owns the transfer defers sending until resumed
+  ---
+  duration_ms: 4543.327174
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-delivery.test.mjs:363:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-delivery.test.mjs:372:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a live dispatcher still handles a fresh wake after changing the primary plan
+not ok 3 - a live dispatcher still handles a fresh wake after changing the primary plan
+  ---
+  duration_ms: 8660.57808
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-delivery.test.mjs:378:1'
+  failureType: 'testCodeFailure'
+  error: "Did not reach () => f.receipt()?.phase === 'confirmed' "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'fail'
+  stack: |-
+    Object.wait (file:///var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/fixtures/parallel.mjs:135:16)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-delivery.test.mjs:388:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18115.954884
+Thu Dec 24 13:05:13 UTC 2026
+exit=1

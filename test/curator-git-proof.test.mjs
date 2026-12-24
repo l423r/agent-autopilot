@@ -97,6 +97,19 @@ test('a report needs the same explicit owner grant at verification', async t => 
   assert.equal(await verify(f), null);
 });
 
+test('a report grant revoked during execution cannot be restored retroactively', async t => {
+  const f = await incident(t, `mkdir -p docs; echo result > docs/chat-result.md
+node -e 'const file = process.argv[1], cfg = require(file);
+  cfg.projects[0].gitRecoveryReports = [];
+  require("node:fs").writeFileSync(file, JSON.stringify(cfg))' "$(dirname "$0")/config.json"`, {
+    beforeBlock: f => {
+      assert.deepEqual(JSON.parse(read(f.path('config.json'))).projects[0].gitRecoveryReports, []);
+      f.put('config.json', JSON.stringify(f.cfg));
+    },
+  });
+  assert.equal(await verify(f), null);
+});
+
 test('foreign journal append by the same author before reservation is not a transfer', async t => {
   const f = await incident(t, '', { foreign: true });
   assert.equal(await verify(f), null);

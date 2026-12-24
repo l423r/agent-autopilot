@@ -188,7 +188,8 @@ case "$mode" in
 esac
 for spec do :; done
 test "$GIT_CONFIG_VALUE_0" = "$PWD.git"
-/usr/bin/git -C ../a.git fetch -q ../a "$spec"
+src=$(/usr/bin/git rev-parse --verify "\${spec%%:*}")
+/usr/bin/git -C ../a.git fetch -q ../a "$src:\${spec#*:}"
 case "$mode" in
   crash) kill -KILL "$PPID";;
   lost) exit 1;;
@@ -228,7 +229,7 @@ for (const [mode, attempts, failure] of [
     assert.ok(b - a >= 900);
   }
   if (attempts) for (const args of read(f.path('arguments')).trim().split('\n')) {
-    assert.ok(args.endsWith(' ' + f.blocked.revision + ':refs/heads/main'));
+    assert.ok(args.endsWith(' ' + f.blocked.revision + '^{commit}:refs/heads/main'));
     assert.ok(args.includes('--force-with-lease=refs/heads/main:' + f.base + ' '));
     assert.doesNotMatch(args, /(?:^| )(--force|-f|--mirror|--all)(?: |$)/);
   }
@@ -348,16 +349,48 @@ test('a second URL rewrite cannot redirect the pinned delivery alias', async t =
   assert.equal(git(decoy, 'rev-parse', 'main'), f.base);
 });
 
+test('a branch named like the approved SHA cannot select a different source ref', async t => {
+  const f = await setup(t);
+  git(f.dir, 'update-ref', 'refs/heads/' + f.blocked.revision, f.base);
+  transport(f, 'ok');
+  f.observe();
+  await f.start('once').success();
+  const spec = read(f.path('arguments')).trim().split(' ').at(-1);
+  assert.equal(spec, f.blocked.revision + '^{commit}:refs/heads/main');
+  assert.equal(f.tip(), f.blocked.revision);
+  assert.equal(f.sent(), 1);
+});
+
 test('a pause on the question that owns the transfer defers sending until resumed', async t => {
   const f = await setup(t);
+  transport(f, 'ok');
   for (const paused of [true, false]) {
     updateWorkerState(f.cfg.stateDir, null, paused ? 'pause' : 'updated', s => {
       s.plans[f.question.planId].paused = paused;
     });
     f.observe();
     await f.start('once').success();
+    assert.equal(existsSync(f.path('probes')), !paused);
     assert.equal(f.sent(), paused ? 0 : 1);
     assert.equal(f.receipt()?.phase, paused ? undefined : 'confirmed');
+  }
+});
+
+test('a live dispatcher still handles a fresh wake after changing the primary plan', async t => {
+  const f = await setup(t);
+  const old = f.state().version;
+  const daemon = f.start();
+  try {
+    await f.wait(() => f.state().version > old && f.state().waitReason === 'conflict');
+    assert.notEqual(f.state().primaryPlanId, f.blocked.planId);
+    workerCommand(f.cfg, f.state().version, { type: 'primary', planId: f.blocked.planId });
+    f.observe();
+    assert.equal(f.observer().gitWake.runId, f.blocked.runId);
+    await f.wait(() => f.receipt()?.phase === 'confirmed');
+    assert.equal(f.sent(), 1);
+  } finally {
+    daemon.child.kill('SIGTERM');
+    await daemon.success();
   }
 });
 

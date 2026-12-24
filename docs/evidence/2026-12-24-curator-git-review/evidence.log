@@ -1,0 +1,73 @@
+Thu Dec 24 13:11:30 UTC 2026
+ecba4d4107d7961c34eeb0e255a64c039ba101aa
+git version 2.43.0
+v22.23.3
+10.9.9
+Google Chrome for Testing 156.0.8078.4
+Source checkout, no build. Local temporary fixtures. Unset ambient AUTOPILOT_*; NO_COLOR=1. Git protocols: file
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/git-recovery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M scripts/system-curator.mjs
+ M test/curator-git-delivery.test.mjs
+ M test/curator-git-proof.test.mjs
+ M test/curator-git-resume.test.mjs
+ M test/fixtures/parallel.mjs
+ M test/system-curator-recovery.test.mjs
+266397ce89feb55c92fb2d4e9b5a8fa3b4460e12647e68d77f112855ec42dfaf  lib/dispatcher.mjs
+ce7124e4a88c899d0303421834c1be770965c2975772ec0761070d4ab1bd279b  lib/git-delivery.mjs
+270359c3f6eb59eb80d32652c5d7ce047bd3f605c7f0da6eb8a4d9b3523fe389  lib/git-recovery.mjs
+fbeec79c9aa8247dd5bc9ca395f9847679a377e65cd145009058c8141b748e64  lib/queue.mjs
+a5568052839421ad60e99e923e6ffcb124e36b7c16568fa9fa63ef2c075b1922  lib/runner.mjs
+f529e316b3be48660982223fc470f348c656d6f97bfc6d82cbe59beca813f4f1  lib/worker-controls.mjs
+1a70d4e673c8dcbcd8ed60a0a7cf817bf39fe45d4b219d3b8f973155f14b92b2  lib/worker-panel.mjs
+9ac96b2556c70c3613f6fbbe764f864fe5d08ad957aed9cd0f7dadd7d52797f0  scripts/system-curator.mjs
+e2e4be216f3fbd32879ddfe77379b19f74286644531ed700ad99a03c037a9075  test/curator-git-delivery.test.mjs
+5fbba47ac088ed463beea3179c238cf770c692c8a36ad52693deb8002557ff3d  test/curator-git-proof.test.mjs
+cd9b7cd8514f2105f2850da892666919e31ce05ec08f696d904957f3eebd8fb5  test/curator-git-resume.test.mjs
+f6e3f9016d69b4a7610039677c5db35f9c57ddc461553851b1aa311ebae6677e  test/fixtures/parallel.mjs
+cd1ca732061599ef2cf858c331d1eb6f693edcb1ac83d8b806dc936d50faae13  test/system-curator-recovery.test.mjs
+python3 - <<'PY'
+from pathlib import Path
+import hashlib, re, subprocess
+p=Path('docs/plans/2026-12-24-curator-git-recovery.progress.md')
+links=re.findall(r'\]\(([^)#]+)',p.read_text())
+assert links and all((p.parent/link).exists() for link in links),[l for l in links if not (p.parent/l).exists()]
+print('ok 1 - previous local links', len(links))
+n=0
+for task,sha,logs in [('proof','2583057',['task1']),('delivery','93c713c',['task2-final']),('resume','1f94ab2',['task3']),('e2e','ecba4d4',['series-1','series-2','series-3','service','visual'])]:
+ for name in logs:
+  text=Path('docs/evidence/2026-12-24-curator-git-'+task+'/'+name+'.log').read_text()
+  assert 'exit=0' in text
+  checks=dict(re.findall('^# (tests|pass|fail|skipped|todo|cancelled) (\\d+)$',text,re.M))
+  assert int(checks['tests'])>0 and checks['tests']==checks['pass'] and all(checks[k]=='0' for k in ('fail','skipped','todo','cancelled'))
+  for h,src in re.findall('^([0-9a-f]{64})  ((?:lib|test|scripts|web)/.+)$',text,re.M):
+   assert hashlib.sha256(subprocess.check_output(['git','show',sha+':'+src])).hexdigest()==h,src
+   n+=1
+  print(sha,name,checks['tests'],checks['pass'])
+assert n==54,n
+print('ok 2 - verified stage hashes',n)
+screens=list(Path('docs/evidence/2026-12-24-curator-git-e2e').glob('*.png'))
+assert len(screens)==10
+for f in screens:
+ b=f.read_bytes()
+ assert b.startswith(b'\x89PNG\r\n\x1a\n') and int.from_bytes(b[16:20],'big')==int(f.stem.split('-')[-1])
+print('ok 3 - screenshot sizes',len(screens))
+PY
+ok 1 - previous local links 128
+2583057 task1 76 76
+93c713c task2-final 104 104
+1f94ab2 task3 45 45
+ecba4d4 series-1 5 5
+ecba4d4 series-2 5 5
+ecba4d4 series-3 5 5
+ecba4d4 service 14 14
+ecba4d4 visual 1 1
+ok 2 - verified stage hashes 54
+ok 3 - screenshot sizes 10
+Thu Dec 24 13:11:31 UTC 2026
+exit=0

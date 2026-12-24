@@ -86,6 +86,7 @@ while test -e "../sending-$name"; do sleep 0.02; done
 if test -e "../fail-$name"; then echo '[remote rejected]' >&2; exit 1; fi
 for spec do :; done
 case "$spec" in *:refs/heads/main) ;; *) exit 1;; esac
+case "$spec" in *'^{commit}:'*) spec=$(/usr/bin/git rev-parse --verify "\${spec%%:*}"):\${spec#*:};; esac
 exec /usr/bin/git -C "$GIT_CONFIG_VALUE_0" fetch -q "$PWD" "$spec"
 `);
   if (cfg.workers) migrateWorkerState(cfg);

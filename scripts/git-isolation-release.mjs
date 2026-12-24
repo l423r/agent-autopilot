@@ -22,8 +22,11 @@ const checkout = '/root/agent-autopilot';
 const journal = '/var/lib/agent-autopilot-git-isolation';
 const installed = '/var/lib/agent-autopilot-control-launch/package/next';
 const base = '4f077261e0285d0bd5c0bc838124d5bc9463bf832fb0c3199e449056827a6ef2';
-const overlays = ['dispatcher', 'evening-queue', 'test-postgres-guard', 'git-delivery', 'now', 'plan', 'plan-intake', 'queue', 'runner', 'worker-git',
-  'worker-panel', 'worker-resources', 'worker-snapshot', 'worker-state', 'worker-transfer'].map(name => 'lib/' + name + '.mjs');
+const overlays = ['scripts/system-curator.mjs',
+  ...['dispatcher', 'evening-queue', 'test-postgres-guard', 'git-delivery', 'now', 'plan', 'plan-intake', 'queue', 'runner',
+    'git-recovery', 'system-curator', 'system-curator-git', 'system-curator-recovery', 'memory-sources', 'worker-controls',
+    'worker-git', 'worker-panel', 'worker-resources', 'worker-snapshot', 'worker-state', 'worker-transfer']
+    .map(name => 'lib/' + name + '.mjs')];
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = path => readFileSync(path, 'utf8');
@@ -72,6 +75,7 @@ export function build(old, dir, expected) {
   copy(old, previous);
   check(digest(previous) === expected, 'base-changed');
   copy(previous, next);
+  mkdir(join(next, 'scripts'));
   const inputs = {};
   for (const name of [...overlays, script]) {
     const bytes = regular(join(root, name));
@@ -79,7 +83,6 @@ export function build(old, dir, expected) {
     if (name !== script) writeFileSync(join(next, name), bytes, { mode: 0o600 });
   }
   copy(next, executor);
-  mkdir(join(executor, 'scripts'));
   copy(join(root, script), join(executor, script));
   check(sha(regular(join(executor, script))) === inputs[script], 'package-changed');
   const version = sha(JSON.stringify({ base, node: process.version, inputs }));

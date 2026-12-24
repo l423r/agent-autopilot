@@ -1,0 +1,66 @@
+Thu Dec 24 13:06:05 UTC 2026
+ecba4d4107d7961c34eeb0e255a64c039ba101aa
+git version 2.43.0
+v22.23.3
+10.9.9
+Google Chrome for Testing 156.0.8078.4
+Source checkout, no build. Local temporary fixtures. Unset ambient AUTOPILOT_*; NO_COLOR=1. Git protocols: file
+ M test/curator-git-delivery.test.mjs
+ M test/curator-git-proof.test.mjs
+ M test/curator-git-resume.test.mjs
+ M test/system-curator-recovery.test.mjs
+08f21caf627cd14f42bab73bf281640432a4587aa705db25141138ea886c4747  test/curator-git-delivery.test.mjs
+5fbba47ac088ed463beea3179c238cf770c692c8a36ad52693deb8002557ff3d  test/curator-git-proof.test.mjs
+869a6e5954bbf7a544d177b8b4f4cbf3207f5d1c6f1bc766efcc2af428905d04  test/curator-git-resume.test.mjs
+cd1ca732061599ef2cf858c331d1eb6f693edcb1ac83d8b806dc936d50faae13  test/system-curator-recovery.test.mjs
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='grant revoked' test/curator-git-proof.test.mjs
+TAP version 13
+# Subtest: a report grant revoked during execution cannot be restored retroactively
+not ok 1 - a report grant revoked during execution cannot be restored retroactively
+  ---
+  duration_ms: 3759.218259
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-proof.test.mjs:100:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + {
+    +   base: '7df008c9911a7b08ac1fdcb08ca43142e7e279a4',
+    +   head: '37be4ccc96cbf8da404ba3c3f0b0640394977bbe',
+    +   runId: '5ffa5814-2054-42cd-8816-c3988caac2e4',
+    +   tip: '7df008c9911a7b08ac1fdcb08ca43142e7e279a4',
+    +   transfers: [
+    +     'f308c983-779d-41dd-b8d6-9d3c94df98e4'
+    +   ]
+    + }
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    base: '7df008c9911a7b08ac1fdcb08ca43142e7e279a4'
+    head: '37be4ccc96cbf8da404ba3c3f0b0640394977bbe'
+    tip: '7df008c9911a7b08ac1fdcb08ca43142e7e279a4'
+    runId: '5ffa5814-2054-42cd-8816-c3988caac2e4'
+    transfers:
+      0: 'f308c983-779d-41dd-b8d6-9d3c94df98e4'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d9cb2867-2d26-4c9c-8d05-a33656c5177a/test/curator-git-proof.test.mjs:110:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4191.235712
+Thu Dec 24 13:06:09 UTC 2026
+exit=1

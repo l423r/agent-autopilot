@@ -1,0 +1,657 @@
+Thu Dec 24 13:09:50 UTC 2026
+ecba4d4107d7961c34eeb0e255a64c039ba101aa
+git version 2.43.0
+v22.23.3
+10.9.9
+Google Chrome for Testing 156.0.8078.4
+Source checkout, no build. Local temporary fixtures. Unset ambient AUTOPILOT_*; NO_COLOR=1. Git protocols: file
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/git-recovery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M scripts/system-curator.mjs
+ M test/curator-git-delivery.test.mjs
+ M test/curator-git-proof.test.mjs
+ M test/curator-git-resume.test.mjs
+ M test/fixtures/parallel.mjs
+ M test/system-curator-recovery.test.mjs
+266397ce89feb55c92fb2d4e9b5a8fa3b4460e12647e68d77f112855ec42dfaf  lib/dispatcher.mjs
+ce7124e4a88c899d0303421834c1be770965c2975772ec0761070d4ab1bd279b  lib/git-delivery.mjs
+270359c3f6eb59eb80d32652c5d7ce047bd3f605c7f0da6eb8a4d9b3523fe389  lib/git-recovery.mjs
+fbeec79c9aa8247dd5bc9ca395f9847679a377e65cd145009058c8141b748e64  lib/queue.mjs
+a5568052839421ad60e99e923e6ffcb124e36b7c16568fa9fa63ef2c075b1922  lib/runner.mjs
+f529e316b3be48660982223fc470f348c656d6f97bfc6d82cbe59beca813f4f1  lib/worker-controls.mjs
+1a70d4e673c8dcbcd8ed60a0a7cf817bf39fe45d4b219d3b8f973155f14b92b2  lib/worker-panel.mjs
+9ac96b2556c70c3613f6fbbe764f864fe5d08ad957aed9cd0f7dadd7d52797f0  scripts/system-curator.mjs
+e2e4be216f3fbd32879ddfe77379b19f74286644531ed700ad99a03c037a9075  test/curator-git-delivery.test.mjs
+5fbba47ac088ed463beea3179c238cf770c692c8a36ad52693deb8002557ff3d  test/curator-git-proof.test.mjs
+cd9b7cd8514f2105f2850da892666919e31ce05ec08f696d904957f3eebd8fb5  test/curator-git-resume.test.mjs
+f6e3f9016d69b4a7610039677c5db35f9c57ddc461553851b1aa311ebae6677e  test/fixtures/parallel.mjs
+cd1ca732061599ef2cf858c331d1eb6f693edcb1ac83d8b806dc936d50faae13  test/system-curator-recovery.test.mjs
+TMPDIR=/var/tmp TZ=UTC node --test --test-concurrency=2 test/curator-git-proof.test.mjs test/curator-git-delivery.test.mjs test/curator-git-resume.test.mjs test/curator-git-e2e.test.mjs test/system-curator-recovery.test.mjs test/system-curator-service.test.mjs test/system-curator-web.test.mjs test/worker-state.test.mjs test/queue.test.mjs test/git-delivery.test.mjs test/web-workers.test.mjs
+TAP version 13
+# Subtest: question cannot hide ahead, wake contains only an id even while another project runs
+ok 1 - question cannot hide ahead, wake contains only an id even while another project runs
+  ---
+  duration_ms: 3411.938693
+  type: 'test'
+  ...
+# Subtest: only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree
+ok 2 - only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree
+  ---
+  duration_ms: 5221.626964
+  type: 'test'
+  ...
+# Subtest: missing permission or stale wake does not grant Git access
+ok 3 - missing permission or stale wake does not grant Git access
+  ---
+  duration_ms: 6712.378642
+  type: 'test'
+  ...
+# Subtest: two signals during send retain exclusive ownership against review until the group exits
+ok 4 - two signals during send retain exclusive ownership against review until the group exits
+  ---
+  duration_ms: 5206.066326
+  type: 'test'
+  ...
+# Subtest: equal upstream needs proof and zero sends, malformed recovery receipts fail closed
+ok 5 - equal upstream needs proof and zero sends, malformed recovery receipts fail closed
+  ---
+  duration_ms: 3901.184443
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: before
+ok 6 - bounded delivery across ticks and restart: before
+  ---
+  duration_ms: 7111.902602
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: lost
+ok 7 - bounded delivery across ticks and restart: lost
+  ---
+  duration_ms: 5924.767677
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: crash
+ok 8 - bounded delivery across ticks and restart: crash
+  ---
+  duration_ms: 5643.290772
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: offline
+ok 9 - bounded delivery across ticks and restart: offline
+  ---
+  duration_ms: 7662.596523
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: unknown
+ok 10 - bounded delivery across ticks and restart: unknown
+  ---
+  duration_ms: 4822.734874
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: reject
+ok 11 - bounded delivery across ticks and restart: reject
+  ---
+  duration_ms: 4673.589115
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: unavailable
+ok 12 - bounded delivery across ticks and restart: unavailable
+  ---
+  duration_ms: 5512.503012
+  type: 'test'
+  ...
+# Subtest: pauses, a shared resource, busy Git and stale state defer without losing the incident
+ok 13 - pauses, a shared resource, busy Git and stale state defer without losing the incident
+  ---
+  duration_ms: 7975.921012
+  type: 'test'
+  ...
+# Subtest: existing staged changes survive, new index or owner edits defer delivery
+ok 14 - existing staged changes survive, new index or owner edits defer delivery
+  ---
+  duration_ms: 8697.004128
+  type: 'test'
+  ...
+# Subtest: change during live probe: owner
+ok 15 - change during live probe: owner
+  ---
+  duration_ms: 3895.531823
+  type: 'test'
+  ...
+# Subtest: change during live probe: disable
+ok 16 - change during live probe: disable
+  ---
+  duration_ms: 3995.39868
+  type: 'test'
+  ...
+# Subtest: change during live probe: destination
+ok 17 - change during live probe: destination
+  ---
+  duration_ms: 4118.03916
+  type: 'test'
+  ...
+# Subtest: change during live probe: state
+ok 18 - change during live probe: state
+  ---
+  duration_ms: 3705.675826
+  type: 'test'
+  ...
+# Subtest: refuse history: behind
+ok 19 - refuse history: behind
+  ---
+  duration_ms: 3995.357061
+  type: 'test'
+  ...
+# Subtest: refuse history: diverged
+ok 20 - refuse history: diverged
+  ---
+  duration_ms: 3769.245513
+  type: 'test'
+  ...
+# Subtest: refuse history: foreign
+ok 21 - refuse history: foreign
+  ---
+  duration_ms: 3695.351875
+  type: 'test'
+  ...
+# Subtest: refuse history: read-mismatch
+ok 22 - refuse history: read-mismatch
+  ---
+  duration_ms: 4159.892761
+  type: 'test'
+  ...
+# Subtest: a second URL rewrite cannot redirect the pinned delivery alias
+ok 23 - a second URL rewrite cannot redirect the pinned delivery alias
+  ---
+  duration_ms: 3854.280232
+  type: 'test'
+  ...
+# Subtest: a branch named like the approved SHA cannot select a different source ref
+ok 24 - a branch named like the approved SHA cannot select a different source ref
+  ---
+  duration_ms: 4536.304181
+  type: 'test'
+  ...
+# Subtest: a pause on the question that owns the transfer defers sending until resumed
+ok 25 - a pause on the question that owns the transfer defers sending until resumed
+  ---
+  duration_ms: 5289.62329
+  type: 'test'
+  ...
+# Subtest: a live dispatcher still handles a fresh wake after changing the primary plan
+ok 26 - a live dispatcher still handles a fresh wake after changing the primary plan
+  ---
+  duration_ms: 4673.710101
+  type: 'test'
+  ...
+# Subtest: the already running dispatcher handles the wake without restarting or running an executor
+ok 27 - the already running dispatcher handles the wake without restarting or running an executor
+  ---
+  duration_ms: 4958.405416
+  type: 'test'
+  ...
+# Subtest: dispatcher rechecks critical capacity after the observer wakes it
+ok 28 - dispatcher rechecks critical capacity after the observer wakes it
+  ---
+  duration_ms: 3542.345682
+  type: 'test'
+  ...
+# Subtest: disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+ok 29 - disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+  ---
+  duration_ms: 4494.091531
+  type: 'test'
+  ...
+# Subtest: unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+ok 30 - unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+  ---
+  duration_ms: 5023.003871
+  type: 'test'
+  ...
+# Subtest: real transfer conflict keeps both edits for review without a send or automatic retry
+ok 31 - real transfer conflict keeps both edits for review without a send or automatic retry
+  ---
+  duration_ms: 2741.859577
+  type: 'test'
+  ...
+# Subtest: two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+ok 32 - two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+  ---
+  duration_ms: 10191.125277
+  type: 'test'
+  ...
+# Subtest: Chromium owner overview before the block, on refusal and after recovery links to the open task
+ok 33 - Chromium owner overview before the block, on refusal and after recovery links to the open task
+  ---
+  duration_ms: 28797.904985
+  type: 'test'
+  ...
+# Chromium 156.0.8078.4
+# Subtest: dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn
+ok 34 - dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn
+  ---
+  duration_ms: 3184.072957
+  type: 'test'
+  ...
+# Task 9 needs-decision/skipped, checkout removed, Task 8 ahead, one executor invocation
+# Retained proof fields: source, target, index, dirty, files, transfer
+# Subtest: live base and equal HEAD both require a complete chain and leave the question open
+ok 35 - live base and equal HEAD both require a complete chain and leave the question open
+  ---
+  duration_ms: 4495.079596
+  type: 'test'
+  ...
+# Subtest: journal alone is sufficient, including a linear transfer of two commits
+ok 36 - journal alone is sufficient, including a linear transfer of two commits
+  ---
+  duration_ms: 3552.938365
+  type: 'test'
+  ...
+# Subtest: reject a transferred source even after external synchronization
+ok 37 - reject a transferred source even after external synchronization
+  ---
+  duration_ms: 3195.458631
+  type: 'test'
+  ...
+# Subtest: reject a transferred partial checkbox even after external synchronization
+ok 38 - reject a transferred partial checkbox even after external synchronization
+  ---
+  duration_ms: 3400.62679
+  type: 'test'
+  ...
+# Subtest: reject a transferred unapproved log even after external synchronization
+ok 39 - reject a transferred unapproved log even after external synchronization
+  ---
+  duration_ms: 3400.19645
+  type: 'test'
+  ...
+# Subtest: reject a transferred empty foreign insertion even after external synchronization
+ok 40 - reject a transferred empty foreign insertion even after external synchronization
+  ---
+  duration_ms: 3451.702727
+  type: 'test'
+  ...
+# Subtest: a report needs the same explicit owner grant at verification
+ok 41 - a report needs the same explicit owner grant at verification
+  ---
+  duration_ms: 3036.71851
+  type: 'test'
+  ...
+# Subtest: a report grant revoked during execution cannot be restored retroactively
+ok 42 - a report grant revoked during execution cannot be restored retroactively
+  ---
+  duration_ms: 3380.961644
+  type: 'test'
+  ...
+# Subtest: foreign journal append by the same author before reservation is not a transfer
+ok 43 - foreign journal append by the same author before reservation is not a transfer
+  ---
+  duration_ms: 3069.46289
+  type: 'test'
+  ...
+# Subtest: split destinations require the same live read and write tips
+ok 44 - split destinations require the same live read and write tips
+  ---
+  duration_ms: 3855.582702
+  type: 'test'
+  ...
+# Subtest: restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+ok 45 - restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+  ---
+  duration_ms: 6478.517315
+  type: 'test'
+  ...
+# Subtest: interruption between review and retry rolls back both, restart cannot grant the same retry twice
+ok 46 - interruption between review and retry rolls back both, restart cannot grant the same retry twice
+  ---
+  duration_ms: 7003.874073
+  type: 'test'
+  ...
+# Subtest: second ahead on the requeued task cannot cause another send or automatic retry
+ok 47 - second ahead on the requeued task cannot cause another send or automatic retry
+  ---
+  duration_ms: 6727.452043
+  type: 'test'
+  ...
+# Subtest: changed plan after atomic retry and before assignment cannot turn it into a deployment
+ok 48 - changed plan after atomic retry and before assignment cannot turn it into a deployment
+  ---
+  duration_ms: 5687.181414
+  type: 'test'
+  ...
+# Subtest: queued retry rechecks destination before reservation
+ok 49 - queued retry rechecks destination before reservation
+  ---
+  duration_ms: 5881.056005
+  type: 'test'
+  ...
+# Subtest: queued retry rechecks control before reservation
+ok 50 - queued retry rechecks control before reservation
+  ---
+  duration_ms: 5602.08302
+  type: 'test'
+  ...
+# Subtest: queued retry rechecks owner edits before reservation
+ok 51 - queued retry rechecks owner edits before reservation
+  ---
+  duration_ms: 5966.62296
+  type: 'test'
+  ...
+# Subtest: confirmed receipt never authorizes a send or release after upstream moves
+ok 52 - confirmed receipt never authorizes a send or release after upstream moves
+  ---
+  duration_ms: 5285.330583
+  type: 'test'
+  ...
+# Subtest: queued retry checks the read tip even when the write tip is unchanged
+ok 53 - queued retry checks the read tip even when the write tip is unchanged
+  ---
+  duration_ms: 5761.428768
+  type: 'test'
+  ...
+# Subtest: queued retry checks control at the child gate after a slow probe
+ok 54 - queued retry checks control at the child gate after a slow probe
+  ---
+  duration_ms: 6236.584444
+  type: 'test'
+  ...
+# Subtest: old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+ok 55 - old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+  ---
+  duration_ms: 10875.565808
+  type: 'test'
+  ...
+# Subtest: owner review and stale version supersede a wake without granting retry
+ok 56 - owner review and stale version supersede a wake without granting retry
+  ---
+  duration_ms: 6150.563199
+  type: 'test'
+  ...
+# Subtest: exclusive task cannot opt into automatic retry through plan text
+ok 57 - exclusive task cannot opt into automatic retry through plan text
+  ---
+  duration_ms: 5125.630927
+  type: 'test'
+  ...
+# Subtest: one addressed owner notice and journal link for a successful retry, without plan text or credentials
+ok 58 - one addressed owner notice and journal link for a successful retry, without plan text or credentials
+  ---
+  duration_ms: 7118.387013
+  type: 'test'
+  ...
+# Subtest: owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery
+ok 59 - owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery
+  ---
+  duration_ms: 9343.370416
+  type: 'test'
+  ...
+# Subtest: a running panel denies guest review when recovery was enabled after startup
+ok 60 - a running panel denies guest review when recovery was enabled after startup
+  ---
+  duration_ms: 6633.299917
+  type: 'test'
+  ...
+# Subtest: unproven delivery needs manual comparison and emits one refusal without remote data
+ok 61 - unproven delivery needs manual comparison and emits one refusal without remote data
+  ---
+  duration_ms: 4025.777259
+  type: 'test'
+  ...
+# Subtest: damaged worker file does not erase the existing owner monitor or journal
+ok 62 - damaged worker file does not erase the existing owner monitor or journal
+  ---
+  duration_ms: 4579.069791
+  type: 'test'
+  ...
+# Subtest: another project keeps its hold and an assigned retry receipt cannot be consumed twice
+ok 63 - another project keeps its hold and an assigned retry receipt cannot be consumed twice
+  ---
+  duration_ms: 6921.758295
+  type: 'test'
+  ...
+# Subtest: a saved owner decision on the affected task requires manual review
+ok 64 - a saved owner decision on the affected task requires manual review
+  ---
+  duration_ms: 5270.935659
+  type: 'test'
+  ...
+# Subtest: confirm the actual branch after lost
+ok 65 - confirm the actual branch after lost
+  ---
+  duration_ms: 1828.835065
+  type: 'test'
+  ...
+# Subtest: confirm the actual branch after retry
+ok 66 - confirm the actual branch after retry
+  ---
+  duration_ms: 3084.884297
+  type: 'test'
+  ...
+# Subtest: exit zero and a local tracking ref are insufficient to confirm receipt
+ok 67 - exit zero and a local tracking ref are insufficient to confirm receipt
+  ---
+  duration_ms: 1405.882827
+  type: 'test'
+  ...
+# Subtest: do not send a local commit outside the verified chain
+ok 68 - do not send a local commit outside the verified chain
+  ---
+  duration_ms: 817.792258
+  type: 'test'
+  ...
+# Subtest: restart at verified never replays the release
+ok 69 - restart at verified never replays the release
+  ---
+  duration_ms: 2771.9356
+  type: 'test'
+  ...
+# Subtest: restart at ready never replays the release
+ok 70 - restart at ready never replays the release
+  ---
+  duration_ms: 2779.99684
+  type: 'test'
+  ...
+# Subtest: restart at sending never replays the release
+ok 71 - restart at sending never replays the release
+  ---
+  duration_ms: 3869.764769
+  type: 'test'
+  ...
+# Subtest: restart at checking never replays the release
+ok 72 - restart at checking never replays the release
+  ---
+  duration_ms: 2856.301662
+  type: 'test'
+  ...
+# Subtest: restart at retry never replays the release
+ok 73 - restart at retry never replays the release
+  ---
+  duration_ms: 3718.830564
+  type: 'test'
+  ...
+# Subtest: restart at confirmed never replays the release
+ok 74 - restart at confirmed never replays the release
+  ---
+  duration_ms: 2576.106556
+  type: 'test'
+  ...
+# Subtest: restart at blocked never replays the release
+ok 75 - restart at blocked never replays the release
+  ---
+  duration_ms: 2430.49762
+  type: 'test'
+  ...
+# Subtest: restart after acceptance confirms a descendant on the server without a second transfer
+ok 76 - restart after acceptance confirms a descendant on the server without a second transfer
+  ---
+  duration_ms: 2264.093943
+  type: 'test'
+  ...
+# Subtest: two verified plan intake receipts bridge the remote base and assigned revision
+ok 77 - two verified plan intake receipts bridge the remote base and assigned revision
+  ---
+  duration_ms: 2878.078353
+  type: 'test'
+  ...
+# Subtest: delivery retry budget is durable and never consumes a task attempt
+ok 78 - delivery retry budget is durable and never consumes a task attempt
+  ---
+  duration_ms: 3520.019046
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: network
+ok 79 - one actionable blocker in status, journal and notification: network
+  ---
+  duration_ms: 2268.704955
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: unknown
+ok 80 - one actionable blocker in status, journal and notification: unknown
+  ---
+  duration_ms: 2222.937846
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: reject
+ok 81 - one actionable blocker in status, journal and notification: reject
+  ---
+  duration_ms: 1944.133317
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: behind
+ok 82 - one actionable blocker in status, journal and notification: behind
+  ---
+  duration_ms: 1504.916405
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: upstream
+ok 83 - one actionable blocker in status, journal and notification: upstream
+  ---
+  duration_ms: 1803.401015
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: conflict
+ok 84 - one actionable blocker in status, journal and notification: conflict
+  ---
+  duration_ms: 1424.5359
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: dependency
+ok 85 - one actionable blocker in status, journal and notification: dependency
+  ---
+  duration_ms: 1364.701449
+  type: 'test'
+  ...
+# Subtest: legacy pending with checked boxes has no permission to send or replay
+ok 86 - legacy pending with checked boxes has no permission to send or replay
+  ---
+  duration_ms: 2043.981106
+  type: 'test'
+  ...
+# Subtest: disabled transfer and changed endpoint after restart cannot grant a retry
+ok 87 - disabled transfer and changed endpoint after restart cannot grant a retry
+  ---
+  duration_ms: 5049.268141
+  type: 'test'
+  ...
+# Subtest: new blocker survives a crash after finalization and is announced only once
+ok 88 - new blocker survives a crash after finalization and is announced only once
+  ---
+  duration_ms: 2478.338192
+  type: 'test'
+  ...
+# Subtest: history graft cannot hide an unknown parent from delivery checks
+ok 89 - history graft cannot hide an unknown parent from delivery checks
+  ---
+  duration_ms: 1194.464105
+  type: 'test'
+  ...
+# Subtest: registration revoked before the transfer, unrelated project still finishes
+ok 90 - registration revoked before the transfer, unrelated project still finishes
+  ---
+  duration_ms: 3145.441979
+  type: 'test'
+  ...
+# Subtest: a concurrent remote advance invalidates the previously authorized retry
+ok 91 - a concurrent remote advance invalidates the previously authorized retry
+  ---
+  duration_ms: 2773.785355
+  type: 'test'
+  ...
+# Subtest: no delivery probes or retries when automatic transfer is off
+ok 92 - no delivery probes or retries when automatic transfer is off
+  ---
+  duration_ms: 1066.140571
+  type: 'test'
+  ...
+# Subtest: confirmed transfer cannot complete a task reopened before finalization
+ok 93 - confirmed transfer cannot complete a task reopened before finalization
+  ---
+  duration_ms: 2096.062795
+  type: 'test'
+  ...
+# Subtest: a late state report cannot replace evidence or bypass the retry delay
+ok 94 - a late state report cannot replace evidence or bypass the retry delay
+  ---
+  duration_ms: 1590.444504
+  type: 'test'
+  ...
+# Subtest: a changed upstream fetch URL also invalidates a pinned push URL
+ok 95 - a changed upstream fetch URL also invalidates a pinned push URL
+  ---
+  duration_ms: 1733.285585
+  type: 'test'
+  ...
+# Subtest: a transfer cannot proceed after a parallel edit at the last upstream check
+ok 96 - a transfer cannot proceed after a parallel edit at the last upstream check
+  ---
+  duration_ms: 1263.774265
+  type: 'test'
+  ...
+# Subtest: review: hidden index edits during the upstream check stop a shared transfer
+ok 97 - review: hidden index edits during the upstream check stop a shared transfer
+  ---
+  duration_ms: 1442.413376
+  type: 'test'
+  ...
+# Subtest: review: a shared task cannot deliver an ignored submodule
+ok 98 - review: a shared task cannot deliver an ignored submodule
+  ---
+  duration_ms: 1186.684596
+  type: 'test'
+  ...
+# Subtest: 33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin
+ok 99 - 33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin
+  ---
+  duration_ms: 2976.449363
+  type: 'test'
+  ...
+# Subtest: delivery preflight behind
+ok 100 - delivery preflight behind
+  ---
+  duration_ms: 873.256591
+  type: 'test'
+  ...
+# Subtest: delivery preflight split
+ok 101 - delivery preflight split
+  ---
+  duration_ms: 857.430623
+  type: 'test'
+  ...
+# Subtest: delivery preflight changed
+ok 102 - delivery preflight changed
+  ---
+  duration_ms: 1022.279697
+  type: 'test'
+  ...
+# Subtest: delivery preflight transient
+ok 103 - delivery preflight transient
+  ---
+  duration_ms: 2816.721541
+  type: 'test'
+  ...
+Runner exited with SIGTERM after 103 TAP results, no final counters. Session exit=143

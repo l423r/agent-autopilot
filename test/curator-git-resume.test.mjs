@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { recoverAhead } from '../lib/git-recovery.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 import { registerPlan, recordAssignment, updateWorkerState } from '../lib/worker-state.mjs';
 import { controlWorkers } from '../lib/worker-controls.mjs';
 import { panel } from './fixtures/system-curator-panel.mjs';
-import { gitWakeRequest, readSystemCuratorJournal, tick, tickAndNotify, systemCuratorStatus } from '../scripts/system-curator.mjs';
+import { gitWakeRequest, readSystemCuratorJournal, setSystemCuratorEnabled, tick, tickAndNotify, systemCuratorStatus } from '../scripts/system-curator.mjs';
 import { incident } from './fixtures/git-incident.mjs';
 import { git, read } from './fixtures/parallel.mjs';
 
@@ -111,6 +111,26 @@ test('changed plan after atomic retry and before assignment cannot turn it into 
   assert.equal(f.runs().length, 2);
 });
 
+for (const change of ['destination', 'control', 'owner edits']) test('queued retry rechecks ' + change + ' before reservation', async t => {
+  const f = await confirmed(t);
+  await transition(f);
+  const design = f.state().queue.find(id => f.state().plans[id].planPath === 'design.md');
+  workerCommand(f.cfg, f.state().version, { type: 'pause', planId: design });
+  if (change === 'destination') {
+    const other = f.path('other.git');
+    git(f.dir, 'clone', '-q', '--bare', f.bare, other);
+    git(f.dir, 'config', 'remote.origin.url', other);
+    assert.equal(git(other, 'rev-parse', 'main'), f.blocked.revision);
+  } else if (change === 'control') {
+    setSystemCuratorEnabled(f.cfg, false, systemCuratorStatus(f.cfg).version);
+  } else f.put('a/local', 'edited after review');
+  await f.start('once').success();
+  assert.equal(read(f.path('calls')), 'called\n');
+  assert.equal(f.runs().length, 2);
+  assert.equal(f.state().plans[f.blocked.planId].gitRetryOf, f.blocked.runId);
+  assert.equal(read(f.path('sent')), 'a\n');
+});
+
 test('confirmed receipt never authorizes a send or release after upstream moves', async t => {
   const f = await confirmed(t);
   git(f.bare, 'update-ref', 'refs/heads/main', f.base, f.blocked.revision);
@@ -119,6 +139,78 @@ test('confirmed receipt never authorizes a send or release after upstream moves'
   assert.equal(f.tip(), f.base);
   assert.deepEqual(f.state().blocks, f.snapshot.blocks);
   assert.equal(read(f.path('sent')), 'a\n');
+});
+
+test('queued retry refuses a rewind even if the missing tail is a verified intake', async t => {
+  const f = await confirmed(t, { extraIntake: true });
+  await transition(f);
+  assert.equal(f.state().plans[f.blocked.planId].gitRetryOf, f.blocked.runId);
+  git(f.bare, 'update-ref', 'refs/heads/main', f.question.commit, f.blocked.revision);
+  await f.start('once').success();
+  assert.equal(read(f.path('calls')), 'called\n');
+  assert.equal(f.runs().at(-1).blocker, 'ahead');
+  assert.equal(f.runs().at(-1).process, null);
+  assert.equal(f.tip(), f.question.commit);
+  assert.equal(read(f.path('sent')), 'a\n');
+});
+
+test('a rewind during the retried task cannot resend an intake with the new result', async t => {
+  const f = await confirmed(t, { extraIntake: true });
+  await transition(f);
+  f.put('fake', `#!/bin/sh
+set -eu
+echo resumed >> "$(dirname "$0")/calls"
+git -C "$(dirname "$0")/a.git" update-ref refs/heads/main ${f.question.commit} ${f.blocked.revision}
+sed -i 's/\\[ \\]/[x]/' other.md
+echo done >> other.progress.md
+git add other.md other.progress.md
+git commit -qm completed`);
+  await f.start('once').success();
+  const run = f.runs().at(-1);
+  assert.equal(read(f.path('calls')), 'called\nresumed\n');
+  assert.equal(run.result, 'ok');
+  assert.ok(run.commit);
+  assert.equal(read(f.path('sent')), 'a\n');
+  assert.equal(f.tip(), f.question.commit);
+  assert.equal(run.blocker, 'diverged');
+  assert.equal(f.state().blocks[run.planId], run.runId);
+});
+
+test('queued retry checks the read tip even when the write tip is unchanged', async t => {
+  const f = await incident(t, '', { split: true });
+  f.cfg.systemCurator = { recovery: true, gitRecovery: true };
+  f.put('config.json', JSON.stringify(f.cfg));
+  for (const root of [f.bare, f.path('read.git')])
+    git(root, 'fetch', '-q', f.dir, f.blocked.revision + ':refs/heads/main');
+  tick(f.cfg, monitor);
+  await f.start('once').success();
+  await transition(f);
+  assert.equal(f.state().plans[f.blocked.planId].gitRetryOf, f.blocked.runId);
+  git(f.path('read.git'), 'update-ref', 'refs/heads/main', f.base, f.blocked.revision);
+  await f.start('once').success();
+  assert.equal(read(f.path('calls')), 'called\n');
+  assert.equal(f.runs().at(-1).process, null);
+  assert.equal(existsSync(f.path('sent')), false);
+});
+
+test('queued retry checks control at the child gate after a slow probe', async t => {
+  const f = await confirmed(t);
+  await transition(f);
+  f.put('bin/git', `#!/bin/sh
+if test "$1" = push; then exit 1; fi
+if test "$1" = ls-remote; then
+  touch ../probing
+  while ! test -f ../release; do sleep .02; done
+fi
+exec /usr/bin/git "$@"`);
+  const job = f.start('once');
+  try {
+    await f.wait(() => existsSync(f.path('probing')));
+    setSystemCuratorEnabled(f.cfg, false, systemCuratorStatus(f.cfg).version);
+  } finally { f.put('release'); }
+  await job.success();
+  assert.equal(read(f.path('calls')), 'called\n');
+  assert.equal(f.runs().at(-1).process, null);
 });
 
 test('old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block', async t => {
@@ -263,6 +355,22 @@ test('owner sees a concrete refusal and guest, anonymous, TCP and phone cannot r
   assert.equal((await request('workers/command', authorization, review)).status, 200);
   assert.equal(f.state().blocks[planId], undefined);
   assert.throws(() => controlWorkers(f.cfg, { ...review, type: 'retry', version: f.state().version }, { phoneId: 'phone' }));
+});
+
+test('a running panel denies guest review when recovery was enabled after startup', async t => {
+  const f = await incident(t, '');
+  f.cfg.reloadWorkers = () => JSON.parse(read(f.path('config.json')));
+  const { url, guestAuthorization, authorization, origin } = await panel(t, { recovery: true, instance: f });
+  f.put('config.json', JSON.stringify({ ...f.cfg, systemCurator: { ...f.cfg.systemCurator, gitRecovery: true } }));
+  const { planId, taskId } = f.blocked;
+  const version = f.state().version;
+  const review = auth => fetch(url + 'api/workers/command', {
+    method: 'POST', headers: { authorization: auth, origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'review', planId, taskId, version }),
+  });
+  assert.equal((await review(guestAuthorization)).status, 403);
+  assert.equal(f.state().version, version);
+  assert.equal((await review(authorization)).status, 200);
 });
 
 test('unproven delivery needs manual comparison and emits one refusal without remote data', async t => {

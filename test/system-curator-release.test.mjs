@@ -24,6 +24,11 @@ async function api() {
   return curator;
 }
 
+test('the historical observer loads with the matching release libraries', async () => {
+  const observer = await import(join(releaseRoot, 'scripts/system-curator.mjs'));
+  assert.equal(typeof observer.tickAndNotify, 'function');
+});
+
 test('local decision policy stays pinned to the daemon without becoming an operator input', async t => {
   const { build, previousFixture, verify, pairBase } = await api();
   const home = temp(t), dir = join(home, 'release'), old = previousFixture(home);
