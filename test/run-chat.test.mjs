@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { PNG } from 'pngjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
@@ -103,7 +104,7 @@ test('сводка только в разрешённом проекте, зак
   const read = await api(view, undefined, 200, guest);
   assert.equal(read.run.runId, key.runId);
   assert.doesNotMatch(JSON.stringify(read), /links|chatId|entries|projectDir|plan.md|journal|newChat/);
-  const image = Buffer.from('local fixture');
+  const image = PNG.sync.write(new PNG({ width: 1, height: 1, fill: true }));
   const upload = 'api/upload' + query({ ...scope, version: h.version });
   const imageHeaders = { 'content-type': 'image/png' };
   const { id } = await api(upload, image, 200, imageHeaders);

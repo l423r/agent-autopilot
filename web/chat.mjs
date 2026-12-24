@@ -381,7 +381,7 @@ function fileChat({
 
   // Kept outside start/answer so neither a saved session, a compaction,
   // steering nor a CLI compatibility retry can turn this into a write.
-  function discuss(text, emit, { id, requestId, answer, evidence }) {
+  function discuss(text, emit, { id, requestId, answer, evidence, images = [] }) {
     if (running) throw new Error('busy');
     guard(() => {
       requireIdle(dir);
@@ -389,15 +389,16 @@ function fileChat({
       // In-process request. A weak record blocks maintenance while the
       // panel is alive but cannot authorize orphan recovery to signal it.
       writeFileSync(pidFile, process.pid + ' unknown ' + processIdentity(process.pid).startTime, { mode: 0o600 });
-      try { append('user', text, { mode: 'discussion', requestId }); }
+      try { append('user', text, { mode: 'discussion', requestId, ...(images.length && { images }) }); }
       catch (error) { rmSync(pidFile, { force: true }); throw error; }
     });
     running = true;
     discussion = new AbortController();
     const { signal } = discussion;
     return answer(signal).catch(() => null).then(reply => {
-      const error = signal.aborted ? 'Остановлено кнопкой «Стоп».'
+      const failure = signal.aborted ? 'Остановлено кнопкой «Стоп».'
         : !reply ? 'Не удалось получить ответ без изменений. Сообщение сохранено в истории.' : null;
+      const error = failure && images.length ? failure + ' Получение изображения моделью не подтверждено.' : failure;
       const source = evidence ? { source: 'journal', evidence } : {};
       guard(() => append(error ? 'error' : 'assistant', error ?? reply, { mode: 'discussion', ...source }));
       emit({ type: error ? 'error' : 'done', text: error ?? reply, ...source });

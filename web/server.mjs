@@ -7,6 +7,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runSnapshot } from './run-chat.mjs';
 import { chatRoutes } from './chat-routes.mjs';
 import { fetchLimits, fetchCodexLimits } from './limits.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
@@ -323,6 +324,19 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
           topic.projectId === body.projectId && topic.chatId === body.chatId && !topic.trashedAt);
         if ('chatId' in body && !topic)
           throw Object.assign(new Error('Тема не найдена'), { status: 404 });
+        if (topic?.workerRun) {
+          if (req.headers['sec-fetch-site'] === 'cross-site'
+            || (req.headers.origin ?? owner.proxyOrigin) !== owner.proxyOrigin) fail(403, 'Недопустимый источник запроса');
+          const run = runSnapshot(policy, project, topic.workerRun, Date.now());
+          if (body.planId !== run.planId) fail(404, 'План не найден');
+          if (write && (topic.archived || body.decisionId !== run.runId || body.taskId !== run.taskId))
+            fail(409, 'Тема или запуск изменились. Проверьте вопрос.');
+          if (!write) {
+            const { pending, history } = planDecision(policy, project, body, false);
+            return { pending: pending?.runId === run.runId ? pending : null,
+              history: history.filter(item => item.id === run.runId) };
+          }
+        }
         if (body.type === 'discuss') {
           if (!discussDecision) throw Object.assign(new Error('Обновите пульт и диспетчер'), { status: 503 });
           const { planTitle, taskTitle } = discussDecision(policy, project, body);

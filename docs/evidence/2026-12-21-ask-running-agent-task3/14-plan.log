@@ -1,0 +1,215 @@
+TZ=UTC node --test test/run-chat-actions.test.mjs test/chat-steer-api.test.mjs test/web-share-image.test.mjs
+Thu Dec 24 16:44:23 UTC 2026
+Linux x86_64
+v22.23.3
+HOME=./logs/task3-home TMPDIR=./logs/t (package.json type commonjs) CHROMIUM_BIN=./logs/t/chromium-local (/usr/bin/chromium with TMPDIR=.) TZ=UTC local fixtures, source, no build
+f120e45f61d776429ade7d68c03383d574c44bbd
+ M test/run-chat.test.mjs
+ M web/chat-discussion.mjs
+ M web/chat-queue.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/index.html
+ M web/server.mjs
+ M web/uploads.mjs
+?? test/run-chat-actions.test.mjs
+2bd7e9662c2421f42b4d49436d8e5269a76b9073a2be529d7184504735462d9c  test/run-chat-actions.test.mjs
+cecefa2464792c914c8a4828555a4f733f9798cb84c2e9784862a989d23e94e1  test/run-chat.test.mjs
+cac5bf641c272a26072176e59df3bcf73ec7c9f842905fb01eb0fdafb03769ab  web/chat-discussion.mjs
+ede4a9983564238071374755b06c97c524d7222afe969ac9e649416ceef1405f  web/chat-queue.mjs
+7cac2b2afdd443ac651d986e3b1276cd75bd6b9161955f4831a6f5a02f8fe3d6  web/chat-routes.mjs
+902fc2cc6f4e7c16f90fc49be33703455097d87603c4199d42de2dd99e0f37ee  web/chat.mjs
+4800cba5ac23c0a78872aa289d7dd2907f6f5e88d041cde1de81521231b422f9  web/index.html
+725d7e07fbf48cdf8f44f35853edfd3342b8909fb44b0904ab846e42a68ab650  web/server.mjs
+145831f558737a0fd021596d9fc483bc4a6bc2cce38fa49c042980d2b9d1a2c8  web/uploads.mjs
+TAP version 13
+# Subtest: steers have their own ordered history and SSE entries, search hits and branch point
+ok 1 - steers have their own ordered history and SSE entries, search hits and branch point
+  ---
+  duration_ms: 1141.338088
+  type: 'test'
+  ...
+# Subtest: restart preserves legacy IDs and resolves interrupted delivery once without replay
+ok 2 - restart preserves legacy IDs and resolves interrupted delivery once without replay
+  ---
+  duration_ms: 396.9815
+  type: 'test'
+  ...
+# Subtest: compaction keeps whole turns, short clarifications and the original question’s memory boundary
+ok 3 - compaction keeps whole turns, short clarifications and the original question’s memory boundary
+  ---
+  duration_ms: 16.759088
+  type: 'test'
+  ...
+# Subtest: two devices share one pending request, serialize the next, and replay receipts across runs
+ok 4 - two devices share one pending request, serialize the next, and replay receipts across runs
+  ---
+  duration_ms: 1219.415213
+  type: 'test'
+  ...
+# Subtest: stop with a pending and a queued request cannot forward either into another topic or turn
+ok 5 - stop with a pending and a queued request cannot forward either into another topic or turn
+  ---
+  duration_ms: 850.420883
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: lost
+ok 6 - delivery result survives retries without another RPC: lost
+  ---
+  duration_ms: 427.48139
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: ended
+ok 7 - delivery result survives retries without another RPC: ended
+  ---
+  duration_ms: 433.867199
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: wrong
+ok 8 - delivery result survives retries without another RPC: wrong
+  ---
+  duration_ms: 519.124789
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: reject
+ok 9 - delivery result survives retries without another RPC: reject
+  ---
+  duration_ms: 532.869557
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: unsupported
+ok 10 - delivery result survives retries without another RPC: unsupported
+  ---
+  duration_ms: 540.205553
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: internal
+ok 11 - delivery result survives retries without another RPC: internal
+  ---
+  duration_ms: 526.160486
+  type: 'test'
+  ...
+# Subtest: /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+ok 12 - /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+  ---
+  duration_ms: 4726.0234
+  type: 'test'
+  ...
+# Subtest: /pult/ general chat exposes unsupported steering without retrying as a new message
+ok 13 - /pult/ general chat exposes unsupported steering without retrying as a new message
+  ---
+  duration_ms: 4519.505149
+  type: 'test'
+  ...
+# Subtest: completed general turn offers a separate message while the process is still closing
+ok 14 - completed general turn offers a separate message while the process is still closing
+  ---
+  duration_ms: 560.023934
+  type: 'test'
+  ...
+# Subtest: steering in general requires an explicit address even for legacy chat
+ok 15 - steering in general requires an explicit address even for legacy chat
+  ---
+  duration_ms: 4289.592188
+  type: 'test'
+  ...
+# Subtest: confirmed steer has the same message version in worker memory and panel history
+ok 16 - confirmed steer has the same message version in worker memory and panel history
+  ---
+  duration_ms: 541.912995
+  type: 'test'
+  ...
+# Subtest: снимок и текст получает только обсуждение запуска, повтор после обрыва не отправляет их дважды
+ok 17 - снимок и текст получает только обсуждение запуска, повтор после обрыва не отправляет их дважды
+  ---
+  duration_ms: 4425.368415
+  type: 'test'
+  ...
+# Subtest: проверяем байты, размер и доступ к снимку до отправки
+ok 18 - проверяем байты, размер и доступ к снимку до отправки
+  ---
+  duration_ms: 4167.570686
+  type: 'test'
+  ...
+# Subtest: телефон и ПК показывают снимок, дают убрать, повторить загрузку и обсудить после потери подтверждения
+ok 19 - телефон и ПК показывают снимок, дают убрать, повторить загрузку и обсудить после потери подтверждения
+  ---
+  duration_ms: 8303.00077
+  type: 'test'
+  ...
+# Subtest: передача требует согласия на отдельную очередь, привязана к запуску и не дублирует поручение
+ok 20 - передача требует согласия на отдельную очередь, привязана к запуску и не дублирует поручение
+  ---
+  duration_ms: 4684.478429
+  type: 'test'
+  ...
+# Subtest: передача с телефона показывает получателя и срок, отмена сохраняет черновик, подтверждение даёт ссылку на очередь
+ok 21 - передача с телефона показывает получателя и срок, отмена сохраняет черновик, подтверждение даёт ссылку на очередь
+  ---
+  duration_ms: 6501.656117
+  type: 'test'
+  ...
+# Subtest: решение в теме принадлежит только её запуску, два устройства дают один успех и конфликт
+ok 22 - решение в теме принадлежит только её запуску, два устройства дают один успех и конфликт
+  ---
+  duration_ms: 4473.520779
+  type: 'test'
+  ...
+# Subtest: решение в браузере показывает варианты, закрытие не снимает ожидание, сохраняется только явный ответ
+ok 23 - решение в браузере показывает варианты, закрытие не снимает ожидание, сохраняется только явный ответ
+  ---
+  duration_ms: 6378.049054
+  type: 'test'
+  ...
+# Subtest: share-image: копирует картинку в загрузки и печатает Markdown-строку
+ok 24 - share-image: копирует картинку в загрузки и печатает Markdown-строку
+  ---
+  duration_ms: 375.340082
+  type: 'test'
+  ...
+# Subtest: share-image: .JPEG сохраняется как .jpg — такие пути понимает пульт
+ok 25 - share-image: .JPEG сохраняется как .jpg — такие пути понимает пульт
+  ---
+  duration_ms: 407.926138
+  type: 'test'
+  ...
+# Subtest: share-image: скобки и переводы строк в подписи не ломают Markdown
+ok 26 - share-image: скобки и переводы строк в подписи не ломают Markdown
+  ---
+  duration_ms: 501.739263
+  type: 'test'
+  ...
+# Subtest: share-image: не картинка, пустой и слишком большой файл — код 1 и сообщение
+ok 27 - share-image: не картинка, пустой и слишком большой файл — код 1 и сообщение
+  ---
+  duration_ms: 1873.439761
+  type: 'test'
+  ...
+# Subtest: share-image: сохраняет старые загрузки после 200 файлов
+ok 28 - share-image: сохраняет старые загрузки после 200 файлов
+  ---
+  duration_ms: 382.65694
+  type: 'test'
+  ...
+# Subtest: правила: планировщик показывает картинки через share-image (planner-prompt и README)
+ok 29 - правила: планировщик показывает картинки через share-image (planner-prompt и README)
+  ---
+  duration_ms: 3.890275
+  type: 'test'
+  ...
+# Subtest: share-image: испорченная привязка темы не переводит загрузку в Общий
+ok 30 - share-image: испорченная привязка темы не переводит загрузку в Общий
+  ---
+  duration_ms: 341.188986
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40361.329964
+exit 0

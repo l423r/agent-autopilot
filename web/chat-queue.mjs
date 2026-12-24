@@ -27,7 +27,7 @@ const receipt = ({ projectId, chatId, queueId, requestId, status, createdAt, run
 const unavailable = () => fail(503, 'Очередь сообщений недоступна. Проверьте хранилище.');
 const full = () => fail(429, 'Очередь сообщений заполнена. Сохраните черновик и повторите позже.');
 
-function validMessage({ requestId, mode, text, images }) {
+export function validMessage({ requestId, mode, text, images }) {
   return typeof requestId === 'string' && /^[\w.-]{1,128}$/.test(requestId) && !credentials.test(requestId)
     && ['execute', 'discussion'].includes(mode) && typeof text === 'string' && text.length <= 20_000
     && !credentials.test(text.normalize('NFKC')) && Array.isArray(images) && images.length <= 5

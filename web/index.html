@@ -131,7 +131,10 @@
     background: var(--panel2); border: 1px solid var(--line); }
   .pending .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pending .thumb.loading img { opacity: .4; }
-  .pending .thumb.failed { border-color: var(--bad); }
+  .pending .thumb.failed { border-color: var(--bad); width: 156px; }
+  .pending .thumb.failed img { width: 44px; }
+  .pending .thumb .retry { position: absolute; top: 0; bottom: 0; left: 44px; padding: 0;
+    width: 68px; color: var(--text); font-size: 13px; border: 0; background: var(--panel2); }
   .attach input { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
   /* 44 px tap area, a small dark circle inside */
   .pending .thumb .x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: none; background: none;
@@ -1294,6 +1297,7 @@
       <div id="chat-mode" hidden>
         <div id="chat-mode-notice" role="status"></div>
         <div class="workspace-actions">
+          <button id="run-forward" class="btn ghost" type="button" hidden>Передать исполнителю</button>
           <button id="discuss-btn" class="btn ghost" type="button" aria-describedby="chat-mode-notice" hidden>Обсудить без изменений</button>
           <button id="queue-btn" class="btn ghost" type="button" hidden>В очередь</button>
           <button id="queue-retry" class="btn ghost" type="button" hidden>Сверить ожидание</button>
@@ -2505,6 +2509,7 @@ function messageBubble(entry) {
   n.append(content);
   n.id = 'message-' + entry.id;
   n.tabIndex = -1;
+  if (displayedChat?.run) return n;
   const details = el('details', 'message-actions');
   const summary = el('summary', '', '⋯');
   summary.setAttribute('aria-label', 'Действия с сообщением');
@@ -2521,7 +2526,9 @@ function messageBubble(entry) {
 
 function renderHistory(entries, keepStream = false) {
   msgs.replaceChildren();
-  if (!entries.length) msgs.append(el('div', 'empty', 'Спросите планировщика о проектах и планах. Он может читать и менять планы автопилота.'));
+  if (!entries.length) msgs.append(el('div', 'empty', displayedChat?.run
+    ? 'Задайте вопрос о запуске или приложите снимок.'
+    : 'Спросите планировщика о проектах и планах. Он может читать и менять планы автопилота.'));
   for (const e of entries) msgs.append(messageBubble(e));
   if (!keepStream) streamBubble = null;
   paintSteerDraft();
@@ -2702,7 +2709,7 @@ function stateFor(scope) {
     const saved = readSession(key, {});
     topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
       edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: saved.version ?? 0,
-      queueRequest: saved.queueRequest, queueCancel: saved.queueCancel, recovered: saved.recovered ?? [],
+      runRequest: saved.runRequest, queueRequest: saved.queueRequest, queueCancel: saved.queueCancel, recovered: saved.recovered ?? [],
       attachments: (saved.images ?? []).map(image => savedAttachment(scope, image)) });
   }
   return topicStates.get(key);
@@ -2722,7 +2729,7 @@ function saveDraft(scope = selected) {
   }
   writeSession(keyOf(scope), { value: draft.value, start: draft.start, end: draft.end, top: draft.top,
     edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest, version: draft.version,
-    queueRequest: draft.queueRequest, queueCancel: draft.queueCancel, recovered: draft.recovered,
+    runRequest: draft.runRequest, queueRequest: draft.queueRequest, queueCancel: draft.queueCancel, recovered: draft.recovered,
     images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
 }
 
@@ -2832,6 +2839,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
 function displayContext(h, scope) {
   const { meter } = h;
   const box = $('chat-context');
+  if (h.run) return box.replaceChildren();
   const expanded = box.querySelector('details')?.open;
   const percent = meter?.percent;
   const description = percent == null ? 'Контекст · Нет данных'
@@ -2940,15 +2948,33 @@ function displayOrigin(h) {
 
 async function displayDecisionDiscussion(h, scope, request) {
   const node = $('chat-decision');
-  if (!h.decisionDiscussion && !h.planDiscussion) {
+  const stopped = h.run?.result === 'needs-decision';
+  if (!stopped && !h.decisionDiscussion && !h.planDiscussion) {
     node.replaceChildren();
     delete node.dataset.context;
     return;
   }
-  const active = () => current(scope) && request === historyLoad;
+  const active = () => current(scope) && request === historyLoad && (!stopped || displayedChat?.run === h.run);
   try {
-    const ref = await api(chatPath('decisions', scope), undefined, AbortSignal.timeout(6000));
+    const ref = await api(chatPath('decisions', scope, stopped ? { planId: h.run.planId } : {}), undefined, AbortSignal.timeout(6000));
     if (!active()) return;
+    if (stopped) {
+      const { pending, history: saved } = ref;
+      const { planId, taskId, runId: decisionId } = h.run;
+      const context = JSON.stringify([decisionId, pending, saved[0]?.at]);
+      if (node.dataset.context === context) return;
+      node.dataset.context = context;
+      if (pending?.id !== decisionId || pending.taskId !== taskId) {
+        node.replaceChildren(el('p', 'meta', saved.some(row => row.id === decisionId)
+          ? 'Ответ сохранён · ' + taskId : 'В этом запуске нет открытого вопроса.'));
+        return;
+      }
+      node.replaceChildren(el('strong', '', 'Нужно решение · ' + taskId), el('p', '', pending.question),
+        el('p', 'meta', pending.reason));
+      node.append(pending.deferred ? el('p', 'meta', deferredNotice)
+        : decisionButton({ ...pair(scope), planId, taskId, decisionId, plan: pending.planPath }));
+      return;
+    }
     if (h.planDiscussion) return displayPlanDiscussion(node, ref, scope, h);
     const context = JSON.stringify(ref);
     const fromOverview = history.state?.fromOverview && history.state.sourceChat === scope.chatId;
@@ -3011,7 +3037,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
         h = { ...h, entries: [...earlier.entries, ...h.entries], nextBefore: earlier.nextBefore };
       }
     }
-    displayedChat = { ...pair(scope), version: h.version };
+    displayedChat = { ...pair(scope), version: h.version, run: h.run };
     const sticking = nearBottom();
     const previousTop = scroller.scrollTop;
     const previousStreamTop = streamTop();
@@ -3505,12 +3531,16 @@ function updateSend() {
   const draft = selected && stateFor(selected);
   const blocked = !displayedChat || draft?.sending || draft?.queueRequest || files.some(a => a.state !== 'ready');
   const admission = draft?.queue?.admission;
-  const reason = busy ? 'В этой теме уже идёт ответ.' : admission?.execute;
+  const journal = displayedChat?.run;
+  const reason = busy ? 'В этой теме уже идёт ответ.' : journal ? admission?.discussion : admission?.execute;
+  $('send-btn').textContent = journal ? 'Спросить' : 'Отправить';
+  $('run-forward').hidden = !journal || Boolean(journal.finishedAt || topicFor(selected)?.archived);
+  $('run-forward').disabled = Boolean(blocked || !input.value.trim());
   const hasContent = Boolean(input.value.trim() || files.length);
   $('send-btn').classList.toggle('hidden', Boolean(reason));
   $('send-btn').disabled = Boolean(blocked || reason || !hasContent);
   const checking = Boolean(draft?.queueRequest);
-  const canDiscuss = Boolean(reason && displayedChat && admission && !busy && !checking && !admission.discussion);
+  const canDiscuss = Boolean(!journal && reason && displayedChat && admission && !busy && !checking && !admission.discussion);
   $('discuss-btn').hidden = !canDiscuss;
   $('discuss-btn').disabled = Boolean(blocked || files.length || !input.value.trim());
   $('queue-btn').hidden = checking || !(reason && displayedChat && admission?.canQueue);
@@ -3518,7 +3548,10 @@ function updateSend() {
   $('queue-btn').disabled = Boolean(blocked || !hasContent);
   $('queue-retry').hidden = !checking;
   $('queue-retry').disabled = Boolean(draft?.sending);
-  const detail = canDiscuss
+  const journalNotice = journal?.result === 'needs-decision'
+    ? 'Переписка с помощником не закроет вопрос исполнителя.'
+    : 'Текст и снимки получит помощник по журналу. Задача не изменится.';
+  const detail = journal ? journalNotice : canDiscuss
     ? 'Обсуждение использует ревизию, время и сводку по файлам Git. Только текст, без действий.'
     : reason && !busy && admission?.discussion && admission.discussion !== reason && selected?.projectId !== 'general'
       ? admission.discussion : '';
@@ -3528,11 +3561,11 @@ function updateSend() {
     $('chat-mode-notice').dataset.notice = modeNotice;
     $('chat-mode-notice').replaceChildren(...notices.map(text => el('span', '', text)));
   }
-  $('chat-mode').hidden = !displayedChat || !(reason || checking);
+  $('chat-mode').hidden = !displayedChat || !(journal || reason || checking);
   $('steer-btn').disabled = !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
   $('stop-btn').disabled = !runId;
   const notice = draft?.steerNotice;
-  const availability = !busy ? '' : !canSteer ? 'Уточнения сейчас недоступны.'
+  const availability = !busy || journal ? '' : !canSteer ? 'Уточнения сейчас недоступны.'
     : files.length ? 'Картинки останутся в черновике.' : '';
   status($('steer-notice'), displayedChat ? notice || availability : '', Boolean(notice));
   pendingBox.classList.toggle('hidden', !files.length);
@@ -3607,22 +3640,36 @@ async function addImage(file, scope) {
   const files = stateFor(scope).attachments;
   files.push(a);
   pendingBox.append(a.node);
-  updateSend();
+  await uploadImage(scope, files, a, file);
+}
+
+async function uploadImage(scope, files, a, file) {
+  a.state = 'loading';
+  a.node.className = 'thumb loading';
+  a.node.querySelector('.retry')?.remove();
+  a.node.removeAttribute('title');
+  if (showing(scope)) updateSend();
   try {
     const blob = await shrink(file);
     if (!files.includes(a)) return;
     const res = await fetch(chatPath('upload', scope), { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Ошибка ${res.status}`);
+    if (!data.id) throw new Error('Пульт не подтвердил загрузку');
     a.id = data.id;
     a.state = 'ready';
+    if (showing(scope) && files.includes(a) && $('chat-notice').textContent.startsWith('Картинка не загружена.'))
+      chatNotice('');
   } catch (error) {
     a.state = 'failed';
-    a.node.title = error.message;
-    if (showing(scope) && files.includes(a)) chatNotice('Картинка не загружена. ' + error.message, true);
+    a.node.title = error instanceof TypeError ? 'Проверьте связь и повторите загрузку.' : error.message;
+    const retry = action('Повтор', () => uploadImage(scope, files, a, file));
+    retry.className = 'retry';
+    retry.setAttribute('aria-label', 'Повторить загрузку');
+    a.node.append(retry);
+    if (showing(scope) && files.includes(a)) chatNotice('Картинка не загружена. ' + a.node.title, true);
   }
-  a.node.classList.remove('loading');
-  a.node.classList.toggle('failed', a.state === 'failed');
+  a.node.className = 'thumb ' + a.state;
   if (files.includes(a)) saveDraft(scope);
   if (showing(scope)) updateSend();
 }
@@ -3704,7 +3751,59 @@ input.addEventListener('input', updateMentions);
 input.addEventListener('click', updateMentions);
 input.addEventListener('blur', () => mentionBox.classList.add('hidden'));
 
-async function sendMessage(mode = 'execute') {
+$('run-forward').addEventListener('click', () => {
+  const scope = selected;
+  const run = displayedChat?.run;
+  if (!run || run.finishedAt || $('run-forward').disabled) return;
+  const draft = stateFor(scope);
+  const text = input.value.trim();
+  const version = draft.version;
+  const prior = draft.runRequest;
+  const request = prior?.runId === run.runId && prior.text === text ? prior : {
+    ...pair(scope), version: displayedChat.version, runId: run.runId, requestId: newRequestId(), text, confirm: true,
+  };
+  dialog('Передать исполнителю', [
+    el('p', '', run.project + ' · ' + run.taskId + ' · ' + dateTime(run.startedAt)),
+    el('p', '', 'Прямая доставка в этот запуск недоступна. Планировщик получит отдельное поручение после освобождения проекта, когда появятся ресурсы и квота.'),
+    el('p', 'meta', 'В обычный чат проекта попадёт только этот текст. Снимки останутся здесь.'),
+    el('p', '', text),
+  ], 'Поставить в очередь', async () => {
+    if (!current(scope) || draft.version !== version) throw new Error('Черновик изменился. Откройте поручение заново.');
+    draft.runRequest = request;
+    saveDraft(scope);
+    let receipt;
+    try {
+      receipt = await api('api/run-chat/queue', request, AbortSignal.timeout(12000));
+    } catch (error) {
+      if (error.status === 409) {
+        delete draft.runRequest;
+        saveDraft(scope);
+        loadHistory({ scope });
+      }
+      if (error.status) throw error;
+      throw new Error('Постановка не подтверждена. Повторите с тем же текстом для сверки.');
+    }
+    if (!receipt.queueId || receipt.requestId !== request.requestId || receipt.projectId !== scope.projectId ||
+        !receipt.chatId || receipt.chatId === scope.chatId) throw new Error('Постановка не подтверждена.');
+    delete draft.runRequest;
+    if (receipt.status === 'waiting' && draft.version === version) {
+      draft.value = '';
+      draft.version++;
+      delete draft.voiceUndo;
+      if (showing(scope)) input.value = '';
+    }
+    saveDraft(scope);
+    if (showing(scope)) {
+      autosize();
+      updateSend();
+      chatNotice(receipt.status === 'waiting' ? 'Поручение в очереди. ' : 'Проверьте статус поручения. ');
+      $('chat-notice').append(chatLink(receipt, 'Открыть поручение'));
+      loadCatalog();
+    }
+  });
+});
+
+async function sendMessage(mode = displayedChat?.run ? 'discussion' : 'execute') {
   if (!displayedChat || busy) return;
   const scope = selected;
   const draft = stateFor(scope);
@@ -3745,7 +3844,9 @@ async function sendMessage(mode = 'execute') {
     }
   } catch (error) {
     if (current(scope)) {
-      chatNotice(error.message, true);
+      chatNotice(displayedChat?.run && !error.status
+        ? 'Отправка не подтверждена. Проверьте связь и повторите с тем же текстом и снимками.'
+        : error.message, true);
       if (error.status === 409) loadHistory({ scope });
       if ([409, 503].includes(error.status)) refreshChatQueue(scope);
     }
@@ -3771,6 +3872,11 @@ async function refreshChatQueue(scope = selected) {
     if (!Array.isArray(queue.items) || !Array.isArray(queue.receipts)) return;
     const draft = stateFor(scope);
     draft.queue = queue;
+    const run = displayedChat?.run;
+    if (run && queue.run?.runId === run.runId && queue.run.version > run.version) {
+      displayedChat.run = queue.run;
+      if (queue.run.result === 'needs-decision') displayDecisionDiscussion(queue, scope, historyLoad);
+    }
     if (draft.queueRequest) {
       const confirmed = [...queue.items, ...queue.receipts].find(row => row.requestId === draft.queueRequest.body.requestId);
       if (confirmed) confirmQueueRequest(scope, confirmed);
@@ -4134,7 +4240,7 @@ function setShellMenu(open) {
 
 function toggleShellMenu(event) {
   event.stopPropagation();
-  $('draft-idea-btn').hidden = currentTab !== 'chat' || !displayedChat;
+  $('draft-idea-btn').hidden = currentTab !== 'chat' || !displayedChat || Boolean(displayedChat.run);
   setShellMenu($('menu').classList.contains('hidden'));
 }
 
@@ -4399,7 +4505,7 @@ async function openDecision(ref, button, proposal) {
     if (data.planId !== planId || (projectId && (data.projectId !== projectId || data.planPath !== plan)))
       throw new Error('План изменился');
     const project = projectId ? data.name : ref.project;
-    const scope = { projectId: data.projectId, planId };
+    const scope = { projectId: data.projectId, planId, ...(ref.chatId && { chatId: ref.chatId }) };
     const { pending, history } = await api('api/decisions?' + new URLSearchParams(scope), undefined, AbortSignal.timeout(12000));
     if (!current()) return;
     if (!pending || pending.id !== decisionId || pending.taskId !== taskId || pending.deferred) {
@@ -4491,7 +4597,7 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
     buttons.append(confirm, remarks);
     if (!draft) options.hidden = save.hidden = true;
   }
-  actions.append(save, discuss, defer);
+  actions.append(save, ...(scope.chatId ? [] : [discuss]), defer);
   form.append(options, actions);
   content.append(form);
 
@@ -4638,6 +4744,7 @@ function refreshDecisionHistory(planId) {
 
 function refreshDecisionViews(planId) {
   refreshDecisionHistory(planId);
+  if (currentTab === 'chat' && displayedChat?.run?.planId === planId) loadHistory();
   if (currentTab === 'overview') openOverview();
   else if (currentTab === 'status') loadStatus();
   else if (currentTab === 'plan') loadPlan();

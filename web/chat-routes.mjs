@@ -16,10 +16,12 @@ import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migra
 import { chatVersion as version } from './chat-history.mjs';
 import { voiceRoutes } from './voice-routes.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
+import { digest } from '../lib/memory-store.mjs';
+import { validMessage } from './chat-queue.mjs';
 import { runSnapshot, runState } from './run-chat.mjs';
 import { prepareDiscussion } from './chat-discussion.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
-import { IMAGE_TYPES, MAX_UPLOAD, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
+import { IMAGE_TYPES, MAX_UPLOAD, matchesImage, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
 
 const unknownWriter = run => run.mode !== 'discussion' && !run.locks;
 const BUSY = 'Проект занят. Выберите «Обсудить без изменений» или «В очередь».';
@@ -372,9 +374,9 @@ async function openRoutes(cfg, dir, {
     const reservation = admit(chat, true, mode, queued);
     let answer, extra, evidence;
     if (mode === 'discussion') {
-      if (paths.length) fail(400, 'Обсуждение без изменений принимает только текст. Вложения остались в черновике.');
+      if (paths.length && !chat.workerRun) fail(400, 'Обсуждение без изменений принимает только текст. Вложения остались в черновике.');
       if (chat.workerRun) evidence = runSnapshot(currentPolicy(), chat, chat.workerRun, now());
-      answer = prepareDiscussion(discussion, chat, text, now, evidence);
+      answer = prepareDiscussion(discussion, chat, text, now, evidence, paths);
     } else {
       if (queued) requireModel(chat);
       const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
@@ -396,7 +398,7 @@ async function openRoutes(cfg, dir, {
     if (run.mode === 'discussion') {
       withStateLock(cfg.stateDir, () => {
         if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
-        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence });
+        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence, images });
       });
       run.stop = chat.stop;
     } else {
@@ -442,6 +444,7 @@ async function openRoutes(cfg, dir, {
       typeof id !== 'string' || !id.trim() || id.length > 128)) fail(400, 'Проверьте текст и идентификаторы уточнения');
     if (!field('projectId') || !field('chatId')) fail(404);
     const { chat } = resolveChat(req, body);
+    if (chat.workerRun) fail(409, 'Прямая доставка фоновому исполнителю недоступна.');
     const current = active.get(chat.chatId);
     if (current?.runId !== runId && [...active.values()].some(run => run.runId === runId)) fail(404);
     const result = await chat.clarify(runId, text, requestId, entry => {
@@ -535,6 +538,37 @@ async function openRoutes(cfg, dir, {
     };
   }
 
+  // Background tasks use one-shot CLIs, never the interactive chat turn.
+  // Only an explicit, text-only request may create an ordinary project topic.
+  async function queueRunTask(req, res) {
+    const body = await readJson(req);
+    runAccess(req);
+    const { projectId, chatId } = requestedAddress(req, body);
+    const { runId, requestId, text } = body;
+    const message = { mode: 'execute', text, requestId, images: [] };
+    if (query(req).size || body.confirm !== true || !validMessage(message)
+      || Object.keys(body).some(k => !['projectId', 'chatId', 'version', 'runId', 'requestId', 'text', 'confirm'].includes(k)))
+      fail(400, 'Подтвердите отдельное текстовое поручение без данных доступа.');
+    const receipt = withStateLock(cfg.stateDir, () => withStateLock(dir, () => {
+      const chat = store.open(projectId, chatId, authorizeRun(req));
+      if (!chat.workerRun || chat.workerRun.runId !== runId || chat.archived) fail(409, 'Проверьте запуск и тему.');
+      // Longer than any client-supplied creationRequest (128 characters).
+      const key = ['run', chatId, runId, digest(requestId)].join(':');
+      const previous = chatRegistry(root).find(t => t.projectId === projectId && t.creationRequest?.id === key);
+      // A retry after completion can only read the original receipt. Never
+      // recreate a deleted destination or attach the request to a retry run.
+      if (!previous || !store.queue.has(previous, requestId)) {
+        const run = runSnapshot(currentPolicy(), chat, chat.workerRun, now());
+        if (run.finishedAt || !body.version || body.version !== version(chat))
+          fail(409, 'Запуск завершён или переписка изменилась. Проверьте тему.');
+      }
+      const target = store.createTopic(projectId, 'Поручение · ' + chat.workerRun.taskId, undefined, key);
+      return store.queue.enqueue({ ...address(target), version: target.chatId, ...message });
+    }));
+    notify(receipt);
+    sendJson(res, receipt.status === 'waiting' ? 202 : 200, receipt);
+  }
+
   async function runChat(req, res, journal = false) {
     const create = req.method === 'POST';
     const body = create ? await readJson(req) : {};
@@ -564,6 +598,7 @@ async function openRoutes(cfg, dir, {
   const routes = {
     ...voice.routes,
     ...memoryRoutes(cfg, { store, fields, requireFreeRepository, readBody, sendJson }),
+    'POST /api/run-chat/queue': queueRunTask,
     'POST /api/run-chat': (req, res) => runChat(req, res),
     'GET /api/run-chat': (req, res) => runChat(req, res),
     'GET /api/run-chat/journal': (req, res) => runChat(req, res, true),
@@ -624,11 +659,13 @@ async function openRoutes(cfg, dir, {
           ? 'Предыдущее сообщение в этой теме.'
           : blocker(chat, item.mode, true) ?? 'Проверяются условия запуска.';
       }
-      sendJson(res, 200, { ...scope, version: version(chat), items, receipts, admission: {
-        execute: blocker(chat, 'execute'),
-        discussion: blocker(chat, 'discussion'),
-        canQueue: !chat.archived && !chat.workerRun,
-      } });
+      sendJson(res, 200, { ...scope, version: version(chat), items, receipts,
+        ...(chat.workerRun && { run: runSnapshot(currentPolicy(), chat, chat.workerRun, now()) }),
+        admission: {
+          execute: blocker(chat, 'execute'),
+          discussion: blocker(chat, 'discussion'),
+          canQueue: !chat.archived && !chat.workerRun,
+        } });
     },
     'POST /api/chat/queue/cancel': async (req, res) => {
       const body = await readJson(req);
@@ -648,6 +685,8 @@ async function openRoutes(cfg, dir, {
       if (!Object.hasOwn(IMAGE_TYPES, type)) fail(400, 'Только картинки: JPEG, PNG, WebP, GIF');
       if (!body) fail(413, 'Картинка больше 8 МБ');
       if (!body.length) fail(400, 'Пустой файл');
+      if (chat.workerRun && chat.archived) fail(409, 'Тема в архиве.');
+      if (chat.workerRun && !matchesImage(body, type)) fail(400, 'Формат изображения не совпадает с заявленным.');
       sendJson(res, 200, { id: saveUpload(join(chat.dir, 'uploads'), IMAGE_TYPES[type], body) });
     },
     'POST /api/stop': async (req, res) => {
