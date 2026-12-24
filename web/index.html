@@ -926,6 +926,9 @@
     #shell-toggle[aria-expanded="false"] .pult-icon { transform: scaleX(-1); }
     .overview-rail { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid #302c40;
       margin-top: 18px; padding-top: 26px; }
+    /* A keyboard can shorten the chat without triggering the max-height media query. */
+    .chat-short .overview-rail { flex: none; }
+    .chat-short nav.tabs #overview-projects { max-height: calc(var(--chat-height) * .3); }
     nav.tabs #overview-project-links:not(.project-selected) { display: none; }
     nav.tabs #overview-project-links .overview-button { padding-inline: 8px; }
     .overview-rail h2 { color: #a79dbd; margin: 0 12px 15px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }

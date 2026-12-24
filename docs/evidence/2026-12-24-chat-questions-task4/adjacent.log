@@ -1,0 +1,381 @@
+Command: TZ=UTC node --test --test-concurrency=1 test/chat-steer-transport.test.mjs test/chat-steer-api.test.mjs
+Environment: v22.23.3, Linux x86_64, Google Chrome for Testing 156.0.8078.4 , Caddy 2.6.2, GOMAXPROCS=2, isolated task TMPDIR with CommonJS, loopback, source without build, CHAT_FLOW_SCREENS=
+b7c76e2ed57ac36b9e571363ce4346b618de9687
+ M test/chat-steer-e2e.test.mjs
+ M test/fixtures/chat-app-server
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+dec6e01070658b480df09fe1eb70bcc4351fc8e21f1e45db9667754dd13f5fb8  web/codex-transport.mjs
+2195d4e1758bf0b17095e7de7a795415c690bb24a919be37c715ab79e2c39b1c  web/chat.mjs
+2cf38bafb7047924977bef168e7be5c5ed7f14354d4f190926ef3f1412ad12e4  web/chat-routes.mjs
+22781ec1fa56024ebec87fefac05a2a4759ca95a9b674ad2d1a581c059c9b929  web/chat-history.mjs
+57d19cd01d146ab186146a9aa9709c27955c6d91dc40022eebe66137cf2a16da  web/server.mjs
+a0615ca20f23eb18162244cab1b3672be7efb278ef07ac1ff4c2075910b9731e  web/index.html
+6fc17d658a1f4b893854e0358e0f5298f7141a88357caf8c60a76768b442b44d  test/chat-steer-e2e.test.mjs
+623f27ea793f13cddc2d6fe4e1d7c19f16ef4e21d9c0b832aaceb389b67c5dce  test/fixtures/chat-app-server
+2a2fca1a782b157dcfc4f57e0f89b50d0b14e5307d2e0cada9f150d8fc08f6af  test/fixtures/chat-steer-workspace.mjs
+TAP version 13
+# Subtest: steers have their own ordered history and SSE entries, search hits and branch point
+ok 1 - steers have their own ordered history and SSE entries, search hits and branch point
+  ---
+  duration_ms: 1267.386802
+  type: 'test'
+  ...
+# Subtest: restart preserves legacy IDs and resolves interrupted delivery once without replay
+ok 2 - restart preserves legacy IDs and resolves interrupted delivery once without replay
+  ---
+  duration_ms: 449.730765
+  type: 'test'
+  ...
+# Subtest: compaction keeps whole turns, short clarifications and the original question’s memory boundary
+ok 3 - compaction keeps whole turns, short clarifications and the original question’s memory boundary
+  ---
+  duration_ms: 19.638933
+  type: 'test'
+  ...
+# Subtest: two devices share one pending request, serialize the next, and replay receipts across runs
+ok 4 - two devices share one pending request, serialize the next, and replay receipts across runs
+  ---
+  duration_ms: 1489.645699
+  type: 'test'
+  ...
+# Subtest: stop with a pending and a queued request cannot forward either into another topic or turn
+ok 5 - stop with a pending and a queued request cannot forward either into another topic or turn
+  ---
+  duration_ms: 844.205955
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: lost
+ok 6 - delivery result survives retries without another RPC: lost
+  ---
+  duration_ms: 491.840913
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: ended
+ok 7 - delivery result survives retries without another RPC: ended
+  ---
+  duration_ms: 442.247029
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: wrong
+ok 8 - delivery result survives retries without another RPC: wrong
+  ---
+  duration_ms: 768.807253
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: reject
+ok 9 - delivery result survives retries without another RPC: reject
+  ---
+  duration_ms: 720.270466
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: unsupported
+ok 10 - delivery result survives retries without another RPC: unsupported
+  ---
+  duration_ms: 546.135196
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: internal
+ok 11 - delivery result survives retries without another RPC: internal
+  ---
+  duration_ms: 635.525719
+  type: 'test'
+  ...
+# Subtest: /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+ok 12 - /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+  ---
+  duration_ms: 4788.930368
+  type: 'test'
+  ...
+# Subtest: /pult/ general chat exposes unsupported steering without retrying as a new message
+ok 13 - /pult/ general chat exposes unsupported steering without retrying as a new message
+  ---
+  duration_ms: 4378.681551
+  type: 'test'
+  ...
+# Subtest: completed general turn offers a separate message while the process is still closing
+ok 14 - completed general turn offers a separate message while the process is still closing
+  ---
+  duration_ms: 686.414816
+  type: 'test'
+  ...
+# Subtest: steering in general requires an explicit address even for legacy chat
+ok 15 - steering in general requires an explicit address even for legacy chat
+  ---
+  duration_ms: 4473.267333
+  type: 'test'
+  ...
+# Subtest: confirmed steer has the same message version in worker memory and panel history
+ok 16 - confirmed steer has the same message version in worker memory and panel history
+  ---
+  duration_ms: 607.908711
+  type: 'test'
+  ...
+# Subtest: questions are durable before SSE, reconnect by scope and survive a torn tail without replay
+ok 17 - questions are durable before SSE, reconnect by scope and survive a torn tail without replay
+  ---
+  duration_ms: 840.636959
+  type: 'test'
+  ...
+# Subtest: questions stay in the original history through compaction, branch, continuation and archive
+ok 18 - questions stay in the original history through compaction, branch, continuation and archive
+  ---
+  duration_ms: 795.008904
+  type: 'test'
+  ...
+# Subtest: answer via steer includes server option and comment after a separate clarification
+ok 19 - answer via steer includes server option and comment after a separate clarification
+  ---
+  duration_ms: 765.240205
+  type: 'test'
+  ...
+# Subtest: answer draft after unavailable steer needs explicit normal send at the current queue version
+ok 20 - answer draft after unavailable steer needs explicit normal send at the current queue version
+  ---
+  duration_ms: 970.597956
+  type: 'test'
+  ...
+# Subtest: reservation is durable for two tabs, rejects conflicting IDs and replays one receipt across turns
+ok 21 - reservation is durable for two tabs, rejects conflicting IDs and replays one receipt across turns
+  ---
+  duration_ms: 1294.715165
+  type: 'test'
+  ...
+# Subtest: reservation after reject allows only safe retries from history
+ok 22 - reservation after reject allows only safe retries from history
+  ---
+  duration_ms: 670.006172
+  type: 'test'
+  ...
+# Subtest: reservation after lost allows only safe retries from history
+ok 23 - reservation after lost allows only safe retries from history
+  ---
+  duration_ms: 775.188813
+  type: 'test'
+  ...
+# Subtest: reservation for explicit follow-up matches the original request after restart
+ok 24 - reservation for explicit follow-up matches the original request after restart
+  ---
+  duration_ms: 1067.195747
+  type: 'test'
+  ...
+# Subtest: question access through Caddy covers two panel users, anonymous, wrong project, CSRF and read-only archive
+ok 25 - question access through Caddy covers two panel users, anonymous, wrong project, CSRF and read-only archive
+  ---
+  duration_ms: 4816.176575
+  type: 'test'
+  ...
+# Subtest: question identity and server-owned fields cannot be substituted in either route
+ok 26 - question identity and server-owned fields cannot be substituted in either route
+  ---
+  duration_ms: 1656.629801
+  type: 'test'
+  ...
+# Subtest: question completion race keeps a late acknowledgement unconfirmed and never forwards it
+ok 27 - question completion race keeps a late acknowledgement unconfirmed and never forwards it
+  ---
+  duration_ms: 998.48519
+  type: 'test'
+  ...
+# Subtest: question draft reaching an ended turn survives restart without changing the queue cursor
+ok 28 - question draft reaching an ended turn survives restart without changing the queue cursor
+  ---
+  duration_ms: 707.590115
+  type: 'test'
+  ...
+# Subtest: question reservations recover a torn receipt as unknown and an unsent queued answer as retryable
+ok 29 - question reservations recover a torn receipt as unknown and an unsent queued answer as retryable
+  ---
+  duration_ms: 1260.748671
+  type: 'test'
+  ...
+# Subtest: question metadata counts towards history page bytes without losing the older turn
+ok 30 - question metadata counts towards history page bytes without losing the older turn
+  ---
+  duration_ms: 1304.025815
+  type: 'test'
+  ...
+# Subtest: two clarifications reach the same suspended turn in one private process
+ok 31 - two clarifications reach the same suspended turn in one private process
+  ---
+  duration_ms: 258.924487
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on wrong
+ok 32 - steer never reports delivery or retries on wrong
+  ---
+  duration_ms: 168.966091
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on reject
+ok 33 - steer never reports delivery or retries on reject
+  ---
+  duration_ms: 127.320587
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on lost
+ok 34 - steer never reports delivery or retries on lost
+  ---
+  duration_ms: 120.702359
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on timeout
+ok 35 - steer never reports delivery or retries on timeout
+  ---
+  duration_ms: 1620.881262
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on ended
+ok 36 - steer never reports delivery or retries on ended
+  ---
+  duration_ms: 150.33179
+  type: 'test'
+  ...
+# Subtest: stop interrupts only the active turn and reaps the process, pause
+ok 37 - stop interrupts only the active turn and reaps the process, pause
+  ---
+  duration_ms: 119.714917
+  type: 'test'
+  ...
+# Subtest: stop interrupts only the active turn and reaps the process, stuck
+ok 38 - stop interrupts only the active turn and reaps the process, stuck
+  ---
+  duration_ms: 720.096762
+  type: 'test'
+  ...
+# Subtest: older protocol keeps exec chat, legacy session and image input, without steering
+ok 39 - older protocol keeps exec chat, legacy session and image input, without steering
+  ---
+  duration_ms: 172.403108
+  type: 'test'
+  ...
+# Subtest: legacy resume with images, then a different profile or directory gets a fresh thread and context
+ok 40 - legacy resume with images, then a different profile or directory gets a fresh thread and context
+  ---
+  duration_ms: 403.317402
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, wrong-home
+ok 41 - failure without a second request, then explicit recovery, wrong-home
+  ---
+  duration_ms: 277.915314
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, wrong-cwd
+ok 42 - failure without a second request, then explicit recovery, wrong-cwd
+  ---
+  duration_ms: 253.410939
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, limit
+ok 43 - failure without a second request, then explicit recovery, limit
+  ---
+  duration_ms: 213.00857
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, lost-start
+ok 44 - failure without a second request, then explicit recovery, lost-start
+  ---
+  duration_ms: 187.589782
+  type: 'test'
+  ...
+# Subtest: notifications racing the start acknowledgement are filtered by its eventual turn id
+ok 45 - notifications racing the start acknowledgement are filtered by its eventual turn id
+  ---
+  duration_ms: 109.248264
+  type: 'test'
+  ...
+# Subtest: stop after turn/completed while the child is closing preserves the answer
+ok 46 - stop after turn/completed while the child is closing preserves the answer
+  ---
+  duration_ms: 273.049577
+  type: 'test'
+  ...
+# Subtest: method missing during a turn disables steering without sending again
+ok 47 - method missing during a turn disables steering without sending again
+  ---
+  duration_ms: 114.376257
+  type: 'test'
+  ...
+# Subtest: another engine never exposes a steering channel
+ok 48 - another engine never exposes a steering channel
+  ---
+  duration_ms: 12.391035
+  type: 'test'
+  ...
+# Subtest: early rejection cannot be retried after turn/start with the same request ID
+ok 49 - early rejection cannot be retried after turn/start with the same request ID
+  ---
+  duration_ms: 119.76331
+  type: 'test'
+  ...
+# Subtest: stop while the incompatible app-server closes cancels the fallback
+ok 50 - stop while the incompatible app-server closes cancels the fallback
+  ---
+  duration_ms: 299.529151
+  type: 'test'
+  ...
+# Subtest: stop reaps a background tool after its parent exits
+ok 51 - stop reaps a background tool after its parent exits
+  ---
+  duration_ms: 233.67331
+  type: 'test'
+  ...
+# Subtest: rollback reader excludes refused and ambiguous instructions and respects revoked memory
+ok 52 - rollback reader excludes refused and ambiguous instructions and respects revoked memory
+  ---
+  duration_ms: 853.11636
+  type: 'test'
+  ...
+# Subtest: async questions survive full delta
+ok 53 - async questions survive full delta
+  ---
+  duration_ms: 171.385334
+  type: 'test'
+  ...
+# Subtest: async questions survive partial delta
+ok 54 - async questions survive partial delta
+  ---
+  duration_ms: 136.212008
+  type: 'test'
+  ...
+# Subtest: async questions survive complete only
+ok 55 - async questions survive complete only
+  ---
+  duration_ms: 123.648427
+  type: 'test'
+  ...
+# Subtest: async questions keep their own ranges on duplicate completion and neighboring items
+ok 56 - async questions keep their own ranges on duplicate completion and neighboring items
+  ---
+  duration_ms: 93.116951
+  type: 'test'
+  ...
+# Subtest: async questions still point to a fully streamed item completed after its neighbor
+ok 57 - async questions still point to a fully streamed item completed after its neighbor
+  ---
+  duration_ms: 120.034456
+  type: 'test'
+  ...
+# Subtest: question metadata is all-or-nothing, bounded and never inferred from lists or suggest
+ok 58 - question metadata is all-or-nothing, bounded and never inferred from lists or suggest
+  ---
+  duration_ms: 154.533528
+  type: 'test'
+  ...
+# Subtest: question events ignore unrelated threads, turns, synchronous input and permissions
+ok 59 - question events ignore unrelated threads, turns, synchronous input and permissions
+  ---
+  duration_ms: 146.351112
+  type: 'test'
+  ...
+1..59
+# tests 59
+# suites 0
+# pass 59
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 49136.821914
+
+Exit: 0

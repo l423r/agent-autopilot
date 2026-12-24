@@ -17,6 +17,10 @@ if (args[0] === 'exec') {
     send({ method, params: { threadId, turnId, ...data } });
   };
   const tool = { id: 'tool', type: 'commandExecution', command: 'private' };
+  const messages = () => {
+    for (const { method, params, id } of JSON.parse(fs.readFileSync(CALLS + '.messages', 'utf8')))
+      send({ method, id, params: { threadId, turnId, ...params } });
+  };
   const finish = text => {
     notify('item/completed', { item: tool });
     notify('item/completed', { item: { type: 'agentMessage', id: 'answer', text } });
@@ -48,8 +52,7 @@ if (args[0] === 'exec') {
         if (mode === 'early') notify('item/agentMessage/delta', { itemId: 'pre', delta: 'Рано' });
         ok({ turn: { id: turnId, status: 'inProgress' } });
         if (mode === 'messages') {
-          for (const { method, params, id } of JSON.parse(fs.readFileSync(CALLS + '.messages', 'utf8')))
-            send({ method, id, params: { threadId, turnId, ...params } });
+          messages();
           notify('item/started', { item: tool });
           return;
         }
@@ -91,6 +94,22 @@ if (args[0] === 'exec') {
           return;
         }
         notify('item/started', { item: tool });
+        if (mode === 'delayed-messages' && !fs.existsSync(CALLS + '.release')) {
+          let published = false;
+          const timer = setInterval(() => {
+            if (!fs.existsSync(CALLS + '.release')) return;
+            const signal = fs.readFileSync(CALLS + '.release', 'utf8');
+            if (!published && signal === 'publish') {
+              messages();
+              published = true;
+            }
+            if (signal === 'finish') {
+              clearInterval(timer);
+              finish('Готово');
+            }
+          }, 20);
+          timer.unref();
+        }
         if (mode === 'normal' || mode === 'early') finish('ответ');
         if (mode === 'linger') {
           finish('готово');
@@ -131,6 +150,7 @@ if (args[0] === 'exec') {
         }
         if (mode === 'ended') return finish('закончил');
         ok({ turnId });
+        if (mode === 'delayed-messages') return;
         if (mode === 'messages') return finish('Готово');
         if (++count === 2) {
           const text = params.input[0].text;
