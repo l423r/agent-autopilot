@@ -477,7 +477,15 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /api/now': (req, res) => {
       const context = nowContext(cfg, loadState(cfg.stateDir));
       const current = nowView(context);
-      const workers = workerContext(currentPolicy());
+      const policy = currentPolicy();
+      const workers = workerContext(policy);
+      if (workers && req.panelIdentity()?.owner) {
+        for (const run of workers.active) {
+          const plan = workers.plans.find(plan => plan.planId === run.planId);
+          try { run.projectId = memoryProject(policy, plan)?.projectId; }
+          catch { /* The run remains visible if its project cannot be resolved. */ }
+        }
+      }
       sendJson(res, 200, { ...current, short: nowShort(current, context.state), ...(workers && { workers }) });
     },
 

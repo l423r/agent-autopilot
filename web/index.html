@@ -447,6 +447,10 @@
     background: var(--panel); padding: 0 10px; font-size: 13px;
     color: var(--muted); border-top: 1px solid var(--line); }
   #chat-context p { margin: 3px 0; }
+  #chat-context .run-summary { color: var(--text); font-weight: 650; }
+  #chat-context .run-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+  #chat-context .run-actions > * { display: inline-flex; align-items: center; min-height: 44px; }
+  #worker-plan .body .run-ask { min-height: 44px; }
   .workspace-panel summary, .msg summary, .workspace-head summary, #chat-context summary { cursor: pointer; min-height: 44px; align-content: center; }
   .msg.assistant, .msg:has(.message-actions) { position: relative; min-height: 44px; padding-right: 47px; }
   .msg .message-actions { font-size: 13px; line-height: 1.35; white-space: normal; }
@@ -580,6 +584,8 @@
   .chat-short .pending .thumb { width: 44px; height: 44px; }
   .chat-short #steer-notice { font-size: 13px; }
   .chat-short #chat-context { max-height: 22%; }
+  .chat-short #chat-context:has(.run-summary) { flex-shrink: 0; }
+  .chat-short #chat-context:has(.run-summary) p { margin-block: 2px; line-height: 1.15; }
   .chat-short #voice-panel { max-height: calc(var(--chat-height) * .22); }
   @media (max-width: 480px) {
     .chat-short #composer.queue-next :is(#chat-mode, #chat-mode .workspace-actions) { display: contents; }
@@ -2134,7 +2140,9 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       panel.parentElement.scrollTop = top;
       if (focused) {
         const row = [...tasks.children].find(n => n.dataset.id === task);
-        const replacement = focus.isConnected ? focus : row?.querySelector(focus.matches('summary') ? 'summary' : 'button');
+        const ask = row?.querySelector('[data-ask-run]');
+        const replacement = focus.isConnected ? focus : focus.dataset.askRun && ask?.dataset.askRun === focus.dataset.askRun
+          ? ask : row?.querySelector(focus.matches('summary') ? 'summary' : 'button');
         (replacement ?? title).focus({ preventScroll: true });
       }
     }
@@ -2186,6 +2194,8 @@ function workerCard(plan, run, commandsOpen) {
   const taskCommand = type => command(type, { taskId: plan.taskId });
   actions.append(workerButton('Открыть план', button => openWorkerPlan(plan, button)));
   if (run) {
+    card.dataset.runId = run.runId;
+    if (run.projectId) actions.append(askRunButton(run));
     card.append(el('p', '', `${run.taskId} · ${run.taskTitle}`));
     const activity = Date.parse(run.lastOutputAt);
     card.append(el('p', 'meta', `${run.model || 'Модель уточняется'} · ${run.elapsedMinutes} мин в работе`),
@@ -2325,7 +2335,8 @@ function renderWorkers(view) {
   // Polling must not freeze the dashboard or move focus to a different project.
   if (card) {
     const next = [...group.querySelectorAll('article')].find(node =>
-      node.dataset.planId === card.dataset.planId && node.dataset.taskId === card.dataset.taskId);
+      node.dataset.planId === card.dataset.planId && node.dataset.taskId === card.dataset.taskId &&
+      node.dataset.runId === card.dataset.runId);
     const target = focus === card ? next : [...(next?.querySelectorAll('button, select, summary') ?? [])]
       .find(node => node.tagName === focus.tagName && node.textContent === focus.textContent);
     if (target) {
@@ -2836,10 +2847,92 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   if (projectMedia.matches && workspace.matches('.project-available:not(.project-closed)')) loadRight();
 }
 
+const openingRunChats = new Set();
+
+function askRunButton({ projectId, planId, taskId, runId }, className = 'btn ghost run-ask') {
+  const button = workerButton('Спросить', async () => {
+    if (openingRunChats.has(runId)) return;
+    const address = renderedAddress;
+    openingRunChats.add(runId);
+    button.setAttribute('aria-disabled', 'true');
+    try {
+      const topic = await api('api/run-chat', { projectId, planId, taskId, runId }, AbortSignal.timeout(10000));
+      if (address !== renderedAddress) return;
+      await chooseTopic(topic, { focus: false });
+      loadCatalog(true);
+      if (selected && keyOf(selected) === keyOf(topic) && currentTab === 'chat')
+        $('chat-context').querySelector('.run-summary')?.focus();
+    } catch (error) {
+      if (address === renderedAddress) tickNote(error.status ? error.message : 'Не удалось открыть чат. Попробуйте ещё раз.');
+    } finally {
+      button.removeAttribute('aria-disabled');
+      openingRunChats.delete(runId);
+    }
+  });
+  button.className = className;
+  button.dataset.askRun = runId;
+  return button;
+}
+
+function newestRun(previous, incoming) {
+  if (!incoming || previous?.runId !== incoming.runId) return incoming;
+  if (incoming.version < previous.version ||
+      (incoming.version === previous.version && incoming.capturedAt <= previous.capturedAt)) return previous;
+  return incoming;
+}
+
+function displayRunContext(run) {
+  const box = $('chat-context');
+  const identity = JSON.stringify([run.runId, run.project, run.taskId, run.title, run.links]);
+  if (box.runIdentity !== identity || !box.querySelector('.run-summary')) {
+    box.runIdentity = identity;
+    const title = el('p', 'run-summary', [run.project, run.taskId, run.title].filter(Boolean).join(' · '));
+    title.tabIndex = -1;
+    const actions = el('div', 'run-actions');
+    const task = run.links?.task;
+    if (task?.startsWith('#tab=plan&')) actions.append(overviewLink('К задаче', task, null, 'text'));
+    const journal = run.links?.journal;
+    if (journal?.startsWith('api/run-chat/journal?')) {
+      const link = el('a', 'workspace-link', 'Журнал запуска');
+      link.href = journal;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      actions.append(link);
+    }
+    const prompts = el('div', 'run-actions');
+    for (const text of ['Что делаешь?', 'Что упало?', 'Чего ждёшь?']) {
+      prompts.append(action(text, () => {
+        if (displayedChat?.run?.runId !== run.runId || input.disabled) return;
+        if (!input.value.includes(text)) input.value += (input.value ? '\n' : '') + text;
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+      }));
+    }
+    box.replaceChildren(title, el('p', 'run-action'), el('p', 'run-failure'),
+      el('p', 'run-freshness'), actions, prompts);
+  }
+  const activity = box.querySelector('.run-action');
+  const failure = box.querySelector('.run-failure');
+  const freshness = box.querySelector('.run-freshness');
+  const result = { ok: 'Выполнено', error: 'Ошибка', 'needs-decision': 'Нужен ответ', timeout: 'Время истекло',
+    blocked: 'Нужна сверка', auth: 'Нужен вход', limit: 'Лимит', 'needs-solo': 'Нужен одиночный запуск' };
+  const time = run.finishedAt ?? run.updatedAt;
+  const actionText = run.currentAction ?? (run.finishedAt ? 'Запуск завершён' : 'Действие пока не сообщено');
+  const failureText = run.tests?.firstFailure?.name;
+  const freshnessText = [run.finishedAt ? 'Завершено ' + dateTime(time) : 'Обновлено ' + dateTime(time),
+    run.finishedAt ? result[run.result] : run.stale ? 'Данные устарели' : 'Данные актуальны',
+    run.tests?.stale && 'Данные тестов устарели'].filter(Boolean).join(' · ');
+  for (const [node, text] of [[activity, actionText], [failure, failureText ? 'Первая ошибка · ' + failureText : ''],
+    [freshness, freshnessText]]) {
+    if (node.textContent !== text) node.textContent = text;
+    node.hidden = !text;
+  }
+}
+
 function displayContext(h, scope) {
   const { meter } = h;
   const box = $('chat-context');
-  if (h.run) return box.replaceChildren();
+  if (h.run) return displayRunContext(h.run);
   const expanded = box.querySelector('details')?.open;
   const percent = meter?.percent;
   const description = percent == null ? 'Контекст · Нет данных'
@@ -2954,7 +3047,8 @@ async function displayDecisionDiscussion(h, scope, request) {
     delete node.dataset.context;
     return;
   }
-  const active = () => current(scope) && request === historyLoad && (!stopped || displayedChat?.run === h.run);
+  const active = () => current(scope) && request === historyLoad &&
+    (!stopped || displayedChat?.run?.runId === h.run.runId && displayedChat.run.version === h.run.version);
   try {
     const ref = await api(chatPath('decisions', scope, stopped ? { planId: h.run.planId } : {}), undefined, AbortSignal.timeout(6000));
     if (!active()) return;
@@ -3023,6 +3117,7 @@ async function displayDecisionDiscussion(h, scope, request) {
   }
 }
 
+let historyNotice;
 async function loadHistory({ scope = selected, initialize = false, messageId, top } = {}) {
   if (!scope) return;
   const request = ++historyLoad;
@@ -3037,6 +3132,8 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
         h = { ...h, entries: [...earlier.entries, ...h.entries], nextBefore: earlier.nextBefore };
       }
     }
+    if (historyNotice && $('chat-notice').firstChild === historyNotice) chatNotice('');
+    h.run = newestRun(displayedChat?.run, h.run);
     displayedChat = { ...pair(scope), version: h.version, run: h.run };
     const sticking = nearBottom();
     const previousTop = scroller.scrollTop;
@@ -3080,17 +3177,27 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     refreshTopicMenu();
   } catch (error) {
     if (!current(scope) || request !== historyLoad) return;
-    if (error.status === 404) {
+    if (error.status === 404 || displayedChat?.run && [401, 403].includes(error.status)) {
       const take = voiceTakes.get(keyOf(scope));
       if (take) dismissVoice(take);
       source?.close();
+      if (displayedChat?.run) {
+        $('chat-context').replaceChildren();
+        renderedEntries = [];
+        olderEntries = [];
+        nextBefore = null;
+        renderHistory([]);
+        streamBubble = null;
+        $('older').classList.add('hidden');
+      }
       displayedChat = null;
       $('chat-decision').replaceChildren();
       delete $('chat-decision').dataset.context;
       paintChatQueue(scope);
       setBusy(false);
     }
-    chatNotice('Не удалось загрузить историю. ' + error.message, true);
+    chatNotice('Не удалось загрузить историю. ' + (error.status ? error.message : 'Проверьте связь.'), true);
+    historyNotice = $('chat-notice').firstChild;
     $('chat-notice').append(' ', action('Повторить', () => chooseTopic(scope, { write: false, messageId })));
     refreshTopicMenu();
   }
@@ -3873,9 +3980,14 @@ async function refreshChatQueue(scope = selected) {
     const draft = stateFor(scope);
     draft.queue = queue;
     const run = displayedChat?.run;
-    if (run && queue.run?.runId === run.runId && queue.run.version > run.version) {
-      displayedChat.run = queue.run;
-      if (queue.run.result === 'needs-decision') displayDecisionDiscussion(queue, scope, historyLoad);
+    if (run && queue.run?.runId === run.runId) {
+      const next = newestRun(run, queue.run);
+      if (next !== run) {
+        displayedChat.run = next;
+        displayRunContext(next);
+        if (next.result === 'needs-decision' && (next.version !== run.version || next.result !== run.result))
+          displayDecisionDiscussion(queue, scope, historyLoad);
+      }
     }
     if (draft.queueRequest) {
       const confirmed = [...queue.items, ...queue.receipts].find(row => row.requestId === draft.queueRequest.body.requestId);
@@ -3892,6 +4004,7 @@ async function refreshChatQueue(scope = selected) {
       delete stateFor(scope).queue;
       paintChatQueue(scope);
       updateSend();
+      if (displayedChat?.run) loadHistory({ scope });
     }
   }
 }
@@ -4876,6 +4989,9 @@ function renderTasks(list, p, open, ctx) {
             projectId: p.projectId, planId: p.planId, planHash: p.planHash, version: ctx.address?.().version ?? null,
           } : ctx.address?.());
         });
+        if (ctx?.state?.running?.runId && ctx.state.running.taskId === t.id && ctx.state.canAsk) {
+          body.append(askRunButton(ctx.state.running));
+        }
         if (ctx?.timeline && p.projectId && p.planHash) body.append(discussionButton(p, t.id));
         else if (t.manual && ctx) body.append(action('Есть замечания', () => remarksDraft(ctx.project, ctx.plan, t.id, t.title, ctx.projectId)));
       }
@@ -5050,7 +5166,7 @@ function planState(project, info, view) {
   else if (project.active && project.currentPlan === info.planPath) label = PROJECT_STATUS[project.status] ?? 'Основной план';
   if (!info.finished && (running || attention || technical || waiting || project.runningPlans?.includes(info.planPath)))
     group = 'Активные планы';
-  return { label, group, running, attention, technical, waiting };
+  return { label, group, running, attention, technical, waiting, canAsk: Boolean(view?.canRespond && running?.projectId) };
 }
 
 function showPlanPicker(projects, project, path, view) {
@@ -7342,7 +7458,8 @@ const overviewWait = {
   'legacy-interrupted': 'Требуется сверка прерванного запуска',
 };
 const overviewSkip = { ...workerStates, ...PROJECT_WAIT, missing: 'План недоступен',
-  ambiguous: 'Номера задач повторяются', review: 'Нужна сверка' };
+  ambiguous: 'Номера задач повторяются', review: 'Нужна сверка', blocked: 'Заблокирован',
+  resources: 'Ресурс плана недоступен', 'panel-busy': 'Рабочая копия пульта занята', nightly: 'Ждёт ночной проверки' };
 const overviewResult = { ready: 'Отчёт готов', pending: 'Отчёт готовится', error: 'Ошибка сборки отчёта', plan: 'План выполнен' };
 let overviewProject = readSession('overview-project', '');
 let overviewAll;
@@ -7493,8 +7610,12 @@ function workCard(run) {
   const completed = Math.floor(segments * run.done / run.total);
   for (let n = 0; n < segments; n++) bar.append(el('span', n < completed ? 'done' : n === completed ? 'current' : ''));
   const actions = el('div', 'overview-actions');
-  actions.append(overviewLink('К плану', overviewPlanHash(run), 'list-checks', 'primary'),
-    overviewLink('Чат', tabHash('chat', { project: run.project }), 'message-square'));
+  actions.append(overviewLink('К плану', overviewPlanHash(run), 'list-checks', 'primary'));
+  if (overviewView.canRespond && run.projectId && run.runProgress) {
+    const ask = askRunButton(run, 'overview-button');
+    ask.prepend(outline('message-square'));
+    actions.append(ask);
+  } else actions.append(overviewLink('Чат', tabHash('chat', { project: run.project }), 'message-square'));
   if (overviewView.version != null) actions.append(overviewControl(run.pauseAfterTask, run));
   card.append(meta, bar);
   const activityAt = Date.parse(details?.reportedAt ?? run.lastOutputAt);
@@ -7641,39 +7762,58 @@ function renderOverviewDecisions({ decisions, generatedAt }) {
   }
 }
 
-function renderOverviewQueue({ queue, now }) {
+function renderOverviewQueue({ queue, now, resources }) {
   const box = $('overview-queue');
   box.replaceChildren(overviewHeading('Дальше в очереди',
     overviewLink('Вся очередь', tabHash('status', { target: 'queue' }), 'arrow-right', 'text', true)));
   if (!queue.items.length || queue.status !== 'ok')
     box.append(overviewNotice(queue.status, now.active.some(run => run.n) ? 'Нет предстоящих планов' : 'Очередь пуста'));
   if (!queue.items.length) return;
-  const upcoming = queue.items.filter(item => !queueFinished(item));
-  const paused = now.paused || now.pauseAfterTask;
-  if (paused) box.append(overviewNotice('ok', 'Новые задачи на паузе'));
-  if (!upcoming.length || now.waitReason === 'none-ready' || upcoming.every(item => item.skipReason)) {
-    box.append(overviewNotice('ok', 'Нет готовых задач'));
+  const pending = queue.items.filter(item => !queueFinished(item));
+  if (!pending.length) {
+    box.append(overviewNotice('ok', 'Все планы в очереди выполнены'));
+    return;
+  }
+  const byId = new Map(pending.map(item => [item.planId, item]));
+  const upcoming = (queue.candidates ?? []).map(id => byId.get(id)).filter(Boolean);
+  if (!upcoming.length) box.append(overviewNotice('ok', 'Нет готовых задач'));
+  const listAnchor = box.lastElementChild;
+  const restrictions = new Map();
+  for (const item of pending) {
+    if (!item.skipReason) continue;
+    const label = overviewSkip[item.skipReason] ?? overviewWait[item.skipReason] ?? 'Недоступен';
+    restrictions.set(label, (restrictions.get(label) ?? 0) + 1);
+  }
+  const wait = queue.reason === 'unavailable' ? 'Не удалось сверить очередь'
+    : queue.reason === 'config' ? now.waitReasonLabel
+    : queue.reason !== 'none-ready' && (overviewWait[queue.reason] ?? overviewSkip[queue.reason]);
+  if (wait) box.append(el('p', 'overview-wait', wait));
+  if (resources.reasonLabel) box.append(el('p', 'overview-wait', resources.reasonLabel));
+  if (restrictions.size) {
+    const text = [...restrictions].map(([label, count]) => label + ' · ' + count).join(' / ');
+    box.append(el('p', 'overview-wait', text));
   }
   if (!upcoming.length) return;
   const list = el('ol', 'overview-card overview-list');
-  for (const [index, item] of upcoming.slice(0, 3).entries()) {
+  for (const [index, item] of upcoming.entries()) {
     const row = el('li');
-    const link = item.plan ? el('a', 'overview-row') : el('div', 'overview-row');
-    if (item.plan) link.href = location.pathname + withChatContext(overviewPlanHash(item));
+    const link = el('a', 'overview-row');
+    link.href = location.pathname + withChatContext(overviewPlanHash(item));
     const icon = el('span', 'overview-project-icon');
     icon.append(outline(['git-fork', 'chart-no-axes-column', 'messages-square'][index]));
     const title = el('span', 'overview-row-main', item.planTitle ?? 'План недоступен');
-    title.append(el('small', 'overview-meta', [item.project, overviewSkip[item.skipReason]].filter(Boolean).join(' · ')));
+    title.append(el('small', 'overview-meta',
+      item.project + (item.taskId ? ' · ' + item.taskId.replace(/^Task /, 'Задача ') : '')));
     link.append(el('span', 'overview-meta', String(item.n).padStart(2, '0')), icon, title);
-    if (item.total != null) {
+    if (item.total > 1) {
       const tasks = new Intl.PluralRules('ru').select(item.total);
       link.append(el('span', 'overview-meta', item.total + ' ' + ({ one: 'задача', few: 'задачи' }[tasks] ?? 'задач')));
     }
-    if (item.plan) link.append(outline('chevron-right'));
+    link.append(outline('chevron-right'));
     row.append(link);
     list.append(row);
   }
-  box.append(list);
+  listAnchor.after(list);
 }
 
 function renderOverviewResults({ results, generatedAt }) {
@@ -8455,6 +8595,12 @@ window.addEventListener('offline', () => {
 });
 window.addEventListener('online', () => {
   if (currentTab === 'overview') openOverview();
+  if (currentTab === 'chat' && displayedChat?.run) {
+    loadNow();
+    loadCatalog(true);
+    loadHistory();
+    connect();
+  }
 });
 function refreshPanel() {
   if (currentTab === 'overview') openOverview();

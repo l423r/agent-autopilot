@@ -23,7 +23,7 @@ function gate() {
 
 async function fixture(t, { legacy = false, queueSize = 4 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'overview-live-'));
-  const projects = ['Альфа', 'Бета', 'Гамма', 'Дельта'].map(name => {
+  const projects = ['Альфа', 'Бета', 'Гамма', 'Дельта', 'Эпсилон', 'Дзета'].slice(0, Math.max(4, queueSize)).map(name => {
     const projectDir = join(root, name);
     mkdirSync(projectDir);
     writeFileSync(join(projectDir, 'plan.md'), '# План ' + name + '\n### Task 1: Работа ' + name + '\n- [ ] Шаг\n');
@@ -44,7 +44,7 @@ async function fixture(t, { legacy = false, queueSize = 4 } = {}) {
     s.heartbeatAt = now;
     assign(s, ids[0]);
     assign(s, ids[1]);
-    for (const id of ids.slice(2)) Object.assign(s.plans[id], {
+    for (const id of ids.slice(2, 4)) Object.assign(s.plans[id], {
       status: 'waiting-user', waitingTask: 'Task 1', question: 'Подтвердить ' + s.queue.indexOf(id) + '?',
     });
   });
@@ -93,7 +93,7 @@ async function fixture(t, { legacy = false, queueSize = 4 } = {}) {
     await route.fulfill({ response, json });
   });
   await page.goto(url);
-  await page.locator('#overview-queue li').first().waitFor();
+  await page.getByRole('heading', { name: 'Дальше в очереди' }).waitFor();
   const work = project => overview.locator('article.overview-card-work').filter({ hasText: project });
   return { page, overview, ids, work, update, assign, state, posts, snapshots, history, migrate, projects };
 }
@@ -166,19 +166,21 @@ test('ревью обзора: ручная отметка привязана к
 });
 
 test('видимый цикл, перестановка очереди, фокус и исчезновение вопроса', async t => {
-  const { page, overview, update, snapshots, posts, ids } = await fixture(t);
+  const { page, overview, update, snapshots, posts, ids } = await fixture(t, { queueSize: 6 });
   const limitWindows = overview.locator('#overview-limit-details');
   await limitWindows.locator('summary').click();
   const queue = overview.locator('#overview-queue a.overview-row');
-  const gamma = queue.filter({ hasText: 'Гамма' });
-  await gamma.focus();
+  const epsilon = queue.filter({ hasText: 'Эпсилон' });
+  await epsilon.waitFor();
+  assert.equal(await queue.filter({ hasText: 'Гамма' }).count(), 0);
+  await epsilon.focus();
   update(s => { s.queue.reverse(); });
   await visibility(page, 'hidden');
   await tick(page);
   await visibility(page, 'visible');
-  await queue.first().filter({ hasText: 'Дельта' }).waitFor();
+  await queue.first().filter({ hasText: 'Дзета' }).waitFor();
   assert.equal(snapshots.length, 2);
-  assert.ok(await focused(gamma));
+  assert.ok(await focused(epsilon));
   assert.ok(await limitWindows.evaluate(node => node.open));
   assert.equal(await overview.locator('.overview-card-question').count(), 2);
   const question = overview.locator('.overview-card-question').filter({ hasText: 'Гамма' });
@@ -187,6 +189,7 @@ test('видимый цикл, перестановка очереди, фоку
   await tick(page);
   await overview.getByText('Уже решено', { exact: true }).waitFor();
   assert.equal(await question.count(), 0);
+  await queue.filter({ hasText: 'Гамма' }).waitFor();
   assert.equal(await overview.locator('.overview-card-question').count(), 1);
   assert.equal(snapshots.length, 3);
   assert.deepEqual(posts, []);

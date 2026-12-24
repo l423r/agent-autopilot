@@ -1,0 +1,72 @@
+Command: TZ=UTC node --test test/run-chat-ui.test.mjs
+Environment: Linux x86_64, Node v22.23.3, HOME=/var/tmp/autopilot/task-f1efb64d-fb3c-4715-90e5-c90ba1d85e4d/logs/task4/home, TMPDIR=/var/tmp/autopilot/task-f1efb64d-fb3c-4715-90e5-c90ba1d85e4d/logs/t, CHROMIUM_BIN=/var/tmp/autopilot/task-f1efb64d-fb3c-4715-90e5-c90ba1d85e4d/logs/task4/chromium, TZ=UTC, source without build
+1496158ac4d148c36ff781e74e12b09014c7d188
+?? test/run-chat-ui.test.mjs
+4800cba5ac23c0a78872aa289d7dd2907f6f5e88d041cde1de81521231b422f9  web/index.html
+eb4ace845e370c219d6d842735ce45377133e8cff645f92fd64d4156e53e8a99  lib/overview.mjs
+fbeec79c9aa8247dd5bc9ca395f9847679a377e65cd145009058c8141b748e64  lib/queue.mjs
+55bbd5212ac0fad9ff55d8167788638ff180b02bc7770c980f69cce2ed326363  test/run-chat-ui.test.mjs
+12562210a59b3ac4c165d1b1125be393095cb38dad1d1acfbbf829f90d28204d  test/overview-navigation.test.mjs
+TAP version 13
+# Subtest: Обзор, карточка задачи и Статус открывают связанный чат в двух вкладках
+not ok 1 - Обзор, карточка задачи и Статус открывают связанный чат в двух вкладках
+  ---
+  duration_ms: 10366.618403
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f1efb64d-fb3c-4715-90e5-c90ba1d85e4d/test/run-chat-ui.test.mjs:18:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+"    \u001b[2m  - waiting for locator('#overview-work article').filter({ hasText: 'Альфа' }).getByRole('button', { name: 'Спросить', exact: true }) to be visible\u001b[22m\n"
+"    \n"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-f1efb64d-fb3c-4715-90e5-c90ba1d85e4d/test/run-chat-ui.test.mjs:67:13)
+  ...
+# Subtest: после 9/9, вопроса и 8/8 прогноз показывает доступные задачи в порядке диспетчера
+not ok 2 - после 9/9, вопроса и 8/8 прогноз показывает доступные задачи в порядке диспетчера
+  ---
+  duration_ms: 592.59472
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f1efb64d-fb3c-4715-90e5-c90ba1d85e4d/test/run-chat-ui.test.mjs:133:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+"    \n"
+    + undefined
+    - [
+    -   '082443451421be2d10c9fa20082c13debcabf58edf6492f1b5c32ef7c1d7278d',
+    -   '830b6b54bf0f90a3911c19230c83bdfbdfc9c29091e469d3ca6b0d74061a67ff',
+    -   '59dff5f26ab46bb5ef6765758c878f2b33a7d068d4aacfd244a6198b752308bf'
+    - ]
+"    \n"
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '082443451421be2d10c9fa20082c13debcabf58edf6492f1b5c32ef7c1d7278d'
+    1: '830b6b54bf0f90a3911c19230c83bdfbdfc9c29091e469d3ca6b0d74061a67ff'
+    2: '59dff5f26ab46bb5ef6765758c878f2b33a7d068d4aacfd244a6198b752308bf'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f1efb64d-fb3c-4715-90e5-c90ba1d85e4d/test/run-chat-ui.test.mjs:153:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12309.325097
+
+Exit code: 1

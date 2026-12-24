@@ -641,7 +641,7 @@ test('45 позиций · Обзор пропускает выполненно�
   await page.goto(url);
   const box = page.locator('#overview-queue');
   await box.locator('li').first().waitFor();
-  assert.deepEqual(await box.locator('li .overview-row > :first-child').allTextContents(), ['10', '11', '12']);
+  assert.deepEqual(await box.locator('li .overview-row > :first-child').allTextContents(), ['12', '13', '14']);
   assert.match(await box.innerText(), /На паузе/);
   assert.match(await box.innerText(), /Остановлен/);
   assert.doesNotMatch(await box.innerText(), /Следующий/);
@@ -649,7 +649,8 @@ test('45 позиций · Обзор пропускает выполненно�
   update(s => { s.queue = s.queue.slice(0, 11); s.waitReason = 'none-ready'; });
   await page.reload();
   await box.getByText('Нет готовых задач', { exact: true }).waitFor();
-  assert.equal(await box.locator('li').count(), 2);
+  assert.equal(await box.locator('li').count(), 0);
+  assert.match(await box.innerText(), /На паузе.*Остановлен/s);
   update(s => { s.paused = true; });
   await page.reload();
   await box.getByText('Новые задачи на паузе').waitFor();
@@ -659,7 +660,7 @@ test('45 позиций · Обзор пропускает выполненно�
   assert.doesNotMatch(await box.innerText(), /Очередь пуста/);
   update(s => { s.queue = queue.slice(0, 8); });
   await page.reload();
-  await box.getByText('Нет готовых задач', { exact: true }).waitFor();
+  await box.getByText('Все планы в очереди выполнены', { exact: true }).waitFor();
   assert.equal(await box.locator('li').count(), 0);
   update(s => { s.queue = []; });
   await page.reload();
@@ -1123,7 +1124,8 @@ test('Девятая позиция · ручной шаг, остановка �
   await page.goto(url);
   const numbers = page.locator('#overview-queue li .overview-row > :first-child');
   await numbers.first().waitFor();
-  assert.deepEqual(await numbers.allTextContents(), ['10', '11', '12']);
+  assert.deepEqual(await numbers.allTextContents(), ['13', '14', '15']);
+  await page.locator('#overview-queue').getByText(/Ждёт решения/).waitFor();
   const attention = page.locator('#overview-decisions');
   const plan = page.locator('#worker-plan');
   for (const [category, label, id] of [
