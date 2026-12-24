@@ -15,8 +15,10 @@ printf '\\211PNG\\015\\012\\032\\012\\000' > docs/evidence/chat/topic.png`;
 
 // Use three independent queue entries. The intake adds a new plan, the
 // question belongs to chats, and the next reservation is for a third plan.
-export async function incident(t, action = report, { split = false, foreign = false, staged, resource, work = 'Work' } = {}) {
-  const f = fixture(t, ['a'], { pushAfterTask: true });
+export async function incident(t, action = report, {
+  split = false, foreign = false, staged, resource, work = 'Work', title = 'Other', neighbors = [], beforeBlock,
+} = {}) {
+  const f = fixture(t, ['a', ...neighbors], { pushAfterTask: true });
   const dir = f.path('a');
   const project = f.cfg.projects[0];
   if (resource) project.resources = [resource];
@@ -25,7 +27,7 @@ export async function incident(t, action = report, { split = false, foreign = fa
   f.put('config.json', JSON.stringify(f.cfg));
   f.put('a/plan.md', chat);
   writeFileSync(f.path('a/progress.md'), 'before\n');
-  writeFileSync(f.path('a/other.md'), `### Task 8: Other\n- [ ] ${work}\n`);
+  writeFileSync(f.path('a/other.md'), `### Task 8: ${title}\n- [ ] ${work}\n`);
   git(dir, 'add', '.');
   git(dir, 'commit', '-qm', 'dd04d02');
   const bare = f.connect('a');
@@ -38,7 +40,7 @@ export async function incident(t, action = report, { split = false, foreign = fa
   const base = tip();
   updateWorkerState(f.cfg.stateDir, f.state().version, 'queue', s => {
     const plan = registerPlan(s, { projectDir: dir, planPath: 'other.md', progressPath: 'other.progress.md' });
-    s.queue.push(plan.planId);
+    s.queue.splice(1, 0, plan.planId);
   });
   const { planId } = intakeCommand(f.cfg, ['submit', 'a', 'design.md'], Buffer.from('### Task 1: Design\n- [ ] Work\n'));
   drainIntakes(f.cfg, f.state());
@@ -55,6 +57,7 @@ git commit -qm d508f15
 echo '{"type":"needs-decision","question":"${owner}"}' >> "$AUTOPILOT_STEP_REPORT"
 `);
   await f.start('once').success();
+  await beforeBlock?.(f);
   if (staged) git(dir, 'add', 'local');
   if (foreign) {
     writeFileSync(f.path('a/progress.md'), 'extra\n', { flag: 'a' });

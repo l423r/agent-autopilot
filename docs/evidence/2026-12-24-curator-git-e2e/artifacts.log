@@ -1,0 +1,84 @@
+Thu Dec 24 13:00:45 UTC 2026
+1f94ab29d5376f06aca063d82d270ec42fc986d0
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --input-type=module <<'JS'
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { PNG } from 'pngjs';
+import { gitRecoveryEnabled } from './lib/system-curator-recovery.mjs';
+
+const readme = readFileSync('README.md', 'utf8');
+const section = readme.split('#### Восстановление после блокировки Git\n')[1].split('\n### ')[0];
+test('README example enables recovery only with all three settings', () => {
+  const cfg = JSON.parse(section.split('```json\n')[1].split('```')[0]);
+  assert.equal(gitRecoveryEnabled(cfg), true);
+  for (const [obj, key] of [[cfg, 'pushAfterTask'], [cfg.systemCurator, 'gitRecovery'], [cfg.systemCurator, 'recovery']]) {
+    obj[key] = false;
+    assert.equal(gitRecoveryEnabled(cfg), false);
+    delete obj[key];
+    assert.equal(gitRecoveryEnabled(cfg), false);
+    obj[key] = true;
+  }
+});
+test('README local links lead to the fixture and relevant headings', () => {
+  const links = [...section.matchAll(/\]\(([^)]+)\)/g)].map(m => m[1]);
+  assert.equal(links.length, 3);
+  for (const link of links) {
+    if (link.startsWith('#')) assert.ok(readme.toLowerCase().includes('### ' + link.slice(1).replaceAll('-', ' ') + '\n'));
+    else assert.ok(statSync(link).isFile());
+  }
+});
+test('ten decodable PNGs with exact viewport dimensions and no execution bits', () => {
+  const dir = 'docs/evidence/2026-12-24-curator-git-e2e/';
+  assert.equal(readdirSync(dir).filter(name => name.endsWith('.png')).length, 10);
+  for (const scene of ['before','refused','restored','question','task']) for (const width of [390,1440]) {
+    const file = dir + scene + '-' + width + '.png';
+    assert.equal(statSync(file).mode & 0o111, 0);
+    assert.ok(statSync(file).size <= 4 * 1024 * 1024);
+    const png = PNG.sync.read(readFileSync(file));
+    assert.deepEqual([png.width, png.height], [width, width === 390 ? 844 : 900]);
+  }
+});
+JS
+source checkout, no build; disposable local fixtures, simulated service
+ M README.md
+ M lib/system-curator-git.mjs
+ M scripts/system-curator.mjs
+ M test/fixtures/git-incident.mjs
+?? test/curator-git-e2e.test.mjs
+734656c6bf9c22072a5f5f99b979d54221a99c3851671700d246c1b96243c046  README.md
+25a1dbf44644eb9f8836feca460ca5a1ad9120c0da03c7a811eb9b69213ab0f0  lib/system-curator-git.mjs
+85f7314270741c59b01cd21a4e3740f264d0ba7292f3551f666d2505259ed8f3  scripts/system-curator.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+9d6762623dce0d5eaff9ec3f9493276cf8e625fa1bc36558402d4a73db337dbe  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: README example enables recovery only with all three settings
+ok 1 - README example enables recovery only with all three settings
+  ---
+  duration_ms: 2.209212
+  type: 'test'
+  ...
+# Subtest: README local links lead to the fixture and relevant headings
+ok 2 - README local links lead to the fixture and relevant headings
+  ---
+  duration_ms: 3.130837
+  type: 'test'
+  ...
+# Subtest: ten decodable PNGs with exact viewport dimensions and no execution bits
+ok 3 - ten decodable PNGs with exact viewport dimensions and no execution bits
+  ---
+  duration_ms: 714.760729
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 756.274861
+exit=0

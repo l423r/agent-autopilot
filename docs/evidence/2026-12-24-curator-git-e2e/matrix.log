@@ -1,0 +1,49 @@
+Thu Dec 24 12:50:21 UTC 2026
+1f94ab29d5376f06aca063d82d270ec42fc986d0
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='disabled Git|unknown commit|transfer conflict|two cycles' test/curator-git-e2e.test.mjs
+source checkout, no build; disposable local fixtures, simulated service
+ M lib/system-curator-git.mjs
+ M scripts/system-curator.mjs
+ M test/fixtures/git-incident.mjs
+?? test/curator-git-e2e.test.mjs
+25a1dbf44644eb9f8836feca460ca5a1ad9120c0da03c7a811eb9b69213ab0f0  lib/system-curator-git.mjs
+85f7314270741c59b01cd21a4e3740f264d0ba7292f3551f666d2505259ed8f3  scripts/system-curator.mjs
+1da0500463a3baa41aee204e726c297ed6b7c299cbc1ba7eccf68702bf760c0d  test/curator-git-e2e.test.mjs
+43a05b522ec4b4e31644d1a4f136fe074ae7a883b6147f1453939000f1041b5c  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+ok 1 - disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+  ---
+  duration_ms: 5223.931847
+  type: 'test'
+  ...
+# Subtest: unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+ok 2 - unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+  ---
+  duration_ms: 5856.91009
+  type: 'test'
+  ...
+# Subtest: real transfer conflict keeps both edits for review without a send or automatic retry
+ok 3 - real transfer conflict keeps both edits for review without a send or automatic retry
+  ---
+  duration_ms: 3153.169121
+  type: 'test'
+  ...
+# Subtest: two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+ok 4 - two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+  ---
+  duration_ms: 13098.083047
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27804.859111
+exit=0

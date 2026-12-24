@@ -143,13 +143,13 @@ function view(state, now) {
 
 // The last observer snapshot remains usable if the dispatcher file is missing
 // or unreadable. A damaged receipt cannot produce a recovery notice.
-function recentGit(cfg, now) {
-  try { return gitOutcomes(cfg, loadWorkerState(cfg.stateDir), now); }
+function recentGit(cfg, now, options) {
+  try { return gitOutcomes(cfg, loadWorkerState(cfg.stateDir), now, options); }
   catch { return []; }
 }
 
 export function systemCuratorStatus(cfg, now = Date.now()) {
-  const gitRecovery = recentGit(cfg, now).at(-1)?.entry;
+  const gitRecovery = recentGit(cfg, now, { overview: true }).at(-1)?.entry;
   return { ...view(load(directory(cfg)), now), recoveryEnabled: cfg.systemCurator?.recovery === true,
     ...(gitRecovery && { gitRecovery }) };
 }

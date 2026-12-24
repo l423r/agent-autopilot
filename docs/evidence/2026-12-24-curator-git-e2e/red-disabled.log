@@ -1,0 +1,42 @@
+Thu Dec 24 12:47:26 UTC 2026
+1f94ab29d5376f06aca063d82d270ec42fc986d0
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test test/curator-git-e2e.test.mjs
+source checkout, no build; disposable local fixtures, simulated service
+?? test/curator-git-e2e.test.mjs
+fe4cb8bb3d608b93be04fc6a787db62b52c40d5e3f39462b41c475a8ec054016  test/curator-git-e2e.test.mjs
+TAP version 13
+# Subtest: disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+not ok 1 - disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+  ---
+  duration_ms: 6033.519799
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7a5ed057-dfc1-4f29-afe3-504723259fcf/test/curator-git-e2e.test.mjs:22:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /восстановление Git отключено.*Сверьте/i. Input:
+
+    ''
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7a5ed057-dfc1-4f29-afe3-504723259fcf/test/curator-git-e2e.test.mjs:36:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6429.956127
+exit=1

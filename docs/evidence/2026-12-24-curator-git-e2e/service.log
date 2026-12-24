@@ -1,0 +1,111 @@
+Thu Dec 24 12:57:27 UTC 2026
+1f94ab29d5376f06aca063d82d270ec42fc986d0
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test test/system-curator-e2e.test.mjs test/system-curator-service.test.mjs
+source checkout, no build; disposable local fixtures, simulated service
+ M lib/system-curator-git.mjs
+ M scripts/system-curator.mjs
+ M test/fixtures/git-incident.mjs
+?? test/curator-git-e2e.test.mjs
+25a1dbf44644eb9f8836feca460ca5a1ad9120c0da03c7a811eb9b69213ab0f0  lib/system-curator-git.mjs
+85f7314270741c59b01cd21a4e3740f264d0ba7292f3551f666d2505259ed8f3  scripts/system-curator.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+9d6762623dce0d5eaff9ec3f9493276cf8e625fa1bc36558402d4a73db337dbe  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: night without web or project curators: recover once across midnight, skip Git conflict and manual step
+ok 1 - night without web or project curators: recover once across midnight, skip Git conflict and manual step
+  ---
+  duration_ms: 26916.903457
+  type: 'test'
+  ...
+# (node:3455690) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Chromium: owner Overview during normal operation, idle, recovery and a Git block
+ok 2 - Chromium: owner Overview during normal operation, idle, recovery and a Git block
+  ---
+  duration_ms: 13278.05219
+  type: 'test'
+  ...
+# Subtest: CLI starts without observer state, dry run and status are read-only, tick writes privately
+ok 3 - CLI starts without observer state, dry run and status are read-only, tick writes privately
+  ---
+  duration_ms: 3968.999684
+  type: 'test'
+  ...
+# Subtest: boot timer is independent of web, bounded oneshot ends before the next minute
+ok 4 - boot timer is independent of web, bounded oneshot ends before the next minute
+  ---
+  duration_ms: 3.580551
+  type: 'test'
+  ...
+# Subtest: active service must own daemon.lock, PID reuse fails closed, text cannot launch commands
+ok 5 - active service must own daemon.lock, PID reuse fails closed, text cannot launch commands
+  ---
+  duration_ms: 2654.619667
+  type: 'test'
+  ...
+# Subtest: dispatcher failure uses dated snapshot even after workers disappear, repeats one incident
+ok 6 - dispatcher failure uses dated snapshot even after workers disappear, repeats one incident
+  ---
+  duration_ms: 287.38858
+  type: 'test'
+  ...
+# Subtest: owner disable persists across a new CLI process and cannot be undone by stale controls
+ok 7 - owner disable persists across a new CLI process and cannot be undone by stale controls
+  ---
+  duration_ms: 1411.229797
+  type: 'test'
+  ...
+# Subtest: journal is limited by both size and age, including after clock changes
+ok 8 - journal is limited by both size and age, including after clock changes
+  ---
+  duration_ms: 6276.755289
+  type: 'test'
+  ...
+# Subtest: separate invocations warm up the second slot conservatively and forget it after a gap
+ok 9 - separate invocations warm up the second slot conservatively and forget it after a gap
+  ---
+  duration_ms: 512.409359
+  type: 'test'
+  ...
+# Subtest: week without web, two sessions expire at 10:00 MSK, outage at 12:20 and restart
+ok 10 - week without web, two sessions expire at 10:00 MSK, outage at 12:20 and restart
+  ---
+  duration_ms: 1559.469428
+  type: 'test'
+  ...
+# Subtest: one writer even when a second process ticks during the first probe
+ok 11 - one writer even when a second process ticks during the first probe
+  ---
+  duration_ms: 1046.009968
+  type: 'test'
+  ...
+# Subtest: disk pressure is diagnosed, ENOSPC before rename leaves old state and both pauses intact
+ok 12 - disk pressure is diagnosed, ENOSPC before rename leaves old state and both pauses intact
+  ---
+  duration_ms: 1145.243974
+  type: 'test'
+  ...
+# Subtest: missing workers never trigger import, unsafe storage or bad state never resets owner mode
+ok 13 - missing workers never trigger import, unsafe storage or bad state never resets owner mode
+  ---
+  duration_ms: 72.230109
+  type: 'test'
+  ...
+# Subtest: clock jumps and delayed timer status cannot authorize a cached queue check
+ok 14 - clock jumps and delayed timer status cannot authorize a cached queue check
+  ---
+  duration_ms: 425.165381
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42504.926213
+exit=0
