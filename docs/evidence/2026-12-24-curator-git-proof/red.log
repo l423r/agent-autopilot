@@ -1,0 +1,39 @@
+2026-12-24T11:55:37+00:00
+ae6550d9810cfce069ceef35753e43936f12b82d
+v22.23.3
+git version 2.43.0
+No build. Working files relative to HEAD (sha256)
+98304047ea76aac7b59385352a2bd8697f324990eeabbd7966230199fbb05d9b  test/curator-git-proof.test.mjs
+TMPDIR=/var/tmp TZ=UTC node --test test/curator-git-proof.test.mjs
+TAP version 13
+# Subtest: dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn
+not ok 1 - dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn
+  ---
+  duration_ms: 3004.438119
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b54ed04e-4895-4610-b6b4-8cd4836c2198/test/curator-git-proof.test.mjs:76:1'
+  failureType: 'testCodeFailure'
+  error: 'missing durable transfer binding'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b54ed04e-4895-4610-b6b4-8cd4836c2198/test/curator-git-proof.test.mjs:83:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Task 9 needs-decision/skipped, checkout removed, Task 8 ahead, one executor invocation
+# Retained proof fields: source, target, index, dirty, files
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3262.217559
+exit=1
