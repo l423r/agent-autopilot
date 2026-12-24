@@ -515,13 +515,13 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       let plan;
       try { plan = parsePlan(readPlanText().markdown); } catch { plan = { tasks: [] }; }
       const context = nowContext(cfg, state);
-      const stats = statsText(readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs')));
+      const runStats = readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs'));
       const workers = workerContext(currentPolicy());
       if (workers && state.run) {
         const { profile, reports, tmpDir, locks, process, pushProcess, ...visible } = state.run;
         state.run = visible;
       }
-      sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats, ...(workers && { workers }) });
+      sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats: statsText(runStats), runStats, ...(workers && { workers }) });
     },
 
     'GET /api/workers': (req, res) => sendJson(res, 200, workerContext(currentPolicy())),

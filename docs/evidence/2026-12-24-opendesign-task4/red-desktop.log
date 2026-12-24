@@ -1,0 +1,58 @@
+Command: unshare --mount --propagation private bash logs/x4.sh node --test --test-name-pattern \^Рабочий\ стол\ ·\ обе\ поверхности\ начинают\ с\ просмотра\ и\ показывают\ масштаб\$ test/desktop-e2e.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d | test fixtures | sources, no build
+Thu Dec 24 22:42:02 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+2e72b028dde05fb508d3f97615c58df567e62d4f
+ M test/desktop-e2e.test.mjs
+ M test/release-center.test.mjs
+ M test/visual-acceptance.test.mjs
+ M test/web-reports-ui.test.mjs
+ M test/web-workers.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+35b3c4ace49af68be720ac12351424a5caa5c8026f5beaa4bc51477758682ecc  test/desktop-e2e.test.mjs
+16d5e43e106aff8aa96c752783d6763f9e86b104d2d1aceaf915a886ea45dbaa  test/release-center.test.mjs
+bc60d989cd8d28662f3b4a423eac7f1956687990d7198dbd86b7af9863058074  test/visual-acceptance.test.mjs
+0018a66c624c51a2db1d3ce063dcdada135ac9caacc0a503c17dfa716bf7282e  test/web-reports-ui.test.mjs
+8955741bf521f8c50fc0a693dd762afcad2300d3b93b7fe6b23f159a152a0e07  test/web-workers.test.mjs
+/usr/bin/xdpyinfo
+/usr/bin/xdotool
+/usr/bin/xprop
+/usr/bin/setxkbmap
+/usr/bin/xauth
+/usr/bin/Xvfb
+/usr/bin/wish
+/usr/bin/openbox
+TAP version 13
+# Subtest: Рабочий стол · обе поверхности начинают с просмотра и показывают масштаб
+not ok 1 - Рабочий стол · обе поверхности начинают с просмотра и показывают масштаб
+  ---
+  duration_ms: 3592.095192
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/desktop-e2e.test.mjs:469:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(await page.getByText('Только просмотр', { exact: true }).isVisible())
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/desktop-e2e.test.mjs:483:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4761.289145
+Exit: 1

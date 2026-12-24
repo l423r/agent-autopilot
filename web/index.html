@@ -295,7 +295,7 @@
   #report-plan-options input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
   .report-plan-summary { border-top: 1px solid var(--line); padding-bottom: 8px; }
   .report-plan-summary .report-link { font-weight: 600; }
-  .report-wrap .report-version summary { min-height: 28px; padding: 3px 0; font-weight: 400; }
+  .report-wrap .report-version summary { min-height: 44px; padding: 10px 0; font-weight: 500; }
   .report-version code { display: block; white-space: pre-wrap; margin: 4px 0 8px; }
   .report-version .btn { max-width: 100%; }
   #report-list ul[aria-label] { list-style: none; padding: 0; margin: 0; }
@@ -1158,6 +1158,97 @@
     .plan-tools button[aria-label="Обсудить план"] { font-size: 0; gap: 0; padding: 0; min-width: 44px; }
     .plan-tools button[aria-label="Обсудить план"] svg { font-size: 19px; }
   }
+  /* Статус и отчёты используют ту же рабочую колонку, что и план. */
+  :is(#tab-status, #tab-limits, #tab-reports) .scroll {
+    padding-block: 22px 40px; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  :is(#tab-status, #tab-limits, #tab-reports) .scroll > * { max-width: 960px; margin-inline: auto; }
+  :is(#tab-status, #tab-limits) .meta { color: var(--muted); font-size: 13px; }
+  .screen-title, #tab-status #workers-title { font-size: 26px; letter-spacing: -.03em; margin-block: 0 8px; }
+  #tab-status h2 { font-size: 20px; margin-block: 18px 6px; }
+  #tab-status :is(.overview-button, summary), .worker-settings label { min-height: 44px; align-content: center; }
+  #tab-status .note:empty, #workers-reason:empty { display: none; }
+  #workers-reason { color: var(--muted); max-width: 65ch; margin-bottom: 12px; }
+  #workers-offline { margin-block: 0 12px; color: var(--bad); }
+  #workers-panel { display: flex; flex-direction: column; }
+  #tab-status #status-links { margin-block: 0 14px; }
+  #worker-global { border-block: 1px solid var(--line); padding-block: 12px; }
+  #worker-global .meta { flex: 1 1 260px; }
+  #workers-active .worker-card { border-top: 2px solid var(--ok); }
+  #workers-questions .worker-card { border-inline-start: 3px solid var(--warn); }
+  #workers-queue [data-state=halted] { border-inline-start: 3px solid var(--bad); }
+  #workers-queue [data-state=sleeping] { border-inline-start: 3px solid var(--accent); }
+  #workers-settings { margin-block: 4px; }
+  #workers-settings[open] { background: var(--panel); padding: 6px 16px 16px; border-radius: var(--radius-panel); }
+  #workers-settings summary, #stats-source summary { font-weight: 600; color: var(--accent); }
+  #workers-settings-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 12px 24px; }
+  #workers-settings-form :is(button, fieldset) { grid-column: 1 / -1; }
+  #workers-settings-form button { justify-self: start; }
+  #workers-settings-form label { min-width: 0; }
+  #workers-settings-form input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+  #workers-queue { scroll-margin-top: 104px; }
+  #workers-panel h2 + .meta { margin-top: 0; }
+  #workers-queue .phase { margin-top: 8px; }
+  #status-stats, #workers-queue { border-radius: var(--radius-control); }
+  #status-stats h2 { display: inline-block; margin-right: 14px; }
+  #stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 10px; }
+  #stats-summary .bar > div, .limit .bar:not(.bad, .warn) > div { background: var(--ok); }
+  #status-diagnostics pre { color: var(--muted); font-size: 13px; }
+  .limit-account { grid-column: 1 / -1; margin: 10px 0 0; font-size: 16px; }
+  #limits { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  #limits .limit { margin: 0; min-width: 0; }
+  #limits .btn { margin-top: 12px; }
+  #server-metrics-details[open] .server-metrics-chart { padding: 12px; border-radius: 12px; background: var(--bg); }
+  @media (max-width: 760px) {
+    :is(#tab-status, #tab-limits, #tab-reports) .scroll { padding-block: 12px 24px; font-size: 14px; }
+    #tab-status #status-links { gap: 6px; }
+    #status-links .overview-button { font-size: 13px; padding-inline: 8px; }
+    #status-links .overview-button.text { padding-inline: 0; }
+    #workers-active .worker-card { padding: 9px 10px; margin: 0; }
+    #workers-active p { margin-block: 3px; }
+    #tab-status #workers-title { font-size: 22px; }
+  }
+  #report-overview .screen-title, #report-card-content h2, #report-pdf h2 {
+    font-size: clamp(22px, 2vw, 28px); letter-spacing: -.03em; margin-bottom: 14px;
+  }
+  .report-selection { align-items: center; justify-content: space-between; }
+  .report-selection #report-pdf-edit { margin-bottom: 0; }
+  #report-list .report-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+  #report-list .report-entry .report-link { flex: 1 1 320px; min-width: 0; font-weight: 600; color: var(--text); }
+  #report-list .report-entry .meta { font-weight: 400; margin-top: 4px; }
+  #tab-reports .overview-button { min-height: 44px; }
+  #tab-reports .overview-button.primary { color: white; }
+  #report-card-content > :is(ul, p) { max-width: 65ch; }
+  #report-card-content .report-toolbar { margin-block: 16px; }
+  .report-state { color: var(--ok); font-size: 14px; font-weight: 600; }
+  .report-wrap ul:has(> li > .deployment), .report-wrap .report-materials { list-style: none; padding: 0; }
+  .deployment { border-left: 3px solid var(--control-line); padding: 5px 12px; background: var(--panel2); border-radius: 6px; }
+  .deployment[data-status=confirmed] { border-color: var(--ok); }
+  .deployment[data-status=failed] { border-color: var(--bad); }
+  .deployment[data-status=rolled-back] { border-color: var(--accent); }
+  .deployment .meta { font-size: 13px; }
+  .report-materials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; }
+  .report-materials a, .deployment a { display: block; min-height: 44px; align-content: center; }
+  .report-materials img { margin-top: 8px; cursor: zoom-in; }
+  #report-nightly details[data-status=passed] > summary { color: var(--ok); }
+  #report-nightly .report-link { width: fit-content; }
+  #report-pdf { max-width: 740px; margin-inline: auto; }
+  #report-pdf .pdf-sheet { border-radius: 8px; }
+  .visual-meta strong { color: var(--accent); font-size: 15px; }
+  .visual-pair figure { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .visual-pair figcaption { font-weight: 600; }
+  .visual-decision { padding-top: 12px; }
+  .releases .version { justify-content: space-between; }
+  .releases .version code { overflow-wrap: anywhere; min-width: 0; }
+  .releases .environment-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 10px; }
+  .releases .environment-list > div { min-width: 0; }
+  .releases .release-change { display: block; padding: 12px; background: var(--bg); color: var(--accent); border-radius: 10px; }
+  @media (max-width: 600px) {
+    #report-card .report-toolbar { gap: 6px; }
+    #report-card .report-toolbar :is(.btn, a) { font-size: 13px; padding-inline: 8px; }
+    #report-list .report-entry .report-link { padding-bottom: 0; }
+    #report-filters { padding-bottom: 2px; }
+  }
 </style>
 <link rel="stylesheet" href="./worker-history-view.css">
 </head>
@@ -1338,6 +1429,7 @@
               <details id="server-metrics-details">
                 <summary>Графики и подробности</summary>
                 <p class="overview-meta">Последние 5 минут</p>
+                <p class="overview-meta">Общие для всех проектов</p>
                 <figure class="server-metrics-chart">
                   <figcaption>CPU, %</figcaption>
                   <div class="server-metrics-plot" aria-hidden="true">
@@ -1391,7 +1483,10 @@
   <section id="tab-worker-history" aria-labelledby="section-title">
     <div class="scroll">
       <div class="history-content">
-        <a class="overview-button" id="worker-history-back" href="#tab=overview">К Обзору</a>
+        <div class="history-heading">
+          <a class="overview-button" id="worker-history-back" href="#tab=overview">К Обзору</a>
+          <h2>История исполнителей</h2>
+        </div>
         <div class="history-controls">
           <div class="history-period">
             <label><span id="worker-history-label-period">Период</span>
@@ -1592,6 +1687,7 @@
     <div class="scroll">
       <div class="report-wrap">
         <div id="report-overview">
+          <h2 class="screen-title">Результаты проекта</h2>
           <div class="report-panel hidden" id="report-filters">
             <div class="report-filters">
               <label><span id="report-project-label">Проект</span><select id="report-project" aria-labelledby="report-project-label"></select></label>
@@ -1608,13 +1704,17 @@
           </div>
           <div id="report-overview-message" aria-live="polite"></div>
           <div id="report-overview-content" class="hidden">
-            <button type="button" class="btn ghost hidden" id="report-pdf-edit">PDF для заказчика</button>
+            <div class="report-toolbar report-selection">
+              <strong id="report-count"></strong>
+              <button type="button" class="btn ghost hidden" id="report-pdf-edit">PDF для заказчика</button>
+            </div>
             <div id="report-nightly" class="report-panel hidden"></div>
-            <div id="report-summary" class="report-panel"></div>
             <div id="report-list" class="report-panel"></div>
+            <div id="report-summary" class="report-panel"></div>
             <div id="report-current" class="report-panel"></div>
             <details id="report-import" class="report-panel hidden">
               <summary>Собрать отчёт по завершённому плану</summary>
+              <p class="meta">Импорт сохранит историю без запуска задач. Для выкладки нужны отдельные подтверждения.</p>
               <label><span id="report-import-label">Завершённый план</span>
                 <select id="report-import-plan" aria-labelledby="report-import-label"></select></label>
               <button id="report-import-submit" class="btn ghost" type="button">Собрать отчёт</button>
@@ -1650,6 +1750,7 @@
 
   <section id="tab-limits">
     <div class="scroll">
+      <h2 class="screen-title">Остаток до сброса</h2>
       <div id="limits"></div>
     </div>
   </section>
@@ -1676,22 +1777,31 @@
         <button class="btn hidden" id="now-resume" type="button">Продолжить</button>
       </div>
 
-      <p class="note bad hidden" role="alert" id="workers-offline">Нет связи с пультом. Показаны последние данные. Управление временно недоступно.</p>
-      <div id="workers-panel" class="hidden">
+      <div class="note bad hidden" role="alert" id="workers-offline">
+        Нет связи с пультом. Управление временно недоступно. <span id="status-last-read"></span>
+        <button class="btn ghost" type="button" id="status-retry">Повторить</button>
+      </div>
+      <div id="workers-summary" class="hidden">
         <h2 id="workers-title"></h2>
         <div class="meta" id="workers-reason"></div>
-        <div class="worker-actions">
-          <button type="button" class="btn" id="workers-pause">Пауза всех</button>
-          <button type="button" class="btn ghost" id="workers-resume">Продолжить все</button>
-        </div>
+      </div>
+      <div id="status-links" class="worker-actions"></div>
+      <div id="workers-panel" class="hidden">
         <p class="note" role="status" id="workers-note"></p>
         <div class="worker-grid" id="workers-active"></div>
         <div id="workers-questions"></div>
+        <div class="worker-actions" id="worker-global">
+          <button type="button" class="btn ghost" id="workers-pause">Пауза всех</button>
+          <button type="button" class="btn ghost" id="workers-resume">Продолжить все</button>
+          <span class="meta">Общая пауза остановит новые назначения. Текущие задачи завершатся.</span>
+        </div>
         <details class="worker-settings" id="workers-settings">
           <summary>Допуск исполнителей</summary>
+          <p class="meta">Настройки действуют на следующие назначения во всех проектах.</p>
           <form id="workers-settings-form"></form>
         </details>
         <h2>Очередь исполнителей</h2>
+        <p class="meta">Номера показывают общий порядок, включая занятые места.</p>
         <div id="workers-queue"></div>
       </div>
       <div id="legacy-next">
@@ -1702,9 +1812,16 @@
         <div class="wname">Ждут тебя</div>
         <ul id="waiting-list"></ul>
       </div>
-      <pre class="status-text" id="status-text">…</pre>
-      <h2>Статистика запусков</h2>
-      <pre class="status-text" id="run-stats">…</pre>
+      <div id="status-stats">
+        <h2>Статистика запусков</h2>
+        <div id="stats-summary"></div>
+        <details id="stats-source"><summary>Исходные строки</summary>
+          <pre class="status-text" id="run-stats">…</pre>
+        </details>
+      </div>
+      <div id="status-diagnostics"><h2>Состояние диспетчера</h2>
+        <pre class="status-text" id="status-text">…</pre>
+      </div>
       <div class="actions">
         <button class="btn" id="pause-btn" type="button"><svg class="pult-icon" aria-hidden="true"><use href="#icon-pause"></use></svg>Пауза</button>
         <button class="btn ghost" id="resume-btn" type="button"><svg class="pult-icon" aria-hidden="true"><use href="#icon-play"></use></svg>Продолжить</button>
@@ -1909,7 +2026,8 @@ for (const [id, tab] of [['worker-history-entry', 'worker-history'], ['worker-hi
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
     event.preventDefault();
-    goToTab(tab);
+    if (id === 'worker-history-back' && history.state?.fromStatus) history.back();
+    else goToTab(tab);
   });
 }
 
@@ -1949,7 +2067,12 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   syncServerMetrics();
   fitChatViewport();
   $('report-plan-return').classList.toggle('hidden', !fromReport);
-  if (name === 'worker-history') return workerHistory.enter();
+  if (name === 'worker-history') {
+    const back = $('worker-history-back');
+    back.textContent = history.state?.fromStatus ? 'К статусу' : 'К Обзору';
+    back.href = withChatContext(tabHash(history.state?.fromStatus ? 'status' : 'overview'));
+    return workerHistory.enter();
+  }
   if (!overview) {
     loadShellProjects();
     if (name !== 'status' && (leavingOverview || !nowRequest)) loadNow();
@@ -2243,24 +2366,51 @@ async function loadNow() {
   if (request < lastNowRendered) return;
   lastNowRendered = request;
   renderNow(view);
-  const offline = failed && Boolean(workerView);
-  $('workers-offline').classList.toggle('hidden', !offline);
-  $('workers-panel').inert = offline;
-  if (!offline) renderWorkers(view.workers);
+  setStatusOffline(failed || !navigator.onLine);
+  if (!failed) renderWorkers(view.workers);
 }
 
+function setStatusOffline(offline) {
+  $('workers-offline').classList.toggle('hidden', !offline);
+  if (!offline) $('status-last-read').textContent = 'Данные на ' + reportTime.format(Date.now()) + '.';
+  for (const id of ['workers-panel', 'now-resume', 'waiting', 'pause-btn', 'resume-btn'])
+    $(id).inert = offline;
+}
+
+function renderRunStats(stats, runStats) {
+  const box = $('stats-summary');
+  const models = Object.entries(runStats?.byModel ?? {});
+  $('run-stats').textContent = stats || 'Запусков пока нет';
+  $('stats-source').classList.toggle('hidden', !models.length);
+  if (!models.length) return box.replaceChildren(el('p', 'meta', $('run-stats').textContent));
+  const rows = models.map(([model, data]) => {
+    const row = el('article', 'worker-card');
+    row.append(el('h3', 'worker-name', model), el('p', '', 'Успешно ' + data.ok + ' из ' + data.runs),
+      progressBar(data.ok, data.runs, 'bar small'),
+      el('p', 'meta', 'Задача закрыта в ' + data.done + ' из ' + data.runs + ' запусков'),
+      el('p', 'meta', 'Среднее время ' + data.avgDurationSec + ' с'));
+    return row;
+  });
+  box.replaceChildren(...rows);
+  if (runStats.skipped) box.append(el('p', 'meta', 'Пропущено строк в журнале · ' + runStats.skipped));
+}
+
+let statusRequest = 0;
 async function loadStatus() {
+  const request = ++statusRequest;
   await Promise.all([
     loadQueueView(),
     loadNow(),
     (async () => {
       try {
-        const { text, stats } = await api('api/status');
+        const { text, stats, runStats } = await api('api/status');
+        if (request !== statusRequest) return;
         $('status-text').textContent = text;
-        $('run-stats').textContent = stats ?? '';
+        renderRunStats(stats, runStats);
       } catch (err) {
+        if (request !== statusRequest) return;
         $('status-text').textContent = `Не удалось получить статус: ${err.message}`;
-        $('run-stats').textContent = '';
+        renderRunStats('Статистика запусков недоступна');
       }
     })(),
   ]);
@@ -2284,7 +2434,7 @@ function workerButton(text, action) {
 }
 
 async function workerAction(body, button, version = workerView?.version, note = $('workers-note')) {
-  if (workerActionPending || !version) return;
+  if (workerActionPending || !version || (currentTab === 'status' && $('workers-panel').inert)) return;
   workerActionPending = true;
   let closeSettings = false;
   button.disabled = true;
@@ -2473,6 +2623,7 @@ const activePlan = id => workerView?.active.some(run => run.planId === id);
 function workerCard(plan, run, commandsOpen) {
   const card = el('article', 'worker-card');
   card.dataset.planId = plan.planId;
+  card.dataset.state = run ? 'running' : plan.question ? 'question' : plan.status;
   const position = plan.n ? plan.n + '. ' : '';
   card.append(el('h3', 'worker-name', `${position}${plan.project} / ${plan.planTitle}`));
   const actions = el('div', 'worker-actions');
@@ -2496,7 +2647,7 @@ function workerCard(plan, run, commandsOpen) {
     const state = plan.reason ?? (plan.next?.manual && !plan.question && ['idle', 'waiting-user'].includes(plan.status)
       ? 'Ручная проверка' : workerStates[plan.status]);
     if (state) card.append(el('p', plan.status === 'halted' ? 'worker-error' : 'meta', state));
-    if (plan.nextAttemptAt) card.append(el('p', 'meta', `Следующая попытка в ${reportTime.format(new Date(plan.nextAttemptAt))}`));
+    if (plan.nextAttemptAt) card.append(el('p', 'meta', `Автоматический повтор · следующая попытка в ${reportTime.format(new Date(plan.nextAttemptAt))}`));
   }
   if (plan.paused) card.append(el('p', 'meta', activePlan(plan.planId) ? 'Остановится после задачи' : 'Проект на паузе'));
   if (!run && workerView.startNext === plan.planId) card.append(el('p', 'meta', 'Запустится на ближайшей доступной границе'));
@@ -2556,7 +2707,9 @@ async function restoreDecision(plan, button) {
 }
 
 function renderWorkers(view) {
+  $('workers-summary').classList.toggle('hidden', !view);
   $('workers-panel').classList.toggle('hidden', !view);
+  $('status-settings-link').classList.toggle('hidden', !view);
   for (const id of ['now', 'legacy-next', 'pause-btn', 'resume-btn']) $(id).classList.toggle('hidden', Boolean(view));
   if (!view) {
     workerView = null;
@@ -5075,28 +5228,32 @@ function limitBlock(name, w) {
   const percent = Math.max(0, Math.min(100, w.percent));
   const used = Math.round(percent);
   row.append(el('span', 'lname', `За ${name} использовано ${used}%, осталось ${100 - used}%`));
-  const bar = progressBar(percent, 100, `bar${percent >= 90 ? ' bad' : percent >= 70 ? ' warn' : ''}`);
+  const bar = progressBar(100 - used, 100, `bar${percent >= 90 ? ' bad' : percent >= 70 ? ' warn' : ''}`);
   block.append(row, bar, el('div', 'meta', w.reset ? 'сброшен' : resetText(w.resetsAt)));
   return block;
 }
 
+let limitsRequest = 0;
 async function loadLimits() {
+  const request = ++limitsRequest;
   const box = $('limits');
   if (!box.childElementCount) box.append(el('div', 'meta', 'Загружаю…'));
   let data;
   try { data = await api('api/limits'); } catch (err) { data = { error: err.message }; }
-  if (!Array.isArray(data.accounts)) {
+  if (request !== limitsRequest) return;
+  if (!Array.isArray(data?.accounts) || !data.accounts.length) {
     const block = el('div', 'limit');
-    block.append(el('div', 'lname', 'Нет данных о лимитах'), el('div', 'meta', data.error || 'Неизвестный ответ сервера'));
+    block.append(el('div', 'lname', 'Нет данных о лимитах'), el('div', 'meta', data?.error || 'Нет доступных учётных записей.'),
+      workerButton('Повторить', loadLimits));
     return box.replaceChildren(block);
   }
-  const several = data.accounts.length > 1 || data.accounts.some(a => a.executor);
   const blocks = [];
   for (const a of data.accounts) {
-    if (several) blocks.push(el('div', 'meta', `Учётка «${a.name}»${a.executor ? ' — исполнитель' : ''}${a.active ? ' — активная' : ''}`));
+    blocks.push(el('h3', 'limit-account', [a.name || 'Учётная запись', a.executor && 'исполнитель', a.active && 'активная'].filter(Boolean).join(' · ')));
     if (a.error || (!a.fiveHour && !a.week)) {
       const block = el('div', 'limit');
-      block.append(el('div', 'lname', 'Нет данных о лимитах'), el('div', 'meta', a.error || 'Неизвестный ответ сервера'));
+      block.append(el('div', 'lname', 'Нет данных о лимитах'), el('div', 'meta', a.error || 'Неизвестный ответ сервера'),
+        workerButton('Повторить', loadLimits));
       blocks.push(block);
     } else {
       if (a.fiveHour) blocks.push(limitBlock('5 часов', a.fiveHour));
@@ -6199,7 +6356,7 @@ function reportDetails(title, ...children) {
 }
 
 function deploymentLabel({ environment, version, status }) {
-  return [environment, version, deploymentStatus[status]].filter(Boolean).join(' · ');
+  return [environment, version, deploymentStatus[status] ?? 'Статус неизвестен'].filter(Boolean).join(' · ');
 }
 
 function deploymentVersion(item) {
@@ -6218,7 +6375,7 @@ function deploymentVersion(item) {
       feedback.textContent = 'Выделите и скопируйте полное значение.';
     }
   });
-  const details = reportDetails([environment, deploymentStatus[status], preview].join(' · '),
+  const details = reportDetails([environment, deploymentStatus[status] ?? 'Статус неизвестен', preview].join(' · '),
     el('code', '', version), copy, feedback);
   details.className = 'report-version';
   return details;
@@ -6227,7 +6384,8 @@ function deploymentVersion(item) {
 function deploymentList(deployments, showEvidence = true) {
   if (!deployments.length) return el('p', 'meta', 'Выкладка не подтверждена.');
   return reportItems(deployments, item => {
-    const div = el('div');
+    const div = el('div', 'deployment');
+    div.dataset.status = item.status;
     div.append(deploymentVersion(item), el('div', 'meta', reportDate.format(new Date(item.at))));
     if (showEvidence && item.evidence.length) div.append(reportItems(item.evidence, href => reportEvidence(href)));
     return div;
@@ -6274,8 +6432,9 @@ function renderNightly(project, report) {
   for (const [index, row] of report.rows.entries()) {
     const item = el('details');
     item.dataset.id = row.id;
+    item.dataset.status = row.status;
     item.open = expanded.has(row.id) || !index && row.status === 'failed';
-    const title = [reportDate.format(new Date(row.cutoff)), nightlyLabels[row.status], row.revision?.slice(0, 10)].filter(Boolean);
+    const title = [reportDate.format(new Date(row.cutoff)), nightlyLabels[row.status] ?? 'Статус неизвестен', row.revision?.slice(0, 10)].filter(Boolean);
     item.append(el('summary', row.status === 'failed' ? 'bad' : '', title.join(' · ')),
       el('p', 'meta', row.branch.replace(/^refs\/heads\//, '')));
     if (row.reason) item.append(el('p', '', row.reason));
@@ -6304,6 +6463,7 @@ function renderNightly(project, report) {
     }
     panel.append(item);
   }
+  if (!report.rows.length) panel.append(el('p', 'meta', 'Ночных проверок пока нет.'));
   for (const [label, data] of [['Прежний режим', report.before], ['Ночной режим', report.after]]) {
     panel.append(el('p', 'meta', label + ' · ' + (data ? [
       'проверок ' + data.samples, 'медиана ' + nightlyTime(data.median), 'p90 ' + nightlyTime(data.p90),
@@ -6380,7 +6540,9 @@ function renderReportList(items, projectId) {
   for (const item of items) {
     const row = el('li', 'report-entry');
     const link = reportLink(item.id, item.plan.title);
-    link.append(el('div', 'meta', `${reportCompletionDate(item)} · ${reportStatus[item.status]}`));
+    const source = item.source === 'import' ? 'Импорт' : item.cycle ? 'Цикл ' + item.cycle : '';
+    link.append(el('div', 'meta', [reportCompletionDate(item), source, reportStatus[item.status] ?? 'Статус неизвестен']
+      .filter(Boolean).join(' · ')));
     link.setAttribute('aria-label', item.plan.title);
     row.append(link);
     if (projectId) row.append(resultLink({ projectId, planId: item.planId, reportId: item.id }));
@@ -6465,6 +6627,8 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
       if (!latest.has(item.planId) || item.cycle > latest.get(item.planId).cycle) latest.set(item.planId, item);
     }
     const ready = [...latest.values()].filter(item => item.status === 'ready');
+    $('report-count').textContent = 'Готовых отчётов · ' + ready.length + ' из ' + latest.size
+      + (filters.period === 'all' ? ' · Всё время' : filters.period === 'week' ? ' · 7 дней по UTC' : ' · 30 дней по UTC');
     pdfButton.classList.toggle('hidden', !ready.length);
     pdfButton.disabled = false;
     pdfButton.onclick = () => editReportPdf(project.name, ready, query);
@@ -6542,7 +6706,9 @@ async function editReportPdf(project, items, query) {
   message.setAttribute('role', 'status');
   const actions = el('div', 'pdf-actions');
   actions.append(back);
-  pdfEditor.replaceChildren(actions, el('h2', '', 'PDF для заказчика'), el('p', 'meta', project + ' · ' + when), message);
+  pdfEditor.replaceChildren(actions, el('h2', '', 'PDF для заказчика'),
+    el('p', 'meta', 'Клиентская копия · ' + project + ' · ' + when), message);
+  back.focus({ preventScroll: true });
   reportScroll.scrollTop = 0;
   try {
     if (items.length > 50) throw new Error('Уточните фильтр до 50 планов.');
@@ -6584,10 +6750,11 @@ async function editReportPdf(project, items, query) {
           edit.remove();
           preview.replaceChildren();
           form.classList.remove('hidden');
+          form.querySelector('textarea')?.focus({ preventScroll: true });
           reportScroll.scrollTop = 0;
         });
         actions.append(edit);
-        preview.append(el('p', 'meta', 'Нажмите на страницу для увеличения.'));
+        preview.append(el('p', 'meta', 'Страниц · ' + pages.length + '. Нажмите на страницу для увеличения.'));
         for (const image of images) {
           const sheet = el('div', 'pdf-sheet');
           const zoom = el('button', 'pdf-page');
@@ -6601,9 +6768,10 @@ async function editReportPdf(project, items, query) {
         const download = el('a', 'btn', 'Скачать PDF');
         download.href = reportPath('/pdf', { project, id, pdf });
         download.download = 'report.pdf';
-        preview.append(download);
+        preview.prepend(download);
         message.textContent = '';
         form.classList.add('hidden');
+        edit.focus({ preventScroll: true });
         reportScroll.scrollTop = 0;
       } catch (error) {
         message.textContent = error.message;
@@ -6656,14 +6824,23 @@ function renderReportCard(project, card) {
     node.lastElementChild.setAttribute('aria-live', 'polite');
     return;
   }
+  if (card.status !== 'ready' || !card.data) {
+    node.append(el('p', 'meta', 'Статус отчёта неизвестен.'), reportButton('Повторить загрузку', openReports));
+    return;
+  }
   const { result, deployments, runs, journal } = card.data;
+  const imported = card.source === 'import';
+  const state = imported ? 'Импорт завершённого плана' : result?.results.length ? 'Разработка завершена' : 'План завершён';
+  node.append(el('p', 'report-state', state));
   if (result?.results.length) node.append(reportItems(result.results.map(item => item.text)));
   else node.append(el('p', 'meta', 'Подтверждённых результатов пока нет.'));
-  node.append(el('h3', '', 'Где попробовать'), deploymentList(deployments, false));
   node.append(el('h3', '', 'Что дальше'), result?.nextSteps.length
     ? reportItems(result.nextSteps) : el('p', 'meta', 'Следующие действия не указаны.'));
-  node.append(reportButton('PDF для заказчика', () => editReportPdf(project, [card])));
+  const actions = el('div', 'report-toolbar');
   const projectId = reportProjects.find(item => item.name === project)?.projectId;
+  if (projectId && card.planId) actions.append(resultLink({ projectId, planId: card.planId, reportId: card.id }, 'primary'));
+  actions.append(reportButton('PDF для заказчика', () => editReportPdf(project, [card])));
+  node.append(actions, el('h3', '', 'Где попробовать'), deploymentList(deployments, false));
   if (result?.visuals?.length && projectId) {
     const scope = { projectId, reportId: card.id };
     const visual = reportButton('Визуальная приёмка', () => {
@@ -6671,9 +6848,7 @@ function renderReportCard(project, card) {
       openVisual(scope);
     });
     visual.setAttribute('aria-haspopup', 'dialog');
-    const actions = el('div', 'report-toolbar');
-    actions.append(node.lastElementChild, visual);
-    node.append(actions);
+    actions.prepend(visual);
     const ref = new URLSearchParams(location.hash.slice(1)).get('visual');
     if (ref) {
       requestAnimationFrame(() => {
@@ -6695,7 +6870,7 @@ function renderReportCard(project, card) {
   node.append(checksDetails);
   if (result?.links.length) {
     const links = result.links.map((link, index) => ({ ...link, index }));
-    node.append(reportDetails('Снимки и ссылки', reportItems(links, ({ href, text, index }) => {
+    const materials = reportItems(links, ({ href, text, index }) => {
       if (/^https?:\/\//i.test(href) || !/\.(?:png|jpe?g|webp)$/i.test(href)) return reportEvidence(href, text);
       const frame = el('div');
       const image = el('img', 'report-image');
@@ -6707,9 +6882,12 @@ function renderReportCard(project, card) {
       a.href = image.src;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      frame.append(a, image);
+      a.append(image);
+      frame.append(a);
       return frame;
-    })));
+    });
+    materials.className = 'report-materials';
+    node.append(reportDetails('Снимки и ссылки', materials));
   }
   node.append(reportDetails('Статистика запусков', reportStats(runs)));
 }
@@ -6852,7 +7030,7 @@ function renderResult(data, request) {
   const body = $('result-content');
   const title = el('h2', '', data.title);
   title.tabIndex = -1;
-  const acceptance = el('p', 'meta', resultAcceptanceLabel(data));
+  const acceptance = el('p', data.acceptedAt ? 'report-state' : 'meta', resultAcceptanceLabel(data));
   const summary = el('div', 'result-summary');
   const state = { ...overviewResult, 'no-result': 'В отчёте нет итогов', conflict: 'Версия плана изменилась',
     manual: 'Ожидает ручной проверки', running: 'В работе', question: 'Ожидает ответа',
@@ -9109,6 +9287,20 @@ function returnToStatus(href) {
   else navigate(href);
 }
 
+for (const [target, title, style] of [['queue', 'Открыть очередь', 'primary'], ['settings', 'Допуск', 'hidden'],
+  ['stats', 'Статистика запусков', 'text']]) {
+  const link = overviewLink(title, tabHash('status', { target }), null, style, false, openFromStatus);
+  if (target === 'stats') {
+    link.setAttribute('aria-label', title);
+    link.textContent = 'Статистика';
+  }
+  link.id = 'status-' + target + '-link';
+  $('status-links').append(link);
+}
+const historyLink = overviewLink('История попыток', tabHash('worker-history'), 'arrow-right', 'text', true, openFromStatus);
+historyLink.id = 'status-history-link';
+$('stats-summary').before(historyLink);
+$('status-retry').addEventListener('click', loadStatus);
 const statusMetricsLink = overviewLink('Ресурсы', tabHash('overview', { resources: '1' }), 'server', 'text hidden', false, openFromStatus);
 statusMetricsLink.id = 'status-metrics-link';
 statusMetricsLink.setAttribute('aria-label', 'Ресурсы сервера');
@@ -9579,13 +9771,18 @@ function focusStatusTarget(target, planId, taskId) {
   } else if (target === 'question' && visibleWorkerStatus) {
     const question = $(`worker-question-${planId}`);
     if (question?.dataset.taskId === (taskId ?? '')) node = question;
+  } else if (target === 'stats') {
+    node = $('status-stats');
+  } else if (target === 'settings' && visibleWorkerStatus) {
+    $('workers-settings').open = true;
+    node = $('workers-settings').querySelector('summary');
   } else if (target === 'queue') {
     node = $(visibleWorkerStatus ? 'workers-queue' : 'next-queue');
   } else if (target === 'pause' || target === 'resume') {
     node = $(visibleWorkerStatus ? 'workers-' + target : target + '-btn');
   }
   if (!node) return;
-  if (!node.matches('button')) node.tabIndex = -1;
+  if (!node.matches('button, summary')) node.tabIndex = -1;
   node.focus();
   node.scrollIntoView({ block: target === 'queue' ? 'start' : 'center' });
 }
@@ -9730,8 +9927,13 @@ $('overview-scroll').addEventListener('scroll', () => {
 /* ---------- Lifecycle ---------- */
 window.addEventListener('offline', () => {
   if (currentTab === 'overview') overviewOffline();
+  if (currentTab === 'status') {
+    lastNowRendered = ++nowRequest;
+    setStatusOffline(true);
+  }
 });
 window.addEventListener('online', () => {
+  if (currentTab === 'status') loadStatus();
   if (currentTab === 'overview') openOverview();
   if (currentTab === 'chat' && displayedChat?.run) {
     loadNow();

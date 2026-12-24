@@ -107,14 +107,23 @@ async function layout(page, width) {
   const sizes = await page.evaluate(() => {
     const nav = document.querySelector('nav.tabs').getBoundingClientRect();
     const header = document.querySelector('header').getBoundingClientRect();
-    return { top: nav.top, bottom: nav.bottom, header: header.bottom,
+    const main = document.querySelector('main').getBoundingClientRect();
+    return { top: nav.top, bottom: nav.bottom, header: header.bottom, mainTop: main.top, mainBottom: main.bottom,
       overflow: [...document.querySelectorAll('#tab-reports .scroll *, nav.tabs button')]
         .filter(node => node.getClientRects().length)
         .some(node => node.getBoundingClientRect().right > innerWidth + 1 ||
           node.getBoundingClientRect().left < -1 || node.scrollWidth > node.clientWidth + 1 && node.clientWidth > 0) };
   });
   assert.equal(sizes.overflow, false, width + ' px: содержимое не обрезано');
-  assert.equal(sizes.bottom, 844);
+  if (width >= 1120) {
+    assert.equal(sizes.top, 0);
+    assert.equal(sizes.bottom, 68);
+    assert.ok(sizes.mainTop >= sizes.bottom);
+    assert.equal(sizes.mainBottom, 844);
+  } else {
+    assert.equal(sizes.bottom, 844);
+    assert.ok(sizes.mainBottom <= sizes.top);
+  }
   return sizes;
 }
 
@@ -283,3 +292,33 @@ for (const width of [360, 390, 1280]) {
     }
   });
 }
+
+test('Отчёт · готовность, версия выкладки и клиентская копия разделены', async t => {
+  const { cfg, queued, click } = await fixture(t);
+  retryReport(cfg, queued.id);
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(4500);
+  await page.goto(click);
+  const card = page.locator('#report-card-content');
+  await card.getByText(improvement).waitFor();
+  assert.match(await card.innerText(), /Разработка завершена/);
+  assert.match(await card.innerText(), /Продакшен · v1 · Нет подтверждения/);
+  assert.match(await card.innerText(), /Демо · Подтверждена/);
+  const pdf = card.getByRole('button', { name: 'PDF для заказчика' });
+  assert.ok((await pdf.boundingBox()).y < (await card.getByText('Где попробовать').boundingBox()).y);
+  await pdf.click();
+  const copy = page.locator('#report-pdf');
+  await copy.locator('form').waitFor();
+  assert.match(await copy.innerText(), /Клиентская копия/);
+  assert.deepEqual(await copy.locator('textarea').evaluateAll(nodes => nodes.map(n => n.value)), ['', '']);
+  assert.ok(!await copy.getByRole('checkbox').isChecked());
+  await copy.getByRole('button', { name: 'К отчёту' }).click();
+  await card.getByText(improvement).waitFor();
+  await page.locator('#report-back').click();
+  await page.getByRole('heading', { name: 'Результаты проекта' }).waitFor();
+  const count = page.locator('#report-count');
+  await count.waitFor();
+  assert.equal(await count.innerText(), 'Готовых отчётов · 2 из 3 · Всё время');
+});

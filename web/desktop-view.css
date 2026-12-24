@@ -1,19 +1,31 @@
+@font-face {
+  font-family: Inter; font-weight: 100 900; font-display: swap;
+  src: url('../../../fonts/inter-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: Inter; font-weight: 100 900; font-display: swap;
+  src: url('../../../fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 .desktop-page {
   margin: 0;
-  background: #171423;
-  color: #f3efff;
-  font: 15px/1.45 system-ui, sans-serif;
+  background: #14121f;
+  color: #f4f0ff;
+  font: 15px/1.45 Inter, system-ui, sans-serif;
   color-scheme: dark;
 }
 #tab-desktop .desktop-view { width: 100%; overflow-y: auto; }
 .desktop-view {
-  --desktop-bg: #171423;
-  --desktop-panel: #231e32;
-  --desktop-border: #393047;
-  --desktop-muted: #bbb0cd;
-  --desktop-accent: #7638ef;
-  --desktop-text: #f3efff;
-  max-width: 1280px;
+  --desktop-bg: #14121f;
+  --desktop-panel: #1d1b2c;
+  --desktop-border: #39344c;
+  --desktop-muted: #b6aecb;
+  --desktop-accent: #723de6;
+  --desktop-text: #f4f0ff;
+  max-width: 1120px;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
   margin: 0 auto;
   padding: 12px clamp(16px, 3vw, 42px);
   color: var(--desktop-text);
@@ -21,7 +33,7 @@
 .desktop-view *, .desktop-view *::before { box-sizing: border-box; }
 .desktop-view [hidden] { display: none !important; }
 .desktop-view h2, .desktop-view h3, .desktop-view p { margin: 0; }
-.desktop-view h2 { margin-bottom: 14px; font-size: 24px; }
+.desktop-view h2 { margin-bottom: 14px; font-size: 26px; letter-spacing: -.03em; }
 .desktop-view h3 { font-size: 16px; }
 .desktop-view a { color: #dac6ff; text-underline-offset: 3px; }
 .desktop-muted { color: var(--desktop-muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -36,9 +48,9 @@
   font: inherit;
   color: var(--desktop-text);
   border: 1px solid transparent;
-  background: #342b47;
+  background: #282539;
   border-radius: 8px;
-  min-height: 36px;
+  min-height: 44px; min-width: 44px;
   padding: 6px 10px;
 }
 .desktop-view button { cursor: pointer; }
@@ -84,7 +96,7 @@
 .desktop-card:not(.desktop-full) .desktop-control-actions button:first-child { flex: 2; }
 .desktop-card:not(.desktop-full) .desktop-actions:has(.desktop-toolbar) { gap: 2px; }
 .desktop-actions .desktop-toolbar:not([hidden]) { display: contents; }
-.desktop-actions .desktop-icon { width: 36px; padding: 6px; background: transparent; color: var(--desktop-muted); }
+.desktop-actions .desktop-icon { width: 44px; padding: 6px; background: transparent; color: var(--desktop-muted); }
 .desktop-icon svg { display: none; }
 .desktop-actions .desktop-icon span, .desktop-full .desktop-number { display: none; }
 .desktop-actions .desktop-icon svg {
@@ -120,7 +132,7 @@
   filter: drop-shadow(1px 2px 2px #15111e);
 }
 .desktop-toolbar { font-size: 13px; }
-.desktop-toolbar button { min-width: 34px; }
+.desktop-toolbar button { min-width: 44px; }
 .desktop-actions > .desktop-muted { flex: 1; }
 .desktop-progress { background: var(--desktop-panel); border-radius: 8px; padding: 8px 10px; }
 .desktop-progress:not(:has(strong)) { background: transparent; padding: 0; }
@@ -165,17 +177,51 @@
 .desktop-leave { font-size: 13px !important; }
 .desktop-control-mark { color: #64e6b4; font-size: 13px; }
 .desktop-keyboard { display: grid; gap: 5px; }
-.desktop-keyboard input { width: 100%; background: var(--desktop-bg); border-color: #7960a3; min-height: 38px; }
+.desktop-keyboard input { width: 100%; background: var(--desktop-bg); border-color: #7960a3; min-height: 44px; }
 .desktop-letter-rows { display: grid; gap: 4px; }
 .desktop-letter-rows .desktop-keys { flex-wrap: nowrap; gap: 4px; }
-.desktop-letter-rows button { flex: 1; padding-inline: 1px; min-width: 0; min-height: 30px; background: #443a55; }
+.desktop-letter-rows button { flex: 1; padding-inline: 1px; min-width: 44px; min-height: 44px; background: #443a55; }
 .desktop-letter-rows .desktop-space { flex: 4; }
 
 @media (min-width: 900px) {
   .desktop-list:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.desktop-card:not(.desktop-full) {
+  padding: 12px;
+  background: var(--desktop-panel);
+  border: 1px solid var(--desktop-border);
+  border-radius: 14px;
+}
+.desktop-card-header > div { min-width: 0; }
+.desktop-mode, .desktop-scale { font-size: 13px; color: #d3b7ff; }
+.desktop-mode { border-radius: 8px; background: #392957; padding: 5px 8px; }
+.desktop-scale { min-width: 42px; text-align: center; }
+.desktop-card .desktop-progress:has(strong) { background: #282539; }
+.desktop-progress a { display: inline-flex; min-height: 44px; align-items: center; }
+.desktop-stage[data-notice]::after {
+  content: attr(data-notice); pointer-events: none; position: absolute; inset: 0;
+  display: grid; place-items: center; background: #14121f; color: var(--desktop-muted); text-align: center;
+}
+.desktop-actions .desktop-icon:hover:not(:disabled) { color: white; }
+.desktop-view .desktop-primary, .desktop-return button, .desktop-control-actions button:first-child { color: white; }
+.desktop-keyboard { font-size: 14px; }
+.desktop-keyboard input { font-size: 16px; }
+@media (max-width: 640px) {
+  .desktop-view { padding: 8px 10px 20px; }
+  .desktop-card:not(.desktop-full) { padding: 8px; }
+  .desktop-card-header { gap: 5px 8px; }
+  .desktop-list:has(> :nth-child(2)) .desktop-card:not(.desktop-full) .desktop-stage {
+    max-height: clamp(120px, calc(50dvh - 290px), 250px);
+  }
+  .desktop-card:not(.desktop-full) .desktop-actions > .desktop-muted { flex-basis: 100%; }
+  .desktop-card:not(.desktop-full) .desktop-actions { justify-content: space-between; }
+  .desktop-toolbar { gap: 4px; }
+  .desktop-keyboard button { padding-inline: 5px; }
+  .desktop-letter-rows .desktop-keys { flex-wrap: wrap; }
+  .desktop-letter-rows button { flex-basis: 14%; }
+}
 @media (max-height: 480px) {
-  .desktop-full .desktop-keyboard button { min-height: 28px; padding-block: 2px; }
-  .desktop-full .desktop-keyboard input { min-height: 32px; }
-  .desktop-full .desktop-card-header .desktop-muted { font-size: 12px; }
+  .desktop-full .desktop-keyboard { font-size: 13px; }
+  .desktop-full .desktop-keyboard button { padding: 2px 6px; }
+  .desktop-full .desktop-card-header .desktop-muted { font-size: 13px; }
 }

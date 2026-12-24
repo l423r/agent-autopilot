@@ -133,6 +133,7 @@ test('Chromium opens read-only releases via project menu and card with retry and
     await modal.getByText('Нет связи').waitFor();
     await click(modal.getByText('Повторить'));
     await modal.getByText('Новый поиск').waitFor();
+    assert.ok(await modal.getByRole('heading', { name: 'Состояние сред' }).isVisible());
     for (const text of ['Разработка', 'Git HEAD', 'Демо', 'Прод', 'Нет подтверждения', 'Только просмотр',
       'Журнал изменений', 'Проверка поиска', 'v2', 'Откачена']) assert.ok((await modal.innerText()).includes(text), text);
     assert.equal(await modal.getByRole('button', { name: /Выложить|Откатить/ }).count(), 0);
@@ -345,6 +346,7 @@ test('Chromium previews, cancels and explicitly confirms each operation, then re
       await page.screenshot({ path: join(process.env.RELEASE_SCREENS, name + '.png') });
   };
   await page.goto(url + '?' + new URLSearchParams({ projectId, chatId }));
+  await page.locator('#project-plan').press('Enter');
   await page.locator('#project-releases').press('Enter');
   await button('Выложить на демо').waitFor();
   await shot('desktop');

@@ -267,3 +267,22 @@ test('Дробные показания памяти не сдвигают ра�
   await visibleText(resources, '10,25 из 16 ГиБ');
   assert.equal(await offset(), initial);
 });
+
+test('Лимиты · шкала остатка, повтор пустого ответа и общий охват ресурсов', async t => {
+  const { page, resources, url } = await panel(t, 390);
+  await page.route(endpoint, route => route.fulfill({ json: snapshot(1, 2) }));
+  let calls = 0;
+  await page.route('**/api/limits', route => route.fulfill({ json: {
+    accounts: ++calls === 1 ? [] : [{ active: true, name: 'Основная', week: { percent: 11, resetsAt: null } }],
+  } }));
+  await Promise.all([page.waitForResponse('**/api/limits'), page.goto(url + '#tab=limits')]);
+  await page.locator('#limits').getByText('Загружаю…').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('#limits').innerText(), /Нет данных о лимитах/);
+  await page.locator('#limits').getByRole('button', { name: 'Повторить' }).click();
+  await page.getByText('За неделю использовано 11%, осталось 89%', { exact: true }).waitFor();
+  assert.equal(await page.locator('#limits .bar > div').evaluate(node => node.style.width), '89%');
+  await page.getByRole('link', { name: 'К статусу' }).click();
+  await page.getByRole('link', { name: 'Ресурсы сервера' }).click();
+  await visibleText(resources, 'Работает 1 из 2');
+  assert.match(await resources.innerText(), /Общие для всех проектов/);
+});

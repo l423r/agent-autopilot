@@ -1,0 +1,77 @@
+Task 4 · изолированное окружение, команды запусков в отдельных логах.
+В сборке Пульта и рабочих службах изменений нет. Все пути ниже относительно корня задания.
+
+--- logs/run4.sh ---
+export TZ=UTC TMPDIR="$PWD" EV=docs/evidence/2026-12-24-opendesign-task4
+check4() {
+ local file="$EV/$1.log" rc
+ shift
+ (
+ printf 'Command: '; printf '%q ' "$@"; echo
+ echo "TZ=$TZ TMPDIR=$TMPDIR | NODE_DISABLE_COMPILE_CACHE=${NODE_DISABLE_COMPILE_CACHE:-unset} SH=$SH | test fixtures | sources, no build"
+ date -u; node -v; chromium --version; git rev-parse HEAD; git status --short -- web test; sha256sum package-lock.json $(git diff HEAD --name-only -- web test)
+ "$@"; rc=$?; echo "Exit: $rc"; exit "$rc"
+ ) >"$file" 2>&1
+ rc=$?
+ grep '^not ok' "$file"; tail -10 "$file"; return "$rc"
+}
+desktop4() { check4 "$1" unshare --mount --propagation private bash logs/x4.sh "${@:2}"; }
+export NODE_DISABLE_COMPILE_CACHE=1
+export SH="$PWD/logs/shots4"
+mkdir -p "$SH"/{worker,report,pdf,desktop,history,release,visual}
+export WORKER_SCREENSHOTS="$SH/worker" REPORTS_UI_SCREENSHOTS="$SH/report" DESKTOP_SCREENSHOTS="$SH/desktop" WORKER_HISTORY_E2E_SCREENSHOTS="$SH/history" RELEASE_SCREENS="$SH/release" VISUAL_SCREENS="$SH/visual"
+mkdir -p "$SH"/{result,panel,shell}
+export RESULT_SCREENSHOTS="$SH/result" REPORTS_FLOW_ARTIFACTS="$SH/pdf" PANEL_SCREENSHOTS="$SH/panel" UNIFIED_SHELL_SCREENSHOTS="$SH/shell"
+
+--- logs/deps4.sh ---
+set -eu
+mkdir -p logs/tools4
+cd logs/tools4
+for pkg in x11-utils x11-xserver-utils xdotool libxdo3 libxxf86dga1; do
+  info=$(apt-cache show "$pkg")
+  file=$(awk '/^Filename:/ {print $2;exit}' <<<"$info")
+  digest=$(awk '/^SHA256:/ {print $2;exit}' <<<"$info")
+  echo "$file"
+  if ! test -s "$pkg.deb"; then curl -fsSL --max-time 25 "https://archive.ubuntu.com/ubuntu/$file" -o "$pkg.deb"; fi
+  echo "$digest  $pkg.deb" | sha256sum -c
+  dpkg-deb -x "$pkg.deb" root
+done
+
+--- logs/x4.sh ---
+set -eu
+for dir in bin lib/x86_64-linux-gnu; do
+  mount -t overlay overlay -o lowerdir="$PWD/logs/tools4/root/usr/$dir:/usr/$dir" "/usr/$dir"
+done
+which xdpyinfo xdotool xprop setxkbmap xauth Xvfb wish openbox
+ldd /usr/bin/xdpyinfo /usr/bin/xdotool | grep 'not found' && exit 1
+exec "$@"
+
+--- logs/isolate4.sh ---
+set -eu
+mkdir -p logs/s4 logs/t4
+cp -R web lib test scripts autopilot.mjs package*.json *.md config.example.json logs/s4/
+for dir in web lib test scripts; do diff -qr "$dir" "logs/s4/$dir"; done
+printf '{"type":"commonjs"}\n' > logs/t4/package.json
+node --input-type=module <<'JS'
+import {writeFileSync} from 'node:fs';
+writeFileSync('logs/chromium4', '#!/bin/sh\nexport TMPDIR="$BROWSER_SOCKET_TMPDIR"\nexec /usr/bin/chromium "$@"\n', {mode:0o700});
+JS
+export TMPDIR="$PWD/logs/t4" CHROMIUM_BIN="$PWD/logs/chromium4" BROWSER_SOCKET_TMPDIR="$PWD"
+cd logs/s4
+echo "verified source copy, TMPDIR=$TMPDIR CHROMIUM_BIN=$CHROMIUM_BIN BROWSER_SOCKET_TMPDIR=$BROWSER_SOCKET_TMPDIR"
+sha256sum web/index.html test/worker-history-e2e.test.mjs
+exec "$@"
+
+--- logs/capture4.sh ---
+set -eu
+{ sed '/^const post =/,$d' test/web-workers.test.mjs
+  sed -n '/^test(.Статус · очередь, статистика/,$p' test/web-workers.test.mjs | sed '/^  await stats.getByRole/i\  await stats.evaluate(n => n.scrollIntoView({block: "start"})); await page.screenshot({path:join(process.env.SH, "worker/stats-390.png"), animations:"disabled"});'
+} >logs/visual4.mjs
+node --test logs/visual4.mjs
+
+--- SHA-256 ---
+3506c2824a74255439813f824a1629387452d52c6efd6d7916b8b54e458175e8  logs/tools4/libxdo3.deb
+bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20  logs/tools4/libxxf86dga1.deb
+ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74  logs/tools4/x11-utils.deb
+ed933dc434b230239073640278f6eada663e6321e831f1f487743f8bf0558356  logs/tools4/x11-xserver-utils.deb
+58a202c74bce31ca2d72d4d514942a5ab6191932696adc5d21d909c9216b13cb  logs/tools4/xdotool.deb

@@ -465,3 +465,32 @@ test('live X11 handoff isolates input, survives disconnect and cleans both deskt
   for (const { run } of jobs) assert.ok(!existsSync(run.tmpDir));
   assert.deepEqual(readdirSync(join(cfg.stateDir, 'desktop')), []);
 });
+
+test('Рабочий стол · обе поверхности начинают с просмотра и показывают масштаб', { timeout: 50000 }, async t => {
+  const { cfg, assign, launch } = stand(t);
+  cfg.desktop.tasks[0].control = true;
+  const { open } = await panelStand(t, cfg);
+  launch(assign(0), cooperative, { timeoutMs: 45000 });
+  const page = await open(390, 844, true);
+  const sent = [];
+  page.on('websocket', socket => {
+    if (socket.url().endsWith('/commands'))
+      socket.on('framesent', ({ payload }) => sent.push(JSON.parse(payload).action));
+  });
+  for (const standalone of [true, false]) {
+    await page.goto(cfg.desktop.origin + (standalone ? '/api/desktop/view' : '/#tab=desktop'));
+    await page.getByText(/Наблюдение · кадр/).waitFor();
+    assert.ok(await page.getByText('Только просмотр', { exact: true }).isVisible());
+    await page.locator('.desktop-stage').tap();
+    assert.ok(!await button(page, 'Клавиатура').isVisible());
+    await button(page, 'Увеличить').click();
+    await page.getByText('125%', { exact: true }).waitFor();
+    await button(page, 'Вписать').click();
+    await page.getByText('100%', { exact: true }).waitFor();
+    const small = await page.locator('.desktop-view button:visible').evaluateAll(nodes =>
+      nodes.filter(node => node.offsetWidth < 44 || node.offsetHeight < 44).map(node => node.textContent));
+    assert.deepEqual(small, []);
+    await capture(page, standalone ? 'standalone-390' : 'embedded-390');
+    assert.deepEqual(sent.filter(action => ['input', 'paste', 'control'].includes(action)), []);
+  }
+});

@@ -47,7 +47,8 @@ export function releaseViewer({ projectId, name }, { el, api, action, dialog, mo
     const cancel = action('Отмена', refresh);
     controls.append(cancel, action(rollback ? 'Подтвердить откат' : 'Подтвердить выкладку', () =>
       submit({ environment, action: plan.action, version: plan.version, confirm: true }), true));
-    body.replaceChildren(title, el('strong', '', plan.from + ' → ' + plan.to),
+    body.replaceChildren(title, note('Сверьте версии и подтвердите изменение только для выбранной среды.'),
+      el('strong', 'release-change', plan.from + ' → ' + plan.to),
       el('h3', '', 'Изменения данных'), el('p', '', plan.dataChanges),
       el('h3', '', 'Резервная копия'), el('p', '', plan.backup),
       el('h3', '', 'Путь возврата'), el('p', '', plan.recovery), controls);
@@ -102,7 +103,10 @@ export function releaseViewer({ projectId, name }, { el, api, action, dialog, mo
   function render(data) {
     body.replaceChildren();
     if (data.readOnly) body.append(note('Только просмотр · Нет проверенной процедуры выкладки и отката.'));
-    body.append(versionCard('Разработка', data.development), ...data.environments.map(serverCard), action('Обновить', refresh));
+    const servers = el('div', 'environment-list');
+    servers.append(...data.environments.map(serverCard));
+    body.append(versionCard('Разработка', data.development), el('h3', '', 'Состояние сред'),
+      note('Сверьте версию на сервере. Ниже отдельно показаны сведения из отчётов.'), servers, action('Обновить', refresh));
     if (data.operations.length) body.append(el('h3', '', 'Операции на сервере'));
     for (const row of data.operations) body.append(history(row));
     body.append(el('h3', '', 'Журнал изменений'));

@@ -569,3 +569,42 @@ test('dashboard reloads the same owner thresholds as the dispatcher without chan
   assert.equal(unavailable.status, 503);
   assert.doesNotMatch(await unavailable.text(), /private/);
 });
+
+test('Статус · очередь, статистика и возврат из истории без команды', async t => {
+  const { cfg, base } = await fixture(t);
+  mkdirSync(cfg.logDir);
+  writeFileSync(join(cfg.logDir, 'runs.jsonl'), [
+    { model: 'light', result: 'ok', done: true, durationSec: 8 },
+    { model: 'light', result: 'failed', durationSec: 12 },
+  ].map(row => JSON.stringify(row)).join('\n'));
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(4500);
+  const changes = [];
+  page.on('request', request => { if (request.method() === 'POST') changes.push(request.url()); });
+  await page.goto(base + '/#tab=status');
+  await page.locator('#workers-title').waitFor();
+  const queue = page.getByRole('link', { name: 'Открыть очередь' });
+  assert.equal(await queue.isVisible(), true, 'переход к очереди');
+  await queue.press('Enter');
+  await page.waitForFunction(() => document.activeElement.id === 'workers-queue');
+  assert.match(page.url(), /target=queue/);
+  assert.match(await page.locator('#workers-queue').innerText(), /1\. alpha[\s\S]*3\. gamma/);
+  await page.goBack();
+  await page.waitForFunction(() => document.activeElement.id === 'status-queue-link');
+  await page.getByRole('link', { name: 'Статистика запусков' }).click();
+  await page.waitForFunction(() => document.activeElement.id === 'status-stats');
+  const stats = page.locator('#status-stats');
+  assert.match(await stats.innerText(), /Успешно 1 из 2/);
+  assert.match(await stats.innerText(), /Среднее время 10 с/);
+  assert.ok(!await stats.locator('pre').isVisible());
+  await stats.getByRole('link', { name: 'История попыток' }).click();
+  await page.getByRole('link', { name: 'К статусу' }).click();
+  await page.waitForFunction(() => document.activeElement.id === 'status-history-link');
+  await page.evaluate(() => dispatchEvent(new Event('offline')));
+  assert.ok(await page.locator('#workers-panel').evaluate(panel => panel.inert));
+  await page.locator('#workers-offline').getByRole('button', { name: 'Повторить' }).click();
+  await page.locator('#workers-offline').waitFor({ state: 'hidden' });
+  assert.deepEqual(changes, []);
+});

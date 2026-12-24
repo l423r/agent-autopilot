@@ -1,0 +1,377 @@
+Command: node --test test/web-workers.test.mjs test/web-now.test.mjs test/web-limits.test.mjs test/server-metrics-ui.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d | NODE_DISABLE_COMPILE_CACHE=1 SH=/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/logs/shots4 | test fixtures | sources, no build
+Thu Dec 24 22:47:21 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+2e72b028dde05fb508d3f97615c58df567e62d4f
+ M test/desktop-e2e.test.mjs
+ M test/release-center.test.mjs
+ M test/server-metrics-ui.test.mjs
+ M test/visual-acceptance.test.mjs
+ M test/web-reports-ui.test.mjs
+ M test/web-workers.test.mjs
+ M web/desktop-input.mjs
+ M web/desktop-view.css
+ M web/desktop-view.mjs
+ M web/index.html
+ M web/release-view.mjs
+ M web/server.mjs
+ M web/visual-view.mjs
+ M web/worker-history-view.css
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+35b3c4ace49af68be720ac12351424a5caa5c8026f5beaa4bc51477758682ecc  test/desktop-e2e.test.mjs
+16d5e43e106aff8aa96c752783d6763f9e86b104d2d1aceaf915a886ea45dbaa  test/release-center.test.mjs
+ca981a6d09216b469af0ae19ba6ad8a84ab48d8a3864f0a4a4331dd49ebcb9d2  test/server-metrics-ui.test.mjs
+bc60d989cd8d28662f3b4a423eac7f1956687990d7198dbd86b7af9863058074  test/visual-acceptance.test.mjs
+88e7aa262e3e5beac151b2f2b406d6dc7bb664f9e5931887a8dec19180e526bb  test/web-reports-ui.test.mjs
+8955741bf521f8c50fc0a693dd762afcad2300d3b93b7fe6b23f159a152a0e07  test/web-workers.test.mjs
+34fc8ce6949683d25e9be5eb9dc00b9faf37303b066742db5ab0d18ef2a5d37c  web/desktop-input.mjs
+38e4d89e007e049132525ed5d44fc2e7c6618e34e7ea9baecf37ecc6575f344c  web/desktop-view.css
+a4a301ef44960f1689bb5746a4ce27e4a7bcab3f2c3cf78b6208b10b31781cb4  web/desktop-view.mjs
+3999f957eb500987e2fc00214f07c9ddaa5eab65386c52908d3821c780473e41  web/index.html
+b1287bc3ad056167eea06edf0b25ed0e063cd6224654b68a829c862c0a9ab925  web/release-view.mjs
+55333c6a763631fc291f5790c222bed0772ab0a663c275889de533cd159bc247  web/server.mjs
+87fa137b57702c9dad5b692a09406e704bfb3dcf4bd9279c2f1dbdd979f176ed  web/visual-view.mjs
+968faa675f0c6c25999f5ae9bdf003ede91e938f500cb822ec8e904257c6b8e7  web/worker-history-view.css
+TAP version 13
+# Subtest: Обзор показывает все варианты занятости, лимиты и значения на телефоне и ПК
+ok 1 - Обзор показывает все варианты занятости, лимиты и значения на телефоне и ПК
+  ---
+  duration_ms: 8677.652706
+  type: 'test'
+  ...
+# Subtest: Отказ API, старый сервер, устаревшие точки и восстановление
+ok 2 - Отказ API, старый сервер, устаревшие точки и восстановление
+  ---
+  duration_ms: 13606.264959
+  type: 'test'
+  ...
+# Subtest: Статус открывает графики, а уход и возврат управляют единственным запросом
+ok 3 - Статус открывает графики, а уход и возврат управляют единственным запросом
+  ---
+  duration_ms: 8569.493209
+  type: 'test'
+  ...
+# Subtest: На телефоне обе области раскрытия ресурсов не меньше 44 × 44 px
+ok 4 - На телефоне обе области раскрытия ресурсов не меньше 44 × 44 px
+  ---
+  duration_ms: 1658.264554
+  type: 'test'
+  ...
+# Subtest: Дробные показания памяти не сдвигают раскрытые графики на узком экране
+ok 5 - Дробные показания памяти не сдвигают раскрытые графики на узком экране
+  ---
+  duration_ms: 3244.35105
+  type: 'test'
+  ...
+# Subtest: Лимиты · шкала остатка, повтор пустого ответа и общий охват ресурсов
+ok 6 - Лимиты · шкала остатка, повтор пустого ответа и общий охват ресурсов
+  ---
+  duration_ms: 1482.832218
+  type: 'test'
+  ...
+# Subtest: fetchLimits: normal answer → percent and reset time of both windows
+ok 7 - fetchLimits: normal answer → percent and reset time of both windows
+  ---
+  duration_ms: 15.517872
+  type: 'test'
+  ...
+# Subtest: fetchLimits: 401 → error without the token
+ok 8 - fetchLimits: 401 → error without the token
+  ---
+  duration_ms: 2.93994
+  type: 'test'
+  ...
+# Subtest: fetchLimits: not JSON → error
+ok 9 - fetchLimits: not JSON → error
+  ---
+  duration_ms: 3.434013
+  type: 'test'
+  ...
+# Subtest: fetchLimits: other format → error
+ok 10 - fetchLimits: other format → error
+  ---
+  duration_ms: 3.071861
+  type: 'test'
+  ...
+# Subtest: fetchLimits: no credentials file → error, no request
+ok 11 - fetchLimits: no credentials file → error, no request
+  ---
+  duration_ms: 1.780776
+  type: 'test'
+  ...
+# Subtest: fetchLimits: network error mentioning the token → error without the token
+ok 12 - fetchLimits: network error mentioning the token → error without the token
+  ---
+  duration_ms: 1.477313
+  type: 'test'
+  ...
+# Subtest: /api/limits: cached for 60 s — two requests, one fetch
+ok 13 - /api/limits: cached for 60 s — two requests, one fetch
+  ---
+  duration_ms: 428.418094
+  type: 'test'
+  ...
+# Subtest: /api/limits: error → 200 { error }, other API still works
+ok 14 - /api/limits: error → 200 { error }, other API still works
+  ---
+  duration_ms: 326.614517
+  type: 'test'
+  ...
+# Subtest: /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row
+ok 15 - /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row
+  ---
+  duration_ms: 246.529752
+  type: 'test'
+  ...
+# Subtest: /api/limits: no state.json → the primary is active
+ok 16 - /api/limits: no state.json → the primary is active
+  ---
+  duration_ms: 132.915896
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: newest session, last event with rate_limits
+ok 17 - fetchCodexLimits: newest session, last event with rate_limits
+  ---
+  duration_ms: 6.760522
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration
+ok 18 - fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration
+  ---
+  duration_ms: 4.18895
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: newest file without events → falls back to an older one
+ok 19 - fetchCodexLimits: newest file without events → falls back to an older one
+  ---
+  duration_ms: 4.184817
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: no directory / no events → «нет данных», no throw
+ok 20 - fetchCodexLimits: no directory / no events → «нет данных», no throw
+  ---
+  duration_ms: 2.323456
+  type: 'test'
+  ...
+# Subtest: /api/limits: codex account → its own row, marked as executor, no network call
+ok 21 - /api/limits: codex account → its own row, marked as executor, no network call
+  ---
+  duration_ms: 120.863841
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset -1 ms from now
+ok 22 - Claude windows: reset offset -1 ms from now
+  ---
+  duration_ms: 2.263197
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset -1 seconds from now
+ok 23 - Codex windows: reset offset -1 seconds from now
+  ---
+  duration_ms: 2.569226
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset 0 ms from now
+ok 24 - Claude windows: reset offset 0 ms from now
+  ---
+  duration_ms: 1.627535
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset 0 seconds from now
+ok 25 - Codex windows: reset offset 0 seconds from now
+  ---
+  duration_ms: 3.344464
+  type: 'test'
+  ...
+# Subtest: Claude windows: reset offset 1 ms from now
+ok 26 - Claude windows: reset offset 1 ms from now
+  ---
+  duration_ms: 1.461142
+  type: 'test'
+  ...
+# Subtest: Codex windows: reset offset 1 seconds from now
+ok 27 - Codex windows: reset offset 1 seconds from now
+  ---
+  duration_ms: 3.225556
+  type: 'test'
+  ...
+# Subtest: panel: reset window displays zero and «сброшен», unknown time stays distinct
+ok 28 - panel: reset window displays zero and «сброшен», unknown time stays distinct
+  ---
+  duration_ms: 9.558187
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC
+ok 29 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC
+  ---
+  duration_ms: 4.124395
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw
+ok 30 - fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw
+  ---
+  duration_ms: 2.939605
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: invalid reset in one window preserves the valid exhausted window
+ok 31 - fetchCodexLimits: invalid reset in one window preserves the valid exhausted window
+  ---
+  duration_ms: 4.273823
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows
+ok 32 - fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows
+  ---
+  duration_ms: 3.17412
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable
+ok 33 - fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable
+  ---
+  duration_ms: 2.47049
+  type: 'test'
+  ...
+# Subtest: fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable
+ok 34 - fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable
+  ---
+  duration_ms: 2.267095
+  type: 'test'
+  ...
+# Subtest: now panel: mobile states, titles, resume and visible-only polling
+    # Subtest: task progress is accessible and updates on the normal poll without reloading
+    ok 1 - task progress is accessible and updates on the normal poll without reloading
+      ---
+      duration_ms: 538.691052
+      type: 'test'
+      ...
+    # Subtest: a delayed response or error cannot restore progress from the previous attempt
+    ok 2 - a delayed response or error cannot restore progress from the previous attempt
+      ---
+      duration_ms: 26.62236
+      type: 'test'
+      ...
+    1..2
+ok 35 - now panel: mobile states, titles, resume and visible-only polling
+  ---
+  duration_ms: 6361.559162
+  type: 'test'
+  ...
+# Subtest: карточка видит запуск при завершающем слеше в каталоге проекта
+ok 36 - карточка видит запуск при завершающем слеше в каталоге проекта
+  ---
+  duration_ms: 547.169355
+  type: 'test'
+  ...
+# Subtest: worker cards preserve current and waiting runs, and commands address one version and plan
+ok 37 - worker cards preserve current and waiting runs, and commands address one version and plan
+  ---
+  duration_ms: 868.482407
+  type: 'test'
+  ...
+# Subtest: rejects invalid addresses/settings/methods without writing and applies valid settings
+ok 38 - rejects invalid addresses/settings/methods without writing and applies valid settings
+  ---
+  duration_ms: 451.212237
+  type: 'test'
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 39 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 557.462915
+  type: 'test'
+  ...
+# Subtest: Caddy shields the phone API from guests and forwards only the authenticated owner
+ok 40 - Caddy shields the phone API from guests and forwards only the authenticated owner
+  ---
+  duration_ms: 3767.304911
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 360
+not ok 41 - worker dashboard: live updates, addressed taps, outage and chat at 360
+  ---
+  duration_ms: 3717.49212
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/web-workers.test.mjs:276:3'
+  failureType: 'testCodeFailure'
+  error: 'both projects must be controllable in the status viewport (780.609375 > 775)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/web-workers.test.mjs:347:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 390
+ok 42 - worker dashboard: live updates, addressed taps, outage and chat at 390
+  ---
+  duration_ms: 5198.332412
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 1280
+ok 43 - worker dashboard: live updates, addressed taps, outage and chat at 1280
+  ---
+  duration_ms: 5099.348731
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/ap-workers-web-3kcekH/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/ap-workers-web-3kcekH/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: review: a failed manual commit holds the repository until addressed review
+ok 44 - review: a failed manual commit holds the repository until addressed review
+  ---
+  duration_ms: 359.436452
+  type: 'test'
+  ...
+# Subtest: review: legacy manual tick rejects conflicting path fields before writing
+ok 45 - review: legacy manual tick rejects conflicting path fields before writing
+  ---
+  duration_ms: 154.090951
+  type: 'test'
+  ...
+# Subtest: owner policy cannot be widened through the dashboard, saved settings or phone
+ok 46 - owner policy cannot be widened through the dashboard, saved settings or phone
+  ---
+  duration_ms: 194.422416
+  type: 'test'
+  ...
+# Subtest: idle reasons are readable in CLI and status without disclosing private profile or paths
+ok 47 - idle reasons are readable in CLI and status without disclosing private profile or paths
+  ---
+  duration_ms: 411.664287
+  type: 'test'
+  ...
+# Subtest: dashboard saves quota without pinning the light memory floor to the general default
+ok 48 - dashboard saves quota without pinning the light memory floor to the general default
+  ---
+  duration_ms: 2676.570149
+  type: 'test'
+  ...
+# Subtest: dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+ok 49 - dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+  ---
+  duration_ms: 283.042647
+  type: 'test'
+  ...
+# Subtest: Статус · очередь, статистика и возврат из истории без команды
+ok 50 - Статус · очередь, статистика и возврат из истории без команды
+  ---
+  duration_ms: 1748.361618
+  type: 'test'
+  ...
+1..50
+# tests 52
+# suites 0
+# pass 51
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39997.610752
+Exit: 1

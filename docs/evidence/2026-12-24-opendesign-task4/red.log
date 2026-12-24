@@ -1,0 +1,194 @@
+Command: node --test --test-name-pattern \^\(Статус\ ·\ очередь\,\ статистика\ и\ возврат\ из\ истории\ без\ команды\|Отчёт\ ·\ готовность\,\ версия\ выкладки\ и\ клиентская\ копия\ разделены\|Рабочий\ стол\ ·\ обе\ поверхности\ начинают\ с\ просмотра\ и\ показывают\ масштаб\|Chromium\ opens\ comparison\ from\ the\ report\ and\ keeps\ original\ coordinates\ across\ zoom\ and\ rotation\|Chromium\ opens\ read-only\ releases\ via\ project\ menu\ and\ card\ with\ retry\ and\ draft\ return\)\$ test/web-workers.test.mjs test/web-reports-ui.test.mjs test/desktop-e2e.test.mjs test/visual-acceptance.test.mjs test/release-center.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d | test fixtures | sources, no build
+Thu Dec 24 22:41:06 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+2e72b028dde05fb508d3f97615c58df567e62d4f
+ M test/desktop-e2e.test.mjs
+ M test/release-center.test.mjs
+ M test/visual-acceptance.test.mjs
+ M test/web-reports-ui.test.mjs
+ M test/web-workers.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+35b3c4ace49af68be720ac12351424a5caa5c8026f5beaa4bc51477758682ecc  test/desktop-e2e.test.mjs
+16d5e43e106aff8aa96c752783d6763f9e86b104d2d1aceaf915a886ea45dbaa  test/release-center.test.mjs
+bc60d989cd8d28662f3b4a423eac7f1956687990d7198dbd86b7af9863058074  test/visual-acceptance.test.mjs
+0018a66c624c51a2db1d3ce063dcdada135ac9caacc0a503c17dfa716bf7282e  test/web-reports-ui.test.mjs
+8955741bf521f8c50fc0a693dd762afcad2300d3b93b7fe6b23f159a152a0e07  test/web-workers.test.mjs
+TAP version 13
+# (node:1433145) PromiseRejectionHandledWarning: Promise rejection was handled asynchronously (rejection id: 1)
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Рабочий стол · обе поверхности начинают с просмотра и показывают масштаб
+not ok 1 - Рабочий стол · обе поверхности начинают с просмотра и показывают масштаб
+  ---
+  duration_ms: 7559.50112
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/desktop-e2e.test.mjs:469:1'
+  failureType: 'unhandledRejection'
+  error: 'Desktop service unavailable'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    ready (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/lib/desktop-session.mjs:148:11)
+    async prepareDesktop (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/lib/desktop-session.mjs:168:5)
+    async graphicalIteration (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/lib/runner.mjs:41:15)
+  ...
+# Subtest: Chromium opens read-only releases via project menu and card with retry and draft return
+not ok 2 - Chromium opens read-only releases via project menu and card with retry and draft return
+  ---
+  duration_ms: 6896.218266
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/release-center.test.mjs:117:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(await modal.getByRole('heading', { name: 'Состояние сред' }).isVisible())
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/release-center.test.mjs:136:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Chromium opens comparison from the report and keeps original coordinates across zoom and rotation
+not ok 3 - Chromium opens comparison from the report and keeps original coordinates across zoom and rotation
+  ---
+  duration_ms: 7124.192907
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/visual-acceptance.test.mjs:146:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Ожидает проверки · 720 px · catalog-12/. Input:
+
+    'Визуальная приёмка\n' +
+      'Закрыть\n' +
+      'Страница и ширина\n' +
+      'Каталог · 720 px · catalog-12\n' +
+      'Карточка товара · 390 px · catalog-12\n' +
+      'Описание · 390 px · catalog-12\n' +
+      'Открыть демо\n' +
+      'Рядом\n' +
+      'Ползунок\n' +
+      'Разметка\n' +
+      'До\n' +
+      'После\n' +
+      '\n' +
+      'Принять\n' +
+      'На доработку'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Визуальная приёмка
+    Закрыть
+    Страница и ширина
+    Каталог · 720 px · catalog-12
+    Карточка товара · 390 px · catalog-12
+    Описание · 390 px · catalog-12
+    Открыть демо
+    Рядом
+    Ползунок
+    Разметка
+    До
+    После
+
+    Принять
+    На доработку
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/visual-acceptance.test.mjs:158:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Отчёт · готовность, версия выкладки и клиентская копия разделены
+not ok 4 - Отчёт · готовность, версия выкладки и клиентская копия разделены
+  ---
+  duration_ms: 2206.71452
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/web-reports-ui.test.mjs:287:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Разработка завершена/. Input:
+
+    'Лаборатория · 19 дек. 2026 г.\n' +
+      '\n' +
+      'Фото осмотра\n' +
+      'Испытатель видит свободные типы снимков.\n' +
+      'Снимок прикрепляется к осмотру.\n' +
+      'Где попробовать\n' +
+      'Продакшен · v1 · Нет подтверждения\n' +
+      '19 дек. 2026 г.\n' +
+      'Демо · Подтверждена · build-2026.12.19-a…ef012345\n' +
+      '19 дек. 2026 г.\n' +
+      'Что дальше\n' +
+      'Проверить камеру телефона\n' +
+      'PDF для заказчика\n' +
+      'Подтверждения выкладок\n' +
+      'Проверки и замечания\n' +
+      'Снимки и ссылки\n' +
+      'Статистика запусков'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Лаборатория · 19 дек. 2026 г.
+
+    Фото осмотра
+    Испытатель видит свободные типы снимков.
+    Снимок прикрепляется к осмотру.
+    Где попробовать
+    Продакшен · v1 · Нет подтверждения
+    19 дек. 2026 г.
+    Демо · Подтверждена · build-2026.12.19-a…ef012345
+    19 дек. 2026 г.
+    Что дальше
+    Проверить камеру телефона
+    PDF для заказчика
+    Подтверждения выкладок
+    Проверки и замечания
+    Снимки и ссылки
+    Статистика запусков
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/web-reports-ui.test.mjs:297:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Статус · очередь, статистика и возврат из истории без команды
+not ok 5 - Статус · очередь, статистика и возврат из истории без команды
+  ---
+  duration_ms: 1504.443868
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/web-workers.test.mjs:573:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    переход к очереди
+
+    false !== true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7502e68e-e73f-4682-b8df-5bc5ff414b6d/test/web-workers.test.mjs:589:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9173.352803
+Exit: 1

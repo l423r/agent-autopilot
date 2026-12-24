@@ -180,6 +180,8 @@ export function mountDesktop(root) {
   const request = new AbortController();
   const heading = element('h2', 'Рабочий стол');
   const nav = element('div', '', 'desktop-switch');
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', 'Выбор рабочего стола');
   const status = element('p', 'Подключение…', 'desktop-muted');
   status.setAttribute('role', 'status');
   const list = element('div', '', 'desktop-list');
@@ -225,6 +227,7 @@ export function mountDesktop(root) {
     const leave = button('Выйти', collapse, 'desktop-leave');
     leave.setAttribute('aria-label', 'Выйти из полноэкранного режима');
     leave.hidden = true;
+    const mode = element('strong', 'Только просмотр', 'desktop-mode');
     const mark = element('strong', 'Вы управляете', 'desktop-control-mark');
     const paused = element('span', 'Агент на паузе', 'desktop-muted');
     const control = element('div', '', 'desktop-actions desktop-control-actions');
@@ -244,7 +247,11 @@ export function mountDesktop(root) {
     const send = (action, data) => commands?.send(action, data);
     const controls = single && card.role === 'owner' && video && hasVideo(card);
     const renderButtons = controls ? controlButtons(control, send) : () => {};
-    const pointer = desktopPointer(stage, frame, cursor, data => send('input', data));
+    const scale = element('span', '100%', 'desktop-scale');
+    scale.setAttribute('aria-label', 'Масштаб');
+    const pointer = desktopPointer(stage, frame, cursor, data => send('input', data), value => {
+      scale.textContent = Math.round(value * 100) + '%';
+    });
     const keypanel = keyboard(send, () => showKeyboard(false));
     function showKeyboard(visible) {
       keypanel.show(visible);
@@ -296,8 +303,8 @@ export function mountDesktop(root) {
     shot.hidden = card.role !== 'owner';
     runtime.classList.add('desktop-runtime');
     reconnect.hidden = true;
-    header.append(leave, number, title, mark, paused, runtime);
-    toolbar.append(touchpad, direct, grip, keys, shot, zoomOut, zoomIn, fit, rotate);
+    header.append(leave, number, title, mode, mark, paused, runtime);
+    toolbar.append(touchpad, direct, grip, keys, shot, zoomOut, scale, zoomIn, fit, rotate);
     bar.append(frameStatus, toolbar, expandButton, toolbox);
     if (!hasVideo(card) || !video) { stage.hidden = toolbar.hidden = expandButton.hidden = true; }
     if (hasVideo(card) && video) stage.append(frame, cursor);
@@ -307,6 +314,8 @@ export function mountDesktop(root) {
       refreshStatus.hidden = !(connected && next.mode === 'view' && next.reason);
       const wasControlling = controlling;
       controlling = next.mode === 'control' && Boolean(next.lease && next.pauseId);
+      mode.hidden = controlling || !hasVideo(card) || !video;
+      mode.textContent = next.mode === 'waiting' ? 'Остановка агента' : next.mode === 'paused' ? 'Ввод отключён' : 'Только просмотр';
       mark.hidden = !controlling;
       paused.hidden = !controlling;
       keys.hidden = touchpad.hidden = direct.hidden = !controlling;
@@ -337,10 +346,12 @@ export function mountDesktop(root) {
         stopStream = undefined;
       } else if (!stopStream && Date.now() >= retryAt) {
         lastFrame = undefined;
+        stage.dataset.notice = 'Ожидаем первый кадр…';
         frameStatus.textContent = 'Подключение…';
         stopStream = streamFrames(frame, webSocket(target(card) + '/ws'), result => {
           if (result === 'frame') {
             lastFrame = Date.now();
+            delete stage.dataset.notice;
             frameStatus.textContent = full ? 'Кадр только что' : 'Наблюдение · кадр только что';
           } else {
             stopStream?.();
@@ -348,7 +359,8 @@ export function mountDesktop(root) {
             retryAt = Date.now() + 2000;
             frameStatus.textContent = 'Связь потеряна'
               + (lastFrame ? ' · кадр ' + Math.floor((Date.now() - lastFrame) / 1000) + ' с назад' : '');
-            if (controlling) disconnectCommands();
+            stage.dataset.notice = 'Связь потеряна · ввод отключён';
+            if (controlling || commandState.mode === 'waiting') disconnectCommands();
           }
         });
       }
@@ -460,6 +472,7 @@ export function mountDesktop(root) {
       clear();
       const options = screens.map(card => [card.project, keyOf(card)]);
       if (screens.length > 1) options.unshift(['Оба экрана', undefined]);
+      nav.hidden = !screens.length;
       nav.replaceChildren(...options.map(([label, choice]) => {
         const tab = button(label, () => {
           selected = choice;

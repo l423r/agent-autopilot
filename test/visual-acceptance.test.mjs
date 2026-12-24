@@ -155,6 +155,7 @@ test('Chromium opens comparison from the report and keeps original coordinates a
   const panel = desktop.getByRole('dialog', { name: 'Визуальная приёмка' });
   await panel.getByLabel('Страница и ширина').selectOption({ label: 'Каталог · 720 px · catalog-12' });
   await panel.getByRole('link', { name: 'Открыть демо' }).waitFor();
+  assert.match(await panel.innerText(), /Ожидает проверки · 720 px · catalog-12/);
   assert.equal(await panel.locator('.visual-compare img:visible').count(), 2);
   if (process.env.VISUAL_SCREENS) await desktop.screenshot({ path: join(process.env.VISUAL_SCREENS, 'desktop.png') });
   await panel.getByRole('button', { name: 'Ползунок', exact: true }).click();

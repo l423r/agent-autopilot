@@ -181,6 +181,9 @@ export function visualViewer({ api, el, reportButton: button, reportEvidence, ch
       draft.selection = null;
     }
     const header = el('div', 'visual-meta');
+    const state = group.decision ? (group.decision.status === 'changes' ? 'Нужны изменения' : 'Снимок принят')
+      : group.after ? 'Ожидает проверки' : 'Нет снимка после изменений';
+    header.append(el('strong', '', [state, group.width + ' px', group.build].join(' · ')));
     if (group.demo) header.append(reportEvidence(group.demo, 'Открыть демо'));
     else header.append(el('span', 'meta', 'Ссылка на демо не подтверждена'));
     const paired = group.before && group.after;

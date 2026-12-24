@@ -7,7 +7,7 @@ export function framebufferPoint(rect, x, y, rotated) {
     : { x: bound(horizontal, 1280), y: bound(vertical, 720) };
 }
 
-export function desktopPointer(stage, image, cursor, input) {
+export function desktopPointer(stage, image, cursor, input, onZoom) {
   const points = new Map();
   let dragged = false, multi = false, initial, center, span, wheelY = 0;
   let scale = 1, rotation = false, mode = 'cursor', enabled = false;
@@ -34,6 +34,7 @@ export function desktopPointer(stage, image, cursor, input) {
     scale = Math.max(1, Math.min(4, next));
     if (scale === 1) pan = { x: 0, y: 0 };
     fit();
+    onZoom?.(scale);
     return scale;
   }
   const resize = new ResizeObserver(fit);
