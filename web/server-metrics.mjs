@@ -1,6 +1,6 @@
-import { readFileSync, statfsSync, statSync } from 'node:fs';
+import { constants, closeSync, fstatSync, openSync, readSync, writeSync, readFileSync, statfsSync, statSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
 import { sleepingWaitReason, workerReasons } from '../lib/now.mjs';
@@ -109,16 +109,95 @@ function networkRate(current, previous, ms) {
   return Object.freeze({ rxKiBps: Number(rx) * scale, txKiBps: Number(tx) * scale });
 }
 
+const minute = 60_000;
+const minutesKept = 30 * 24 * 60;
+const recordSize = 40;
+const minuteAt = time => Math.floor(time / minute);
+const checksum = bytes => createHash('sha256').update(bytes.subarray(0, 32)).digest().subarray(0, 8);
+
+// One fixed slot per UTC minute. A short write can invalidate only that
+// minute. No queue locks, directory creation or rewrite of previous days.
+function cpuArchive(dir, wallNow) {
+  const path = join(dir, 'cpu-minutes-v1.bin');
+  const slots = new Array(minutesKept);
+  let pending;
+  function withFile(flags, action) {
+    measured(() => {
+      const fd = openSync(path, flags | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
+      try {
+        const file = fstatSync(fd);
+        if (file.isFile() && file.nlink === 1 && file.size <= minutesKept * recordSize) action(fd, file.size);
+      } finally { closeSync(fd); }
+    });
+  }
+  withFile(constants.O_RDONLY, (fd, size) => {
+    const data = Buffer.alloc(size);
+    const length = readSync(fd, data, 0, size, 0);
+    for (let offset = 0; offset + recordSize <= length; offset += recordSize) {
+      const bytes = data.subarray(offset, offset + recordSize);
+      const first = bytes.readDoubleLE(0), index = minuteAt(first);
+      if (!Number.isSafeInteger(first) || first <= 0 || index % minutesKept !== offset / recordSize
+          || !checksum(bytes).equals(bytes.subarray(32))) continue;
+      slots[offset / recordSize] = { index, first, sum: bytes.readDoubleLE(8),
+        peak: bytes.readDoubleLE(16), samples: bytes.readDoubleLE(24) };
+    }
+  });
+  function flush() {
+    if (!pending) return;
+    const { index, first, sum, peak, samples } = pending;
+    pending = undefined;
+    withFile(constants.O_WRONLY | constants.O_CREAT, fd => {
+      const bytes = Buffer.alloc(recordSize);
+      bytes.writeDoubleLE(first);
+      bytes.writeDoubleLE(sum, 8);
+      bytes.writeDoubleLE(peak, 16);
+      bytes.writeDoubleLE(samples, 24);
+      checksum(bytes).copy(bytes, 32);
+      writeSync(fd, bytes, 0, recordSize, index % minutesKept * recordSize);
+    });
+  }
+  return {
+    flush,
+    record(time, percent) {
+      const index = minuteAt(time);
+      if (pending && pending.index !== index) flush();
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
+      const slot = index % minutesKept;
+      if (slots[slot]?.index !== index) slots[slot] = { index, first: time, sum: 0, peak: 0, samples: 0 };
+      pending = slots[slot];
+      pending.samples++;
+      pending.sum += percent;
+      pending.peak = Math.max(percent, pending.peak);
+    },
+    read(from, to) {
+      const last = minuteAt(wallNow());
+      let observedFrom = null;
+      const points = [];
+      for (let i = last - minutesKept + 1; i <= last; i++) {
+        const row = slots[i % minutesKept];
+        if (row?.index !== i) continue;
+        observedFrom ??= row.first;
+        const at = i * minute;
+        if (at >= from && row.first < to)
+          points.push({ at, average: row.sum / row.samples, peak: row.peak, samples: row.samples });
+      }
+      return { observedFrom, points };
+    },
+  };
+}
+
 export function createServerMetrics(server, cfg, {
   readFile = readFileSync, stat = statSync, statfs = statfsSync,
   load1 = () => loadavg()[0], cpus = availableParallelism,
   wallNow = Date.now, monotonicNow = () => performance.now(),
-  setTimer = setInterval, clearTimer = clearInterval,
+  setTimer = setInterval, clearTimer = clearInterval, archive = false,
 } = {}) {
   const existing = collectors.get(server);
   if (existing) return existing;
 
+  const cpuMinutes = archive && cpuArchive(cfg.stateDir, wallNow);
   const history = [];
+  let baseline;
   let clients = 0, closed = false, timer, previous, lastDisk;
 
   function prune(time) {
@@ -127,8 +206,17 @@ export function createServerMetrics(server, cfg, {
 
   function collect() {
     const time = monotonicNow();
-    const at = new Date(wallNow()).toISOString();
-    const cpu = measured(() => readCpu(readFile('/proc/stat', 'utf8')));
+    const wall = wallNow();
+    const cpu = baseline?.time === time ? baseline.cpu : measured(() => readCpu(readFile('/proc/stat', 'utf8')));
+    if (cpuMinutes && baseline?.time !== time) {
+      const delta = time - baseline?.time;
+      const elapsed = wall - baseline?.wall;
+      cpuMinutes.record(wall, delta > 0 && delta <= maxDeltaMs && elapsed > 0 && elapsed <= maxDeltaMs
+        ? cpuPercent(cpu, baseline.cpu) : null);
+      baseline = { time, wall, cpu };
+    }
+    if (!clients) return;
+    const at = new Date(wall).toISOString();
     const network = measured(() => readNetwork(readFile, stat));
     const { memory = null, swap = null } = measured(() => readMemory(readFile('/proc/meminfo', 'utf8'))) ?? {};
     const disk = measured(() => readDisk(workingPaths(cfg, cfg.projects ?? [cfg]), statfs, stat));
@@ -155,19 +243,27 @@ export function createServerMetrics(server, cfg, {
     timer = previous = undefined;
   }
 
+  function start() {
+    timer = setTimer(collect, intervalMs);
+    timer?.unref?.();
+  }
+  if (cpuMinutes) start();
   const collector = {
+    cpuHistory: cpuMinutes.read,
     subscribe() {
       if (closed) throw new Error('Server metrics collector is closed');
       if (++clients === 1) {
         collect();
-        timer = setTimer(collect, intervalMs);
-        timer?.unref?.();
+        if (!cpuMinutes) start();
       }
       let subscribed = true;
       return () => {
         if (!subscribed || closed) return;
         subscribed = false;
-        if (--clients === 0) stop();
+        if (--clients === 0) {
+          previous = undefined;
+          if (!cpuMinutes) stop();
+        }
       };
     },
     snapshot() {
@@ -176,6 +272,7 @@ export function createServerMetrics(server, cfg, {
     },
     close() {
       closed = true;
+      if (cpuMinutes) cpuMinutes.flush();
       stop();
       history.length = 0;
     },
@@ -229,12 +326,12 @@ function workerStatus(cfg, readWorkers) {
 }
 
 export function createMetricsFeed(server, cfg, currentPolicy, options) {
-  const metrics = createServerMetrics(server, cfg, options);
+  const metrics = createServerMetrics(server, cfg, { ...options, archive: true });
   const readWorkers = workerReader(cfg.stateDir);
   const cursors = new WeakMap();
   let release, idle;
   server.once('close', () => clearTimeout(idle));
-  return since => {
+  function feed(since) {
     // All polling clients renew one subscription. Three missed polls end it.
     release ??= metrics.subscribe();
     clearTimeout(idle);
@@ -251,5 +348,7 @@ export function createMetricsFeed(server, cfg, currentPolicy, options) {
     return { latest, history: points.slice(index + 1), cursor: cursors.get(latest),
       reset: since !== null && index < 0,
       workers: measured(() => workerStatus(currentPolicy(), readWorkers)) ?? unknownWorkers };
-  };
+  }
+  feed.cpuHistory = metrics.cpuHistory;
+  return feed;
 }

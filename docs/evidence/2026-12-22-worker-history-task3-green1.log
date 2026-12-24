@@ -1,0 +1,150 @@
+Thu Dec 24 18:20:04 UTC 2026
+ca2de51a4bc4ce76f9c23fa72688c76e3eb4e3cc
+ M test/web-server-metrics.test.mjs
+ M web/server-metrics.mjs
+ M web/server.mjs
+?? test/worker-history-cpu.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+2e689eb3b6fb6af77974e4270a9bbf6189748811e365f2e2ce8a37735561a8a1  web/server.mjs
+a7a79df5432346016f20909d07065e66829f276703e42b5c8565162368e83dc8  web/server-metrics.mjs
+e78307592d84a483d56486f7be20dd15ea9fc2e6163371003aa4d26a21b7fdbd  lib/worker-history.mjs
+c3de366d62000f94c5d166baabe3106b7be687b160915a2170ade963b14be907  test/worker-history-cpu.test.mjs
+916ca104222adc00dfdf6a5e441d013184cda80f0523b85e5acbdde53652b18c  test/web-server-metrics.test.mjs
+eedec4a8beacee2a5528c8f35bc4fc53a4ba09a1ae8bc7939341ff783b8c4953  test/server-metrics.test.mjs
+TZ=UTC node --test test/worker-history-cpu.test.mjs test/server-metrics.test.mjs test/web-server-metrics.test.mjs
+TAP version 13
+# Subtest: collects only while clients are present and shares a single timer and history
+ok 1 - collects only while clients are present and shares a single timer and history
+  ---
+  duration_ms: 89.944928
+  type: 'test'
+  ...
+# Subtest: keeps at most 150 points within five monotonic minutes, including after a pause
+ok 2 - keeps at most 150 points within five monotonic minutes, including after a pause
+  ---
+  duration_ms: 30.977709
+  type: 'test'
+  ...
+# Subtest: the panel listener owns one collector and clears its timer at close
+ok 3 - the panel listener owns one collector and clears its timer at close
+  ---
+  duration_ms: 19.703759
+  type: 'test'
+  ...
+# Subtest: reports exact values, excludes guest double counting and container and loopback traffic
+ok 4 - reports exact values, excludes guest double counting and container and loopback traffic
+  ---
+  duration_ms: 2.413364
+  type: 'test'
+  ...
+# Subtest: preserves independent values when reads fail and distinguishes zero swap from missing swap
+ok 5 - preserves independent values when reads fail and distinguishes zero swap from missing swap
+  ---
+  duration_ms: 1.993874
+  type: 'test'
+  ...
+# Subtest: breaks CPU and network deltas on individual counter resets, source changes and long intervals
+ok 6 - breaks CPU and network deltas on individual counter resets, source changes and long intervals
+  ---
+  duration_ms: 1.539244
+  type: 'test'
+  ...
+# Subtest: uses the parent for a missing working path and inserts a gap when the selected disk changes
+ok 7 - uses the parent for a missing working path and inserts a gap when the selected disk changes
+  ---
+  duration_ms: 2.770803
+  type: 'test'
+  ...
+# Subtest: uses exact network deltas beyond Number precision and breaks on a missing interface
+ok 8 - uses exact network deltas beyond Number precision and breaks on a missing interface
+  ---
+  duration_ms: 1.479924
+  type: 'test'
+  ...
+# Subtest: server starts CPU sampling before any requests and shares the timer with live clients
+ok 9 - server starts CPU sampling before any requests and shares the timer with live clients
+  ---
+  duration_ms: 317.14929
+  type: 'test'
+  ...
+# Subtest: two clients share samples, incremental history and a clean restart even at the same UTC time
+# (node:569599) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+ok 10 - two clients share samples, incremental history and a clean restart even at the same UTC time
+  ---
+  duration_ms: 384.749969
+  type: 'test'
+  ...
+# Subtest: polling releases live metrics while background CPU stays active and clients resume with a gap
+ok 11 - polling releases live metrics while background CPU stays active and clients resume with a gap
+  ---
+  duration_ms: 216.006472
+  type: 'test'
+  ...
+# Subtest: slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 12 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+  ---
+  duration_ms: 558.939778
+  type: 'test'
+  ...
+# Subtest: stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 13 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+  ---
+  duration_ms: 303.96166
+  type: 'test'
+  ...
+# Subtest: legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 14 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+  ---
+  duration_ms: 176.552999
+  type: 'test'
+  ...
+# Subtest: invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 15 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+  ---
+  duration_ms: 249.307968
+  type: 'test'
+  ...
+# Subtest: loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 16 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+  ---
+  duration_ms: 3677.469868
+  type: 'test'
+  ...
+# Subtest: trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+ok 17 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+  ---
+  duration_ms: 3637.932502
+  type: 'test'
+  ...
+# Subtest: empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+ok 18 - empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+  ---
+  duration_ms: 44.663282
+  type: 'test'
+  ...
+# Subtest: 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+ok 19 - 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+  ---
+  duration_ms: 3219.791723
+  type: 'test'
+  ...
+# measurement CPU 30d {"elapsedMs":3211,"rssDelta":54910976,"disk":1728000}
+# Subtest: unwritable archive does not break collection, shutdown or the worker snapshot
+ok 20 - unwritable archive does not break collection, shutdown or the worker snapshot
+  ---
+  duration_ms: 6.18693
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9920.31655
+exit=0

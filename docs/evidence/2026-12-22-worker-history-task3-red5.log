@@ -1,0 +1,57 @@
+Thu Dec 24 18:25:59 UTC 2026
+ca2de51a4bc4ce76f9c23fa72688c76e3eb4e3cc
+ M lib/worker-history.mjs
+ M test/web-server-metrics.test.mjs
+ M web/chat-routes.mjs
+ M web/server-metrics.mjs
+ M web/server.mjs
+?? test/web-worker-history.test.mjs
+?? test/worker-history-cpu.test.mjs
+?? web/worker-history.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+2a07e8a15135a3bc0edebcf02153ed736468ba6b4f9c6ce116da64eaf01b6299  web/server.mjs
+a1bfda72d04ceeef496080854e9d320ec792504762bcdcd3572903b1d86d1962  web/server-metrics.mjs
+5c3a9c77910491fa473dd371d7f150f205063b6514a6c719d37d20a445f2f6f8  web/worker-history.mjs
+511d16cd4824fab65c68932b997c9c0d901e721d9d811b188bbb7fe87439ec04  web/chat-routes.mjs
+8fd45cb32d6b43a067ce68795bb7ad0da7710d95e150130de460957085ad2b62  lib/worker-history.mjs
+de35ae370fefeee155b6c6249e17e36f0fee2db569e96c25321c383ecbca6da3  test/web-worker-history.test.mjs
+748510216801be3126316e15614e099167b77a5ae2f59266bdfcd6b93da73fcc  test/worker-history-cpu.test.mjs
+916ca104222adc00dfdf6a5e441d013184cda80f0523b85e5acbdde53652b18c  test/web-server-metrics.test.mjs
+eedec4a8beacee2a5528c8f35bc4fc53a4ba09a1ae8bc7939341ff783b8c4953  test/server-metrics.test.mjs
+TZ=UTC node --test --test-name-pattern=long titles test/web-worker-history.test.mjs
+TAP version 13
+# Subtest: long titles with 4096 changes stay within the response budget without losing intervals
+not ok 1 - long titles with 4096 changes stay within the response budget without losing intervals
+  ---
+  duration_ms: 670.401984
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/web-worker-history.test.mjs:279:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(Buffer.byteLength(data) <= 2 * 1024 * 1024)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    IncomingMessage.<anonymous> (file:///var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/web-worker-history.test.mjs:62:20)
+    IncomingMessage.emit (node:events:531:35)
+    endReadableNT (node:internal/streams/readable:1698:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1068.503915
+exit=1

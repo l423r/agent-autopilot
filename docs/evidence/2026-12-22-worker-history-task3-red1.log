@@ -1,0 +1,82 @@
+Thu Dec 24 18:19:14 UTC 2026
+ca2de51a4bc4ce76f9c23fa72688c76e3eb4e3cc
+?? test/worker-history-cpu.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+512aaa46d48765e5d734a49c76be9d6179a24b2dd4e5d0cbf51b819604b25457  web/server.mjs
+2e6cd25463e1887e704936482fa4bce886724c203a93731b92b345bbbd194ccb  web/server-metrics.mjs
+e78307592d84a483d56486f7be20dd15ea9fc2e6163371003aa4d26a21b7fdbd  lib/worker-history.mjs
+c3de366d62000f94c5d166baabe3106b7be687b160915a2170ade963b14be907  test/worker-history-cpu.test.mjs
+b40923dd9361857d74218978ba1e4607778269b26bd7d155f7b547920d0f7804  test/web-server-metrics.test.mjs
+eedec4a8beacee2a5528c8f35bc4fc53a4ba09a1ae8bc7939341ff783b8c4953  test/server-metrics.test.mjs
+TZ=UTC node --test test/worker-history-cpu.test.mjs
+TAP version 13
+# Subtest: empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+not ok 1 - empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+  ---
+  duration_ms: 3.650669
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:45:1'
+  failureType: 'testCodeFailure'
+  error: 'metrics.cpuHistory is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Object.history (file:///var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:42:54)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:48:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+not ok 2 - 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+  ---
+  duration_ms: 10.533957
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:76:1'
+  failureType: 'testCodeFailure'
+  error: 'metrics.cpuHistory is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Object.history (file:///var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:42:54)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:85:38)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: unwritable archive does not break collection, shutdown or the worker snapshot
+not ok 3 - unwritable archive does not break collection, shutdown or the worker snapshot
+  ---
+  duration_ms: 4.927057
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:104:1'
+  failureType: 'testCodeFailure'
+  error: 'metrics.cpuHistory is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Object.history (file:///var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:42:54)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d53a9f1d-28c8-47a1-9f45-c9978198a67c/test/worker-history-cpu.test.mjs:114:18)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 247.364886
+exit=1

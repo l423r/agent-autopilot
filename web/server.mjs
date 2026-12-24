@@ -292,7 +292,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       ...(taskId && { taskId, taskTitle: attentionText(matches[0].title, policy) ?? 'Задача плана' }) };
   }
 
-  let metricsFeed;
+  let metricsFeed, historyReader;
   async function decisions(req, res, owner, confirmOwner) {
     const write = req.method === 'POST';
     const query = new URL(req.url, 'http://x').searchParams;
@@ -407,18 +407,25 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /visual-view.mjs': (req, res) => sendFile(res, join(HERE, 'visual-view.mjs'), 'text/javascript; charset=utf-8'),
 
     ...chats.routes,
+    'GET /api/worker-history': async (req, res) => {
+      try {
+        const { createHistoryReader } = await import('./worker-history.mjs');
+        const identity = req.panelIdentity();
+        if (!identity) return sendJson(res, 401, { error: 'Нужен вход в пульт' });
+        if (!identity.origin || (req.headers.origin ?? identity.origin) !== identity.origin)
+          return sendJson(res, 403, { error: 'Нет доступа' });
+        historyReader ??= createHistoryReader(sendJson);
+        historyReader(req, res, currentPolicy(), identity, metricsFeed);
+      } catch {
+        sendJson(res, 503, { error: 'История временно недоступна' });
+      }
+    },
     'GET /api/server-metrics': async (req, res) => {
       const query = new URL(req.url, 'http://x').searchParams;
       const since = query.get('since');
       if (query.size && (query.size !== 1 || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(since)))
         return sendJson(res, 400, { error: 'Неверные параметры показателей' });
       try {
-        // Older panel packages have a fixed module list. Load only on demand.
-        if (!metricsFeed) {
-          const { createMetricsFeed } = await import('./server-metrics.mjs');
-          if (!server.listening) return sendJson(res, 503, { error: 'Пульт останавливается' });
-          metricsFeed ??= createMetricsFeed(server, cfg, currentPolicy, metricsOptions);
-        }
         sendJson(res, 200, metricsFeed(since));
       } catch {
         sendJson(res, 503, { error: 'Показатели временно недоступны' });
@@ -719,7 +726,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     // Caddy preserves Host and supplies the public scheme on the loopback hop.
     const origin = req.headers.origin;
     const scheme = req.headers['x-forwarded-proto'] ?? 'http';
-    if ((req.method === 'POST' || results || path === '/api/server-metrics'
+    if ((req.method === 'POST' || results || path === '/api/server-metrics' || path === '/api/worker-history'
       || path === '/api/reports/nightly-log' || path === '/api/reports/summary') && (req.headers['sec-fetch-site'] === 'cross-site'
       || (origin !== undefined && origin !== scheme + '://' + req.headers.host)))
       return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
@@ -737,6 +744,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     server.listen(port, '127.0.0.1', () => { server.off('error', fail); ok(); });
   }).catch(error => { chats.close(); throw error; });
 
+  // Some older bundles omit this module. Keep the rest of the panel available.
+  try {
+    const { createMetricsFeed } = await import('./server-metrics.mjs');
+    metricsFeed = createMetricsFeed(server, cfg, currentPolicy, metricsOptions);
+  } catch { /* Metrics routes will report unavailability. */ }
   let closeDesktop;
   if (cfg.desktop?.enabled === true && cfg.desktop.socket) {
     try {

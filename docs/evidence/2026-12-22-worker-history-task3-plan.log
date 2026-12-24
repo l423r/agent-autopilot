@@ -1,0 +1,218 @@
+Thu Dec 24 18:27:05 UTC 2026
+ca2de51a4bc4ce76f9c23fa72688c76e3eb4e3cc
+ M lib/worker-history.mjs
+ M test/web-server-metrics.test.mjs
+ M web/chat-routes.mjs
+ M web/server-metrics.mjs
+ M web/server.mjs
+?? test/web-worker-history.test.mjs
+?? test/worker-history-cpu.test.mjs
+?? web/worker-history.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+2a07e8a15135a3bc0edebcf02153ed736468ba6b4f9c6ce116da64eaf01b6299  web/server.mjs
+a1bfda72d04ceeef496080854e9d320ec792504762bcdcd3572903b1d86d1962  web/server-metrics.mjs
+10613e9f72b048b0664487bf8c937ecbe0c04fa8b8f42c81074f4ccfd4a017f4  web/worker-history.mjs
+511d16cd4824fab65c68932b997c9c0d901e721d9d811b188bbb7fe87439ec04  web/chat-routes.mjs
+8fd45cb32d6b43a067ce68795bb7ad0da7710d95e150130de460957085ad2b62  lib/worker-history.mjs
+de35ae370fefeee155b6c6249e17e36f0fee2db569e96c25321c383ecbca6da3  test/web-worker-history.test.mjs
+748510216801be3126316e15614e099167b77a5ae2f59266bdfcd6b93da73fcc  test/worker-history-cpu.test.mjs
+916ca104222adc00dfdf6a5e441d013184cda80f0523b85e5acbdde53652b18c  test/web-server-metrics.test.mjs
+eedec4a8beacee2a5528c8f35bc4fc53a4ba09a1ae8bc7939341ff783b8c4953  test/server-metrics.test.mjs
+TZ=UTC node --test test/web-worker-history.test.mjs test/worker-history-cpu.test.mjs test/server-metrics.test.mjs test/web-server-metrics.test.mjs
+TAP version 13
+# Subtest: collects only while clients are present and shares a single timer and history
+ok 1 - collects only while clients are present and shares a single timer and history
+  ---
+  duration_ms: 135.721318
+  type: 'test'
+  ...
+# Subtest: keeps at most 150 points within five monotonic minutes, including after a pause
+ok 2 - keeps at most 150 points within five monotonic minutes, including after a pause
+  ---
+  duration_ms: 43.985895
+  type: 'test'
+  ...
+# Subtest: the panel listener owns one collector and clears its timer at close
+ok 3 - the panel listener owns one collector and clears its timer at close
+  ---
+  duration_ms: 25.51317
+  type: 'test'
+  ...
+# Subtest: reports exact values, excludes guest double counting and container and loopback traffic
+ok 4 - reports exact values, excludes guest double counting and container and loopback traffic
+  ---
+  duration_ms: 3.631175
+  type: 'test'
+  ...
+# Subtest: preserves independent values when reads fail and distinguishes zero swap from missing swap
+ok 5 - preserves independent values when reads fail and distinguishes zero swap from missing swap
+  ---
+  duration_ms: 2.88879
+  type: 'test'
+  ...
+# Subtest: breaks CPU and network deltas on individual counter resets, source changes and long intervals
+ok 6 - breaks CPU and network deltas on individual counter resets, source changes and long intervals
+  ---
+  duration_ms: 3.266559
+  type: 'test'
+  ...
+# Subtest: uses the parent for a missing working path and inserts a gap when the selected disk changes
+ok 7 - uses the parent for a missing working path and inserts a gap when the selected disk changes
+  ---
+  duration_ms: 2.689837
+  type: 'test'
+  ...
+# Subtest: uses exact network deltas beyond Number precision and breaks on a missing interface
+ok 8 - uses exact network deltas beyond Number precision and breaks on a missing interface
+  ---
+  duration_ms: 2.400789
+  type: 'test'
+  ...
+# Subtest: server starts CPU sampling before any requests and shares the timer with live clients
+ok 9 - server starts CPU sampling before any requests and shares the timer with live clients
+  ---
+  duration_ms: 259.011399
+  type: 'test'
+  ...
+# Subtest: two clients share samples, incremental history and a clean restart even at the same UTC time
+# (node:583413) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+ok 10 - two clients share samples, incremental history and a clean restart even at the same UTC time
+  ---
+  duration_ms: 333.716434
+  type: 'test'
+  ...
+# Subtest: polling releases live metrics while background CPU stays active and clients resume with a gap
+ok 11 - polling releases live metrics while background CPU stays active and clients resume with a gap
+  ---
+  duration_ms: 267.230862
+  type: 'test'
+  ...
+# Subtest: slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 12 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+  ---
+  duration_ms: 660.180629
+  type: 'test'
+  ...
+# Subtest: stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 13 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+  ---
+  duration_ms: 324.10626
+  type: 'test'
+  ...
+# Subtest: legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 14 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+  ---
+  duration_ms: 189.77621
+  type: 'test'
+  ...
+# Subtest: invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 15 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+  ---
+  duration_ms: 207.149022
+  type: 'test'
+  ...
+# Subtest: loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 16 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+  ---
+  duration_ms: 3840.481515
+  type: 'test'
+  ...
+# Subtest: trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+ok 17 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+  ---
+  duration_ms: 3779.330023
+  type: 'test'
+  ...
+# Subtest: whole-window totals, joined outcome, original titles, safe links, card and combined filters
+ok 18 - whole-window totals, joined outcome, original titles, safe links, card and combined filters
+  ---
+  duration_ms: 495.866651
+  type: 'test'
+  ...
+# Subtest: rejects invalid windows, filters, duplicate and excessive inputs without reflection
+ok 19 - rejects invalid windows, filters, duplicate and excessive inputs without reflection
+  ---
+  duration_ms: 278.77315
+  type: 'test'
+  ...
+# Subtest: server CPU window returns only archived host samples with explicit gaps and upper bound
+ok 20 - server CPU window returns only archived host samples with explicit gaps and upper bound
+  ---
+  duration_ms: 357.381251
+  type: 'test'
+  ...
+# Subtest: 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+ok 21 - 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+  ---
+  duration_ms: 5045.514526
+  type: 'test'
+  ...
+# measurement 10k {"pages":50,"elapsedMs":2905,"rssDelta":19939328,"maxResponseBytes":194408,"stateBytes":11052883}
+# Subtest: direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+ok 22 - direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+  ---
+  duration_ms: 464.735017
+  type: 'test'
+  ...
+# Subtest: Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+ok 23 - Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+  ---
+  duration_ms: 5344.164053
+  type: 'test'
+  ...
+# Subtest: links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+ok 24 - links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+  ---
+  duration_ms: 656.82463
+  type: 'test'
+  ...
+# Subtest: long titles with 4096 changes stay within the response budget without losing intervals
+ok 25 - long titles with 4096 changes stay within the response budget without losing intervals
+  ---
+  duration_ms: 571.503757
+  type: 'test'
+  ...
+# Subtest: empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+ok 26 - empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+  ---
+  duration_ms: 55.615259
+  type: 'test'
+  ...
+# Subtest: 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+ok 27 - 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+  ---
+  duration_ms: 2946.447225
+  type: 'test'
+  ...
+# measurement CPU 30d {"elapsedMs":2938,"rssDelta":50769920,"disk":1728000}
+# Subtest: unwritable archive does not break collection, shutdown or the worker snapshot
+ok 28 - unwritable archive does not break collection, shutdown or the worker snapshot
+  ---
+  duration_ms: 6.138007
+  type: 'test'
+  ...
+# Subtest: archive cannot overwrite a hard-linked worker file
+ok 29 - archive cannot overwrite a hard-linked worker file
+  ---
+  duration_ms: 1.971766
+  type: 'test'
+  ...
+# Subtest: a range ending before the first measurement has no CPU even inside that minute
+ok 30 - a range ending before the first measurement has no CPU even inside that minute
+  ---
+  duration_ms: 3.364088
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14117.50821
+exit=0

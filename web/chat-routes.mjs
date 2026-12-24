@@ -36,6 +36,15 @@ function fail(status, message = 'Не найдено') {
   throw Object.assign(new Error(message), { status });
 }
 
+// A screen grant never authorizes historical runs. Only the owner may
+// access a conversation or its journal (no viewerProject).
+export function canReadRun({ owner, subject, acl }, viewerProject) {
+  return !!owner || !!viewerProject && Array.isArray(acl) && acl.some(entry =>
+    entry.subject === subject && entry.projectDir === viewerProject && entry.screenId === undefined
+    && ['viewer', 'owner'].includes(entry.role)
+    && (entry.expiresAt === undefined || Date.parse(entry.expiresAt) > Date.now()));
+}
+
 async function recover(path) {
   checkChatFiles(path);
   // Only a verified process identity authorizes a signal. A weak, live PID
@@ -131,13 +140,8 @@ async function openRoutes(cfg, dir, {
   function runAccess(req, viewerProject) {
     const identity = req.panelIdentity();
     if (!identity) fail(401, 'Нужен вход в пульт');
-    const { owner, origin, subject, acl } = identity;
-    // Only a project-wide grant permits a summary. Screen grants do not
-    // authorize historical runs or any operations on the conversation.
-    if (!owner && !(viewerProject && Array.isArray(acl) && acl.some(entry =>
-      entry.subject === subject && entry.projectDir === viewerProject && entry.screenId === undefined
-      && ['viewer', 'owner'].includes(entry.role)
-      && (entry.expiresAt === undefined || Date.parse(entry.expiresAt) > Date.now())))) fail(403);
+    const { owner, origin } = identity;
+    if (!canReadRun(identity, viewerProject)) fail(403);
     if (!sameOrigin(req, origin)) fail(403);
     if (req.method === 'POST') {
       if (!owner || req.headers.origin !== origin) fail(403);

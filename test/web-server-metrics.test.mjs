@@ -51,6 +51,17 @@ async function start(t, f) {
     advance() { time += 2000; tick?.(); } };
 }
 
+test('server starts CPU sampling before any requests and shares the timer with live clients', async t => {
+  const p = await start(t, fixture(t, ['a']));
+  assert.equal(p.active(), true);
+  p.advance();
+  p.advance();
+  assert.equal(p.samples(), 2);
+  assert.equal((await p.get()).history.length, 1);
+  p.advance();
+  assert.equal(p.samples(), 3);
+});
+
 test('two clients share samples, incremental history and a clean restart even at the same UTC time', async t => {
   const f = fixture(t, ['a']);
   const p = await start(t, f);
@@ -81,7 +92,7 @@ test('two clients share samples, incremental history and a clean restart even at
   assert.notEqual(fresh.cursor, first.cursor);
 });
 
-test('polling renews a single subscription, idle clients release it and resume with a gap', async t => {
+test('polling releases live metrics while background CPU stays active and clients resume with a gap', async t => {
   const p = await start(t, fixture(t, ['a']));
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const first = await p.get();
@@ -90,8 +101,10 @@ test('polling renews a single subscription, idle clients release it and resume w
   t.mock.timers.tick(4000);
   assert.equal(p.active(), true);
   t.mock.timers.tick(2000);
-  assert.equal(p.active(), false);
+  assert.equal(p.active(), true);
+  const before = p.samples();
   p.advance();
+  assert.equal(p.samples(), before + 1);
   const next = await p.get(first.cursor);
   assert.equal(next.history.length, 1);
   assert.equal(next.latest.cpuPercent, null);
