@@ -150,3 +150,22 @@ test('return protects grouped plans from a dispatcher unaware of automatic steps
   assert.equal(plain.paused, false);
   assert.equal(old.paused, true);
 });
+
+test('return waits for pending grouped intake before switching to the old dispatcher', async t => {
+  const { intakeCommand } = await import('../lib/plan-intake.mjs');
+  const { advance } = await api();
+  const f = fixture(t, ['a'], { nightly: { enabled: true } });
+  updateWorkerState(f.cfg.stateDir, null, 'queue', s => { s.paused = true; });
+  const dir = f.path('return');
+  mkdirSync(dir, { mode: 0o700 });
+  writeFileSync(join(dir, 'receipt.json'), JSON.stringify({ phase: 'waiting', undo: true }), { mode: 0o600 });
+  const receipt = intakeCommand(f.cfg, ['submit', 'a', 'new.md'],
+    Buffer.from('### Task 1: New\n- [ ] Review\n<!-- nightly: v1 -->\n'));
+  const before = f.state();
+  assert.ok(before.planIntakes[receipt.planId].draft);
+  let probes = 0;
+  const result = await advance(dir, { cfg: f.cfg, idle: async () => { probes++; return false; } });
+  assert.equal(result.phase, 'waiting');
+  assert.equal(probes, 0);
+  assert.deepEqual(f.state(), before);
+});

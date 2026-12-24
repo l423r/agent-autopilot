@@ -1,0 +1,1786 @@
+2026-12-24T09:42:25+00:00
+command: bash /var/tmp/autopilot/0287132c-711c-4f22-815a-8ab71a1d4f03-Task_5/isolated node --test --test-concurrency=3 test/nightly-schedule.test.mjs test/nightly-gates.test.mjs test/nightly-runner.test.mjs test/nightly-release.test.mjs test/nightly-flow.test.mjs test/evening-queue.test.mjs test/worker-state.test.mjs test/queue.test.mjs test/parallel-policy.test.mjs test/report-data.test.mjs test/report-events.test.mjs test/web-reports.test.mjs test/worker-budget.test.mjs
+node=v22.23.3 npm=10.9.9 git version 2.43.0 TZ=UTC TMPDIR=assignment GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file HOME=isolated umask=0022
+65a4c0da45aacce06aa8bd7b5d57b573de163654
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/nightly-runner.mjs
+ M lib/queue.mjs
+ M lib/report-data.mjs
+ M lib/report-events.mjs
+ M scripts/nightly-release.mjs
+ M scripts/service-pair.mjs
+ M test/nightly-gates.test.mjs
+ M test/nightly-release.test.mjs
+ M test/nightly-runner.test.mjs
+ M test/nightly-schedule.test.mjs
+ M test/web-reports.test.mjs
+ M web/reports.mjs
+ M web/server.mjs
+024dd2c659bc2908e71ce09d79e27c325c840bc123154cbb2db3aee9154689dd  lib/dispatcher.mjs
+ddb9965de3171fb8fae9c3ee55cc247a0ee08d8e6f963de9207cdd86b5de8110  lib/evening-queue.mjs
+59b150662f158e1772f16f6625829822e896204d7893a88784b3a4b72ffa5a47  lib/nightly-runner.mjs
+6b01bfd8b115fc85f6983801823a736c9d4cab8baeb6444ea556f9292d51b623  lib/queue.mjs
+ff718d03f9d0798f7856c9170de66b6d10c1e3b99bc6e8368aa008cf103bb526  lib/report-data.mjs
+415ab8e0f23bfdb243e528b8f09ca5541421b84c33e546edd30a161c998a651c  lib/report-events.mjs
+12136dc4356ac8e89cbff097274136bf19b639fd80dd6289880edbe39a11728c  scripts/nightly-release.mjs
+505a96eb888d87cf34f64f71aa6ad63682d51d294c65f9a878cc7d7d2be22f8b  scripts/service-pair.mjs
+7578fd5d35b190e07fb2be10df422d4a2eda8fe7c2e2bdf0289668ddeea2f357  test/nightly-gates.test.mjs
+2ee42e08ea3025b42f05c1e66a5f0fad34942e15b3e0d663e63a890b4ec52992  test/nightly-release.test.mjs
+5baca8fd28017e6c5b172c7c8af90e0bd22ebc29c6ab5386a960d79843165aab  test/nightly-runner.test.mjs
+0104c254c72af4213bd2a930865dda5303f7c56233fa1de918dc0b5932ce7f11  test/nightly-schedule.test.mjs
+efbe75177b556207ef2f589a42c12270f2dc74480f68db1c2cb8362c9e5fa9fa  test/web-reports.test.mjs
+9e109ad503e5db7bbaffe5e8ee215c1b67a94fc079bf9740a77258c2f82cad36  web/reports.mjs
+77d765ca10f1dffc726a9f2a500296a86b3c3a353edf4c71f20fd48bbbbfc84a  web/server.mjs
+  dimensions:    1440x900 pixels (366x229 millimeters)
+xdotool version 3.20160805.1
+Google Chrome for Testing 156.0.8078.4
+v22.23.3
+10.9.9
+git version 2.43.0
+2.6.2
+lo               UNKNOWN        127.0.0.1/8
+stand            UNKNOWN        192.0.2.1/24
+192.0.2.0/24 dev stand proto kernel scope link src 192.0.2.1
+TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask=0022 HOME=isolated PID+IPC+net+mount namespaces, tmpfs, Xvfb, cpus=4
+65a4c0da45aacce06aa8bd7b5d57b573de163654
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/nightly-runner.mjs
+ M lib/queue.mjs
+ M lib/report-data.mjs
+ M lib/report-events.mjs
+ M scripts/nightly-release.mjs
+ M scripts/service-pair.mjs
+ M test/nightly-gates.test.mjs
+ M test/nightly-release.test.mjs
+ M test/nightly-runner.test.mjs
+ M test/nightly-schedule.test.mjs
+ M test/web-reports.test.mjs
+ M web/reports.mjs
+ M web/server.mjs
+024dd2c659bc2908e71ce09d79e27c325c840bc123154cbb2db3aee9154689dd  lib/dispatcher.mjs
+ddb9965de3171fb8fae9c3ee55cc247a0ee08d8e6f963de9207cdd86b5de8110  lib/evening-queue.mjs
+59b150662f158e1772f16f6625829822e896204d7893a88784b3a4b72ffa5a47  lib/nightly-runner.mjs
+6b01bfd8b115fc85f6983801823a736c9d4cab8baeb6444ea556f9292d51b623  lib/queue.mjs
+ff718d03f9d0798f7856c9170de66b6d10c1e3b99bc6e8368aa008cf103bb526  lib/report-data.mjs
+415ab8e0f23bfdb243e528b8f09ca5541421b84c33e546edd30a161c998a651c  lib/report-events.mjs
+12136dc4356ac8e89cbff097274136bf19b639fd80dd6289880edbe39a11728c  scripts/nightly-release.mjs
+505a96eb888d87cf34f64f71aa6ad63682d51d294c65f9a878cc7d7d2be22f8b  scripts/service-pair.mjs
+7578fd5d35b190e07fb2be10df422d4a2eda8fe7c2e2bdf0289668ddeea2f357  test/nightly-gates.test.mjs
+2ee42e08ea3025b42f05c1e66a5f0fad34942e15b3e0d663e63a890b4ec52992  test/nightly-release.test.mjs
+5baca8fd28017e6c5b172c7c8af90e0bd22ebc29c6ab5386a960d79843165aab  test/nightly-runner.test.mjs
+0104c254c72af4213bd2a930865dda5303f7c56233fa1de918dc0b5932ce7f11  test/nightly-schedule.test.mjs
+efbe75177b556207ef2f589a42c12270f2dc74480f68db1c2cb8362c9e5fa9fa  test/web-reports.test.mjs
+9e109ad503e5db7bbaffe5e8ee215c1b67a94fc079bf9740a77258c2f82cad36  web/reports.mjs
+77d765ca10f1dffc726a9f2a500296a86b3c3a353edf4c71f20fd48bbbbfc84a  web/server.mjs
+source manifest e59d5886d7b80a8202c9c14ab0daa77aa35812f20fc89a7b1cbf098873916b3c 123 inputs {
+  pid: 105,
+  bootId: '503fb398-f941-456d-8405-254109dc1251',
+  pgid: 2,
+  startTime: '25180425'
+}
+command: node --test --test-concurrency=3 test/nightly-schedule.test.mjs test/nightly-gates.test.mjs test/nightly-runner.test.mjs test/nightly-release.test.mjs test/nightly-flow.test.mjs test/evening-queue.test.mjs test/worker-state.test.mjs test/queue.test.mjs test/parallel-policy.test.mjs test/report-data.test.mjs test/report-events.test.mjs test/web-reports.test.mjs test/worker-budget.test.mjs
+TAP version 13
+# Subtest: disabled by default, activation is private and limited to the approved project
+ok 1 - disabled by default, activation is private and limited to the approved project
+  ---
+  duration_ms: 6.223673
+  type: 'test'
+  ...
+# Subtest: first snapshot covers history and links only confirmed work on this branch to its context
+ok 2 - first snapshot covers history and links only confirmed work on this branch to its context
+  ---
+  duration_ms: 152.418729
+  type: 'test'
+  ...
+# Subtest: no legacy migration or empty branch work, default dispatcher policy stays off
+ok 3 - no legacy migration or empty branch work, default dispatcher policy stays off
+  ---
+  duration_ms: 64.178489
+  type: 'test'
+  ...
+# Subtest: one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+ok 4 - one atomic publication preserves queue, excludes late commits and survives lost acknowledgements
+  ---
+  duration_ms: 204.004663
+  type: 'test'
+  ...
+# Subtest: a concurrent pause aborts publication, restart catches up without reopening a cancellation
+ok 5 - a concurrent pause aborts publication, restart catches up without reopening a cancellation
+  ---
+  duration_ms: 206.88955
+  type: 'test'
+  ...
+# Subtest: Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+ok 6 - Warsaw cutoff follows both clock changes, missed dates with no new commits add no jobs
+  ---
+  duration_ms: 207.818126
+  type: 'test'
+  ...
+# Subtest: worker transactions reject duplicate windows, invalid commits and forged success
+ok 7 - worker transactions reject duplicate windows, invalid commits and forged success
+  ---
+  duration_ms: 113.600526
+  type: 'test'
+  ...
+# Subtest: seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+ok 8 - seven local evenings from activation, no eighth assignment, no late deployment or extension on restart
+  ---
+  duration_ms: 711.626046
+  type: 'test'
+  ...
+# Subtest: only exact successful results advance the baseline, failures roll forward
+ok 9 - only exact successful results advance the baseline, failures roll forward
+  ---
+  duration_ms: 370.762493
+  type: 'test'
+  ...
+# Subtest: account limit releases locks and resumes the same snapshot with a new token after pause
+ok 10 - account limit releases locks and resumes the same snapshot with a new token after pause
+  ---
+  duration_ms: 177.494276
+  type: 'test'
+  ...
+# Subtest: active workers, chat, shared resources and host pressure prevent a claim without losing the job
+ok 11 - active workers, chat, shared resources and host pressure prevent a claim without losing the job
+  ---
+  duration_ms: 179.107305
+  type: 'test'
+  ...
+# Subtest: unavailable baseline and a changed test environment require the complete snapshot
+ok 12 - unavailable baseline and a changed test environment require the complete snapshot
+  ---
+  duration_ms: 162.161264
+  type: 'test'
+  ...
+# Subtest: PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+ok 13 - PostgreSQL resources are reserved in both directions and incomplete reservations are rejected
+  ---
+  duration_ms: 122.366525
+  type: 'test'
+  ...
+# Subtest: a later date cannot overtake the original queue entry after a change of command
+ok 14 - a later date cannot overtake the original queue entry after a change of command
+  ---
+  duration_ms: 134.901953
+  type: 'test'
+  ...
+# Subtest: unconfirmed and future journal claims never identify the installed demo version
+ok 15 - unconfirmed and future journal claims never identify the installed demo version
+  ---
+  duration_ms: 125.393088
+  type: 'test'
+  ...
+# Subtest: two daily submissions share one full run across restart and a failed second night
+ok 16 - two daily submissions share one full run across restart and a failed second night
+  ---
+  duration_ms: 3756.304662
+  type: 'test'
+  ...
+# Subtest: nightly panel scopes owner logs and rejects guest, wrong project, foreign origin and stale writes
+ok 17 - nightly panel scopes owner logs and rejects guest, wrong project, foreign origin and stale writes
+  ---
+  duration_ms: 8299.248006
+  type: 'test'
+  ...
+# Subtest: Chromium opens a plan, waiting state, morning report and failure with a readable return path
+ok 18 - Chromium opens a plan, waiting state, morning report and failure with a readable return path
+  ---
+  duration_ms: 12566.133757
+  type: 'test'
+  ...
+# Subtest: grouped intake preserves explicit repeats and never rewrites an old plan
+ok 19 - grouped intake preserves explicit repeats and never rewrites an old plan
+  ---
+  duration_ms: 382.078968
+  type: 'test'
+  ...
+# Subtest: idea preview groups related changes only for the enabled policy
+ok 20 - idea preview groups related changes only for the enabled policy
+  ---
+  duration_ms: 158.076677
+  type: 'test'
+  ...
+# Subtest: day commit waits without a session or an early report and keeps its log and repeats
+ok 21 - day commit waits without a session or an early report and keeps its log and repeats
+  ---
+  duration_ms: 295.025374
+  type: 'test'
+  ...
+# Subtest: missing or skipped day evidence cannot close a plan
+ok 22 - missing or skipped day evidence cannot close a plan
+  ---
+  duration_ms: 214.928507
+  type: 'test'
+  ...
+# Subtest: two plans get distinct automatic reports linked to one immutable verified group
+ok 23 - two plans get distinct automatic reports linked to one immutable verified group
+  ---
+  duration_ms: 799.155392
+  type: 'test'
+  ...
+# Subtest: dispatcher orders one fresh branch review before one full suite for two plans
+ok 24 - dispatcher orders one fresh branch review before one full suite for two plans
+  ---
+  duration_ms: 838.682258
+  type: 'test'
+  ...
+# Subtest: urgent and risk checks share only exact evidence and preserve stability repeats
+ok 25 - urgent and risk checks share only exact evidence and preserve stability repeats
+  ---
+  duration_ms: 4.401525
+  type: 'test'
+  ...
+# Subtest: a change or finding after review blocks the suite and invalidates earlier evidence
+ok 26 - a change or finding after review blocks the suite and invalidates earlier evidence
+  ---
+  duration_ms: 1.555976
+  type: 'test'
+  ...
+# Subtest: afan1 demo requires exact day checks and preserves the pending night and production block
+ok 27 - afan1 demo requires exact day checks and preserves the pending night and production block
+  ---
+  duration_ms: 800.645816
+  type: 'test'
+  ...
+# Subtest: production rechecks branch proof on confirmation and refuses outdated coverage
+ok 28 - production rechecks branch proof on confirmation and refuses outdated coverage
+  ---
+  duration_ms: 947.554939
+  type: 'test'
+  ...
+# Subtest: urgent production runs the cycle only on valid confirmation and stops on a finding
+ok 29 - urgent production runs the cycle only on valid confirmation and stops on a finding
+  ---
+  duration_ms: 784.379895
+  type: 'test'
+  ...
+# Subtest: a report write failure keeps the artifact pending until a successful retry
+ok 30 - a report write failure keeps the artifact pending until a successful retry
+  ---
+  duration_ms: 830.341702
+  type: 'test'
+  ...
+# Subtest: same revision with changed dependencies or coverage needs a new group
+ok 31 - same revision with changed dependencies or coverage needs a new group
+  ---
+  duration_ms: 1197.025604
+  type: 'test'
+  ...
+# Subtest: demo skips visual only for unchanged UI and verifies smoke and data after deployment
+ok 32 - demo skips visual only for unchanged UI and verifies smoke and data after deployment
+  ---
+  duration_ms: 858.504716
+  type: 'test'
+  ...
+# Subtest: failed or incomplete checks never authorize release even with optimistic counters
+ok 33 - failed or incomplete checks never authorize release even with optimistic counters
+  ---
+  duration_ms: 1432.20964
+  type: 'test'
+  ...
+# Subtest: concurrent confirmations share one urgent review and one full suite
+ok 34 - concurrent confirmations share one urgent review and one full suite
+  ---
+  duration_ms: 1131.767085
+  type: 'test'
+  ...
+# Subtest: early risk checks record their reason and cannot reuse a rejected review
+ok 35 - early risk checks record their reason and cannot reuse a rejected review
+  ---
+  duration_ms: 1.244144
+  type: 'test'
+  ...
+# Subtest: worker status keeps journal data private and uses verified plan progress
+ok 36 - worker status keeps journal data private and uses verified plan progress
+  ---
+  duration_ms: 987.676067
+  type: 'test'
+  ...
+# Subtest: a day commit at the cutoff gets its report even if the worker finishes after scheduling
+ok 37 - a day commit at the cutoff gets its report even if the worker finishes after scheduling
+  ---
+  duration_ms: 481.830791
+  type: 'test'
+  ...
+# Subtest: CLI status and queue list use the same verified ticks as the panel
+ok 38 - CLI status and queue list use the same verified ticks as the panel
+  ---
+  duration_ms: 1632.800026
+  type: 'test'
+  ...
+# Subtest: paused group publishes the verified report only after resume
+ok 39 - paused group publishes the verified report only after resume
+  ---
+  duration_ms: 783.423646
+  type: 'test'
+  ...
+# Subtest: nightly release requires its own operator proof and complete profile configuration
+ok 40 - nightly release requires its own operator proof and complete profile configuration
+  ---
+  duration_ms: 22.850272
+  type: 'test'
+  ...
+# Subtest: return protects grouped plans from a dispatcher unaware of automatic steps
+ok 41 - return protects grouped plans from a dispatcher unaware of automatic steps
+  ---
+  duration_ms: 1.176987
+  type: 'test'
+  ...
+# Subtest: return waits for pending grouped intake before switching to the old dispatcher
+ok 42 - return waits for pending grouped intake before switching to the old dispatcher
+  ---
+  duration_ms: 222.576161
+  type: 'test'
+  ...
+# Subtest: eight trusted profiles cover local time, preparation and every suite
+ok 43 - eight trusted profiles cover local time, preparation and every suite
+  ---
+  duration_ms: 6.452117
+  type: 'test'
+  ...
+# Subtest: registration binds a reviewed profile and image without accepting commands
+ok 44 - registration binds a reviewed profile and image without accepting commands
+  ---
+  duration_ms: 1.828808
+  type: 'test'
+  ...
+# Subtest: dispatcher verifies frozen copy in fresh session without mutable files
+ok 45 - dispatcher verifies frozen copy in fresh session without mutable files
+  ---
+  duration_ms: 614.063831
+  type: 'test'
+  ...
+# Subtest: missing profile, missing preparation and missing image fail closed
+ok 46 - missing profile, missing preparation and missing image fail closed
+  ---
+  duration_ms: 493.384616
+  type: 'test'
+  ...
+# Subtest: suite parsers require successful nonempty evidence for all tools
+ok 47 - suite parsers require successful nonempty evidence for all tools
+  ---
+  duration_ms: 3.334347
+  type: 'test'
+  ...
+# Subtest: limit resumes review after reset and incomplete full suite never promotes base
+ok 48 - limit resumes review after reset and incomplete full suite never promotes base
+  ---
+  duration_ms: 512.855125
+  type: 'test'
+  ...
+# Subtest: safe fixes use ordinary intake, require fresh review and stop at attempt cap
+ok 49 - safe fixes use ordinary intake, require fresh review and stop at attempt cap
+  ---
+  duration_ms: 767.947823
+  type: 'test'
+  ...
+# Subtest: two suites collect both errors and restart releases only owned isolated claims
+ok 50 - two suites collect both errors and restart releases only owned isolated claims
+  ---
+  duration_ms: 422.426315
+  type: 'test'
+  ...
+# Subtest: morning report scopes logs and metrics, refreshes pending work and hides secrets
+ok 51 - morning report scopes logs and metrics, refreshes pending work and hides secrets
+  ---
+  duration_ms: 528.53664
+  type: 'test'
+  ...
+# Subtest: nightly log is owner only and cannot read another project or raw output
+ok 52 - nightly log is owner only and cannot read another project or raw output
+  ---
+  duration_ms: 643.480661
+  type: 'test'
+  ...
+# Subtest: offline image receives no credentials and never mounts host docker
+ok 53 - offline image receives no credentials and never mounts host docker
+  ---
+  duration_ms: 1.059947
+  type: 'test'
+  ...
+# Subtest: unverified database helpers block the launcher before any preparation
+ok 54 - unverified database helpers block the launcher before any preparation
+  ---
+  duration_ms: 266.334037
+  type: 'test'
+  ...
+# Subtest: full stage exposes progress and preserves approved review across quota stop
+ok 55 - full stage exposes progress and preserves approved review across quota stop
+  ---
+  duration_ms: 1288.47477
+  type: 'test'
+  ...
+# Subtest: report panel displays a project night with an accessible log and separate statistics
+ok 56 - report panel displays a project night with an accessible log and separate statistics
+  ---
+  duration_ms: 12.965796
+  type: 'test'
+  ...
+# Subtest: missing test command cannot earn a pass from unrelated counters
+ok 57 - missing test command cannot earn a pass from unrelated counters
+  ---
+  duration_ms: 297.895497
+  type: 'test'
+  ...
+# Subtest: nightly log through protected socket rejects guests, forged owner and foreign origin
+ok 58 - nightly log through protected socket rejects guests, forged owner and foreign origin
+  ---
+  duration_ms: 4740.773737
+  type: 'test'
+  ...
+# Subtest: a passing replacement is reviewed again and resolves the original defect
+ok 59 - a passing replacement is reviewed again and resolves the original defect
+  ---
+  duration_ms: 1356.376424
+  type: 'test'
+  ...
+# Subtest: TAP cannot pass using a file placeholder or conflicting totals
+ok 60 - TAP cannot pass using a file placeholder or conflicting totals
+  ---
+  duration_ms: 0.758843
+  type: 'test'
+  ...
+# Subtest: exhaustion caps repeated limits without marking success
+ok 61 - exhaustion caps repeated limits without marking success
+  ---
+  duration_ms: 1102.907788
+  type: 'test'
+  ...
+# Subtest: failed suite records only a tracked source location for targeted repairs
+ok 62 - failed suite records only a tracked source location for targeted repairs
+  ---
+  duration_ms: 282.674475
+  type: 'test'
+  ...
+# Subtest: a repair carries the checked location and no reviewer text
+ok 63 - a repair carries the checked location and no reviewer text
+  ---
+  duration_ms: 637.637456
+  type: 'test'
+  ...
+# Subtest: incomplete or contradictory suite output cannot confirm all tests
+ok 64 - incomplete or contradictory suite output cannot confirm all tests
+  ---
+  duration_ms: 126.337068
+  type: 'test'
+  ...
+# Subtest: failed cleanup keeps the container claim until recovery confirms removal
+ok 65 - failed cleanup keeps the container claim until recovery confirms removal
+  ---
+  duration_ms: 1751.032754
+  type: 'test'
+  ...
+# Subtest: nested TAP plans and positions must match the executed tests
+ok 66 - nested TAP plans and positions must match the executed tests
+  ---
+  duration_ms: 1.947304
+  type: 'test'
+  ...
+# Subtest: browser summary must cover every scheduled test
+ok 67 - browser summary must cover every scheduled test
+  ---
+  duration_ms: 0.387769
+  type: 'test'
+  ...
+# Subtest: cleanup retains ownership even if the state lock is temporarily unavailable
+ok 68 - cleanup retains ownership even if the state lock is temporarily unavailable
+  ---
+  duration_ms: 520.375523
+  type: 'test'
+  ...
+# Subtest: unexpected runner exception leaves managed locks for recovery
+ok 69 - unexpected runner exception leaves managed locks for recovery
+  ---
+  duration_ms: 138.457957
+  type: 'test'
+  ...
+# Subtest: Node fixture file numbers coexist with actual cases and nested plans cannot repeat
+ok 70 - Node fixture file numbers coexist with actual cases and nested plans cannot repeat
+  ---
+  duration_ms: 0.965059
+  type: 'test'
+  ...
+# Subtest: nightly dispatcher reserves eight projects once and isolates a failed runner
+ok 71 - nightly dispatcher reserves eight projects once and isolates a failed runner
+  ---
+  duration_ms: 3862.966113
+  type: 'test'
+  ...
+# Subtest: nightly catch up uses the cutoff then advances only on complete evidence
+ok 72 - nightly catch up uses the cutoff then advances only on complete evidence
+  ---
+  duration_ms: 500.43302
+  type: 'test'
+  ...
+# Subtest: nightly verified pilot history supplies the base without a second Warsaw job
+ok 73 - nightly verified pilot history supplies the base without a second Warsaw job
+  ---
+  duration_ms: 211.403262
+  type: 'test'
+  ...
+# Subtest: nightly Moscow midnight UTC in winter and summer includes day eight and missed nights
+ok 74 - nightly Moscow midnight UTC in winter and summer includes day eight and missed nights
+  ---
+  duration_ms: 575.581141
+  type: 'test'
+  ...
+# Subtest: nightly project list reload and two local refs keep durable distinct cursors
+ok 75 - nightly project list reload and two local refs keep durable distinct cursors
+  ---
+  duration_ms: 414.400257
+  type: 'test'
+  ...
+# Subtest: nightly missing ref or broken repository does not suppress other snapshots
+ok 76 - nightly missing ref or broken repository does not suppress other snapshots
+  ---
+  duration_ms: 404.961288
+  type: 'test'
+  ...
+# Subtest: nightly rewritten history discards the obsolete baseline and ignores journal commands
+ok 77 - nightly rewritten history discards the obsolete baseline and ignores journal commands
+  ---
+  duration_ms: 379.900243
+  type: 'test'
+  ...
+# Subtest: nightly limit keeps checkpoint across pause and rejects late tokens or duplicate receipts
+ok 78 - nightly limit keeps checkpoint across pause and rejects late tokens or duplicate receipts
+  ---
+  duration_ms: 676.361958
+  type: 'test'
+  ...
+# Subtest: nightly holds solo capacity and skips projects competing for shared database or disk
+ok 79 - nightly holds solo capacity and skips projects competing for shared database or disk
+  ---
+  duration_ms: 500.236611
+  type: 'test'
+  ...
+# Subtest: nightly plan pause blocks only that project until resumed
+ok 80 - nightly plan pause blocks only that project until resumed
+  ---
+  duration_ms: 362.537275
+  type: 'test'
+  ...
+# Subtest: nightly takes over the pending pilot identity and checkpoint exactly once
+ok 81 - nightly takes over the pending pilot identity and checkpoint exactly once
+  ---
+  duration_ms: 382.799854
+  type: 'test'
+  ...
+# Subtest: nightly preserves a cancelled pilot and does not repeat a live pilot snapshot
+ok 82 - nightly preserves a cancelled pilot and does not repeat a live pilot snapshot
+  ---
+  duration_ms: 335.639567
+  type: 'test'
+  ...
+# Subtest: nightly accepts only unambiguous UTC activation and rejects a shifted cutoff
+ok 83 - nightly accepts only unambiguous UTC activation and rejects a shifted cutoff
+  ---
+  duration_ms: 123.558956
+  type: 'test'
+  ...
+# Subtest: nightly changed registrations keep independent bases after an incomplete run
+ok 84 - nightly changed registrations keep independent bases after an incomplete run
+  ---
+  duration_ms: 4977.610221
+  type: 'test'
+  ...
+# Subtest: nightly registration resources follow the selected branch even in a shared checkout
+ok 85 - nightly registration resources follow the selected branch even in a shared checkout
+  ---
+  duration_ms: 257.813975
+  type: 'test'
+  ...
+# Subtest: nightly dispatcher starts waiting work immediately when the project becomes free
+ok 86 - nightly dispatcher starts waiting work immediately when the project becomes free
+  ---
+  duration_ms: 713.028354
+  type: 'test'
+  ...
+# Subtest: ready night drains the spare day slot without starving work for a paused registration
+ok 87 - ready night drains the spare day slot without starving work for a paused registration
+  ---
+  duration_ms: 529.157302
+  type: 'test'
+  ...
+# Subtest: light remains for analysis and documentation, a misleading marker cannot authorize code changes
+ok 88 - light remains for analysis and documentation, a misleading marker cannot authorize code changes
+  ---
+  duration_ms: 16.400741
+  type: 'test'
+  ...
+# Subtest: scope covers shared requirements, phase, title, fenced text and steps, without unrelated tasks
+ok 89 - scope covers shared requirements, phase, title, fenced text and steps, without unrelated tasks
+  ---
+  duration_ms: 14.481404
+  type: 'test'
+  ...
+# Subtest: only local owner config grants development for an exact project, plan, task and scope
+ok 90 - only local owner config grants development for an exact project, plan, task and scope
+  ---
+  duration_ms: 329.60509
+  type: 'test'
+  ...
+# Subtest: fail closed on ambiguous grants, path escapes, aliases and unbounded checks
+ok 91 - fail closed on ambiguous grants, path escapes, aliases and unbounded checks
+  ---
+  duration_ms: 554.998871
+  type: 'test'
+  ...
+# Subtest: the external matrix is symmetric, missing profiles and missing measurements fail closed
+ok 92 - the external matrix is symmetric, missing profiles and missing measurements fail closed
+  ---
+  duration_ms: 169.138338
+  type: 'test'
+  ...
+# Subtest: two development tasks need sustained extra memory, a drop resets only the extra reserve
+ok 93 - two development tasks need sustained extra memory, a drop resets only the extra reserve
+  ---
+  duration_ms: 166.767322
+  type: 'test'
+  ...
+# Subtest: common Git, nested roots, common or cross-project journals, ports and named locks veto either order
+ok 94 - common Git, nested roots, common or cross-project journals, ports and named locks veto either order
+  ---
+  duration_ms: 323.655314
+  type: 'test'
+  ...
+# Subtest: mixed plan isolates the selected task but heavy shared rules veto all grants and markers
+ok 95 - mixed plan isolates the selected task but heavy shared rules veto all grants and markers
+  ---
+  duration_ms: 286.541145
+  type: 'test'
+  ...
+# Subtest: panel requires an isolated temporary Git worktree, web-only changes and an external analysis
+ok 96 - panel requires an isolated temporary Git worktree, web-only changes and an external analysis
+  ---
+  duration_ms: 219.231703
+  type: 'test'
+  ...
+# Subtest: a copy of a worktree pointer is not a registered temporary checkout
+ok 97 - a copy of a worktree pointer is not a registered temporary checkout
+  ---
+  duration_ms: 67.280607
+  type: 'test'
+  ...
+# Subtest: explicit checks must be bounded and included in the owner grant
+ok 98 - explicit checks must be bounded and included in the owner grant
+  ---
+  duration_ms: 128.640818
+  type: 'test'
+  ...
+# Subtest: fixed ports in task instructions also conflict with configured resource locks
+ok 99 - fixed ports in task instructions also conflict with configured resource locks
+  ---
+  duration_ms: 86.109059
+  type: 'test'
+  ...
+# Subtest: declared code changes cannot hide behind analysis or escape the approved path list
+ok 100 - declared code changes cannot hide behind analysis or escape the approved path list
+  ---
+  duration_ms: 131.226279
+  type: 'test'
+  ...
+# Subtest: a focused name and owner grant cannot override browser use in a test file
+ok 101 - a focused name and owner grant cannot override browser use in a test file
+  ---
+  duration_ms: 67.48656
+  type: 'test'
+  ...
+# Subtest: assignment rechecks grant, plan, locks and host under lock, first development
+ok 102 - assignment rechecks grant, plan, locks and host under lock, first development
+  ---
+  duration_ms: 259.766416
+  type: 'test'
+  ...
+# Subtest: assignment rechecks grant, plan, locks and host under lock, first analysis
+ok 103 - assignment rechecks grant, plan, locks and host under lock, first analysis
+  ---
+  duration_ms: 255.187362
+  type: 'test'
+  ...
+# Subtest: assignment needs extra memory for development, legacy live profiles drain, ports persist
+ok 104 - assignment needs extra memory for development, legacy live profiles drain, ports persist
+  ---
+  duration_ms: 306.173542
+  type: 'test'
+  ...
+# Subtest: assignment can pass an incompatible pair but drains for a long-waiting solo task
+ok 105 - assignment can pass an incompatible pair but drains for a long-waiting solo task
+  ---
+  duration_ms: 251.51284
+  type: 'test'
+  ...
+# Subtest: assignment never pairs two focused test runs
+ok 106 - assignment never pairs two focused test runs
+  ---
+  duration_ms: 153.50246
+  type: 'test'
+  ...
+# Subtest: an aged solo task drains even when its resource is held by the live neighbour
+ok 107 - an aged solo task drains even when its resource is held by the live neighbour
+  ---
+  duration_ms: 164.663443
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: analysis + analysis
+ok 108 - light memory floor and locked assignment: analysis + analysis
+  ---
+  duration_ms: 374.103766
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: analysis + tests
+ok 109 - light memory floor and locked assignment: analysis + tests
+  ---
+  duration_ms: 523.821381
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: tests + analysis
+ok 110 - light memory floor and locked assignment: tests + analysis
+  ---
+  duration_ms: 400.419617
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: analysis + development
+ok 111 - light memory floor and locked assignment: analysis + development
+  ---
+  duration_ms: 309.826808
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: development + analysis
+ok 112 - light memory floor and locked assignment: development + analysis
+  ---
+  duration_ms: 497.819651
+  type: 'test'
+  ...
+# Subtest: light memory floor and locked assignment: tests + tests
+ok 113 - light memory floor and locked assignment: tests + tests
+  ---
+  duration_ms: 160.678903
+  type: 'test'
+  ...
+# Subtest: light memory respects explicit config and dashboard floors and critical boundaries
+ok 114 - light memory respects explicit config and dashboard floors and critical boundaries
+  ---
+  duration_ms: 408.391502
+  type: 'test'
+  ...
+# Subtest: swap window separates light and strict candidates, repeats under lock and can be disabled
+ok 115 - swap window separates light and strict candidates, repeats under lock and can be disabled
+  ---
+  duration_ms: 290.270084
+  type: 'test'
+  ...
+# Subtest: light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload
+ok 116 - light memory cannot bypass CPU, disks, quota, pause, shared locks, solo or missing workload
+  ---
+  duration_ms: 293.42967
+  type: 'test'
+  ...
+# Subtest: review: ambiguous source edits and builds cannot pass as light analysis
+ok 117 - review: ambiguous source edits and builds cannot pass as light analysis
+  ---
+  duration_ms: 352.908125
+  type: 'test'
+  ...
+# Subtest: review: development requires Git to verify the approved commit
+ok 118 - review: development requires Git to verify the approved commit
+  ---
+  duration_ms: 40.907279
+  type: 'test'
+  ...
+# Subtest: cross-project development includes local browsers and suites, respects locks, grants and reserve
+ok 119 - cross-project development includes local browsers and suites, respects locks, grants and reserve
+  ---
+  duration_ms: 241.343743
+  type: 'test'
+  ...
+# Subtest: approved test PostgreSQL reserves container and port; live Docker remains exclusive
+ok 120 - approved test PostgreSQL reserves container and port; live Docker remains exclusive
+  ---
+  duration_ms: 211.188126
+  type: 'test'
+  ...
+# Subtest: test PostgreSQL checks actual checkout and rejects a shared or misconfigured container
+ok 121 - test PostgreSQL checks actual checkout and rejects a shared or misconfigured container
+  ---
+  duration_ms: 31.496838
+  type: 'test'
+  ...
+# Subtest: experimental restore locks and instructions require owner hashes and a local test scope
+ok 122 - experimental restore locks and instructions require owner hashes and a local test scope
+  ---
+  duration_ms: 128.974026
+  type: 'test'
+  ...
+# Subtest: loadQueue: no file → empty queue, no error
+ok 123 - loadQueue: no file → empty queue, no error
+  ---
+  duration_ms: 12.719206
+  type: 'test'
+  ...
+# Subtest: saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+ok 124 - saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+  ---
+  duration_ms: 11.371345
+  type: 'test'
+  ...
+# Subtest: saveQueue creates the state dir
+ok 125 - saveQueue creates the state dir
+  ---
+  duration_ms: 16.506158
+  type: 'test'
+  ...
+# Subtest: loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+ok 126 - loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+  ---
+  duration_ms: 1.974576
+  type: 'test'
+  ...
+# Subtest: loadQueue: drops malformed entries with an error, keeps valid ones
+ok 127 - loadQueue: drops malformed entries with an error, keeps valid ones
+  ---
+  duration_ms: 3.930611
+  type: 'test'
+  ...
+# Subtest: enqueue appends to the end with addedAt; same plan is not duplicated
+ok 128 - enqueue appends to the end with addedAt; same plan is not duplicated
+  ---
+  duration_ms: 7.427511
+  type: 'test'
+  ...
+# Subtest: enqueue front puts plan first, moving an existing entry and keeping its addedAt
+ok 129 - enqueue front puts plan first, moving an existing entry and keeping its addedAt
+  ---
+  duration_ms: 2.028413
+  type: 'test'
+  ...
+# Subtest: enqueue does not mutate the input
+ok 130 - enqueue does not mutate the input
+  ---
+  duration_ms: 1.126632
+  type: 'test'
+  ...
+# Subtest: removeAt and moveUp use 0-based indices; out of range → unchanged
+ok 131 - removeAt and moveUp use 0-based indices; out of range → unchanged
+  ---
+  duration_ms: 1.26367
+  type: 'test'
+  ...
+# Subtest: pickNext: empty queue → no target, nothing waiting
+ok 132 - pickNext: empty queue → no target, nothing waiting
+  ---
+  duration_ms: 2.284164
+  type: 'test'
+  ...
+# Subtest: pickNext: first plan with a runnable next task wins
+ok 133 - pickNext: first plan with a runnable next task wins
+  ---
+  duration_ms: 0.624021
+  type: 'test'
+  ...
+# Subtest: pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+ok 134 - pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+  ---
+  duration_ms: 0.381824
+  type: 'test'
+  ...
+# Subtest: pickNext: skips finished plans and lists them in doneTargets
+ok 135 - pickNext: skips finished plans and lists them in doneTargets
+  ---
+  duration_ms: 0.382195
+  type: 'test'
+  ...
+# Subtest: pickNext: reports every waiting plan, also those after the target
+ok 136 - pickNext: reports every waiting plan, also those after the target
+  ---
+  duration_ms: 0.349602
+  type: 'test'
+  ...
+# Subtest: pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+ok 137 - pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+  ---
+  duration_ms: 0.564716
+  type: 'test'
+  ...
+# Subtest: pickNext: all finished → no target, no waiting (caller reports done)
+ok 138 - pickNext: all finished → no target, no waiting (caller reports done)
+  ---
+  duration_ms: 0.976476
+  type: 'test'
+  ...
+# Subtest: pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+ok 139 - pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+  ---
+  duration_ms: 0.825235
+  type: 'test'
+  ...
+# Subtest: pickNext: returned target is the queue entry itself
+ok 140 - pickNext: returned target is the queue entry itself
+  ---
+  duration_ms: 0.241523
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: a plan above the current one that became runnable
+ok 141 - shouldPreempt: a plan above the current one that became runnable
+  ---
+  duration_ms: 3.220216
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: only plans above the current one count
+ok 142 - shouldPreempt: only plans above the current one count
+  ---
+  duration_ms: 1.034861
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: done or missing plans above are ignored
+ok 143 - shouldPreempt: done or missing plans above are ignored
+  ---
+  duration_ms: 2.846272
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: current plan not in the queue → null
+ok 144 - shouldPreempt: current plan not in the queue → null
+  ---
+  duration_ms: 0.685209
+  type: 'test'
+  ...
+# Subtest: enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+ok 145 - enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+  ---
+  duration_ms: 1.117607
+  type: 'test'
+  ...
+# Subtest: queue add stores absolute plan and progress paths relative to the project
+ok 146 - queue add stores absolute plan and progress paths relative to the project
+  ---
+  duration_ms: 913.035536
+  type: 'test'
+  ...
+# Subtest: enqueue rejects plans outside the project, including sibling prefixes
+ok 147 - enqueue rejects plans outside the project, including sibling prefixes
+  ---
+  duration_ms: 0.976006
+  type: 'test'
+  ...
+# Subtest: enqueue deduplicates absolute and relative paths in both orders without mutating input
+ok 148 - enqueue deduplicates absolute and relative paths in both orders without mutating input
+  ---
+  duration_ms: 1.298789
+  type: 'test'
+  ...
+# Subtest: loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+ok 149 - loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+  ---
+  duration_ms: 1.701074
+  type: 'test'
+  ...
+# Subtest: queue add rejects an outside path before checking existence and leaves the queue intact
+ok 150 - queue add rejects an outside path before checking existence and leaves the queue intact
+  ---
+  duration_ms: 1064.888207
+  type: 'test'
+  ...
+# Subtest: workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+ok 151 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+  ---
+  duration_ms: 422.246112
+  type: 'test'
+  ...
+# Subtest: workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+ok 152 - workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+  ---
+  duration_ms: 504.521524
+  type: 'test'
+  ...
+# Subtest: workers: a background plan ages at one hour and resets its wait after service
+ok 153 - workers: a background plan ages at one hour and resets its wait after service
+  ---
+  duration_ms: 222.755918
+  type: 'test'
+  ...
+# Subtest: workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+ok 154 - workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+  ---
+  duration_ms: 227.405416
+  type: 'test'
+  ...
+# Subtest: workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+ok 155 - workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+  ---
+  duration_ms: 439.497003
+  type: 'test'
+  ...
+# Subtest: workers: auth affects the assigned account without changing attempt or model
+ok 156 - workers: auth affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 280.394494
+  type: 'test'
+  ...
+# Subtest: workers: limit affects the assigned account without changing attempt or model
+ok 157 - workers: limit affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 278.790343
+  type: 'test'
+  ...
+# Subtest: workers: exclude git conflicts through finalization and until review of uncertain changes
+ok 158 - workers: exclude git conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 304.912848
+  type: 'test'
+  ...
+# Subtest: workers: exclude journal conflicts through finalization and until review of uncertain changes
+ok 159 - workers: exclude journal conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 177.392918
+  type: 'test'
+  ...
+# Subtest: workers: exclude nested conflicts through finalization and until review of uncertain changes
+ok 160 - workers: exclude nested conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 276.3595
+  type: 'test'
+  ...
+# Subtest: workers: exclude resource conflicts through finalization and until review of uncertain changes
+ok 161 - workers: exclude resource conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 179.707628
+  type: 'test'
+  ...
+# Subtest: workers: command and completion serialize in either order, stale task selection fails closed
+ok 162 - workers: command and completion serialize in either order, stale task selection fails closed
+  ---
+  duration_ms: 317.989165
+  type: 'test'
+  ...
+# Subtest: workers: private decision report is validated and prompted for both executors
+ok 163 - workers: private decision report is validated and prompted for both executors
+  ---
+  duration_ms: 543.448575
+  type: 'test'
+  ...
+# Subtest: workers: a second limit renews the only account deadline without charging an attempt
+ok 164 - workers: a second limit renews the only account deadline without charging an attempt
+  ---
+  duration_ms: 236.792509
+  type: 'test'
+  ...
+# Subtest: workers: an old switch without a journal promotes once, including across priorities
+ok 165 - workers: an old switch without a journal promotes once, including across priorities
+  ---
+  duration_ms: 197.444722
+  type: 'test'
+  ...
+# Subtest: workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+ok 166 - workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+  ---
+  duration_ms: 81.061344
+  type: 'test'
+  ...
+# Subtest: workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+ok 167 - workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+  ---
+  duration_ms: 306.529727
+  type: 'test'
+  ...
+# Subtest: workers: a concurrent pause and completion preserve both writes on disk
+ok 168 - workers: a concurrent pause and completion preserve both writes on disk
+  ---
+  duration_ms: 424.999039
+  type: 'test'
+  ...
+# Subtest: workers: an imported exhausted counter can be retried only for the first unfinished task
+ok 169 - workers: an imported exhausted counter can be retried only for the first unfinished task
+  ---
+  duration_ms: 143.451963
+  type: 'test'
+  ...
+# Subtest: workers: corrupted resource claims cannot silently allow a second assignment
+ok 170 - workers: corrupted resource claims cannot silently allow a second assignment
+  ---
+  duration_ms: 103.684174
+  type: 'test'
+  ...
+# Subtest: workers: two active runs cannot shorten a shared account limit by finishing out of order
+ok 171 - workers: two active runs cannot shorten a shared account limit by finishing out of order
+  ---
+  duration_ms: 241.085935
+  type: 'test'
+  ...
+# Subtest: workers: old halted and pause-after-task require independent explicit actions
+ok 172 - workers: old halted and pause-after-task require independent explicit actions
+  ---
+  duration_ms: 98.786523
+  type: 'test'
+  ...
+# Subtest: workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+ok 173 - workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+  ---
+  duration_ms: 195.438731
+  type: 'test'
+  ...
+# Subtest: review: promotion and removal cannot resurrect an imported standalone plan
+ok 174 - review: promotion and removal cannot resurrect an imported standalone plan
+  ---
+  duration_ms: 86.594782
+  type: 'test'
+  ...
+# Subtest: review: legacy account wait also applies to the next project
+ok 175 - review: legacy account wait also applies to the next project
+  ---
+  duration_ms: 107.890805
+  type: 'test'
+  ...
+# Subtest: review: an ambiguous task number never gets assigned
+ok 176 - review: an ambiguous task number never gets assigned
+  ---
+  duration_ms: 85.97262
+  type: 'test'
+  ...
+# Subtest: review: phase pause has a direct resume action and no stale reason
+ok 177 - review: phase pause has a direct resume action and no stale reason
+  ---
+  duration_ms: 95.491379
+  type: 'test'
+  ...
+# Subtest: review: old auth blocks the same account across the queue
+ok 178 - review: old auth blocks the same account across the queue
+  ---
+  duration_ms: 77.755039
+  type: 'test'
+  ...
+# Subtest: review: legacy queue missing the active plan keeps its unfinished work
+ok 179 - review: legacy queue missing the active plan keeps its unfinished work
+  ---
+  duration_ms: 102.154267
+  type: 'test'
+  ...
+# Subtest: review: reassignment rejects changed task text even with the same id and state version
+ok 180 - review: reassignment rejects changed task text even with the same id and state version
+  ---
+  duration_ms: 114.469544
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 181 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 34.695744
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 182 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 6.55937
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 183 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 7.458121
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 184 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 5.896779
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 185 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 8.710226
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 186 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 4.159992
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 187 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 4.987078
+  type: 'test'
+  ...
+# Subtest: явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+ok 188 - явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+  ---
+  duration_ms: 3.539758
+  type: 'test'
+  ...
+# Subtest: адрес принадлежит выбранному результату и точному свидетельству в этой среде
+ok 189 - адрес принадлежит выбранному результату и точному свидетельству в этой среде
+  ---
+  duration_ms: 7.072483
+  type: 'test'
+  ...
+# Subtest: legacy restart before queue removal recovers one report and one notification
+ok 190 - legacy restart before queue removal recovers one report and one notification
+  ---
+  duration_ms: 1314.280232
+  type: 'test'
+  ...
+# Subtest: legacy restart after queue removal recovers one report and one notification
+ok 191 - legacy restart after queue removal recovers one report and one notification
+  ---
+  duration_ms: 1216.654535
+  type: 'test'
+  ...
+# Subtest: standalone once includes the final run and retains history across a reopen
+ok 192 - standalone once includes the final run and retains history across a reopen
+  ---
+  duration_ms: 1786.5677
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=false
+ok 193 - last manual tick saves immediately, daemon recheck is idempotent, workers=false
+  ---
+  duration_ms: 1258.180117
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=true
+ok 194 - last manual tick saves immediately, daemon recheck is idempotent, workers=true
+  ---
+  duration_ms: 1085.708949
+  type: 'test'
+  ...
+# Subtest: failed report write preserves completion, error and explicit retry, without rerunning
+ok 195 - failed report write preserves completion, error and explicit retry, without rerunning
+  ---
+  duration_ms: 1217.812994
+  type: 'test'
+  ...
+# Subtest: old done state imports only on request, no writes to the plan, queue, runs or notifications
+ok 196 - old done state imports only on request, no writes to the plan, queue, runs or notifications
+  ---
+  duration_ms: 443.721408
+  type: 'test'
+  ...
+# Subtest: two processes complete same-named plans and replay each event without collisions
+ok 197 - two processes complete same-named plans and replay each event without collisions
+  ---
+  duration_ms: 493.752682
+  type: 'test'
+  ...
+# Subtest: old run replay cannot close a reopened cycle or overwrite its current report
+ok 198 - old run replay cannot close a reopened cycle or overwrite its current report
+  ---
+  duration_ms: 46.423017
+  type: 'test'
+  ...
+# Subtest: dispatcher restart after committing done state, before writing the report
+ok 199 - dispatcher restart after committing done state, before writing the report
+  ---
+  duration_ms: 1375.277645
+  type: 'test'
+  ...
+# Subtest: journal write failure keeps the completed queue entry until it can be recorded
+ok 200 - journal write failure keeps the completed queue entry until it can be recorded
+  ---
+  duration_ms: 1196.80134
+  type: 'test'
+  ...
+# Subtest: standalone done retains a fallback when the completion journal is unavailable
+ok 201 - standalone done retains a fallback when the completion journal is unavailable
+  ---
+  duration_ms: 1222.672738
+  type: 'test'
+  ...
+# Subtest: missing report remains addressable for retry without changing history
+ok 202 - missing report remains addressable for retry without changing history
+  ---
+  duration_ms: 56.609367
+  type: 'test'
+  ...
+# Subtest: configured shared journal contributes only the completed plan’s result
+ok 203 - configured shared journal contributes only the completed plan’s result
+  ---
+  duration_ms: 390.582107
+  type: 'test'
+  ...
+# Subtest: standalone daemon observes a reopened plan closed on disk without resume or queue
+ok 204 - standalone daemon observes a reopened plan closed on disk without resume or queue
+  ---
+  duration_ms: 1418.325217
+  type: 'test'
+  ...
+# Subtest: list and summary use inclusive UTC completion dates, project and canonical plan IDs
+ok 205 - list and summary use inclusive UTC completion dates, project and canonical plan IDs
+  ---
+  duration_ms: 333.621519
+  type: 'test'
+  ...
+# Subtest: one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+ok 206 - one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+  ---
+  duration_ms: 202.848677
+  type: 'test'
+  ...
+# Subtest: pending and unreadable cards allow retry without a new completion
+ok 207 - pending and unreadable cards allow retry without a new completion
+  ---
+  duration_ms: 99.084647
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=false
+ok 208 - current work stays separate from period, scoped by project, workers=false
+  ---
+  duration_ms: 50.804541
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=true
+ok 209 - current work stays separate from period, scoped by project, workers=true
+  ---
+  duration_ms: 86.662562
+  type: 'test'
+  ...
+# Subtest: latest cycle updates the summary, the earlier card and period remain readable
+ok 210 - latest cycle updates the summary, the earlier card and period remain readable
+  ---
+  duration_ms: 113.122923
+  type: 'test'
+  ...
+# Subtest: a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+ok 211 - a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+  ---
+  duration_ms: 77.580305
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ enforces the full report matrix with the installed proxy rules
+ok 212 - Caddy /pult/ enforces the full report matrix with the installed proxy rules
+  ---
+  duration_ms: 6406.509677
+  type: 'test'
+  ...
+# Subtest: rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+ok 213 - rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+  ---
+  duration_ms: 165.51391
+  type: 'test'
+  ...
+# Subtest: report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+ok 214 - report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+  ---
+  duration_ms: 72.223034
+  type: 'test'
+  ...
+# Subtest: only report-linked raster images and a PDF belonging to this card can be read
+ok 215 - only report-linked raster images and a PDF belonging to this card can be read
+  ---
+  duration_ms: 92.877765
+  type: 'test'
+  ...
+# Subtest: a configured shared journal updates only the selected project, including after import and retry
+ok 216 - a configured shared journal updates only the selected project, including after import and retry
+  ---
+  duration_ms: 126.724551
+  type: 'test'
+  ...
+# Subtest: a damaged stored card is retryable in the list and does not break other results
+ok 217 - a damaged stored card is retryable in the list and does not break other results
+  ---
+  duration_ms: 103.233716
+  type: 'test'
+  ...
+# Subtest: replacing a project directory with a symlink cannot reassign foreign cards or imports
+ok 218 - replacing a project directory with a symlink cannot reassign foreign cards or imports
+  ---
+  duration_ms: 83.836834
+  type: 'test'
+  ...
+# Subtest: review: import cannot consume the live cycle between the last checkbox and the final run record
+ok 219 - review: import cannot consume the live cycle between the last checkbox and the final run record
+  ---
+  duration_ms: 100.848811
+  type: 'test'
+  ...
+# Subtest: review: a future journal entry cannot turn a failed deployment into available software
+ok 220 - review: a future journal entry cannot turn a failed deployment into available software
+  ---
+  duration_ms: 88.217511
+  type: 'test'
+  ...
+# Subtest: review: a stored deployment without a matching result cannot add a release to the summary
+ok 221 - review: a stored deployment without a matching result cannot add a release to the summary
+  ---
+  duration_ms: 86.074416
+  type: 'test'
+  ...
+# Subtest: review: hard-linked plans and journals cannot supply another project’s data
+ok 222 - review: hard-linked plans and journals cannot supply another project’s data
+  ---
+  duration_ms: 143.069429
+  type: 'test'
+  ...
+# Subtest: report import uses the same reloaded registration as summary
+ok 223 - report import uses the same reloaded registration as summary
+  ---
+  duration_ms: 76.582633
+  type: 'test'
+  ...
+# Subtest: reloaded shared journal is checked consistently on report import and retry
+ok 224 - reloaded shared journal is checked consistently on report import and retry
+  ---
+  duration_ms: 104.808763
+  type: 'test'
+  ...
+# Subtest: light requires a separate line immediately after the heading and stays out of task text
+ok 225 - light requires a separate line immediately after the heading and stays out of task text
+  ---
+  duration_ms: 24.471258
+  type: 'test'
+  ...
+# Subtest: one slot by default, explicit observation can recommend but never assign a neighbour
+ok 226 - one slot by default, explicit observation can recommend but never assign a neighbour
+  ---
+  duration_ms: 195.694928
+  type: 'test'
+  ...
+# Subtest: validate settings, fail closed on invalid thresholds
+ok 227 - validate settings, fail closed on invalid thresholds
+  ---
+  duration_ms: 0.984638
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 0% allows 0
+ok 228 - weekly primary only, remaining 0% allows 0
+  ---
+  duration_ms: 36.841502
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 4% allows 0
+ok 229 - weekly primary only, remaining 4% allows 0
+  ---
+  duration_ms: 104.686015
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 5% allows 1
+ok 230 - weekly primary only, remaining 5% allows 1
+  ---
+  duration_ms: 96.054137
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 11% allows 1
+ok 231 - weekly primary only, remaining 11% allows 1
+  ---
+  duration_ms: 84.11521
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 19.9% allows 1
+ok 232 - weekly primary only, remaining 19.9% allows 1
+  ---
+  duration_ms: 92.309613
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 20% allows 2
+ok 233 - weekly primary only, remaining 20% allows 2
+  ---
+  duration_ms: 138.949575
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 89% allows 2
+ok 234 - weekly primary only, remaining 89% allows 2
+  ---
+  duration_ms: 122.151581
+  type: 'test'
+  ...
+# Subtest: smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+ok 235 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+  ---
+  duration_ms: 352.8043
+  type: 'test'
+  ...
+# Subtest: shared capacity and explicit refusal follow the quota key, login follows the account
+ok 236 - shared capacity and explicit refusal follow the quota key, login follows the account
+  ---
+  duration_ms: 364.805196
+  type: 'test'
+  ...
+# Subtest: only two approved light projects, including the already running one
+ok 237 - only two approved light projects, including the already running one
+  ---
+  duration_ms: 234.39301
+  type: 'test'
+  ...
+# Subtest: solo tasks drain the other slot even with a light marker and a third light project
+ok 238 - solo tasks drain the other slot even with a light marker and a third light project
+  ---
+  duration_ms: 434.311235
+  type: 'test'
+  ...
+# Subtest: a private solo request yields without penalty, drains and resumes before new light work
+ok 239 - a private solo request yields without penalty, drains and resumes before new light work
+  ---
+  duration_ms: 362.501725
+  type: 'test'
+  ...
+# Subtest: host needs stable samples, idle swap for 60s, and current measurements on all disks
+ok 240 - host needs stable samples, idle swap for 60s, and current measurements on all disks
+  ---
+  duration_ms: 84.253504
+  type: 'test'
+  ...
+# Subtest: completed work and uncertain writes cannot swallow a refusal for another plan
+ok 241 - completed work and uncertain writes cannot swallow a refusal for another plan
+  ---
+  duration_ms: 158.548388
+  type: 'test'
+  ...
+# Subtest: Claude panel data is reused without a model call and the plan API hides the marker
+ok 242 - Claude panel data is reused without a model call and the plan API hides the marker
+  ---
+  duration_ms: 209.492709
+  type: 'test'
+  ...
+# Subtest: exhausted window stays blocked until reset, even if sample ages, then only one
+ok 243 - exhausted window stays blocked until reset, even if sample ages, then only one
+  ---
+  duration_ms: 32.99771
+  type: 'test'
+  ...
+# Subtest: codexOnly never falls back to Claude and permits a solo planner on Codex
+ok 244 - codexOnly never falls back to Claude and permits a solo planner on Codex
+  ---
+  duration_ms: 87.627749
+  type: 'test'
+  ...
+# Subtest: reducing the configured maximum prevents a second start without interrupting the first
+ok 245 - reducing the configured maximum prevents a second start without interrupting the first
+  ---
+  duration_ms: 96.618396
+  type: 'test'
+  ...
+# Subtest: unknown data on either account cannot authorize a parallel fallback
+ok 246 - unknown data on either account cannot authorize a parallel fallback
+  ---
+  duration_ms: 121.897124
+  type: 'test'
+  ...
+# Subtest: a late or invalid host sample cannot keep a previous authorization
+ok 247 - a late or invalid host sample cannot keep a previous authorization
+  ---
+  duration_ms: 1.249656
+  type: 'test'
+  ...
+# Subtest: heavy shell commands in Markdown cannot override the solo requirement
+ok 248 - heavy shell commands in Markdown cannot override the solo requirement
+  ---
+  duration_ms: 0.4982
+  type: 'test'
+  ...
+# Subtest: owner settings take effect in admission without rewriting the configuration file
+ok 249 - owner settings take effect in admission without rewriting the configuration file
+  ---
+  duration_ms: 130.907694
+  type: 'test'
+  ...
+# Subtest: review: saved dashboard settings cannot override a reduced configuration maximum
+ok 250 - review: saved dashboard settings cannot override a reduced configuration maximum
+  ---
+  duration_ms: 99.639534
+  type: 'test'
+  ...
+# Subtest: review: enabling parallel work waits for a run started without the solo signal
+ok 251 - review: enabling parallel work waits for a run started without the solo signal
+  ---
+  duration_ms: 178.906329
+  type: 'test'
+  ...
+# Subtest: review: settings above the configured maximum are rejected without a write
+ok 252 - review: settings above the configured maximum are rejected without a write
+  ---
+  duration_ms: 39.348301
+  type: 'test'
+  ...
+# Subtest: vmstat sample includes both counters and the actual page size
+ok 253 - vmstat sample includes both counters and the actual page size
+  ---
+  duration_ms: 8.138122
+  type: 'test'
+  ...
+# Subtest: swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+ok 254 - swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+  ---
+  duration_ms: 1.655777
+  type: 'test'
+  ...
+# Subtest: swap window expires entire intervals and uses non-4K pages
+ok 255 - swap window expires entire intervals and uses non-4K pages
+  ---
+  duration_ms: 0.758428
+  type: 'test'
+  ...
+# Subtest: light monitor needs a full new window after invalid samples, discontinuities and restart
+ok 256 - light monitor needs a full new window after invalid samples, discontinuities and restart
+  ---
+  duration_ms: 3.495844
+  type: 'test'
+  ...
+# Subtest: light monitor keeps implicit memory separate from saved settings and owner limits
+ok 257 - light monitor keeps implicit memory separate from saved settings and owner limits
+  ---
+  duration_ms: 94.208435
+  type: 'test'
+  ...
+# Subtest: relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 258 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+  ---
+  duration_ms: 6.496944
+  type: 'test'
+  ...
+# Subtest: legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 259 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+  ---
+  duration_ms: 1649.835309
+  type: 'test'
+  ...
+# Subtest: an unverifiable start time cannot authorize killing a process
+ok 260 - an unverifiable start time cannot authorize killing a process
+  ---
+  duration_ms: 2.511296
+  type: 'test'
+  ...
+# Subtest: empty directory imports the configured primary once, without touching the markdown
+ok 261 - empty directory imports the configured primary once, without touching the markdown
+  ---
+  duration_ms: 24.87572
+  type: 'test'
+  ...
+# Subtest: legacy import preserves paused, deadlines, counters, queue order and account data
+ok 262 - legacy import preserves paused, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 28.260468
+  type: 'test'
+  ...
+# Subtest: legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 263 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 26.535573
+  type: 'test'
+  ...
+# Subtest: legacy import preserves auth, deadlines, counters, queue order and account data
+ok 264 - legacy import preserves auth, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 29.010565
+  type: 'test'
+  ...
+# Subtest: legacy import preserves halted, deadlines, counters, queue order and account data
+ok 265 - legacy import preserves halted, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 22.552282
+  type: 'test'
+  ...
+# Subtest: legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 266 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 26.908888
+  type: 'test'
+  ...
+# Subtest: live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 267 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+  ---
+  duration_ms: 60.358479
+  type: 'test'
+  ...
+# Subtest: corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 268 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+  ---
+  duration_ms: 39.08619
+  type: 'test'
+  ...
+# Subtest: concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 269 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+  ---
+  duration_ms: 417.597286
+  type: 'test'
+  ...
+# Subtest: two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 270 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+  ---
+  duration_ms: 104.836404
+  type: 'test'
+  ...
+# Subtest: invalid account data and an inconsistent plan identity cannot silently change the target
+ok 271 - invalid account data and an inconsistent plan identity cannot silently change the target
+  ---
+  duration_ms: 13.93893
+  type: 'test'
+  ...
+# Subtest: legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 272 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+  ---
+  duration_ms: 415.401017
+  type: 'test'
+  ...
+# Subtest: failed rename during import or commit leaves only the previous readable state
+ok 273 - failed rename during import or commit leaves only the previous readable state
+  ---
+  duration_ms: 361.925067
+  type: 'test'
+  ...
+# Subtest: output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 274 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+  ---
+  duration_ms: 31.582566
+  type: 'test'
+  ...
+# Subtest: overlapping writes from the same process cannot overwrite a newer version
+ok 275 - overlapping writes from the same process cannot overwrite a newer version
+  ---
+  duration_ms: 14.906447
+  type: 'test'
+  ...
+# Subtest: review: first CLI addition preserves the active standalone plan
+ok 276 - review: first CLI addition preserves the active standalone plan
+  ---
+  duration_ms: 340.41324
+  type: 'test'
+  ...
+# Subtest: review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 277 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+  ---
+  duration_ms: 333.587486
+  type: 'test'
+  ...
+# Subtest: review: codexOnly import binds the legacy deadline to the actual executor
+ok 278 - review: codexOnly import binds the legacy deadline to the actual executor
+  ---
+  duration_ms: 7.507379
+  type: 'test'
+  ...
+# Subtest: review: invalid legacy auth data must not be coerced into account names
+ok 279 - review: invalid legacy auth data must not be coerced into account names
+  ---
+  duration_ms: 5.762558
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=null has usable status
+ok 280 - legacy completed plan with no next task and currentTask=null has usable status
+  ---
+  duration_ms: 778.050932
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask="" has usable status
+ok 281 - legacy completed plan with no next task and currentTask="" has usable status
+  ---
+  duration_ms: 612.857088
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=undefined has usable status
+ok 282 - legacy completed plan with no next task and currentTask=undefined has usable status
+  ---
+  duration_ms: 779.893532
+  type: 'test'
+  ...
+1..282
+# tests 282
+# suites 0
+# pass 282
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 46088.927735
+exit=0

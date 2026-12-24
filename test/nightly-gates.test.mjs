@@ -8,7 +8,7 @@ import { fixture, git, read } from './fixtures/parallel.mjs';
 import { intakeCommand, drainIntakes } from '../lib/plan-intake.mjs';
 import { groupedPlan, parsePlan, taskScope } from '../lib/plan.mjs';
 import { promptTemplate } from '../lib/prompt.mjs';
-import { assignNext, finishWorkerRun, pickWorker } from '../lib/queue.mjs';
+import { assignNext, finishWorkerRun, pickWorker, workerCommand } from '../lib/queue.mjs';
 import { openReportCycle, projectReports, recoverReports, retryReport } from '../lib/report-events.mjs';
 import { resultPlan } from '../lib/overview.mjs';
 import { claimNightly, finishNightly, scheduleNightly, verifyGroup } from '../lib/evening-queue.mjs';
@@ -508,4 +508,23 @@ test('CLI status and queue list use the same verified ticks as the panel', async
     env: { ...process.env, AUTOPILOT_CONFIG: f.path('config.json') } });
   assert.match(cli('status'), /Прогресс: 4\/4 задач/);
   assert.equal(cli('queue', 'list').match(/4\/4/g)?.length, 2);
+});
+
+test('paused group publishes the verified report only after resume', t => {
+  const f = twoPlans(t);
+  const job = claimNightly(f.cfg, f.time, capacity);
+  const { snapshot } = job;
+  const control = type => workerCommand(f.cfg, f.state().version, { type, planId: f.a.planId });
+  control('pause');
+  const review = { approved: true, fresh: true, sessionId: randomUUID(), log: 'review.log',
+    inputs: inputs(snapshot), base: snapshot.base };
+  finishNightly(f.cfg, job.token, { ...green(snapshot), review, inputs: inputs(snapshot) }, f.time);
+  recoverReports(f.cfg, f.state());
+  assert.deepEqual(projectReports(f.cfg, f.dir).map(r => r.planId), [f.b.planId]);
+  assert.ok(f.state().plans[f.a.planId].paused);
+  control('resume');
+  for (let i = 0; i < 2; i++) recoverReports(f.cfg, f.state());
+  const reports = projectReports(f.cfg, f.dir);
+  assert.equal(reports.length, 2);
+  assert.ok(reports.every(r => r.data.verification.jobId === job.id));
 });

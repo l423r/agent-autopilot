@@ -493,7 +493,9 @@ test('same release client checks both packages across synchronous Caddy reload',
       if (daemon) assert.equal(daemon.child.exitCode, null);
       if (livePid(f.path('state/web/server.pid')) === server.child.pid &&
           (!daemon || (livePid(f.path('state/daemon.lock')) === daemon.child.pid &&
-            existsSync(f.path('state/system-curator/dispatcher.json')) && existsSync(policy.proxySocket)))) return;
+            existsSync(f.path('state/system-curator/dispatcher.json')) &&
+            // The socket exists between listen() and the owner's chmod.
+            (statSync(policy.proxySocket, { throwIfNoEntry: false })?.mode & 0o777) === 0o600))) return;
       await sleep(20);
     }
     assert.fail('service not ready');

@@ -67,6 +67,15 @@ export function holdGroups(state) {
   }
 }
 
+// A draft is not yet a plan, so holdGroups cannot pause it. Let the
+// current dispatcher publish it before returning to the old dispatcher.
+function returnReady(state) {
+  return Object.values(state.planIntakes ?? {}).every(p => {
+    try { return !isGroupedPlan(gitSync(p.projectDir, ['cat-file', 'blob', p.blob])); }
+    catch { return false; }
+  });
+}
+
 export function activate(cfg) {
   const required = new Set(['autopilot', 'sigaret', 'svoydev', 'afan1', 'afan2', 'interview-prep', 'cpr2', 'poe2']);
   const projects = cfg.projects.map(project => {
@@ -148,7 +157,7 @@ export function build(dir, old, expected) {
 
 export const { request, rollback, inspect, advance, confirmed, overrides, prepareGate, main } = servicePair({
   ...release, name: 'nightly', dropIn: 'zzzzzz-nightly.conf', manifest, build, verify, previousFixture,
-  rehearsalEnv: () => ({ NIGHTLY_BASE_DIR: baseDir() }), liveBase, previousPlain: true, activate, holdGroups,
+  rehearsalEnv: () => ({ NIGHTLY_BASE_DIR: baseDir() }), liveBase, previousPlain: true, activate, holdGroups, returnReady,
   blockAssignments: true, backupWorkers: panel.backupWorkers, checkWorkers: panel.checkWorkers, checkNext: panel.checkNext,
 });
 

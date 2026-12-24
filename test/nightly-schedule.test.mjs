@@ -388,3 +388,25 @@ test('nightly dispatcher starts waiting work immediately when the project become
   assert.equal(calls.length, 1);
   assert.equal(f.read().nightly.windows[0].status, 'passed');
 });
+
+test('ready night drains the spare day slot without starving work for a paused registration', async t => {
+  const { fixture: parallel } = await import('./fixtures/parallel.mjs');
+  const f = parallel(t, ['a', 'b', 'c']);
+  const { cfg, state } = f;
+  const at = new Date();
+  const inputs = { host: () => ({ slots: 2 }), usage: () => ({ observedAt: +at, week: { percent: 5 } }) };
+  const pick = () => pickWorker(state(), cfg, at, inputs);
+  const { assignNext } = await import('../lib/queue.mjs');
+  const { planId, taskId } = pick().target;
+  assignNext(cfg, state().version, { planId, taskId, revision: 'abc', tmpDir: cfg.tmpBase }, at, inputs);
+  const next = pick().target;
+  assert.ok(next);
+  cfg.nightly = { enabled: true, activatedAt: at.toISOString() };
+  at.setUTCDate(at.getUTCDate() + 1);
+  queue.scheduleNightly({ ...cfg, projects: [cfg.projects[2]] }, state(), at);
+  assert.equal(state().nightly.windows[0].status, 'queued');
+  assert.equal(pick().target?.planId, undefined);
+  assert.equal(pick().reason, 'solo');
+  workerCommand(cfg, state().version, { type: 'pause', planId: state().queue[2] });
+  assert.equal(pick().target.planId, next.planId);
+});

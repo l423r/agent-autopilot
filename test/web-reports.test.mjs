@@ -418,3 +418,25 @@ test('review: hard-linked plans and journals cannot supply another project’s d
   linkSync(join(other.projectDir, other.planPath), join(main.projectDir, alias));
   assert.equal((await post('import', { project: 'A', plan: alias })).status, 404);
 });
+
+test('report import uses the same reloaded registration as summary', async t => {
+  const { cfg, get, post, plan } = await fixture(t);
+  const target = plan('fresh', 'B');
+  cfg.reloadWorkers = () => ({ ...cfg, projects: [{ ...cfg.projects[1], name: 'new' }] });
+  await ok(get('/summary?project=new'));
+  assert.equal((await post('import', { project: 'B', plan: target.planPath })).status, 404);
+  const report = await ok(post('import', { project: 'new', plan: target.planPath }));
+  assert.equal(report.planId, planIdFor(target));
+});
+
+test('reloaded shared journal is checked consistently on report import and retry', async t => {
+  const { cfg, get, post, main } = await fixture(t);
+  const updated = { ...cfg.projects[0], progressPath: '../shared.md' };
+  cfg.reloadWorkers = () => ({ ...cfg, projects: [updated] });
+  journal({ ...main, progressPath: updated.progressPath }, first, { deployments: [deployment(first, 'confirmed')] });
+  const a = await ok(post('import', { project: 'A', plan: main.planPath }));
+  assert.equal((await ok(get('/summary?project=A'))).deployments[0].status, 'confirmed');
+  assert.equal((await ok(post('retry', { project: 'A', id: a.id }))).status, 'ready');
+  delete cfg.reloadWorkers;
+  assert.equal((await post('retry', { project: 'A', id: a.id })).status, 404);
+});

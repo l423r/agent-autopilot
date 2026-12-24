@@ -235,7 +235,7 @@ function checkTarget(project, target) {
       !regularPath(journalPath(project, target), true)) fail(404);
 }
 
-export function reportRoutes(cfg, { readJson }) {
+export function reportRoutes(initial, { readJson, currentPolicy = () => initial }) {
   const route = (keys, handler) => async (req, res, owner) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
@@ -249,12 +249,13 @@ export function reportRoutes(cfg, { readJson }) {
           Object.keys(body).some(k => k !== 'project' && !keys.includes(k))) fail(400, 'Неверный запрос');
     } else parameters(query, keys);
     const name = body ? body.project : query.get('project');
+    const cfg = currentPolicy();
     const projects = listProjects(cfg).filter(p => p.name === name);
     if (projects.length !== 1 || !projects[0].projectDir) fail(404);
     try {
       const project = { ...projects[0], projectDir: resolve(projects[0].projectDir) };
       if (canonicalPath(project.projectDir) !== project.projectDir) fail(404);
-      const value = await handler({ project, query, body, owner });
+      const value = await handler({ cfg, project, query, body, owner });
       if (value.bytes) {
         res.setHeader('Content-Type', value.type);
         res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
@@ -269,20 +270,20 @@ export function reportRoutes(cfg, { readJson }) {
     }
   };
 
-  const asset = (key, read) => route(['id', key], ({ project, query }) => {
+  const asset = (key, read) => route(['id', key], ({ cfg, project, query }) => {
     const report = readReport(cfg, query.get('id'));
     if (report?.projectDir !== project.projectDir || report.status !== 'ready') fail(404);
-    return read(project, report, query.get(key)) ?? fail(404);
+    return read(project, report, query.get(key), cfg) ?? fail(404);
   });
   const filters = ['from', 'to', 'plan'];
   return {
-    'GET /api/reports': route(filters, ({ project, query }) => {
+    'GET /api/reports': route(filters, ({ cfg, project, query }) => {
       const reports = projectReports(cfg, project.projectDir);
       return { items: select(reports, query).map(metadata) };
     }),
-    'GET /api/reports/card': route(['id'], ({ project, query }) =>
+    'GET /api/reports/card': route(['id'], ({ cfg, project, query }) =>
       card(project, projectReports(cfg, project.projectDir), query.get('id'))),
-    'GET /api/reports/nightly-log': route(['id'], ({ project, query, owner }) => {
+    'GET /api/reports/nightly-log': route(['id'], ({ cfg, project, query, owner }) => {
       if (!owner) fail(403);
       const report = morningReport(loadWorkerState(cfg.stateDir), project);
       const row = report.rows.find(r => r.id === query.get('id') && r.log);
@@ -291,15 +292,15 @@ export function reportRoutes(cfg, { readJson }) {
       return { type: 'text/plain; charset=utf-8',
         bytes: Buffer.from(JSON.stringify({ cutoff, revision, status, reason, finding, stages }, null, 2)) };
     }),
-    'GET /api/reports/summary': route(filters, ({ project, query, owner }) => {
+    'GET /api/reports/summary': route(filters, ({ cfg, project, query, owner }) => {
       const reports = projectReports(cfg, project.projectDir);
       const nightly = owner && morningReport(loadWorkerState(cfg.stateDir), project);
       return { ...summarize(project, reports, select(reports, query)), current: currentWork(cfg, project),
         ...(nightly?.rows.length && { nightly }) };
     }),
     'GET /api/reports/image': asset('index', reportImage),
-    'GET /api/reports/pdf': asset('pdf', (_, report, id) => reportPdf(cfg, report, id)),
-    'POST /api/reports/pdf': route(['from', 'to', 'items'], ({ project, body }) => {
+    'GET /api/reports/pdf': asset('pdf', (_, report, id, cfg) => reportPdf(cfg, report, id)),
+    'POST /api/reports/pdf': route(['from', 'to', 'items'], ({ cfg, project, body }) => {
       const { items, from, to } = body;
       if (!Array.isArray(items) || !items.length || items.length > 50 ||
           items.some(item => typeof item?.id !== 'string')) fail(400, 'Выберите от 1 до 50 отчётов.');
@@ -321,7 +322,7 @@ export function reportRoutes(cfg, { readJson }) {
         deployments: deploymentsFor(r.data, [{ deployments: latest }]) } }));
       return createReportPdf(cfg, project, cards, body);
     }),
-    'POST /api/reports/import': route(['plan'], ({ project, body }) => {
+    'POST /api/reports/import': route(['plan'], ({ cfg, project, body }) => {
       const path = localPath(project.projectDir, body.plan);
       if (!path || typeof project.plansDir !== 'string') fail(404);
       const dir = resolve(project.projectDir, project.plansDir);
@@ -332,7 +333,7 @@ export function reportRoutes(cfg, { readJson }) {
       if (!found.plan.finished) fail(409, 'План ещё не выполнен');
       return metadata(importReport(cfg, { projectDir: project.projectDir, ...found.plan }));
     }),
-    'POST /api/reports/retry': route(['id'], ({ project, body }) => {
+    'POST /api/reports/retry': route(['id'], ({ cfg, project, body }) => {
       const event = listReports(cfg).find(r => r.projectDir === project.projectDir && r.id === body.id);
       if (!event) fail(404);
       checkTarget(project, event);

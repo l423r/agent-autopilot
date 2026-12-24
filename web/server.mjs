@@ -364,7 +364,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     ...controlRoutes(currentPolicy, { readJson, sendJson }),
     ...ideasRoutes(currentPolicy, { readJson, readBody, sendJson }, chats),
     ...curatorRoutes(currentPolicy, { readJson, sendJson }, chats),
-    ...reportRoutes(cfg, { readJson }),
+    ...reportRoutes(cfg, { readJson, currentPolicy }),
     ...visualRoutes(currentPolicy, { readJson, sendJson }, chats),
     'GET /': (req, res) => {
       if (!closeDesktop) return sendFile(res, indexFile, 'text/html; charset=utf-8');
@@ -673,7 +673,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     // Caddy preserves Host and supplies the public scheme on the loopback hop.
     const origin = req.headers.origin;
     const scheme = req.headers['x-forwarded-proto'] ?? 'http';
-    if ((req.method === 'POST' || path === '/api/server-metrics' || path === '/api/reports/nightly-log') && (req.headers['sec-fetch-site'] === 'cross-site'
+    if ((req.method === 'POST' || path === '/api/server-metrics'
+      || path === '/api/reports/nightly-log' || path === '/api/reports/summary') && (req.headers['sec-fetch-site'] === 'cross-site'
       || (origin !== undefined && origin !== scheme + '://' + req.headers.host)))
       return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
     try {

@@ -1,0 +1,69 @@
+2026-12-24T09:39:34+00:00
+command: node --test --test-name-pattern=\^report\ import\ uses\ the\ same\ reloaded\ registration\ as\ summary\$ test/web-reports.test.mjs
+node=v22.23.3 npm=10.9.9 git version 2.43.0 TZ=UTC TMPDIR=assignment GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file HOME=isolated umask=0022
+65a4c0da45aacce06aa8bd7b5d57b573de163654
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/nightly-runner.mjs
+ M lib/queue.mjs
+ M lib/report-data.mjs
+ M lib/report-events.mjs
+ M scripts/nightly-release.mjs
+ M scripts/service-pair.mjs
+ M test/nightly-gates.test.mjs
+ M test/nightly-release.test.mjs
+ M test/nightly-runner.test.mjs
+ M test/nightly-schedule.test.mjs
+ M test/web-reports.test.mjs
+ M web/reports.mjs
+ M web/server.mjs
+208cba25afe2b2be04705440003431cdfe310aed133b8f9beaf25c6491616993  lib/dispatcher.mjs
+ddb9965de3171fb8fae9c3ee55cc247a0ee08d8e6f963de9207cdd86b5de8110  lib/evening-queue.mjs
+a7a5fc9340f9d5c8f40cc3dd9d6889420b65f8a6e546388c8772e8e976449088  lib/nightly-runner.mjs
+6b01bfd8b115fc85f6983801823a736c9d4cab8baeb6444ea556f9292d51b623  lib/queue.mjs
+ff718d03f9d0798f7856c9170de66b6d10c1e3b99bc6e8368aa008cf103bb526  lib/report-data.mjs
+415ab8e0f23bfdb243e528b8f09ca5541421b84c33e546edd30a161c998a651c  lib/report-events.mjs
+12136dc4356ac8e89cbff097274136bf19b639fd80dd6289880edbe39a11728c  scripts/nightly-release.mjs
+505a96eb888d87cf34f64f71aa6ad63682d51d294c65f9a878cc7d7d2be22f8b  scripts/service-pair.mjs
+7578fd5d35b190e07fb2be10df422d4a2eda8fe7c2e2bdf0289668ddeea2f357  test/nightly-gates.test.mjs
+2ee42e08ea3025b42f05c1e66a5f0fad34942e15b3e0d663e63a890b4ec52992  test/nightly-release.test.mjs
+edf85f771c38c4611c42d36d8d0ebac7c9a345804112ab6bafdc22b260aa022e  test/nightly-runner.test.mjs
+0104c254c72af4213bd2a930865dda5303f7c56233fa1de918dc0b5932ce7f11  test/nightly-schedule.test.mjs
+6dcbfdaa625cc53050d15a0b257d2308eed16407cd8572298df628831ff73082  test/web-reports.test.mjs
+58c3a3ffa7c8546a06b1952a8be0441b71a88e57ae8e2a3758e9f6fa036f93b5  web/reports.mjs
+77d765ca10f1dffc726a9f2a500296a86b3c3a353edf4c71f20fd48bbbbfc84a  web/server.mjs
+TAP version 13
+# Subtest: report import uses the same reloaded registration as summary
+not ok 1 - report import uses the same reloaded registration as summary
+  ---
+  duration_ms: 234.701885
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0287132c-711c-4f22-815a-8ab71a1d4f03/test/web-reports.test.mjs:422:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    404 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 404
+  operator: 'strictEqual'
+  stack: |-
+    ok (file:///var/tmp/autopilot/task-0287132c-711c-4f22-815a-8ab71a1d4f03/test/web-reports.test.mjs:57:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-0287132c-711c-4f22-815a-8ab71a1d4f03/test/web-reports.test.mjs:428:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 771.378068
+exit=1

@@ -25,7 +25,7 @@ const drained = (s, runId) => !runningCheck(s) && workersDrained(s, runId);
 // Shared two-service handoff. Only a separate, authenticated systemd worker
 // can reach the live switch. Package layout and health probes are release-specific.
 export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
-  previousFixture, rehearsalEnv, liveBase, activate, holdGroups, previousPlain = false,
+  previousFixture, rehearsalEnv, liveBase, activate, holdGroups, returnReady, previousPlain = false,
   fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
   const configHash = cfg => sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
   const reason = e => ['base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
@@ -174,6 +174,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       const s = state();
       check(s.policyGuard === r.id && (!blockAssignments || s.block), 'guard-changed');
     };
+    const ready = s => drained(s, r.runId) && (!r.undo || !returnReady || returnReady(s));
     const old = r.undo ? 'next' : 'previous';
     const restore = async error => {
       record(dir, 'rolling-back', { active: null, reason: r.phase === 'rolling-back' ? r.reason : reason(error) });
@@ -200,7 +201,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     try {
       if (r.phase === 'waiting') {
         if (!r.undo && !io.confirmed(r)) return r;
-        if (!drained(state(), r.runId)) return r;
+        if (!ready(state())) return r;
         // A busy conversation must not suspend unrelated work. Check again
         // under the gate below to cover admission during the health probes.
         if (proof && (!chatsFree(cfg.stateDir) || !await io.idle())) return r;
@@ -209,7 +210,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         // The old dispatcher does not check policyGuard when assigning work.
         // Use its existing technical block without changing owner pauses.
         updateWorkerState(cfg.stateDir, null, 'updated', s => {
-          check((!s.policyGuard || s.policyGuard === r.id) && drained(s, r.runId), 'busy');
+          check((!s.policyGuard || s.policyGuard === r.id) && ready(s), 'busy');
           s.policyGuard = r.id;
           if (blockAssignments && !s.block) {
             s.block = 'paused';

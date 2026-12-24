@@ -358,8 +358,14 @@ test('nightly log through protected socket rejects guests, forged owner and fore
   assert.ok(nightly.rows.length);
   const path = nightly.rows[0].log;
   assert.equal((await get(path)).status, 200);
+  cfg.reloadWorkers = () => ({ ...cfg, projects: [] });
+  assert.equal((await get(path)).status, 404);
+  assert.equal((await get(summary)).status, 404);
+  delete cfg.reloadWorkers;
   assert.equal((await get(path, proxy.guestAuthorization)).status, 403);
   assert.equal((await get(path, proxy.authorization, { origin: 'https://other.invalid' })).status, 403);
+  assert.equal((await get(summary, proxy.authorization, { origin: 'https://other.invalid' })).status, 403);
+  assert.equal((await get(summary, proxy.authorization, { 'sec-fetch-site': 'cross-site' })).status, 403);
   assert.equal((await get(path, '')).status, 401);
   assert.ok(!(await (await get(summary, proxy.guestAuthorization)).json()).nightly);
   const raw = 'http://127.0.0.1:' + server.port + '/';
@@ -433,4 +439,97 @@ test('a repair carries the checked location and no reviewer text', async t => {
   const plan = readFileSync(join(f.cfg.projectDir, f.read().plans[job.trace.repairId].planPath), 'utf8');
   assert.match(plan, /test\/a\.test\.mjs:1/);
   assert.doesNotMatch(plan, /SECRET/);
+});
+
+test('incomplete or contradictory suite output cannot confirm all tests', async () => {
+  const { countSuite } = await runner();
+  const tap = 'TAP version 13\nok 1 - first\n1..1\n# tests 1\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
+  assert.equal(countSuite('tap', tap), 1);
+  assert.equal(countSuite('tap', tap.replace('1..1', '1..12').replace('tests 1', 'tests 12').replace('pass 1', 'pass 12')), 0);
+  assert.equal(countSuite('tap', tap.replace('tests 1', 'tests 2').replace('pass 1', 'pass 2')), 0);
+  for (const bad of [' # SKIP', ' # TODO', '\nnot ok 2 - broken', '\nBail out!']) {
+    assert.equal(countSuite('tap', tap.replace('first', 'first' + bad)), 0);
+  }
+  assert.equal(countSuite('browser', '1 timed out\n3 passed'), 0);
+  const nested = execFileSync('node', ['-e',
+    "require('node:test')('outer', async t => { await t.test('inner', () => {}) })"],
+    { encoding: 'utf8', env: { PATH: process.env.PATH, TZ: 'UTC' } });
+  assert.equal(countSuite('tap', nested), 2);
+});
+
+test('failed cleanup keeps the container claim until recovery confirms removal', async t => {
+  const f = fixture(t);
+  const open = f.io.open;
+  f.io.open = async opts => ({ ...await open(opts), async close() { throw Error('cleanup'); } });
+  await f.dispatch();
+  const lost = f.read().nightly.windows[0];
+  assert.equal(lost.status, 'running');
+  assert.ok(lost.locks && lost.token && !lost.proof);
+  assert.equal(lost.trace.reason, 'cleanup');
+  const seen = [];
+  f.io.recover = async token => { seen.push(token); return seen.length === 2; };
+  f.io.open = open;
+  let ticks = 0;
+  await dispatchWorkers(f.cfg, false, {
+    nightlyNow: () => new Date(+f.at + 60000 * ticks), nightlyResources: capacity, nightlyIO: f.io, logEvent() {},
+    loadConfig() {
+      return ++ticks > 6 || f.read().nightly.windows[0].status === 'passed' ? { ...f.cfg, nightly: undefined } : f.cfg;
+    },
+  });
+  assert.deepEqual(seen, [lost.token, lost.token]);
+  assert.equal(f.read().nightly.windows[0].status, 'passed');
+});
+
+test('nested TAP plans and positions must match the executed tests', async () => {
+  const { countSuite } = await runner();
+  const tap = 'TAP version 13\n    ok 1 - first\n    1..1\nok 1 - outer\n1..1\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
+  assert.equal(countSuite('tap', tap), 2);
+  assert.equal(countSuite('tap', tap.replace('    1..1', '    1..13')), 0);
+  assert.equal(countSuite('tap', tap.replace('ok 1 - first', 'ok 2 - first')), 0);
+  assert.equal(countSuite('tap', tap.replace('    1..1\n', '')), 0);
+});
+
+test('browser summary must cover every scheduled test', async () => {
+  const { countSuite } = await runner();
+  assert.equal(countSuite('browser', 'Running 4 tests using 1 worker\n  1 did not run\n  3 passed (1m)'), 0);
+  assert.equal(countSuite('browser', 'Running 4 tests using 1 worker\n  3 passed (1m)'), 0);
+  assert.equal(countSuite('browser', 'Running 4 tests using 1 worker\n  4 passed (1m)'), 4);
+});
+
+test('cleanup retains ownership even if the state lock is temporarily unavailable', async t => {
+  const f = fixture(t);
+  const { bindProfiles, runNightly } = await runner();
+  const cfg = bindProfiles(f.cfg);
+  scheduleNightly(cfg, f.read(), f.at);
+  const job = claimNightly(cfg, f.at, capacity);
+  const path = process.env.PATH;
+  const open = f.io.open;
+  f.io.open = async opts => ({ ...await open(opts), async close() {
+    process.env.PATH = '/missing-flock';
+    throw Error('cleanup');
+  } });
+  try {
+    const result = await runNightly(cfg, job, { signal: new AbortController().signal, nightlyIO: f.io });
+    assert.equal(result.kind, 'cleanup');
+  } finally { process.env.PATH = path; }
+});
+
+test('unexpected runner exception leaves managed locks for recovery', async t => {
+  const f = fixture(t);
+  const nightlyRunner = { ...await runner(), async runNightly() { throw Error('unexpected'); } };
+  await dispatchWorkers(f.cfg, true, { nightlyNow: () => f.at, nightlyResources: capacity, nightlyRunner, logEvent() {} });
+  const job = f.read().nightly.windows[0];
+  assert.equal(job.status, 'running');
+  assert.ok(job.token && job.locks && job.managed);
+});
+
+test('Node fixture file numbers coexist with actual cases and nested plans cannot repeat', async () => {
+  const { countSuite } = await runner();
+  const tap = 'TAP version 13\n    ok 1 - first\n    1..1\nok 1 - outer\n1..1\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
+  const file = 'test/fixtures/release-source.mjs';
+  const mixed = tap.replace('\n1..1\n# tests 2', '\nok 2 - second\n1..0\n# Subtest: ' + file
+    + '\nok 2 - ' + file + '\n1..3\n# tests 4').replace('pass 2', 'pass 4');
+  assert.equal(countSuite('tap', mixed), 4);
+  assert.equal(countSuite('tap', mixed.replace('ok 2 - second', 'ok 4 - second')), 0);
+  assert.equal(countSuite('tap', tap.replace('    1..1', '    1..1\n    1..0')), 0);
 });

@@ -322,8 +322,10 @@ test('manual wait persists and rechecks, a decision parks only its own plan', as
   const projectId = randomUUID();
   mkdirSync(f.path('state/web/chats'), { recursive: true });
   f.put('state/web/chats/projects.json', JSON.stringify([{ active: true, projectId, projectDir: f.path('b') }]));
-  planDecision(f.cfg, f.cfg.projects[1], { type: 'answer', projectId, planId: b,
-    taskId: request.taskId, decisionId: request.runId, planHash: request.planHash, answer: 'Use fixture' }, true);
+  // Match the owner route: read and apply the decision under the same
+  // state lock so a heartbeat cannot advance the version between them.
+  withStateLock(f.cfg.stateDir, () => planDecision(f.cfg, f.cfg.projects[1], { type: 'answer', projectId, planId: b,
+    taskId: request.taskId, decisionId: request.runId, planHash: request.planHash, answer: 'Use fixture' }, true));
   await p.success();
   assert.deepEqual(f.runs().map(r => [r.project, r.attempt]), [['b', 1], ['c', 1], ['b', 1]]);
 });
