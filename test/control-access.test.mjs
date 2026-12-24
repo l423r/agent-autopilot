@@ -402,3 +402,76 @@ test('curator dialog preserves the draft and opens from project cards, keyboard 
     await page.close();
   }
 });
+
+test('План и ручной шаг · права, версия, чистое чтение и изоляция обсуждения и материалов', async t => {
+  const { panel: privatePanel } = await import('./fixtures/system-curator-panel.mjs');
+  const f = await privatePanel(t);
+  const { url, authorization, guestAuthorization, origin, state, put, cfg } = f;
+  const [planId] = state().queue;
+  const source = '# Приёмка\n### Task 1: Проверить [manual]\n- [ ] Сверить номер\n- [ ] Сверить дату\n';
+  put('a/plan.md', source);
+  async function request(path, data, status = 200, auth = authorization, from = origin) {
+    const response = await fetch(url + 'api/' + path, { headers: { authorization: auth, origin: from,
+      'content-type': 'application/json' }, ...(data && { method: 'POST', body: JSON.stringify(data) }) });
+    assert.equal(response.status, status, path + ' · ' + response.status);
+    if (response.ok) return response.json();
+  }
+  const projects = await request('projects');
+  const [{ projectId }, { projectId: foreign }] = projects;
+  const scope = { projectId, planId };
+  const path = 'control?' + new URLSearchParams(scope);
+  const before = contents(cfg.stateDir);
+  const data = await request(path);
+  const plan = await request('plan?project=a&plan=plan.md');
+  assert.match(plan.planHash, /^[a-f0-9]{64}$/);
+  assert.equal(plan.planHash, data.planHash);
+  assert.equal((await request('plan?project=a&plan=plan.md', null, 200, guestAuthorization)).projectId, undefined);
+  await request('plan?project=a&plan=../b/plan.md', null, 404);
+  await request('control?' + new URLSearchParams({ projectId: foreign, planId }), null, 404);
+  const discussion = { ...scope, type: 'discuss-plan', taskId: 'Task 1', planHash: plan.planHash };
+  const tick = { ...scope, task: 'Task 1', version: state().version, step: 1, planHash: plan.planHash };
+  for (const [route, body] of [['decisions', discussion], ['tick', tick]]) {
+    await request(route, body, 401, '');
+    await request(route, body, 403, guestAuthorization);
+    await request(route, body, 403, authorization, 'https://other.invalid');
+    await request(route, { ...body, projectId: foreign }, 404);
+    await request(route, { ...body, extra: true }, 400);
+    await request(route, { ...body, planHash: '0'.repeat(64) }, 409);
+  }
+  await request('decisions', { ...discussion, taskId: 'Task 9' }, 404);
+  await request('tick', { ...tick, version: 0 }, 409);
+  await request('tick', { ...tick, step: 2 }, 409);
+  assert.deepEqual(contents(cfg.stateDir), before);
+  const chat = await request('decisions', discussion);
+  assert.deepEqual(await request('decisions', discussion), chat);
+  const ref = 'decisions?' + new URLSearchParams(chat);
+  const after = contents(cfg.stateDir);
+  const context = await request(ref);
+  assert.equal(context.taskTitle, 'Проверить');
+  assert.equal(context.plan, 'plan.md');
+  assert.doesNotMatch(JSON.stringify(context), /uploads|projectDir|Сверить дату/);
+  await request(ref, null, 403, guestAuthorization);
+  await request('decisions?' + new URLSearchParams({ ...chat, projectId: foreign }), null, 404);
+  await request('history?' + new URLSearchParams({ ...chat, projectId: foreign }), null, 404);
+  await request('chats', { projectId, title: 'Подмена', taskKey: 'plan:' + planId }, 400);
+  assert.deepEqual(contents(cfg.stateDir), after);
+  put('a/plan.md', source.replace('номер', 'имя'));
+  await request('tick', tick, 409);
+  await request('decisions', discussion, 409);
+  await request(ref, null, 409);
+  assert.deepEqual(contents(cfg.stateDir), after);
+});
+
+test('Гость защищённого пульта не отмечает ручной шаг старым адресом', async t => {
+  const { panel: privatePanel } = await import('./fixtures/system-curator-panel.mjs');
+  const { url, put, state, origin, guestAuthorization } = await privatePanel(t);
+  put('a/plan.md', '### Task 1: Подтверждение [manual]\n- [ ] Сверить номер\n');
+  const before = state();
+  for (const address of [{ planId: before.queue[0], version: before.version }, { project: 'a', plan: 'plan.md' }]) {
+    const response = await fetch(url + 'api/tick', { method: 'POST',
+      headers: { authorization: guestAuthorization, origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ ...address, task: 'Task 1', step: 1 }) });
+    assert.equal(response.status, 403);
+    assert.deepEqual(state(), before);
+  }
+});

@@ -1,0 +1,55 @@
+Command: node --test --test-name-pattern=\^\(устаревшее\ имя\ из\ ссылки\ не\ меняет\ проект\ в\ плане\ и\ диалоге\ ответа\|общий\ фильтр\ в\ компактном\ меню\ и\ на\ телефоне\ сохраняет\ выбор\,\ счётчики\ и\ быстрые\ действия\)\$ test/decision-ui.test.mjs test/unified-shell.test.mjs\x20
+TZ=UTC TMPDIR=/var/tmp/autopilot/2f077b5c-1172-4da6-b8c3-d4014a2b9c9e-Task_2 Node=v22.23.3 Chromium=/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome build=source, isolated local fixtures
+a928dc7b93b910b66256f4b31f164f963b39d71a
+656a3c544ad11359b05d12ffefb6cc3cefd03e00a1a5a89b366c1165871b0147  lib/overview.mjs
+f81ce24bdf4ba8630bd6ce992c50ee8a3557aa47fd58a5c01c7848ea5b927c29  test/control-access.test.mjs
+09b7047223de51d7499a132fc1993a2da9b2142462a2e35b58b02a8bed0139ad  test/decision-chat.test.mjs
+50c5268fdb9da0ff77ff417fb8b57a5b167f10df878045e843c4d851a14aa13f  test/decision-ui.test.mjs
+7c79315e95dbd4dfdeea3e8f2be7d0414f02ccf449289f29f9d0125ffcc58ad8  test/nightly-flow.test.mjs
+12562210a59b3ac4c165d1b1125be393095cb38dad1d1acfbbf829f90d28204d  test/overview-navigation.test.mjs
+733295a5277cb7696a8d94674857cdbb9f431a35ddd8f3b6c2e3b0cb8cb45e95  test/unified-shell.test.mjs
+f743f3dffd71db13016417a8614b069d0ad82658184ff282c9afdca97f0d69a1  web/chat-routes.mjs
+f5d470d400156744c1f49ac9c6b04521b8036ab2add9891ff06787905fa99252  web/control.mjs
+5c6e4b857cba0d2e21ef73f7f4589f5a0882482f6bfaaffe7bc5a830eccae430  web/index.html
+fa528767ae4fba5e39e494a2daa0778e60c42bcece7ceeeb6135be0dcab8b94f  web/server.mjs
+TAP version 13
+# Subtest: устаревшее имя из ссылки не меняет проект в плане и диалоге ответа
+not ok 1 - устаревшее имя из ссылки не меняет проект в плане и диалоге ответа
+  ---
+  duration_ms: 6382.876799
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/decision-ui.test.mjs:262:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^a \/ plan/. Input:
+\x20\x20\x20\x20
+    'a /\nplan'
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    a /
+    plan
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/decision-ui.test.mjs:268:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 2 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 8698.737756
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10081.373979
+Exit: 1

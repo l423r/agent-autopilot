@@ -916,6 +916,99 @@
     .shell-tools .overview-button { padding-inline: 7px; }
     .overview-actions .overview-button { gap: 5px; padding-inline: 7px; }
   }
+  .plan-layout { display: flex; flex: 1; min-height: 0; }
+  #plan-rail { flex: 0 0 clamp(245px, 21vw, 310px); background: #181622; border-right: 1px solid var(--line); }
+  #plan-picker { overflow: auto; height: 100%; padding: 28px 18px; scrollbar-width: thin; }
+  #plan-picker select { width: 100%; background: var(--panel2); font-weight: 600; min-height: 50px; }
+  #plan-picker h3 { margin: 30px 14px 12px; font-size: 13px; color: var(--muted); }
+  .plan-link { display: block; padding: 13px; border: 1px solid transparent; border-radius: 12px;
+    color: inherit; text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
+  .plan-link[aria-current] { background: #302544; border-color: #5e477f; }
+  .plan-link:hover { background: var(--panel2); }
+  .plan-link small { display: block; font-size: 13px; margin-top: 5px; font-weight: 450; color: var(--muted); }
+  #tab-plan .warn { color: var(--warn); }
+  #plan-actions[open] { display: grid; gap: 8px; }
+  #plan-dialog { width: min(94vw, 400px); height: 84dvh; padding: 0; }
+  #plan-dialog[open] { display: flex; flex-direction: column; }
+  #plan-dialog form { padding: 10px 18px 0; text-align: right; }
+  #tab-plan .scroll { padding: 32px clamp(24px, 4vw, 90px) 48px; min-width: 0; }
+  #tab-plan .scroll > * { max-width: 925px; margin-inline: auto; }
+  #worker-plan { margin-bottom: 30px; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+  .plan-summary { margin-bottom: 25px; }
+  .plan-summary .worker-name { margin: 10px 0 8px; font-size: 32px; letter-spacing: -.035em; line-height: 1.22; }
+  .plan-summary .worker-name span { display: inline-block; clip-path: inset(50%); width: 0; height: 1px; white-space: pre; overflow: hidden; }
+  .plan-line, .plan-tools { display: flex; align-items: center; gap: 10px; }
+  .plan-line { color: var(--muted); font-size: 14px; }
+  .plan-line strong { color: var(--accent); }
+  .plan-line b { color: var(--text); margin-top: 14px; }
+  .plan-line small { margin-top: 14px; }
+  .plan-line > :last-child { margin-left: auto; }
+  .plan-tools { flex-shrink: 0; }
+  .plan-goal { color: var(--muted); }
+  .plan-summary .bar { height: 7px; background: #373247; margin-top: 12px; }
+  .timeline-heading { font-size: 20px; letter-spacing: -.025em; margin: 25px 0 10px; }
+  #worker-plan .tasks { gap: 0; }
+  #worker-plan .tasks > .task { border: 0; border-radius: 0; background: none; position: relative; }
+  #worker-plan .tasks > .task:not(:last-of-type)::before { content: ''; position: absolute; width: 1px;
+    top: 43px; bottom: -11px; left: 11px; background: var(--line); }
+  #worker-plan .tasks > .task::after { content: ''; display: block; margin-left: 38px; border-bottom: 1px solid #302b42; }
+  #worker-plan .task > button { padding: 14px 0; gap: 15px; min-height: 55px; align-items: center; }
+  #worker-plan .task .title { color: var(--text); font-weight: 500; }
+  #worker-plan .task.current .title { font-weight: 650; color: #dfd5f7; }
+  #worker-plan .task .box { width: 23px; height: 23px; border-radius: 50%; font-size: 12px; margin: 0;
+    background: none; border: 1px solid #605477; color: var(--muted); }
+  #worker-plan .current .box { color: var(--accent); border: 2px solid; }
+  #worker-plan .done .box { color: var(--ok); border: 0; font-size: 22px; }
+  #worker-plan .task > button > .pult-icon { color: var(--muted); }
+  #worker-plan .open > button > .pult-icon { transform: rotate(90deg); }
+  #worker-plan .body { border: 0; padding: 0 0 12px 38px; color: var(--muted); }
+  .plan-tech summary { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .plan-tech pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #choose-plan { display: none; }
+  @media (width < 1120px) {
+    #plan-rail { display: none; }
+    body:has(#tab-plan.active) #overview-filter { width: 44px; justify-content: center; gap: 0; }
+    body:has(#tab-plan.active) #overview-filter > :not(:first-child) { display: none; }
+    body:has(#tab-plan.active) #choose-plan { display: flex; margin: 0; }
+    #tab-plan .scroll { padding: 18px 17px 32px; }
+    #worker-plan { font-size: 14px; }
+    .plan-summary .worker-name { font-size: 26px; }
+    .plan-summary { margin-bottom: 19px; }
+    .plan-line, #worker-plan .task .meta { font-size: 12px; }
+    #worker-plan .task > button { gap: 9px; }
+    #worker-plan .body { padding-left: 29px; }
+    .timeline-heading { font-size: 18px; margin-top: 20px; }
+  }
+  .owner-action { border: 1px solid #70553f; border-radius: 16px; background: linear-gradient(110deg,#32272a,#211e2c);
+    padding: 21px 24px; overflow-wrap: anywhere; min-width: 0; }
+  .owner-buttons > .btn { font-weight: 600; }
+  .overview-card-question .owner-buttons > .overview-button { margin-top: 0; }
+  .owner-action .decision-actions { margin-top: 4px; }
+  .owner-label { color: var(--warn); font-size: 14px; }
+  .owner-action h3 { font-size: 20px; letter-spacing: -.025em; margin: 8px 0 5px; }
+  .owner-action p { color: #d8d1dd; max-width: 720px; margin: 5px 0; }
+  .owner-action .meta { font-size: 13px; }
+  .owner-action p:empty, .owner-action .btn[hidden], .owner-action [hidden], .owner-buttons:empty { display: none; }
+  .owner-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .owner-buttons > :first-child { color: #251a10; background: var(--warn); border-color: var(--warn); }
+  .owner-buttons > * { min-height: 44px; max-width: 100%; }
+  .owner-action .decision-actions .ghost, #worker-plan .body > .btn.ghost { border: 0; background: transparent;
+    color: var(--accent); padding-inline: 4px; font-size: 14px; }
+  .decision-form fieldset:not([hidden]) { display: grid; min-inline-size: 0; padding: 0; gap: 8px; border: 0; margin: 14px 0 0; }
+  .decision-form .meta { color: var(--muted); }
+  .overview-card-question .owner-action { padding: 0; background: none; border: 0; }
+  .overview-card-question .owner-action h3 { font-size: 16px; }
+  .overview-card-question .owner-buttons > * { flex: 1 1 115px; padding-inline: 6px; }
+  .overview-card-question .owner-buttons a { flex-basis: 100%; }
+  @media (max-width: 760px) {
+    .owner-action { padding: 16px 16px 8px; line-height: 1.4; }
+    .owner-action h3 { font-size: 18px; }
+    .owner-buttons > * { flex: 1 1 110px; padding-inline: 6px; font-size: 13px; }
+    .owner-buttons a { flex-basis: 100%; }
+    .owner-action .decision-actions .ghost { width: auto; }
+    .plan-tools button[aria-label="Обсудить план"] { font-size: 0; gap: 0; padding: 0; min-width: 44px; }
+    .plan-tools button[aria-label="Обсудить план"] svg { font-size: 19px; }
+  }
 </style>
 </head>
 <body>
@@ -1049,6 +1142,7 @@
         aria-controls="workspace-dialog">Куратор</button>
       <div id="overview-global"></div>
     </div>
+    <button class="overview-button" id="choose-plan" type="button" aria-haspopup="dialog">Планы проекта</button>
     <button class="overview-button hidden" id="plan-refresh" type="button">Обновить</button>
     <button class="overview-button hidden" id="status-refresh" type="button">Обновить</button>
     <button class="overview-button hidden" id="limits-refresh" type="button">Обновить</button>
@@ -1231,18 +1325,23 @@
 
   <section id="tab-plan">
     <div id="report-plan-return" class="hidden"><button class="btn ghost" type="button">К отчёту</button></div>
+    <dialog id="plan-dialog" aria-label="Планы проекта">
+      <form method="dialog"><button class="btn ghost">Закрыть</button></form>
+    </dialog>
+    <dialog id="plan-actions" aria-label="Управление планом"></dialog>
+    <div class="plan-layout">
+    <aside id="plan-rail"><div id="plan-picker"></div></aside>
     <div class="scroll">
-      <div class="plan-head">
-        <div class="name">Проекты</div>
-      </div>
       <div class="note hidden" id="switch-note"></div>
-      <div class="worker-card hidden" id="worker-plan"></div>
+      <div class="hidden" id="worker-plan"></div>
       <details class="queue-box queue-group" id="queue-box">
         <summary>Вся очередь</summary>
         <div id="queue"></div>
         <div class="note hidden" id="queue-note"></div>
       </details>
+      <h2>Все проекты</h2>
       <ul class="projects" id="projects"></ul>
+    </div>
     </div>
   </section>
 
@@ -1471,6 +1570,8 @@ async function showLocation() {
   const address = panelAddress();
   if (address === renderedAddress) return;
   if ($('decision-dialog').open) $('decision-dialog').close();
+  if (planDialog.open) planDialog.close();
+  if ($('plan-actions').open) $('plan-actions').close();
   renderedAddress = address;
   const fragment = new URLSearchParams(location.hash.slice(1));
   const chat = captureAddress();
@@ -1488,7 +1589,7 @@ async function showLocation() {
     history.replaceState({ ...history.state, decisionReturn: null, decisionProposal: null }, '');
   const step = Number(fragment.get('step'));
   const fromReport = fragment.get('fromReport');
-  if (tab !== 'plan' || !project || !plan) {
+  if (tab !== 'plan' || !project || !plan || $('worker-plan').sourceAddress !== address) {
     $('worker-plan').classList.add('hidden');
     delete $('worker-plan').dataset.planId;
   }
@@ -1509,10 +1610,6 @@ async function showLocation() {
     const topic = chooseTopic(chat, { write: false, messageId: chat.messageId, focus: tab === 'chat' });
     if (tab === 'chat') return topic;
   } else if (tab === 'chat' && !selected) return openWorkspace();
-  if (tab === 'plan' && project && plan) {
-    const opening = openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision: fragment.get('decision'), decisionId: fragment.get('decisionId') });
-    if (answerId || returnToDecision) await opening;
-  }
   const answer = returnToDecision ?? (tab === 'plan' && project && plan && planId && taskId && answerId
     ? { project, projectId, plan, planId, taskId, decisionId: answerId } : null);
   if (answer) {
@@ -1937,28 +2034,35 @@ function openWorkerPlan(plan, button) {
   return navigate(overviewPlanHash(plan));
 }
 
-async function openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision, decisionId }) {
+async function openAddressedPlan({ project, projectId, plan, planId, taskId, step, decision, decisionId }, catalogProject, view, current) {
   const panel = $('worker-plan');
   panel.classList.remove('hidden');
   panel.dataset.planId = planId ?? '';
+  panel.sourceAddress = renderedAddress;
   const title = el('h2', 'worker-name', project);
   title.tabIndex = -1;
   const close = workerButton('К списку проектов', () => goToTab('plan'));
   const tasks = el('ul', 'tasks', 'Загружаю…');
-  panel.replaceChildren(title, close, tasks);
-  const address = renderedAddress;
+  const key = JSON.stringify([renderedAddress, project, plan]);
+  const refreshing = panel.dataset.key === key && !panel.classList.contains('hidden') && panel.querySelector('.plan-summary');
+  if (!refreshing) {
+    panel.dataset.key = key;
+    panel.replaceChildren(title, close, tasks);
+    panel.parentElement.scrollTop = 0;
+  }
   try {
     let decisionVersion;
     let attention;
     if (decision) {
       const { decisions, deferred, version } = await api('api/overview?' + new URLSearchParams({ project, plan, planId }));
-      if (renderedAddress !== address) return;
+      if (!current()) return;
       const matches = item => item.taskId === taskId && item.reason === decision
         && (item.step ?? 0) === step && (!decisionId || item.decisionId === decisionId);
       attention = decisions.items.find(matches);
       if (!attention) {
         const message = deferred?.items.some(matches) ? deferredNotice
           : decisions.status === 'ok' ? 'Уже решено' : 'Часть данных недоступна';
+        panel.replaceChildren(title, close, tasks);
         tasks.replaceChildren(el('li', 'note', message));
         title.focus();
         return;
@@ -1968,26 +2072,68 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     const data = projectId && planId
       ? await api('api/control?' + new URLSearchParams({ projectId, planId }))
       : await api('api/plan?' + new URLSearchParams({ project, plan }));
-    if (renderedAddress !== address) return;
+    if (!current()) return;
     if (projectId && planId) {
       if (data.projectId !== projectId || data.planId !== planId || data.planPath !== plan)
         throw new Error('План изменился');
       project = data.name;
     }
-    title.textContent = project + ' / ' + (data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
+    title.replaceChildren(el('span', '', project + ' / '), data.markdown.match(/^# +(.+)$/m)?.[1].trim() ?? displayPlan({ plan }));
     const target = data.tasks.find(task => task.id === taskId);
     if (step && (!target || target.done || !target.manual)) {
+      panel.replaceChildren(title, close, tasks);
       tasks.replaceChildren(el('li', 'note', 'Уже решено'));
       title.focus();
       return;
     }
-    const worker = workerView?.plans.find(p => p.planId === planId && p.project === project && p.planPath === plan);
-    // A background status refresh must not authorize a click on an older question.
-    const version = decision ? decisionVersion : worker && workerView.version;
-    const context = { project, plan, ...(version != null && {
-      address: () => ({ project, plan, version }),
-    }) };
-    renderTasks(tasks, data, new Set(target ? [taskId] : []), context);
+    const info = catalogProject?.plans.find(p => p.planPath === plan);
+    const state = planState(catalogProject ?? { name: project }, info ?? { planPath: plan, finished: data.tasks.every(t => t.done) }, view);
+    const version = decision ? decisionVersion : view?.version;
+    const context = { project, plan, projectId: data.projectId, state, timeline: true,
+      active: state.running?.taskId ?? data.tasks.find(t => !t.done)?.id,
+      ...(version != null && { address: () => ({ project, plan, version }) }) };
+    if (data.planId && planId && data.planId !== planId) throw new Error('План изменился');
+    const signature = JSON.stringify([data.markdown, data.planHash, data.durations, data.projectId, state, version]);
+    if (refreshing && panel.planSignature === signature) {
+      refreshDecisionHistory(data.planId);
+      return;
+    }
+    const focus = document.activeElement;
+    const focused = refreshing && panel.contains(focus);
+    const task = focus.closest('[data-id]')?.dataset.id;
+    const top = panel.parentElement.scrollTop;
+    const opened = refreshing ? [...panel.querySelectorAll('.task.open')].map(n => n.dataset.id)
+      : [target?.id ?? context.active];
+    const expanded = refreshing ? [...panel.querySelectorAll('.plan-tech[open]')].map(n => n.closest('[data-id]').dataset.id) : [];
+    const previousSlot = refreshing && panel.querySelector('.plan-action');
+    const keepResponse = previousSlot?.decisionKey && state.attention?.decisionId === panel.questionId
+      && panel.planHash === data.planHash;
+    const historyOpen = panel.querySelector('.decision-history')?.open;
+    panel.planSignature = signature;
+    panel.planHash = data.planHash;
+    panel.questionId = state.attention?.decisionId;
+    panel.replaceChildren();
+    planHeading(panel, title, context, data, catalogProject, info);
+    context.historyOpen = historyOpen;
+    context.slot = keepResponse ? previousSlot : el('div', 'plan-action');
+    panel.querySelector('.plan-summary').after(context.slot);
+    if (state.attention?.reason === 'manual' && view?.canRespond && state.attention.planHash === data.planHash) {
+      context.manual = state.attention;
+      context.slot.append(manualCard(state.attention, version));
+    }
+    if (state.waiting) context.slot.append(el('p', 'meta', deferredNotice),
+      overviewLink('К отложенным вопросам', tabHash('status'), 'arrow-right', 'text', true));
+    panel.append(tasks);
+    renderTasks(tasks, data, new Set(opened), context);
+    if (refreshing) {
+      for (const node of tasks.querySelectorAll('.plan-tech')) node.open = expanded.includes(node.closest('[data-id]').dataset.id);
+      panel.parentElement.scrollTop = top;
+      if (focused) {
+        const row = [...tasks.children].find(n => n.dataset.id === task);
+        const replacement = focus.isConnected ? focus : row?.querySelector(focus.matches('summary') ? 'summary' : 'button');
+        (replacement ?? title).focus({ preventScroll: true });
+      }
+    }
     if (attention && decision !== 'manual') {
       const notice = el('li', 'note', attention.text);
       if (taskId && (!target || target.done)) notice.append(el('p', 'meta', 'Указанная задача недоступна.'));
@@ -1996,8 +2142,13 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
         notice.append(' ', overviewLink('К вопросу в Статусе',
           tabHash('status', { target: 'question', planId, ...(taskId && { task: taskId }) }), 'arrow-up-right', 'text', true));
       }
+      if (decision === 'question' && data.projectId) {
+        const link = notice.querySelector('a');
+        notice.replaceChildren(...(link ? [link] : []));
+      }
       tasks.prepend(notice);
     }
+    if (refreshing || !new URLSearchParams(location.hash.slice(1)).has('plan')) return;
     const focusStep = attention?.questionStep ?? step;
     const stepRow = focusStep > 0 && [...tasks.children].find(row => row.dataset.id === taskId)
       ?.querySelectorAll('.body li.task')[focusStep - 1];
@@ -2012,7 +2163,8 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       title.focus();
     }
   } catch (error) {
-    if (renderedAddress !== address) return;
+    if (!current()) return;
+    panel.replaceChildren(title, close, tasks);
     tasks.replaceChildren(el('li', 'note bad', error.status === 404 && (step || decision) ? 'Уже решено' : error.message));
     title.focus();
   }
@@ -2788,7 +2940,7 @@ function displayOrigin(h) {
 
 async function displayDecisionDiscussion(h, scope, request) {
   const node = $('chat-decision');
-  if (!h.decisionDiscussion) {
+  if (!h.decisionDiscussion && !h.planDiscussion) {
     node.replaceChildren();
     delete node.dataset.context;
     return;
@@ -2797,8 +2949,11 @@ async function displayDecisionDiscussion(h, scope, request) {
   try {
     const ref = await api(chatPath('decisions', scope), undefined, AbortSignal.timeout(6000));
     if (!active()) return;
+    if (h.planDiscussion) return displayPlanDiscussion(node, ref, scope, h);
     const context = JSON.stringify(ref);
-    const href = overviewPlanHash(ref) + '&' + new URLSearchParams({ projectId: ref.projectId, answer: ref.decisionId });
+    const fromOverview = history.state?.fromOverview && history.state.sourceChat === scope.chatId;
+    const answerHref = overviewPlanHash(ref) + '&' + new URLSearchParams({ projectId: ref.projectId, answer: ref.decisionId });
+    const href = fromOverview ? tabHash('overview') : answerHref;
     if (node.dataset.context !== context) {
       const link = el('a', 'workspace-link', 'Вернуться к ответу');
       link.href = href;
@@ -2819,7 +2974,7 @@ async function displayDecisionDiscussion(h, scope, request) {
       const text = (reply.mode === 'discussion' && body.startsWith('Обсуждение без изменений · ') && body.includes('\n\n')
         ? body.slice(body.indexOf('\n\n') + 2) : body).trim();
       if (text) {
-        const use = action('Перенести в ответ', () => navigate(href, { decisionProposal: { planHash: ref.planHash, text } }));
+        const use = action('Перенести в ответ', () => navigate(answerHref, { decisionProposal: { planHash: ref.planHash, text } }));
         use.classList.add('decision-proposal');
         message.append(use);
       }
@@ -4047,22 +4202,149 @@ $('limits-btn').addEventListener('click', () => goToTab('limits'));
 $('limits-refresh').addEventListener('click', loadLimits);
 
 /* ---------- Plan ---------- */
-const TASK_HEAD = /^#{2,4}\s+Task\s+(\d+)\b/;
+const TASK_HEAD = /^###\s+Task\s+(\d+)\s*:/;
 // Each task's own text: from its heading up to the next task or phase heading.
 function taskBodies(markdown) {
   const bodies = new Map();
   let id = null;
   let lines = [];
+  let fence = false;
   const flush = () => { if (id) bodies.set(id, lines.join('\n').trim()); };
   for (const line of markdown.split(/\r?\n/)) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      fence = !fence;
+      if (id) lines.push(line);
+      continue;
+    }
+    if (fence) {
+      if (id) lines.push(line);
+      continue;
+    }
     const m = line.match(TASK_HEAD);
     if (m) { flush(); id = `Task ${m[1]}`; lines = []; continue; }
-    if (/^#{1,2}\s/.test(line) || /^---\s*$/.test(line)) { flush(); id = null; lines = []; continue; }
+    if (/^##\s/.test(line)) { flush(); id = null; lines = []; continue; }
     if (id === 'Task 1' && line === '<!-- nightly: v1 -->') continue;
     if (id) lines.push(line);
   }
   flush();
   return bodies;
+}
+
+function discussionButton(data, taskId, remarks = false) {
+  const { projectId, planId, planHash } = data;
+  const label = remarks ? 'Есть замечания' : taskId ? 'Обсудить задачу' : 'Обсудить план';
+  const button = workerButton(label, async () => {
+    const address = renderedAddress;
+    button.disabled = true;
+    try {
+      const topic = await api('api/decisions', { type: 'discuss-plan', projectId, planId, planHash, taskId },
+        AbortSignal.timeout(12000));
+      if (topic.projectId !== projectId) throw new Error('Проект изменился');
+      const context = await api(chatPath('decisions', topic), undefined, AbortSignal.timeout(6000));
+      if (context.planId !== planId || context.taskId !== taskId) throw new Error('План изменился');
+      if (address !== renderedAddress || !button.isConnected) return;
+      const fromOverview = currentTab === 'overview';
+      if (fromOverview) history.replaceState({ ...history.state,
+        attentionReturn: button.closest('[data-attention-key]')?.dataset.attentionKey }, '');
+      navigate(chatLocation(topic), { fromOverview, remarks, sourceChat: topic.chatId });
+    } catch (error) {
+      if (address === renderedAddress) tickNote(error.message);
+    } finally { button.disabled = false; }
+  });
+  button.setAttribute('aria-label', label);
+  if (!remarks) button.prepend(outline('message-square'));
+  return button;
+}
+
+function displayPlanDiscussion(node, ref, scope, h) {
+  const source = history.state?.sourceChat === scope.chatId && history.state;
+  const task = ref.taskTitle;
+  const title = [ref.planTitle, task].filter(Boolean).join(' · ');
+  const href = source?.fromOverview ? tabHash('overview')
+    : overviewPlanHash(ref) + '&' + new URLSearchParams({ projectId: ref.projectId });
+  const label = source?.fromOverview ? 'Вернуться к обзору' : task ? 'Вернуться к задаче' : 'Вернуться к плану';
+  node.replaceChildren(el('strong', '', title), overviewLink(label, href, 'arrow-right', 'text', true));
+  if (!h.entries.length && !h.busy && !input.value && stateFor(scope).version === 0) {
+    input.value = (source?.remarks ? 'Есть замечания. ' : 'Обсудим ') + title + '. ';
+    input.dispatchEvent(new Event('input'));
+  }
+}
+
+function actionLinks(links = []) {
+  const controls = el('div', 'owner-buttons');
+  for (const { href, text } of links) {
+    const link = el('a', 'overview-button', text);
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.append(outline('arrow-up-right'));
+    controls.append(link);
+  }
+  return controls;
+}
+
+function compactAction(card, item, manual) {
+  const label = manual || item.kind === 'check' ? 'Нужна ваша проверка'
+    : item.kind === 'external' ? 'Нужно ваше действие' : 'Нужен ваш ответ';
+  card.classList.add('owner-action');
+  card.append(el('strong', 'owner-label', label), el('h3', '', manual ? item.text : item.question));
+  if (manual) card.append(el('p', '', item.cause));
+  else {
+    const instructions = el('p');
+    instructions.append(el('span', '', item.reason), ' ', el('span', '', item.action));
+    if (item.expected) instructions.append(' ', el('span', '', item.expected));
+    card.append(instructions);
+  }
+  card.append(el('p', 'meta', item.consequence));
+  const buttons = actionLinks(item.links);
+  card.append(buttons);
+  return buttons;
+}
+
+const pendingTicks = new Set();
+function manualCard(item, version) {
+  const card = el('div');
+  card.classList.add('manual');
+  const buttons = compactAction(card, item, true);
+  const { projectId, planId, planHash, taskId, step } = item;
+  const confirm = workerButton('Всё работает', async () => {
+    if (pendingTicks.has(planId)) return;
+    pendingTicks.add(planId);
+    confirm.disabled = true;
+    try {
+      await tickStep(item.project, item.plan, taskId, step, { projectId, planId, planHash, version });
+      if (currentTab === 'overview') await openOverview();
+    } catch (error) {
+      tickNote(error.message);
+      if (error.status !== 409) confirm.disabled = false;
+    } finally { pendingTicks.delete(planId); }
+  });
+  buttons.append(confirm, discussionButton(item, taskId, true));
+  return card;
+}
+
+function ownerCard(scope, pending, ref) {
+  const card = el('div');
+  const buttons = compactAction(card, pending, false);
+  const status = el('p', 'meta');
+  status.tabIndex = -1;
+  status.setAttribute('role', 'status');
+  renderDecisionForm(card, status, scope, pending, ref, () => card.isConnected && !!card.closest('section.active'),
+    undefined, buttons);
+  card.append(status);
+  return card;
+}
+
+async function overviewAction(card, ref) {
+  const { projectId, planId } = ref;
+  const scope = { projectId, planId };
+  try {
+    const { pending } = await api('api/decisions?' + new URLSearchParams(scope), undefined, AbortSignal.timeout(12000));
+    if (!card.isConnected || !pending || pending.deferred || pending.id !== ref.decisionId
+        || pending.taskId !== ref.taskId || pending.planHash !== ref.planHash) return;
+    const action = ownerCard(scope, pending, ref);
+    card.querySelector('h3').replaceWith(action);
+  } catch { /* The original link and dialog remain available. */ }
 }
 
 function decisionButton(ref) {
@@ -4143,14 +4425,21 @@ async function openDecision(ref, button, proposal) {
       }));
     }
     status.textContent = '';
+    if (pending.action) content.append(el('p', '', pending.action));
+    if (pending.expected) content.append(el('p', '', pending.expected));
+    if (pending.consequence) content.append(el('p', 'consequence', pending.consequence));
+    const links = actionLinks(pending.links);
+    content.append(links);
     renderDecisionForm(content, status, scope, pending, { project, plan, taskId, decisionId }, current,
-      proposal?.planHash === pending.planHash ? proposal.text : undefined);
+      proposal?.planHash === pending.planHash ? proposal.text : undefined, links);
   } catch (error) {
     if (current()) status.textContent = error.message;
   }
 }
 
-function renderDecisionForm(content, status, scope, pending, ref, current, proposal) {
+const savingDecisions = new Set();
+function renderDecisionForm(content, status, scope, pending, ref, current, proposal, buttons) {
+  const inline = content !== $('decision-content');
   const form = el('form', 'decision-form');
   const options = el('fieldset');
   options.append(el('legend', '', 'Ответ на вопрос'));
@@ -4171,9 +4460,9 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
     'Рекомендация · ' + pending.recommendation.text, pending.recommendation.rationale);
   pending.alternatives?.forEach((item, index) => addChoice(String(index),
     'Альтернатива · ' + item.text, item.consequence));
-  const custom = addChoice('custom', 'Свой ответ', null, 'decision-custom-label');
+  const custom = addChoice('custom', 'Свой ответ');
   const response = el('textarea');
-  response.setAttribute('aria-labelledby', 'decision-custom-label');
+  response.setAttribute('aria-label', 'Свой ответ');
   response.maxLength = 4000;
   const draftKey = 'decision:' + JSON.stringify([scope.projectId, scope.planId, pending.id, pending.planHash]);
   const draft = typeof proposal === 'string' ? { text: proposal, choice: 'custom' }
@@ -4189,6 +4478,19 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
   save.type = 'submit';
   const discuss = workerButton('Обсудить с планировщиком', openDiscussion);
   const defer = workerButton('Отложить', () => submit('defer'));
+  const quick = pending.kind === 'check' || pending.kind === 'external';
+  if (quick) {
+    const label = pending.kind === 'check' ? 'Всё работает' : 'Подтверждаю выполнение';
+    const confirm = workerButton(label, () => submit('answer', label));
+    const remarks = workerButton('Есть замечания', () => {
+      options.hidden = save.hidden = false;
+      custom.checked = true;
+      update();
+      response.focus();
+    });
+    buttons.append(confirm, remarks);
+    if (!draft) options.hidden = save.hidden = true;
+  }
   actions.append(save, discuss, defer);
   form.append(options, actions);
   content.append(form);
@@ -4205,7 +4507,8 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
     defer.disabled = busy || settled;
     options.disabled = busy || settled;
     discuss.disabled = busy || settled;
-    decisionClose.disabled = busy;
+    if (!inline) decisionClose.disabled = busy;
+    for (const button of buttons.querySelectorAll('button')) button.disabled = busy || settled;
   };
   const rememberDraft = () => {
     const draft = { text: response.value, choice: selected() };
@@ -4232,10 +4535,15 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
       if (!current()) return;
       await api(chatPath('history', topic), undefined, AbortSignal.timeout(6000));
       if (!current()) return;
-      history.replaceState({ ...history.state, decisionReturn: { ...scope, ...ref } }, '');
-      decisionOpener = null;
-      decisionDialog.close();
-      navigate(chatLocation(topic));
+      if (!inline) {
+        history.replaceState({ ...history.state, decisionReturn: { ...scope,
+          project: ref.project, plan: ref.plan, taskId: pending.taskId, decisionId: pending.id } }, '');
+        decisionOpener = null;
+        decisionDialog.close();
+      } else if (currentTab === 'overview') {
+        history.replaceState({ ...history.state, attentionReturn: attentionKey(ref) }, '');
+      }
+      navigate(chatLocation(topic), { sourceChat: topic.chatId, fromOverview: inline && currentTab === 'overview' });
     } catch (error) {
       if (current()) status.textContent = 'Чат недоступен. Можно ответить здесь. ' + error.message;
     } finally {
@@ -4247,10 +4555,11 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
     }
   }
 
-  async function submit(type) {
-    if (busy || settled) return;
+  async function submit(type, confirmation) {
+    if (busy || settled || savingDecisions.has(draftKey)) return;
+    savingDecisions.add(draftKey);
     const choice = selected();
-    const answer = type === 'defer' ? {}
+    const answer = type === 'defer' ? {} : confirmation ? { answer: confirmation }
       : custom.checked ? { answer: response.value } : { choice: choice === 'recommendation' ? choice : Number(choice) };
     busy = true;
     update();
@@ -4265,6 +4574,7 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
         writeSession(draftKey, null);
       }
       form.hidden = true;
+      buttons.hidden = true;
       status.textContent = type === 'answer' ? 'Ответ сохранён. Уточняю состояние задачи…' : 'Вопрос отложен';
       refreshDecisionViews(scope.planId);
       if (type === 'answer') {
@@ -4293,6 +4603,7 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
         status.textContent = 'Не удалось применить действие. Повторите попытку. ' + error.message;
       }
     } finally {
+      savingDecisions.delete(draftKey);
       if (current()) {
         busy = false;
         update();
@@ -4329,12 +4640,21 @@ function refreshDecisionViews(planId) {
   refreshDecisionHistory(planId);
   if (currentTab === 'overview') openOverview();
   else if (currentTab === 'status') loadStatus();
+  else if (currentTab === 'plan') loadPlan();
 }
 
 async function showDecisionHistory(row, scope, list, ctx) {
   try {
     const { pending, history } = await api('api/decisions?' + new URLSearchParams(scope));
     if (!row.isConnected) return;
+    if (ctx?.slot && !ctx.slot.querySelector('.owner-action.manual')) {
+      const key = pending && !pending.deferred ? JSON.stringify(pending) : '';
+      if (ctx.slot.decisionKey !== key && (key || ctx.slot.decisionKey)) {
+        ctx.slot.decisionKey = key;
+        ctx.slot.replaceChildren(...(key ? [ownerCard(scope, pending, { project: ctx.project, plan: ctx.plan,
+          taskId: pending.taskId, decisionId: pending.id })] : []));
+      }
+    }
     const reply = list.querySelector(':scope > .task > .task-decision');
     const same = pending && !pending.deferred && reply?.firstElementChild.dataset.decisionId === pending.id;
     if (!same) reply?.remove();
@@ -4347,7 +4667,10 @@ async function showDecisionHistory(row, scope, list, ctx) {
         task.firstElementChild.after(reply);
       }
     }
-    const wasOpen = row.querySelector('details')?.open;
+    const wasOpen = row.querySelector('details')?.open ?? ctx?.historyOpen;
+    const previous = JSON.stringify(history);
+    if (row.historyStamp === previous) return;
+    row.historyStamp = previous;
     row.replaceChildren();
     row.hidden = !history.length;
     if (!history.length) return;
@@ -4366,6 +4689,47 @@ async function showDecisionHistory(row, scope, list, ctx) {
   row.hidden = false;
 }
 
+const commandLine = /(?:^|[\s`])(?:node|npm|npx|git|systemctl|docker|sudo|bash|sh|curl|python3?|ssh|printf|rm|chmod|cat|wget|psql|pytest|pnpm|yarn|make)\s+\S|(?:^|\s)(?:LOG|ERROR|WARN|DEBUG|TRACE|Run|Command|Команда|Лог):|\.log\b/i;
+// A plan has no owning chat. Never resolve a relative upload against the selected topic.
+function planMaterial(text) {
+  return text.replace(/!?\[([^\]]*)\]\(uploads\/[^)]*\)/g, '$1 (материал доступен в исходном чате)');
+}
+
+function taskContent(body, source, task, ctx) {
+  const technical = [];
+  const plain = [];
+  let fence = false;
+  for (const line of source.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
+    if (/^\s*(?:```|~~~)/.test(line)) { fence = !fence; continue; }
+    if (fence || commandLine.test(line)) {
+      technical.push(line);
+      const step = !fence && line.match(/^\s*[-*]\s+\[[ xX]\]\s*/);
+      if (step) {
+        const description = line.slice(step[0].length).split(commandLine)[0]
+          .replace(/(?:командой\s*)?[`\s:—-]*$/i, '').trim();
+        plain.push(step[0] + (description || 'Технический шаг · см. подробности'));
+      }
+    } else plain.push(line);
+  }
+  body.innerHTML = renderMarkdown(planMaterial(plain.join('\n')));
+  if (technical.length) {
+    const details = el('details', 'plan-tech');
+    const summary = el('summary', '', 'Технические подробности');
+    summary.prepend(outline('server'));
+    details.append(summary, el('pre', '', technical.join('\n')));
+    body.append(details);
+  }
+  const { running, technical: issue } = ctx.state ?? {};
+  if (running?.taskId === task.id) {
+    const progress = running.taskProgress;
+    body.prepend(el('p', '', progress?.currentAction ?? 'Сейчас в работе · ' + task.title));
+    if (progress?.lastResult) body.append(el('p', '', 'Результат · ' + progress.lastResult));
+  }
+  if (issue?.taskId === task.id) body.prepend(el('p', '', issue.reason + ' ' + issue.action),
+    overviewLink('К статусу', tabHash('status'), 'arrow-right', 'text', true));
+  if (task.done) body.append(el('p', 'meta', 'Выполнено шагов · ' + task.checked + ' из ' + task.boxes));
+}
+
 // Fills `list` with the plan's tasks; tasks whose ids are in `open` start expanded.
 function renderTasks(list, p, open, ctx) {
   const bodies = taskBodies(p.markdown);
@@ -4377,20 +4741,40 @@ function renderTasks(list, p, open, ctx) {
     li.dataset.id = t.id;
     const head = el('button');
     head.type = 'button';
-    head.append(el('span', 'box', t.done ? '✓' : ''));
-    const title = el('span', 'title', `${t.id}: ${t.title}`);
-    title.append(el('div', 'meta', `${t.checked}/${t.boxes} шагов${t.manual ? ' · вручную' : t.model ? ` · ${t.model}` : ''}`));
-    head.append(title);
+    const active = ctx?.active === t.id;
+    li.classList.toggle('current', active);
+    const mark = el('span', 'box', t.done ? '' : active ? '●' : t.id.slice(5));
+    if (t.done) mark.append(outline('check-circle-2'));
+    mark.setAttribute('aria-hidden', 'true');
+    const title = el('span', 'title', t.title.replace(/`([^`]+)`/g, '$1'));
+    const duration = p.durations?.[t.id];
+    const time = !ctx?.timeline || duration == null ? '' : duration < 60 ? duration + ' с' : Math.round(duration / 60) + ' мин';
+    const meta = active && (t.manual || ctx.state.attention?.reason === 'question') ? 'Ваш шаг'
+      : active && ctx.state.running ? (ctx.state.running.elapsedMinutes || '< 1') + ' мин'
+      : time || (!ctx?.timeline ? t.checked + '/' + t.boxes + ' шагов' + (t.manual ? ' · вручную' : t.model ? ' · ' + t.model : '') : '');
+    head.setAttribute('aria-label', t.id + ': ' + t.title + (t.done ? ', выполнено' : '') + (meta ? ', ' + meta : ''));
+    head.setAttribute('aria-expanded', 'false');
+    head.append(mark, title);
+    if (time && time !== meta) head.append(el('span', 'meta', time));
+    if (meta) head.append(el('span', 'meta', meta));
+    head.append(outline('chevron-right'));
     const body = el('div', 'body md hidden');
     head.addEventListener('click', () => {
       const opening = body.classList.contains('hidden');
       if (opening && !body.childElementCount) {
-        body.innerHTML = renderMarkdown(bodies.get(t.id) || '(нет текста)');
-        if (t.manual && ctx && !ctx.readOnly) enableTicks(body, t.boxes, n => tickStep(ctx.project, ctx.plan, t.id, n, ctx.address?.()));
-        if (t.manual && ctx) body.append(action('Есть замечания', () => remarksDraft(ctx.project, ctx.plan, t.id, t.title, ctx.projectId)));
+        taskContent(body, bodies.get(t.id) || '(нет текста)', t, ctx ?? {});
+        if (t.manual && ctx && !ctx.readOnly) enableTicks(body, t.boxes, n => {
+          const scoped = ctx.manual?.taskId === t.id && ctx.manual.step === n;
+          return tickStep(ctx.project, ctx.plan, t.id, n, scoped ? {
+            projectId: p.projectId, planId: p.planId, planHash: p.planHash, version: ctx.address?.().version ?? null,
+          } : ctx.address?.());
+        });
+        if (ctx?.timeline && p.projectId && p.planHash) body.append(discussionButton(p, t.id));
+        else if (t.manual && ctx) body.append(action('Есть замечания', () => remarksDraft(ctx.project, ctx.plan, t.id, t.title, ctx.projectId)));
       }
       body.classList.toggle('hidden', !opening);
       li.classList.toggle('open', opening);
+      head.setAttribute('aria-expanded', opening);
     });
     li.append(head, body);
     list.append(li);
@@ -4527,20 +4911,164 @@ function projectCard(project) {
   return li;
 }
 
+const planPicker = $('plan-picker');
+const planDialog = $('plan-dialog');
+const planWide = matchMedia('(min-width: 1120px)');
+function placePlans() {
+  if (planDialog.open) planDialog.close();
+  $(planWide.matches ? 'plan-rail' : 'plan-dialog').append(planPicker);
+}
+planWide.addEventListener('change', placePlans);
+placePlans();
+$('choose-plan').addEventListener('click', () => planDialog.showModal());
+
+function planState(project, info, view) {
+  const match = p => p.project === project.name && p.plan === info.planPath;
+  const running = view?.now?.active?.find(match);
+  const attention = view?.decisions?.items?.find(match);
+  const technical = view?.technical?.items.find(match);
+  const waiting = view?.deferred?.items.find(match);
+  const queued = view?.queue?.items?.find(match);
+  let label = 'Вне очереди', group = 'Далее';
+  if (info.finished) {
+    label = 'Готово';
+    group = 'Завершённые';
+  } else if (running || project.runningPlans?.includes(info.planPath)) label = 'В работе';
+  else if (attention) label = attention.kind === 'check' ? 'Нужна проверка'
+    : attention.kind === 'external' ? 'Нужно действие' : attention.reason === 'question' ? 'Нужен ответ' : 'Нужно внимание';
+  else if (waiting) label = 'Отложено';
+  else if (technical) label = ({ failed: 'Сбой проверки', blocked: 'Нужна сверка', paused: 'На паузе',
+    verified: 'Проверено' })[technical.status] ?? 'Идёт проверка';
+  else if (queued) label = overviewSkip[queued.skipReason] ?? 'В очереди';
+  else if (project.active && project.currentPlan === info.planPath) label = PROJECT_STATUS[project.status] ?? 'Основной план';
+  if (!info.finished && (running || attention || technical || waiting || project.runningPlans?.includes(info.planPath)))
+    group = 'Активные планы';
+  return { label, group, running, attention, technical, waiting };
+}
+
+function showPlanPicker(projects, project, path, view) {
+  const select = el('select');
+  select.setAttribute('aria-label', 'Проект плана');
+  for (const p of projects) {
+    const option = new Option(p.name, p.name, false, p === project);
+    option.disabled = !!p.error;
+    select.append(option);
+  }
+  select.addEventListener('change', () => {
+    const p = projects[select.selectedIndex];
+    const plan = p.runningPlans?.[0] ?? p.currentPlan;
+    navigate(tabHash('plan', { project: p.name, ...(plan && { plan }) }));
+  });
+  const nodes = [select];
+  const rows = project.plans.map(info => ({ info, ...planState(project, info, view) }));
+  for (const name of ['Активные планы', 'Далее', 'Завершённые']) {
+    const group = rows.filter(row => row.group === name);
+    if (!group.length) continue;
+    nodes.push(el('h3', '', name));
+    for (const { info, label, attention } of group) {
+      const link = overviewLink('', overviewPlanHash({ project: project.name, plan: info.planPath }));
+      link.className = 'plan-link';
+      link.addEventListener('click', () => planDialog.close());
+      if (info.planPath === path) link.setAttribute('aria-current', 'page');
+      link.append(el('span', '', displayPlan(info)), el('small', attention ? 'warn' : '',
+        label + ' · ' + info.done + ' из ' + info.total));
+      nodes.push(link);
+    }
+  }
+  if (!rows.length) nodes.push(el('p', 'meta', 'Планов нет.'));
+  const focus = document.activeElement;
+  const top = planPicker.scrollTop;
+  planPicker.replaceChildren(...nodes);
+  planPicker.scrollTop = top;
+  if (!focus.isConnected) nodes.find(n => n.href ? n.href === focus.href : n.tagName === focus.tagName)?.focus({ preventScroll: true });
+}
+
+function planHeading(panel, title, ctx, data, project, info) {
+  const { label, attention, running, technical } = ctx.state;
+  const heading = el('div', 'plan-summary');
+  const status = el('div', 'plan-line');
+  status.append(el('strong', attention ? 'warn' : '', '● ' + label), el('span', '', ctx.project));
+  const tools = el('div', 'plan-tools');
+  const more = workerButton('•••', button => {
+    const menu = $('plan-actions');
+    menu.replaceChildren();
+    const add = (name, fn) => menu.append(workerButton(name, () => { menu.close(); fn(); }));
+    if (project?.projectId) {
+      add('Куратор', () => openCurator(project, ctx.plan));
+      add('Релизы', () => openReleases(project));
+    }
+    if (info && !info.finished && !running && !project.runningPlans?.includes(info.planPath)
+        && !(project.active && project.currentPlan === info.planPath && !project.runningPlans?.length))
+      add('Запустить', () => switchTo(project, info, button));
+    add('Вся очередь', () => { $('queue-box').open = true; $('queue-box').querySelector('summary').focus(); });
+    add('Все проекты', () => $('projects').querySelector('button')?.focus());
+    add('Закрыть', () => {});
+    menu.showModal();
+  });
+  more.setAttribute('aria-label', 'Управление планом');
+  if (data.projectId && data.planId && data.planHash) tools.append(discussionButton(data));
+  tools.append(more);
+  status.append(tools);
+  heading.append(status, title);
+  const intro = data.markdown.split(/^##\s|^###\s+Task/m)[0].replace(/<!--[\s\S]*?-->/g, '');
+  const lines = intro.split(/\r?\n/).map(s => s.trim()).filter(s => s && !/^#|^`|^---/.test(s));
+  const goal = (lines.find(s => /^(?:\*\*)?(?:цель|goal):/i.test(s)) ?? lines[0] ?? '')
+    .replace(/^(?:\*\*)?(?:цель|goal):(?:\*\*)?\s*/i, '');
+  if (goal && !commandLine.test(goal)) {
+    const text = el('div', 'md plan-goal');
+    text.innerHTML = renderMarkdown(planMaterial(goal));
+    heading.append(text);
+  }
+  const done = data.tasks.filter(t => t.done).length;
+  const total = data.tasks.length;
+  if (total) {
+    const counts = el('div', 'plan-line');
+    counts.append(el('b', '', 'Готово ' + done + ' из ' + total + ' задач'),
+      el('small', '', Math.round(100 * done / total) + '%'));
+    heading.append(counts, progressBar(done, total));
+  }
+  panel.prepend(heading);
+  const work = el('h3', 'timeline-heading', 'Ход работы');
+  panel.append(work);
+  if (technical && !data.tasks.some(t => t.id === technical.taskId))
+    work.after(el('p', 'meta', technical.reason + ' ' + technical.action));
+}
+
+let planRequest = 0;
 async function loadPlan() {
+  const request = ++planRequest;
+  const address = renderedAddress;
   const queue = loadQueueView();
   const list = $('projects');
-  openTasks = new Map();
-  for (const ul of list.querySelectorAll('ul.tasks[data-key]')) {
-    openTasks.set(ul.dataset.key, new Set([...ul.querySelectorAll('.task.open')].map(n => n.dataset.id)));
-  }
-  try {
-    const projects = await api('api/projects');
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const direct = fragment.get('plan');
+  const name = fragment.get('project');
+  const current = () => request === planRequest && address === renderedAddress && currentTab === 'plan';
+  const [projects, view] = await Promise.all([
+    api('api/projects').catch(err => { if (current()) list.replaceChildren(el('li', 'note bad', err.message)); }),
+    api('api/overview').catch(() => null),
+  ]);
+  if (!current()) return;
+  if (projects) {
+    openTasks = new Map();
+    for (const ul of list.querySelectorAll('ul.tasks[data-key]')) {
+      openTasks.set(ul.dataset.key, new Set([...ul.querySelectorAll('.task.open')].map(n => n.dataset.id)));
+    }
     list.replaceChildren(...projects.map(projectCard));
     if (!projects.length) list.append(el('li', 'empty', 'Проектов нет.'));
-  } catch (err) {
-    list.replaceChildren(el('li', 'note bad', `Проекты не загружены: ${err.message}`));
   }
+  const available = projects?.filter(p => !p.error) ?? [];
+  const project = available.find(p => fragment.get('projectId') ? p.projectId === fragment.get('projectId')
+    : p.name === (name || overviewProject)) ?? (!name && (available.find(p => p.runningPlans?.length)
+    ?? available.find(p => p.active) ?? available[0]));
+  const plan = direct ?? project?.runningPlans?.[0] ?? project?.currentPlan;
+  if (project) showPlanPicker(available, project, plan, view);
+  else planPicker.replaceChildren(el('p', 'meta', 'Проекты недоступны'));
+  if (plan && (name || project)) {
+    await openAddressedPlan({ project: name || project.name, projectId: fragment.get('projectId'), plan,
+      planId: fragment.get('planId'), taskId: fragment.get('task'), step: Number(fragment.get('step')),
+      decision: fragment.get('decision'), decisionId: fragment.get('decisionId') }, project, view, current);
+  } else $('worker-plan').classList.add('hidden');
   await queue;
 }
 
@@ -6880,6 +7408,14 @@ function renderOverviewWork(view) {
   box.replaceChildren(overviewHeading('Сейчас', now.count
     ? el('span', 'overview-meta', active + ' из ' + now.count + ' исполнителей') : ''));
   box.append(...now.active.map(workCard));
+  for (const item of view.technical?.items ?? []) {
+    const card = el('article', 'overview-card');
+    card.append(overviewIdentity(item, el('span', 'overview-meta', item.planTitle)),
+      el('h3', '', item.text), el('p', '', item.reason), el('p', '', item.action),
+      overviewLink('К плану', overviewPlanHash(item), 'arrow-right', 'text', true),
+      overviewLink('К статусу', tabHash('status'), 'arrow-right', 'text', true));
+    box.append(card);
+  }
   if (now.otherActive) {
     box.append(el('p', 'overview-wait', 'В других проектах выполняется ' + now.otherActive +
       (now.otherActive === 1 ? ' задача' : ' задачи')));
@@ -6940,6 +7476,10 @@ function decisionCard(item, at) {
       card.append(actions);
     } else card.append(link);
   }
+  if (overviewView?.canRespond && item.projectId && item.planHash) {
+    if (item.reason === 'manual') card.querySelector('h3').replaceWith(manualCard(item, overviewView.version));
+    else if (item.reason === 'question') overviewAction(card, item);
+  }
   return card;
 }
 
@@ -6953,6 +7493,13 @@ function renderOverviewDecisions({ decisions, generatedAt }) {
   const box = $('overview-decisions');
   const { items, otherQuestions } = decisions;
   box.classList.toggle('overview-no-questions', !items.length);
+  const stamp = JSON.stringify([decisions, overviewAttentionType, overviewView?.canRespond,
+    items.some(item => item.reason === 'manual') && overviewView?.version]);
+  if (box.stamp === stamp) {
+    box.querySelector(':scope > .overview-good')?.remove();
+    return;
+  }
+  box.stamp = stamp;
   const groups = Object.groupBy(items, attentionType);
   const types = Object.keys(attentionLabels).filter(type => groups[type]);
   const visible = visibleAttention(items);
@@ -7566,6 +8113,11 @@ function selectOverviewProject(name) {
   writeSession('overview-top', 0);
   renderOverviewProjects(!dialogOpen);
   if (currentTab === 'overview') openOverview();
+  else if (currentTab === 'plan') {
+    const target = name ? tabHash('plan', { project: name }) : tabHash('plan');
+    if (withChatContext(target) !== renderedAddress) navigate(target);
+    else loadPlan();
+  }
 }
 
 function openOverviewCurator(event) {

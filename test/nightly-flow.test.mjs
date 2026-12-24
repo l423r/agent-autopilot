@@ -333,7 +333,12 @@ test('Chromium opens a plan, waiting state, morning report and failure with a re
   const pages = [await open(390), await open(1440)];
   for (const page of pages) {
     await page.goto('./#tab=plan&project=Каталог&plan=search.md');
-    await page.locator('#worker-plan .task[data-id="Task 1"] > button').click();
+    const current = page.locator('#worker-plan .task[data-id="Task 1"] > button');
+    await current.waitFor();
+    assert.equal(await current.getAttribute('aria-expanded'), 'true');
+    await current.click();
+    assert.equal(await current.getAttribute('aria-expanded'), 'false');
+    await current.click();
     assert.equal(await page.locator('#worker-plan > .tasks > .done').count(), 0);
     assert.match(read(join(f.dir, 'search.md')), /<!-- nightly: v1 -->/);
     assert.doesNotMatch(await page.locator('#worker-plan .open').innerText(), /nightly: v1/);
@@ -343,9 +348,10 @@ test('Chromium opens a plan, waiting state, morning report and failure with a re
   completeDay(f, submit(f, plans[1]));
   for (const page of pages) {
     await page.reload();
+    await page.locator('#worker-plan .open[data-id="Task 2"]').waitFor();
     await page.locator('#worker-plan .task[data-id="Task 3"] > button').click();
     assert.equal(await page.locator('#worker-plan > .tasks > .done').count(), 1);
-    assert.match(await page.locator('#worker-plan .open').innerText(), /Ожидается общая проверка в 03:00 МСК/);
+    assert.match(await page.locator('#worker-plan .open[data-id="Task 3"]').innerText(), /Ожидается общая проверка в 03:00 МСК/);
     await capture(page, 'waiting', '#worker-plan');
   }
   await f.dispatch(0);

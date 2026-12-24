@@ -1,0 +1,89 @@
+Command: node --test --test-name-pattern=\^\(Обновление\ другой\ задачи\ сохраняет\ фокус\ ответа\ и\ адрес\ обсуждения\ из\ обзора\|Гость\ защищённого\ пульта\ не\ отмечает\ ручной\ шаг\ старым\ адресом\|Chromium\ opens\ a\ plan\,\ waiting\ state\,\ morning\ report\ and\ failure\ with\ a\ readable\ return\ path\)\$ test/decision-ui.test.mjs test/control-access.test.mjs test/nightly-flow.test.mjs\x20
+TZ=UTC TMPDIR=/var/tmp/autopilot/2f077b5c-1172-4da6-b8c3-d4014a2b9c9e-Task_2 Node=v22.23.3 Chromium=/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome build=source, isolated local fixtures
+a928dc7b93b910b66256f4b31f164f963b39d71a
+656a3c544ad11359b05d12ffefb6cc3cefd03e00a1a5a89b366c1165871b0147  lib/overview.mjs
+f81ce24bdf4ba8630bd6ce992c50ee8a3557aa47fd58a5c01c7848ea5b927c29  test/control-access.test.mjs
+09b7047223de51d7499a132fc1993a2da9b2142462a2e35b58b02a8bed0139ad  test/decision-chat.test.mjs
+50c5268fdb9da0ff77ff417fb8b57a5b167f10df878045e843c4d851a14aa13f  test/decision-ui.test.mjs
+12562210a59b3ac4c165d1b1125be393095cb38dad1d1acfbbf829f90d28204d  test/overview-navigation.test.mjs
+733295a5277cb7696a8d94674857cdbb9f431a35ddd8f3b6c2e3b0cb8cb45e95  test/unified-shell.test.mjs
+f743f3dffd71db13016417a8614b069d0ad82658184ff282c9afdca97f0d69a1  web/chat-routes.mjs
+f5d470d400156744c1f49ac9c6b04521b8036ab2add9891ff06787905fa99252  web/control.mjs
+07a7e9b2dabbde45373b64a22dc6f44b9549a2bcd72372a1d95f5f087b1d1932  web/index.html
+9683e2e65c9fcd438d3f5b733ec2532ad2631bec57497b10bd79967fc2a91ba6  web/server.mjs
+TAP version 13
+# Subtest: Гость защищённого пульта не отмечает ручной шаг старым адресом
+not ok 1 - Гость защищённого пульта не отмечает ручной шаг старым адресом
+  ---
+  duration_ms: 3923.209885
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/control-access.test.mjs:465:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+\x20\x20\x20\x20
+    200 !== 403
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 403
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/control-access.test.mjs:474:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Обновление другой задачи сохраняет фокус ответа и адрес обсуждения из обзора
+not ok 2 - Обновление другой задачи сохраняет фокус ответа и адрес обсуждения из обзора
+  ---
+  duration_ms: 6216.312661
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/decision-ui.test.mjs:369:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+\x20\x20\x20\x20
+      assert.ok(await draft.evaluate(node => document.activeElement === node))
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/decision-ui.test.mjs:383:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Chromium opens a plan, waiting state, morning report and failure with a readable return path
+not ok 3 - Chromium opens a plan, waiting state, morning report and failure with a readable return path
+  ---
+  duration_ms: 16245.801309
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/nightly-flow.test.mjs:328:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.innerText: Timeout 10000ms exceeded.
+    Call log:
+    \x1b[2m  - waiting for locator('#worker-plan .open')\x1b[22m
+\x20\x20\x20\x20
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-2f077b5c-1172-4da6-b8c3-d4014a2b9c9e/test/nightly-flow.test.mjs:339:66)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23333.747037
+Exit: 1

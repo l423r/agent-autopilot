@@ -219,3 +219,29 @@ test('при сбое чата остаётся ручной ответ, воз�
   assert.equal(state().decisions.length, 1);
   assert.deepEqual(state().events.filter(e => e.type === 'assigned'), before.events.filter(e => e.type === 'assigned'));
 });
+
+test('Обсуждения плана и задачи имеют проверенный контекст и возврат без отправки', async t => {
+  const { url, browserPage, projectId, state, api, topic } = await fixture(t);
+  const page = await browserPage();
+  const before = state();
+  await page.goto(url + '#tab=plan&project=a&plan=plan.md');
+  const chats = new Set();
+  for (const task of [false, true]) {
+    const plan = page.locator('#worker-plan');
+    await plan.getByRole('button', { name: task ? 'Обсудить задачу' : 'Обсудить план' }).click();
+    const context = page.locator('#chat-decision');
+    const back = context.getByRole('link', { name: task ? 'Вернуться к задаче' : 'Вернуться к плану' });
+    await back.waitFor();
+    const params = new URL(page.url()).searchParams;
+    assert.equal(params.get('projectId'), projectId);
+    const chatId = params.get('chatId');
+    chats.add(chatId);
+    assert.deepEqual((await api(topic('history', { projectId, chatId }))).entries, []);
+    assert.match(await page.locator('#input').inputValue(), task ? /Notes/ : /plan/);
+    await back.click();
+    await plan.locator('.open[data-id="Task 1"]').waitFor();
+    assert.ok(new URL(page.url()).hash.includes('plan=plan.md'));
+  }
+  assert.equal(chats.size, 2);
+  assert.deepEqual(state(), before);
+});

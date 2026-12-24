@@ -831,3 +831,74 @@ test('Task 3 · графики используют широкую област�
   await page.waitForFunction(() => document.activeElement?.id === 'status-metrics-link');
   assert.deepEqual(posts, []);
 });
+
+test('План показывает цель, ленту, технические подробности и сохраняет место чтения', async t => {
+  const { url, browser, authorization } = await fixture(t, [], {
+    prepare({ projects }) {
+      writeFileSync(join(projects[0].projectDir, 'plans/main.md'), [
+        '# Новый чат', '**Цель:** Сохранить переписку.', '### Task 1: Подготовить данные',
+        '- [x] Сохранить список', 'Результат — список сохранён.', '### Task 2: Открыть чат · model: advanced',
+        '<!-- report: v1 -->', '- [ ] Нажать кнопку', '- [ ] `node --test test/chat.mjs`',
+        'Материалы — [Памятка](https://example.org/help)', '```sh', 'npm test', '```',
+        ...Array.from({ length: 20 }, (_, i) => '### Task ' + (i + 3) + ': Запись ' + i + '\n- [ ] Проверить'),
+      ].join('\n'));
+    },
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { authorization } });
+  page.setDefaultTimeout(4500);
+  await page.goto(url + '#tab=plan');
+  const main = page.locator('#worker-plan');
+  await main.getByText('Сохранить переписку.', { exact: true }).waitFor();
+  await main.getByText('Готово 1 из 22 задач').waitFor();
+  assert.equal(await main.locator('.open').count(), 1);
+  const current = main.locator('.open');
+  await current.getByText('Нажать кнопку').waitFor();
+  await current.getByRole('link', { name: 'Памятка' }).waitFor();
+  assert.doesNotMatch(await main.innerText(), /model:|report:|npm test|node --test/);
+  await current.getByText('Технические подробности').click();
+  assert.match(await current.innerText(), /node --test test\/chat.mjs/);
+  const previous = main.locator('[data-id="Task 1"] > button');
+  await previous.click();
+  await main.getByText(/список сохранён/).waitFor();
+  const next = main.locator('[data-id="Task 15"] > button');
+  await next.focus();
+  const y = (await next.boundingBox()).y;
+  const refreshed = page.waitForResponse('**/api/projects');
+  await page.dispatchEvent('#plan-refresh', 'click');
+  await (await refreshed).finished();
+  await page.waitForLoadState('networkidle');
+  assert.equal(await main.locator('.open').count(), 2);
+  assert.ok(await next.evaluate(n => n === document.activeElement));
+  assert.ok(Math.abs((await next.boundingBox()).y - y) < 2);
+  assert.match(await main.innerText(), /npm test/);
+});
+
+test('Пример разметки не меняет шаги и не загружает материалы чужого чата', async t => {
+  const { url, browser, authorization } = await fixture(t, [], {
+    prepare({ projects }) {
+      writeFileSync(join(projects[0].projectDir, 'plans/main.md'), [
+        '# Проверка', '### Task 1: Подготовить',
+        '- [ ] Проверить письмо командой `node --test test/email.mjs`',
+        '```md', '### Task 2: Пример', '- [ ] Служебный пример', '```',
+        '- [ ] Убедиться в доставке',
+        '![Чужой снимок](uploads/00000000-0000-0000-0000-000000000001.png)',
+        'Результат — письмо получено.', '### Task 2: Завершить', '- [ ] Удалить тестовое письмо',
+      ].join('\n'));
+    },
+  });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { authorization } });
+  page.setDefaultTimeout(4500);
+  const images = [];
+  page.on('request', r => { if (r.url().includes('/uploads/')) images.push(r.url()); });
+  await page.goto(url + '#tab=plan&project=Осмотр&plan=plans/main.md');
+  const current = page.locator('#worker-plan .current');
+  await current.waitFor();
+  assert.equal(await current.getByRole('checkbox').count(), 2);
+  assert.match(await current.innerText(), /Проверить письмо/);
+  assert.match(await current.innerText(), /письмо получено/);
+  assert.doesNotMatch(await current.innerText(), /node --test|Служебный пример|uploads\//);
+  await current.getByText('Технические подробности').click();
+  assert.match(await current.innerText(), /node --test/);
+  assert.equal(await current.locator('img').count(), 0);
+  assert.deepEqual(images, []);
+});

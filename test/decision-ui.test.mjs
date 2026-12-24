@@ -12,14 +12,14 @@ const reason = 'В двух списках различаются даты.';
 const taskId = 'Task 1';
 const evidence = process.env.DECISION_UI_EVIDENCE;
 
-async function fixture(t, width = 390) {
+async function fixture(t, width = 390, decision) {
   const f = await panel(t);
   const { cfg, state, path, put, authorization, url } = f;
   const [planId] = state().queue;
   const run = assignNext(cfg, state().version, { planId, taskId, revision: 'abc', tmpDir: path('test') },
     new Date(), { host: () => ({ slots: 1 }) });
   const decisionId = run.events.at(-1).runId;
-  finishWorkerRun(cfg, decisionId, { kind: 'needs-decision', question, decision: { reason,
+  finishWorkerRun(cfg, decisionId, { kind: 'needs-decision', question, decision: decision ?? { reason,
     recommendation: { text: 'Утверждённый', rationale: 'Есть дата' },
     alternatives: [{ text: 'Черновик', consequence: 'Нужна сверка' }] } });
   put('a/speed.md', '# Замеры\n\n### Task 1: Измерить скорость\n- [ ] Снять замеры\n');
@@ -280,4 +280,115 @@ test('ссылка на шаг отложенного вопроса не соо
   const note = page.locator('#worker-plan .note').first();
   await note.waitFor();
   assert.match(await note.innerText(), /Вопрос отложен/);
+});
+
+test('Длительность берётся из завершённых запусков только выбранного плана', async t => {
+  const { page, url, planUrl, planId, decisionId, state } = await fixture(t);
+  const run = state().runs[decisionId];
+  const seconds = Math.round((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000);
+  const [{ projectId }] = await (await page.request.get(url + 'api/projects')).json();
+  for (const address of [planUrl, planUrl + '&projectId=' + projectId]) {
+    const response = page.waitForResponse(r => r.url().includes(address === planUrl ? 'api/plan?' : 'api/control?'));
+    await page.goto(address);
+    const data = await (await response).json();
+    assert.equal(data.planId, planId);
+    assert.deepEqual(data.durations, { [taskId]: seconds });
+    await page.locator('#worker-plan [data-id="Task 1"]').getByText(seconds + ' с', { exact: true }).waitFor();
+  }
+  const other = await (await page.request.get(url + 'api/plan?project=a&plan=speed.md')).json();
+  assert.deepEqual(other.durations, {});
+});
+
+for (const kind of ['check', 'external']) test('Карточка в плане и обзоре · ' + kind, async t => {
+  const check = kind === 'check';
+  const action = check ? 'Откройте ленту.' : 'Запросите доступ у администратора.';
+  const consequence = 'Затем продолжится проверка.';
+  const expected = 'Видна переписка.';
+  const { page, url, planUrl, overview, state } = await fixture(t, 390, {
+    kind, reason, action, consequence, ...(check && { expected }),
+    links: [{ text: 'Открыть стенд', href: 'https://example.org/help' }],
+  });
+  const before = state();
+  const confirm = check ? 'Всё работает' : 'Подтверждаю выполнение';
+  for (const [address, parent] of [[planUrl, page.locator('#worker-plan')], [url, overview]]) {
+    await page.goto(address);
+    const card = parent.locator('.owner-action').filter({ hasText: action });
+    await card.getByText(reason, { exact: true }).waitFor();
+    await card.getByText(consequence).waitFor();
+    assert.equal(await card.getByRole('link', { name: 'Открыть стенд' }).getAttribute('href'), 'https://example.org/help');
+    if (check) {
+      await card.getByText(expected).waitFor();
+      await card.getByRole('button', { name: 'Есть замечания' }).click();
+      await card.getByRole('textbox').fill('Не видно переписку');
+      await card.getByRole('button', { name: 'Сохранить ответ и продолжить' }).waitFor();
+    }
+    if (address === planUrl)
+      assert.ok(await card.evaluate(node => !!(node.compareDocumentPosition(document.querySelector('#worker-plan > .tasks')) & 4)));
+    assert.deepEqual(state(), before);
+  }
+  const button = overview.getByRole('button', { name: confirm });
+  const writes = [];
+  page.on('request', r => { if (r.method() === 'POST') writes.push(r.postDataJSON()); });
+  await button.evaluate(node => { node.click(); node.click(); });
+  await button.waitFor({ state: 'hidden' });
+  assert.deepEqual(writes.map(r => r.answer), [confirm]);
+  assert.deepEqual(state().decisions.map(d => d.answer), [confirm]);
+});
+
+test('Выбор над задачами сохраняет черновик при обновлении без автоответа', async t => {
+  const { page, planUrl, state } = await fixture(t);
+  await page.goto(planUrl);
+  const card = page.locator('#worker-plan .owner-action');
+  await card.getByText('Есть дата').waitFor();
+  await card.getByText('Нужна сверка').waitFor();
+  const own = card.getByRole('textbox', { name: 'Свой ответ' });
+  assert.equal(await card.locator('input:checked').count(), 0);
+  assert.ok(await card.getByRole('button', { name: 'Сохранить ответ и продолжить' }).isDisabled());
+  await own.fill('Проверить даты');
+  const reload = page.waitForResponse('**/api/decisions?*');
+  await page.dispatchEvent('#plan-refresh', 'click');
+  await (await reload).finished();
+  assert.equal(await own.inputValue(), 'Проверить даты');
+  assert.ok(await own.evaluate(node => document.activeElement === node));
+  assert.equal(state().decisions?.length ?? 0, 0);
+});
+
+test('Ручной шаг из обзора отмечается один раз и сменяется следующим', async t => {
+  const { page, url, overview, put } = await fixture(t);
+  put('b/plan.md', '# Приёмка\n### Task 1: Проверить [manual]\n- [ ] Сверить номер\n- [ ] Сверить дату\n');
+  await page.goto(url);
+  await overview.getByRole('button', { name: 'Ручные проверки · 1' }).click();
+  const button = overview.getByRole('button', { name: 'Всё работает' });
+  const posts = [];
+  page.on('request', r => { if (r.method() === 'POST') posts.push(r.postDataJSON()); });
+  await button.evaluate(node => { node.click(); node.click(); });
+  await overview.getByText('Сверить дату', { exact: true }).waitFor();
+  assert.deepEqual(posts.map(p => p.step), [1]);
+});
+
+test('Обновление другой задачи сохраняет фокус ответа и адрес обсуждения из обзора', async t => {
+  const { page, url, cfg, state, speed, overview, planUrl } = await fixture(t);
+  const own = parent => parent.locator('.owner-action').filter({ hasText: reason }).getByRole('textbox');
+  const main = page.locator('#worker-plan');
+  await page.goto(planUrl);
+  const draft = own(main);
+  await draft.fill('Мой выбор');
+  const y = (await draft.boundingBox()).y;
+  updateWorkerState(cfg.stateDir, null, 'updated', s => { s.plans[speed].paused = true; });
+  const reload = page.waitForResponse('**/api/decisions?*');
+  await page.dispatchEvent('#plan-refresh', 'click');
+  await (await reload).finished();
+  await page.waitForLoadState('networkidle');
+  assert.equal(await draft.inputValue(), 'Мой выбор');
+  assert.ok(await draft.evaluate(node => document.activeElement === node));
+  assert.ok(Math.abs((await draft.boundingBox()).y - y) < 2);
+  await page.goto(url);
+  const before = state();
+  await own(overview).fill('Проверенный вариант');
+  await overview.locator('.owner-action').filter({ hasText: reason })
+    .getByRole('button', { name: 'Обсудить с планировщиком' }).click();
+  await page.locator('#chat-decision').getByRole('link', { name: 'Вернуться к ответу' }).click();
+  await own(overview).waitFor();
+  assert.equal(await own(overview).inputValue(), 'Проверенный вариант');
+  assert.deepEqual(state(), before);
 });

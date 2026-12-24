@@ -19,7 +19,7 @@ import { listAccounts } from '../lib/accounts.mjs';
 import { statusText, nowContext, workerContext } from '../lib/commands.mjs';
 import { readRunStats, statsText } from '../lib/runs.mjs';
 import { nowView, nowShort, sleepingWaitReason } from '../lib/now.mjs';
-import { effectiveConfig, listProjects, listPlans, findPlan, requestSwitch, queueSwitch, projectByDir, projectError } from '../lib/projects.mjs';
+import { effectiveConfig, listProjects, listPlans, progressPathFor, findPlan, requestSwitch, queueSwitch, projectByDir, projectError } from '../lib/projects.mjs';
 import { loadQueue, saveQueue, removeAt, moveUp } from '../lib/queue.mjs';
 import { loadWorkerState, primaryState, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import * as workerControls from '../lib/worker-controls.mjs';
@@ -30,16 +30,19 @@ import { completeReport, openReportCycle } from '../lib/report-events.mjs';
 import { policyConfig, workerSettings } from '../lib/worker-budget.mjs';
 import { reportRoutes, overviewReports } from './reports.mjs';
 import { overview } from '../lib/overview.mjs';
-import { memoryProject } from '../lib/memory-sources.mjs';
+import { digest, fail } from '../lib/memory-store.mjs';
+import { attentionText, memoryProject } from '../lib/memory-sources.mjs';
 import { curatorRoutes, startCurators } from './curator.mjs';
-import { controlRoutes, migrateControl, projectFor } from './control.mjs';
+import * as control from './control.mjs';
 import { ideasRoutes } from './ideas.mjs';
 import { releaseRoutes } from './release-center.mjs';
 import { visualRoutes } from './visual-acceptance.mjs';
 import { readSystemCuratorJournal, setSystemCuratorEnabled, systemCuratorStatus } from '../scripts/system-curator.mjs';
 import { listenForOwner, systemCuratorJournal, systemCuratorOverview } from './system-curator.mjs';
 
-// Older panel packages carry the previous worker-controls module.
+// Older bundles replace the server but keep the previous control modules.
+// Missing timings leave the timeline blank. Writes still require a matching digest.
+const { controlRoutes, migrateControl, planDurations = () => ({}), projectFor, readControl } = control;
 const { controlWorkers, planDecision, discussDecision } = workerControls;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -81,8 +84,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   const readPlanText = (projectDir, planPath) => {
     if (!projectDir) ({ projectDir, planPath } = effectiveConfig(cfg));
     const path = resolve(projectDir, planPath);
-    const plan = loadWorkerState(cfg.stateDir)?.plans[planIdFor({ projectDir, planPath })];
-    return { path, markdown: planView(readFileSync(path, 'utf8'), plan) };
+    const workers = loadWorkerState(cfg.stateDir);
+    const planId = planIdFor({ projectDir, planPath });
+    const plan = workers?.plans[planId];
+    const raw = readFileSync(path, 'utf8');
+    return { path, markdown: planView(raw, plan), planId, workers, planHash: digest(raw) };
   };
 
   // Keep the primary view for existing clients. Only a live assignment
@@ -216,7 +222,16 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   };
 
   const markManual = (path, body, beforeWrite) => {
-    const ticked = tickStep(readFileSync(path, 'utf8'), body.task, body.step);
+    const markdown = readFileSync(path, 'utf8');
+    if ('planHash' in body) {
+      const tasks = parsePlan(markdown);
+      const next = nextTask(tasks);
+      if (digest(markdown) !== body.planHash || !next?.manual || next.id !== body.task
+          || tasks.tasks.filter(t => t.id === body.task).length !== 1
+          || taskSteps(markdown, body.task).find(step => !step.done)?.n !== body.step)
+        return [409, { error: 'Шаг изменился. Обновите план.' }];
+    }
+    const ticked = tickStep(markdown, body.task, body.step);
     if (ticked.error) {
       const [code, error] = TICK_ERRORS[ticked.error];
       return [code, { error }];
@@ -250,6 +265,19 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     } catch { return false; }
   }
 
+  // Both ends of a discussion resolve the current plan in the registered project.
+  // Never accept a title, path, return URL or chat key from the browser.
+  function discussionContext(policy, { projectId, planId, taskId, planHash }) {
+    const data = readControl(policy, { projectId, planId });
+    if (data.planHash !== planHash) fail(409, 'План изменился. Откройте его заново.');
+    const matches = data.tasks.filter(t => t.id === taskId);
+    if (taskId !== undefined && matches.length !== 1) fail(404, 'Задача не найдена');
+    const title = planTitle(data.markdown, data.planPath);
+    return { projectId, project: data.name, planId, plan: data.planPath,
+      planTitle: attentionText(title, policy) ?? 'План проекта',
+      ...(taskId && { taskId, taskTitle: attentionText(matches[0].title, policy) ?? 'Задача плана' }) };
+  }
+
   let metricsFeed;
   async function decisions(req, res, owner, confirmOwner) {
     const write = req.method === 'POST';
@@ -257,6 +285,22 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     if (write && req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
       return sendJson(res, 403, { error: 'Нужен защищённый запрос JSON' });
     const body = write ? await readJson(req) : Object.fromEntries(query);
+    if (write && body?.type === 'discuss-plan') {
+      if (query.size || !['projectId', 'planId', 'planHash'].every(k => typeof body[k] === 'string' && body[k])
+          || ('taskId' in body && (typeof body.taskId !== 'string' || !/^Task \d+$/.test(body.taskId)))
+          || Object.keys(body).some(k => !['type', 'projectId', 'planId', 'taskId', 'planHash'].includes(k)))
+        fail(400, 'Неверная ссылка на план');
+      const result = withStateLock(cfg.stateDir, () => withStateLock(join(cfg.stateDir, 'web'), () => {
+        if (!confirmOwner()) fail(403, 'Нет доступа');
+        const context = discussionContext(currentPolicy(), body);
+        const key = ['plan', 'v1', body.planId, body.planHash, body.taskId ?? ''].join(':');
+        const title = [context.planTitle, context.taskTitle].filter(Boolean).join(' · ');
+        const linked = chats.createTopic(body.projectId, title.slice(0, 200), key);
+        if (linked.archived) fail(409, 'Тема в архиве');
+        return { projectId: linked.projectId, chatId: linked.chatId };
+      }));
+      return sendJson(res, 200, result);
+    }
     const keys = ['projectId', 'planId', 'chatId'];
     if (write) keys.push('type', 'taskId', 'decisionId', 'planHash');
     if (write && body?.type === 'answer') keys.push('answer', 'choice');
@@ -288,6 +332,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
           return { projectId: linked.projectId, chatId: linked.chatId };
         }
         if (!write && topic && body.planId === undefined) {
+          if (topic.taskKey?.startsWith('plan:v1:')) {
+            const [, , planId, planHash, taskId] = topic.taskKey.split(':');
+            return discussionContext(policy, { projectId: body.projectId, planId, planHash, taskId: taskId || undefined });
+          }
           const [kind, planId, decisionId] = (topic.taskKey ?? '').split(':');
           if (kind !== 'decision' || !planId || !decisionId)
             throw Object.assign(new Error('Обсуждение не найдено'), { status: 404 });
@@ -362,7 +410,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
             catch { return { unavailable: true }; }
           } }),
         });
-        return view ? sendJson(res, 200, view) : sendJson(res, 404, { error: 'Не найдено' });
+        return view ? sendJson(res, 200, owner ? { ...view, canRespond: true } : view) : sendJson(res, 404, { error: 'Не найдено' });
       } catch {
         return sendJson(res, 503, { error: 'Обзор временно недоступен' });
       }
@@ -403,10 +451,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         if (!found) return sendJson(res, 404, { error: 'План не найден' });
         target = [found.project.projectDir, found.plan.planPath];
       }
-      const { path, markdown } = readPlanText(...target);
+      const { path, markdown, planId, workers, planHash } = readPlanText(...target);
       const { tasks } = parsePlan(markdown);
       const projectId = owner && target.length && memoryProject(currentPolicy(), { projectDir: target[0] })?.projectId;
-      sendJson(res, 200, { path, ...(projectId && { projectId, planId: planIdFor({ projectDir: target[0], planPath: target[1] }) }),
+      sendJson(res, 200, { path, durations: planDurations(workers, planId), ...(projectId && { projectId, planId, planHash }),
         markdown: withoutWorkload(markdown), tasks, done: tasks.filter(t => t.done).length, total: tasks.length });
     },
 
@@ -465,11 +513,24 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       });
     },
 
-    'POST /api/tick': async (req, res) => {
+    'POST /api/tick': async (req, res, owner, confirmOwner) => {
       const body = await readJson(req);
       const snapshot = loadWorkerState(cfg.stateDir);
       let target;
-      if (body && 'planId' in Object(body)) {
+      const scoped = body && ('projectId' in Object(body) || 'planHash' in Object(body));
+      if (scoped) {
+        const identity = confirmOwner();
+        if (!identity || req.headers.origin !== identity.proxyOrigin ||
+            req.headers['content-type']?.split(';')[0].trim() !== 'application/json') fail(403, 'Нет доступа');
+        if (Object.keys(body).some(key => !['projectId', 'planId', 'planHash', 'version', 'task', 'step'].includes(key))
+            || !['projectId', 'planId', 'planHash', 'task'].every(k => typeof body[k] === 'string' && body[k])
+            || !Number.isSafeInteger(body.step)) fail(400, 'Неверный адрес ручного шага');
+        const policy = currentPolicy();
+        const project = projectFor(policy, body.projectId);
+        const { planPath } = readControl(policy, body);
+        target = { ...project, planPath, progressPath: progressPathFor(project, planPath) };
+        if ((snapshot?.version ?? null) !== body.version) fail(409, 'Состояние изменилось');
+      } else if (body && 'planId' in Object(body)) {
         if (!snapshot || typeof body.planId !== 'string' || !Object.hasOwn(snapshot.plans, body.planId))
           return sendJson(res, 404, { error: 'План не найден' });
         if (Object.keys(body).some(key => !['planId', 'version', 'task', 'step'].includes(key)))
@@ -488,7 +549,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       const [status, result] = await serialized(path, async () => {
         const imported = withStateLock(cfg.stateDir, () => {
           const state = loadWorkerState(cfg.stateDir);
-          if (!state) return 'version' in body ? [409, { error: 'Состояние изменилось' }] : null;
+          if (scoped) {
+            if (!confirmOwner()) fail(403, 'Нет доступа');
+            const project = projectFor(currentPolicy(), body.projectId);
+            if (project.projectDir !== target.projectDir) fail(404, 'Проект недоступен');
+          }
+          if (!state) return 'version' in body && !(scoped && body.version === null) ? [409, { error: 'Состояние изменилось' }] : null;
           if ('version' in body && body.version !== state.version) return [409, { error: 'Состояние изменилось' }];
           const planId = planIdFor(target);
           const registered = state.plans[planId];
@@ -520,8 +586,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
           return marked;
         });
         if (imported) return imported;
-        const marked = withStateLock(cfg.stateDir, () =>
-          markManual(path, body, () => openReportCycle(cfg, target)));
+        const marked = withStateLock(cfg.stateDir, () => {
+          if (scoped && loadWorkerState(cfg.stateDir)) fail(409, 'Состояние изменилось');
+          return markManual(path, body, () => openReportCycle(cfg, target));
+        });
         if (marked[0] === 200) {
           if (marked[1].planDone) completeReport(cfg, target, { notice: 'plan' });
           try { await run('git', tickCommitArgs(target, body.task)); }
@@ -586,6 +654,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const confirmOwner = () => confirmedOwner(req, viaProxy);
     const owner = (path === '/api/reports/summary' || path === '/api/reports/nightly-log'
       || path === '/api/decisions' || path === '/api/plan' || path === '/api/overview' || path.startsWith('/api/system-curator/')) && confirmOwner();
+    if (path === '/api/tick' && proxyConfig?.proxySocket) {
+      const identity = confirmOwner();
+      if (!identity || req.headers.origin !== identity.proxyOrigin)
+        return sendJson(res, viaProxy ? 403 : 401, { error: 'Для отметки нужен вход владельца' });
+    }
     if (path === '/api/decisions') {
       if (!owner) return sendJson(res, viaProxy ? 403 : 401, { error: 'Нужен вход владельца' });
       if (req.method === 'POST' && req.headers.origin !== owner.proxyOrigin)

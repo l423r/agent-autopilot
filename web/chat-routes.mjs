@@ -509,7 +509,7 @@ async function openRoutes(cfg, dir, {
       if ((title !== undefined && (typeof title !== 'string' || title.length > 200))
         || (taskKey !== undefined && !title?.trim())) fail(400, 'Укажите название темы');
       if (taskKey !== undefined && (projectId === GENERAL.projectId || typeof taskKey !== 'string'
-        || !taskKey.trim() || taskKey.length > 1024 || /^(visual|decision):/.test(taskKey))) fail(400, 'Неверная ссылка на задачу');
+        || !taskKey.trim() || taskKey.length > 1024 || /^(visual|decision|plan):/.test(taskKey))) fail(400, 'Неверная ссылка на задачу');
       const requestId = taskKey === undefined ? fields(req, body)('requestId') : undefined;
       if (requestId !== undefined && (typeof requestId !== 'string' || !requestId.trim() || requestId.length > 128))
         fail(400, 'Неверный идентификатор запроса');
@@ -524,6 +524,7 @@ async function openRoutes(cfg, dir, {
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
         nextBefore, meter: chat.meter(), ...chat.origin(),
         ...(chat.taskKey?.startsWith('decision:') && { decisionDiscussion: true }),
+        ...(chat.taskKey?.startsWith('plan:v1:') && { planDiscussion: true }),
         ...(before === undefined && chat.taskKey?.startsWith('visual:') && {
           visualReview: visualTopic(currentPolicy(), chat),
         }) });

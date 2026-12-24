@@ -1178,3 +1178,25 @@ test('Очередь через Caddy · доступ, контекст и ве�
   assert.equal((await post(command)).status, 409);
   assert.equal(snapshot(), moved);
 });
+
+test('Планы проекта разделены по состоянию и переключаются без команд', async t => {
+  const { page, url, posts } = await longQueue(t);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(url + '#tab=plan');
+  const picker = page.locator('#plan-picker');
+  await picker.getByText('Активные планы').waitFor();
+  await picker.getByText('Далее').waitFor();
+  await picker.getByText('Завершённые').waitFor();
+  await picker.locator('[aria-current=page]').getByText('Работа №9', { exact: true }).waitFor();
+  const main = page.locator('#worker-plan');
+  assert.ok((await picker.boundingBox()).x < (await main.boundingBox()).x);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Планы проекта' }).click();
+  await picker.getByText('Работа №1', { exact: true }).click();
+  await main.getByRole('heading', { name: 'Стенд / Работа №1', exact: true }).waitFor();
+  assert.ok(new URL(page.url()).hash.includes('plan='));
+  assert.ok(await picker.isHidden());
+  await page.goBack();
+  await main.getByRole('heading', { name: 'Стенд / Работа №9', exact: true }).waitFor();
+  assert.deepEqual(posts, []);
+});

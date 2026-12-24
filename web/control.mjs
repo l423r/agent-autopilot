@@ -59,6 +59,17 @@ export function projectFor(cfg, projectId) {
   return project;
 }
 
+// Sum completed attempts only. Live time is supplied separately by the overview.
+export function planDurations(workers, planId) {
+  const durations = {};
+  for (const run of Object.values(workers?.runs ?? {})) {
+    if (run.planId !== planId || !run.finishedAt) continue;
+    const ms = Date.parse(run.finishedAt) - Date.parse(run.startedAt);
+    if (ms >= 0) durations[run.taskId] = (durations[run.taskId] ?? 0) + Math.round(ms / 1000);
+  }
+  return durations;
+}
+
 function runsFor(cfg, project, planId, planPath) {
   const dir = resolve(cfg.stateDir);
   const state = join(dir, 'workers/state.json');
@@ -77,9 +88,11 @@ function details(cfg, projectId, planId) {
   const plans = listPlanPaths(project).map(planPath => ({
     planId: planIdFor({ ...project, planPath }), planPath,
   }));
+  let planHash;
   function markdown({ planPath }) {
     const bytes = readLocalFile(resolve(project.projectDir, planPath), Infinity);
     if (!bytes) fail(404);
+    if (planId) planHash = digest(bytes);
     const text = bytes.toString('utf8');
     return withoutWorkload(planId ? planView(text, loadWorkerState(cfg.stateDir)?.plans[planId]) : text);
   }
@@ -94,7 +107,8 @@ function details(cfg, projectId, planId) {
     .map(r => ({ reportId: r.id, versions: (r.data?.deployments ?? []).map(({ environment, version }) => ({
       environment, version, versionId: digest(JSON.stringify([projectId, reportEnvironment(environment), version])),
     })) }));
-  return { ...plan, name: project.name, markdown: text, tasks, topics, runs, reports };
+  const durations = planDurations(loadWorkerState(cfg.stateDir), planId);
+  return { ...plan, name: project.name, planHash, markdown: text, tasks, topics, runs, reports, durations };
 }
 
 function belongs({ topics, runs, reports }, { chatId, runId, reportId, versionId }) {
