@@ -584,7 +584,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
     const confirmOwner = () => confirmedOwner(req, viaProxy);
-    const owner = (path === '/api/decisions' || path === '/api/plan' || path === '/api/overview' || path.startsWith('/api/system-curator/')) && confirmOwner();
+    const owner = (path === '/api/reports/summary' || path === '/api/reports/nightly-log'
+      || path === '/api/decisions' || path === '/api/plan' || path === '/api/overview' || path.startsWith('/api/system-curator/')) && confirmOwner();
     if (path === '/api/decisions') {
       if (!owner) return sendJson(res, viaProxy ? 403 : 401, { error: 'Нужен вход владельца' });
       if (req.method === 'POST' && req.headers.origin !== owner.proxyOrigin)
@@ -599,7 +600,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     // Caddy preserves Host and supplies the public scheme on the loopback hop.
     const origin = req.headers.origin;
     const scheme = req.headers['x-forwarded-proto'] ?? 'http';
-    if ((req.method === 'POST' || path === '/api/server-metrics') && (req.headers['sec-fetch-site'] === 'cross-site'
+    if ((req.method === 'POST' || path === '/api/server-metrics' || path === '/api/reports/nightly-log') && (req.headers['sec-fetch-site'] === 'cross-site'
       || (origin !== undefined && origin !== scheme + '://' + req.headers.host)))
       return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
     try {

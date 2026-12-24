@@ -27,7 +27,7 @@ const revision = 'c5b2bba5624943c5838a7272f1564773b4ec0cc4';
 const beforeShell = 'd970b8177aa758b953e07f8c35fb5ef9a0bfd9821ba589fbd67eb60740927342';
 // Keep the direct installation verifiable. The later grouped-plan change
 // updates both the entry point and the prompt, so only accept them together.
-function reviewedMerges(inputs) {
+export function reviewedMerges(inputs) {
   check(inputs['lib/decide.mjs'] === 'c16ef59b097bf922845ed9d37a2641726397dddac8a2a1ec1cdeae81b70d2391', 'source-changed');
   const decide = 'c4a2fffe0bc6ce1b97f9b5abf48a9b51285387c2fa6578001c832b8307f1aa90';
   if (!Object.hasOwn(inputs, 'lib/prompt.mjs')) {
@@ -77,19 +77,20 @@ function liveBase() {
 const git = (...args) => gitSync(root, args).trimEnd();
 const blob = (head, file) => gitSync(root, ['cat-file', 'blob', head + ':' + file], { encoding: 'buffer' });
 const tools = [release.script, 'scripts/panel-base.mjs', 'scripts/service-pair.mjs', 'scripts/operator-release.mjs'];
-function sources() {
+export function sources(extra = []) {
   const head = git('rev-parse', 'HEAD');
   const runtime = git('ls-tree', '-r', '--name-only', head, '--', 'lib', 'web').split('\n')
     .filter(file => file !== 'lib/notify.mjs');
-  const names = new Set([...runtime, ...tools, ...operatorFiles, 'scripts/pult-gate.mjs', 'scripts/system-curator.mjs',
+  const names = new Set([...runtime, ...tools, ...extra, ...operatorFiles, 'scripts/pult-gate.mjs', 'scripts/system-curator.mjs',
     'scripts/unified-shell-release.mjs', 'scripts/chat-queue-release.mjs', 'scripts/decision-inbox-release.mjs',
     'scripts/decision-inbox-compat.mjs', 'autopilot.mjs', 'package.json', 'package-lock.json',
     'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md']);
   const data = {};
   for (const file of [...names].sort()) {
-    // The isolated development rehearsal also runs before the installer
-    // itself is committed. A live submission has no working-tree overlay.
-    data[file] = root !== checkout && tools.includes(file) ? bytes(join(root, file)) : blob(head, file);
+    // Rehearse the same public inputs as the isolated assignment. Keep
+    // the live build and the merged operator entry points bound to Git.
+    const overlay = root !== checkout && file !== 'autopilot.mjs' && file !== 'lib/decide.mjs';
+    data[file] = overlay ? bytes(join(root, file)) : blob(head, file);
   }
   check(git('rev-parse', 'HEAD') === head, 'source-changed');
   return data;
@@ -175,7 +176,7 @@ export function build(dir, old, expected) {
 }
 
 const limits = ['claude-limits', 'codex-limits', 'quota-history'];
-function backupWorkers(dest, cfg) {
+export function backupWorkers(dest, cfg) {
   for (const name of ['workers', ...limits]) {
     const source = join(cfg.stateDir, name);
     if (name !== 'workers' && !existsSync(source)) continue;
@@ -186,10 +187,10 @@ function backupWorkers(dest, cfg) {
   check(same(loadWorkerState(dest), loadWorkerState(cfg.stateDir)), 'backup-changed');
 }
 
-function checkWorkers(dest, cfg) {
+export function checkWorkers(dest, cfg) {
   const before = loadWorkerState(dest), current = loadWorkerState(cfg.stateDir);
   for (const key of ['workerCount', 'settings', 'accounts', 'queue', 'primaryPlanId', 'standalonePlanId', 'startNext',
-    'paused', 'pauseAfterTask', 'block', 'blocks', 'plans', 'decisions', 'runs', 'planIntakes', 'policyPause'])
+    'paused', 'pauseAfterTask', 'block', 'blocks', 'plans', 'decisions', 'runs', 'planIntakes', 'policyPause', 'nightly', 'evening'])
     check(same(before[key], current[key]), 'state-changed');
   for (const name of [...limits, 'web/chats', 'web/message-queue']) {
     const copy = join(dest, name);

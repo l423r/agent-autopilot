@@ -1,0 +1,59 @@
+Thu Dec 24 08:03:41 UTC 2026
+node --test test/nightly-runner.test.mjs
+TZ=UTC TMPDIR=isolated node=v22.23.3 git=git version 2.43.0 build=source
+8bfbeb2b36ca4ccae9a39053bc6e1c48106c2390
+?? test/nightly-runner.test.mjs
+70cbcb5ffe9d52f7b3eab561feabf03006b215c1b00cf1e31ab687d8c0ae4f5d  test/nightly-runner.test.mjs
+TAP version 13
+# Subtest: eight trusted profiles cover local time, preparation and every suite
+not ok 1 - eight trusted profiles cover local time, preparation and every suite
+  ---
+  duration_ms: 3.75211
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:11:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/lib/nightly-profiles.mjs' imported from /var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+# Subtest: registration binds a reviewed profile and image without accepting commands
+not ok 2 - registration binds a reviewed profile and image without accepting commands
+  ---
+  duration_ms: 1.411495
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:33:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/lib/nightly-profiles.mjs' imported from /var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 194.47693
+exit 1

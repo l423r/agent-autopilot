@@ -1,0 +1,97 @@
+Thu Dec 24 08:12:07 UTC 2026
+node --test test/nightly-release.test.mjs
+TZ=UTC TMPDIR=isolated node=v22.23.3 git=git version 2.43.0 build=source
+8bfbeb2b36ca4ccae9a39053bc6e1c48106c2390
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/report-data.mjs
+ M lib/test-postgres-guard.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? lib/nightly-profiles.mjs
+?? lib/nightly-runner.mjs
+?? test/nightly-release.test.mjs
+?? test/nightly-runner.test.mjs
+0db4874cfd77201a8eccfb302668691795430443c8de8997957d1f3e4e9f9fd5  lib/dispatcher.mjs
+977f3e9dd8bdd6f5857385d043b6cf0de9ece2e1b91d2d40ac518e2e06748d5d  lib/evening-queue.mjs
+d8a62e23d1ae65214f5c7d8b5da8e639c75cd750e3e3a28900cbd7352d6369dc  lib/nightly-profiles.mjs
+1ca14adb5de9921772b44d6b39c4731f5e475d0d41fcbff2504b10c343e80132  lib/nightly-runner.mjs
+5d6d34dee22afa6807235d8e7cd175d9a2fdfda5106c89ab939e2f22f82b3c74  lib/report-data.mjs
+ea0f7096be2c009479b67ba8d9a266f17eaf631920f8768d5e5963c88bd38732  lib/test-postgres-guard.mjs
+bffb54f4eba4f80b336b72c5e4b02fba24667838dec972cb0aaa47d1aa179226  test/nightly-release.test.mjs
+3144453f012c981c6c3e257198b048141bc307898f7abb26fe794d8561a81247  test/nightly-runner.test.mjs
+e1e893a8543a7298cbf93444cda333ef797ab87bcb4c84dd5b0ea75001fe202d  web/index.html
+e58a4cc7f628af3b9e07da58bd2692acc63b68c7068c7f0e3e9f8eedb2353bcc  web/reports.mjs
+533c382f9d3cce53f68f23d6fc92824cb9ca236fc22c720b7cd55909dd8367a6  web/server.mjs
+TAP version 13
+# Subtest: nightly release requires its own operator proof and complete profile configuration
+not ok 1 - nightly release requires its own operator proof and complete profile configuration
+  ---
+  duration_ms: 2.043683
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-release.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: 'wrong-task'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/scripts/operator-release.mjs:61:18)
+    panelRelease (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/scripts/operator-release.mjs:52:3)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-release.test.mjs:20:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: fresh install waits for chats, repeated advance is idempotent and rollback preserves queue
+not ok 2 - fresh install waits for chats, repeated advance is idempotent and rollback preserves queue
+  ---
+  duration_ms: 1.77775
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-release.test.mjs:114:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/scripts/nightly-release.mjs' imported from /var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-release.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+# Subtest: forced failed readiness restores both original processes and exact config
+not ok 3 - forced failed readiness restores both original processes and exact config
+  ---
+  duration_ms: 0.817836
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-release.test.mjs:131:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/scripts/nightly-release.mjs' imported from /var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-release.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 226.311877
+exit 1

@@ -7,7 +7,7 @@ import { loadQueue } from '../lib/queue.mjs';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
 import { digest } from '../lib/memory-store.mjs';
 import { resultPlan } from '../lib/overview.mjs';
-import { deploymentsFor, readReportJournal, resultLocations } from '../lib/report-data.mjs';
+import { morningReport, deploymentsFor, readReportJournal, resultLocations } from '../lib/report-data.mjs';
 import { importReport, listReports, projectReports, readReport, resultReports, retryReport } from '../lib/report-events.mjs';
 import { projectFor } from './control.mjs';
 import { createReportPdf } from './report-pdf.mjs';
@@ -236,7 +236,7 @@ function checkTarget(project, target) {
 }
 
 export function reportRoutes(cfg, { readJson }) {
-  const route = (keys, handler) => async (req, res) => {
+  const route = (keys, handler) => async (req, res, owner) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     const query = new URL(req.url, 'http://localhost').searchParams;
@@ -254,7 +254,7 @@ export function reportRoutes(cfg, { readJson }) {
     try {
       const project = { ...projects[0], projectDir: resolve(projects[0].projectDir) };
       if (canonicalPath(project.projectDir) !== project.projectDir) fail(404);
-      const value = await handler({ project, query, body });
+      const value = await handler({ project, query, body, owner });
       if (value.bytes) {
         res.setHeader('Content-Type', value.type);
         res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
@@ -282,9 +282,20 @@ export function reportRoutes(cfg, { readJson }) {
     }),
     'GET /api/reports/card': route(['id'], ({ project, query }) =>
       card(project, projectReports(cfg, project.projectDir), query.get('id'))),
-    'GET /api/reports/summary': route(filters, ({ project, query }) => {
+    'GET /api/reports/nightly-log': route(['id'], ({ project, query, owner }) => {
+      if (!owner) fail(403);
+      const report = morningReport(loadWorkerState(cfg.stateDir), project);
+      const row = report.rows.find(r => r.id === query.get('id') && r.log);
+      if (!row) fail(404);
+      const { cutoff, revision, status, reason, finding, stages } = row;
+      return { type: 'text/plain; charset=utf-8',
+        bytes: Buffer.from(JSON.stringify({ cutoff, revision, status, reason, finding, stages }, null, 2)) };
+    }),
+    'GET /api/reports/summary': route(filters, ({ project, query, owner }) => {
       const reports = projectReports(cfg, project.projectDir);
-      return { ...summarize(project, reports, select(reports, query)), current: currentWork(cfg, project) };
+      const nightly = owner && morningReport(loadWorkerState(cfg.stateDir), project);
+      return { ...summarize(project, reports, select(reports, query)), current: currentWork(cfg, project),
+        ...(nightly?.rows.length && { nightly }) };
     }),
     'GET /api/reports/image': asset('index', reportImage),
     'GET /api/reports/pdf': asset('pdf', (_, report, id) => reportPdf(cfg, report, id)),

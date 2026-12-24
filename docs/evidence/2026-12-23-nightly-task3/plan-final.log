@@ -1,0 +1,425 @@
+Thu Dec 24 08:20:45 UTC 2026
+node --test test/nightly-runner.test.mjs test/report-data.test.mjs test/worker-budget.test.mjs
+TZ=UTC TMPDIR=isolated node=v22.23.3 git=git version 2.43.0 build=source
+8bfbeb2b36ca4ccae9a39053bc6e1c48106c2390
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+ M lib/report-data.mjs
+ M lib/test-postgres-guard.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? lib/nightly-profiles.mjs
+?? lib/nightly-runner.mjs
+?? scripts/nightly-release.mjs
+?? test/nightly-release.test.mjs
+?? test/nightly-runner.test.mjs
+222c6265c4fa10494f5814d5f5dcb1279ede47974952d92b553f2833b560951f  README.md
+0db4874cfd77201a8eccfb302668691795430443c8de8997957d1f3e4e9f9fd5  lib/dispatcher.mjs
+0cbc2429031f8b148736a260ee9e58c18ad6683d985896c067d428731f88e716  lib/evening-queue.mjs
+b55529fb9c1e47898f05050ac0c4da3610071617d461501aa1af9d0cf9f79c49  lib/nightly-profiles.mjs
+8f337e05109287d678cf585d5d4c09dfc050e14b69aa234d2b9b00d5ab14dcac  lib/nightly-runner.mjs
+081cab11dcdd34bdbb92ebeda6e9e3a08e1cfb6efa077988f7af5857360f6807  lib/report-data.mjs
+ea0f7096be2c009479b67ba8d9a266f17eaf631920f8768d5e5963c88bd38732  lib/test-postgres-guard.mjs
+caad943b20bdc75f2fb62ba138febe077b46198b99d24f299b43781c78a7e8d8  scripts/nightly-release.mjs
+33bd34e3ca87c4ff7bc22304c3cfffa7db069d91260ac903b443ecf8b894abcc  scripts/operator-release.mjs
+e9b4d1aef6ba2e0ce25bcc9bf48c79ee543e60795e75977ef7db9224dac3bfbb  scripts/panel-update-release.mjs
+b529d8afdbaabe48e010eabbfb0d253915c53eb5649b6509414b6365f2db16b8  scripts/service-pair.mjs
+31f815b95372d030e19f11aee56c49d450f9b6745bfdbd431795437cde1e06ed  test/nightly-release.test.mjs
+88903a29b99a16606228e161dc2f49dedafdc1bb6f85e88ce6cc46f040df550b  test/nightly-runner.test.mjs
+0e268bf58b37f73ade2d283a3eb96f5487b54614eebd1dbc1266e2f720fb962d  web/index.html
+e58a4cc7f628af3b9e07da58bd2692acc63b68c7068c7f0e3e9f8eedb2353bcc  web/reports.mjs
+533c382f9d3cce53f68f23d6fc92824cb9ca236fc22c720b7cd55909dd8367a6  web/server.mjs
+TAP version 13
+# Subtest: eight trusted profiles cover local time, preparation and every suite
+ok 1 - eight trusted profiles cover local time, preparation and every suite
+  ---
+  duration_ms: 7.456316
+  type: 'test'
+  ...
+# Subtest: registration binds a reviewed profile and image without accepting commands
+ok 2 - registration binds a reviewed profile and image without accepting commands
+  ---
+  duration_ms: 1.971741
+  type: 'test'
+  ...
+# Subtest: dispatcher verifies frozen copy in fresh session without mutable files
+ok 3 - dispatcher verifies frozen copy in fresh session without mutable files
+  ---
+  duration_ms: 758.124311
+  type: 'test'
+  ...
+# Subtest: missing profile, missing preparation and missing image fail closed
+ok 4 - missing profile, missing preparation and missing image fail closed
+  ---
+  duration_ms: 803.797389
+  type: 'test'
+  ...
+# Subtest: suite parsers require successful nonempty evidence for all tools
+ok 5 - suite parsers require successful nonempty evidence for all tools
+  ---
+  duration_ms: 2.861612
+  type: 'test'
+  ...
+# Subtest: limit resumes review after reset and incomplete full suite never promotes base
+ok 6 - limit resumes review after reset and incomplete full suite never promotes base
+  ---
+  duration_ms: 798.753724
+  type: 'test'
+  ...
+# Subtest: safe fixes use ordinary intake, require fresh review and stop at attempt cap
+ok 7 - safe fixes use ordinary intake, require fresh review and stop at attempt cap
+  ---
+  duration_ms: 983.424533
+  type: 'test'
+  ...
+# Subtest: two suites collect both errors and restart releases only owned isolated claims
+ok 8 - two suites collect both errors and restart releases only owned isolated claims
+  ---
+  duration_ms: 529.853989
+  type: 'test'
+  ...
+# Subtest: morning report scopes logs and metrics, refreshes pending work and hides secrets
+ok 9 - morning report scopes logs and metrics, refreshes pending work and hides secrets
+  ---
+  duration_ms: 706.411302
+  type: 'test'
+  ...
+# Subtest: nightly log is owner only and cannot read another project or raw output
+ok 10 - nightly log is owner only and cannot read another project or raw output
+  ---
+  duration_ms: 785.623411
+  type: 'test'
+  ...
+# Subtest: offline image receives no credentials and never mounts host docker
+ok 11 - offline image receives no credentials and never mounts host docker
+  ---
+  duration_ms: 2.361833
+  type: 'test'
+  ...
+# Subtest: unverified database helpers block the launcher before any preparation
+ok 12 - unverified database helpers block the launcher before any preparation
+  ---
+  duration_ms: 367.613809
+  type: 'test'
+  ...
+# Subtest: full stage exposes progress and preserves approved review across quota stop
+ok 13 - full stage exposes progress and preserves approved review across quota stop
+  ---
+  duration_ms: 1124.769849
+  type: 'test'
+  ...
+# Subtest: report panel displays a project night with an accessible log and separate statistics
+ok 14 - report panel displays a project night with an accessible log and separate statistics
+  ---
+  duration_ms: 5.11518
+  type: 'test'
+  ...
+# Subtest: missing test command cannot earn a pass from unrelated counters
+ok 15 - missing test command cannot earn a pass from unrelated counters
+  ---
+  duration_ms: 324.408664
+  type: 'test'
+  ...
+# Subtest: nightly log through protected socket rejects guests, forged owner and foreign origin
+ok 16 - nightly log through protected socket rejects guests, forged owner and foreign origin
+  ---
+  duration_ms: 4515.001382
+  type: 'test'
+  ...
+# Subtest: a passing replacement is reviewed again and resolves the original defect
+ok 17 - a passing replacement is reviewed again and resolves the original defect
+  ---
+  duration_ms: 1387.102105
+  type: 'test'
+  ...
+# Subtest: TAP cannot pass using a file placeholder or conflicting totals
+ok 18 - TAP cannot pass using a file placeholder or conflicting totals
+  ---
+  duration_ms: 0.690821
+  type: 'test'
+  ...
+# Subtest: exhaustion caps repeated limits without marking success
+ok 19 - exhaustion caps repeated limits without marking success
+  ---
+  duration_ms: 794.96353
+  type: 'test'
+  ...
+# Subtest: failed suite records only a tracked source location for targeted repairs
+ok 20 - failed suite records only a tracked source location for targeted repairs
+  ---
+  duration_ms: 428.890228
+  type: 'test'
+  ...
+# Subtest: a repair carries the checked location and no reviewer text
+ok 21 - a repair carries the checked location and no reviewer text
+  ---
+  duration_ms: 812.142854
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 22 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 41.087494
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 23 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 7.00213
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 24 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 12.719402
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 25 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 8.317565
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 26 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 9.252871
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 27 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 5.872284
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 28 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 5.773062
+  type: 'test'
+  ...
+# Subtest: явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+ok 29 - явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+  ---
+  duration_ms: 7.525005
+  type: 'test'
+  ...
+# Subtest: адрес принадлежит выбранному результату и точному свидетельству в этой среде
+ok 30 - адрес принадлежит выбранному результату и точному свидетельству в этой среде
+  ---
+  duration_ms: 6.99361
+  type: 'test'
+  ...
+# Subtest: light requires a separate line immediately after the heading and stays out of task text
+ok 31 - light requires a separate line immediately after the heading and stays out of task text
+  ---
+  duration_ms: 15.205496
+  type: 'test'
+  ...
+# Subtest: one slot by default, explicit observation can recommend but never assign a neighbour
+ok 32 - one slot by default, explicit observation can recommend but never assign a neighbour
+  ---
+  duration_ms: 252.059705
+  type: 'test'
+  ...
+# Subtest: validate settings, fail closed on invalid thresholds
+ok 33 - validate settings, fail closed on invalid thresholds
+  ---
+  duration_ms: 1.595893
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 0% allows 0
+ok 34 - weekly primary only, remaining 0% allows 0
+  ---
+  duration_ms: 88.299087
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 4% allows 0
+ok 35 - weekly primary only, remaining 4% allows 0
+  ---
+  duration_ms: 124.294435
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 5% allows 1
+ok 36 - weekly primary only, remaining 5% allows 1
+  ---
+  duration_ms: 140.315439
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 11% allows 1
+ok 37 - weekly primary only, remaining 11% allows 1
+  ---
+  duration_ms: 150.09635
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 19.9% allows 1
+ok 38 - weekly primary only, remaining 19.9% allows 1
+  ---
+  duration_ms: 129.198406
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 20% allows 2
+ok 39 - weekly primary only, remaining 20% allows 2
+  ---
+  duration_ms: 142.12387
+  type: 'test'
+  ...
+# Subtest: weekly primary only, remaining 89% allows 2
+ok 40 - weekly primary only, remaining 89% allows 2
+  ---
+  duration_ms: 141.964553
+  type: 'test'
+  ...
+# Subtest: smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+ok 41 - smaller balance wins regardless of position, age boundary is ten minutes, recheck under lock
+  ---
+  duration_ms: 312.698
+  type: 'test'
+  ...
+# Subtest: shared capacity and explicit refusal follow the quota key, login follows the account
+ok 42 - shared capacity and explicit refusal follow the quota key, login follows the account
+  ---
+  duration_ms: 308.412913
+  type: 'test'
+  ...
+# Subtest: only two approved light projects, including the already running one
+ok 43 - only two approved light projects, including the already running one
+  ---
+  duration_ms: 175.992774
+  type: 'test'
+  ...
+# Subtest: solo tasks drain the other slot even with a light marker and a third light project
+ok 44 - solo tasks drain the other slot even with a light marker and a third light project
+  ---
+  duration_ms: 425.646172
+  type: 'test'
+  ...
+# Subtest: a private solo request yields without penalty, drains and resumes before new light work
+ok 45 - a private solo request yields without penalty, drains and resumes before new light work
+  ---
+  duration_ms: 311.816347
+  type: 'test'
+  ...
+# Subtest: host needs stable samples, idle swap for 60s, and current measurements on all disks
+ok 46 - host needs stable samples, idle swap for 60s, and current measurements on all disks
+  ---
+  duration_ms: 127.484991
+  type: 'test'
+  ...
+# Subtest: completed work and uncertain writes cannot swallow a refusal for another plan
+ok 47 - completed work and uncertain writes cannot swallow a refusal for another plan
+  ---
+  duration_ms: 199.518818
+  type: 'test'
+  ...
+# Subtest: Claude panel data is reused without a model call and the plan API hides the marker
+ok 48 - Claude panel data is reused without a model call and the plan API hides the marker
+  ---
+  duration_ms: 379.575385
+  type: 'test'
+  ...
+# Subtest: exhausted window stays blocked until reset, even if sample ages, then only one
+ok 49 - exhausted window stays blocked until reset, even if sample ages, then only one
+  ---
+  duration_ms: 86.19149
+  type: 'test'
+  ...
+# Subtest: codexOnly never falls back to Claude and permits a solo planner on Codex
+ok 50 - codexOnly never falls back to Claude and permits a solo planner on Codex
+  ---
+  duration_ms: 134.232724
+  type: 'test'
+  ...
+# Subtest: reducing the configured maximum prevents a second start without interrupting the first
+ok 51 - reducing the configured maximum prevents a second start without interrupting the first
+  ---
+  duration_ms: 118.316626
+  type: 'test'
+  ...
+# Subtest: unknown data on either account cannot authorize a parallel fallback
+ok 52 - unknown data on either account cannot authorize a parallel fallback
+  ---
+  duration_ms: 148.718832
+  type: 'test'
+  ...
+# Subtest: a late or invalid host sample cannot keep a previous authorization
+ok 53 - a late or invalid host sample cannot keep a previous authorization
+  ---
+  duration_ms: 0.896771
+  type: 'test'
+  ...
+# Subtest: heavy shell commands in Markdown cannot override the solo requirement
+ok 54 - heavy shell commands in Markdown cannot override the solo requirement
+  ---
+  duration_ms: 0.560457
+  type: 'test'
+  ...
+# Subtest: owner settings take effect in admission without rewriting the configuration file
+ok 55 - owner settings take effect in admission without rewriting the configuration file
+  ---
+  duration_ms: 210.935875
+  type: 'test'
+  ...
+# Subtest: review: saved dashboard settings cannot override a reduced configuration maximum
+ok 56 - review: saved dashboard settings cannot override a reduced configuration maximum
+  ---
+  duration_ms: 142.703282
+  type: 'test'
+  ...
+# Subtest: review: enabling parallel work waits for a run started without the solo signal
+ok 57 - review: enabling parallel work waits for a run started without the solo signal
+  ---
+  duration_ms: 265.300961
+  type: 'test'
+  ...
+# Subtest: review: settings above the configured maximum are rejected without a write
+ok 58 - review: settings above the configured maximum are rejected without a write
+  ---
+  duration_ms: 52.730172
+  type: 'test'
+  ...
+# Subtest: vmstat sample includes both counters and the actual page size
+ok 59 - vmstat sample includes both counters and the actual page size
+  ---
+  duration_ms: 7.115168
+  type: 'test'
+  ...
+# Subtest: swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+ok 60 - swap window counts 44 KiB over 6s, exactly 1 MiB and a full interval crossing the cutoff
+  ---
+  duration_ms: 1.758379
+  type: 'test'
+  ...
+# Subtest: swap window expires entire intervals and uses non-4K pages
+ok 61 - swap window expires entire intervals and uses non-4K pages
+  ---
+  duration_ms: 0.513754
+  type: 'test'
+  ...
+# Subtest: light monitor needs a full new window after invalid samples, discontinuities and restart
+ok 62 - light monitor needs a full new window after invalid samples, discontinuities and restart
+  ---
+  duration_ms: 3.740899
+  type: 'test'
+  ...
+# Subtest: light monitor keeps implicit memory separate from saved settings and owner limits
+ok 63 - light monitor keeps implicit memory separate from saved settings and owner limits
+  ---
+  duration_ms: 121.921025
+  type: 'test'
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 63
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15638.102835
+exit 0

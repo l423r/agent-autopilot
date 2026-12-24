@@ -41,8 +41,9 @@ const curator = 'docs/plans/2026-12-21-system-curator.md';
 const shell = 'docs/plans/2026-12-21-unified-shell.md';
 const chatQueue = 'docs/plans/2026-12-21-chat-queue.md';
 const inbox = 'docs/plans/2026-12-21-decision-inbox.md';
-// Only these two independently reviewed assignments may use the panel protocol.
+// Only these independently reviewed assignments may use the panel protocol.
 const panels = new Map([
+  ['nightly-all', { finalTask: 6, proof: 'Nightly-All', script: 'scripts/nightly-release.mjs' }],
   ['panel-update', { finalTask: 5, proof: 'Panel-Update' }],
   ['result-acceptance', { finalTask: 8, proof: 'Result-Acceptance' }],
 ].map(([name, spec]) => ['docs/plans/2026-12-23-' + name + '.md', { name, ...spec }]));
@@ -51,7 +52,7 @@ export function panelRelease(planPath) {
   const panel = panels.get(planPath);
   check(panel, 'wrong-task');
   const { name } = panel;
-  return { ...panel, planPath, script: 'scripts/' + name + '-release.mjs',
+  return { ...panel, planPath, script: panel.script ?? 'scripts/' + name + '-release.mjs',
     journal: '/var/lib/agent-autopilot-' + name, dropIn: 'zzzzz-' + name + '.conf' };
 }
 
@@ -93,7 +94,7 @@ function assignment({ cfg, runId, planPath }, accepted = false) {
     && !run.delivery && !run.pushProcess && run.reports.branch === branch, 'unconfirmed-run');
   const base = cfg.tmpBase ?? RUN_TMP_BASE;
   // reserve creates the scratch directory before recordAssignment allocates runId.
-  const stamp = basename(run.tmpDir).match(/^([a-f0-9-]{36})-Task_[4589]$/)?.[1];
+  const stamp = basename(run.tmpDir).match(/^([a-f0-9-]{36})-Task_[45689]$/)?.[1];
   check(stamp && run.tmpDir === join(base, stamp + '-' + taskId.replace(' ', '_')) && run.reports.tmpIdentity
     && run.reports.tmpIdentity === tmpIdentity(run.tmpDir), 'wrong-directory');
   safe(run.tmpDir, true, 0o077);

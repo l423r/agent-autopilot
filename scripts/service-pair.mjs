@@ -25,7 +25,8 @@ const drained = (s, runId) => !runningCheck(s) && workersDrained(s, runId);
 // Shared two-service handoff. Only a separate, authenticated systemd worker
 // can reach the live switch. Package layout and health probes are release-specific.
 export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
-  previousFixture, rehearsalEnv, liveBase, fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
+  previousFixture, rehearsalEnv, liveBase, activate, holdGroups, previousPlain = false,
+  fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
   const configHash = cfg => sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
   const reason = e => ['base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
     'state-changed', 'busy', 'chat-active', 'interrupted', 'foreign-unit', 'wrong-service', 'incompatible-dispatcher',
@@ -67,6 +68,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     return withStateLock(dir, () => {
       const applied = status(dir);
       check(applied.phase === 'applied', 'inactive');
+      if (activate) check(configHash(cfg) === applied.nextConfig, 'config-changed');
       check(digest(join(dir, 'backup')) === applied.backup, 'backup-changed');
       return record(dir, 'waiting', { undo: true, config: configHash(cfg), installBackup: applied.backup, backup: null });
     });
@@ -97,6 +99,16 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     return digest(dest);
   }
 
+  // Only restore bytes we replaced. A later operator edit must never be overwritten.
+  function restoreConfig(dir, cfg, r) {
+    if (!activate || !r.nextConfig) return;
+    if (configHash(cfg) === r.originalConfig) return;
+    check(configHash(cfg) === r.nextConfig, 'config-changed');
+    const original = bytes(join(dir, 'backup/config.json'), 0o077);
+    check(sha(original) === r.originalConfig, 'backup-changed');
+    writeAtomic(cfg.autopilotDir, 'config.json', original);
+  }
+
   function opened(dir, id) {
     const file = join(dir, 'opened');
     return existsSync(file) && bytes(file, 0o077).toString() === id;
@@ -123,6 +135,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     withStateLock(cfg.stateDir, () => {
       if (loadWorkerState(cfg.stateDir).policyGuard !== r.id) return;
       updateWorkerState(cfg.stateDir, null, 'updated', s => {
+        if (r.phase === 'rolled-back') holdGroups?.(s);
         if (blockAssignments && s.releaseBlock === r.id) {
           check(s.block === 'paused', 'guard-changed');
           s.block = null;
@@ -147,6 +160,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       if (r.backup) check(digest(backupPath(dir, r)) === r.backup, 'backup-changed');
       check(r.active === r.versions[key] && (key === 'previous' || opened(dir, r.id))
         && loadWorkerState(io.cfg.stateDir).policyGuard !== r.id, 'unconfirmed');
+      if (activate) check(configHash(io.cfg) === (key === 'next' ? r.nextConfig : r.originalConfig ?? r.config), 'config-changed');
       await io.check(key);
     }
     return r;
@@ -167,13 +181,14 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         guarded();
         await io.stop();
         packages(dir, r, true);
+        restoreConfig(dir, cfg, r);
         await io.start(fallback);
         await io.check(fallback);
         if (r.backup) {
           check(digest(backupPath(dir, r)) === r.backup, 'backup-changed');
           checkWorkers?.(backupPath(dir, r), cfg);
         }
-        check(configHash(cfg) === r.config, 'config-changed');
+        check(configHash(cfg) === (r.originalConfig ?? r.config), 'config-changed');
         guarded();
       } catch (failure) {
         return record(dir, 'rollback-failed', { rollbackReason: reason(failure) });
@@ -227,12 +242,21 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       r = record(dir, 'switching', { backup: hash });
       packages(dir, r);
       const target = r.undo ? fallback : 'next';
+      if (activate) {
+        if (r.undo) restoreConfig(dir, cfg, r);
+        else {
+          const next = JSON.stringify(activate(json(join(dir, 'backup/config.json'))), null, 2) + '\n';
+          r = record(dir, 'switching', { originalConfig: r.config, nextConfig: sha(next) });
+          check(configHash(cfg) === r.config, 'config-changed');
+          writeAtomic(cfg.autopilotDir, 'config.json', next);
+        }
+      }
       await io.start(target);
       await io.check(target);
       checkWorkers?.(backupPath(dir, r), cfg);
       guarded();
       check(digest(backupPath(dir, r)) === hash, 'backup-changed');
-      check(configHash(cfg) === r.config, 'config-changed');
+      check(configHash(cfg) === (activate ? r.undo ? r.originalConfig : r.nextConfig : r.config), 'config-changed');
     } catch (error) { return restore(error); }
     return releaseGate(dir, cfg, record(dir, r.undo ? 'rolled-back' : 'applied',
       { active: r.versions[r.undo ? fallback : 'next'] }));
@@ -305,8 +329,11 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       const id = pid(name);
       if (!id) return null;
       const cmd = readFileSync('/proc/' + id + '/cmdline', 'utf8').split('\0').slice(0, -1);
-      for (const key of ['previous', 'next', fallback])
+      for (const key of ['previous', 'next', fallback]) {
         if (same(cmd, ['/usr/bin/node', ...args(name, path(key))])) return key;
+        if (previousPlain && key === 'previous' && name === panel &&
+          same(cmd, ['/usr/bin/node', join(path(key), 'web/server.mjs')])) return key;
+      }
       throw Error('wrong-service');
     };
     const ensure = () => {
@@ -471,6 +498,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     const runId = process.env.AUTOPILOT_RELEASE_RUN;
     if (mode === 'status' && !runId) return inspect(journal, io);
     check(/^[0-9a-f-]{36}$/.test(runId), 'wrong-run');
+    if (mode === 'preflight' && activate) activate(cfg);
     const options = { cfg, runId, planPath, manifest: manifest() };
     return operatorTransfer(mode, options, validate =>
       mode === 'status' ? inspect(journal, io) : submit(mode, options, io, validate));

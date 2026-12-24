@@ -1,0 +1,91 @@
+Thu Dec 24 08:07:02 UTC 2026
+node --test --test-name-pattern=\^\(eight\ trusted\ profiles\ cover\ local\ time\,\ preparation\ and\ every\ suite\|registration\ binds\ a\ reviewed\ profile\ and\ image\ without\ accepting\ commands\|dispatcher\ verifies\ frozen\ copy\ in\ fresh\ session\ without\ mutable\ files\|missing\ profile\,\ missing\ preparation\ and\ missing\ image\ fail\ closed\|suite\ parsers\ require\ successful\ nonempty\ evidence\ for\ all\ tools\|limit\ resumes\ review\ after\ reset\ and\ incomplete\ full\ suite\ never\ promotes\ base\|safe\ fixes\ use\ ordinary\ intake\,\ require\ fresh\ review\ and\ stop\ at\ attempt\ cap\|two\ suites\ collect\ both\ errors\ and\ restart\ releases\ only\ owned\ isolated\ claims\)\$ test/nightly-runner.test.mjs
+TZ=UTC TMPDIR=isolated node=v22.23.3 git=git version 2.43.0 build=source
+8bfbeb2b36ca4ccae9a39053bc6e1c48106c2390
+ M lib/dispatcher.mjs
+ M lib/evening-queue.mjs
+?? lib/nightly-profiles.mjs
+?? lib/nightly-runner.mjs
+?? test/nightly-runner.test.mjs
+0db4874cfd77201a8eccfb302668691795430443c8de8997957d1f3e4e9f9fd5  lib/dispatcher.mjs
+6a86f5a917ddc561d7561bbc6b19de79773bdfc8f82d6fec28ec01233f9e7298  lib/evening-queue.mjs
+d8a62e23d1ae65214f5c7d8b5da8e639c75cd750e3e3a28900cbd7352d6369dc  lib/nightly-profiles.mjs
+aa8f795846ed61ac801b625b2aeabb0f47ffe5b46d34d5c26e24ee100486767b  lib/nightly-runner.mjs
+b6e6af2e5d2b146f408c19c6f31b2e85414f2327ec55c324b103c44dece94c2f  test/nightly-runner.test.mjs
+TAP version 13
+# (node:2217470) Warning: node:test run() is being called recursively within a test file. skipping running files.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: eight trusted profiles cover local time, preparation and every suite
+ok 1 - eight trusted profiles cover local time, preparation and every suite
+  ---
+  duration_ms: 5.44887
+  type: 'test'
+  ...
+# Subtest: registration binds a reviewed profile and image without accepting commands
+ok 2 - registration binds a reviewed profile and image without accepting commands
+  ---
+  duration_ms: 1.683305
+  type: 'test'
+  ...
+# Subtest: dispatcher verifies frozen copy in fresh session without mutable files
+not ok 3 - dispatcher verifies frozen copy in fresh session without mutable files
+  ---
+  duration_ms: 455.904057
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'failed' !== 'passed'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'passed'
+  actual: 'failed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:118:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: missing profile, missing preparation and missing image fail closed
+ok 4 - missing profile, missing preparation and missing image fail closed
+  ---
+  duration_ms: 785.775881
+  type: 'test'
+  ...
+# Subtest: suite parsers require successful nonempty evidence for all tools
+ok 5 - suite parsers require successful nonempty evidence for all tools
+  ---
+  duration_ms: 9.657447
+  type: 'test'
+  ...
+# Subtest: limit resumes review after reset and incomplete full suite never promotes base
+ok 6 - limit resumes review after reset and incomplete full suite never promotes base
+  ---
+  duration_ms: 707.853641
+  type: 'test'
+  ...
+# Subtest: safe fixes use ordinary intake, require fresh review and stop at attempt cap
+ok 7 - safe fixes use ordinary intake, require fresh review and stop at attempt cap
+  ---
+  duration_ms: 1106.279654
+  type: 'test'
+  ...
+# Subtest: two suites collect both errors and restart releases only owned isolated claims
+ok 8 - two suites collect both errors and restart releases only owned isolated claims
+  ---
+  duration_ms: 406.266312
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3809.657347
+exit 1

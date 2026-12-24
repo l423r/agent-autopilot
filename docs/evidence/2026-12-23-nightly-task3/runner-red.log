@@ -1,0 +1,156 @@
+Thu Dec 24 08:05:15 UTC 2026
+node --test --test-name-pattern=\^\(dispatcher\ verifies\ frozen\ copy\ in\ fresh\ session\ without\ mutable\ files\|missing\ profile\,\ missing\ preparation\ and\ missing\ image\ fail\ closed\|suite\ parsers\ require\ successful\ nonempty\ evidence\ for\ all\ tools\|limit\ resumes\ review\ after\ reset\ and\ incomplete\ full\ suite\ never\ promotes\ base\|safe\ fixes\ use\ ordinary\ intake\,\ require\ fresh\ review\ and\ stop\ at\ attempt\ cap\|two\ suites\ collect\ both\ errors\ and\ restart\ releases\ only\ owned\ isolated\ claims\)\$ test/nightly-runner.test.mjs
+TZ=UTC TMPDIR=isolated node=v22.23.3 git=git version 2.43.0 build=source
+8bfbeb2b36ca4ccae9a39053bc6e1c48106c2390
+?? lib/nightly-profiles.mjs
+?? test/nightly-runner.test.mjs
+b124566284faadf77fc55ca645decc386c402eaa5af35a28a2ed7dc1b67b01f9  lib/nightly-profiles.mjs
+b6e6af2e5d2b146f408c19c6f31b2e85414f2327ec55c324b103c44dece94c2f  test/nightly-runner.test.mjs
+TAP version 13
+# Subtest: dispatcher verifies frozen copy in fresh session without mutable files
+not ok 1 - dispatcher verifies frozen copy in fresh session without mutable files
+  ---
+  duration_ms: 356.546906
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'queued' !== 'passed'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'passed'
+  actual: 'queued'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:118:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: missing profile, missing preparation and missing image fail closed
+not ok 2 - missing profile, missing preparation and missing image fail closed
+  ---
+  duration_ms: 228.184082
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:130:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'queued' !== 'failed'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'failed'
+  actual: 'queued'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:137:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: suite parsers require successful nonempty evidence for all tools
+not ok 3 - suite parsers require successful nonempty evidence for all tools
+  ---
+  duration_ms: 1.903094
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:143:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/lib/nightly-runner.mjs' imported from /var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+# Subtest: limit resumes review after reset and incomplete full suite never promotes base
+not ok 4 - limit resumes review after reset and incomplete full suite never promotes base
+  ---
+  duration_ms: 262.223446
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:160:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'review'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'review'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:165:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: safe fixes use ordinary intake, require fresh review and stop at attempt cap
+not ok 5 - safe fixes use ordinary intake, require fresh review and stop at attempt cap
+  ---
+  duration_ms: 239.2799
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:179:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'queued' !== 'failed'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'failed'
+  actual: 'queued'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:185:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: two suites collect both errors and restart releases only owned isolated claims
+not ok 6 - two suites collect both errors and restart releases only owned isolated claims
+  ---
+  duration_ms: 294.183042
+  type: 'test'
+  location: '/var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:200:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + []
+    - [
+    -   '66c7b94e-680a-432f-b07d-1bbe42d738d1'
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '66c7b94e-680a-432f-b07d-1bbe42d738d1'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-af5a9109-26df-4f0a-b18c-61cff72d6de9/test/nightly-runner.test.mjs:215:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 0
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1768.369827
+exit 1
