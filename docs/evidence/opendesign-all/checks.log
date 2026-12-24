@@ -1,0 +1,1613 @@
+Task 1 · pult-all · UTC · 2026-12-24
+HEAD 2481c12f0a34747bbad235c40fd0ff27d21e1d6a
+No application changes. Isolated test data. Synthetic responses for metrics, status, quota, queue, voice, nightly, release and desktop. No real video/input. No installed build.
+Node 22.23.3 / npm ci / playwright-core / /usr/bin/chromium 156.0.8078.4 / OpenDesign 0.27.3
+TZ=UTC. Browser tests after launch recovery: export TZ=UTC TMPDIR="$PWD" HOME="$PWD/logs/od/home" XDG_CONFIG_HOME="$PWD/logs/od/home" XDG_CACHE_HOME="$PWD/logs/od/home"
+
+0e268bf58b37f73ade2d283a3eb96f5487b54614eebd1dbc1266e2f720fb962d web/index.html
+533c382f9d3cce53f68f23d6fc92824cb9ca236fc22c720b7cd55909dd8367a6 web/server.mjs
+0648e8f92aa2ff5c04d6c9a5f23bf7e81ad5c6b16dfe5331abea07257c3dbe23 web/desktop-view.html
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6 package-lock.json
+8d3e690f7f98d3870cc6a595b0c44d061af01e8319bf68273182ed5c3e265dd7 docs/design/pult-all/index.html
+9e256078ef0c8d0e363480cff6cca659ac614dcb9cdb572d252e45037a341cac docs/design/pult-all/DESIGN.md
+2a8abcf7f28c13a50cab57d1f3ee60c8414cc78a0305abe06e18eaecff00b800 docs/opendesign-screens.md
+Full output. Lines containing control characters or trailing spaces are encoded as JSON strings prefixed with JSON. Logs before readback refer to the first design or to the unchanged application.
+
+=== ci ===
+$ npm ci
+
+added 3 packages, and audited 4 packages in 1s
+
+found 0 vulnerabilities
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+exit 0
+
+=== try1 ===
+$ TMPDIR=$PWD/logs/od/tmp node logs/od/base.mjs
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+browserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --user-data-dir=/var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/tmp/playwright_chromiumdev_profile-DvIgRy --remote-debugging-pipe --no-startup-window
+<launched> pid=2289697
+[pid=2289697][err] [2289697:2289697:1224/082706.849658:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: /var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/tmp/org.chromium.Chromium.e4FgUM/SingletonSocket.
+[pid=2289697][err] [1224/082706.873652:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
+[pid=2289697][err] [1224/082706.873802:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
+[pid=2289697][err] Received signal 6
+[pid=2289697][err] #0 0x5d2ba6c73e33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)
+[pid=2289697][err] #1 0x5d2babc97d34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)
+[pid=2289697][err] #2 0x7f0a6be45330 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4532f)
+[pid=2289697][err] #3 0x7f0a6be4527e (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4527d)
+[pid=2289697][err] #4 0x7f0a6be288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)
+[pid=2289697][err] #5 0x5d2babc8e205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)
+[pid=2289697][err] #6 0x5d2babc4cecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)
+[pid=2289697][err] #7 0x5d2babc4ce1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)
+[pid=2289697][err] #8 0x5d2ba4c25cf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)
+[pid=2289697][err] #9 0x5d2ba667bb99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)
+[pid=2289697][err] #10 0x5d2ba677de90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)
+[pid=2289697][err] #11 0x5d2ba64770d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)
+[pid=2289697][err] #12 0x5d2ba6477064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)
+[pid=2289697][err] #13 0x5d2ba6adca79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)
+[pid=2289697][err] #14 0x5d2ba6adba93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)
+[pid=2289697][err] #15 0x5d2ba5be459c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)
+[pid=2289697][err] #16 0x5d2ba5be26fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)
+[pid=2289697][err] #17 0x5d2ba5bdf06f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)
+[pid=2289697][err] #18 0x7f0a6be2a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+[pid=2289697][err] #19 0x7f0a6be2a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)
+[pid=2289697][err] #20 0x5d2ba6f0338a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)
+[pid=2289697][err]   r8: 000005b8000082c5  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246
+[pid=2289697][err]  r12: 0000000000000006 r13: 00000000000000e6 r14: 0000000000000016 r15: 00007fffca212630
+[pid=2289697][err]   di: 000000000022f021  si: 000000000022f021  bp: 00007fffca211fb0  bx: 000000000022f021
+[pid=2289697][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 00007f0a6be9e8fc  sp: 00007fffca211f70
+[pid=2289697][err]   ip: 00007f0a6be9e8fc efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000
+[pid=2289697][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000
+[pid=2289697][err] [end of stack trace]
+Call log:
+JSON "\u001b[2m  - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --user-data-dir=/var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/tmp/playwright_chromiumdev_profile-DvIgRy --remote-debugging-pipe --no-startup-window\u001b[22m"
+JSON "\u001b[2m  - <launched> pid=2289697\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] [2289697:2289697:1224/082706.849658:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: /var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/tmp/org.chromium.Chromium.e4FgUM/SingletonSocket.\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] [1224/082706.873652:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] [1224/082706.873802:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] Received signal 6\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #0 0x5d2ba6c73e33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #1 0x5d2babc97d34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #2 0x7f0a6be45330 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4532f)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #3 0x7f0a6be4527e (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4527d)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #4 0x7f0a6be288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #5 0x5d2babc8e205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #6 0x5d2babc4cecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #7 0x5d2babc4ce1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #8 0x5d2ba4c25cf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #9 0x5d2ba667bb99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #10 0x5d2ba677de90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #11 0x5d2ba64770d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #12 0x5d2ba6477064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #13 0x5d2ba6adca79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #14 0x5d2ba6adba93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #15 0x5d2ba5be459c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #16 0x5d2ba5be26fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #17 0x5d2ba5bdf06f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #18 0x7f0a6be2a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #19 0x7f0a6be2a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] #20 0x5d2ba6f0338a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err]   r8: 000005b8000082c5  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err]  r12: 0000000000000006 r13: 00000000000000e6 r14: 0000000000000016 r15: 00007fffca212630\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err]   di: 000000000022f021  si: 000000000022f021  bp: 00007fffca211fb0  bx: 000000000022f021\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 00007f0a6be9e8fc  sp: 00007fffca211f70\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err]   ip: 00007f0a6be9e8fc efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697][err] [end of stack trace]\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697] <gracefully close start>\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697] <kill>\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697] <will force kill>\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697] <process did exit: exitCode=null, signal=SIGABRT>\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697] starting temporary directories cleanup\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697] finished temporary directories cleanup\u001b[22m"
+JSON "\u001b[2m  - [pid=2289697] <gracefully close end>\u001b[22m"
+
+    at /var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/base.mjs:30:30 {
+  log: [
+    '  - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --user-data-dir=/var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/tmp/playwright_chromiumdev_profile-DvIgRy --remote-debugging-pipe --no-startup-window',
+    '  - <launched> pid=2289697',
+    '  - [pid=2289697][err] [2289697:2289697:1224/082706.849658:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: /var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/tmp/org.chromium.Chromium.e4FgUM/SingletonSocket.',
+    '  - [pid=2289697][err] [1224/082706.873652:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)',
+    '  - [pid=2289697][err] [1224/082706.873802:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)',
+    '  - [pid=2289697][err] Received signal 6',
+    '  - [pid=2289697][err] #0 0x5d2ba6c73e33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)',
+    '  - [pid=2289697][err] #1 0x5d2babc97d34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)',
+    '  - [pid=2289697][err] #2 0x7f0a6be45330 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4532f)',
+    '  - [pid=2289697][err] #3 0x7f0a6be4527e (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4527d)',
+    '  - [pid=2289697][err] #4 0x7f0a6be288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)',
+    '  - [pid=2289697][err] #5 0x5d2babc8e205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)',
+    '  - [pid=2289697][err] #6 0x5d2babc4cecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)',
+    '  - [pid=2289697][err] #7 0x5d2babc4ce1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)',
+    '  - [pid=2289697][err] #8 0x5d2ba4c25cf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)',
+    '  - [pid=2289697][err] #9 0x5d2ba667bb99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)',
+    '  - [pid=2289697][err] #10 0x5d2ba677de90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)',
+    '  - [pid=2289697][err] #11 0x5d2ba64770d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)',
+    '  - [pid=2289697][err] #12 0x5d2ba6477064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)',
+    '  - [pid=2289697][err] #13 0x5d2ba6adca79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)',
+    '  - [pid=2289697][err] #14 0x5d2ba6adba93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)',
+    '  - [pid=2289697][err] #15 0x5d2ba5be459c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)',
+    '  - [pid=2289697][err] #16 0x5d2ba5be26fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)',
+    '  - [pid=2289697][err] #17 0x5d2ba5bdf06f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)',
+    '  - [pid=2289697][err] #18 0x7f0a6be2a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)',
+    '  - [pid=2289697][err] #19 0x7f0a6be2a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)',
+    '  - [pid=2289697][err] #20 0x5d2ba6f0338a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)',
+    '  - [pid=2289697][err]   r8: 000005b8000082c5  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246',
+    '  - [pid=2289697][err]  r12: 0000000000000006 r13: 00000000000000e6 r14: 0000000000000016 r15: 00007fffca212630',
+    '  - [pid=2289697][err]   di: 000000000022f021  si: 000000000022f021  bp: 00007fffca211fb0  bx: 000000000022f021',
+    '  - [pid=2289697][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 00007f0a6be9e8fc  sp: 00007fffca211f70',
+    '  - [pid=2289697][err]   ip: 00007f0a6be9e8fc efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000',
+    '  - [pid=2289697][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000',
+    '  - [pid=2289697][err] [end of stack trace]',
+    '  - [pid=2289697] <gracefully close start>',
+    '  - [pid=2289697] <kill>',
+    '  - [pid=2289697] <will force kill>',
+    '  - [pid=2289697] <process did exit: exitCode=null, signal=SIGABRT>',
+    '  - [pid=2289697] starting temporary directories cleanup',
+    '  - [pid=2289697] finished temporary directories cleanup',
+    '  - [pid=2289697] <gracefully close end>'
+  ]
+}
+
+Node.js v22.23.3
+exit 1
+
+=== base ===
+$ node logs/od/base.mjs
+Chromium 156.0.8078.4
+1440 overview Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+1440 projects Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+1440 decision Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер / Ответить Закрыть Витрина / Каталог весны Task 1 · Собрать подборку
+1440 monitor Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+1440 choose Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер / Куратор · Выбор проекта Поиск проекта Витрина Доставка Афиша Закры
+1440 resources Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+JSON "1440 limits К статусу За 5 часов использовано 14%, осталось 86% сброс сегодня "
+1440 plans Проекты Вся очередь (3) Витрина ждёт тебя Каталог весны — выполнен
+JSON "1440 plan Проекты Витрина / Каталог весны К списку проектов Task 1: Собрать "
+1440 manual Проекты Витрина / Проверка каталога К списку проектов Task 1: Свер
+1440 status Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+1440 queue Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+1440 settings Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+1440 stats Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+1440 chat Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви
+1440 messages Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви
+1440 voice Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви
+1440 topic Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви
+1440 rename Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Переименовать тему Название темы Отмена Сохранить
+1440 topics Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви
+JSON "1440 trash Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина "
+1440 new Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина  / Новый чат Проект Общий Витрина Доставка Афиша Название темы Необяз
+JSON "1440 workspace Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина "
+JSON "1440 memory Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина "
+1440 suggest Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина  / Предложение в память Тема решения Тип записи Требование Архитектур
+1440 curator Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина  / Куратор · Витрина Выключен Последняя проверка · — Следующая провер
+1440 ideas Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина  / Входящие идеи Проект идей Личные входящие Витрина Доставка Афиша П
+1440 idea Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина  / Новая идея Проект идеи Личные входящие Витрина Доставка Афиша Текс
+JSON "1440 releases Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина  / Релизы · Витрина Разработка v2 Сборка · 24.12.2026, 08:27 Демо v1 "
+1440 release Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Корзина  / Релизы · Витрина Демо · Выкладка v1 → v2 Изменения данных Без мигр
+JSON "1440 reports Проект Витрина Доставка Афиша Период За неделю За месяц Всё время "
+JSON "1440 nightly Проект Витрина Доставка Афиша Период За неделю За месяц Всё время "
+1440 pdf К фильтрам PDF для заказчика Витрина · Всё время Выбрано готовых о
+1440 print К фильтрам Изменить текст и снимки PDF для заказчика Витрина · Всё
+1440 report К фильтрам Чаты проекта К плану Витрина · 24 дек. 2026 г. Поиск по
+1440 visual К фильтрам Чаты проекта К плану Витрина · 24 дек. 2026 г. Поиск по / Визуальная приёмка Закрыть Страница и ширина Каталог · 390 px · v2
+1440 desktop Оба экрана Витрина Афиша Без видео 01 Витрина Task 1 · Задача в ра
+JSON "1440 standalone Рабочий стол Оба экрана Витрина Афиша Без видео 01 Витрина Task 1 "
+1440 fallback unknown
+К списку проектов
+План не найден
+390 overview Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+390 projects Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер / Проекты Закрыть Все проекты 3 В Витрина 2 Д Доставка А Афиша Отчёт
+390 decision Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер / Ответить Закрыть Витрина / Каталог весны Task 1 · Собрать подборку
+390 monitor Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+390 choose Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер / Куратор · Выбор проекта Поиск проекта Витрина Доставка Афиша Закры
+390 resources Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+JSON "390 limits К статусу За 5 часов использовано 14%, осталось 86% сброс сегодня "
+390 plans Проекты Вся очередь (3) Витрина ждёт тебя Каталог весны — выполнен
+JSON "390 plan Проекты Витрина / Каталог весны К списку проектов Task 1: Собрать "
+390 manual Проекты Витрина / Проверка каталога К списку проектов Task 1: Свер
+390 status Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+390 queue Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+390 settings Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+390 stats Работает 0 из 1 Пауза всех Продолжить все Вопросы · 1 Вопрос · Вит
+390 chat Каталог весны Витрина Темы План проекта Память Действия темы Что г
+390 messages Каталог весны Витрина Темы План проекта Память Действия темы Что г
+390 voice Каталог весны Витрина Темы План проекта Память Действия темы Что г
+JSON "390 topic Каталог весны Витрина Темы План проекта Память Действия темы Идеи "
+390 rename Каталог весны Витрина Темы План проекта Память Действия темы Идеи  / Переименовать тему Название темы Отмена Сохранить
+390 topics Назад к чату Темы Общий Витрина Доставка Афиша Новый чат Архив Кор
+390 trash Назад к чату Темы Общий Витрина Доставка Афиша Новый чат Архив Кор
+390 new Назад к чату Темы Общий Витрина Доставка Афиша Новый чат Архив Кор / Новый чат Проект Общий Витрина Доставка Афиша Название темы Необяз
+390 workspace Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато
+390 memory Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато
+390 suggest Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Предложение в память Тема решения Тип записи Требование Архитектур
+390 curator Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Куратор · Витрина Выключен Последняя проверка · — Следующая провер
+390 ideas Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Входящие идеи Проект идей Личные входящие Витрина Доставка Афиша П
+390 idea Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Новая идея Проект идеи Личные входящие Витрина Доставка Афиша Текс
+JSON "390 releases Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Релизы · Витрина Разработка v2 Сборка · 24.12.2026, 08:27 Демо v1 "
+390 release Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Релизы · Витрина Демо · Выкладка v1 → v2 Изменения данных Без мигр
+JSON "390 reports Проект Витрина Доставка Афиша Период За неделю За месяц Всё время "
+JSON "390 nightly Проект Витрина Доставка Афиша Период За неделю За месяц Всё время "
+390 pdf К фильтрам PDF для заказчика Витрина · Всё время Выбрано готовых о
+390 print К фильтрам Изменить текст и снимки PDF для заказчика Витрина · Всё
+390 report К фильтрам Чаты проекта К плану Витрина · 24 дек. 2026 г. Поиск по
+390 visual К фильтрам Чаты проекта К плану Витрина · 24 дек. 2026 г. Поиск по / Визуальная приёмка Закрыть Страница и ширина Каталог · 390 px · v2
+390 desktop Оба экрана Витрина Афиша Без видео 01 Витрина Task 1 · Задача в ра
+JSON "390 standalone Рабочий стол Оба экрана Витрина Афиша Без видео 01 Витрина Task 1 "
+390 fallback unknown
+К списку проектов
+План не найден
+exit 0
+
+=== plus1 ===
+$ node logs/od/plus.mjs (initial navigation)
+Chromium 156.0.8078.4
+1440 menu Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+1440 menu Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+1440 missing Проекты unknown К списку проектов План не найден Вся очередь (3) В
+1440 obsolete → overview, gone → notice → projects, plan+answer → decision
+1440 materials К фильтрам Чаты проекта К плану Витрина · 24 дек. 2026 г. Поиск по
+1440 report → plan → report
+JSON "1440 continue Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Продолжить в новом чате В новый чат перейдут согласованная сводка "
+[] Пульт
+Обзор
+Чат
+План
+Статус
+Отчёты
+Рабочий стол
+ПРОЕКТЫ
+Все проекты
+3
+В
+Витрина
+2
+Д
+Доставка
+А
+Афиша
+Идеи, лимиты, чат
+Чат
+ожидает
+Темы
+Общий
+Витрина
+Доставка
+Афиша
+Новый чат
+Архив
+Корзина
+Общий
+Витрина
+Каталог весны
+Доставка
+
+Тем пока нет
+
+Афиша
+
+Тем пока нет
+
+Каталог весны
+Витрина
+Темы
+План проекта
+Память
+Действия темы
+
+Что готово для новой витрины?
+⋯
+
+Поиск по цвету и размеру готов. Для главной осталось выбрать каталог.
+
+Подборка	Позиции
+Весна	24
+Зима	16
+⋯
+Проверь поиск на телефоне
+Позиция 1 · Проект занят
+Отменить ожидание
+
+Контекст · Нет данных
+
+Отправить
+План
+Память проекта
+Отчёты проекта
+Идеи
+Релизы
+Куратор
+Свернуть
+Витрина
+План проекта
+Выберите план
+Поиск по каталогу
+Каталог весны
+Проверка каталога
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 3500ms exceeded.
+Call log:
+JSON "\u001b[2m  - waiting for getByRole('button', { name: 'Удалить чат', exact: true }).first()\u001b[22m"
+
+    at /var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/plus.mjs:63:65 {
+  log: [
+    "  - waiting for getByRole('button', { name: 'Удалить чат', exact: true }).first()"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.3
+exit 1
+
+=== plus2 ===
+$ node logs/od/plus.mjs (topic → delete)
+Chromium 156.0.8078.4
+JSON "1440 continue Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Продолжить в новом чате В новый чат перейдут согласованная сводка "
+1440 remove Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Удалить чат История, сессия и вложения попадут в корзину на 30 дне
+1440 backup Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Восстановить память из копии Карточки и история редакций в выбранн
+1440 import Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Предпросмотр импорта Файлы проекта Укажите относительные пути к RE
+[] 	Позиции
+Весна	24
+Зима	16
+⋯
+Проверь поиск на телефоне
+Позиция 1 · Проект занят
+Отменить ожидание
+
+Контекст · Нет данных
+
+Отправить
+План
+Память проекта
+Отчёты проекта
+Идеи
+Релизы
+Куратор
+Свернуть
+Витрина
+Область памяти
+Проект
+Общие предпочтения
+Поиск в памяти
+Тип
+Все типы
+Требование
+Архитектура
+Дизайн
+Инфраструктура
+Решение
+Проблема
+Предпочтение
+Статус
+Все статусы
+Предложение
+Подтверждено
+Требует проверки
+Устарело
+Новое предложение
+Скачать копию
+Восстановить из копии
+Предпросмотр импорта
+search
+
+Добавлен поиск по цвету и размеру.
+
+Предложение
+
+Решение
+
+ready.progress.md
+Исправить
+Заменить
+Подтвердить правило
+На проверку
+Устарело
+Закрепить
+Удалить карточку
+Входящие идеи
+Проект идей
+Личные входящие
+Витрина
+Доставка
+Афиша
+Поиск по тексту
+Фильтр по тегу
+Архив
+Новая идея
+Обновить
+Входящие
+
+Добавить подборки по сезону 1440
+
+Открыть идею
+
+Закрыть
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 3500ms exceeded.
+Call log:
+JSON "\u001b[2m  - waiting for getByRole('button', { name: 'Черновик плана', exact: true }).first() to be visible\u001b[22m"
+
+    at /var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/plus.mjs:59:212 {
+  log: [
+    "  - waiting for getByRole('button', { name: 'Черновик плана', exact: true }).first() to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.3
+exit 1
+
+=== parse ===
+$ node logs/od/check390.mjs (script generation)
+file:///var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/check390.mjs:2
+import {assignNext[390]finishWorkerRun} from '../../lib/queue.mjs';
+                  ^
+
+SyntaxError: Unexpected token '['
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:25)
+
+Node.js v22.23.3
+exit 1
+
+=== check390 ===
+$ node logs/od/check390.mjs
+Chromium 156.0.8078.4
+390 menu Сейчас 0 из 1 исполнителей Сейчас нет активных задач Дальше в очер
+390 missing Проекты unknown К списку проектов План не найден Вся очередь (3) В
+390 obsolete → overview, gone → notice → projects, plan+answer → decision
+390 materials К фильтрам Чаты проекта К плану Витрина · 24 дек. 2026 г. Поиск по
+390 report → plan → report
+exit 0
+
+=== plus ===
+$ node logs/od/plus.mjs (open saved idea, chat modals, desktop)
+Chromium 156.0.8078.4
+1440 detail Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Идея Назад к списку В архив Разобрать с планировщиком Черновик пла
+1440 draft Темы Общий Витрина Доставка Афиша Новый чат Архив Корзина Общий Ви / Черновик плана Назад к списку Назад к идее Заголовок плана Шаги, п
+1440 watch Рабочий стол Витрина Без видео 01 Витрина Task 1 · Задача в работе
+1440 control Рабочий стол Витрина Без видео Выйти Витрина Вы управляете Агент н
+1440 keys Рабочий стол Витрина Без видео Выйти Витрина Вы управляете Агент н
+JSON "390 continue Каталог весны Витрина Темы План проекта Память Действия темы Идеи  / Продолжить в новом чате В новый чат перейдут согласованная сводка "
+390 remove Каталог весны Витрина Темы План проекта Память Действия темы Идеи  / Удалить чат История, сессия и вложения попадут в корзину на 30 дне
+390 backup Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Восстановить память из копии Карточки и история редакций в выбранн
+390 import Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Предпросмотр импорта Файлы проекта Укажите относительные пути к RE
+390 detail Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Идея Назад к списку В архив Разобрать с планировщиком Черновик пла
+390 draft Назад к чату План Память проекта Отчёты проекта Идеи Релизы Курато / Черновик плана Назад к списку Назад к идее Заголовок плана Шаги, п
+390 watch Рабочий стол Витрина Без видео 01 Витрина Task 1 · Задача в работе
+390 control Рабочий стол Витрина Без видео Выйти Витрина Вы управляете Агент н
+390 keys Рабочий стол Витрина Без видео Выйти Витрина Вы управляете Агент н
+exit 0
+
+=== studio ===
+$ python3 logs/od/studio.py write
+health 0.27.3 True
+pult-plan redesign-existing-projects user:design-system
+pult-all redesign-existing-projects user:design-system
+pult-plan index.html 53a34bb71f47a10a8f675acaee32005a0d4396e6329f1343c1ab7b3e6ac1e906 unchanged
+pult-plan DESIGN.md 9695dcd24b84c2289d53715384a8973f317e2feb12f9ecd66469a5b609daedba unchanged
+pult-all DESIGN.md 4272 bytes 9e256078ef0c8d0e363480cff6cca659ac614dcb9cdb572d252e45037a341cac = readback = export
+pult-all index.html 168603 bytes e5e7794ddee46cfce0479efc2aae5f63162091ddec5a23a46d8892375fc81817 = readback = export
+files [('index.html', 168603), ('DESIGN.md', 4272)]
+exit 0
+
+=== smoke ===
+$ node --test logs/od/smoke.mjs
+TAP version 13
+# catalog 74 [ [ 'Inter', 'loaded' ], [ 'Inter', 'loaded' ] ]
+# Subtest: OpenDesign export → Chromium · 50 routes + extra states
+ok 1 - OpenDesign export → Chromium · 50 routes + extra states
+  ---
+  duration_ms: 1860.320793
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2870.688887
+exit 0
+
+=== layout ===
+$ node --test logs/od/layout.mjs
+TAP version 13
+# 1440 overview {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":69}
+# 1440 projects {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 menu {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 choose {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 curator {"issues":[],"contrast":5.96,"min":44,"len":40.1,"controls":66}
+# 1440 monitor {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 decision {"issues":[],"contrast":5.96,"min":44,"len":37.8,"controls":67}
+# 1440 plans {"issues":[],"contrast":5.96,"min":44,"len":40.4,"controls":58}
+# 1440 plan {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":62}
+# 1440 manual {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":55}
+# 1440 missing {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":54}
+# 1440 chat {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":70}
+# 1440 messages {"issues":[],"contrast":5.96,"min":44,"len":39.4,"controls":64}
+# 1440 voice {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 topics {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 new {"issues":[],"contrast":5.96,"min":44,"len":40.1,"controls":65}
+# 1440 topic {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 rename {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 continue {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 remove {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":62}
+# 1440 trash {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 workspace {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":67}
+# 1440 memory {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":67}
+# 1440 suggest {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 backup {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 import {"issues":[],"contrast":5.96,"min":44,"len":37.5,"controls":65}
+# 1440 ideas {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 idea {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 detail {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 draft {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 releases {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 release {"issues":[],"contrast":5.96,"min":44,"len":38.2,"controls":62}
+# 1440 status {"issues":[],"contrast":5.96,"min":44,"len":38.5,"controls":69}
+# 1440 queue {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 settings {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 stats {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 resources {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 limits {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 reports {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 nightly {"issues":[],"contrast":5.96,"min":44,"len":40.5,"controls":62}
+# 1440 report {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 materials {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 visual {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":61}
+# 1440 pdf {"issues":[],"contrast":5.96,"min":44,"len":40.4,"controls":61}
+# 1440 print {"issues":[],"contrast":5.96,"min":44,"len":40.9,"controls":59}
+# 1440 desktop {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 standalone {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":15}
+# 1440 watch {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":19}
+# 1440 control {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":20}
+# 1440 keys {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":22}
+# 1440 auto {"issues":[],"contrast":5.96,"min":44,"len":40.8,"controls":63}
+# 1440 external {"issues":[],"contrast":5.96,"min":44,"len":39.1,"controls":54}
+# 1440 launch {"issues":[],"contrast":5.96,"min":44,"len":39.7,"controls":54}
+# 1440 exclude {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 discussion {"issues":[],"contrast":5.96,"min":44,"len":40.5,"controls":65}
+# 1440 message {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 attach {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 stream {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 rule {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 publish {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 merge {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 diff {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 rollback {"issues":[],"contrast":5.96,"min":44,"len":40.8,"controls":62}
+# 1440 unknown {"issues":[],"contrast":5.96,"min":44,"len":36.8,"controls":62}
+# 1440 journal {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 history {"issues":[],"contrast":5.96,"min":44,"len":38,"controls":63}
+# 1440 ask {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 options {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 accept {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 old {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 zoom {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 note {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":61}
+# 1440 take {"issues":[],"contrast":5.96,"min":44,"len":39.9,"controls":15}
+# 1440 disconnect {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":14}
+# measured 74 modes 4 failures 0
+# Subtest: Пульт · ширина 1440
+ok 1 - Пульт · ширина 1440
+  ---
+  duration_ms: 4682.552338
+  type: 'test'
+  ...
+# 390 overview {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":41}
+# 390 projects {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 menu {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 choose {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 curator {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 monitor {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 decision {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 plans {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 plan {"issues":[],"contrast":5.96,"min":44,"len":24.3,"controls":42}
+# 390 manual {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 missing {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":34}
+# 390 chat {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":42}
+# 390 messages {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 voice {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 topics {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 new {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 topic {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 rename {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 continue {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 remove {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 trash {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 workspace {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 memory {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 suggest {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 backup {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 import {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 ideas {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 idea {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 detail {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 draft {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 releases {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 release {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":34}
+# 390 status {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":41}
+# 390 queue {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 settings {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":38}
+# 390 stats {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 resources {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 limits {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 reports {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 nightly {"issues":[],"contrast":5.96,"min":44,"len":25.4,"controls":38}
+# 390 report {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 materials {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 visual {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 pdf {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 print {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":35}
+# 390 desktop {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":35}
+# 390 standalone {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":15}
+# 390 watch {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":19}
+# 390 control {"issues":[],"contrast":5.96,"min":44,"len":23,"controls":20}
+# 390 keys {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":22}
+# 390 auto {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 external {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 launch {"issues":[],"contrast":5.96,"min":44,"len":23.6,"controls":34}
+# 390 exclude {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":34}
+# 390 discussion {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":37}
+# 390 message {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 attach {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 stream {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 rule {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":35}
+# 390 publish {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 merge {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 diff {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 rollback {"issues":[],"contrast":5.96,"min":44,"len":23,"controls":34}
+# 390 unknown {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 journal {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 history {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":35}
+# 390 ask {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 options {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 accept {"issues":[],"contrast":5.96,"min":44,"len":23.8,"controls":35}
+# 390 old {"issues":[],"contrast":5.96,"min":44,"len":23.6,"controls":35}
+# 390 zoom {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 note {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 take {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":15}
+# 390 disconnect {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":14}
+# measured 74 modes 4 failures 0
+# Subtest: Пульт · ширина 390
+ok 2 - Пульт · ширина 390
+  ---
+  duration_ms: 4909.003133
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10853.538185
+exit 0
+
+=== readback ===
+$ python3 logs/od/studio.py write
+health 0.27.3 True
+pult-plan redesign-existing-projects user:design-system
+pult-all redesign-existing-projects user:design-system
+pult-plan index.html 53a34bb71f47a10a8f675acaee32005a0d4396e6329f1343c1ab7b3e6ac1e906 unchanged
+pult-plan DESIGN.md 9695dcd24b84c2289d53715384a8973f317e2feb12f9ecd66469a5b609daedba unchanged
+pult-all DESIGN.md 4272 bytes 9e256078ef0c8d0e363480cff6cca659ac614dcb9cdb572d252e45037a341cac = readback = export
+pult-all index.html 169663 bytes 8d3e690f7f98d3870cc6a595b0c44d061af01e8319bf68273182ed5c3e265dd7 = readback = export
+files [('index.html', 169663), ('DESIGN.md', 4272)]
+exit 0
+
+=== focused ===
+$ SCENES=decision,chat,overview,control,rollback,plan node --test logs/od/layout.mjs
+TAP version 13
+# 1440 overview {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":69}
+# 1440 decision {"issues":[],"contrast":5.96,"min":44,"len":37.8,"controls":67}
+# 1440 plan {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":62}
+# 1440 chat {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":70}
+# 1440 control {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":20}
+# 1440 rollback {"issues":[],"contrast":5.96,"min":44,"len":39,"controls":62}
+# measured 6 modes 4 failures 0
+# Subtest: Пульт · ширина 1440
+ok 1 - Пульт · ширина 1440
+  ---
+  duration_ms: 1317.13651
+  type: 'test'
+  ...
+# 390 overview {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":41}
+# 390 decision {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 plan {"issues":[],"contrast":5.96,"min":44,"len":24.3,"controls":42}
+# 390 chat {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":42}
+# 390 control {"issues":[],"contrast":5.96,"min":44,"len":23,"controls":20}
+# 390 rollback {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":34}
+# measured 6 modes 4 failures 0
+# Subtest: Пульт · ширина 390
+ok 2 - Пульт · ширина 390
+  ---
+  duration_ms: 1155.630831
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3583.606268
+exit 0
+
+=== render ===
+$ node --test logs/od/smoke.mjs
+TAP version 13
+# catalog 74 [ [ 'Inter', 'loaded' ], [ 'Inter', 'loaded' ] ]
+# Subtest: OpenDesign export → Chromium · 50 routes + extra states
+ok 1 - OpenDesign export → Chromium · 50 routes + extra states
+  ---
+  duration_ms: 1705.350877
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2794.839479
+exit 0
+
+=== dimensions ===
+$ node --test logs/od/layout.mjs
+TAP version 13
+# 1440 overview {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":69}
+# 1440 projects {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 menu {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 choose {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 curator {"issues":[],"contrast":5.96,"min":44,"len":40.1,"controls":66}
+# 1440 monitor {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 decision {"issues":[],"contrast":5.96,"min":44,"len":37.8,"controls":67}
+# 1440 plans {"issues":[],"contrast":5.96,"min":44,"len":40.4,"controls":58}
+# 1440 plan {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":62}
+# 1440 manual {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":55}
+# 1440 missing {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":54}
+# 1440 chat {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":70}
+# 1440 messages {"issues":[],"contrast":5.96,"min":44,"len":39.4,"controls":64}
+# 1440 voice {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 topics {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 new {"issues":[],"contrast":5.96,"min":44,"len":40.1,"controls":65}
+# 1440 topic {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 rename {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 continue {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 remove {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":62}
+# 1440 trash {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 workspace {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":67}
+# 1440 memory {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":67}
+# 1440 suggest {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 backup {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 import {"issues":[],"contrast":5.96,"min":44,"len":37.5,"controls":65}
+# 1440 ideas {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 idea {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 detail {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 draft {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 releases {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 release {"issues":[],"contrast":5.96,"min":44,"len":38.2,"controls":62}
+# 1440 status {"issues":[],"contrast":5.96,"min":44,"len":38.5,"controls":69}
+# 1440 queue {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 settings {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":66}
+# 1440 stats {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 resources {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 limits {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 reports {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 nightly {"issues":[],"contrast":5.96,"min":44,"len":40.5,"controls":62}
+# 1440 report {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 materials {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 visual {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":61}
+# 1440 pdf {"issues":[],"contrast":5.96,"min":44,"len":40.4,"controls":61}
+# 1440 print {"issues":[],"contrast":5.96,"min":44,"len":40.9,"controls":59}
+# 1440 desktop {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 standalone {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":15}
+# 1440 watch {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":19}
+# 1440 control {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":20}
+# 1440 keys {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":22}
+# 1440 auto {"issues":[],"contrast":5.96,"min":44,"len":40.8,"controls":63}
+# 1440 external {"issues":[],"contrast":5.96,"min":44,"len":39.1,"controls":54}
+# 1440 launch {"issues":[],"contrast":5.96,"min":44,"len":39.7,"controls":54}
+# 1440 exclude {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 discussion {"issues":[],"contrast":5.96,"min":44,"len":40.5,"controls":65}
+# 1440 message {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":64}
+# 1440 attach {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 stream {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 rule {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 publish {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 merge {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 diff {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 rollback {"issues":[],"contrast":5.96,"min":44,"len":39,"controls":62}
+# 1440 unknown {"issues":[],"contrast":5.96,"min":44,"len":36.8,"controls":62}
+# 1440 journal {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 history {"issues":[],"contrast":5.96,"min":44,"len":38,"controls":63}
+# 1440 ask {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":63}
+# 1440 options {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":65}
+# 1440 accept {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 old {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":59}
+# 1440 zoom {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":62}
+# 1440 note {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":61}
+# 1440 take {"issues":[],"contrast":5.96,"min":44,"len":39.9,"controls":15}
+# 1440 disconnect {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":14}
+# measured 74 modes 4 failures 0
+# Subtest: Пульт · ширина 1440
+ok 1 - Пульт · ширина 1440
+  ---
+  duration_ms: 4565.194613
+  type: 'test'
+  ...
+# 390 overview {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":41}
+# 390 projects {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 menu {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 choose {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 curator {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 monitor {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 decision {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 plans {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 plan {"issues":[],"contrast":5.96,"min":44,"len":24.3,"controls":42}
+# 390 manual {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 missing {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":34}
+# 390 chat {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":42}
+# 390 messages {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 voice {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 topics {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 new {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 topic {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 rename {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 continue {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 remove {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 trash {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 workspace {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 memory {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 suggest {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 backup {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 import {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 ideas {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 idea {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 detail {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 draft {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 releases {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 release {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":34}
+# 390 status {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":41}
+# 390 queue {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 settings {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":38}
+# 390 stats {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 resources {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 limits {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 reports {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 nightly {"issues":[],"contrast":5.96,"min":44,"len":25.4,"controls":38}
+# 390 report {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":39}
+# 390 materials {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 visual {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 pdf {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 print {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":35}
+# 390 desktop {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":35}
+# 390 standalone {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":15}
+# 390 watch {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":19}
+# 390 control {"issues":[],"contrast":5.96,"min":44,"len":23,"controls":20}
+# 390 keys {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":22}
+# 390 auto {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 external {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 launch {"issues":[],"contrast":5.96,"min":44,"len":23.6,"controls":34}
+# 390 exclude {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":34}
+# 390 discussion {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":37}
+# 390 message {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":36}
+# 390 attach {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 stream {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 rule {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":35}
+# 390 publish {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 merge {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 diff {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 rollback {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":34}
+# 390 unknown {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":34}
+# 390 journal {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 history {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":35}
+# 390 ask {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":35}
+# 390 options {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 accept {"issues":[],"contrast":5.96,"min":44,"len":23.8,"controls":35}
+# 390 old {"issues":[],"contrast":5.96,"min":44,"len":23.6,"controls":35}
+# 390 zoom {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":38}
+# 390 note {"issues":[],"contrast":5.96,"min":44,"len":22.9,"controls":37}
+# 390 take {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":15}
+# 390 disconnect {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":14}
+# measured 74 modes 4 failures 0
+# Subtest: Пульт · ширина 390
+ok 2 - Пульт · ширина 390
+  ---
+  duration_ms: 4711.15222
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10317.257327
+exit 0
+
+=== shots ===
+$ SHOTS=1 node --test logs/od/layout.mjs
+TAP version 13
+# 1440 overview {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":23}
+# 1440 projects {"issues":[],"contrast":5.96,"min":44,"len":34.3,"controls":20}
+# 1440 menu {"issues":[],"contrast":5.96,"min":44,"len":26.4,"controls":19}
+# 1440 choose {"issues":[],"contrast":5.96,"min":44,"len":29.6,"controls":20}
+# 1440 curator {"issues":[],"contrast":5.96,"min":44,"len":40.1,"controls":20}
+# 1440 monitor {"issues":[],"contrast":5.96,"min":44,"len":26.8,"controls":20}
+# 1440 decision {"issues":[],"contrast":5.96,"min":44,"len":37.8,"controls":21}
+# 1440 plans {"issues":[],"contrast":5.96,"min":44,"len":40.4,"controls":18}
+# 1440 plan {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":22}
+# 1440 manual {"issues":[],"contrast":5.96,"min":44,"len":35.9,"controls":15}
+# 1440 missing {"issues":[],"contrast":5.96,"min":44,"len":36,"controls":14}
+# 1440 chat {"issues":[],"contrast":5.96,"min":44,"len":35.9,"controls":24}
+# 1440 messages {"issues":[],"contrast":5.96,"min":44,"len":39.4,"controls":18}
+# 1440 voice {"issues":[],"contrast":5.96,"min":44,"len":34.8,"controls":19}
+# 1440 topics {"issues":[],"contrast":5.96,"min":44,"len":24.7,"controls":20}
+# 1440 new {"issues":[],"contrast":5.96,"min":44,"len":40.1,"controls":19}
+# 1440 topic {"issues":[],"contrast":5.96,"min":44,"len":26.4,"controls":20}
+# 1440 rename {"issues":[],"contrast":5.96,"min":44,"len":16.5,"controls":17}
+# 1440 continue {"issues":[],"contrast":5.96,"min":44,"len":35.1,"controls":17}
+# 1440 remove {"issues":[],"contrast":5.96,"min":44,"len":40.3,"controls":16}
+# 1440 trash {"issues":[],"contrast":5.96,"min":44,"len":22.2,"controls":16}
+# 1440 workspace {"issues":[],"contrast":5.96,"min":44,"len":29.9,"controls":21}
+# 1440 memory {"issues":[],"contrast":5.96,"min":44,"len":29.7,"controls":21}
+# 1440 suggest {"issues":[],"contrast":5.96,"min":44,"len":27.9,"controls":18}
+# 1440 backup {"issues":[],"contrast":5.96,"min":44,"len":30.7,"controls":17}
+# 1440 import {"issues":[],"contrast":5.96,"min":44,"len":37.5,"controls":19}
+# 1440 ideas {"issues":[],"contrast":5.96,"min":44,"len":28.3,"controls":20}
+# 1440 idea {"issues":[],"contrast":5.96,"min":44,"len":31.6,"controls":20}
+# 1440 detail {"issues":[],"contrast":5.96,"min":44,"len":30.2,"controls":18}
+# 1440 draft {"issues":[],"contrast":5.96,"min":44,"len":28.2,"controls":19}
+# 1440 releases {"issues":[],"contrast":5.96,"min":44,"len":25.9,"controls":19}
+# 1440 release {"issues":[],"contrast":5.96,"min":44,"len":38.2,"controls":16}
+# 1440 status {"issues":[],"contrast":5.96,"min":44,"len":38.5,"controls":23}
+# 1440 queue {"issues":[],"contrast":5.96,"min":44,"len":30.5,"controls":20}
+# 1440 settings {"issues":[],"contrast":5.96,"min":44,"len":33.6,"controls":20}
+# 1440 stats {"issues":[],"contrast":5.96,"min":44,"len":25,"controls":19}
+# 1440 resources {"issues":[],"contrast":5.96,"min":44,"len":33.4,"controls":18}
+# 1440 limits {"issues":[],"contrast":5.96,"min":44,"len":33.3,"controls":17}
+# 1440 reports {"issues":[],"contrast":5.96,"min":44,"len":24.7,"controls":19}
+# 1440 nightly {"issues":[],"contrast":5.96,"min":44,"len":40.5,"controls":19}
+# 1440 report {"issues":[],"contrast":5.96,"min":44,"len":31,"controls":20}
+# 1440 materials {"issues":[],"contrast":5.96,"min":44,"len":26.5,"controls":16}
+# 1440 visual {"issues":[],"contrast":5.96,"min":44,"len":26,"controls":18}
+# 1440 pdf {"issues":[],"contrast":5.96,"min":44,"len":40.4,"controls":18}
+# 1440 print {"issues":[],"contrast":5.96,"min":44,"len":40.9,"controls":16}
+# 1440 desktop {"issues":[],"contrast":5.96,"min":44,"len":34.8,"controls":16}
+# 1440 standalone {"issues":[],"contrast":5.96,"min":44,"len":34.8,"controls":5}
+# 1440 watch {"issues":[],"contrast":5.96,"min":44,"len":31.6,"controls":9}
+# 1440 control {"issues":[],"contrast":5.96,"min":44,"len":30.2,"controls":10}
+# 1440 keys {"issues":[],"contrast":5.96,"min":44,"len":30,"controls":12}
+# 1440 auto {"issues":[],"contrast":5.96,"min":44,"len":40.8,"controls":17}
+# 1440 external {"issues":[],"contrast":5.96,"min":44,"len":39.1,"controls":14}
+# 1440 launch {"issues":[],"contrast":5.96,"min":44,"len":39.7,"controls":14}
+# 1440 exclude {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":16}
+# 1440 discussion {"issues":[],"contrast":5.96,"min":44,"len":40.5,"controls":19}
+# 1440 message {"issues":[],"contrast":5.96,"min":44,"len":21.2,"controls":18}
+# 1440 attach {"issues":[],"contrast":5.96,"min":44,"len":26.8,"controls":16}
+# 1440 stream {"issues":[],"contrast":5.96,"min":44,"len":23.9,"controls":17}
+# 1440 rule {"issues":[],"contrast":5.96,"min":44,"len":32.1,"controls":17}
+# 1440 publish {"issues":[],"contrast":5.96,"min":44,"len":27.3,"controls":16}
+# 1440 merge {"issues":[],"contrast":5.96,"min":44,"len":30.1,"controls":17}
+# 1440 diff {"issues":[],"contrast":5.96,"min":44,"len":25.5,"controls":17}
+# 1440 rollback {"issues":[],"contrast":5.96,"min":44,"len":39,"controls":16}
+# 1440 unknown {"issues":[],"contrast":5.96,"min":44,"len":36.8,"controls":16}
+# 1440 journal {"issues":[],"contrast":5.96,"min":44,"len":32.1,"controls":17}
+# 1440 history {"issues":[],"contrast":5.96,"min":44,"len":38,"controls":17}
+# 1440 ask {"issues":[],"contrast":5.96,"min":44,"len":30.9,"controls":17}
+# 1440 options {"issues":[],"contrast":5.96,"min":44,"len":27.6,"controls":19}
+# 1440 accept {"issues":[],"contrast":5.96,"min":44,"len":33.3,"controls":16}
+# 1440 old {"issues":[],"contrast":5.96,"min":44,"len":32.1,"controls":16}
+# 1440 zoom {"issues":[],"contrast":5.96,"min":44,"len":26.4,"controls":19}
+# 1440 note {"issues":[],"contrast":5.96,"min":44,"len":27.9,"controls":18}
+# 1440 take {"issues":[],"contrast":5.96,"min":44,"len":39.9,"controls":5}
+# 1440 disconnect {"issues":[],"contrast":5.96,"min":44,"len":35.1,"controls":4}
+# measured 74 modes 1 failures 0
+# Subtest: Пульт · ширина 1440
+ok 1 - Пульт · ширина 1440
+  ---
+  duration_ms: 10675.817323
+  type: 'test'
+  ...
+# 390 overview {"issues":[],"contrast":5.96,"min":44,"len":21.2,"controls":16}
+# 390 projects {"issues":[],"contrast":5.96,"min":44,"len":20.1,"controls":13}
+# 390 menu {"issues":[],"contrast":5.96,"min":44,"len":19.9,"controls":12}
+# 390 choose {"issues":[],"contrast":5.96,"min":44,"len":19.5,"controls":13}
+# 390 curator {"issues":[],"contrast":5.96,"min":44,"len":21.8,"controls":13}
+# 390 monitor {"issues":[],"contrast":5.96,"min":44,"len":18.4,"controls":13}
+# 390 decision {"issues":[],"contrast":5.96,"min":44,"len":21.1,"controls":14}
+# 390 plans {"issues":[],"contrast":5.96,"min":44,"len":20.2,"controls":13}
+# 390 plan {"issues":[],"contrast":5.96,"min":44,"len":24.3,"controls":17}
+# 390 manual {"issues":[],"contrast":5.96,"min":44,"len":20.6,"controls":10}
+# 390 missing {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":9}
+# 390 chat {"issues":[],"contrast":5.96,"min":44,"len":21.9,"controls":17}
+# 390 messages {"issues":[],"contrast":5.96,"min":44,"len":21.9,"controls":11}
+# 390 voice {"issues":[],"contrast":5.96,"min":44,"len":19.4,"controls":12}
+# 390 topics {"issues":[],"contrast":5.96,"min":44,"len":16.2,"controls":13}
+# 390 new {"issues":[],"contrast":5.96,"min":44,"len":21,"controls":12}
+# 390 topic {"issues":[],"contrast":5.96,"min":44,"len":21,"controls":13}
+# 390 rename {"issues":[],"contrast":5.96,"min":44,"len":16.5,"controls":10}
+# 390 continue {"issues":[],"contrast":5.96,"min":44,"len":20.2,"controls":10}
+# 390 remove {"issues":[],"contrast":5.96,"min":44,"len":19.3,"controls":9}
+# 390 trash {"issues":[],"contrast":5.96,"min":44,"len":22.2,"controls":9}
+# 390 workspace {"issues":[],"contrast":5.96,"min":44,"len":19.2,"controls":14}
+# 390 memory {"issues":[],"contrast":5.96,"min":44,"len":20.9,"controls":14}
+# 390 suggest {"issues":[],"contrast":5.96,"min":44,"len":21.2,"controls":11}
+# 390 backup {"issues":[],"contrast":5.96,"min":44,"len":21,"controls":10}
+# 390 import {"issues":[],"contrast":5.96,"min":44,"len":19,"controls":12}
+# 390 ideas {"issues":[],"contrast":5.96,"min":44,"len":20,"controls":13}
+# 390 idea {"issues":[],"contrast":5.96,"min":44,"len":22.5,"controls":13}
+# 390 detail {"issues":[],"contrast":5.96,"min":44,"len":21.3,"controls":11}
+# 390 draft {"issues":[],"contrast":5.96,"min":44,"len":15.8,"controls":12}
+# 390 releases {"issues":[],"contrast":5.96,"min":44,"len":18.1,"controls":12}
+# 390 release {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":9}
+# 390 status {"issues":[],"contrast":5.96,"min":44,"len":19.4,"controls":16}
+# 390 queue {"issues":[],"contrast":5.96,"min":44,"len":22.4,"controls":13}
+# 390 settings {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":13}
+# 390 stats {"issues":[],"contrast":5.96,"min":44,"len":15,"controls":12}
+# 390 resources {"issues":[],"contrast":5.96,"min":44,"len":21.6,"controls":11}
+# 390 limits {"issues":[],"contrast":5.96,"min":44,"len":21.6,"controls":10}
+# 390 reports {"issues":[],"contrast":5.96,"min":44,"len":16.5,"controls":13}
+# 390 nightly {"issues":[],"contrast":5.96,"min":44,"len":25.4,"controls":13}
+# 390 report {"issues":[],"contrast":5.96,"min":44,"len":21.5,"controls":14}
+# 390 materials {"issues":[],"contrast":5.96,"min":44,"len":22.6,"controls":10}
+# 390 visual {"issues":[],"contrast":5.96,"min":44,"len":20.4,"controls":12}
+# 390 pdf {"issues":[],"contrast":5.96,"min":44,"len":20.7,"controls":12}
+# 390 print {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":10}
+# 390 desktop {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":10}
+# 390 standalone {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":5}
+# 390 watch {"issues":[],"contrast":5.96,"min":44,"len":22.1,"controls":9}
+# 390 control {"issues":[],"contrast":5.96,"min":44,"len":23,"controls":10}
+# 390 keys {"issues":[],"contrast":5.96,"min":44,"len":22.6,"controls":12}
+# 390 auto {"issues":[],"contrast":5.96,"min":44,"len":21.2,"controls":10}
+# 390 external {"issues":[],"contrast":5.96,"min":44,"len":20.1,"controls":9}
+# 390 launch {"issues":[],"contrast":5.96,"min":44,"len":23.6,"controls":9}
+# 390 exclude {"issues":[],"contrast":5.96,"min":44,"len":23.4,"controls":9}
+# 390 discussion {"issues":[],"contrast":5.96,"min":44,"len":23.7,"controls":12}
+# 390 message {"issues":[],"contrast":5.96,"min":44,"len":21.2,"controls":11}
+# 390 attach {"issues":[],"contrast":5.96,"min":44,"len":17.9,"controls":9}
+# 390 stream {"issues":[],"contrast":5.96,"min":44,"len":20.7,"controls":10}
+# 390 rule {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":10}
+# 390 publish {"issues":[],"contrast":5.96,"min":44,"len":18.2,"controls":9}
+# 390 merge {"issues":[],"contrast":5.96,"min":44,"len":18.5,"controls":10}
+# 390 diff {"issues":[],"contrast":5.96,"min":44,"len":21.2,"controls":10}
+# 390 rollback {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":9}
+# 390 unknown {"issues":[],"contrast":5.96,"min":44,"len":21.5,"controls":9}
+# 390 journal {"issues":[],"contrast":5.96,"min":44,"len":17.2,"controls":10}
+# 390 history {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":10}
+# 390 ask {"issues":[],"contrast":5.96,"min":44,"len":22.6,"controls":10}
+# 390 options {"issues":[],"contrast":5.96,"min":44,"len":21.1,"controls":12}
+# 390 accept {"issues":[],"contrast":5.96,"min":44,"len":23.8,"controls":10}
+# 390 old {"issues":[],"contrast":5.96,"min":44,"len":23.6,"controls":10}
+# 390 zoom {"issues":[],"contrast":5.96,"min":44,"len":19.5,"controls":13}
+# 390 note {"issues":[],"contrast":5.96,"min":44,"len":19.3,"controls":12}
+# 390 take {"issues":[],"contrast":5.96,"min":44,"len":23.3,"controls":5}
+# 390 disconnect {"issues":[],"contrast":5.96,"min":44,"len":23.2,"controls":4}
+# measured 74 modes 1 failures 0
+# Subtest: Пульт · ширина 390
+ok 2 - Пульт · ширина 390
+  ---
+  duration_ms: 7032.425593
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18784.490733
+exit 0
+
+=== plates ===
+$ node logs/od/plates.mjs
+overview overview 1282982
+projects projects 862272
+menu menu 997698
+choose choose 707881
+curator curator 784990
+monitor monitor 836103
+decision decision 818530
+plans plans 548681
+plan plan 987709
+manual manual 721750
+missing missing 548896
+chat chat 901296
+messages messages 881549
+voice voice 914787
+topics topics 768475
+new new 606634
+topic topic 865388
+rename rename 697247
+continue continue 781479
+remove remove 747669
+trash trash 704355
+workspace workspace 760842
+memory memory 931265
+suggest suggest 718175
+backup backup 842127
+import import 825471
+ideas ideas 706503
+idea idea 676926
+detail detail 734830
+draft draft 760069
+releases releases 739781
+release release 751847
+status status 834584
+queue queue 846804
+settings settings 880265
+stats stats 796970
+resources resources 789123
+limits limits 556122
+reports reports 786892
+nightly nightly 829978
+report report 720885
+materials materials 578613
+visual visual 538282
+pdf pdf 760726
+print print 487245
+desktop desktop 610188
+standalone standalone 420696
+watch watch 375845
+control control 366415
+keys keys 514154
+auto status 768062
+external manual 670733
+launch plans 501990
+exclude queue 795639
+discussion chat 865328
+message chat 844750
+attach chat 856906
+stream chat 839530
+rule memory 902144
+publish import 810576
+merge detail 721739
+diff draft 762509
+rollback release 730738
+unknown releases 705282
+journal nightly 818848
+history stats 795513
+ask status 759407
+options chat 850166
+accept report 677647
+old reports 751027
+zoom materials 577769
+note visual 539382
+take watch 322314
+disconnect standalone 350362
+exit 0
+
+=== contact ===
+$ node logs/od/contact.mjs
+0 overview projects menu choose curator monitor decision plans
+8 plan manual missing chat messages voice topics new
+16 topic rename continue remove trash workspace memory suggest
+24 backup import ideas idea detail draft releases release
+32 status queue settings stats resources limits reports nightly
+40 report materials visual pdf print desktop standalone watch
+48 control keys auto external launch exclude discussion message
+56 attach stream rule publish merge diff rollback unknown
+64 journal history ask options accept old zoom note
+72 take disconnect
+exit 0
+
+=== keyboard ===
+$ node --test logs/od/keyboard.mjs
+TAP version 13
+# focus 74 []
+# Subtest: Пульт · клавиатура и доступные названия 1440
+not ok 1 - Пульт · клавиатура и доступные названия 1440
+  ---
+  duration_ms: 7929.171962
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/keyboard.mjs:6:32'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForURL: Timeout 2500ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/#decision" until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/keyboard.mjs:22:88)
+  ...
+# focus 74 []
+# Subtest: Пульт · клавиатура и доступные названия 390
+not ok 2 - Пульт · клавиатура и доступные названия 390
+  ---
+  duration_ms: 7976.78049
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/keyboard.mjs:6:32'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForURL: Timeout 2500ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation to "**/#decision" until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-0bea5c22-b18f-44cf-8ecd-3e5763f41063/logs/od/keyboard.mjs:22:88)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16928.700866
+exit 1
+
+=== keys-final ===
+$ node --test --test-name-pattern '^Пульт · клавиатура и доступные названия (1440|390)$' logs/od/keyboard.mjs
+TAP version 13
+# focus 74 []
+# Subtest: Пульт · клавиатура и доступные названия 1440
+ok 1 - Пульт · клавиатура и доступные названия 1440
+  ---
+  duration_ms: 5844.06579
+  type: 'test'
+  ...
+# focus 74 []
+# Subtest: Пульт · клавиатура и доступные названия 390
+ok 2 - Пульт · клавиатура и доступные названия 390
+  ---
+  duration_ms: 5509.124376
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12423.145458
+exit 0
+
+=== links ===
+$ node --test logs/od/links.mjs
+TAP version 13
+# Chromium 156.0.8078.4
+# 1440 missing Проекты unknown К списку проектов План не найден Вся очередь (3) В
+# 1440 obsolete → overview, gone → notice → projects, plan+answer → decision
+# 1440 report → plan → report
+# 1440 limits → status, legacy plan → task, topic query → chat
+# 390 missing Проекты unknown К списку проектов План не найден Вся очередь (3) В
+# 390 obsolete → overview, gone → notice → projects, plan+answer → decision
+# 390 report → plan → report
+# 390 limits → status, legacy plan → task, topic query → chat
+# Subtest: logs/od/links.mjs
+ok 1 - logs/od/links.mjs
+  ---
+  duration_ms: 12924.27501
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12942.46027
+exit 0
+
+=== confirm ===
+$ python3 logs/od/studio.py
+health 0.27.3 True
+pult-plan redesign-existing-projects user:design-system
+pult-all redesign-existing-projects user:design-system
+pult-plan index.html 53a34bb71f47a10a8f675acaee32005a0d4396e6329f1343c1ab7b3e6ac1e906 unchanged
+pult-plan DESIGN.md 9695dcd24b84c2289d53715384a8973f317e2feb12f9ecd66469a5b609daedba unchanged
+pult-all DESIGN.md 4272 bytes 9e256078ef0c8d0e363480cff6cca659ac614dcb9cdb572d252e45037a341cac = readback = export
+pult-all index.html 169663 bytes 8d3e690f7f98d3870cc6a595b0c44d061af01e8319bf68273182ed5c3e265dd7 = readback = export
+files [('index.html', 169663), ('DESIGN.md', 4272)]
+exit 0
+
+=== tools.view_image · PNG inspection, SHA-256 ===
+a5be1c6e4c8bde4bb2a1e521c9f55e6a28b87ae7a5c0a0b7c0eed62aeb7790b8 overview.png
+64130e06baffb61d2834e59065bc9bec48fc364633e8095bc83cd00e1be52436 projects.png
+b1057f1839b4f772878fab7c4352019c294a3a663e9cd4e45af77068701df378 menu.png
+765cc97162525afb7ef00d2366b8bd7d756d1975f070d830cdf76a95a036b4ec choose.png
+535d0f9f1e36b83fa7ec16cc2c637360eea61c9f80f42ef47576decf0e028fe7 curator.png
+c040dd73a3e4cabcb1759a30283f8a4e7d8c12d112dae499342c766e8d9aea08 monitor.png
+b624279c8da8f2e35774f6d9e35aaf989f3f182d99400ce67edb09840daeadb2 decision.png
+c2153594e9e4d7bddce78f34418cd6d75cd174c61c34918d2d87ffd4384735f8 plans.png
+86c4343eb5fecf127f8a9e3d0c2e6a538b23c1fe4f273edd30e0acd0bb22f418 plan.png
+c1ebebf44e331ec197cf73a4da65b7a317533c23949ecae5a9e90a787815dc71 manual.png
+957b13bd6f15a32c74e9521b77067c952437744a404476e8f8c984d37fdcadca missing.png
+8a5898c7f69fe007db6c592be520fbb7192744439da594fd3e9aa007ae701ed7 chat.png
+20a91fc36bd4f3264f463600be8f9d355cc76440f1345f93e9b0e286b9952037 messages.png
+0d2f937824506b67acf0dc207e469df92290fca0968b47a151e367db4bbf9568 voice.png
+2605ebe60b20ee2b23994e9c7c85609b2b5adfed6d191e9184deecc3714ab38e topics.png
+cc8ecce3ed477998014fbe70ddf5cf6118fc239913d087cd0716a65d0939dbb6 new.png
+e95c763c0bab55d6774e08ee98fd62b6845f9373e5f84640c617866005738d55 topic.png
+bb40d07e22ef92f85eee6005743da48eaf895fbfabf748af08068098e627562e rename.png
+0cfd28d3cf228fa49bf06df403ca05f8ad7e8994b70c1ddd999e9f2ca3787f58 continue.png
+18489273531980c43b110274e96cd096b3c9c99353d50e0e81eb5e55a5b40cb1 remove.png
+55441c2948db6242e09a8878998a50f53c8e1ee9f97682ef98525d118180cfb6 trash.png
+d7aff3949337954a1087dc551625f2b21980a5f43c16962cae86ae0ed1e03fb1 workspace.png
+43f01be8418621c78ef302e1c83812c2083b9b880f37624b0a2f2d5a8f80896e memory.png
+99476a4c799633ee080f2ba065f9be0301ba139bb82767c38b5b2d65ed270563 suggest.png
+6a343681730d5784f4d671710f5d921dae66efe58380d9d57a228530c03d125b backup.png
+83684b077c073cf394dfba83820cda0336ae35575e687cb02e10c7be800689da import.png
+7230a7215a39fe2a7490c0fd2b61fc3209b7fd6ec5a0b7efa1eef7e719131da4 ideas.png
+0d172c2059292977552cfb8da61cf222780f2bf54c63203ea2ee43c17d88b6c0 idea.png
+1b6280a69abae08aa24716b8a50d62ea512b8d9f6a9b99d708838b4ad3e31b1b detail.png
+586627e6af8d23f9e896295af94b61a631ef2f7d3163e49a79f0030cc5148108 draft.png
+bec9397de97bb87440d24efa366e9f7059fc950b4c9658913a8eeb9cd219550e releases.png
+fa73bb0b40b26e46573d872d0c02aea24b7180a4ba9bf0f97b76c9bff741cd17 release.png
+40876981e5b5b5f987c4710566afbf089ab87be409927da41a6a1ef8e567fcd5 status.png
+97ca7a2e394c66dd92ef9449ed4e046df25106a5414fe1483a65952f6d9a7bf3 queue.png
+420224c7db6a4704870b88f3ba42c05fd99aa833928012a6dde298c4400dadfe settings.png
+15d01f96888febcfbfc523c9c0864700cf7242e0baef07fbcc1db074a4682bb7 stats.png
+7b86a9c03bb3086a19bf4aefa72f1b3ed616a94eca8ab03618b2442617f4f936 resources.png
+7a490926ce8138fcdc9606812d44a9025abaa1c0eff6c35c90a882752f666c55 limits.png
+ed699941880e2315a3b09d17d2c69bee604153aeabe7b666428138c0575787cd reports.png
+85d63d8e8c501397ac53267258fbdda09f50f0aba8158da208ec5ed6a6612ac2 nightly.png
+1078e080658cf9d9f302abeb5b9fe1d3e21e97cbf69c22b941b07ea145e24cf6 report.png
+aeb5681ec5c889960908adf014c95a7e7c8e23954409f6b68e04097ba79a82f1 materials.png
+84a1663d41ab38048f2fe21d0d937e6bd26570b788e9f771eeb0f596198ad927 visual.png
+e95de35c1f09583fc13d918e54c40df0e00734d505d63f81fe8d251e46a0eb52 pdf.png
+6b452481904d5fe527fa92689bf41423a836d484830c217e31b75f50d2e58c4c print.png
+786da33ca6ed409328e532cad5202c1d56bd06756a87fa31f65ef39068e7da5a desktop.png
+7fbcf8c5b748e4afdd816e393daa049bd388d752daa2580e79f8c1591770dc87 standalone.png
+4104b701d6b225aaea0778b62be100206077242f4207f9678d1faa468d7c66bc watch.png
+2453c715e6426bf5345a75dac4839f24cbc6aa93ed953780ed30030678f90a1e control.png
+5d16e418dd5e4bb68f7da26e9134975e39e85c14a0d94b170f95151e86124522 keys.png
+dedf9dd20c52ce06806df669ad0d3e530deb78afc9d35b6ef59fdc2fce933796 auto.png
+4202804d8974ff34cc565bcf0e04fc21497e53f50b7799cbbaf09acf373a3bd2 external.png
+cd418fa380c575b25d33331832fda87800bdcdabab487e4f06d2e19e0eb5a110 launch.png
+7e1c94a672ec6089c85a05de21dbba773744d9764ac5d7c499df75af546fd477 exclude.png
+774d18ff0bfce67de6713117aeb7f4985efdae7850677ca4d6ee1631895f29a6 discussion.png
+875d472712ade8aea347839f79f6f83bc63511cc6947e8db85014b8368bdc28d message.png
+19bfc5a5ee344d4a576412546be04f1fbd669cde2943ce309484dae7d93a70fa attach.png
+fae773f18fe0ad10ee7eebc10eefbcd647c88899626192e126a76f840873c2af stream.png
+477cf01624de3d777c4be13a32dad73e630be460ff4f4e0d9a99e606cb163085 rule.png
+dff7f22c586c71c4f52e0a7a23de4225307e886cee1d0867ef089eb11e77750a publish.png
+d6ffa495ccb2fe5118eb56bd2099dd92a8eca5293c7eef277d9bdfd7f21693ea merge.png
+773356482d2db1909d543b7aa2e1defcea624fee956416e4cc3b7fdcab051002 diff.png
+381fbc2c4b3a073f7600e6286a2fd60c4869f5cec9fd925312eeffb5fde3cc84 rollback.png
+fbd9e182a60d7df05b36b737383cf59795e7695bde6ae2dafa72dbb97c1c675a unknown.png
+ea8cb18dffffa07ddc5c97c1030c72ee3241f51608de10da554adcb330e6ec09 journal.png
+4d1c78d157af6c1347991accb697d1a52e8e45ca6afc203f27680c500683c0ed history.png
+6ba4d9702d7870e15d37a533aeca3c78da802665dba2c3acd98b3c59628d8eef ask.png
+3f1158b0cbc065cade92a8ddab5c7e05c153f3d448f83659fa491dd01ee6d92d options.png
+6b2099b4e45b3d289d92d1c324c51496ee871a87430251eb087e9f417b1c67a1 accept.png
+e43aa8c93e5afc39343d1c37eba140e6b7803b80ca8f8175355d5c56077dc8db old.png
+1b38888386af211506de09022d578b113b037f6e0ab5a0105a39a6dc2c2abc3a zoom.png
+67bf2c08f598f9136814c2a99d4b9f3392b551ae994f33d559e2e9273e4beaab note.png
+f0ca0088a683931da2026ef03fcc27ca47c7d1fe34dfdde972ea945298fd60a8 take.png
+0417544b34f6c42c1b88fae685a2f905dbcb87c07c22996ce2d515d30bda4ed5 disconnect.png
+
+=== Temporary test harnesses, plain text for reproduction from the project root ===
+
+--- logs/od/smoke.mjs ---
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {test} from 'node:test';
+const url=pathToFileURL('docs/design/pult-all/index.html').href;
+test('OpenDesign export → Chromium · 50 routes + extra states',async t=>{
+const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>b.close());
+const p=await b.newPage({viewport:{width:1440,height:900}}),errors=[];
+p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+await p.goto(url);await p.evaluate(()=>document.fonts.ready);
+assert.deepEqual(errors,[]);
+await p.locator('#browse').click({timeout:2000});
+const count=await p.locator('dialog[open] .directory a').count();
+console.log('catalog',count,await p.evaluate(()=>[...document.fonts].map(x=>[x.family,x.status])));
+await p.keyboard.press('Escape');
+const r=await p.evaluate(()=>{
+ const missing=[];
+ for(const id of Object.keys(menu)){if(!screens[id])missing.push(id);location.hash=id;show();
+ for(const a of document.querySelectorAll('a'))if(!Object.hasOwn(screens,a.hash.slice(1).split('/')[0]))missing.push(a.hash);
+ for(const u of document.querySelectorAll('use'))if(!document.querySelector(u.getAttribute('href')))missing.push(u.outerHTML);
+ }
+ return [Object.keys(screens).length,missing];
+});
+assert.deepEqual(r,[count,[]]);assert(count>=50);assert.deepEqual(errors,[]);
+});
+
+--- logs/od/layout.mjs ---
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {test} from 'node:test';
+import {readFileSync as read, writeFileSync as write} from 'node:fs';
+const url=pathToFileURL('docs/design/pult-all/index.html').href;
+const only=process.env.SCENES?.split(',');
+for(const width of [1440,390])test('Пульт · ширина '+width,async t=>{
+const height=width===390?844:900;
+const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>b.close());
+const p=await b.newPage({viewport:{width,height},hasTouch:width===390}),errors=[];
+p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+await p.goto(url);await p.evaluate(()=>document.fonts.ready);
+const keys=await p.evaluate(()=>Object.keys(menu));assert.equal(keys.length,74);
+const modes=process.env.SHOTS?['']:['','loading','empty','error'];
+const selected=keys.filter(k=>!only||only.includes(k));assert(selected.length>0);
+for(const key of selected){
+ const failures=await p.evaluate(({key,modes})=>{
+ const issues=new Set();let contrast=21,min=1e3,len=0,controls=0;
+ const num=x=>x.match(/[\d.]+/g).map(Number);
+ const luminance=rgb=>num(rgb).slice(0,3).reduce((a,c,i)=>a+[.2126,.7152,.0722][i]*(c<=10?c/3294.6:((c/255+.055)/1.055)**2.4),0);
+ for(const mode of modes.slice().reverse()){
+ history.replaceState(null,'','#'+key+(mode?'/'+mode:''));show();
+ const issue=s=>issues.add((mode?mode+' ':'')+s);
+ if(document.documentElement.scrollWidth>innerWidth)issue('page overflow');
+ const main=document.querySelector('main .primary');
+ if(!main)issue('no action');
+ else{const r=main.getBoundingClientRect();if(!main.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))||r.bottom>innerHeight-(innerWidth===390&&document.querySelector('nav')?63:0)||r.top<0)issue('covered '+main.textContent+' '+r.bottom)}
+ for(const n of document.querySelectorAll('#root *')){
+ if(!n.getClientRects().length||n.closest('svg')||!n.checkVisibility())continue;
+ const r=n.getBoundingClientRect();
+ const label=n.tagName+' '+n.textContent.slice(0,16);
+ if(r.left<-.5||r.right>innerWidth+.5||n.scrollWidth>n.clientWidth+1&&n.clientWidth&&getComputedStyle(n).display!=='inline')issue('width '+label+' '+n.scrollWidth+'/'+n.clientWidth);
+ if(n.matches('button,a,input,select,textarea,summary')){
+ const hit=n.closest('.choice')||n;
+ const rect=hit.getBoundingClientRect();controls++;
+ min=Math.min(min,rect.width,rect.height);if(rect.width<43.99||rect.height<43.99)issue('target '+label+' '+rect.width+'×'+rect.height)}
+ if(n.matches('p')){const range=document.createRange();range.selectNodeContents(n);for(const line of range.getClientRects())len=Math.max(len,line.width/parseFloat(getComputedStyle(n).fontSize))}
+ if(![...n.childNodes].some(c=>c.nodeType===3&&c.textContent.trim())&&!n.matches('input,textarea'))continue;
+ let bg=n;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)'&&!bg.matches('.call'))bg=bg.parentElement;
+ const back=bg?.matches('.call')?'rgb(50,39,42)':getComputedStyle(bg||document.body).backgroundColor;
+ const a=luminance(getComputedStyle(n).color),d=luminance(back),cr=(Math.max(a,d)+.05)/(Math.min(a,d)+.05);
+ contrast=Math.min(contrast,cr);if(cr<4.5)issue('contrast '+label+' '+cr);
+ }
+ if(!document.querySelector('h1')||!document.querySelector('.tag')||!document.querySelector('.lead small').textContent.includes('Дальше'))issue('goal');
+ if(!mode)for(const d of document.querySelectorAll('details'))d.open=d.hasAttribute('open');
+ }
+ return {issues:[...issues],contrast:+contrast.toFixed(2),min,len:+len.toFixed(1),controls}
+ },{key,modes});
+ console.log(width,key,JSON.stringify(failures));
+ if(failures.issues.length)errors.push([key,failures.issues]);
+ if(process.env.SHOTS&&!failures.issues.length){
+ await p.evaluate(()=>document.fonts.ready);
+ write('logs/od/base/'+key+width+'.after',await p.screenshot({animations:'disabled'}));
+ }
+}
+console.log('measured',selected.length,'modes',modes.length,'failures',errors.length);
+assert.deepEqual(errors,[]);
+});
+
+--- logs/od/keyboard.mjs ---
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {test} from 'node:test';
+const url=pathToFileURL('docs/design/pult-all/index.html').href;
+for (const width of [1440,390])test('Пульт · клавиатура и доступные названия '+width,async t=>{
+ const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>b.close());
+ const p=await b.newPage({viewport:{width,height:width===390?844:900},hasTouch:width===390}),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(r.url().startsWith('http'))errors.push(r.url())});
+ p.setDefaultTimeout(2500);await p.goto(url);await p.evaluate(()=>document.fonts.ready);
+ const keys=await p.evaluate(()=>Object.keys(menu));assert.equal(keys.length,74);
+ for(const key of keys){
+ await p.evaluate(key=>{history.replaceState(null,'','#'+key);show()},key);
+ const action=p.locator('main .primary').first();
+ await action.focus();
+ const result=await action.evaluate(n=>{const r=n.getBoundingClientRect();return [n===document.activeElement,n.matches(':focus-visible'),n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),n.tabIndex>=0]});
+ if(!result.every(Boolean))errors.push([key,result]);
+ const unlabeled=await p.evaluate(()=>[...document.querySelectorAll('#root :is(a,button,summary)')].filter(n=>n.getClientRects().length&&n.checkVisibility()&&!n.innerText.trim()&&!n.ariaLabel).map(n=>n.outerHTML));
+ if(unlabeled.length)errors.push([key,unlabeled]);
+ }
+ console.log('focus',keys.length,errors);
+ await p.goto(url+'#overview');await p.locator('main a.primary[href="#decision"]').waitFor();await p.locator('main .primary').press('Enter');await p.waitForURL(url+'#decision');await p.locator('main button.primary').waitFor();
+ await p.locator('main .primary').press('Enter');await p.locator('#notice[open]').waitFor();await p.keyboard.press('Escape');
+ await p.locator('#browse').press('Enter');await p.locator('dialog[open] [href="#auto"]').press('Enter');await p.waitForURL(url+'#auto');await p.getByText('Повтор проверки',{exact:true}).first().waitFor();
+ assert.match(await p.locator('main').innerText(),/Отвечать не нужно/);
+ assert.deepEqual(errors,[]);
+});
+
+--- logs/od/links.mjs ---
+import {panel} from '../../test/fixtures/system-curator-panel.mjs';
+import {assignNext,finishWorkerRun} from '../../lib/queue.mjs';
+import {completeReport} from '../../lib/report-events.mjs';
+import {planIdFor} from '../../lib/plan-id.mjs';
+import {writeFileSync as write,readFileSync as read} from 'node:fs';
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {PNG} from 'pngjs';
+const end=[], t={after:f=>end.unshift(f)};
+const at=new Date().toISOString(),name='Витрина',plan='plan.md',taskId='Task 1',q='Какой каталог показать на главной?';
+try{
+const f=await panel(t,{desktop:true,names:[name,'Доставка','Афиша'], serverOptions:{limitsFetch:async()=>({week:{percent:31,resetsAt:at},fiveHour:{percent:14,resetsAt:at}})}});
+const {url,cfg,path,put,state,authorization}=f;
+const [planId]=state().queue;
+put(name+'/plan.md','# Каталог весны\n\n### Task 1: Собрать подборку\n- [ ] Выбрать источник\n- [ ] Сверить цены\n\n### Task 2: Сверстать карточки\n- [ ] Проверить ширину\n');
+put(name+'/check.md','# Проверка каталога\n\n### Task 1: [manual] Сверить карточку\n- [ ] Откройте каталог и сравните цену\n- [ ] Проверьте фотографию\n');
+const run=assignNext(cfg,state().version,{planId,taskId,revision:'abc',tmpDir:path('test')},new Date(),{host:()=>({slots:1})});
+const decisionId=run.events.at(-1).runId;
+finishWorkerRun(cfg,decisionId,{kind:'needs-decision',question:q,decision:{reason:'В двух списках различаются цены.',recommendation:{text:'Весна',rationale:'Цены уже сверены'},alternatives:[{text:'Зима',consequence:'Нужна новая сверка'}]}});
+const target={projectDir:cfg.projectDir,planPath:'ready.md',progressPath:'ready.progress.md'};
+put(name+'/ready.md','# Поиск по каталогу\n### Task 1: Фильтры\n- [x] Сверить работу поиска\n');
+for(const i of [0,1]){const pic=new PNG({width:390,height:360});for(let y=0;y<360;y++)for(let x=0;x<390;x++){const c=y<50?[46,38,81]:x>18&&x<372&&y>74&&y<130?[103,77,164]:x%185>18&&x<370&&y>158&&y<317?i?[65,158,145]:[112,92,144]:[25,22,36];pic.data.set([...c,255],4*(390*y+x))}write(path(name+'/'+i+'.png'),PNG.sync.write(pic))}
+const block={version:1,planId:planIdFor(target),at,results:[{key:'search',text:'Добавлен поиск по цвету и размеру.'}],checks:[],findings:[],nextSteps:[],links:[0,1].map(i=>({text:i?'После':'До',href:i+'.png'})),deployments:[],visuals:[{page:'Каталог',width:390,build:'v2',before:0,after:1}],client:{results:['Добавлен поиск по цвету и размеру.'],nextSteps:[]}};
+put(name+'/ready.progress.md','```report-result\n'+JSON.stringify(block)+'\n```\n');
+const report=completeReport(cfg,target,{completedAt:at});
+const api=async (route,b)=>{let r=await fetch(f.tcp+'api/'+route,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{});assert(r.ok,route);return r.json()};
+const {projectId}=(await api('chats')).projects.find(x=>x.name===name);
+const {chatId}=await api('chats',{projectId,title:'Каталог весны'});
+write(path('state/web/chats/'+chatId+'/history.jsonl'),[{role:'user',text:'Что готово для новой витрины?'},{role:'assistant',text:'Поиск по цвету и размеру готов. Для главной осталось выбрать каталог.\n\n| Подборка | Позиции |\n| --- | --- |\n| Весна | 24 |\n| Зима | 16 |'}].map(x=>JSON.stringify(x)).join('\n')+'\n');
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});end.unshift(()=>browser.close());
+console.log('Chromium',browser.version());
+for(const width of [1440,390]){
+ const mobile=width===390, p=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,extraHTTPHeaders:{authorization}});
+ p.setDefaultTimeout(3500);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const here=s=>p.locator(s).first(),btn=s=>p.getByRole('button',{name:s,exact:true}).first(),click=s=>here(s).click(),pause=()=>p.waitForTimeout(210),close=()=>p.keyboard.press('Escape');
+ const go=async s=>{await p.goto(url+s);await pause()};
+ const shot=async(id,s,scroll=false)=>{if(s){await here(s).waitFor();if(scroll)await here(s).evaluate(n=>n.scrollIntoView({block:'start'}))}
+ await pause(); await p.evaluate(()=>document.fonts.ready);
+ console.log(width,id,await p.locator('section.active,dialog[open],#desktop').evaluateAll(ns=>ns.map(n=>n.innerText.trim().replace(/\s+/g,' ').slice(0,66)).join(' / ')));assert.deepEqual(errors,[]);
+ await p.screenshot({path:'logs/od/base/'+id+width+'.jpg',quality:98,animations:'disabled'})};
+ await p.route('**/*',async r=>{
+ const u=new URL(r.request().url()),a=u.pathname.slice(6);if(!u.href.startsWith(url))return r.abort();
+ const json=j=>r.fulfill({json:j});
+ if(a==='api/status')return json({text:'Витрина · ждёт ответа',stats:'Всего 12 запусков\nУспешно 10 · Повтор 1 · В работе 1'});
+ if(a==='api/overview'||a==='api/reports/summary'){const resp=await r.fetch(),data=await resp.json();if(a==='api/overview')Object.assign(data,{resources:{status:'ok',loadPerCpu:.5,memoryMiB:1024,diskGiB:20},limits:{status:'ok',items:[{name:'Демо',active:true,week:{remainingPercent:69}}]}});else data.nightly={rows:[{id:'one',cutoff:at,branch:'main',status:'failed',revision:'a15e23b',reason:'Один тест не прошёл',plans:['plan.md'],stages:[{name:'suite-0',ms:2100,code:1,location:'Поиск'}]}]};return json(data)}
+ if(a==='api/server-metrics'){const history=Array.from({length:80},(_,i)=>({at:new Date(Date.now()-(79-i)*2000).toISOString(),cpuPercent:36+Math.sin(i*.22)*17+i%8,loadPerCpu:.3,memory:{totalBytes:8*2**30,availableBytes:3*2**30},disk:{totalBytes:80*2**30,availableBytes:64*2**30},swap:{totalBytes:0,usedBytes:0},network:{rxKiBps:12+i%10,txKiBps:3}}));return json({latest:history.at(-1),history,cursor:'x',reset:true,workers:{busy:1,total:2}})}
+ if(a==='api/chat/queue')return json({chatId,projectId,items:[{requestId:'sample',queueId:'first',createdAt:at,position:1,status:'waiting',text:'Проверь поиск на телефоне',images:[],reason:'Проект занят'}],receipts:[]});
+ if(a==='api/voice')return json({...Object.fromEntries(u.searchParams),cursor:+u.searchParams.get('cursor'),original:'Покажи весну',cleaned:'Покажи весеннюю коллекцию.'});
+ if(a==='api/control/releases')return json({environments:[{environment:'demo',verified:{version:'v1',source:'Стенд',at},deploy:{action:'deploy',from:'v1',to:'v2',dataChanges:'Без миграции',backup:'Снимок v1',recovery:'Возврат к v1'}},{environment:'prod'}],operations:[],reports:[],development:{version:'v2',source:'Сборка',at}});
+ if(a==='api/desktop/view'||a.startsWith('api/desktop/assets/')){const file=a.endsWith('view')?'desktop-view.html':a.split('/').pop();return r.fulfill({body:read('web/'+file),contentType:file.endsWith('mjs')?'text/javascript':file.endsWith('css')?'text/css':'text/html; charset=utf-8'})}
+ if(a==='api/desktop/session')return json({csrf:'stand'});
+ if(a==='api/desktop')return json({screens:[name,'Афиша'].map((project,i)=>({runKey:'stand'+i,project,taskId,available:false,startedAt:at,role:'view'}))});
+ return r.continue()});
+ try{
+ await go('#tab=obsolete');await here('#tab-overview.active').waitFor();await click('#menu-btn:visible,#overview-settings:visible');await here('#menu').waitFor();
+ await go('#tab=plan&project=unknown&plan=gone.md');await p.getByText('План не найден',{exact:true}).waitFor();await shot('missing');await btn('К списку проектов').click();await here('#projects li').waitFor();
+ await go('#'+new URLSearchParams({tab:'plan',project:name,plan,task:taskId,planId,answer:decisionId}));await here('#decision-dialog[open] textarea').waitFor();await close();
+ console.log(width,'obsolete → overview, gone → notice → projects, plan+answer → decision');
+ await go('#report='+report.id);await p.getByText('Снимки и ссылки',{exact:true}).click();await here('#report-card-content .report-image').waitFor();
+ await click('#report-show-plan');await here('#report-plan-return button').waitFor();await click('#report-plan-return button');await here('#report-back').waitFor();console.log(width,'report → plan → report');
+ await go('#tab=limits');await here('#limits .limit').waitFor();assert.equal(await here('[aria-current=location]').getAttribute('data-tab'),'status');
+ await go('#'+new URLSearchParams({tab:'plan',project:name,plan,task:taskId}));await here('#worker-plan .task').waitFor();
+ assert.match(await here('#worker-plan').innerText(),/Собрать подборку/);
+ await go('?'+new URLSearchParams({projectId,chatId}));await here('#chat-scroll .msg').waitFor();assert.match(await here('#chat-title').innerText(),/Каталог весны/);
+ console.log(width,'limits → status, legacy plan → task, topic query → chat');assert.deepEqual(errors,[]);
+ }catch(e){console.error(errors,await p.locator('body').innerText().then(x=>x.slice(-850)));throw e}finally{await p.close()}
+}
+}finally{for(const cleanup of end)await cleanup()}
