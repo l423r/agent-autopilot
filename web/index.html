@@ -123,6 +123,36 @@
   .md .img-gone { display: inline-block; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); color: var(--muted); font-size: 14px; }
 
   .composer { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); }
+  #chat-questions { flex-basis: 100%; min-width: 0; }
+  #chat-questions-toggle { color: var(--warn); padding-inline: 10px; }
+  #chat-question-links { max-height: min(120px, calc(var(--chat-height, 100dvh) * .22)); overflow-y: auto; margin: 4px 0;
+    border-inline-start: 2px solid var(--line); padding-inline: 8px; }
+  #chat-question-links a { display: flex; align-items: center; min-height: 44px; padding: 6px;
+    overflow-wrap: anywhere; }
+  .chat-question { width: min(100%, 560px); min-width: 0; margin-block: 8px; padding: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel);
+    overflow-wrap: anywhere; scroll-margin-block: 8px; }
+  #msgs > .chat-question { margin-block: 0; }
+  .chat-question h3 { margin: 0; font-size: 16px; }
+  .chat-question p { margin: 6px 0; }
+  .question-delivery { color: var(--muted); font-size: 13px; }
+  .question-delivery:is([data-status=open], [data-status=not_sent], [data-status=unconfirmed]) { color: var(--warn); }
+  .question-delivery[data-status=acknowledged] { color: var(--ok); }
+  .question-chosen { white-space: pre-wrap; }
+  .question-fields { display: grid; gap: 6px; min-inline-size: 0; border: 0; padding: 0; margin: 8px 0 0; }
+  .question-fields legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .chat-question [hidden], #chat-quote[hidden] { display: none; }
+  .question-fields .btn { justify-self: start; }
+  .question-option { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px;
+    border: 1px solid var(--control-line); border-radius: var(--radius-control); cursor: pointer; }
+  .question-option:has(input:checked) { border-color: var(--accent); background: var(--panel2); }
+  .question-option input { margin: 0; flex: none; accent-color: var(--accent); }
+  .question-option span { min-width: 0; }
+  .question-fields textarea { font-size: 16px; resize: vertical; }
+  .msg:has(.chat-question) { width: min(100%, 600px); }
+  .question-markdown > :first-child { margin-top: 0; }
+  .question-markdown > :last-child { margin-bottom: 0; }
+  @media (max-width: 480px) { .msg:has(.chat-question) { max-width: 100%; } }
   #steer-notice { flex-basis: 100%; padding: 0; }
   .steer-delivery { margin-top: 4px; font-size: 13px; line-height: 19px; white-space: normal; }
   .attach { flex: none; min-width: 44px; padding: 0; cursor: pointer; }
@@ -1442,6 +1472,11 @@
           <button id="queue-retry" class="btn ghost" type="button" hidden>Сверить ожидание</button>
         </div>
       </div>
+      <div id="chat-questions" hidden>
+        <button id="chat-questions-toggle" class="btn ghost" type="button" aria-controls="chat-question-links" aria-expanded="false"></button>
+        <nav id="chat-question-links" aria-label="Вопросы без ответа" hidden></nav>
+      </div>
+      <button id="chat-quote" class="btn ghost" type="button" hidden>Цитировать выделенное</button>
       <div id="steer-notice" class="workspace-status" role="status"></div>
       <label class="attach"><svg class="pult-icon" aria-hidden="true"><use href="#icon-paperclip"></use></svg><input type="file" id="file-input" aria-label="Прикрепить картинку" accept="image/*" multiple></label>
       <button id="voice-mic" class="btn ghost" type="button" aria-label="Диктовать" aria-controls="voice-panel" aria-expanded="false" title="Диктовать" disabled><svg class="pult-icon" aria-hidden="true"><use href="#icon-mic"></use></svg></button>
@@ -2683,13 +2718,129 @@ function paintMarkdown(node, text) {
   node.innerHTML = renderMarkdown(splitSuggestion(text).body, { chat: selected });
 }
 
+const chatQuestions = new Map();
+const questionCards = new Map();
+let questionUpdate = 0;
+
+function mergeQuestions(questions, observed = ++questionUpdate) {
+  for (const question of questions ?? []) {
+    const saved = chatQuestions.get(question.questionId);
+    if (!saved || saved.observed <= observed)
+      chatQuestions.set(question.questionId, { question, observed });
+  }
+}
+
+function questionsFor(run) {
+  return Array.from(chatQuestions.values(), row => row.question)
+    .filter(question => question.runId === run)
+    .sort((a, b) => a.start - b.start || a.index - b.index);
+}
+
+function paintQuestionText(node, text, questions) {
+  // A range belongs to the whole item, even when it contains several questions.
+  let start = 0;
+  let end = -1;
+  let index = 0;
+  const place = child => {
+    if (node.childNodes[index] !== child) node.insertBefore(child, node.childNodes[index] ?? null);
+    index++;
+  };
+  const markdown = text => {
+    if (!text.trim()) return;
+    const candidate = node.childNodes[index];
+    const part = candidate?.classList?.contains('question-markdown') ? candidate : el('div', 'question-markdown');
+    if (part.markdown !== text) {
+      paintMarkdown(part, text);
+      part.markdown = text;
+    }
+    place(part);
+  };
+  for (const question of questions) {
+    if (question.end > text.length) continue;
+    if (question.end !== end) {
+      if (question.start < start) continue;
+      markdown(text.slice(start, question.start));
+      start = end = question.end;
+    }
+    place(questionCard(question));
+  }
+  markdown(text.slice(start));
+  while (node.childNodes.length > index) node.lastChild.remove();
+}
+
+function showOrphanQuestions(keepStream) {
+  const anchors = new Map();
+  for (const entry of renderedEntries) {
+    const anchor = $('message-' + entry.id);
+    if (anchor) anchors.set(entry.runId, anchor);
+  }
+  for (const { question } of chatQuestions.values()) {
+    if (keepStream && question.runId === runId) continue;
+    const anchor = anchors.get(question.runId);
+    if (!anchor) continue;
+    const card = questionCard(question);
+    if (!card.isConnected) {
+      anchor.after(card);
+      anchors.set(question.runId, card);
+    }
+  }
+}
+
+function paintWaitingQuestions() {
+  const waiting = Array.from(chatQuestions.values(), row => row.question)
+    .filter(q => ['open', 'not_sent'].includes(questionStatus(q)) && questionCards.get(q.questionId)?.isConnected);
+  const panel = $('chat-questions');
+  const toggle = $('chat-questions-toggle');
+  const links = $('chat-question-links');
+  panel.hidden = !waiting.length;
+  if (panel.hidden) toggleWaitingQuestions(false);
+  const title = 'Ждут ответа · ' + waiting.length;
+  if (toggle.textContent !== title) toggle.textContent = title;
+  const ids = waiting.map(q => q.questionId).join(',');
+  if (links.dataset.questions === ids) return;
+  links.dataset.questions = ids;
+  links.replaceChildren(...waiting.map(q => {
+    const link = el('a', 'workspace-link', q.title);
+    link.href = '#chat-question-' + q.questionId;
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      const card = questionCards.get(q.questionId);
+      toggleWaitingQuestions(false);
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'start' });
+    });
+    return link;
+  }));
+}
+
+function toggleWaitingQuestions(open) {
+  $('chat-question-links').hidden = !open;
+  $('chat-questions-toggle').setAttribute('aria-expanded', String(open));
+}
+$('chat-questions-toggle').addEventListener('click', () => toggleWaitingQuestions($('chat-question-links').hidden));
+$('chat-questions').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || $('chat-question-links').hidden) return;
+  event.preventDefault();
+  $('chat-questions-toggle').focus();
+  toggleWaitingQuestions(false);
+});
+
+function clearQuestions() {
+  chatQuestions.clear();
+  questionCards.clear();
+  toggleWaitingQuestions(false);
+  clearChatQuote();
+}
+
 const steerDelivery = {
   queued: 'Отправляется', pending: 'Отправляется', acknowledged: 'Передано агенту',
   unconfirmed: 'Доставка не подтверждена', not_sent: 'Не отправлено',
 };
 
 function messageBubble(entry) {
-  const n = bubble(entry.kind === 'steer' ? 'user' : entry.role, entry.text, entry.at, entry.images);
+  const questions = entry.role === 'assistant' ? questionsFor(entry.runId) : [];
+  const n = bubble(entry.kind === 'steer' ? 'user' : entry.role, questions.length ? '' : entry.text, entry.at, entry.images);
+  if (questions.length) paintQuestionText(n, entry.text, questions);
   if (entry.kind === 'steer' && Object.hasOwn(steerDelivery, entry.status))
     n.append(el('div', 'meta steer-delivery', steerDelivery[entry.status]));
   if (!entry.id) return n;
@@ -2714,6 +2865,8 @@ function messageBubble(entry) {
 }
 
 function renderHistory(entries, keepStream = false) {
+  const focus = document.activeElement;
+  const focusedQuestion = focus?.closest('.chat-question');
   msgs.replaceChildren();
   if (!entries.length) msgs.append(el('div', 'empty', displayedChat?.run
     ? 'Задайте вопрос о запуске или приложите снимок.'
@@ -2722,11 +2875,18 @@ function renderHistory(entries, keepStream = false) {
   if (!keepStream) streamBubble = null;
   paintSteerDraft();
   if (streamBubble) msgs.append(streamBubble);
+  showOrphanQuestions(keepStream);
+  paintWaitingQuestions();
+  if (focusedQuestion?.isConnected) {
+    (focus.matches(':disabled') || !focus.getClientRects().length ? focusedQuestion : focus).focus({ preventScroll: true });
+  }
   const last = entries.at(-1);
-  setSuggestion(last?.role === 'assistant' ? splitSuggestion(last.text).suggestion : null);
+  setSuggestion(last?.role === 'assistant' && !questionsFor(last.runId).length
+    ? splitSuggestion(last.text).suggestion : null);
 }
 
 function setBusy(on, available = false) {
+  const reflow = busy !== on;
   busy = on;
   canSteer = Boolean(on && available && runId);
   $('steer-btn').classList.toggle('hidden', !canSteer);
@@ -2735,8 +2895,10 @@ function setBusy(on, available = false) {
   // Keep the text in place until history replaces it. Removing it here
   // collapses a long reply and clamps the reader's scroll position.
   if (!on) streamBubble?.classList.remove('streaming');
+  refreshQuestionCards();
   updateSuggestion();
   updateSend();
+  if (reflow) autosize();
 }
 
 // The planner's likely next message: the field's placeholder and a one-tap button above it.
@@ -2773,8 +2935,11 @@ function paintStream() {
     msgs.append(streamBubble);
   }
   // Hide the service line while it is still arriving: any unfinished `<!--` tail.
-  const shown = splitSuggestion(streamText).body.replace(/(^|\n)[ \t]*<!--[^\n]*$/, '');
-  paintMarkdown(streamBubble, shown);
+  const shown = streamText.replace(/(^|\n)[ \t]*<!--[^\n]*$/, '');
+  const questions = questionsFor(runId);
+  if (questions.length) paintQuestionText(streamBubble, shown, questions);
+  else paintMarkdown(streamBubble, shown);
+  paintWaitingQuestions();
   $('typing').classList.toggle('on', !streamText);
   if (stick) toBottom();
 }
@@ -2899,6 +3064,7 @@ function stateFor(scope) {
     topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
       edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: saved.version ?? 0,
       runRequest: saved.runRequest, queueRequest: saved.queueRequest, queueCancel: saved.queueCancel, recovered: saved.recovered ?? [],
+      questionDrafts: readSession('questions:' + key, {}),
       attachments: (saved.images ?? []).map(image => savedAttachment(scope, image)) });
   }
   return topicStates.get(key);
@@ -2988,6 +3154,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   source = null;
   historyLoad++;
   selected = target;
+  clearQuestions();
   followingChatEnd = false;
   browseProject = target.projectId;
   $('topic-project').value = browseProject;
@@ -3302,6 +3469,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
   if (!scope) return;
   const request = ++historyLoad;
   const observedRun = runUpdate;
+  const observedQuestions = questionUpdate;
   try {
     let h = await api(chatPath('history', scope));
     if (!current(scope) || request !== historyLoad) return;
@@ -3309,7 +3477,8 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       while (!h.entries.some(e => e.id === messageId) && h.nextBefore) {
         const earlier = await api(chatPath('history', scope, { before: h.nextBefore }));
         if (!current(scope) || request !== historyLoad) return;
-        h = { ...h, entries: [...earlier.entries, ...h.entries], nextBefore: earlier.nextBefore };
+        h = { ...h, entries: [...earlier.entries, ...h.entries],
+          questions: [...(earlier.questions ?? []), ...(h.questions ?? [])], nextBefore: earlier.nextBefore };
       }
     }
     if (historyNotice && $('chat-notice').firstChild === historyNotice) chatNotice('');
@@ -3323,6 +3492,8 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     if (!olderEntries.length) nextBefore = h.nextBefore;
     if (messageId || olderEntries.length) olderEntries = [...entries.values()];
     renderedEntries = [...entries.values()];
+    mergeQuestions(h.questions, observedQuestions);
+    reconcileQuestionDrafts(scope, h.questions);
     if (stateFor(scope).steerRequest) renderedEntries.some(entry => reconcileSteer(scope, entry));
     if (observedRun === runUpdate) {
       if (runId !== h.runId) {
@@ -3339,7 +3510,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     displayOrigin(h);
     displayDecisionDiscussion(h, scope, request);
     displayContext(h, scope);
-    if (busy && streamText && !streamBubble) queuePaint();
+    if (busy && streamText) queuePaint();
     if (messageId) {
       const match = document.getElementById('message-' + messageId);
       if (match) {
@@ -3357,11 +3528,12 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     refreshTopicMenu();
   } catch (error) {
     if (!current(scope) || request !== historyLoad) return;
-    if (error.status === 404 || displayedChat?.run && [401, 403].includes(error.status)) {
+    if (error.status === 404 || (displayedChat?.run || chatQuestions.size) && [401, 403].includes(error.status)) {
       const take = voiceTakes.get(keyOf(scope));
       if (take) dismissVoice(take);
       source?.close();
-      if (displayedChat?.run) {
+      if (displayedChat?.run || chatQuestions.size) {
+        clearQuestions();
         $('chat-context').replaceChildren();
         renderedEntries = [];
         olderEntries = [];
@@ -3385,6 +3557,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
 
 $('older').addEventListener('click', async () => {
   const scope = selected, before = nextBefore;
+  const observedQuestions = questionUpdate;
   const button = $('older');
   button.disabled = true;
   try {
@@ -3394,7 +3567,10 @@ $('older').addEventListener('click', async () => {
     olderEntries = [...earlier.entries, ...renderedEntries];
     renderedEntries = olderEntries;
     nextBefore = earlier.nextBefore;
+    mergeQuestions(earlier.questions, observedQuestions);
     msgs.prepend(...earlier.entries.map(messageBubble));
+    showOrphanQuestions(busy);
+    paintWaitingQuestions();
     button.classList.toggle('hidden', !nextBefore);
     scroller.scrollTop += scroller.scrollHeight - height;
   } catch (error) {
@@ -3423,6 +3599,13 @@ function connect(scope = selected) {
       streamBubble?.remove();
       streamBubble = null;
     }
+    if (d.busy && runId !== d.runId) {
+      // A new turn makes unanswered prompts from the preceding turn stale.
+      mergeQuestions(Array.from(chatQuestions.values(), row => row.question)
+        .filter(q => q.runId !== d.runId && ['open', 'not_sent'].includes(q.status))
+        .map(q => ({ ...q, status: 'stale' })));
+    }
+    mergeQuestions(d.questions);
     runId = d.runId;
     streamText = d.text ?? '';
     setBusy(d.busy, d.canSteer);
@@ -3439,10 +3622,25 @@ function connect(scope = selected) {
     if (!live() || d.runId !== runId) return;
     runUpdate++;
     setBusy(busy, d.canSteer);
+    // A reply sent as a new message is acknowledged when that turn accepts input.
+    if (d.canSteer && Array.from(chatQuestions.values(), row => row.question).some(q =>
+      q.runId !== runId && (q.status === 'sending' || stateFor(scope).questionDrafts[q.questionId]?.uncertain)))
+      loadHistory({ scope });
+  });
+  stream.addEventListener('questions', ev => {
+    if (!live()) return;
+    const d = JSON.parse(ev.data);
+    if (d.runId !== runId) return;
+    mergeQuestions(d.questions);
+    queuePaint();
   });
   stream.addEventListener('steer', ev => {
     if (!live()) return;
-    const { entry } = JSON.parse(ev.data);
+    const { entry, question } = JSON.parse(ev.data);
+    if (question) {
+      mergeQuestions([question]);
+      refreshQuestionCards();
+    }
     reconcileSteer(scope, entry);
     loadHistory({ scope });
   });
@@ -3465,6 +3663,224 @@ function connect(scope = selected) {
 }
 
 const input = $('input');
+const questionDelivery = {
+  open: 'Ждёт ответа', sending: 'Отправляется', acknowledged: 'Передано агенту',
+  not_sent: 'Не отправлено', unconfirmed: 'Доставка не подтверждена', stale: 'Вопрос устарел',
+};
+
+function questionDraft(scope, question) {
+  const drafts = stateFor(scope).questionDrafts;
+  const { questionId, answer } = question;
+  return drafts[questionId] ??= {
+    choice: answer?.optionIndex ?? (answer?.text ? 'own' : question.options.length ? null : 'own'),
+    own: answer?.text ?? '', comment: answer?.comment ?? '',
+  };
+}
+
+function saveQuestionDrafts(scope) {
+  const drafts = Object.entries(stateFor(scope).questionDrafts).map(([id, { sending, ...saved }]) => [id, saved]);
+  writeSession('questions:' + keyOf(scope), Object.fromEntries(drafts));
+}
+
+function questionStatus(question) {
+  const draft = questionDraft(selected, question);
+  if (!['open', 'not_sent'].includes(question.status)) return question.status;
+  return draft.sending ? 'sending' : draft.uncertain ? 'unconfirmed'
+    : draft.error && question.status === 'open' ? 'not_sent' : question.status;
+}
+
+function questionRoute(question) {
+  if (!displayedChat || displayedChat.run || topicFor(selected)?.archived) return null;
+  if (busy) return canSteer && runId === question.runId ? 'chat/steer' : null;
+  return displayedChat.version ? 'chat' : null;
+}
+
+function questionAnswer(question, draft) {
+  const { questionId } = question;
+  if (draft.choice === 'own') return draft.own.trim() ? { questionId, text: draft.own.trim() } : null;
+  if (draft.choice == null) return null;
+  const comment = draft.comment.trim();
+  return { questionId, optionIndex: draft.choice, ...(comment && { comment }) };
+}
+
+function questionCard(question) {
+  const existing = questionCards.get(question.questionId);
+  if (existing) {
+    existing.paint(question);
+    return existing;
+  }
+  const scope = selected;
+  const draft = questionDraft(scope, question);
+  const card = el('div', 'chat-question');
+  card.id = 'chat-question-' + question.questionId;
+  card.tabIndex = -1;
+  card.setAttribute('role', 'group');
+  const title = el('h3', '', question.title);
+  title.id = card.id + '-title';
+  card.setAttribute('aria-labelledby', title.id);
+
+  const delivery = el('p', 'question-delivery');
+  delivery.setAttribute('role', 'status');
+  const chosen = el('p', 'question-chosen');
+  const hint = el('p', 'meta');
+  hint.id = card.id + '-hint';
+  const fields = el('fieldset', 'question-fields');
+  const legend = el('legend', '', 'Ответ на вопрос');
+  fields.append(legend);
+  if (question.options.length) {
+    for (const [choice, text] of [...question.options.entries(), ['own', 'Свой ответ']]) {
+      const field = el('label', 'question-option');
+      const radio = el('input');
+      radio.type = 'radio';
+      radio.name = card.id;
+      radio.checked = draft.choice === choice;
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        draft.choice = choice;
+        saveQuestionDrafts(scope);
+        card.paint();
+      });
+      field.append(radio, el('span', '', text));
+      fields.append(field);
+    }
+  } else legend.hidden = true;
+  const fieldFor = (key, label) => {
+    const field = editor('textarea', draft[key], 16000);
+    field.rows = 2;
+    field.addEventListener('input', () => {
+      draft[key] = field.value;
+      saveQuestionDrafts(scope);
+      card.paint();
+    });
+    const row = labeled(label, field);
+    fields.append(row);
+    return row;
+  };
+  const comment = fieldFor('comment', 'Комментарий (необязательно)');
+  const own = fieldFor('own', 'Свой ответ');
+  const send = action('Отправить ответ', () => sendQuestionAnswer(scope, question.questionId), true);
+  send.setAttribute('aria-describedby', hint.id);
+  const check = action('Сверить доставку', () => loadHistory({ scope }));
+  fields.append(send);
+  card.append(title, delivery, chosen, fields, hint, check);
+
+  card.paint = (latest = question) => {
+    question = latest;
+    const focused = card.contains(document.activeElement);
+    const outcome = questionStatus(question);
+    const editable = ['open', 'not_sent'].includes(outcome);
+    const route = editable && questionRoute(question);
+    const answer = question.answer ?? draft.uncertain?.answer;
+    const selectedText = answer?.text ?? question.options[answer?.optionIndex];
+    const label = questionDelivery[outcome];
+    if (delivery.textContent !== label) delivery.textContent = label;
+    delivery.dataset.status = outcome;
+    fields.hidden = !editable && outcome !== 'sending';
+    fields.disabled = !editable;
+    own.hidden = draft.choice !== 'own';
+    comment.hidden = draft.choice == null || draft.choice === 'own';
+    send.disabled = !route || !questionAnswer(question, draft);
+    check.hidden = outcome !== 'unconfirmed';
+    chosen.hidden = !selectedText || editable;
+    if (selectedText) chosen.textContent = 'Ответ · ' + selectedText + (answer.comment ? '\n' + answer.comment : '');
+    const available = route === 'chat' ? 'Ответ начнёт новое сообщение в этой теме.'
+      : editable && !route ? 'Дождитесь окончания текущего ответа.' : '';
+    hint.textContent = outcome === 'unconfirmed' ? 'Сверьте историю перед повторной отправкой.'
+      : [editable && draft.error, available].filter(Boolean).join(' ');
+    hint.hidden = !hint.textContent;
+    if (focused && !card.contains(document.activeElement)) card.focus({ preventScroll: true });
+  };
+  questionCards.set(question.questionId, card);
+  card.paint();
+  return card;
+}
+
+function refreshQuestionCards() {
+  for (const [id, card] of questionCards) {
+    const question = chatQuestions.get(id)?.question;
+    if (question) card.paint(question);
+  }
+  paintWaitingQuestions();
+}
+
+async function sendQuestionAnswer(scope, id) {
+  if (!current(scope)) return;
+  const question = chatQuestions.get(id)?.question;
+  if (!question || !['open', 'not_sent'].includes(questionStatus(question))) return;
+  const route = questionRoute(question);
+  const draft = questionDraft(scope, question);
+  const answer = questionAnswer(question, draft);
+  if (!route || !answer) return;
+  const requestId = newRequestId();
+  const body = { ...pair(scope), requestId, answer,
+    ...(route === 'chat/steer' ? { runId: question.runId } : { version: displayedChat.version }) };
+  draft.sending = true;
+  draft.uncertain = { answer, messageId: question.messageId, status: question.status };
+  delete draft.error;
+  saveQuestionDrafts(scope);
+  refreshQuestionCards();
+  try {
+    const result = await api('api/' + route, body, AbortSignal.timeout(15000));
+    if (keyOf(result) !== keyOf(scope) || !result.runId ||
+        (route === 'chat/steer' && (result.runId !== body.runId || result.requestId !== requestId)))
+      throw new Error('Проверьте доставку в истории.');
+  } catch (error) {
+    if (error.status >= 400 && error.status < 500 && error.status !== 408) {
+      delete draft.uncertain;
+      draft.error = error.message;
+    }
+  } finally {
+    delete draft.sending;
+    saveQuestionDrafts(scope);
+    if (showing(scope)) {
+      refreshQuestionCards();
+      await loadHistory({ scope: selected });
+    }
+  }
+}
+
+function reconcileQuestionDrafts(scope, questions) {
+  const drafts = stateFor(scope).questionDrafts;
+  for (const question of questions ?? []) {
+    const draft = drafts[question.questionId];
+    if (!draft || !['sending', 'acknowledged', 'unconfirmed', 'not_sent', 'stale'].includes(question.status)) continue;
+    if (question.status === 'acknowledged' || question.status === 'stale') delete drafts[question.questionId];
+    else if (!draft.sending && (draft.uncertain?.status !== question.status ||
+        draft.uncertain?.messageId !== question.messageId)) delete draft.uncertain;
+  }
+  saveQuestionDrafts(scope);
+}
+
+let chatQuote = '';
+const quoteButton = $('chat-quote');
+function clearChatQuote() {
+  chatQuote = '';
+  quoteButton.hidden = true;
+}
+document.addEventListener('selectionchange', () => {
+  const selection = document.getSelection();
+  if (currentTab !== 'chat' || !displayedChat || topicFor(selected)?.archived ||
+      !msgs.contains(selection.anchorNode) || !msgs.contains(selection.focusNode) ||
+      selection.anchorNode?.parentElement?.closest('.chat-question') ||
+      selection.focusNode?.parentElement?.closest('.chat-question')) {
+    if (document.activeElement !== quoteButton) clearChatQuote();
+    return;
+  }
+  chatQuote = selection.toString().trim();
+  quoteButton.hidden = !chatQuote;
+});
+quoteButton.addEventListener('mousedown', event => event.preventDefault());
+quoteButton.addEventListener('click', () => {
+  if (!chatQuote || input.disabled) return;
+  const prefix = input.value ? input.value + '\n\n' : '';
+  if (prefix.length + 4 >= input.maxLength) return;
+  const quote = chatQuote.split('\n').map(line => '> ' + line).join('\n');
+  input.value = prefix + quote.slice(0, input.maxLength - prefix.length - 2) + '\n\n';
+  clearChatQuote();
+  input.dispatchEvent(new Event('input'));
+  input.focus();
+});
+
 function autosize() {
   input.style.height = 'auto';
   input.style.height = `${Math.min(input.scrollHeight + 2, window.innerHeight * 0.4)}px`;
@@ -3489,7 +3905,7 @@ function fitChatViewport() {
 window.visualViewport?.addEventListener('resize', fitChatViewport);
 window.visualViewport?.addEventListener('resize', () => {
   const field = document.activeElement;
-  if (field?.matches('#decision-dialog textarea') && visualViewport.scale === 1 && visualViewport.height < innerHeight)
+  if (field?.matches('#decision-dialog textarea, .chat-question textarea') && visualViewport.scale === 1 && visualViewport.height < innerHeight)
     field.scrollIntoView({ block: 'center' });
 });
 window.visualViewport?.addEventListener('scroll', fitChatViewport);

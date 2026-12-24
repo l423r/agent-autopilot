@@ -1,0 +1,72 @@
+Command: TZ=UTC node --test --test-name-pattern=карточки\ вопросов\|явный\ ответ\|обычное\ уточнение test/chat-steer-ui.test.mjs
+Environment: GOMAXPROCS=2, isolated TMPDIR (CommonJS), v22.23.3, Linux x86_64, Chromium Google Chrome for Testing 156.0.8078.4 ; source files, no build
+74462d116d18f02ea7d707d49b04beed3f227b86
+ M test/chat-steer-ui.test.mjs
+ M test/fixtures/chat-steer-workspace.mjs
+ M web/index.html
+112ce3381cba0ebee4e2150867b20197f1ba337062b71c4805fa2a7a6361c005  web/index.html
+2cf38bafb7047924977bef168e7be5c5ed7f14354d4f190926ef3f1412ad12e4  web/chat-routes.mjs
+22781ec1fa56024ebec87fefac05a2a4759ca95a9b674ad2d1a581c059c9b929  web/chat-history.mjs
+0db3d7ae553803383a87b8962b01a6fc731bc1a194bf81f78d32f192a687b0b7  test/chat-steer-ui.test.mjs
+2a2fca1a782b157dcfc4f57e0f89b50d0b14e5307d2e0cada9f150d8fc08f6af  test/fixtures/chat-steer-workspace.mjs
+TAP version 13
+# Subtest: карточки вопросов на телефоне сохраняют место, фокус и отдельные черновики
+ok 1 - карточки вопросов на телефоне сохраняют место, фокус и отдельные черновики
+  ---
+  duration_ms: 8794.280941
+  type: 'test'
+  ...
+# Subtest: явный ответ на вопрос показывает состояние доставки · gate
+ok 2 - явный ответ на вопрос показывает состояние доставки · gate
+  ---
+  duration_ms: 6783.950547
+  type: 'test'
+  ...
+# Subtest: явный ответ на вопрос показывает состояние доставки · reject
+ok 3 - явный ответ на вопрос показывает состояние доставки · reject
+  ---
+  duration_ms: 6625.444965
+  type: 'test'
+  ...
+# Subtest: явный ответ на вопрос показывает состояние доставки · lost
+ok 4 - явный ответ на вопрос показывает состояние доставки · lost
+  ---
+  duration_ms: 6479.677921
+  type: 'test'
+  ...
+# Subtest: обычное уточнение оставляет карточки открытыми и сохраняет фокус в комментарии
+not ok 5 - обычное уточнение оставляет карточки открытыми и сохраняет фокус в комментарии
+  ---
+  duration_ms: 6798.584676
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2d8eb776-1620-452d-baab-037a38ef1f88/test/chat-steer-ui.test.mjs:302:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Error: strict mode violation: getByRole('group', { name: 'Какой цвет выбрать?', exact: true }).getByText('Свой ответ', { exact: true }) resolved to 2 elements:
+        1) <span>Свой ответ</span> aka getByText('Свой ответ').first()
+        2) <span>Свой ответ</span> aka getByText('Свой ответ').nth(1)
+
+    Call log:
+    \x1b[2m  - waiting for getByRole('group', { name: 'Какой цвет выбрать?', exact: true }).getByText('Свой ответ', { exact: true })\x1b[22m
+
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-2d8eb776-1620-452d-baab-037a38ef1f88/test/chat-steer-ui.test.mjs:309:56)
+  ...
+# Subtest: явный ответ после завершения отправляется в ту же тему, старый текст можно процитировать
+ok 6 - явный ответ после завершения отправляется в ту же тему, старый текст можно процитировать
+  ---
+  duration_ms: 7198.114536
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43998.845647
+
+Exit: 1

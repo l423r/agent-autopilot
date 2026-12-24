@@ -182,3 +182,190 @@ for (const reload of [true, false]) test('квитанция без ответа
       assert.equal(w.calls('turn/steer').length, 1);
     } finally { release(); }
   });
+
+const questionTitle = 'Какой цвет выбрать?';
+const longOption = 'https://example.test/' + 'образец'.repeat(20);
+const questionItem = {
+  type: 'agentMessage', id: 'choices', delivery: 'async',
+  text: questionTitle + '\n\n- Белый\n- Синий\n- ' + longOption,
+  questions: [
+    { title: questionTitle, options: ['Белый', 'Синий', longOption] },
+    { title: 'Как обработать поверхность?', options: [] },
+  ],
+};
+const card = (page, name = questionTitle) => page.getByRole('group', { name, exact: true });
+const waiting = page => page.getByRole('button', { name: /^Ждут ответа/ });
+const sendAnswer = node => node.getByRole('button', { name: 'Отправить ответ', exact: true });
+const chatPosts = w => w.posts.filter(r => hasPath(r, 'chat') || hasPath(r, 'chat/steer'));
+
+test('карточки вопросов на телефоне сохраняют место, фокус и отдельные черновики', { timeout: 30000 }, async t => {
+  const w = await workspace(t, 'messages');
+  const message = (id, text) => ({ method: 'item/completed', params: { item: { type: 'agentMessage', id, text } } });
+  w.messages([message('intro', 'Начал'),
+    { method: 'item/completed', params: { item: questionItem } },
+    message('after', 'Продолжение проверки.\n\n' + Array.from({ length: 25 }, (_, i) => 'Наблюдение №' + i).join('\n\n'))]);
+  const page = await w.tab(w.scope, { mobile: true });
+  await w.start(page, w.scope);
+  const color = card(page);
+  const surface = card(page, questionItem.questions[1].title);
+  await page.getByText('Продолжение проверки.', { exact: true }).waitFor();
+  await color.waitFor();
+  assert.equal(await page.getByText('Синий', { exact: true }).count(), 1);
+  assert.deepEqual(await color.locator('input:checked').count(), 0);
+  assert.deepEqual(await color.evaluate(n => [n.previousElementSibling.textContent,
+    n.nextElementSibling.nextElementSibling.firstElementChild.textContent]), ['Начал', 'Продолжение проверки.']);
+  assert.match(await waiting(page).innerText(), /2/);
+  assert.equal(await button(page, 'Цитировать выделенное').count(), 0);
+  await input(page).fill('Обычный черновик');
+  await waiting(page).tap();
+  await page.getByRole('link', { name: questionTitle, exact: true }).tap();
+  assert.ok(await color.evaluate(n => n === document.activeElement));
+  assert.equal(await sendAnswer(color).isEnabled(), false);
+  await color.getByText('Синий', { exact: true }).tap();
+  await color.getByRole('textbox', { name: 'Комментарий (необязательно)' }).fill('С перламутром');
+  await surface.getByRole('textbox', { name: 'Свой ответ' }).fill('Матовая поверхность');
+  assert.equal(chatPosts(w).length, 1);
+  assert.equal(await input(page).inputValue(), 'Обычный черновик');
+  await button(page, 'Темы').tap();
+  await page.locator('#topic-project').selectOption(w.other.projectId);
+  await page.locator('#topic-list').getByRole('link', { name: 'Приёмка', exact: true }).tap();
+  await page.waitForURL(u => u.searchParams.get('chatId') === w.other.chatId);
+  await input(page).fill('Другой чат');
+  assert.equal(await waiting(page).count(), 0);
+  await page.goBack();
+  await color.waitFor();
+  await page.reload();
+  await color.waitFor();
+  assert.ok(await color.getByRole('radio', { name: 'Синий' }).isChecked());
+  assert.equal(await color.getByRole('textbox', { name: 'Комментарий (необязательно)' }).inputValue(), 'С перламутром');
+  assert.equal(await surface.getByRole('textbox', { name: 'Свой ответ' }).inputValue(), 'Матовая поверхность');
+  assert.equal(await input(page).inputValue(), 'Обычный черновик');
+  assert.ok((await input(page).boundingBox()).height <= 48);
+  assert.equal(chatPosts(w).length, 1);
+  if (process.env.CHAT_QUESTION_SCREENS) {
+    await waiting(page).tap();
+    await page.getByRole('link', { name: questionTitle, exact: true }).tap();
+    await page.screenshot({ path: process.env.CHAT_QUESTION_SCREENS + '/phone.png', animations: 'disabled' });
+  }
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: 480 });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  assert.ok(await page.locator('#composer').evaluate(n => n.getBoundingClientRect().bottom <= visualViewport.height));
+  await waiting(page).tap();
+  await page.getByRole('link', { name: questionTitle, exact: true }).tap();
+  assert.deepEqual(await color.evaluate(n => {
+    const rect = n.getBoundingClientRect();
+    const scroll = n.closest('#chat-scroll').getBoundingClientRect();
+    return [document.documentElement.scrollWidth, rect.right <= innerWidth,
+      rect.top >= scroll.top - 1 && rect.top < scroll.bottom, ...Array.from(n.querySelectorAll('label:not([hidden])'), l => l.offsetHeight >= 44)];
+  }), [390, true, true, true, true, true, true, true]);
+  if (process.env.CHAT_QUESTION_SCREENS)
+    await page.screenshot({ path: process.env.CHAT_QUESTION_SCREENS + '/phone-short.png', animations: 'disabled',
+      clip: { x: 0, y: 0, width: 390, height: 480 } });
+  await sendAnswer(color).scrollIntoViewIfNeeded();
+  assert.ok(await sendAnswer(color).evaluate(n => {
+    const { x, y, width, height } = n.getBoundingClientRect();
+    return width >= 44 && height >= 44 && n.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  }));
+  assert.equal(chatPosts(w).length, 1);
+});
+
+for (const [mode, label] of [['gate', 'Передано агенту'], ['reject', 'Не отправлено'], ['lost', 'Доставка не подтверждена']]) {
+  test('явный ответ на вопрос показывает состояние доставки · ' + mode, { timeout: 25000 }, async t => {
+    const w = await workspace(t, mode);
+    w.questionItem(questionItem);
+    const page = await w.tab(w.scope);
+    const run = await w.start(page, w.scope);
+    const [question] = (await w.get('history', w.scope)).questions;
+    const color = card(page);
+    await color.waitFor();
+    await input(page).fill('Обычный черновик');
+    await color.getByRole('radio', { name: 'Белый' }).focus();
+    await page.keyboard.press('Space');
+    assert.equal(chatPosts(w).length, 1);
+    if (mode === 'gate' && process.env.CHAT_QUESTION_SCREENS)
+      await page.screenshot({ path: process.env.CHAT_QUESTION_SCREENS + '/desktop.png', animations: 'disabled' });
+    const response = page.waitForResponse(r => hasPath(r, 'chat/steer'));
+    await sendAnswer(color).click();
+    if (mode === 'gate') {
+      await color.getByRole('status').filter({ hasText: 'Отправляется' }).waitFor();
+      assert.equal(await sendAnswer(color).isEnabled(), false);
+      w.release();
+    }
+    const { requestId, ...body } = (await response).request().postDataJSON();
+    assert.ok(requestId);
+    assert.deepEqual(body, { ...w.scope, runId: run.runId, answer: { questionId: question.questionId, optionIndex: 0 } });
+    await color.getByRole('status').filter({ hasText: label }).waitFor();
+    assert.equal(await color.getByRole('button', { name: 'Сверить доставку' }).count(), Number(mode === 'lost'));
+    assert.equal(await input(page).inputValue(), 'Обычный черновик');
+    assert.equal(chatPosts(w).length, 2);
+    if (mode === 'reject') {
+      assert.ok(await color.getByRole('radio', { name: 'Белый' }).isChecked());
+      if (process.env.CHAT_QUESTION_SCREENS)
+        await page.screenshot({ path: process.env.CHAT_QUESTION_SCREENS + '/desktop-error.png', animations: 'disabled' });
+    }
+    if (mode === 'lost') {
+      await color.getByRole('button', { name: 'Сверить доставку' }).click();
+      assert.equal(chatPosts(w).length, 2);
+    }
+  });
+}
+
+test('обычное уточнение оставляет карточки открытыми и сохраняет фокус в комментарии', { timeout: 25000 }, async t => {
+  const w = await workspace(t, 'gate');
+  w.questionItem(questionItem);
+  const a = await w.tab(w.scope);
+  const b = await w.tab(w.scope);
+  await w.start(a, w.scope);
+  const color = card(b);
+  await color.getByRole('radio', { name: 'Свой ответ', exact: true }).check();
+  await color.getByRole('textbox', { name: 'Свой ответ' }).fill('Свой вариант');
+  await color.getByText('Синий', { exact: true }).click();
+  const comment = color.getByRole('textbox', { name: 'Комментарий (необязательно)' });
+  await comment.fill('Оставить блеск');
+  await comment.press('Home');
+  await input(a).fill('Сначала сделай пробу');
+  await button(a, 'Уточнить').click();
+  await delivery(b, 'Сначала сделай пробу', 'Отправляется').waitFor();
+  w.release();
+  await delivery(b, 'Сначала сделай пробу', 'Передано агенту').waitFor();
+  assert.ok(await comment.evaluate(n => n === document.activeElement && n.selectionStart === 0));
+  assert.equal(await comment.inputValue(), 'Оставить блеск');
+  await color.getByRole('radio', { name: 'Свой ответ', exact: true }).check();
+  assert.equal(await color.getByRole('textbox', { name: 'Свой ответ' }).inputValue(), 'Свой вариант');
+  assert.match(await waiting(b).innerText(), /2/);
+  assert.equal(chatPosts(w).length, 2);
+});
+
+test('явный ответ после завершения отправляется в ту же тему, старый текст можно процитировать', { timeout: 25000 }, async t => {
+  const w = await workspace(t, 'pause');
+  w.seed(w.scope, 'Старый вопрос');
+  w.questionItem(questionItem);
+  const page = await w.tab(w.scope);
+  const run = await w.start(page, w.scope);
+  const surface = card(page, questionItem.questions[1].title);
+  await surface.getByRole('textbox', { name: 'Свой ответ' }).fill('Матовая поверхность');
+  assert.equal((await w.post('stop', { ...w.scope, runId: run.runId })).status, 200);
+  await surface.getByText('Ответ начнёт новое сообщение в этой теме.', { exact: true }).waitFor();
+  assert.equal(chatPosts(w).length, 1);
+  const h = await w.get('history', w.scope);
+  const response = page.waitForResponse(r => hasPath(r, 'chat') && r.request().method() === 'POST');
+  await sendAnswer(surface).click();
+  const reply = await response;
+  assert.equal(reply.status(), 202);
+  const { requestId, ...body } = reply.request().postDataJSON();
+  assert.ok(requestId);
+  assert.deepEqual(body, { ...w.scope, version: h.version,
+    answer: { questionId: h.questions[1].questionId, text: 'Матовая поверхность' } });
+  const obsolete = page.locator('#chat-question-' + h.questions[0].questionId);
+  await obsolete.getByRole('status').filter({ hasText: 'Вопрос устарел' }).waitFor();
+  assert.equal(await sendAnswer(obsolete).count(), 0);
+  await page.locator('#chat-question-' + h.questions[1].questionId).getByRole('status')
+    .filter({ hasText: 'Передано агенту' }).waitFor();
+  const old = history(page, 'Старый вопрос');
+  await old.evaluate(n => getSelection().selectAllChildren(n));
+  await button(page, 'Цитировать выделенное').click();
+  assert.equal(await input(page).inputValue(), '> Старый вопрос\n\n');
+  assert.equal(chatPosts(w).length, 2);
+});

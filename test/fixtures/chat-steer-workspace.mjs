@@ -101,6 +101,8 @@ async function workspace(t, mode, serve = startServer) {
     .map(JSON.parse).filter(call => call.method === method);
   return { origin, authorization, scope, other, common, tab, start, get, post, posts, calls, seed, historyFile,
     streamPrefix: text => writeFileSync(callsFile + '.prefix', text),
+    questionItem: item => writeFileSync(callsFile + '.questions', JSON.stringify(item)),
+    messages: messages => writeFileSync(callsFile + '.messages', JSON.stringify(messages)),
     release: (text = '') => writeFileSync(callsFile + '.release', text) };
 }
 
