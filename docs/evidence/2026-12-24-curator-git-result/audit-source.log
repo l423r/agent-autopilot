@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { execFileSync, execSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, resolve, sep } from 'node:path';
+import test from 'node:test';
+import { PNG } from 'pngjs';
+import { readReportResults } from './lib/report-data.mjs';
+import { reportImage } from './web/report-files.mjs';
+
+const root = process.cwd();
+const plan = 'docs/plans/2026-12-24-curator-git-recovery';
+const journal = plan + '.progress.md';
+const artifact = 'docs/curator-git-recovery-result.md';
+const e2e = 'docs/evidence/2026-12-24-curator-git-e2e';
+const review = 'docs/evidence/2026-12-24-curator-git-review';
+const planId = '92db42c50a8ba3c4972b472b8c6eaca242d47e4ad46f1c3ac47564844f02f20f';
+
+function checkLink(href, base = root) {
+  const [file, fragment] = href.split('#');
+  const path = resolve(base, file);
+  assert.ok(path.startsWith(root + sep) && statSync(path).isFile(), href);
+  if (!fragment) return;
+  const body = readFileSync(path, 'utf8');
+  const headings = [...body.matchAll(/^#+ (.+)$/gm)]
+    .map(match => match[1].toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replaceAll(' ', '-'));
+  assert.ok(headings.includes(decodeURIComponent(fragment)), href);
+}
+
+function checkTap(path, expected, jsonl = false) {
+  const raw = readFileSync(path, 'utf8');
+  const log = jsonl ? raw.trimEnd().split('\n').map(line => JSON.parse(line)).join('') : raw;
+  const summary = Object.fromEntries([...log.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$/gm)]
+    .map(([, key, count]) => [key, Number(count)]));
+  assert.deepEqual(summary, { tests: expected, pass: expected, fail: 0, cancelled: 0, skipped: 0, todo: 0 }, path);
+  assert.equal((log.match(/^ *ok \d+ - /gm) ?? []).length, expected, path);
+  assert.match(log, /\nexit=0\n$/);
+  return log;
+}
+
+test('итоговый документ ссылается на сохранившиеся материалы и подтверждённые результаты', () => {
+  assert.ok(existsSync(artifact), 'итоговый документ ещё не создан');
+  const body = readFileSync(artifact, 'utf8');
+  const checkedRevision = execFileSync('git', ['rev-parse', 'ae180d6'], { encoding: 'utf8' }).trim();
+  assert.ok(body.includes(checkedRevision));
+  for (const phrase of ['2159/2159', 'три прогона по 5/5', '14/14', '390', '1440', 'systemCurator.gitRecovery', 'выпуска']) {
+    assert.ok(body.includes(phrase), phrase);
+  }
+  const hrefs = [...body.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]);
+  assert.ok(hrefs.length >= 20);
+  for (const href of hrefs) checkLink(href, resolve(root, dirname(artifact)));
+  for (const index of [1, 2, 3]) checkTap(e2e + '/series-' + index + '.log', 5);
+  checkTap(e2e + '/service.log', 14);
+  checkTap(e2e + '/visual.log', 1);
+  const full = checkTap(review + '/full-final.jsonl', 2159, true);
+  assert.match(full, /^TMPDIR=\/var\/tmp TZ=UTC npm test$/m);
+  const digest = execSync("git ls-files -z -- . ':(exclude)docs' ':(exclude)logs' | xargs -0 sha256sum | sha256sum", { encoding: 'utf8' }).trim();
+  assert.ok(full.includes(digest), 'отслеживаемые исходники соответствуют полному прогону');
+});
+
+test('итоговый блок читается Пультом для planId запуска и адресует реальные снимки', () => {
+  const markdown = readFileSync(journal, 'utf8');
+  const parsed = readReportResults(markdown, planId);
+  assert.equal(parsed.invalid, 0);
+  assert.equal(parsed.results.length, 1, 'финальный JSON-блок для planId запуска ещё не записан');
+  assert.deepEqual(readReportResults(markdown, '0'.repeat(64)), { results: [], invalid: 0 });
+  const [result] = parsed.results;
+  assert.equal(result.planId, planId);
+  assert.ok(Date.parse(result.at) <= Date.now());
+  assert.deepEqual(result.deployments, [], 'зафиксированы испытания стенда, событий выкладки этой версии нет');
+  assert.ok(result.checks.some(check => check.status === 'passed'));
+  assert.ok(result.checks.some(check => check.status === 'skipped'));
+  for (const href of result.links.map(link => link.href)) checkLink(href);
+  for (const line of [...result.client.results, ...result.client.nextSteps]) {
+    assert.doesNotMatch(line, /[\\/`@]|[a-f0-9]{7,}|planId|runId|SHA|upstream|\b(?:Task|HEAD)\b/i);
+  }
+  const seen = new Set();
+  for (const visual of result.visuals) {
+    for (const index of [visual.after, visual.before].filter(Number.isInteger)) {
+      const image = reportImage({ projectDir: root }, { data: { result } }, String(index));
+      assert.equal(image?.type, 'image/png');
+      assert.equal(PNG.sync.read(image.bytes).width, visual.width);
+      seen.add(index);
+    }
+    assert.equal(visual.demo, undefined);
+  }
+  assert.equal(seen.size, 6);
+});
