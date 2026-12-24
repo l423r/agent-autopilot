@@ -105,11 +105,17 @@
 .history-axis {
   position: relative;
   height: 39px;
-  padding-top: 12px;
+  padding-top: 18px;
   font-size: 12px;
   color: var(--muted);
 }
-.history-axis span { position: absolute; padding-left: 5px; white-space: nowrap; }
+.history-axis span {
+  position: absolute;
+  z-index: 2;
+  padding-left: 5px;
+  white-space: nowrap;
+  background: var(--bg);
+}
 .history-guides, .history-guides span {
   position: absolute;
   inset-block: 34px 0;
@@ -119,7 +125,7 @@
 .history-guides span { inset-block-start: 0; border-left: 1px solid var(--line); }
 .history-now {
   position: absolute;
-  z-index: 3;
+  z-index: 1;
   inset-block: 0;
   width: 1px;
   background: var(--accent);
@@ -175,6 +181,8 @@
   text-align: left;
 }
 .history-mark span {
+  position: sticky;
+  left: 0;
   padding-inline: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -260,6 +268,7 @@
 .history-card-fields dd { margin: 0; }
 
 @media (max-width: 680px) {
+  .history-slot[data-kind=unknown] span { max-width: 96px; white-space: normal; }
   .history-period { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
   .history-period label { grid-column: 1; grid-row: 1; }
   #worker-history-now { grid-column: 2; grid-row: 1; }

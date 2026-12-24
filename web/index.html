@@ -9159,6 +9159,7 @@ window.addEventListener('online', () => {
   }
 });
 function refreshPanel() {
+  if (currentTab === 'worker-history') return; // History refreshes its own data and CPU archive.
   if (currentTab === 'overview') openOverview();
   else {
     loadStatus();

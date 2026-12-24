@@ -474,6 +474,7 @@ export function workerHistoryView(api, navigate) {
 
   async function load({ force = false } = {}) {
     if (!active || document.hidden) return;
+    if (!force && !navigator.onLine) return disconnect();
     if (controller && !force) return;
     const window = selectedRange(state);
     if (window.from !== range?.from || window.to !== range?.to) {
@@ -582,6 +583,7 @@ export function workerHistoryView(api, navigate) {
   retry.addEventListener('click', () => load({ force: true }));
   const resume = () => {
     if (document.hidden) controller?.abort();
+    else if (!navigator.onLine) disconnect();
     else load({ force: true });
   };
   const disconnect = () => {
