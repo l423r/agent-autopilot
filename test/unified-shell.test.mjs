@@ -110,7 +110,7 @@ test('1440×900: Обзор, Чат и исходные состояния пр�
   const direct = await context.newPage();
   await direct.goto(chatUrl);
   await direct.locator('#input').waitFor();
-  const directProject = direct.locator('nav.tabs .overview-project[aria-label="Архив"]');
+  const directProject = direct.locator('.shell-context .overview-project[aria-label="Архив"]');
   await directProject.waitFor();
   await directProject.click();
   assert.equal(await directProject.getAttribute('aria-pressed'), 'true');
@@ -155,8 +155,9 @@ test('единая шапка, порядок фокуса и меню по об
       assert.equal(await header.locator('#overview-filter-label').textContent(), 'Архив');
     } else {
       assert.equal(first.nav[1], 0);
-      assert.equal(first.nav[3], height);
-      await nav.getByRole('searchbox', { name: 'Поиск проекта' }).waitFor();
+      assert.equal(first.nav[3], 68);
+      assert.equal(first.nav[2], width);
+      await page.getByRole('searchbox', { name: 'Поиск проекта' }).waitFor();
     }
     await nav.locator('[data-tab=overview]').focus();
     for (const [id] of sections.slice(1)) {
@@ -259,11 +260,13 @@ test('ширина меню, подсказки и независимая про
   await page.goto(url);
   const nav = page.getByRole('navigation', { name: 'Разделы пульта' });
   const toggle = nav.locator('#shell-toggle');
-  const list = nav.locator('#overview-projects');
+  const sidebar = page.locator('.shell-context');
+  const list = sidebar.locator('#overview-projects');
   const settings = nav.getByRole('button', { name: 'Идеи, лимиты, чат', exact: true });
   const longProject = list.getByRole('button', { name: longName, exact: true });
   await longProject.waitFor();
   const full = await layout(page);
+  const sidebarWidth = (await sidebar.boundingBox()).width;
   await shot(page, '1440-long-project-list');
   assert.equal(await toggle.getAttribute('aria-label'), 'Свернуть меню');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
@@ -284,9 +287,9 @@ test('ширина меню, подсказки и независимая про
 
   const archive = list.getByRole('button', { name: 'Архив', exact: true });
   await archive.click();
-  const linksBox = await nav.locator('#overview-project-links').boundingBox();
-  assert.ok(linksBox.y + linksBox.height <= (await settings.boundingBox()).y,
-    'быстрые действия выбранного проекта не должны перекрывать настройки');
+  const linksBox = await sidebar.locator('#overview-project-links').boundingBox();
+  assert.ok(linksBox.y >= settingsBox.y + settingsBox.height,
+    'быстрые действия проекта остаются под верхней навигацией');
   const selectedBox = await archive.boundingBox();
   const listBox = await list.boundingBox();
   assert.ok(selectedBox.y >= listBox.y && selectedBox.y + selectedBox.height <= listBox.y + listBox.height,
@@ -296,18 +299,19 @@ test('ширина меню, подсказки и независимая про
   await toggle.focus();
   await page.keyboard.press('Enter');
   const compact = await layout(page);
-  assert.ok(compact.nav[2] < full.nav[2] / 2);
+  assert.ok((await sidebar.boundingBox()).width < sidebarWidth / 2);
+  assert.deepEqual(compact, full);
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await toggle.getAttribute('aria-label'), 'Развернуть меню');
   assert.equal(await list.isVisible(), false);
   await page.keyboard.press('Tab');
   const overview = nav.getByRole('button', { name: 'Обзор', exact: true });
   assert.equal(await overview.evaluate(node => node === document.activeElement), true);
-  await overview.locator('.shell-tooltip').waitFor();
+  assert.ok(await overview.isVisible());
   await shot(page, '1440-compact-keyboard');
   const chat = nav.getByRole('button', { name: 'Чат', exact: true });
   await chat.hover();
-  await chat.locator('.shell-tooltip').waitFor();
+  assert.ok(await chat.isVisible());
   await chat.click();
 
   await page.reload();
@@ -330,14 +334,15 @@ test('ширина меню, подсказки и независимая про
   assert.deepEqual(await close.boundingBox(), closeBox);
   await page.setViewportSize({ width: 1120, height: 730 });
   await dialog.waitFor({ state: 'hidden' });
-  assert.deepEqual(await layout(page), compact);
-  assert.equal(await nav.getByRole('button', { name: 'Фильтр проектов' })
+  const boundary = { ...full, nav: [0, 0, 1120, 68] };
+  assert.deepEqual(await layout(page), boundary);
+  assert.equal(await page.locator('.shell-context').getByRole('button', { name: 'Фильтр проектов' })
     .evaluate(node => document.activeElement === node), true);
   await toggle.click();
-  assert.deepEqual(await layout(page), full);
+  assert.deepEqual(await layout(page), boundary);
   await page.reload();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-  assert.deepEqual(await layout(page), full);
+  assert.deepEqual(await layout(page), boundary);
 });
 
 test('без локального хранилища меню остаётся полным', async t => {
@@ -387,7 +392,7 @@ test('общий фильтр в компактном меню и на теле�
   await fullSearch.fill('арх');
   const toggle = page.locator('#shell-toggle');
   await toggle.click();
-  const openProjects = nav.getByRole('button', { name: 'Фильтр проектов' });
+  const openProjects = page.locator('.shell-context').getByRole('button', { name: 'Фильтр проектов' });
   const dialog = page.getByRole('dialog', { name: 'Проекты' });
   await openProjects.focus();
   await page.keyboard.press('Enter');
@@ -413,7 +418,7 @@ test('общий фильтр в компактном меню и на теле�
   const command = await target.getAttribute('data-overview-command');
   await toggle.click();
   assert.equal(await project.count(), 0);
-  assert.equal(await nav.getByRole('button', { name: 'Архив', exact: true }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.shell-context').getByRole('button', { name: 'Архив', exact: true }).getAttribute('aria-pressed'), 'true');
   assert.equal(await target.getAttribute('data-overview-command'), command);
   await toggle.click();
   await openProjects.click();
@@ -901,4 +906,51 @@ test('Пример разметки не меняет шаги и не загр�
   assert.match(await current.innerText(), /node --test/);
   assert.equal(await current.locator('img').count(), 0);
   assert.deepEqual(images, []);
+});
+
+test('OpenDesign · навигация над контекстом на ПК и внизу на телефоне', async t => {
+  const { url, browser, authorization } = await fixture(t);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { authorization } });
+  await page.goto(url);
+  const search = page.getByRole('searchbox', { name: 'Поиск проекта' });
+  await search.waitFor();
+  const desktop = await layout(page);
+  assert.deepEqual(desktop.nav, [0, 0, 1440, 68]);
+  assert.ok((await search.boundingBox()).y >= 68);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#overview-filter').waitFor();
+  const phone = await layout(page);
+  assert.equal(phone.nav[1] + phone.nav[3], 844);
+  assert.equal(await search.isVisible(), false);
+});
+
+test('OpenDesign · План показывает загрузку и повторяет чтение того же адреса', async t => {
+  const { url, browser, authorization } = await fixture(t);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { authorization } });
+  page.setDefaultTimeout(4500);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/projects', async route => {
+    await gate;
+    await route.fulfill({ status: 503, json: { error: 'Каталог временно недоступен' } });
+  }, { times: 1 });
+  const address = url + '#' + new URLSearchParams({ tab: 'plan', project: 'Архив', plan: 'plans/main.md' });
+  await page.goto(address);
+  try {
+    await page.getByRole('status').filter({ hasText: 'Загружаю планы…' }).waitFor();
+  } finally { release(); }
+  await page.getByText('Каталог временно недоступен', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Повторить загрузку', exact: true }).click();
+  const task = page.locator('#worker-plan .tasks > .task').filter({ hasText: 'Сверить форму' });
+  await task.waitFor();
+  assert.equal(page.url(), address);
+  assert.equal(await task.locator('input:checked').count(), 0);
+  const picker = page.locator('#plan-picker');
+  await page.getByRole('button', { name: 'Планы проекта' }).click();
+  await picker.getByLabel('Проект плана').selectOption('Осмотр');
+  await page.waitForURL(target => new URLSearchParams(target.hash.slice(1)).get('project') === 'Осмотр');
+  await page.goBack();
+  await task.waitFor();
+  assert.equal(page.url(), address);
+  assert.equal(await task.locator('input:checked').count(), 0);
 });

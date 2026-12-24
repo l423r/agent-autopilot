@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { panel } from './fixtures/system-curator-panel.mjs';
 import { assignNext, finishWorkerRun } from '../lib/queue.mjs';
@@ -62,7 +63,7 @@ test('Обзор, Статус и План открывают один адре�
   await dialog.waitFor({ state: 'hidden' });
   assert.ok(await opener.evaluate(node => document.activeElement === node));
 
-  await card(overview, otherQuestion).getByRole('button', { name: 'Ответить' }).click();
+  await card(overview, otherQuestion).locator('[data-decision-id]').click();
   await dialog.getByText(otherQuestion, { exact: true }).waitFor();
   await dialog.getByText('Task 1 · Измерить скорость', { exact: true }).waitFor();
   await dialog.getByRole('button', { name: 'Закрыть' }).click();
@@ -139,7 +140,7 @@ test('явный выбор, повтор той же отправки при о
   await page.unroute('**/api/decisions', writesRoute);
   await dialog.getByRole('button', { name: 'Закрыть' }).click();
   await overview.getByText(otherQuestion, { exact: true }).waitFor();
-  await overview.locator('article').filter({ hasText: otherQuestion }).getByRole('button', { name: 'Ответить' }).click();
+  await overview.locator('article').filter({ hasText: otherQuestion }).locator('[data-decision-id]').click();
   await own.fill('Черновик из открытого окна');
   const projects = await (await fetch(url + 'api/projects', { headers: { authorization } })).json();
   const scope = { projectId: projects[0].projectId, planId: speed };
@@ -181,7 +182,7 @@ test('опрос сохраняет ввод и фокус, отложенный
   assert.equal(await dialog.evaluate(node => node.scrollTop), scroll.top);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  await page.waitForFunction(() => document.activeElement?.textContent === 'Ответить');
+  await page.waitForFunction(() => document.activeElement?.matches('#overview-decisions [data-decision-id]'));
 
   await answer(overview).click();
   await dialog.getByRole('button', { name: 'Отложить' }).click();
@@ -354,7 +355,7 @@ test('Выбор над задачами сохраняет черновик п�
 });
 
 test('Ручной шаг из обзора отмечается один раз и сменяется следующим', async t => {
-  const { page, url, overview, put } = await fixture(t);
+  const { page, url, overview, path, put } = await fixture(t);
   put('b/plan.md', '# Приёмка\n### Task 1: Проверить [manual]\n- [ ] Сверить номер\n- [ ] Сверить дату\n');
   await page.goto(url);
   await overview.getByRole('button', { name: 'Ручные проверки · 1' }).click();
@@ -364,6 +365,7 @@ test('Ручной шаг из обзора отмечается один раз
   await button.evaluate(node => { node.click(); node.click(); });
   await overview.getByText('Сверить дату', { exact: true }).waitFor();
   assert.deepEqual(posts.map(p => p.step), [1]);
+  assert.match(readFileSync(path('b/plan.md'), 'utf8'), /- \[x\] Сверить номер\n- \[ \] Сверить дату/);
 });
 
 test('Обновление другой задачи сохраняет фокус ответа и адрес обсуждения из обзора', async t => {
@@ -390,5 +392,55 @@ test('Обновление другой задачи сохраняет фоку
   await page.locator('#chat-decision').getByRole('link', { name: 'Вернуться к ответу' }).click();
   await own(overview).waitFor();
   assert.equal(await own(overview).inputValue(), 'Проверенный вариант');
+  assert.deepEqual(state(), before);
+});
+
+test('OpenDesign · один ответ из Обзора, ссылка к шагу и возврат без потери черновика', async t => {
+  const { page, url, overview, card, dialog, state } = await fixture(t, 1440);
+  await page.goto(url);
+  const before = state();
+  const current = card(overview, reason);
+  const own = current.getByRole('textbox', { name: 'Свой ответ' });
+  await own.fill('Оставить дату');
+  assert.equal(await current.getByRole('button', { name: 'Ответить', exact: true }).count(), 0);
+  const link = current.getByRole('link', { name: 'Открыть вопрос', exact: true });
+  assert.equal(await link.count(), 1);
+  assert.ok((await current.boundingBox()).y < (await page.locator('#overview-work').boundingBox()).y);
+  const overviewUrl = page.url();
+  await link.click();
+  await page.locator('#worker-plan [data-id="Task 1"]').waitFor();
+  await page.goBack();
+  assert.equal(page.url(), overviewUrl);
+  assert.equal(await own.inputValue(), 'Оставить дату');
+  assert.ok(await link.evaluate(node => node === document.activeElement));
+  await current.getByRole('button', { name: 'Развернуть форму ответа' }).click();
+  const expanded = dialog.getByRole('textbox', { name: 'Свой ответ' });
+  await expanded.waitFor();
+  assert.equal(await expanded.inputValue(), 'Оставить дату');
+  await expanded.fill('Сверить дату заново');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.querySelector('#overview-decisions .owner-action textarea')?.value === 'Сверить дату заново',
+    null, { timeout: 1500 });
+  await current.getByRole('radio', { name: /Утверждённый/ }).click();
+  const save = current.getByRole('button', { name: 'Сохранить ответ и продолжить' });
+  await save.evaluate(node => { node.click(); node.click(); });
+  await current.waitFor({ state: 'hidden' });
+  assert.equal(state().decisions.length, (before.decisions?.length ?? 0) + 1);
+});
+
+test('OpenDesign · повтор чтения вопроса сохраняет тот же диалог и не отправляет ответ', async t => {
+  const { page, url, dialog, overview, answer, state } = await fixture(t);
+  await page.goto(url);
+  const before = state();
+  await answer(overview).waitFor();
+  await page.route('**/api/control?*', route => route.fulfill({
+    status: 503, json: { error: 'Данные задачи временно недоступны' },
+  }), { times: 1 });
+  await answer(overview).click();
+  await dialog.getByText('Данные задачи временно недоступны', { exact: true }).waitFor();
+  await dialog.getByRole('button', { name: 'Повторить загрузку', exact: true }).click({ timeout: 1500 });
+  await dialog.getByText(question, { exact: true }).waitFor();
+  assert.equal(await dialog.getByRole('radio', { checked: true }).count(), 0);
   assert.deepEqual(state(), before);
 });

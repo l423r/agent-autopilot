@@ -1,0 +1,43 @@
+Command: strace -f -e trace=execve\,chdir -s 100 -o .task2-tmp/access.trace node --test --test-name-pattern \^private\ answer\ reaches\ only\ this\ assignment\ and\ its\ retry\ across\ dispatcher\ restarts\$ test/decision-api.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=
+d11b8195db3e144836a6b013df0cf5d8cfe41fce
+ M test/decision-ui.test.mjs
+ M test/overview-navigation.test.mjs
+ M test/unified-shell.test.mjs
+ M web/index.html
+0e0d8e02a9a849d357b73bc4112ec64ccd1a7450
+24ad70f5ae242dd73ad998801e2ff27b2d9e8112
+fb059efbcaac2965c3d6904a281b2905c2604b1d
+1ea2a32ee66fed11c7f8aa7b567554f46fcb797a
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+TAP version 13
+# Subtest: private answer reaches only this assignment and its retry across dispatcher restarts
+not ok 1 - private answer reaches only this assignment and its retry across dispatcher restarts
+  ---
+  duration_ms: 6477.491089
+  type: 'test'
+  location: '/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/test/decision-api.test.mjs:254:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/ap-dispatch-62s1Jc/61cffef6-6ae1-4daf-8682-24174890a24a'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    read (file:///var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/test/fixtures/parallel.mjs:12:22)
+    once (file:///var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/test/decision-api.test.mjs:279:33)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/test/decision-api.test.mjs:282:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8053.010093
+
+Exit: 1

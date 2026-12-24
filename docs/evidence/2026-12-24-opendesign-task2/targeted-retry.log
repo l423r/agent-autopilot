@@ -1,0 +1,168 @@
+Command: node --test --test-concurrency=2 --test-name-pattern \^OpenDesign\ ·\|\^Обзор\,\ Статус\ и\ План\ открывают\ один\ адресный\ диалог\,\ Escape\ возвращает\ фокус\$\|\^явный\ выбор\,\ повтор\ той\ же\ отправки\ при\ обрыве\ связи\ и\ конфликт\ с\ другим\ ответом\$\|\^длинное\ имя\ проекта\ в\ обоих\ входах\ в\ Куратор\ при\ \(390\|1440\)\ px\$\|\^обзор\ и\ точные\ переходы\ при\ \(390\|1440\)\ px\$\|\^Ручной\ шаг\ из\ обзора\ отмечается\ один\ раз\ и\ сменяется\ следующим\$ test/decision-ui.test.mjs test/overview-curator.test.mjs test/overview-navigation.test.mjs test/unified-shell.test.mjs .task2-tmp/visual.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=
+d11b8195db3e144836a6b013df0cf5d8cfe41fce
+ M test/decision-ui.test.mjs
+ M test/overview-navigation.test.mjs
+ M test/unified-shell.test.mjs
+ M web/index.html
+0e0d8e02a9a849d357b73bc4112ec64ccd1a7450
+24ad70f5ae242dd73ad998801e2ff27b2d9e8112
+fa7f68a8e288ed79f9f8f6761a90cbbd61d2f7fa
+1ea2a32ee66fed11c7f8aa7b567554f46fcb797a
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+TAP version 13
+# Subtest: OpenDesign · восемь снимков Обзора, Плана, Куратора и ответа
+ok 1 - OpenDesign · восемь снимков Обзора, Плана, Куратора и ответа
+  ---
+  duration_ms: 10140.443789
+  type: 'test'
+  ...
+# overview · 1440×900 · без горизонтального переполнения
+# decision · 1440×900 · без горизонтального переполнения
+# curator · 1440×900 · без горизонтального переполнения
+# plan · 1440×900 · без горизонтального переполнения
+# overview · 390×844 · без горизонтального переполнения
+# decision · 390×844 · без горизонтального переполнения
+# curator · 390×844 · без горизонтального переполнения
+# plan · 390×844 · без горизонтального переполнения
+# Subtest: Обзор, Статус и План открывают один адресный диалог, Escape возвращает фокус
+ok 2 - Обзор, Статус и План открывают один адресный диалог, Escape возвращает фокус
+  ---
+  duration_ms: 7926.279707
+  type: 'test'
+  ...
+# Subtest: явный выбор, повтор той же отправки при обрыве связи и конфликт с другим ответом
+ok 3 - явный выбор, повтор той же отправки при обрыве связи и конфликт с другим ответом
+  ---
+  duration_ms: 7282.577398
+  type: 'test'
+  ...
+# Subtest: Ручной шаг из обзора отмечается один раз и сменяется следующим
+ok 4 - Ручной шаг из обзора отмечается один раз и сменяется следующим
+  ---
+  duration_ms: 6164.407186
+  type: 'test'
+  ...
+# Subtest: OpenDesign · один ответ из Обзора, ссылка к шагу и возврат без потери черновика
+ok 5 - OpenDesign · один ответ из Обзора, ссылка к шагу и возврат без потери черновика
+  ---
+  duration_ms: 7110.539282
+  type: 'test'
+  ...
+# Subtest: OpenDesign · повтор чтения вопроса сохраняет тот же диалог и не отправляет ответ
+ok 6 - OpenDesign · повтор чтения вопроса сохраняет тот же диалог и не отправляет ответ
+  ---
+  duration_ms: 6543.345554
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 7 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 6933.128138
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 8 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 6436.733142
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 1440 px
+ok 9 - обзор и точные переходы при 1440 px
+  ---
+  duration_ms: 13849.498942
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 390 px
+ok 10 - обзор и точные переходы при 390 px
+  ---
+  duration_ms: 13255.425384
+  type: 'test'
+  ...
+# Subtest: OpenDesign · навигация над контекстом на ПК и внизу на телефоне
+ok 11 - OpenDesign · навигация над контекстом на ПК и внизу на телефоне
+  ---
+  duration_ms: 5872.685095
+  type: 'test'
+  ...
+# Subtest: OpenDesign · План показывает загрузку и повторяет чтение того же адреса
+ok 12 - OpenDesign · План показывает загрузку и повторяет чтение того же адреса
+  ---
+  duration_ms: 6517.933736
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55078.370082
+
+Exit: 0
+
+TASK2_VISUAL_DIR=/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/.task2-tmp/visual-final
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { panel } from '../test/fixtures/system-curator-panel.mjs';
+import { assignNext, finishWorkerRun } from '../lib/queue.mjs';
+
+const question = 'Какой каталог показать на главной?';
+test('OpenDesign · восемь снимков Обзора, Плана, Куратора и ответа', async t => {
+  const { cfg, path, put, state, url, authorization } = await panel(t, { names: ['Витрина', 'Доставка'] });
+  put('Витрина/plan.md', '# Каталог весны\n\nСобрать весеннюю коллекцию для главной страницы.\n\n' +
+    '### Task 1: Собрать подборку\n- [ ] Выбрать источник\n- [ ] Сверить цены\n' +
+    '\n### Task 2: Проверить карточки\n- [ ] Проверить изображения\n');
+  const [planId] = state().queue;
+  const taskId = 'Task 1';
+  const run = assignNext(cfg, state().version, { planId, taskId, revision: 'abc', tmpDir: path('test') },
+    new Date(), { host: () => ({ slots: 1 }) });
+  finishWorkerRun(cfg, run.events.at(-1).runId, { kind: 'needs-decision', question,
+    decision: { kind: 'choice', action: 'Выберите каталог.', reason: 'Цены в двух списках различаются.', consequence: 'После выбора исполнитель сверит цены.',
+      recommendation: { text: 'Весна', rationale: 'Цены уже сверены' },
+      alternatives: [{ text: 'Зима', consequence: 'Потребуется новая сверка' }] } });
+  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium',
+    args: ['--no-sandbox', '--disable-background-networking'] });
+  t.after(() => browser.close());
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600,
+      extraHTTPHeaders: { authorization } });
+    page.setDefaultTimeout(7500);
+    await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+    await page.goto(url);
+    const current = page.locator('#overview-decisions .owner-action').filter({ hasText: question });
+    await current.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const shot = async name => {
+      const bad = await page.locator('html, nav.tabs, main section.active .scroll, dialog[open]').evaluateAll(nodes =>
+        nodes.filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 1).map(node => node.id || node.tagName));
+      assert.deepEqual(bad, [], name + ' · ' + width);
+      const png = await page.screenshot({ path: join(process.env.TASK2_VISUAL_DIR, name + '-' + width + '.png'),
+        animations: 'disabled' });
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height]);
+      t.diagnostic(name + ' · ' + width + '×' + height + ' · без горизонтального переполнения');
+    };
+    await shot('overview');
+    await page.locator('#overview-decisions article').filter({ hasText: question }).locator('[data-decision-id]').click();
+    const decision = page.getByRole('dialog', { name: 'Ответить' });
+    await decision.getByRole('radio', { name: /Весна/ }).waitFor();
+    await shot('decision');
+    await page.keyboard.press('Escape');
+    await page.locator('#overview-curator').click();
+    const curator = page.getByRole('dialog', { name: /Куратор/ });
+    await curator.getByRole('button', { name: 'Витрина', exact: true }).click();
+    await curator.getByLabel('План для наблюдения').waitFor();
+    await shot('curator');
+    await page.keyboard.press('Escape');
+    await page.locator('nav.tabs [data-tab=plan]').click();
+    await page.locator('#worker-plan .owner-action').getByText(question, { exact: true }).waitFor();
+    await shot('plan');
+    await page.close();
+  }
+});

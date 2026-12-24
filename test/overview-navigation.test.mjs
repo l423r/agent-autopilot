@@ -315,12 +315,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await pauseAll.waitFor();
     await pauseProject.waitFor();
     const [q, w] = await Promise.all([question.boundingBox(), work.boundingBox()]);
-    assert.ok(mobile ? q.y < w.y : q.x > w.x);
+    assert.ok(q.y + q.height <= w.y);
     assert.ok(await overview.evaluate(node => node.scrollWidth <= node.clientWidth));
     const nav = page.locator('nav.tabs');
     const navBox = await nav.boundingBox();
-    assert.equal(navBox.y + navBox.height, viewport.height);
-    assert.equal(navBox.width, mobile ? viewport.width : 245);
+    assert.equal(navBox.y + navBox.height, mobile ? viewport.height : 68);
+    assert.equal(navBox.width, viewport.width);
     assert.deepEqual(await nav.locator('button[data-tab]').allTextContents(), ['Обзор', 'Чат', 'План', 'Статус', 'Отчёты']);
     if (process.env.OVERVIEW_UI_SCREENSHOTS) {
       await page.screenshot({ path: join(process.env.OVERVIEW_UI_SCREENSHOTS, (mobile ? 'mobile' : 'desktop') + '.png') });
@@ -588,13 +588,13 @@ test('первый экран обзора на пяти размерах, по�
       await page.keyboard.press('Tab');
       check(await question.evaluate(node => node === document.activeElement), 'после общей паузы фокус должен перейти к вопросу');
     } else {
-      check(screen.decision.x > screen.work.x, 'вопрос должен оставаться справа от работы');
+      check(screen.decision.bottom <= screen.work.top, 'вопрос должен предшествовать работе');
     }
     if (width === 1440) {
-      check(Math.abs(screen.decision.x - 1006) <= 1, 'правая колонка смещена относительно эталона');
+      check(Math.abs(screen.decision.width - 960) <= 1, 'рабочая колонка должна соответствовать ширине эталона');
       check(screen.resultDate === 'Сегодня, 12:45', 'сегодняшнему отчёту нужна дата в формате эталона');
     }
-    if (width === 390) check(Math.abs(screen.queue.y - 733) <= 6, 'очередь смещена относительно эталона');
+    if (width === 390) check(screen.queue.y > screen.work.y, 'очередь должна следовать за работой');
 
     await question.focus();
     const before = await question.boundingBox();

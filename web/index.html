@@ -554,7 +554,25 @@
   .releases .workspace-actions { margin-top: 10px; }
   .releases .version { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
   .releases code { font-size: 14px; color: var(--accent); }
-  #workspace-dialog:has(.curator) { max-height: calc(100dvh - 32px); }
+  #workspace-dialog[open]:has(.curator, .curator-picker) {
+    display: grid; grid-template: "title close" auto "body body" minmax(0, 1fr) "status status" auto / minmax(0, 1fr) auto;
+    gap: 12px; align-items: start; width: min(710px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px); padding: clamp(16px, 3vw, 28px);
+  }
+  #workspace-dialog:has(.curator, .curator-picker) > h2 {
+    grid-area: title; margin: 0; font-size: clamp(22px, 3vw, 28px); letter-spacing: -.025em;
+  }
+  #workspace-dialog:has(.curator, .curator-picker) > #workspace-dialog-body {
+    grid-area: body; max-height: 100%; overflow-y: auto; padding: 4px; margin: -4px;
+  }
+  #workspace-dialog:has(.curator, .curator-picker) > #workspace-dialog-actions {
+    grid-area: close; margin: 0;
+  }
+  #workspace-dialog:has(.curator, .curator-picker) > #workspace-dialog-status { grid-area: status; margin: 0; }
+  #workspace-dialog:has(.curator, .curator-picker) > #workspace-dialog-status:empty { display: none; }
+  .curator > .memory-card { padding: 14px; background: var(--panel2); }
+  .curator-projects > button { justify-content: flex-start; }
+  .curator > label, .curator-picker > label { color: var(--muted); }
   .curator-series { overflow: auto; max-height: 28dvh; }
   .curator-series input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
   .curator pre { line-height: 1.55; border-radius: 8px; }
@@ -686,7 +704,7 @@
   .pult-icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor;
     stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
   .tabs .pult-icon { font-size: 18px; }
-  .overview-side-only, nav.tabs .overview-settings { display: none; }
+  .overview-side-only, .shell-context, nav.tabs .overview-settings { display: none; }
   #shell-toggle, #shell-toggle .shell-tooltip, #shell-projects { display: none; }
   #overview-scroll { padding: 0 var(--shell-gutter) 36px; }
   #overview-scroll :where(h2,h3,p) { margin: 0; }
@@ -717,8 +735,10 @@
   #overview-connection { color: var(--warn); }
   #overview-summary:empty, #overview-connection:empty, #overview-note:empty { display: none; }
   .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(315px, 36%, 392px);
-    gap: 32px; padding-top: 32px; }
-  .overview-main, .overview-context, .overview-context-top { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+    gap: 26px; padding-top: 24px; reading-flow: grid-rows; }
+  #overview-decisions { grid-column: 1 / -1; }
+  .overview-grid:has(.overview-no-questions) #overview-decisions { order: 2; }
+  .overview-main, .overview-context { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
   .overview-main > div, .overview-context > div { min-width: 0; }
   #overview-work { container-type: inline-size; }
   #overview-system-monitor:empty { display: none; }
@@ -730,7 +750,6 @@
   #overview-system-monitor .monitor-alert { color: var(--warn); }
   #overview-system-monitor .overview-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
   #overview-system-monitor .overview-actions > * { width: 100%; margin: 0; }
-  #overview-resources { margin-top: auto; }
   @media (width > 760px) {
     .overview-grid:has(#server-metrics-details[open]) .overview-context { display: contents; }
     .overview-grid:has(#server-metrics-details[open]) #overview-resources { grid-column: 1 / -1; }
@@ -874,6 +893,7 @@
   #decision-dialog .overview-heading { flex-wrap: wrap; }
   #decision-dialog p { white-space: pre-wrap; }
   #decision-status { scroll-margin-block: 16px; }
+  #decision-status > button { margin-inline-start: 8px; }
   #decision-dialog fieldset {
     display: grid; gap: 8px; min-inline-size: 0; padding: 0; margin: 16px 0 0; border: 0;
   }
@@ -882,6 +902,7 @@
     display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 10px 12px;
     border: 1px solid var(--line); border-radius: var(--radius-control); cursor: pointer;
   }
+  .decision-choice { background: var(--panel2); }
   .decision-choice:has(:checked) { border-color: var(--accent); background: var(--panel2); }
   .decision-choice input { flex: none; accent-color: var(--accent); }
   .decision-choice span { display: block; min-width: 0; }
@@ -901,61 +922,49 @@
   #worker-plan .focused-step { outline: 1px solid var(--accent); border-radius: 6px; padding: 4px; }
 
   @media (min-width: 1120px) {
-    body { --shell-nav-width: 245px; display: grid; grid-template-columns: var(--shell-nav-width) minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr); }
+    body { --shell-nav-width: 280px; display: grid; grid-template-columns: var(--shell-nav-width) minmax(0, 1fr);
+      grid-template-rows: 68px auto minmax(0, 1fr); }
     body.shell-compact { --shell-nav-width: 72px; }
-    main { grid-area: 2 / 2; }
-    .shell-header { grid-area: 1 / 2; grid-template: minmax(93px, auto) / auto minmax(0, 1fr) auto; column-gap: 20px; }
-    .shell-header h1 { font-size: 30px; }
-    .shell-status { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; font-size: 14px; }
+    main { grid-area: 3 / 2; }
+    .shell-context { grid-area: 2 / 1 / 4; display: flex; flex-direction: column; min-height: 0;
+      background: #181622; border-right: 1px solid var(--line); padding: 18px; gap: 12px; }
+    .shell-header { grid-area: 2 / 2; grid-template: minmax(76px, auto) / auto minmax(0, 1fr) auto; column-gap: 16px; }
+    .shell-header h1 { font-size: 32px; }
+    .shell-status { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; }
     .overview-time { font-size: 13px; }
     .shell-tools { grid-column: auto; }
     .shell-menu, #overview-filter { display: none; }
-    nav.tabs { grid-area: 1 / 1 / 3; height: auto; min-height: 0; flex-direction: column; overflow: auto;
-      scrollbar-width: thin; scrollbar-color: #675a82 transparent; border: 0; border-right: 1px solid #302c40;
-      background: #1a1827; padding: 21px 18px 18px; gap: 4px; }
+    nav.tabs { grid-area: 1 / 1 / 2 / -1; height: auto; min-width: 0; gap: 4px; padding: 0 24px;
+      border: 0; border-bottom: 1px solid var(--line); box-sizing: border-box; background: #181622; }
     nav.tabs button[data-tab], nav.tabs .overview-settings, #shell-projects {
-      flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 15px;
-      min-height: 46px; border: 0; border-radius: 10px; background: transparent; color: #c6bed8; font: inherit; text-align: left; }
+      flex: none; flex-direction: row; justify-content: flex-start; gap: 9px; padding: 0 12px;
+      min-height: 44px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font: inherit; text-align: left; }
+    nav.tabs button[data-tab].active { color: var(--accent); background: #272239; box-shadow: inset 0 -3px var(--accent); }
+    nav.tabs button[data-tab]:focus-visible { outline-offset: -4px; }
     nav.tabs .pult-icon { font-size: 17px; }
-    .overview-brand { display: flex; flex: none; align-items: center; gap: 11px; padding-left: 10px;
-      font-size: 23px; font-weight: 700; letter-spacing: -.035em; margin-bottom: 26px; }
-    .overview-logo { flex: none; border-radius: 11px; width: 35px; height: 35px; }
-    #shell-toggle { display: grid; place-items: center; margin-inline-start: auto; color: var(--muted); }
-    #shell-toggle:hover { background: #272437; color: var(--text); }
+    .overview-brand { display: flex; flex: none; align-items: center; gap: 10px; padding-right: 16px;
+      font-size: 22px; font-weight: 700; letter-spacing: -.035em; }
+    .overview-logo { flex: none; border-radius: 10px; width: 35px; height: 35px; }
+    #shell-toggle { display: grid; flex: none; place-items: center; width: 44px; min-height: 44px; color: var(--muted); }
+    #shell-toggle:hover, #shell-projects:hover { border-radius: 10px; background: var(--panel2); color: var(--text); }
     #shell-toggle[aria-expanded="false"] .pult-icon { transform: scaleX(-1); }
-    .overview-rail { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid #302c40;
-      margin-top: 18px; padding-top: 26px; }
-    /* A keyboard can shorten the chat without triggering the max-height media query. */
-    .chat-short .overview-rail { flex: none; }
-    .chat-short nav.tabs #overview-projects { max-height: calc(var(--chat-height) * .3); }
-    nav.tabs #overview-project-links:not(.project-selected) { display: none; }
-    nav.tabs #overview-project-links .overview-button { padding-inline: 8px; }
-    .overview-rail h2 { color: #a79dbd; margin: 0 12px 15px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
-    nav.tabs .overview-settings { display: flex; margin-top: auto; align-items: center; }
-    nav.tabs .menu { position: fixed; top: auto; bottom: 69px; left: 18px; right: auto; }
-    .shell-compact nav.tabs { padding-inline: 12px; }
-    .shell-compact nav.tabs :is(button[data-tab], .overview-settings, #shell-projects) {
-      justify-content: center; padding-inline: 0;
-    }
-    .shell-compact #shell-projects { display: flex; align-items: center; margin-top: 16px; }
-    .shell-compact #shell-projects:hover, .shell-compact #shell-projects[aria-description] {
-      background: #272437; color: var(--text);
-    }
-    .shell-compact .overview-brand { flex-direction: column; padding: 0; gap: 8px; margin-bottom: 12px; }
-    .shell-compact #shell-toggle { margin: 0; }
-    .shell-compact :is(.overview-brand-label, .overview-rail) { display: none; }
-    #shell-toggle .shell-tooltip, .shell-compact nav.tabs .shell-tooltip {
-      display: none; position: fixed; left: calc(var(--shell-nav-width) - 5px);
-      z-index: 20; align-self: center; max-width: 260px; overflow-wrap: anywhere; pointer-events: none;
-      padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
-      background: var(--panel); color: var(--text); font: 13px/1.35 Inter, system-ui, sans-serif; }
-    .shell-compact nav.tabs button:is(:hover, :focus-visible) .shell-tooltip,
+    .overview-rail { display: flex; flex-direction: column; min-height: 0; }
+    .overview-rail h2 { color: var(--muted); margin: 0 0 12px; font-size: 13px; font-weight: 550; }
+    .overview-rail #overview-project-links:not(.project-selected) { display: none; }
+    nav.tabs .overview-settings { display: flex; margin-inline-start: auto; align-items: center; }
+    nav.tabs .menu { position: fixed; top: 61px; bottom: auto; left: auto; right: 24px; }
+    .shell-compact .shell-context { padding-inline: 12px; }
+    .shell-compact #shell-projects, body:has(#tab-plan.active) #shell-projects {
+      display: flex; align-items: center; border-radius: 10px; }
+    .shell-compact #shell-projects { justify-content: center; padding-inline: 0; }
+    .shell-compact #shell-projects > .shell-tooltip { display: none; }
+    .shell-compact .overview-rail, body:has(#tab-plan.active) .overview-rail { display: none; }
+    #shell-toggle .shell-tooltip {
+      position: fixed; top: 62px; left: 18px; z-index: 20; pointer-events: none;
+      padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+      color: var(--text); font: 13px/1.35 Inter, system-ui, sans-serif; }
     #shell-toggle:is(:hover, :focus-visible) .shell-tooltip { display: block; }
-  }
-  @media (min-width: 1120px) and (max-height: 710px) {
-    .overview-rail { flex: none; }
-    nav.tabs #overview-projects { max-height: 30dvh; }
+    .overview-grid { max-width: 960px; margin-inline: auto; }
   }
   @media (width < 1120px) {
     .overview-grid { padding-top: 12px; }
@@ -981,9 +990,9 @@
     .shell-tools .overview-button { font-size: 12px; }
     #overview-scroll h2 { font-size: 18px; }
     .overview-grid { display: flex; flex-direction: column; reading-flow: flex-visual; gap: 21px; padding-top: 4px; }
-    .overview-main, .overview-context, .overview-context-top { display: contents; }
+    .overview-main, .overview-context { display: contents; }
     #overview-decisions { order: -1; }
-    #overview-decisions.overview-no-questions { order: 3; }
+    .overview-grid:has(.overview-no-questions) #overview-decisions { order: 3; }
     #overview-resources { order: 4; }
     #overview-resources summary { min-height: 44px; }
     .overview-heading { margin-bottom: 11px; }
@@ -991,7 +1000,7 @@
     .overview-card h3 { font-size: 16px; }
     .overview-card-question h3 { line-height: 1.35; }
     .overview-card-head { margin-bottom: 11px; gap: 7px; }
-    .overview-card-question .overview-button { width: 100%; margin-top: 12px; }
+    .overview-card-question .overview-button { margin-top: 12px; }
     .overview-question-actions { gap: 6px; }
     .overview-card-work .overview-card-head { margin-bottom: 16px; }
     .overview-card-work h3 { max-width: none; font-size: 21px; }
@@ -1014,11 +1023,18 @@
     .overview-actions .overview-button { gap: 5px; padding-inline: 7px; }
   }
   .plan-layout { display: flex; flex: 1; min-height: 0; }
-  #plan-rail { flex: 0 0 clamp(245px, 21vw, 310px); background: #181622; border-right: 1px solid var(--line); }
-  #plan-picker { overflow: auto; height: 100%; padding: 28px 18px; scrollbar-width: thin; }
+  #plan-rail { display: none; min-height: 0; }
+  @media (min-width: 1120px) {
+    body:has(#tab-plan.active):not(.shell-compact) #plan-rail { display: block; }
+    body.shell-compact:has(#tab-plan.active) #choose-plan { display: flex; }
+  }
+  #plan-picker { overflow: auto; height: 100%; padding: 5px 3px; scrollbar-width: thin; }
+  #plan-dialog #plan-picker { padding: 14px 18px; }
+  #plan-load-state:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block-end: 16px; }
+  #plan-load-state:empty { display: none; }
   #plan-picker select { width: 100%; background: var(--panel2); font-weight: 600; min-height: 50px; }
   #plan-picker h3 { margin: 30px 14px 12px; font-size: 13px; color: var(--muted); }
-  .plan-link { display: block; padding: 13px; border: 1px solid transparent; border-radius: 12px;
+  .plan-link { display: block; min-height: 44px; padding: 13px; border: 1px solid transparent; border-radius: 12px;
     color: inherit; text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
   .plan-link[aria-current] { background: #302544; border-color: #5e477f; }
   .plan-link:hover { background: var(--panel2); }
@@ -1029,7 +1045,7 @@
   #plan-dialog[open] { display: flex; flex-direction: column; }
   #plan-dialog form { padding: 10px 18px 0; text-align: right; }
   #tab-plan .scroll { padding: 32px clamp(24px, 4vw, 90px) 48px; min-width: 0; }
-  #tab-plan .scroll > * { max-width: 925px; margin-inline: auto; }
+  #tab-plan .scroll > * { max-width: 960px; margin-inline: auto; }
   #worker-plan { margin-bottom: 30px; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
   .plan-summary { margin-bottom: 25px; }
   .plan-summary .worker-name { margin: 10px 0 8px; font-size: 32px; letter-spacing: -.035em; line-height: 1.22; }
@@ -1037,6 +1053,7 @@
   .plan-summary .worker-name span { display: inline-block; clip-path: inset(50%); width: 0; height: 1px; white-space: pre; overflow: hidden; }
   .plan-line, .plan-tools { display: flex; align-items: center; gap: 10px; }
   .plan-line { color: var(--muted); font-size: 14px; }
+  .plan-line > span { min-width: 0; overflow-wrap: anywhere; }
   .plan-line strong { color: var(--accent); }
   .plan-line b { color: var(--text); margin-top: 14px; }
   .plan-line small { margin-top: 14px; }
@@ -1103,7 +1120,13 @@
   .decision-form fieldset:not([hidden]) { display: grid; min-inline-size: 0; padding: 0; gap: 8px; border: 0; margin: 14px 0 0; }
   .decision-form .meta { color: var(--muted); }
   .overview-card-question .owner-action { padding: 0; background: none; border: 0; }
-  .overview-card-question .owner-action h3 { font-size: 16px; }
+  .overview-card-question .owner-action h3 { font-size: 19px; }
+  .owner-action .decision-form { max-width: 65ch; }
+  .owner-action .decision-form fieldset:has(label:nth-of-type(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .owner-action .decision-form textarea { min-height: 48px; grid-column: 1 / -1; }
+  .overview-question-actions .overview-button.text { min-height: 44px; }
   .overview-card-question .owner-buttons > * { flex: 1 1 115px; padding-inline: 6px; }
   .overview-card-question .owner-buttons a { flex-basis: 100%; }
   @media (max-width: 760px) {
@@ -1264,6 +1287,7 @@
       <div id="overview-connection" role="status"></div>
       <div id="overview-note" role="status"></div>
       <div class="overview-grid hidden" id="overview-grid">
+        <div id="overview-decisions"></div>
         <div class="overview-main">
           <div id="overview-work">
             <div class="overview-heading">
@@ -1276,11 +1300,6 @@
           <div id="overview-queue"></div>
         </div>
         <div class="overview-context">
-          <div class="overview-context-top">
-            <div id="overview-decisions"></div>
-            <div id="overview-system-monitor"></div>
-            <div id="overview-results"></div>
-          </div>
           <div id="overview-resources">
             <div class="overview-heading" id="overview-resources-heading"><h2>Ресурсы</h2></div>
             <div class="overview-card">
@@ -1342,6 +1361,8 @@
               </div>
             </div>
           </div>
+          <div id="overview-results"></div>
+          <div id="overview-system-monitor"></div>
         </div>
       </div>
     </div>
@@ -1520,8 +1541,8 @@
     </dialog>
     <dialog id="plan-actions" aria-label="Управление планом"></dialog>
     <div class="plan-layout">
-    <aside id="plan-rail"><div id="plan-picker"></div></aside>
     <div class="scroll">
+      <div id="plan-load-state" role="status"></div>
       <div class="note hidden" id="switch-note"></div>
       <div class="hidden" id="worker-plan"></div>
       <details class="queue-box queue-group" id="queue-box">
@@ -1665,7 +1686,7 @@
   <div class="overview-brand" id="shell-brand">
     <span class="overview-logo" aria-hidden="true"><svg class="pult-icon" aria-hidden="true"><use href="#icon-navigation"></use></svg></span>
     <span class="overview-brand-label">Пульт</span>
-    <button class="icon-btn" id="shell-toggle" type="button" aria-label="Свернуть меню" aria-controls="overview-rail" aria-expanded="true">
+    <button class="icon-btn" id="shell-toggle" type="button" aria-label="Свернуть меню" aria-controls="shell-context" aria-expanded="true">
       <svg class="pult-icon" aria-hidden="true"><use href="#icon-panel-left-close"></use></svg>
       <span class="shell-tooltip" aria-hidden="true">Свернуть меню</span>
     </button>
@@ -1676,6 +1697,9 @@
   <button data-tab="status" aria-label="Статус"><svg class="pult-icon" aria-hidden="true"><use href="#icon-activity"></use></svg><span class="shell-tooltip" aria-hidden="true">Статус</span></button>
   <button data-tab="reports" aria-label="Отчёты"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg><span class="shell-tooltip" aria-hidden="true">Отчёты</span></button>
   <!-- desktop-tab -->
+  <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-label="Идеи, лимиты, чат" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-menu"></use></svg><span class="shell-tooltip" aria-hidden="true">Идеи, лимиты, чат</span></button>
+</nav>
+<aside id="shell-context" class="shell-context" aria-label="Контекст проекта">
   <button id="shell-projects" type="button" aria-label="Фильтр проектов" aria-haspopup="dialog" aria-controls="overview-filter-dialog">
     <svg class="pult-icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
     <span class="shell-tooltip" aria-hidden="true">Все проекты</span>
@@ -1688,8 +1712,8 @@
       <div id="overview-project-links"></div>
     </div>
   </div>
-  <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-label="Идеи, лимиты, чат" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-menu"></use></svg><span class="shell-tooltip" aria-hidden="true">Идеи, лимиты, чат</span></button>
-</nav>
+  <div id="plan-rail"><div id="plan-picker"></div></div>
+</aside>
 <dialog id="overview-filter-dialog" aria-labelledby="overview-filter-title">
   <div class="overview-heading">
     <h2 id="overview-filter-title">Проекты</h2>
@@ -1873,6 +1897,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   currentTab = name;
   setShellMenu(false);
   if ($('overview-filter-dialog').open) $('overview-filter-dialog').close();
+  placeOverviewPicker();
   const activeSection = name === 'limits' ? 'status' : name === 'worker-history' ? 'overview' : name;
   for (const button of $('shell-nav').querySelectorAll('button[data-tab]')) {
     const active = button.dataset.tab === activeSection;
@@ -2403,7 +2428,10 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
   } catch (error) {
     if (!current()) return;
     panel.replaceChildren(title, close, tasks);
-    tasks.replaceChildren(el('li', 'note bad', error.status === 404 && (step || decision) ? 'Уже решено' : error.message));
+    const notice = el('li', 'note bad', error.status === 404 && (step || decision) ? 'Уже решено' : error.message);
+    if ((!error.status || error.status >= 500) && !$('plan-load-state').querySelector('button'))
+      notice.append(' ', action('Повторить загрузку', loadPlan));
+    tasks.replaceChildren(notice);
     title.focus();
   }
 }
@@ -5117,7 +5145,7 @@ function compactAction(card, item, manual) {
     : item.kind === 'external' ? 'Нужно ваше действие' : 'Нужен ваш ответ';
   card.classList.add('owner-action');
   const heading = el('strong', 'owner-label', label);
-  if (manual || item.kind === 'check') heading.prepend(outline('desktop'));
+  heading.prepend(outline(manual || item.kind === 'check' ? 'desktop' : 'message-square'));
   card.append(heading, el('h3', '', manual ? item.text : item.question));
   if (manual) card.append(el('p', '', item.cause));
   else {
@@ -5175,6 +5203,12 @@ async function overviewAction(card, ref) {
         || pending.taskId !== ref.taskId || pending.planHash !== ref.planHash) return;
     const action = ownerCard(scope, pending, ref);
     card.querySelector('h3').replaceWith(action);
+    const actions = card.querySelector('.overview-question-actions');
+    const opener = actions.querySelector('button');
+    opener.className = 'overview-button text';
+    opener.setAttribute('aria-label', 'Развернуть форму ответа');
+    opener.replaceChildren(outline('arrow-up-right'), el('span', '', 'Развернуть форму'));
+    actions.querySelector('a').className = 'overview-button text';
   } catch { /* The original link and dialog remain available. */ }
 }
 
@@ -5199,6 +5233,8 @@ decisionDialog.addEventListener('close', () => {
   const { button, taskHeader, address } = decisionOpener;
   decisionOpener = null;
   if (address !== renderedAddress) return;
+  const inlineForm = button.closest('.overview-card-question, #worker-plan')?.querySelector('.owner-action > .decision-form');
+  inlineForm?.restoreDraft();
   const replacement = button.dataset.decisionId && document.querySelector(
     'section.active [data-decision-id="' + CSS.escape(button.dataset.decisionId) + '"]');
   if (button.isConnected) button.focus({ preventScroll: true });
@@ -5207,19 +5243,24 @@ decisionDialog.addEventListener('close', () => {
   else $('shell-nav').querySelector('[aria-current]')?.focus({ preventScroll: true });
 });
 
-async function openDecision(ref, button, proposal) {
+function openDecision(ref, button, proposal) {
   if (decisionDialog.open) return;
-  const { projectId, planId, taskId, decisionId } = ref;
-  const plan = ref.plan ?? ref.planPath;
   const opening = { button, taskHeader: button.closest('.task')?.firstElementChild, address: renderedAddress };
   decisionOpener = opening;
-  const content = $('decision-content');
-  const status = $('decision-status');
-  content.replaceChildren();
+  $('decision-content').replaceChildren();
+  $('decision-status').textContent = 'Загружаю вопрос…';
   decisionClose.disabled = false;
-  status.textContent = 'Загружаю вопрос…';
   decisionDialog.showModal();
   decisionDialog.scrollTop = 0;
+  return loadDecision(ref, opening, proposal);
+}
+
+async function loadDecision(ref, opening, proposal) {
+  const { projectId, planId, taskId, decisionId } = ref;
+  const plan = ref.plan ?? ref.planPath;
+  const content = $('decision-content');
+  const status = $('decision-status');
+  status.textContent = 'Загружаю вопрос…';
   const current = () => decisionDialog.open && decisionOpener === opening;
   try {
     const path = projectId ? 'api/control?' + new URLSearchParams({ projectId, planId })
@@ -5264,7 +5305,11 @@ async function openDecision(ref, button, proposal) {
     renderDecisionForm(content, status, scope, pending, { project, plan, taskId, decisionId }, current,
       proposal?.planHash === pending.planHash ? proposal.text : undefined, links);
   } catch (error) {
-    if (current()) status.textContent = error.message;
+    if (!current()) return;
+    status.replaceChildren(el('span', 'bad', error.message));
+    if (!error.status || error.status >= 500) {
+      status.append(' ', action('Повторить загрузку', () => loadDecision(ref, opening, proposal)));
+    }
   }
 }
 
@@ -5296,13 +5341,13 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
   response.setAttribute('aria-label', 'Свой ответ');
   response.maxLength = 4000;
   const draftKey = 'decision:' + JSON.stringify([scope.projectId, scope.planId, pending.id, pending.planHash]);
-  const draft = typeof proposal === 'string' ? { text: proposal, choice: 'custom' }
-    : decisionDrafts.get(draftKey) ?? readSession(draftKey, null);
-  if (draft) {
-    response.value = draft.text;
-    const choice = [...options.querySelectorAll('input')].find(input => input.value === draft.choice);
-    if (choice) choice.checked = true;
-  }
+  const storedDraft = () => decisionDrafts.get(draftKey) ?? readSession(draftKey, null);
+  const draft = typeof proposal === 'string' ? { text: proposal, choice: 'custom' } : storedDraft();
+  const fillDraft = value => {
+    response.value = value?.text ?? '';
+    for (const option of options.querySelectorAll('input')) option.checked = option.value === value?.choice;
+  };
+  fillDraft(draft);
   options.append(response);
   const actions = el('div', 'decision-actions');
   const save = el('button', 'btn', 'Сохранить ответ и продолжить');
@@ -5346,6 +5391,13 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
     const draft = { text: response.value, choice: selected() };
     decisionDrafts.set(draftKey, draft);
     writeSession(draftKey, draft);
+  };
+  form.restoreDraft = () => {
+    const saved = storedDraft();
+    if (!saved) return;
+    fillDraft(saved);
+    if (quick) options.hidden = save.hidden = false;
+    update();
   };
   if (typeof proposal === 'string') rememberDraft();
   response.addEventListener('input', () => { custom.checked = true; rememberDraft(); update(); });
@@ -5752,7 +5804,8 @@ const planDialog = $('plan-dialog');
 const planWide = matchMedia('(min-width: 1120px)');
 function placePlans() {
   if (planDialog.open) planDialog.close();
-  $(planWide.matches ? 'plan-rail' : 'plan-dialog').append(planPicker);
+  const target = planWide.matches && !document.body.classList.contains('shell-compact') ? 'plan-rail' : 'plan-dialog';
+  if (planPicker.parentElement.id !== target) $(target).append(planPicker);
 }
 planWide.addEventListener('change', placePlans);
 placePlans();
@@ -5885,11 +5938,25 @@ async function loadPlan() {
   const direct = fragment.get('plan');
   const name = fragment.get('project');
   const current = () => request === planRequest && address === renderedAddress && currentTab === 'plan';
+  const loadState = $('plan-load-state');
+  if ($('worker-plan').classList.contains('hidden') || !$('worker-plan').querySelector('.plan-summary'))
+    loadState.textContent = 'Загружаю планы…';
+  let catalogError;
   const [projects, view] = await Promise.all([
-    api('api/projects').catch(err => { if (current()) list.replaceChildren(el('li', 'note bad', err.message)); }),
+    api('api/projects').catch(error => { catalogError = error; }),
     api('api/overview').catch(() => null),
   ]);
   if (!current()) return;
+  if (catalogError) {
+    loadState.replaceChildren(el('span', 'bad', catalogError.message),
+      action('Повторить загрузку', async () => {
+        await loadPlan();
+        if (currentTab === 'plan' && address === renderedAddress && document.activeElement === document.body)
+          (loadState.querySelector('button') ?? $('plan-refresh')).focus({ preventScroll: true });
+      }));
+    // A direct link still has its own access check and can be read independently.
+    if (!direct) return;
+  } else loadState.replaceChildren();
   if (projects) {
     openTasks = new Map();
     for (const ul of list.querySelectorAll('ul.tasks[data-key]')) {
@@ -5908,7 +5975,7 @@ async function loadPlan() {
   if (plan && (name || project)) {
     await openAddressedPlan({ project: name || project.name, projectId: fragment.get('projectId'), plan,
       planId: fragment.get('planId'), taskId: fragment.get('task'), step: Number(fragment.get('step')),
-      decision: fragment.get('decision'), decisionId: fragment.get('decisionId') }, project, view, current);
+      decision: fragment.get('decision'), decisionId: fragment.get('decisionId') }, project || undefined, view, current);
   } else $('worker-plan').classList.add('hidden');
   await queue;
 }
@@ -9361,7 +9428,7 @@ function selectOverviewProject(name) {
 function openOverviewCurator(event) {
   const name = overviewProject;
   const selectedId = name && overviewAll?.chats.items.find(item => item.project === name)?.projectId;
-  const body = el('div');
+  const body = el('div', 'curator-picker');
   body.setAttribute('aria-live', 'polite');
   event.currentTarget.focus({ preventScroll: true });
   dialog(name ? 'Куратор · ' + name : 'Куратор · Выбор проекта', [body]);
@@ -9489,7 +9556,7 @@ async function loadShellProjects() {
 const overviewRail = matchMedia('(min-width: 1120px)');
 const shellWidthKey = 'workspace:shell-compact';
 function inlineProjectPicker() {
-  return overviewRail.matches && !document.body.classList.contains('shell-compact');
+  return overviewRail.matches && currentTab !== 'plan' && !document.body.classList.contains('shell-compact');
 }
 
 function placeOverviewPicker() {
@@ -9506,6 +9573,7 @@ function setShellCompact(compact) {
   toggle.setAttribute('aria-label', label);
   toggle.querySelector('.shell-tooltip').textContent = label;
   placeOverviewPicker();
+  placePlans();
 }
 
 try {

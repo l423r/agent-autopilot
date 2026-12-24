@@ -1,0 +1,66 @@
+Command: node --test --test-concurrency=2 --test-name-pattern \^OpenDesign\ ·\|\^ширина\ меню\,\ подсказки\ и\ независимая\ прокрутка\ проектов\$ test/unified-shell.test.mjs test/decision-ui.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=
+d11b8195db3e144836a6b013df0cf5d8cfe41fce
+ M test/decision-ui.test.mjs
+ M test/overview-navigation.test.mjs
+ M test/unified-shell.test.mjs
+ M web/index.html
+ed9a3dd7c860c8391a91654f07f4cef07ae3d446
+79f7479e46de6cac66cd401438461fc39afa5d38
+fa7f68a8e288ed79f9f8f6761a90cbbd61d2f7fa
+868bff6b6edd0fce19e315cbed9b98d89db98345
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+TAP version 13
+# Subtest: OpenDesign · один ответ из Обзора, ссылка к шагу и возврат без потери черновика
+ok 1 - OpenDesign · один ответ из Обзора, ссылка к шагу и возврат без потери черновика
+  ---
+  duration_ms: 7201.410603
+  type: 'test'
+  ...
+# Subtest: OpenDesign · повтор чтения вопроса сохраняет тот же диалог и не отправляет ответ
+not ok 2 - OpenDesign · повтор чтения вопроса сохраняет тот же диалог и не отправляет ответ
+  ---
+  duration_ms: 11659.287731
+  type: 'test'
+  location: '/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/test/decision-ui.test.mjs:421:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 4500ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('dialog', { name: 'Ответить' }).getByText('Данные задачи временно недоступны', { exact: true }) to be visible[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-99b4ebc7-6851-48ab-b3d4-5022ddfdc811/test/decision-ui.test.mjs:430:80)
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 3 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 9131.868677
+  type: 'test'
+  ...
+# Subtest: OpenDesign · навигация над контекстом на ПК и внизу на телефоне
+ok 4 - OpenDesign · навигация над контекстом на ПК и внизу на телефоне
+  ---
+  duration_ms: 5445.911991
+  type: 'test'
+  ...
+# Subtest: OpenDesign · План показывает загрузку и повторяет чтение того же адреса
+ok 5 - OpenDesign · План показывает загрузку и повторяет чтение того же адреса
+  ---
+  duration_ms: 5547.023941
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21723.964016
+
+Exit: 1
