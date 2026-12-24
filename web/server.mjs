@@ -404,6 +404,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /fonts/inter-latin.woff2': (req, res) => sendFile(res, join(HERE, 'fonts/inter-latin.woff2'), 'font/woff2'),
     'GET /markdown.mjs': (req, res) => sendFile(res, join(HERE, 'markdown.mjs'), 'text/javascript; charset=utf-8'),
     'GET /release-view.mjs': (req, res) => sendFile(res, join(HERE, 'release-view.mjs'), 'text/javascript; charset=utf-8'),
+    'GET /worker-history-view.mjs': (req, res) => sendFile(res, join(HERE, 'worker-history-view.mjs'), 'text/javascript; charset=utf-8'),
+    'GET /worker-history-view.css': (req, res) => sendFile(res, join(HERE, 'worker-history-view.css'), 'text/css; charset=utf-8'),
     'GET /visual-view.mjs': (req, res) => sendFile(res, join(HERE, 'visual-view.mjs'), 'text/javascript; charset=utf-8'),
 
     ...chats.routes,

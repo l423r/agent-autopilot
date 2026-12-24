@@ -1,0 +1,136 @@
+2026-12-24T18:49:43Z
+command: TZ=UTC node --test --test-concurrency=1 test/worker-history-cpu.test.mjs test/web-server-metrics.test.mjs
+Снимки: нет
+Node: v22.23.3
+Chromium: Google Chrome for Testing 156.0.8078.4 
+Environment: Linux x86_64
+HOME=/var/tmp/autopilot/task-c0286957-432d-4dfc-ae0f-978f7d5aa6ae/logs/worker-history-task4-local/run.xKu5kC/home TMPDIR=/tmp/history4.dVBR6w TZ=UTC
+8578d9bb6e9979a8a5175a15832131c12787b541
+ M test/overview-navigation.test.mjs
+ M web/index.html
+ M web/server.mjs
+?? docs/evidence/2026-12-22-worker-history-task4-browser.log
+?? docs/evidence/2026-12-22-worker-history-task4-cpu.log
+?? docs/evidence/2026-12-22-worker-history-task4-green1.log
+?? docs/evidence/2026-12-22-worker-history-task4-green2.log
+?? docs/evidence/2026-12-22-worker-history-task4-plan-cpu-clock.log
+?? docs/evidence/2026-12-22-worker-history-task4-plan-first.log
+?? docs/evidence/2026-12-22-worker-history-task4-plan-interrupted.log
+?? docs/evidence/2026-12-22-worker-history-task4-plan.log
+?? docs/evidence/2026-12-22-worker-history-task4-red.log
+?? docs/evidence/2026-12-22-worker-history-task4-regression.log
+?? docs/evidence/2026-12-22-worker-history-task4-retry-cpu-clock.log
+?? docs/evidence/2026-12-22-worker-history-task4-retry-focus.log
+?? docs/evidence/2026-12-22-worker-history-task4-retry.log
+?? docs/evidence/2026-12-22-worker-history-task4-visual.log
+?? docs/evidence/2026-12-22-worker-history-task4/
+?? test/worker-history-ui.test.mjs
+?? web/worker-history-view.css
+?? web/worker-history-view.mjs
+5151c4ee9c39234c8862616f4abbda7d0dce0de569c1afd86543a513dab5ebd9  web/index.html
+57d19cd01d146ab186146a9aa9709c27955c6d91dc40022eebe66137cf2a16da  web/server.mjs
+d254a87cdc71c74f33aab65dc7be841edc357dd03eefaf4879174aab4cef4725  web/worker-history-view.mjs
+95e7e9ea89426c698ce7cd48bace49d11eb756b342063630f08ac061a2c19b4b  web/worker-history-view.css
+67ade6527da4e4fc6768001517fb04a495544f05f4d7dfd090417f4c40ca70cc  test/worker-history-ui.test.mjs
+6f8f9c4c8c034e2ad9d1d3e2108c476fa1a094e588936d849a9a4598ad11e1ff  test/overview-navigation.test.mjs
+3fbd36c2a69dec79646191c526fefed3415fcfccffa529a9016d3b9fc0530b02  test/server-metrics-ui.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+TAP version 13
+# Subtest: server starts CPU sampling before any requests and shares the timer with live clients
+ok 1 - server starts CPU sampling before any requests and shares the timer with live clients
+  ---
+  duration_ms: 301.035235
+  type: 'test'
+  ...
+# Subtest: two clients share samples, incremental history and a clean restart even at the same UTC time
+# (node:645156) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+ok 2 - two clients share samples, incremental history and a clean restart even at the same UTC time
+  ---
+  duration_ms: 358.835896
+  type: 'test'
+  ...
+# Subtest: polling releases live metrics while background CPU stays active and clients resume with a gap
+ok 3 - polling releases live metrics while background CPU stays active and clients resume with a gap
+  ---
+  duration_ms: 218.141044
+  type: 'test'
+  ...
+# Subtest: slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 4 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+  ---
+  duration_ms: 521.426293
+  type: 'test'
+  ...
+# Subtest: stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 5 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+  ---
+  duration_ms: 303.563433
+  type: 'test'
+  ...
+# Subtest: legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 6 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+  ---
+  duration_ms: 150.925384
+  type: 'test'
+  ...
+# Subtest: invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 7 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+  ---
+  duration_ms: 189.596228
+  type: 'test'
+  ...
+# Subtest: loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 8 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+  ---
+  duration_ms: 3633.657759
+  type: 'test'
+  ...
+# Subtest: trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+ok 9 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+  ---
+  duration_ms: 3740.762054
+  type: 'test'
+  ...
+# Subtest: empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+ok 10 - empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+  ---
+  duration_ms: 53.853465
+  type: 'test'
+  ...
+# Subtest: 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+ok 11 - 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+  ---
+  duration_ms: 2650.14422
+  type: 'test'
+  ...
+# measurement CPU 30d {"elapsedMs":2643,"rssDelta":56147968,"disk":1728000}
+# Subtest: unwritable archive does not break collection, shutdown or the worker snapshot
+ok 12 - unwritable archive does not break collection, shutdown or the worker snapshot
+  ---
+  duration_ms: 4.838083
+  type: 'test'
+  ...
+# Subtest: archive cannot overwrite a hard-linked worker file
+ok 13 - archive cannot overwrite a hard-linked worker file
+  ---
+  duration_ms: 1.754579
+  type: 'test'
+  ...
+# Subtest: a range ending before the first measurement has no CPU even inside that minute
+ok 14 - a range ending before the first measurement has no CPU even inside that minute
+  ---
+  duration_ms: 3.060869
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12810.325668
+
+exit=0

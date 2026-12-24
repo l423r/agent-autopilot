@@ -110,7 +110,10 @@ async function fixture(t, { longNames = false, attention = false, completed = fa
     proxyOptions = { origin, otherUser: true, env: { AUTOPILOT_OWNER_SOCKET: socket },
       upstream: readFileSync(new URL('../web/system-curator.caddy', import.meta.url), 'utf8') };
   }
-  const server = await startServer(cfg, { port: 0, indexFile, limitsFetch: async () => ({}) });
+  // Keep the CPU collector in one minute while navigation is checked against
+  // a byte-for-byte snapshot. Archive rotation has its own controlled-clock tests.
+  const server = await startServer(cfg, { port: 0, indexFile,
+    metricsOptions: { wallNow: () => now }, limitsFetch: async () => ({}) });
   t.after(() => server.close());
   const proxy = await caddy(t, { root, base: 'http://127.0.0.1:' + server.port, ...proxyOptions });
   const { authorization } = proxy;
@@ -1368,3 +1371,38 @@ for (const width of [390, 1440]) {
     assert.deepEqual(snapshot(), before);
   });
 }
+
+test('История через Caddy · карточка, переход к задаче и отказ без права на проект', async t => {
+  const { url, authorization, guestAuthorization, update } = await fixture(t, { trusted: true });
+  update(state => {
+    const run = Object.values(state.runs)[0];
+    run.heartbeatAt = new Date().toISOString();
+    state.plans[run.planId].status = 'running';
+    state.plans[run.planId].currentTask = run.taskId;
+  });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+    args: ['--no-sandbox', '--disable-background-networking'] });
+  t.after(() => browser.close());
+  const owner = await browser.newPage({ extraHTTPHeaders: { authorization } });
+  owner.setDefaultTimeout(5000);
+  const mutations = [];
+  owner.on('request', request => { if (request.method() !== 'GET') mutations.push(request.url()); });
+  await owner.goto(url);
+  await owner.getByRole('link', { name: 'История работы' }).click();
+  const journal = owner.getByRole('list', { name: 'Журнал' });
+  await journal.getByRole('button', { name: /Проверка формы VIN/ }).click();
+  const dialog = owner.getByRole('dialog', { name: 'Карточка истории' });
+  await dialog.getByText('В работе', { exact: true }).first().waitFor();
+  await dialog.getByRole('link', { name: 'К задаче' }).click();
+  await owner.locator('#worker-plan').getByRole('heading', { name: 'afan1 / Фото осмотра' }).waitFor();
+  assert.equal(new URLSearchParams(new URL(owner.url()).hash.slice(1)).get('task'), 'Task 4');
+  await owner.goBack();
+  await journal.getByRole('button', { name: /Проверка формы VIN/ }).waitFor();
+
+  const guest = await browser.newPage({ extraHTTPHeaders: { authorization: guestAuthorization } });
+  guest.setDefaultTimeout(5000);
+  await guest.goto(url + '#tab=worker-history');
+  await guest.getByText('История недоступна с текущими правами', { exact: true }).waitFor();
+  assert.equal(await guest.getByText('Проверка формы VIN', { exact: true }).count(), 0);
+  assert.deepEqual(mutations, []);
+});

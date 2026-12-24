@@ -1060,6 +1060,7 @@
     .plan-tools button[aria-label="Обсудить план"] svg { font-size: 19px; }
   }
 </style>
+<link rel="stylesheet" href="./worker-history-view.css">
 </head>
 <body>
 <svg class="pult-icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -1208,7 +1209,14 @@
       <div id="overview-note" role="status"></div>
       <div class="overview-grid hidden" id="overview-grid">
         <div class="overview-main">
-          <div id="overview-work"></div>
+          <div id="overview-work">
+            <div class="overview-heading">
+              <h2>Сейчас</h2>
+              <span class="overview-meta" id="overview-worker-count"></span>
+              <a class="overview-button text" id="worker-history-entry" href="#tab=worker-history">История работы</a>
+            </div>
+            <div id="overview-work-cards"></div>
+          </div>
           <div id="overview-queue"></div>
         </div>
         <div class="overview-context">
@@ -1281,6 +1289,75 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <section id="tab-worker-history" aria-labelledby="section-title">
+    <div class="scroll">
+      <div class="history-content">
+        <a class="overview-button" id="worker-history-back" href="#tab=overview">К Обзору</a>
+        <div class="history-controls">
+          <div class="history-period">
+            <label><span id="worker-history-label-period">Период</span>
+              <select id="worker-history-period" aria-labelledby="worker-history-label-period">
+                <option value="today">Сегодня</option><option value="yesterday">Вчера</option>
+                <option value="week">Неделя</option><option value="custom">Произвольные даты</option>
+              </select>
+            </label>
+            <div class="history-range">
+              <button class="overview-button" type="button" id="worker-history-prev" aria-label="Предыдущий период">←</button>
+              <span id="worker-history-range" aria-live="polite"></span>
+              <button class="overview-button" type="button" id="worker-history-next" aria-label="Следующий период">→</button>
+            </div>
+            <button class="overview-button" type="button" id="worker-history-now" aria-label="К текущему времени">Сейчас</button>
+          </div>
+          <form id="worker-history-dates" class="history-filters hidden">
+            <label>С даты <input type="date" name="start" min="1970-01-01" required></label>
+            <label>По дату <input type="date" name="end" min="1970-01-01" required></label>
+            <button class="overview-button" type="submit">Применить даты</button>
+            <p class="history-meta" id="worker-history-date-error" role="status"></p>
+          </form>
+          <p class="history-meta">Часовой пояс устройства · <span id="worker-history-zone"></span></p>
+          <div class="history-filters">
+            <label><span id="worker-history-label-project">Проект</span>
+              <select id="worker-history-project" aria-labelledby="worker-history-label-project"><option value="">Все проекты</option></select></label>
+            <label><span id="worker-history-label-worker">Исполнитель</span>
+              <select id="worker-history-worker" aria-labelledby="worker-history-label-worker">
+                <option value="">Все</option><option value="1">Исполнитель 1</option>
+                <option value="2">Исполнитель 2</option><option value="unknown">Исполнитель неизвестен</option>
+              </select>
+            </label>
+            <label><span id="worker-history-label-result">Исход</span>
+              <select id="worker-history-result" aria-labelledby="worker-history-label-result"><option value="">Все исходы</option></select></label>
+            <button class="overview-button" type="button" id="worker-history-reset">Сбросить фильтры</button>
+          </div>
+        </div>
+        <div class="history-feedback">
+          <p role="status" id="worker-history-status"></p>
+          <button class="overview-button hidden" type="button" id="worker-history-retry">Повторить</button>
+        </div>
+        <div id="worker-history-data" class="hidden">
+          <div class="history-chart-card">
+            <h2>Шкала работы</h2>
+            <p class="history-meta" id="worker-history-load"></p>
+            <ul id="worker-history-legend" class="history-legend" aria-label="Легенда"></ul>
+            <div id="worker-history-scale" role="region" aria-label="Шкала времени" tabindex="0">
+              <div id="worker-history-chart"></div>
+            </div>
+          </div>
+          <h2>Журнал</h2>
+          <p class="history-meta hidden" id="worker-history-empty"></p>
+          <ul id="worker-history-journal" aria-label="Журнал"></ul>
+          <button class="overview-button hidden" type="button" id="worker-history-more">Показать ещё</button>
+        </div>
+      </div>
+    </div>
+    <dialog id="worker-history-card" aria-labelledby="worker-history-card-title">
+      <header>
+        <h2 id="worker-history-card-title">Карточка истории</h2>
+        <form method="dialog"><button class="overview-button" autofocus>Закрыть</button></form>
+      </header>
+      <div id="worker-history-card-body"></div>
+    </dialog>
   </section>
 
   <section id="tab-chat">
@@ -1578,6 +1655,7 @@
 import { renderMarkdown, splitSuggestion } from './markdown.mjs';
 import { releaseViewer } from './release-view.mjs';
 import { visualViewer } from './visual-view.mjs';
+import { workerHistoryView } from './worker-history-view.mjs';
 
 // All requests are relative: Caddy serves the panel under /pult/.
 const $ = id => document.getElementById(id);
@@ -1601,7 +1679,7 @@ async function api(path, body, signal) {
 /* ---------- Tabs ---------- */
 let currentTab = 'overview';
 let renderedAddress;
-const tabs = new Set(['overview', 'chat', 'plan', 'reports', 'status', 'limits']);
+const tabs = new Set(['overview', 'worker-history', 'chat', 'plan', 'reports', 'status', 'limits']);
 if (document.querySelector('[data-tab="desktop"]')) tabs.add('desktop');
 let mountedDesktop;
 const tabHash = (tab, params = {}) => '#' + new URLSearchParams({ tab, ...params });
@@ -1699,6 +1777,17 @@ async function showLocation() {
   return showing;
 }
 
+const workerHistory = workerHistoryView(api, navigate);
+for (const [id, tab] of [['worker-history-entry', 'worker-history'], ['worker-history-back', 'overview']]) {
+  const link = $(id);
+  link.href = withChatContext(tabHash(tab));
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    goToTab(tab);
+  });
+}
+
 function showTab(name, { fromReport = false, restore = true } = {}) {
   if (currentTab === 'chat' && name !== 'chat') {
     preserveFocus();
@@ -1709,11 +1798,13 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     mountedDesktop = undefined;
   }
   if (currentTab === 'reports' && name !== 'reports') leaveReports();
+  const leavingHistory = currentTab === 'worker-history' && name !== 'worker-history';
+  if (leavingHistory) workerHistory.leave();
   const leavingOverview = currentTab === 'overview' && name !== 'overview';
   currentTab = name;
   setShellMenu(false);
   if ($('overview-filter-dialog').open) $('overview-filter-dialog').close();
-  const activeSection = name === 'limits' ? 'status' : name;
+  const activeSection = name === 'limits' ? 'status' : name === 'worker-history' ? 'overview' : name;
   for (const button of $('shell-nav').querySelectorAll('button[data-tab]')) {
     const active = button.dataset.tab === activeSection;
     button.classList.toggle('active', active);
@@ -1721,10 +1812,10 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     else button.removeAttribute('aria-current');
   }
   $('section-title').textContent = name === 'limits' ? $('limits-btn').textContent
-    : $('shell-nav').querySelector('[aria-current]').getAttribute('aria-label');
+    : name === 'worker-history' ? 'История работы' : $('shell-nav').querySelector('[aria-current]').getAttribute('aria-label');
   const overview = name === 'overview';
   for (const id of ['overview-state', 'overview-time', 'overview-header-actions']) $(id).classList.toggle('hidden', !overview);
-  $('pill').classList.toggle('hidden', overview);
+  $('pill').classList.toggle('hidden', overview || name === 'worker-history');
   for (const tab of ['plan', 'status', 'limits']) $(tab + '-refresh').classList.toggle('hidden', name !== tab);
   statusMetricsLink.classList.toggle('hidden', name !== 'status');
   statusLimitsLink.classList.toggle('hidden', name !== 'status');
@@ -1732,6 +1823,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   syncServerMetrics();
   fitChatViewport();
   $('report-plan-return').classList.toggle('hidden', !fromReport);
+  if (name === 'worker-history') return workerHistory.enter();
   if (!overview) {
     loadShellProjects();
     if (name !== 'status' && (leavingOverview || !nowRequest)) loadNow();
@@ -1742,7 +1834,14 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'status') return loadStatus();
   if (name === 'overview') {
     metricsBack.classList.add('hidden');
-    return openOverview({ entering: true });
+    const opened = openOverview({ entering: true });
+    if (!leavingHistory) return opened;
+    const entry = $('worker-history-entry');
+    if (entry.getClientRects().length) entry.focus({ preventScroll: true });
+    else return opened.then(() => {
+      if (currentTab === 'overview') entry.focus({ preventScroll: true });
+    });
+    return opened;
   }
   if (name === 'desktop' && !mountedDesktop) {
     const section = $('tab-desktop');
@@ -7798,10 +7897,11 @@ function workCard(run) {
 function renderOverviewWork(view) {
   const now = view.now;
   const active = now.active.length + (now.otherActive ?? 0);
-  const box = $('overview-work');
-  box.replaceChildren(overviewHeading('Сейчас', now.count
-    ? el('span', 'overview-meta', active + ' из ' + now.count + ' исполнителей') : ''));
-  box.append(...now.active.map(workCard));
+  const box = $('overview-work-cards');
+  const count = $('overview-worker-count');
+  count.textContent = now.count ? active + ' из ' + now.count + ' исполнителей' : '';
+  count.classList.toggle('hidden', !now.count);
+  box.replaceChildren(...now.active.map(workCard));
   for (const item of view.technical?.items ?? []) {
     const card = el('article', 'overview-card');
     card.append(overviewIdentity(item, el('span', 'overview-meta', item.planTitle)),
