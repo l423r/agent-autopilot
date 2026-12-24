@@ -6,8 +6,9 @@ import { effectiveConfig, findPlan, listProjects } from '../lib/projects.mjs';
 import { loadQueue } from '../lib/queue.mjs';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
 import { digest } from '../lib/memory-store.mjs';
+import { acceptedAt, recordAcceptance } from '../lib/result-acceptance.mjs';
 import { resultPlan } from '../lib/overview.mjs';
-import { morningReport, deploymentsFor, readReportJournal, resultLocations } from '../lib/report-data.mjs';
+import { morningReport, deploymentsFor, readReportJournal, reportEnvironment, resultLocations } from '../lib/report-data.mjs';
 import { importReport, listReports, projectReports, readReport, resultReports, retryReport } from '../lib/report-events.mjs';
 import { projectFor } from './control.mjs';
 import { createReportPdf } from './report-pdf.mjs';
@@ -92,6 +93,17 @@ function resultImages(cfg, project, report) {
   return images;
 }
 
+function readyForCheck(result, locations) {
+  if (!result.results.length || result.checks.some(check => check.status === 'failed')) return false;
+  if (locations.some(location => location.status !== 'confirmed' || !location.href)) return false;
+  for (const { demo, build } of result.visuals ?? []) {
+    if (!demo) continue;
+    if (!URL.canParse(demo) || !locations.some(location => reportEnvironment(location.environment) === 'demo' &&
+        location.version === build && location.href === new URL(demo).href)) return false;
+  }
+  return true;
+}
+
 // Read-only model. An explicit report always addresses its own cycle. With
 // no reportId, live work and an open cycle take precedence over history.
 export function resultCard(cfg, input) {
@@ -130,11 +142,36 @@ export function resultCard(cfg, input) {
     const releases = reports.flatMap(r => r.data?.deployments ?? []);
     locations = resultLocations(result, availability(project, reports, releases));
   }
-  return { ref: { ...ref, resultVersion: version }, project: project.name, title: plan.title,
+  const manual = status === 'manual' && step && {
+    remaining: live.steps.length,
+    continuation: live.lastTask
+      ? 'После последней отметки план завершится. Остальные планы продолжатся с учётом пауз и очереди.'
+      : 'После последней отметки следующая задача станет доступна с учётом очереди и пауз.',
+    tick: step === live.steps[0] && step.text && !live.paused
+      ? { projectId, planId, task: taskId, step: step.n, planHash: live.planVersion, version: live.version }
+      : null,
+  };
+  ref.resultVersion = version;
+  const accepted = report ? acceptedAt(cfg.stateDir, ref) : null;
+  const canAccept = status === 'ready' && !history && !live.paused && !accepted && readyForCheck(result, locations);
+  return { ref, project: project.name, title: plan.title,
+    acceptedAt: accepted, canAccept, ...(manual && { manual }),
     status, history, planAvailable: !!live, at: report?.completedAt ?? report?.importedAt ?? null,
     ...(!report && live.runId && { runId: live.runId }),
     results: result?.results ?? [], locations, criteria: step?.text ? [step.text] : result?.acceptance ?? [],
     checks: result?.checks ?? [], images };
+}
+
+export function exactResult(cfg, input) {
+  const card = resultCard(cfg, input);
+  if (Object.keys(input).length !== Object.keys(card.ref).length ||
+      Object.entries(card.ref).some(([key, value]) => input[key] !== value))
+    fail(409, 'Укажите точную версию результата');
+  return card;
+}
+
+export function acceptResult(cfg, input, author) {
+  return recordAcceptance(cfg.stateDir, author, () => exactResult(cfg, input));
 }
 
 function summarize(project, reports, selected) {

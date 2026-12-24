@@ -80,7 +80,7 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
       const projectTopics = topics.filter(t => t.projectId === projectId);
       const existing = taskKey && projectTopics.find(t => !t.trashedAt && t.taskKey === taskKey);
       if (existing) return publicTopic(existing);
-      if (taskKey?.startsWith('decision:') && projectTopics.some(t => t.taskKey === taskKey))
+      if (/^(decision|result):/.test(taskKey) && projectTopics.some(t => t.taskKey === taskKey))
         throw Object.assign(new Error('Тема в корзине. Восстановите её в списке тем.'), { status: 404 });
       const requestedTitle = title?.trim() || '';
       const previous = requestId && projectTopics.find(t => t.creationRequest?.id === requestId);

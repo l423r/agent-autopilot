@@ -509,7 +509,7 @@ async function openRoutes(cfg, dir, {
       if ((title !== undefined && (typeof title !== 'string' || title.length > 200))
         || (taskKey !== undefined && !title?.trim())) fail(400, 'Укажите название темы');
       if (taskKey !== undefined && (projectId === GENERAL.projectId || typeof taskKey !== 'string'
-        || !taskKey.trim() || taskKey.length > 1024 || /^(visual|decision|plan):/.test(taskKey))) fail(400, 'Неверная ссылка на задачу');
+        || !taskKey.trim() || taskKey.length > 1024 || /^(visual|decision|plan|result):/.test(taskKey))) fail(400, 'Неверная ссылка на задачу');
       const requestId = taskKey === undefined ? fields(req, body)('requestId') : undefined;
       if (requestId !== undefined && (typeof requestId !== 'string' || !requestId.trim() || requestId.length > 128))
         fail(400, 'Неверный идентификатор запроса');

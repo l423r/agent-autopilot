@@ -36,6 +36,7 @@ import { curatorRoutes, startCurators } from './curator.mjs';
 import * as control from './control.mjs';
 import { ideasRoutes } from './ideas.mjs';
 import { releaseRoutes } from './release-center.mjs';
+import { resultRoutes } from './result-routes.mjs';
 import { visualRoutes } from './visual-acceptance.mjs';
 import { readSystemCuratorJournal, setSystemCuratorEnabled, systemCuratorStatus } from '../scripts/system-curator.mjs';
 import { listenForOwner, systemCuratorJournal, systemCuratorOverview } from './system-curator.mjs';
@@ -365,6 +366,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     ...ideasRoutes(currentPolicy, { readJson, readBody, sendJson }, chats),
     ...curatorRoutes(currentPolicy, { readJson, sendJson }, chats),
     ...reportRoutes(cfg, { readJson, currentPolicy }),
+    ...resultRoutes(currentPolicy, { readJson, sendJson }, chats),
     ...visualRoutes(currentPolicy, { readJson, sendJson }, chats),
     'GET /': (req, res) => {
       if (!closeDesktop) return sendFile(res, indexFile, 'text/html; charset=utf-8');
@@ -654,14 +656,17 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
     const confirmOwner = () => confirmedOwner(req, viaProxy);
-    const owner = (path === '/api/reports/summary' || path === '/api/reports/nightly-log'
+    const results = path === '/api/results' || path.startsWith('/api/results/');
+    if (results && (!viaProxy || !trustedSocket?.() || !req.headers['x-pult-user']))
+      return sendJson(res, 401, { error: 'Нужен вход в пульт' });
+    const owner = (results || path === '/api/reports/summary' || path === '/api/reports/nightly-log'
       || path === '/api/decisions' || path === '/api/plan' || path === '/api/overview' || path.startsWith('/api/system-curator/')) && confirmOwner();
     if (path === '/api/tick' && proxyConfig?.proxySocket) {
       const identity = confirmOwner();
       if (!identity || req.headers.origin !== identity.proxyOrigin)
         return sendJson(res, viaProxy ? 403 : 401, { error: 'Для отметки нужен вход владельца' });
     }
-    if (path === '/api/decisions') {
+    if (path === '/api/decisions' || (results && req.method === 'POST')) {
       if (!owner) return sendJson(res, viaProxy ? 403 : 401, { error: 'Нужен вход владельца' });
       if (req.method === 'POST' && req.headers.origin !== owner.proxyOrigin)
         return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
@@ -675,7 +680,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     // Caddy preserves Host and supplies the public scheme on the loopback hop.
     const origin = req.headers.origin;
     const scheme = req.headers['x-forwarded-proto'] ?? 'http';
-    if ((req.method === 'POST' || path === '/api/server-metrics'
+    if ((req.method === 'POST' || results || path === '/api/server-metrics'
       || path === '/api/reports/nightly-log' || path === '/api/reports/summary') && (req.headers['sec-fetch-site'] === 'cross-site'
       || (origin !== undefined && origin !== scheme + '://' + req.headers.host)))
       return sendJson(res, 403, { error: 'Недопустимый источник запроса' });

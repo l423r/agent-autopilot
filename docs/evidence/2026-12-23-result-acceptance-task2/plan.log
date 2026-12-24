@@ -1,0 +1,226 @@
+Thu Dec 24 15:49:04 UTC 2026
+6112c3c72aa5ca9304154ff4f312a5026b0b2bf4
+v22.23.3
+HOME=state-test-home TMPDIR=repository TZ=UTC
+node --test test/result-acceptance.test.mjs test/decision-api.test.mjs test/report-pdf.test.mjs
+ M lib/overview.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/reports.mjs
+ M web/server.mjs
+?? lib/result-acceptance.mjs
+?? test/result-acceptance.test.mjs
+?? web/result-routes.mjs
+c685930895c3ead69a07b2d0bfbc62b6b055b8cd4f7081af610dc7300c478322  lib/result-acceptance.mjs
+76beedfa5f96eca153b90b72581704d0c8d6d05bc4fefabaac49d9819eb0ec43  test/result-acceptance.test.mjs
+6de5ba36f53c5150374b8bc3ad3d9c0fb917fdc93ec87d1ab3a4483cdeeda640  web/result-routes.mjs
+abb0c0d577d29d285127e7e9da592b35e978d03f35923eb2b2b42168d66f5f0e  lib/overview.mjs
+dcfe7cad6361c4c579e88d7907ee701b6bb97711ebe5bfea9125cd263b768407  web/chat-routes.mjs
+18d39b0fc36da7f0f653dc700dc6b33854c701524d782d159c65284ba1bf8bce  web/chat.mjs
+19b2d5d916d2eb18a12d728d6202f2554b30c023faf4dd97467cc0563079fc6c  web/reports.mjs
+63a61b9453b132587dac59d4e4a792adbce3c3533ed78ec5145868ecf8c3d9db  web/server.mjs
+TAP version 13
+# Subtest: owner reads a request, defers and restores it, confirms a stored option or exact free text
+ok 1 - owner reads a request, defers and restores it, confirms a stored option or exact free text
+  ---
+  duration_ms: 4919.360695
+  type: 'test'
+  ...
+# Subtest: failed atomic publication retains the question and allows a new attempt
+ok 2 - failed atomic publication retains the question and allows a new attempt
+  ---
+  duration_ms: 4891.905638
+  type: 'test'
+  ...
+# Subtest: owner can expand plan history, answers are plain text across both plan routes
+ok 3 - owner can expand plan history, answers are plain text across both plan routes
+  ---
+  duration_ms: 5715.03175
+  type: 'test'
+  ...
+# Subtest: private owner socket, Origin, project and topic boundaries for GET and POST
+ok 4 - private owner socket, Origin, project and topic boundaries for GET and POST
+  ---
+  duration_ms: 4331.22775
+  type: 'test'
+  ...
+# Subtest: rejects invalid answers, obsolete question and changed requirements without side effects
+ok 5 - rejects invalid answers, obsolete question and changed requirements without side effects
+  ---
+  duration_ms: 4354.107288
+  type: 'test'
+  ...
+# Subtest: legacy web, CLI and ntfy commands direct the owner to the panel without clearing the wait
+ok 6 - legacy web, CLI and ntfy commands direct the owner to the panel without clearing the wait
+  ---
+  duration_ms: 4169.531995
+  type: 'test'
+  ...
+# Subtest: two devices, one receipt and no repeated transition, even after another task updates the queue
+ok 7 - two devices, one receipt and no repeated transition, even after another task updates the queue
+  ---
+  duration_ms: 4064.281027
+  type: 'test'
+  ...
+# Subtest: deferred list and counters stay separate from active questions until restored from Status
+ok 8 - deferred list and counters stay separate from active questions until restored from Status
+  ---
+  duration_ms: 4963.632569
+  type: 'test'
+  ...
+# Subtest: private answer reaches only this assignment and its retry across dispatcher restarts
+not ok 9 - private answer reaches only this assignment and its retry across dispatcher restarts
+  ---
+  duration_ms: 4766.830472
+  type: 'test'
+  location: '/var/tmp/autopilot/task-c83036d0-c314-4d18-b577-5a48eaf44e1d/test/decision-api.test.mjs:254:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/var/tmp/autopilot/task-c83036d0-c314-4d18-b577-5a48eaf44e1d/ap-dispatch-HhTPyR/a9d69655-a81b-411f-ab8e-b028510d43ff'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    read (file:///var/tmp/autopilot/task-c83036d0-c314-4d18-b577-5a48eaf44e1d/test/fixtures/parallel.mjs:12:22)
+    once (file:///var/tmp/autopilot/task-c83036d0-c314-4d18-b577-5a48eaf44e1d/test/decision-api.test.mjs:279:33)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-c83036d0-c314-4d18-b577-5a48eaf44e1d/test/decision-api.test.mjs:282:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: follow-up quoting an answer still stops the dispatcher and stays private outside the owner dialog
+ok 10 - follow-up quoting an answer still stops the dispatcher and stays private outside the owner dialog
+  ---
+  duration_ms: 5213.919619
+  type: 'test'
+  ...
+# Subtest: missing or replaced project binding blocks only the assignment that needs an answer
+ok 11 - missing or replaced project binding blocks only the assignment that needs an answer
+  ---
+  duration_ms: 3893.908344
+  type: 'test'
+  ...
+# Subtest: preview pages come from the downloadable PDF, with Cyrillic, wrapping, only approved text and stripped pixels
+ok 12 - preview pages come from the downloadable PDF, with Cyrillic, wrapping, only approved text and stripped pixels
+  ---
+  duration_ms: 4707.176669
+  type: 'test'
+  ...
+# Subtest: rejects unsafe copy, external or arbitrary files, malformed images and cross-project references
+ok 13 - rejects unsafe copy, external or arbitrary files, malformed images and cross-project references
+  ---
+  duration_ms: 3006.687419
+  type: 'test'
+  ...
+# Subtest: a hard link cannot import a raster belonging to a different project
+ok 14 - a hard link cannot import a raster belonging to a different project
+  ---
+  duration_ms: 280.103801
+  type: 'test'
+  ...
+# Subtest: rejects internal hosts, log lines and model statistics even in the edited next steps
+ok 15 - rejects internal hosts, log lines and model statistics even in the edited next steps
+  ---
+  duration_ms: 627.326223
+  type: 'test'
+  ...
+# Subtest: phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+ok 16 - phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+  ---
+  duration_ms: 4980.031825
+  type: 'test'
+  ...
+# Subtest: review: PDF excludes model usage, private chat identifiers and internal host names
+ok 17 - review: PDF excludes model usage, private chat identifiers and internal host names
+  ---
+  duration_ms: 869.920441
+  type: 'test'
+  ...
+# Subtest: завершение без приёмки, повтор, копия и новая версия при том же reportId
+ok 18 - завершение без приёмки, повтор, копия и новая версия при том же reportId
+  ---
+  duration_ms: 598.460929
+  type: 'test'
+  ...
+# Subtest: испорченную историю нельзя заменить пустой или частично прочитанной
+ok 19 - испорченную историю нельзя заменить пустой или частично прочитанной
+  ---
+  duration_ms: 335.387084
+  type: 'test'
+  ...
+# Subtest: ручной шаг ведёт в штатную отметку только первой открытой проверки
+ok 20 - ручной шаг ведёт в штатную отметку только первой открытой проверки
+  ---
+  duration_ms: 4412.85069
+  type: 'test'
+  ...
+# Subtest: пауза, вопрос, остановка и новая работа исключают приёмку прежнего отчёта
+ok 21 - пауза, вопрос, остановка и новая работа исключают приёмку прежнего отчёта
+  ---
+  duration_ms: 629.057867
+  type: 'test'
+  ...
+# Subtest: живая проверка требует подтверждённого адреса, откат не стирает отметку
+ok 22 - живая проверка требует подтверждённого адреса, откат не стирает отметку
+  ---
+  duration_ms: 693.934526
+  type: 'test'
+  ...
+# Subtest: отчёт без итогов и провал проверки не получают действие приёмки
+ok 23 - отчёт без итогов и провал проверки не получают действие приёмки
+  ---
+  duration_ms: 714.771124
+  type: 'test'
+  ...
+# Subtest: карточка и вложения по правам проекта, приёмка и замечания только владельцу через защищённый POST
+ok 24 - карточка и вложения по правам проекта, приёмка и замечания только владельцу через защищённый POST
+  ---
+  duration_ms: 5708.16058
+  type: 'test'
+  ...
+# Subtest: замечания ручных шагов разделены, чужая вкладка не может отметить шаг или отправить согласие
+ok 25 - замечания ручных шагов разделены, чужая вкладка не может отметить шаг или отправить согласие
+  ---
+  duration_ms: 4261.117966
+  type: 'test'
+  ...
+# Subtest: ссылка визуальной проверки требует именно демо той же сборки, адрес нормализуется
+ok 26 - ссылка визуальной проверки требует именно демо той же сборки, адрес нормализуется
+  ---
+  duration_ms: 470.846176
+  type: 'test'
+  ...
+# Subtest: прерванная запись сохраняет историю, повтор добавляет только недостающее событие
+ok 27 - прерванная запись сохраняет историю, повтор добавляет только недостающее событие
+  ---
+  duration_ms: 317.19011
+  type: 'test'
+  ...
+# Subtest: перезапуск пульта сохраняет квитанцию, исходный отчёт и клиентский PDF
+    # Subtest: открытие замечаний и подтверждение
+    ok 1 - открытие замечаний и подтверждение
+      ---
+      duration_ms: 5453.278797
+      type: 'test'
+      ...
+    # Subtest: чтение в новом экземпляре и повтор после потери ответа
+    ok 2 - чтение в новом экземпляре и повтор после потери ответа
+      ---
+      duration_ms: 4606.213028
+      type: 'test'
+      ...
+    1..2
+ok 28 - перезапуск пульта сохраняет квитанцию, исходный отчёт и клиентский PDF
+  ---
+  duration_ms: 10290.505466
+  type: 'test'
+  ...
+1..28
+# tests 30
+# suites 0
+# pass 29
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52738.148627
+
+exit=1
