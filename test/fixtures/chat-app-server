@@ -47,6 +47,12 @@ if (args[0] === 'exec') {
         if (mode === 'lost-start') return process.exit(1);
         if (mode === 'early') notify('item/agentMessage/delta', { itemId: 'pre', delta: 'Рано' });
         ok({ turn: { id: turnId, status: 'inProgress' } });
+        if (mode === 'messages') {
+          for (const { method, params, id } of JSON.parse(fs.readFileSync(CALLS + '.messages', 'utf8')))
+            send({ method, id, params: { threadId, turnId, ...params } });
+          notify('item/started', { item: tool });
+          return;
+        }
         if (mode === 'progress' || mode === 'materials') {
           const prefix = mode === 'materials' ? fs.readFileSync(CALLS + '.prefix', 'utf8') : '### Прогресс';
           notify('item/agentMessage/delta', { itemId: 'answer', delta: prefix });
@@ -119,6 +125,7 @@ if (args[0] === 'exec') {
         }
         if (mode === 'ended') return finish('закончил');
         ok({ turnId });
+        if (mode === 'messages') return finish('Готово');
         if (++count === 2) {
           const text = params.input[0].text;
           finish(mode === 'paint' ? 'Цвет машины — ' + text.toLowerCase() + '.' : text);

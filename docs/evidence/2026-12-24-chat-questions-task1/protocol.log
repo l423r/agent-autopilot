@@ -1,0 +1,18 @@
+2026-12-24T19:37:55+00:00
+3a0f1667bd0c0c52a392e34d75100ef22e839d42
+a3458ecb396654bc959e84dda59bb3e3dafc64706b689f2539fc92f97cffbc6f  web/codex-transport.mjs
+installed (verified-inputs.log:42)
+web/codex-transport.mjs a3458ecb396654bc959e84dda59bb3e3dafc64706b689f2539fc92f97cffbc6f
+codex app-server generate-json-schema --out <stand>/schema
+{"AsyncUserInputQuestion":{"additionalProperties":false,"properties":{"options":{"items":{"type":"string"},"type":["array","null"]},"title":{"type":"string"}},"required":["title"],"type":"object"},"AgentMessageDelivery":{"enum":["async"],"type":"string"}}
+python3 -u probe.py | codex app-server --listen stdio:// (isolated HOME, loopback Responses fixture, gpt-6.3-astra tool catalog, IDs replaced)
+autopilot_chat/0.177.4
+local responses fixture 1 input includes steer: False
+fixture: request_user_input_async [{"title": "Какой цвет?", "options": ["Белый", "Синий", "Серый"]}, {"title": "Какую надпись добавить?"}]
+{"method": "item/completed", "params": {"threadId": "thread-A", "turnId": "turn-A", "item": {"type": "agentMessage", "moderation": null, "id": "question", "text": "Какой цвет?\n- Белый\n- Синий\n- Серый\n\nКакую надпись добавить?", "phase": "final_answer", "memoryCitation": null, "delivery": "async", "questions": [{"title": "Какой цвет?", "options": ["Белый", "Синий", "Серый"]}, {"title": "Какую надпись добавить?", "options": null}], "startedAtMs": 1798141076185, "completedAtMs": 1798141076186}}}
+{"method": "turn/steer", "params": {"threadId": "thread-A", "expectedTurnId": "turn-A", "clientUserMessageId": "sample", "input": [{"type": "text", "text": "Цвет — синий"}]}}
+turn/steer ACK matches active turn: True
+local responses fixture 2 input includes steer: True
+{"method": "item/completed", "params": {"threadId": "thread-A", "turnId": "turn-A", "item": {"type": "agentMessage", "moderation": null, "id": "answer", "text": "Готово", "phase": null, "memoryCitation": null, "delivery": null, "questions": null, "startedAtMs": 1798141076246, "completedAtMs": 1798141076246}}}
+turn completed
+exit=0

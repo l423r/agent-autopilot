@@ -1,0 +1,69 @@
+2026-12-24T19:39:57+00:00
+3a0f1667bd0c0c52a392e34d75100ef22e839d42
+v22.23.3
+TZ=UTC TMPDIR=logs/questions-task1/tmp (isolated, type=commonjs)
+ test/chat-steer-transport.test.mjs | 92 ++++++++++++++++++++++++++++++++++++++
+ test/fixtures/chat-app-server      |  7 +++
+ web/codex-transport.mjs            | 61 ++++++++++++++++++++-----
+ 3 files changed, 148 insertions(+), 12 deletions(-)
+dec6e01070658b480df09fe1eb70bcc4351fc8e21f1e45db9667754dd13f5fb8  web/codex-transport.mjs
+a2bd90281e26d16b05a2a66ab2da637295dae07d93ae386e949d43aa6e60b0a7  test/chat-steer-transport.test.mjs
+1e18160eefe2c49c662fa5daecd838241d17aad99c82ed6e7436dd48ef34a72d  test/fixtures/chat-app-server
+902fc2cc6f4e7c16f90fc49be33703455097d87603c4199d42de2dd99e0f37ee  web/chat.mjs
+3fcefc68b14f8673d9347f3c49f8d473bc8b1a92579fcc0832edffd17cc00024  web/markdown.mjs
+1a8b7bcab8e4a0026a2ed4e260b6c6706dd3f80ce1c853a56fc3b68e76cc1f43  test/web-markdown.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+TZ=UTC node --test --test-name-pattern="async questions|question metadata|question events" test/chat-steer-transport.test.mjs
+TAP version 13
+# Subtest: async questions survive full delta
+ok 1 - async questions survive full delta
+  ---
+  duration_ms: 139.116668
+  type: 'test'
+  ...
+# Subtest: async questions survive partial delta
+ok 2 - async questions survive partial delta
+  ---
+  duration_ms: 144.92314
+  type: 'test'
+  ...
+# Subtest: async questions survive complete only
+ok 3 - async questions survive complete only
+  ---
+  duration_ms: 114.122725
+  type: 'test'
+  ...
+# Subtest: async questions keep their own ranges on duplicate completion and neighboring items
+ok 4 - async questions keep their own ranges on duplicate completion and neighboring items
+  ---
+  duration_ms: 130.830363
+  type: 'test'
+  ...
+# Subtest: async questions still point to a fully streamed item completed after its neighbor
+ok 5 - async questions still point to a fully streamed item completed after its neighbor
+  ---
+  duration_ms: 116.989524
+  type: 'test'
+  ...
+# Subtest: question metadata is all-or-nothing, bounded and never inferred from lists or suggest
+ok 6 - question metadata is all-or-nothing, bounded and never inferred from lists or suggest
+  ---
+  duration_ms: 130.638491
+  type: 'test'
+  ...
+# Subtest: question events ignore unrelated threads, turns, synchronous input and permissions
+ok 7 - question events ignore unrelated threads, turns, synchronous input and permissions
+  ---
+  duration_ms: 114.462589
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1295.024469
+exit=0

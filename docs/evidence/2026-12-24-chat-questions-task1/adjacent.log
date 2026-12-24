@@ -1,0 +1,261 @@
+2026-12-24T19:40:30+00:00
+3a0f1667bd0c0c52a392e34d75100ef22e839d42
+v22.23.3
+TZ=UTC TMPDIR=logs/questions-task1/tmp (isolated, type=commonjs)
+ test/chat-steer-transport.test.mjs | 92 ++++++++++++++++++++++++++++++++++++++
+ test/fixtures/chat-app-server      |  7 +++
+ web/codex-transport.mjs            | 61 ++++++++++++++++++++-----
+ 3 files changed, 148 insertions(+), 12 deletions(-)
+dec6e01070658b480df09fe1eb70bcc4351fc8e21f1e45db9667754dd13f5fb8  web/codex-transport.mjs
+a2bd90281e26d16b05a2a66ab2da637295dae07d93ae386e949d43aa6e60b0a7  test/chat-steer-transport.test.mjs
+1e18160eefe2c49c662fa5daecd838241d17aad99c82ed6e7436dd48ef34a72d  test/fixtures/chat-app-server
+902fc2cc6f4e7c16f90fc49be33703455097d87603c4199d42de2dd99e0f37ee  web/chat.mjs
+3fcefc68b14f8673d9347f3c49f8d473bc8b1a92579fcc0832edffd17cc00024  web/markdown.mjs
+1a8b7bcab8e4a0026a2ed4e260b6c6706dd3f80ce1c853a56fc3b68e76cc1f43  test/web-markdown.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+TZ=UTC node --test --test-concurrency=1 test/chat-steer-api.test.mjs test/web-chat.test.mjs
+TAP version 13
+# Subtest: steers have their own ordered history and SSE entries, search hits and branch point
+ok 1 - steers have their own ordered history and SSE entries, search hits and branch point
+  ---
+  duration_ms: 1109.952077
+  type: 'test'
+  ...
+# Subtest: restart preserves legacy IDs and resolves interrupted delivery once without replay
+ok 2 - restart preserves legacy IDs and resolves interrupted delivery once without replay
+  ---
+  duration_ms: 485.143201
+  type: 'test'
+  ...
+# Subtest: compaction keeps whole turns, short clarifications and the original question’s memory boundary
+ok 3 - compaction keeps whole turns, short clarifications and the original question’s memory boundary
+  ---
+  duration_ms: 13.561039
+  type: 'test'
+  ...
+# Subtest: two devices share one pending request, serialize the next, and replay receipts across runs
+ok 4 - two devices share one pending request, serialize the next, and replay receipts across runs
+  ---
+  duration_ms: 1216.431092
+  type: 'test'
+  ...
+# Subtest: stop with a pending and a queued request cannot forward either into another topic or turn
+ok 5 - stop with a pending and a queued request cannot forward either into another topic or turn
+  ---
+  duration_ms: 877.183368
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: lost
+ok 6 - delivery result survives retries without another RPC: lost
+  ---
+  duration_ms: 520.106082
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: ended
+ok 7 - delivery result survives retries without another RPC: ended
+  ---
+  duration_ms: 485.917053
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: wrong
+ok 8 - delivery result survives retries without another RPC: wrong
+  ---
+  duration_ms: 566.794867
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: reject
+ok 9 - delivery result survives retries without another RPC: reject
+  ---
+  duration_ms: 555.528928
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: unsupported
+ok 10 - delivery result survives retries without another RPC: unsupported
+  ---
+  duration_ms: 540.091795
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: internal
+ok 11 - delivery result survives retries without another RPC: internal
+  ---
+  duration_ms: 582.629721
+  type: 'test'
+  ...
+# Subtest: /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+ok 12 - /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+  ---
+  duration_ms: 4749.65684
+  type: 'test'
+  ...
+# Subtest: /pult/ general chat exposes unsupported steering without retrying as a new message
+ok 13 - /pult/ general chat exposes unsupported steering without retrying as a new message
+  ---
+  duration_ms: 4249.115914
+  type: 'test'
+  ...
+# Subtest: completed general turn offers a separate message while the process is still closing
+ok 14 - completed general turn offers a separate message while the process is still closing
+  ---
+  duration_ms: 624.363341
+  type: 'test'
+  ...
+# Subtest: steering in general requires an explicit address even for legacy chat
+ok 15 - steering in general requires an explicit address even for legacy chat
+  ---
+  duration_ms: 3943.697777
+  type: 'test'
+  ...
+# Subtest: confirmed steer has the same message version in worker memory and panel history
+ok 16 - confirmed steer has the same message version in worker memory and panel history
+  ---
+  duration_ms: 595.055343
+  type: 'test'
+  ...
+# Subtest: ok: three deltas then done, history and session saved
+ok 17 - ok: three deltas then done, history and session saved
+  ---
+  duration_ms: 159.943826
+  type: 'test'
+  ...
+# Subtest: separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+ok 18 - separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+  ---
+  duration_ms: 106.003648
+  type: 'test'
+  ...
+# Subtest: чат: ошибка до запуска Claude в истории
+ok 19 - чат: ошибка до запуска Claude в истории
+  ---
+  duration_ms: 36.775853
+  type: 'test'
+  ...
+# Subtest: history survives a new chat instance (read from history.jsonl)
+ok 20 - history survives a new chat instance (read from history.jsonl)
+  ---
+  duration_ms: 113.332546
+  type: 'test'
+  ...
+# Subtest: spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+ok 21 - spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+  ---
+  duration_ms: 106.07802
+  type: 'test'
+  ...
+# Subtest: second message resumes the saved session
+ok 22 - second message resumes the saved session
+  ---
+  duration_ms: 198.209718
+  type: 'test'
+  ...
+# Subtest: busy during slow answer; second send throws busy
+ok 23 - busy during slow answer; second send throws busy
+  ---
+  duration_ms: 1018.956537
+  type: 'test'
+  ...
+# Subtest: answer is saved even if the listener throws (client gone)
+ok 24 - answer is saved even if the listener throws (client gone)
+  ---
+  duration_ms: 1010.855964
+  type: 'test'
+  ...
+# Subtest: stop during slow kills the process and records "остановлено"
+ok 25 - stop during slow kills the process and records "остановлено"
+  ---
+  duration_ms: 445.783756
+  type: 'test'
+  ...
+# Subtest: badresume: error in history, session dropped, next send starts fresh
+ok 26 - badresume: error in history, session dropped, next send starts fresh
+  ---
+  duration_ms: 221.372377
+  type: 'test'
+  ...
+# Subtest: limit: error entry carries the limit text
+ok 27 - limit: error entry carries the limit text
+  ---
+  duration_ms: 107.864891
+  type: 'test'
+  ...
+# Subtest: missing binary: error entry, not busy, no crash
+ok 28 - missing binary: error entry, not busy, no crash
+  ---
+  duration_ms: 18.970948
+  type: 'test'
+  ...
+# Subtest: history returns the last 500 entries without rewriting the original records
+ok 29 - history returns the last 500 entries without rewriting the original records
+  ---
+  duration_ms: 144.261169
+  type: 'test'
+  ...
+# Subtest: appending after a missing final newline keeps the last record intact
+ok 30 - appending after a missing final newline keeps the last record intact
+  ---
+  duration_ms: 127.678018
+  type: 'test'
+  ...
+# Subtest: reset clears history and session
+ok 31 - reset clears history and session
+  ---
+  duration_ms: 198.994183
+  type: 'test'
+  ...
+# Subtest: send: исключение до запуска снимает занятость
+ok 32 - send: исключение до запуска снимает занятость
+  ---
+  duration_ms: 24.291445
+  type: 'test'
+  ...
+# Subtest: stop: таймер SIGKILL снимается после выхода
+ok 33 - stop: таймер SIGKILL снимается после выхода
+  ---
+  duration_ms: 935.590526
+  type: 'test'
+  ...
+# Subtest: stop после готового result не выбрасывает ответ
+ok 34 - stop после готового result не выбрасывает ответ
+  ---
+  duration_ms: 420.976166
+  type: 'test'
+  ...
+# Subtest: прерванный ответ отмечается при создании чата
+ok 35 - прерванный ответ отмечается при создании чата
+  ---
+  duration_ms: 24.725766
+  type: 'test'
+  ...
+# Subtest: правила: в планах нет шага git push (planner-prompt и README)
+ok 36 - правила: в планах нет шага git push (planner-prompt и README)
+  ---
+  duration_ms: 3.740731
+  type: 'test'
+  ...
+# Subtest: правила: [planner]/[manual] и очередь (planner-prompt и README)
+ok 37 - правила: [planner]/[manual] и очередь (planner-prompt и README)
+  ---
+  duration_ms: 3.297363
+  type: 'test'
+  ...
+# Subtest: claude runs with the env of the current account, read at each send
+ok 38 - claude runs with the env of the current account, read at each send
+  ---
+  duration_ms: 211.033269
+  type: 'test'
+  ...
+# Subtest: Codex chat starts with prior panel history and resumes its own thread with images
+ok 39 - Codex chat starts with prior panel history and resumes its own thread with images
+  ---
+  duration_ms: 6380.810874
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33990.207869
+exit=0

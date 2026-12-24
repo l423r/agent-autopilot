@@ -22,6 +22,23 @@ function supported(userAgent) {
   return match && (+match[1] > 177 || (+match[1] === 177 && +match[2] >= 4));
 }
 
+function nonblank(value, limit) {
+  return typeof value === 'string' && value.length <= limit && !!value.trim() && !value.includes('\0');
+}
+
+// Reject the whole group to preserve question and option indices for answers.
+function asyncQuestions({ delivery, questions }) {
+  if (delivery !== 'async' || !Array.isArray(questions) || !questions.length || questions.length > 10) return;
+  const result = [];
+  for (const question of questions) {
+    if (!nonblank(question?.title, 2000) || Object.keys(question).some(k => k !== 'title' && k !== 'options')) return;
+    const options = question.options ?? [];
+    if (!Array.isArray(options) || options.length > 20 || !options.every(option => nonblank(option, 1000))) return;
+    result.push({ title: question.title, options });
+  }
+  return result;
+}
+
 export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images, emit, onSession,
   onText, usage, killGroup, killGraceMs, timeoutMs = 15000 }) {
   const child = spawn(bin, ['app-server', '--listen', 'stdio://'], {
@@ -34,7 +51,9 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
   let stopping = false;
   let available = true;
   let initializing = true;
-  let currentItem, streamed = '';
+  // Keep prefixes only until completion. A null entry suppresses late replays.
+  const messages = new Map();
+  let replyLength = 0;
 
   function terminate() {
     if (!child.pid) return;
@@ -163,23 +182,41 @@ export function startCodexTurn({ bin, cwd, env, model, sessionId, prompt, images
       usage.observe({ type: 'token_count', info: { model_context_window: tokenUsage.modelContextWindow,
         last_token_usage: { total_tokens: tokenUsage.last?.totalTokens } } });
     } else if (method === 'item/agentMessage/delta') {
-      append(params.itemId, params.delta);
+      message(params.itemId, params.delta);
     } else if (method === 'item/completed' && item?.type === 'agentMessage') {
-      // Some builds only send a complete item. A streamed prefix must not be repeated.
-      if (item.id !== currentItem) append(item.id, item.text);
-      else if (item.text?.startsWith(streamed)) append(item.id, item.text.slice(streamed.length));
+      message(item.id, item.text, item);
     } else if (['item/started', 'item/completed'].includes(method) && tools.has(item?.type)) {
       emit({ type: 'tool', tool: item.type, phase: method.split('/')[1] });
     }
   }
 
-  function append(id, text) {
-    if (!text) return;
-    const continuing = currentItem === id;
-    streamed = continuing ? streamed + text : text;
-    const delta = currentItem && !continuing ? '\n\n' + text : text;
-    currentItem = id;
-    onText(delta);
+  function message(id, text, completed) {
+    const key = nonblank(id, 256) ? id : undefined;
+    const prefix = messages.get(key);
+    if (prefix === null || typeof text !== 'string') return;
+    const streamed = prefix?.text ?? '';
+    if (completed) {
+      if (key) messages.set(key, null);
+      else messages.delete(key);
+      if (!text.startsWith(streamed)) return;
+    }
+    const suffix = completed ? text.slice(streamed.length) : text;
+    const separator = replyLength && suffix && prefix?.end !== replyLength ? '\n\n' : '';
+    const start = prefix?.start ?? replyLength + separator.length;
+    if (suffix) {
+      replyLength += separator.length + suffix.length;
+      onText(separator + suffix);
+    }
+    if (!completed) {
+      if (suffix) messages.set(key, { start, end: replyLength, text: streamed + suffix });
+      return;
+    }
+    // UTF-16 offsets into the concatenated deltas, excluding separators.
+    // Never let a fragmented item replace an intervening message.
+    const end = suffix ? replyLength : prefix?.end ?? start;
+    if (!key || end - start !== text.length) return;
+    const questions = asyncQuestions(completed);
+    if (questions) emit({ type: 'questions', itemId: key, start, end, questions });
   }
 
   function receive({ method, id, params, result, error }) {

@@ -263,3 +263,95 @@ test('rollback reader excludes refused and ambiguous instructions and respects r
   assert.doesNotMatch(replay(), /отказ|обрыв/);
   assert.deepEqual(entries.filter(e => e.kind === 'steer' && e.role === 'user').map(e => e.text), ['принято']);
 });
+
+// Anonymized item/completed from Codex 0.177.4, with a choice and a free-form question.
+const questionItem = {
+  type: 'agentMessage', id: 'question', phase: 'final_answer', delivery: 'async',
+  text: 'Какой цвет?\n- Белый\n- Синий\n- Серый\n\nКакую надпись добавить?',
+  questions: [{ title: 'Какой цвет?', options: ['Белый', 'Синий', 'Серый'] },
+    { title: 'Какую надпись добавить?', options: null }],
+};
+const complete = item => ({ method: 'item/completed', params: { item } });
+const delta = (itemId, delta) => ({ method: 'item/agentMessage/delta', params: { itemId, delta } });
+
+async function messages(t, frames) {
+  const { root, events, chat, pause, calls } = fixture(t, 'messages');
+  writeFileSync(join(root, 'calls.messages'), JSON.stringify(frames));
+  const { done } = await pause();
+  const during = events.filter(e => e.type === 'questions');
+  assert.deepEqual(await chat.steer('Цвет — синий', 'sample'), { turnId: 'turn-A' });
+  await done;
+  assert.equal(calls().filter(c => c.method === 'turn/steer').length, 1);
+  assert.equal(events.at(-1).type, 'done');
+  assert.equal(events.filter(e => e.type === 'delta').map(e => e.text).join(''), chat.latest().text);
+  return { during, events, text: chat.latest().text, calls: calls() };
+}
+
+for (const [mode, prefix] of [['full delta', questionItem.text], ['partial delta', 'Какой'], ['complete only', '']]) {
+  test('async questions survive ' + mode, async t => {
+    const intro = '🎨 Эскиз';
+    const frames = [complete({ type: 'agentMessage', id: 'intro', text: intro })];
+    if (prefix) frames.push(delta('question', prefix.slice(0, 2)), delta('question', prefix.slice(2)));
+    frames.push(complete(questionItem));
+    const { during, events, text } = await messages(t, frames);
+    const start = intro.length + 2;
+    const end = start + questionItem.text.length;
+    assert.equal(text, intro + '\n\n' + questionItem.text + '\n\nГотово');
+    assert.deepEqual(during, [{
+      type: 'questions', itemId: 'question', start, end,
+      questions: [questionItem.questions[0], { title: questionItem.questions[1].title, options: [] }],
+    }]);
+    const before = events.slice(0, events.indexOf(during[0])).filter(e => e.type === 'delta');
+    assert.equal(before.map(e => e.text).join(''), text.slice(0, end));
+  });
+}
+
+test('async questions keep their own ranges on duplicate completion and neighboring items', async t => {
+  const first = complete(questionItem);
+  const next = { ...questionItem, id: 'next', text: 'Размер?', questions: [{ title: 'Размер?' }] };
+  const { during, text } = await messages(t, [
+    first, first, complete(next), first, delta('question', questionItem.text), complete(next),
+  ]);
+  assert.equal(text, questionItem.text + '\n\nРазмер?\n\nГотово');
+  assert.deepEqual(during.map(e => [e.itemId, text.slice(e.start, e.end), e.questions.length]),
+    [['question', questionItem.text, 2], ['next', next.text, 1]]);
+});
+
+test('async questions still point to a fully streamed item completed after its neighbor', async t => {
+  const { during, text } = await messages(t, [
+    delta('question', questionItem.text), complete({ type: 'agentMessage', id: 'later', text: 'Продолжаю' }),
+    complete(questionItem),
+  ]);
+  assert.equal(text, questionItem.text + '\n\nПродолжаю\n\nГотово');
+  assert.deepEqual(during.map(e => [e.itemId, e.start, e.end]), [['question', 0, questionItem.text.length]]);
+});
+
+test('question metadata is all-or-nothing, bounded and never inferred from lists or suggest', async t => {
+  const choice = questionItem.questions[0];
+  const invalid = [
+    { delivery: null }, { delivery: 'sync' }, { id: ' ' }, { id: 'x'.repeat(257) },
+    { id: undefined }, { id: undefined },
+    { questions: null }, { questions: [] }, { questions: 'bad' }, { questions: [choice, null] },
+    { questions: [{ title: ' ' }] }, { questions: [{ title: 'a'.repeat(2001) }] },
+    { questions: [{ ...choice, options: 'yes' }] }, { questions: [{ ...choice, options: ['Да', 1] }] },
+    { questions: [{ ...choice, options: [' '] }] }, { questions: [{ ...choice, options: ['a'.repeat(1001)] }] },
+    { questions: [{ ...choice, options: Array(21).fill('a') }] }, { questions: Array(11).fill(choice) },
+    { questions: [{ ...choice, extra: true }] },
+  ].map((patch, i) => ({ ...questionItem, id: 'bad-' + i, text: 'Вопрос ' + i, ...patch }));
+  const items = [...invalid, { type: 'agentMessage', id: 'list', text: '1. Один\n2. Два\n<!-- suggest: Дальше -->' }];
+  const { during, text } = await messages(t, items.map(complete));
+  assert.deepEqual(during, []);
+  assert.equal(text, [...items.map(item => item.text), 'Готово'].join('\n\n'));
+});
+
+test('question events ignore unrelated threads, turns, synchronous input and permissions', async t => {
+  const { during, text, calls } = await messages(t, [
+    ...[{ threadId: 'other' }, { turnId: 'other' }].map(scope =>
+      ({ method: 'item/completed', params: { item: questionItem, ...scope } })),
+    ...['item/tool/requestUserInput', 'item/permissions/requestApproval'].map((method, i) =>
+      ({ method, id: 90 + i, params: { questions: questionItem.questions } })),
+  ]);
+  assert.deepEqual(during, []);
+  assert.equal(text, 'Готово');
+  assert.deepEqual(calls.filter(c => c.id >= 90).map(c => [c.id, c.error?.code]), [[90, -32601], [91, -32601]]);
+});
