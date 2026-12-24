@@ -5,16 +5,16 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { livePid, processIdentity } from '../lib/pidfile.mjs';
+import { livePid } from '../lib/pidfile.mjs';
 import { groupedPlan, nightlyMarker } from '../lib/plan.mjs';
-import { tmpIdentity } from '../lib/tmpclean.mjs';
-import { fileDigest, inspectChanges, sourceDigest } from '../lib/worker-git.mjs';
-import { destinationId, gitSync, workerResources } from '../lib/worker-resources.mjs';
+import { panelAssignment } from './fixtures/panel-pair.mjs';
+import { fileDigest, sourceDigest } from '../lib/worker-git.mjs';
+import { gitSync, workerResources } from '../lib/worker-resources.mjs';
 import { chromium } from 'playwright-core';
 import { completeReport } from '../lib/report-events.mjs';
-import { assignRun, recordAssignment, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
+import { recordAssignment, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import * as chat from '../scripts/chat-queue-release.mjs';
 import * as inbox from '../scripts/decision-inbox-release.mjs';
 import { digest, fileHashes } from '../scripts/git-isolation-release.mjs';
@@ -110,58 +110,7 @@ const planPath = 'docs/plans/2026-12-23-panel-update.md';
 const progress = planPath.replace('.md', '.progress.md');
 const read = file => readFileSync(file, 'utf8');
 
-function assignment(t, manifest) {
-  const f = fixture(t, ['pilot'], { pushAfterTask: true });
-  const repo = f.path('pilot'), cfg = { ...f.cfg, autopilotDir: repo };
-  const git = (...args) => gitSync(repo, args);
-  function put(file, content) {
-    mkdirSync(dirname(join(repo, file)), { recursive: true });
-    writeFileSync(join(repo, file), content, { mode: 0o600 });
-  }
-  const plan = read(planPath).replace(/^- \[[x ]\]/gm, (_, i, text) =>
-    i < text.indexOf('### Task 5:') ? '- [x]' : '- [ ]');
-  put(planPath, plan);
-  put(progress, 'Panel-Update-Verified: review full rehearse ' + manifest.version + '\n');
-  for (const file of ['docs/plans/2026-12-21-release-compatibility.md', 'docs/release-compatibility-result.md',
-    'scripts/operator-release.mjs', ...Object.keys(manifest.inputs)]) put(file, readFileSync(file));
-  put('.gitignore', 'config.json\n');
-  put('config.json', JSON.stringify(cfg));
-  git('add', '.');
-  git('commit', '-qm', 'reviewed');
-  f.connect('pilot');
-  git('fetch', '-q', 'origin');
-  const head = git('rev-parse', 'HEAD').trim();
-  const stamp = randomUUID(), tmpDir = join(cfg.tmpBase, stamp + '-Task_5'), checkout = join(cfg.tmpBase, 'task-' + stamp);
-  mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
-  mkdirSync(checkout, { mode: 0o700 });
-  git('worktree', 'add', '--quiet', '--detach', checkout, head);
-  put('owner', 'local');
-  if (manifest.inputs['autopilot.mjs']) appendFileSync(join(repo, 'autopilot.mjs'), '\n// owner override\n');
-  const branch = 'refs/heads/main';
-  const { dirty, ownerV1 } = inspectChanges(repo, git('status', '--porcelain=v2', '--no-renames', '-z', '--untracked-files=all',
-    '--ignore-submodules=none'));
-  const reports = { checkout, ownerV1, index: sha(git('ls-files', '-v', '--stage', '-z', '--full-name')), dirty,
-    tmpIdentity: tmpIdentity(tmpDir), branch, pushRequired: true, destination: destinationId(repo, branch) };
-  const { primaryPlanId: planId, version } = updateWorkerState(cfg.stateDir, null, 'queue', s => {
-    const p = registerPlan(s, { projectDir: repo, planPath, progressPath: progress });
-    s.queue = [p.planId];
-    s.primaryPlanId = p.planId;
-  });
-  const { runId } = assignRun(cfg.stateDir, version, { tmpDir, planId, revision: head, taskId: 'Task 5', reports }).events.at(-1);
-  updateWorkerState(cfg.stateDir, null, 'updated', s => {
-    const run = s.runs[runId];
-    run.locks = workerResources(run, cfg);
-    run.process = processIdentity(process.pid);
-    return run;
-  });
-  writeFileSync(join(tmpDir, 'release-request'), runId + ' ' + head + '\n', { mode: 0o600 });
-  const result = { id: randomUUID(), phase: 'waiting', version: manifest.version, runId, planId, head };
-  const receipt = { ...result, config: sha(JSON.stringify(cfg)), acceptedAt: new Date().toISOString(),
-    destination: reports.destination, text: 'private' };
-  const ready = () => ({ phase: 'ready', version: manifest.version, runId });
-  return { ...f, cfg, repo, git, put, tmpDir, checkout, receipt, ready, result, plan,
-    options: { cfg, runId, planPath, manifest } };
-}
+const assignment = (t, manifest) => panelAssignment(t, manifest, { planPath, finalTask: 5, proof: 'Panel-Update' });
 
 test('only reviewed panel Task 5 receives one handoff, status recovers a lost reply', async t => {
   const manifest = { version: 'a'.repeat(64), inputs: {} };

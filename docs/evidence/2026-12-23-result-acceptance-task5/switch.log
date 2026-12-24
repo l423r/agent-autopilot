@@ -1,0 +1,86 @@
+command: node --test --test-name-pattern="unconfirmed delivery|restart and requested|failed probe" test/result-acceptance-release.test.mjs
+TZ=UTC HOME=$PWD/state-t5/home TMPDIR=$PWD/state-t5/tmp GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+2026-12-24T20:21:41+00:00
+v22.23.3
+git version 2.43.0
+2.6.2
+cbd8003bfa0117a6b5a20c8c1bd58a6c2354a33a
+ M test/fixtures/panel-pair.mjs
+ M test/panel-update-release.test.mjs
+?? scripts/result-acceptance-release.mjs
+?? test/result-acceptance-release.test.mjs
+587b9b862c6719ebb4c6dc6be2002dc2f55e23dad36b573230161cff04bcd3f5  scripts/result-acceptance-release.mjs
+2e9ce461979e03c219095b666cc1d9763e831f5de218b7f30b989321badc5fe7  scripts/operator-release.mjs
+b22e31763cba86736f00c94a822145929ca2209c142ac170b1bff9e438ec3094  scripts/service-pair.mjs
+0c82989e02a23beff503b984ce4be65d502d1986ca26bc1662fa4cb9e67d463b  scripts/worker-history-release.mjs
+eee98bc11ddd9d03eb9dbdda22f4a48468062ea8bd7c656309b059e14cc4d917  scripts/run-chat-release.mjs
+bcd7df749c9dba47d953e239b5f1ac674c6891e669110b1a2133dd015ee2c8c2  test/result-acceptance-release.test.mjs
+5db89db6e37c73643face24d5937e1eee74c794d608b0a6a6d6e95902b371d36  test/panel-update-release.test.mjs
+4dac73cd962baa479194290c926f5f3699208776317756a3fae5670f867becdb  test/fixtures/panel-pair.mjs
+TAP version 13
+# Subtest: unconfirmed delivery refuses the switch before stopping either service
+ok 1 - unconfirmed delivery refuses the switch before stopping either service
+  ---
+  duration_ms: 9510.675888
+  type: 'test'
+  ...
+# Subtest: restart and requested return keep new acceptance, report, discussion, queued chat, answer and manual ticks
+not ok 2 - restart and requested return keep new acceptance, report, discussion, queued chat, answer and manual ticks
+  ---
+  duration_ms: 9429.391339
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/result-acceptance-release.test.mjs:219:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    decisions returned 503
+
+    503 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 503
+  operator: 'strictEqual'
+  stack: |-
+    request (file:///var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/fixtures/panel-pair.mjs:180:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async seeded (file:///var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/result-acceptance-release.test.mjs:178:17)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/result-acceptance-release.test.mjs:220:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: failed probe after both services switch rolls back exactly once and keeps existing events
+not ok 3 - failed probe after both services switch rolls back exactly once and keeps existing events
+  ---
+  duration_ms: 9430.39839
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/result-acceptance-release.test.mjs:267:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    decisions returned 503
+
+    503 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 503
+  operator: 'strictEqual'
+  stack: |-
+    request (file:///var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/fixtures/panel-pair.mjs:180:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async seeded (file:///var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/result-acceptance-release.test.mjs:178:17)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-f9423f36-0481-4997-aa0f-3c966e3ac49d/test/result-acceptance-release.test.mjs:268:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 1
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28735.530911
+exit=1

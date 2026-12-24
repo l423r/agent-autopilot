@@ -3,17 +3,74 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fixture, git } from './parallel.mjs';
 import { caddy, caddyOrigin } from './caddy.mjs';
-import { assignRun, updateRun, updateWorkerState } from '../../lib/worker-state.mjs';
-import { livePid } from '../../lib/pidfile.mjs';
-import { checkAccess } from '../../scripts/system-curator-release.mjs';
+import { assignRun, registerPlan, updateRun, updateWorkerState } from '../../lib/worker-state.mjs';
+import { livePid, processIdentity } from '../../lib/pidfile.mjs';
+import { tmpIdentity } from '../../lib/tmpclean.mjs';
+import { inspectChanges } from '../../lib/worker-git.mjs';
+import { destinationId, gitSync, workerResources } from '../../lib/worker-resources.mjs';
+import { checkAccess, sha } from '../../scripts/system-curator-release.mjs';
 
 const read = file => readFileSync(file, 'utf8');
 const json = file => JSON.parse(read(file));
+
+export function panelAssignment(t, manifest, { planPath, finalTask, proof }) {
+  const progress = planPath.replace('.md', '.progress.md');
+  const f = fixture(t, ['pilot'], { pushAfterTask: true });
+  const repo = f.path('pilot'), cfg = { ...f.cfg, autopilotDir: repo };
+  const git = (...args) => gitSync(repo, args);
+  function put(file, content) {
+    mkdirSync(dirname(join(repo, file)), { recursive: true });
+    writeFileSync(join(repo, file), content, { mode: 0o600 });
+  }
+  const plan = read(planPath).replace(/^- \[[x ]\]/gm, (_, i, text) =>
+    i < text.indexOf('### Task ' + finalTask + ':') ? '- [x]' : '- [ ]');
+  put(planPath, plan);
+  put(progress, proof + '-Verified: review full rehearse ' + manifest.version + '\n');
+  for (const file of ['docs/plans/2026-12-21-release-compatibility.md', 'docs/release-compatibility-result.md',
+    'scripts/operator-release.mjs', ...Object.keys(manifest.inputs)]) put(file, readFileSync(file));
+  put('.gitignore', 'config.json\n');
+  put('config.json', JSON.stringify(cfg));
+  git('add', '.');
+  git('commit', '-qm', 'reviewed');
+  f.connect('pilot');
+  git('fetch', '-q', 'origin');
+  const head = git('rev-parse', 'HEAD').trim();
+  const stamp = randomUUID(), tmpDir = join(cfg.tmpBase, stamp + '-Task_' + finalTask), checkout = join(cfg.tmpBase, 'task-' + stamp);
+  mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
+  mkdirSync(checkout, { mode: 0o700 });
+  git('worktree', 'add', '--quiet', '--detach', checkout, head);
+  put('owner', 'local');
+  if (manifest.inputs['autopilot.mjs']) appendFileSync(join(repo, 'autopilot.mjs'), '\n// owner override\n');
+  const branch = 'refs/heads/main';
+  const { dirty, ownerV1 } = inspectChanges(repo, git('status', '--porcelain=v2', '--no-renames', '-z', '--untracked-files=all',
+    '--ignore-submodules=none'));
+  const reports = { checkout, ownerV1, index: sha(git('ls-files', '-v', '--stage', '-z', '--full-name')), dirty,
+    tmpIdentity: tmpIdentity(tmpDir), branch, pushRequired: true, destination: destinationId(repo, branch) };
+  const { primaryPlanId: planId, version } = updateWorkerState(cfg.stateDir, null, 'queue', s => {
+    const p = registerPlan(s, { projectDir: repo, planPath, progressPath: progress });
+    s.queue = [p.planId];
+    s.primaryPlanId = p.planId;
+  });
+  const { runId } = assignRun(cfg.stateDir, version, { tmpDir, planId, revision: head, taskId: 'Task ' + finalTask, reports }).events.at(-1);
+  updateWorkerState(cfg.stateDir, null, 'updated', s => {
+    const run = s.runs[runId];
+    run.locks = workerResources(run, cfg);
+    run.process = processIdentity(process.pid);
+    return run;
+  });
+  writeFileSync(join(tmpDir, 'release-request'), runId + ' ' + head + '\n', { mode: 0o600 });
+  const result = { id: randomUUID(), phase: 'waiting', version: manifest.version, runId, planId, head };
+  const receipt = { ...result, config: sha(JSON.stringify(cfg)), acceptedAt: new Date().toISOString(),
+    destination: reports.destination, text: 'private' };
+  const ready = () => ({ phase: 'ready', version: manifest.version, runId });
+  return { ...f, cfg, repo, git, put, tmpDir, checkout, receipt, ready, result, plan,
+    options: { cfg, runId, planPath, manifest } };
+}
 
 export async function pairBench(t, release, { legacy = false } = {}) {
   const children = [], starts = [];
@@ -34,6 +91,9 @@ export async function pairBench(t, release, { legacy = false } = {}) {
   t.after(() => rmSync(sockets, { recursive: true, force: true }));
   const socket = join(sockets, 'p');
   const { cfg, path, state } = fixture(t, ['app', 'other'], {
+    // Keep the dispatcher alive on a paused queue. The command listener
+    // sees only the disposable loopback proxy's 404 response.
+    ntfyTopic: 'test', ntfyCommands: true, ntfyServer: origin,
     webPort: Number(new URL(tcp).port), executor: 'codex', codexOnly: true,
     accounts: [{ name: 'local', kind: 'codex', codexHome: home }],
     systemCurator: { owner: 'owner', proxySocket: socket, proxyOrigin: origin, recovery: true },
@@ -94,6 +154,7 @@ export async function pairBench(t, release, { legacy = false } = {}) {
     },
     async check(key) {
       assert.equal(active.key, key);
+      assert.equal(livePid(path('state/daemon.lock')), active.pid);
       const probe = key !== 'previous' && !existsSync(join(dir, 'opened')) && read(join(dir, 'probe'));
       if (probe) assert.equal((await fetch(tcp)).status, 503);
       const access = { base, tcp, owner: 'owner', authorization, probe, html: join(dir, key, 'web/index.html') };

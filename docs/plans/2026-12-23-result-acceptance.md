@@ -30,8 +30,8 @@
 
 ### Task 5: Подготовить совместимый выпуск и возврат · model: advanced
 
-- [ ] Сверить подтверждённую рабочую версию panel-update, текущее состояние диспетчера и изменения других планов. Расширить проверенный протокол scripts/service-pair.mjs и scripts/operator-release.mjs для scripts/result-acceptance-release.mjs, только этот план и Task 8, Result-Acceptance-Verified, отдельный /var/lib/agent-autopilot-result-acceptance. Поддержать preflight/rehearse --isolated и preflight/handoff/status/rollback --live, снимок данных и проверку доступа. Не перезаписывать журнал предыдущего выпуска. При несовпадении базы остановить передачу, сохранить действующий пульт.
-- [ ] На стенде воспроизвести реальные входные данные по обезличенным хешам, отказ на неподтверждённом коммите, потерю ответа, сбой после переключения, откат и повторный запуск с сохранением очереди, чатов, ответов, ручных отметок и событий приёмки. node --test test/result-acceptance-release.test.mjs и node scripts/result-acceptance-release.mjs rehearse --isolated — 0 ошибок, rehearsed.
+- [x] Сверить подтверждённую рабочую версию panel-update, текущее состояние диспетчера и изменения других планов. Расширить проверенный протокол scripts/service-pair.mjs и scripts/operator-release.mjs для scripts/result-acceptance-release.mjs, только этот план и Task 8, Result-Acceptance-Verified, отдельный /var/lib/agent-autopilot-result-acceptance. Поддержать preflight/rehearse --isolated и preflight/handoff/status/rollback --live, снимок данных и проверку доступа. Не перезаписывать журнал предыдущего выпуска. При несовпадении базы остановить передачу, сохранить действующий пульт.
+- [x] На стенде воспроизвести реальные входные данные по обезличенным хешам, отказ на неподтверждённом коммите, потерю ответа, сбой после переключения, откат и повторный запуск с сохранением очереди, чатов, ответов, ручных отметок и событий приёмки. node --test test/result-acceptance-release.test.mjs и node scripts/result-acceptance-release.mjs rehearse --isolated — 0 ошибок, rehearsed.
 
 ### Task 6: Проверка результата · model: advanced
 
