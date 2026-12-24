@@ -47,6 +47,7 @@ const panels = new Map([
   ['panel-update', { finalTask: 5, proof: 'Panel-Update' }],
   ['result-acceptance', { finalTask: 8, proof: 'Result-Acceptance' }],
 ].map(([name, spec]) => ['docs/plans/2026-12-23-' + name + '.md', { name, ...spec }]));
+panels.set('docs/plans/2026-12-21-ask-running-agent.md', { name: 'run-chat', finalTask: 8, proof: 'Run-Chat' });
 
 export function panelRelease(planPath) {
   const panel = panels.get(planPath);

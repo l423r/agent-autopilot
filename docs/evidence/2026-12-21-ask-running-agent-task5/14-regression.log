@@ -1,0 +1,395 @@
+2026-12-24 17:49:13 UTC
+command=TZ=UTC node --test --test-concurrency=1 test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs test/git-isolation-release.test.mjs test/panel-update-release.test.mjs test/nightly-release.test.mjs test/run-chat.test.mjs
+node=v22.23.3 OS=Linux x86_64 git version 2.43.0 TZ=UTC TMPDIR=logs/r/t HOME=logs/r/h GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask=0022
+9c70da58b9fd86d5abf0aaf4c63c217305c2b84b
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/nightly-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/service-pair.mjs
+ M test/decision-inbox-release.test.mjs
+ M test/git-isolation-release.test.mjs
+?? scripts/run-chat-release.mjs
+?? test/run-chat-release.test.mjs
+645817f402e5f813dbde2c55a007fc9f48faaeb5aaed782119b8087a8b630793  scripts/chat-queue-release.mjs
+55c086e342dab5ec03b5364b2d5551546da5aab253aaaf3002ed94920c7405c7  scripts/git-isolation-release.mjs
+ca2ad58446ca17890d51873be30cbccad208a3dd14acd3bf64fa8282eda8d75e  scripts/nightly-release.mjs
+a91cefc7d578d5b766443aeca1f4bcb72a1d2d858267db98d7c59609a80ca524  scripts/operator-release.mjs
+340034201326606d7cde809668ca9a0576f184d2801cae832aae35613c9c9c2e  scripts/run-chat-release.mjs
+eb28c1028b3516cdf10e19235a09563bb3acd980ba53edbc69bf386ac24c258f  scripts/service-pair.mjs
+ab332ed9bec289463f798a16e6be9ed61c7581b2bc84a7d21c327b95e204e299  test/decision-inbox-release.test.mjs
+73ec713a435b48fb7afe50ce7097760576322985207dbb95e0ba32d18611854d  test/git-isolation-release.test.mjs
+1a3563e17eeaca41f13774fac8ae2ea283ead4c139046a8c7aaf4ea310ca3c1e  test/run-chat-release.test.mjs
+TAP version 13
+# Subtest: a discussion from a tab left open on rollback cannot become a legacy write
+ok 1 - a discussion from a tab left open on rollback cannot become a legacy write
+  ---
+  duration_ms: 5.110518
+  type: 'test'
+  ...
+# Subtest: reproducible client, server, transport and dispatcher, immutable previous package
+ok 2 - reproducible client, server, transport and dispatcher, immutable previous package
+  ---
+  duration_ms: 4278.435466
+  type: 'test'
+  ...
+# Subtest: release CLI rejects isolated handoff
+ok 3 - release CLI rejects isolated handoff
+  ---
+  duration_ms: 1.22247
+  type: 'test'
+  ...
+# Subtest: drain a real answer, keep an old tab and rollback without replay of a blocked message
+ok 4 - drain a real answer, keep an old tab and rollback without replay of a blocked message
+  ---
+  duration_ms: 9902.135162
+  type: 'test'
+  ...
+# Subtest: failed health probe restores the verified pair and preserves owner pause and settings
+ok 5 - failed health probe restores the verified pair and preserves owner pause and settings
+  ---
+  duration_ms: 6830.672244
+  type: 'test'
+  ...
+# Subtest: only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+ok 6 - only reviewed Task 9, lost handoff acknowledgement, sanitized receipt in isolated TMPDIR
+  ---
+  duration_ms: 5747.139351
+  type: 'test'
+  ...
+# Task 9: isolated receipt matched id, phase, version, runId, planId, head
+# Subtest: both service overrides switch together, preserve Curator and refuse foreign edits
+ok 7 - both service overrides switch together, preserve Curator and refuse foreign edits
+  ---
+  duration_ms: 36.785064
+  type: 'test'
+  ...
+# Subtest: release rejects an unconfirmed final task and accepts only its confirmed child commit
+ok 8 - release rejects an unconfirmed final task and accepts only its confirmed child commit
+  ---
+  duration_ms: 298.244387
+  type: 'test'
+  ...
+# Subtest: isolated preflight prints the pinned versions and never reads host configuration
+ok 9 - isolated preflight prints the pinned versions and never reads host configuration
+  ---
+  duration_ms: 1589.93807
+  type: 'test'
+  ...
+# Subtest: mismatched or missing dispatcher refuses writes but leaves questions readable
+ok 10 - mismatched or missing dispatcher refuses writes but leaves questions readable
+  ---
+  duration_ms: 4013.648645
+  type: 'test'
+  ...
+# Subtest: pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+ok 11 - pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+  ---
+  duration_ms: 4595.410617
+  type: 'test'
+  ...
+# Subtest: reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+ok 12 - reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+  ---
+  duration_ms: 2380.414201
+  type: 'test'
+  ...
+# Subtest: external switch waits for exit, active work and chat, recovers a failure between services once
+ok 13 - external switch waits for exit, active work and chat, recovers a failure between services once
+  ---
+  duration_ms: 9004.458817
+  type: 'test'
+  ...
+# Subtest: confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+ok 14 - confirmed rollback preserves a later answer, rejects a blank legacy command and skips only the answered task
+  ---
+  duration_ms: 10464.921772
+  type: 'test'
+  ...
+# rollback confirmed, previous web and dispatcher, new answer retained, no replay
+# Subtest: only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+ok 15 - only reviewed Task 8 can hand off once, recover a lost receipt and confirm delivery
+  ---
+  duration_ms: 5575.675566
+  type: 'test'
+  ...
+# Subtest: both unit overrides restore the guarded predecessor and refuse foreign edits before changing either file
+ok 16 - both unit overrides restore the guarded predecessor and refuse foreign edits before changing either file
+  ---
+  duration_ms: 38.506741
+  type: 'test'
+  ...
+# Subtest: the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+ok 17 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+  ---
+  duration_ms: 601.997496
+  type: 'test'
+  ...
+# Subtest: only Task 8 with the exact reviewed version and automatic delivery can request the switch
+ok 18 - only Task 8 with the exact reviewed version and automatic delivery can request the switch
+  ---
+  duration_ms: 421.896888
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=false
+ok 19 - preserve queue and run history, apply once, modern=false
+  ---
+  duration_ms: 2446.826438
+  type: 'test'
+  ...
+# Subtest: preserve queue and run history, apply once, modern=true
+ok 20 - preserve queue and run history, apply once, modern=true
+  ---
+  duration_ms: 1889.33369
+  type: 'test'
+  ...
+# Subtest: wait for the actual pause, busy repository, pending transfer, web child and cgroup
+ok 21 - wait for the actual pause, busy repository, pending transfer, web child and cgroup
+  ---
+  duration_ms: 1975.446371
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-commit
+ok 22 - refuse before stopping for unconfirmed-commit
+  ---
+  duration_ms: 719.474206
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for unconfirmed-remote
+ok 23 - refuse before stopping for unconfirmed-remote
+  ---
+  duration_ms: 684.407382
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for no-space
+ok 24 - refuse before stopping for no-space
+  ---
+  duration_ms: 581.320393
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for package-changed
+ok 25 - refuse before stopping for package-changed
+  ---
+  duration_ms: 630.929466
+  type: 'test'
+  ...
+# Subtest: refuse before stopping for config-changed
+ok 26 - refuse before stopping for config-changed
+  ---
+  duration_ms: 605.28189
+  type: 'test'
+  ...
+# Subtest: failed start reloads the old daemon with compatible new state and does not rerun tasks
+ok 27 - failed start reloads the old daemon with compatible new state and does not rerun tasks
+  ---
+  duration_ms: 2475.270024
+  type: 'test'
+  ...
+# Subtest: after an interrupted stop the external process recovers once, even across a second interruption
+ok 28 - after an interrupted stop the external process recovers once, even across a second interruption
+  ---
+  duration_ms: 1029.281359
+  type: 'test'
+  ...
+# Subtest: legacy pending must predate the handoff and belong to its verified history
+ok 29 - legacy pending must predate the handoff and belong to its verified history
+  ---
+  duration_ms: 2475.304891
+  type: 'test'
+  ...
+# Subtest: a late owner pause survives a rollback and a corrupt backup never opens the queue
+ok 30 - a late owner pause survives a rollback and a corrupt backup never opens the queue
+  ---
+  duration_ms: 3913.46001
+  type: 'test'
+  ...
+# Subtest: a damaged queue with unchanged command history is restored only while the daemon is stopped
+ok 31 - a damaged queue with unchanged command history is restored only while the daemon is stopped
+  ---
+  duration_ms: 1967.668291
+  type: 'test'
+  ...
+# Subtest: reject a changed executor before taking the pause
+ok 32 - reject a changed executor before taking the pause
+  ---
+  duration_ms: 434.729097
+  type: 'test'
+  ...
+# Subtest: the service adapter checks both processes and restores only its own systemd override
+ok 33 - the service adapter checks both processes and restores only its own systemd override
+  ---
+  duration_ms: 1496.942239
+  type: 'test'
+  ...
+# Subtest: the isolated executor rejects live actions from a copy and wrong CLI flags
+ok 34 - the isolated executor rejects live actions from a copy and wrong CLI flags
+  ---
+  duration_ms: 890.981117
+  type: 'test'
+  ...
+# Subtest: reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+ok 35 - reject a mismatched modern delivery proof and an executor file not committed at the approved revision
+  ---
+  duration_ms: 745.997251
+  type: 'test'
+  ...
+# Subtest: the external worker waits for the Git index lock without removing it
+ok 36 - the external worker waits for the Git index lock without removing it
+  ---
+  duration_ms: 1650.653006
+  type: 'test'
+  ...
+# Subtest: a failed handoff transfer releases only the technical pause, retaining the repository block
+ok 37 - a failed handoff transfer releases only the technical pause, retaining the repository block
+  ---
+  duration_ms: 592.057179
+  type: 'test'
+  ...
+# Subtest: a crash after starting the new package recovers the prior version without a second activation
+ok 38 - a crash after starting the new package recovers the prior version without a second activation
+  ---
+  duration_ms: 2052.730743
+  type: 'test'
+  ...
+# Subtest: review: a changed upstream during the last idle check prevents shutdown
+ok 39 - review: a changed upstream during the last idle check prevents shutdown
+  ---
+  duration_ms: 702.017177
+  type: 'test'
+  ...
+# Subtest: review: the service adapter rechecks the handoff after waiting for children
+ok 40 - review: the service adapter rechecks the handoff after waiting for children
+  ---
+  duration_ms: 972.73907
+  type: 'test'
+  ...
+# Subtest: the backup check rejects losing a worker slot or changing saved settings during start
+ok 41 - the backup check rejects losing a worker slot or changing saved settings during start
+  ---
+  duration_ms: 3599.291316
+  type: 'test'
+  ...
+# Subtest: nightly release requires its own operator proof and complete profile configuration
+ok 42 - nightly release requires its own operator proof and complete profile configuration
+  ---
+  duration_ms: 26.992796
+  type: 'test'
+  ...
+# Subtest: return protects grouped plans from a dispatcher unaware of automatic steps
+ok 43 - return protects grouped plans from a dispatcher unaware of automatic steps
+  ---
+  duration_ms: 1.066532
+  type: 'test'
+  ...
+# Subtest: return waits for pending grouped intake before switching to the old dispatcher
+ok 44 - return waits for pending grouped intake before switching to the old dispatcher
+  ---
+  duration_ms: 426.667312
+  type: 'test'
+  ...
+# Subtest: reconstruct the installed inventory from Git, dependencies and four private checksums
+ok 45 - reconstruct the installed inventory from Git, dependencies and four private checksums
+  ---
+  duration_ms: 593.804547
+  type: 'test'
+  ...
+# Subtest: the installed fixture refuses the published entry point in place of the private one
+ok 46 - the installed fixture refuses the published entry point in place of the private one
+  ---
+  duration_ms: 448.070953
+  type: 'test'
+  ...
+# Subtest: both legacy overlays include the evening scheduler imported by the dispatcher
+ok 47 - both legacy overlays include the evening scheduler imported by the dispatcher
+  ---
+  duration_ms: 42.854924
+  type: 'test'
+  ...
+# Subtest: the legacy builds reject a foreign entry point even when the tree digest is current
+ok 48 - the legacy builds reject a foreign entry point even when the tree digest is current
+  ---
+  duration_ms: 5181.18962
+  type: 'test'
+  ...
+# Subtest: only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+ok 49 - only reviewed panel Task 5 receives one handoff, status recovers a lost reply
+  ---
+  duration_ms: 2060.650558
+  type: 'test'
+  ...
+# Subtest: pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+ok 50 - pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker
+  ---
+  duration_ms: 1096.460939
+  type: 'test'
+  ...
+# Subtest: operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+ok 51 - operator rejects dirty assignment, changed source, index and owner snapshot before transfer
+  ---
+  duration_ms: 7809.701816
+  type: 'test'
+  ...
+# Subtest: panel refuses a recomputed public digest and unsupported receipts
+ok 52 - panel refuses a recomputed public digest and unsupported receipts
+  ---
+  duration_ms: 484.815675
+  type: 'test'
+  ...
+# Subtest: direct installation and later grouped plans have separate pinned merges
+ok 53 - direct installation and later grouped plans have separate pinned merges
+  ---
+  duration_ms: 1116.622048
+  type: 'test'
+  ...
+# Subtest: delivery requires the sole planner commit, exact remote tip and unchanged owner files
+ok 54 - delivery requires the sole planner commit, exact remote tip and unchanged owner files
+  ---
+  duration_ms: 1146.042171
+  type: 'test'
+  ...
+# Subtest: only the two applied historical receipts and the exact shell manifest match
+ok 55 - only the two applied historical receipts and the exact shell manifest match
+  ---
+  duration_ms: 136.952497
+  type: 'test'
+  ...
+# Subtest: both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+ok 56 - both unit overrides target the same sealed tree and reject a foreign drop-in before writing
+  ---
+  duration_ms: 31.859352
+  type: 'test'
+  ...
+# Subtest: двойное открытие, отдельный новый чат, история после рестарта, архив, корзина и повтор задачи
+ok 57 - двойное открытие, отдельный новый чат, история после рестарта, архив, корзина и повтор задачи
+  ---
+  duration_ms: 4687.886965
+  type: 'test'
+  ...
+# Subtest: сводка только в разрешённом проекте, закрытые переписка, файлы и журнал, отзыв доступа
+ok 58 - сводка только в разрешённом проекте, закрытые переписка, файлы и журнал, отзыв доступа
+  ---
+  duration_ms: 4417.78991
+  type: 'test'
+  ...
+# Subtest: при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+ok 59 - при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+  ---
+  duration_ms: 4179.94827
+  type: 'test'
+  ...
+# Subtest: отзыв прав закрывает поток, запоздалый ответ не переносится в новый запуск, сырой вывод отбрасывается
+ok 60 - отзыв прав закрывает поток, запоздалый ответ не переносится в новый запуск, сырой вывод отбрасывается
+  ---
+  duration_ms: 4154.625564
+  type: 'test'
+  ...
+1..60
+# tests 60
+# suites 0
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 142763.335232
+exit=0

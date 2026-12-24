@@ -1,0 +1,77 @@
+2026-12-24 17:39:46 UTC
+command=TZ=UTC node --test test/run-chat-release.test.mjs
+node=v22.23.3 OS=Linux x86_64 git version 2.43.0 TZ=UTC TMPDIR=logs/r/t HOME=logs/r/h GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask=0022
+9c70da58b9fd86d5abf0aaf4c63c217305c2b84b
+?? test/run-chat-release.test.mjs
+50e6195ed28c9f6325bffdd6a7d682278a391f7a01832839e19d0a310406dc95  test/run-chat-release.test.mjs
+TAP version 13
+# Subtest: operator binds the run-chat package to the reviewed planner Task 8 only
+not ok 1 - operator binds the run-chat package to the reviewed planner Task 8 only
+  ---
+  duration_ms: 2.45942
+  type: 'test'
+  location: '/var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/test/run-chat-release.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: 'wrong-task'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/scripts/operator-release.mjs:62:18)
+    panelRelease (file:///var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/scripts/operator-release.mjs:53:3)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/test/run-chat-release.test.mjs:20:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: rejects a changed base even with a recomputed digest before staging
+not ok 2 - rejects a changed base even with a recomputed digest before staging
+  ---
+  duration_ms: 4.052273
+  type: 'test'
+  location: '/var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/test/run-chat-release.test.mjs:32:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/scripts/run-chat-release.mjs' imported from /var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/test/run-chat-release.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+# Subtest: one manifest covers both services, owner edits, the previous copy and the guarded return
+not ok 3 - one manifest covers both services, owner edits, the previous copy and the guarded return
+  ---
+  duration_ms: 1.83648
+  type: 'test'
+  location: '/var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/test/run-chat-release.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/scripts/run-chat-release.mjs' imported from /var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/test/run-chat-release.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 238.235542
+exit=1

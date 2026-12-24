@@ -46,7 +46,7 @@ function bytesFromOperator(file) {
   return bytes(join(baseDir(), file), 0);
 }
 
-function liveBase() {
+export function liveBase() {
   const direct = '/var/lib/pult-20261223/direct';
   const path = join(direct, 'pkg/next');
   const prior = json(join(direct, 'pkg/manifest.json'));
@@ -69,7 +69,7 @@ export function holdGroups(state) {
 
 // A draft is not yet a plan, so holdGroups cannot pause it. Let the
 // current dispatcher publish it before returning to the old dispatcher.
-function returnReady(state) {
+export function returnReady(state) {
   return Object.values(state.planIntakes ?? {}).every(p => {
     try { return !isGroupedPlan(gitSync(p.projectDir, ['cat-file', 'blob', p.blob])); }
     catch { return false; }

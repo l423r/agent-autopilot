@@ -406,7 +406,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         const probe = key !== 'previous' && !existsSync(join(journal, 'opened')) && bytes(join(journal, 'probe'), 0o077).toString();
         const access = { base, tcp, owner, authorization, html: join(path(key), 'web/index.html'), probe };
         await checkAccess(access, 'next');
-        if (key === 'next') await checkNext?.(access, marker, pid(daemon), saved.planId, state());
+        if (key === 'next') await checkNext?.(access, marker, pid(daemon), saved.planId, state(), saved.runId);
       },
     };
   }

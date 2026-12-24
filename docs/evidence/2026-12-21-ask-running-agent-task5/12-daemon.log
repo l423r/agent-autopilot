@@ -1,0 +1,57 @@
+2026-12-24 17:47:56 UTC
+command=TZ=UTC node --test --test-concurrency=1 --test-name-pattern="the daemon package keeps|legacy chat package|the installed version needs" test/git-isolation-release.test.mjs test/plan-attention.test.mjs
+node=v22.23.3 OS=Linux x86_64 git version 2.43.0 TZ=UTC TMPDIR=logs/r/t HOME=logs/r/h GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask=0022
+9c70da58b9fd86d5abf0aaf4c63c217305c2b84b
+ M scripts/chat-queue-release.mjs
+ M scripts/nightly-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/service-pair.mjs
+?? scripts/run-chat-release.mjs
+?? test/run-chat-release.test.mjs
+645817f402e5f813dbde2c55a007fc9f48faaeb5aaed782119b8087a8b630793  scripts/chat-queue-release.mjs
+ca2ad58446ca17890d51873be30cbccad208a3dd14acd3bf64fa8282eda8d75e  scripts/nightly-release.mjs
+a91cefc7d578d5b766443aeca1f4bcb72a1d2d858267db98d7c59609a80ca524  scripts/operator-release.mjs
+340034201326606d7cde809668ca9a0576f184d2801cae832aae35613c9c9c2e  scripts/run-chat-release.mjs
+eb28c1028b3516cdf10e19235a09563bb3acd980ba53edbc69bf386ac24c258f  scripts/service-pair.mjs
+1a3563e17eeaca41f13774fac8ae2ea283ead4c139046a8c7aaf4ea310ca3c1e  test/run-chat-release.test.mjs
+TAP version 13
+# Subtest: the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+not ok 1 - the daemon package keeps installed settings and entry point, pins both trees and the independent executor
+  ---
+  duration_ms: 329.517106
+  type: 'test'
+  location: '/var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/test/git-isolation-release.test.mjs:29:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/logs/r/t/git-isolation-release-N5W67E/release/next/lib/desktop-test-progress.mjs' imported from /var/tmp/autopilot/task-3ee37569-b659-4adf-b5bb-4c30691689d9/logs/r/t/git-isolation-release-N5W67E/release/next/lib/dispatcher.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    ModuleJob._link (node:internal/modules/esm/module_job:182:49)
+  ...
+# Subtest: the installed version needs a verified package and both running entry points
+ok 2 - the installed version needs a verified package and both running entry points
+  ---
+  duration_ms: 1801.125414
+  type: 'test'
+  ...
+# Subtest: legacy chat package keeps its original executor protocol
+ok 3 - legacy chat package keeps its original executor protocol
+  ---
+  duration_ms: 17.780233
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2910.766904
+exit=1

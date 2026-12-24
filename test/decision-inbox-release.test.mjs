@@ -120,7 +120,16 @@ test('reviewed queue predecessor is supported, unfinished or foreign releases ar
   assert.deepEqual(predecessor(base, dir), base);
   const m = build(dir, old);
   assert.equal(read(join(dir, 'previous/web/index.html')), read(join(old.path, 'web/index.html')));
-  assert.equal(m.inputs['web/chat-queue.mjs'], sha(read(join(old.path, 'web/chat-queue.mjs'))));
+  const queueFile = 'web/chat-queue.mjs';
+  const original = read(join(old.path, queueFile));
+  assert.equal(sha(original), '39f840780b7b87ea305b8b2d0f0c07a5dac20c691f00543e379d2cc93da7b459');
+  assert.equal(read(join(dir, 'previous', queueFile)), original);
+  // Only expose the existing validator to the run-chat route. The storage
+  // format, receipt fingerprint and dispatch implementation must be identical.
+  const updated = original.replace('function validMessage(', 'export function validMessage(');
+  assert.notEqual(updated, original);
+  assert.equal(m.inputs[queueFile], sha(updated));
+  assert.equal(read(join(dir, 'next', queueFile)), updated);
   assert.throws(() => predecessor(base, dir), /wrong-predecessor/);
   const forged = structuredClone(m);
   forged.shell = '0'.repeat(64);

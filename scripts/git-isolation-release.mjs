@@ -23,6 +23,7 @@ const journal = '/var/lib/agent-autopilot-git-isolation';
 const installed = '/var/lib/agent-autopilot-control-launch/package/next';
 const base = '4f077261e0285d0bd5c0bc838124d5bc9463bf832fb0c3199e449056827a6ef2';
 const overlays = ['scripts/system-curator.mjs',
+  'lib/desktop-test-progress.mjs', 'lib/node-test-progress.mjs',
   ...['dispatcher', 'evening-queue', 'test-postgres-guard', 'git-delivery', 'now', 'plan', 'plan-intake', 'queue', 'runner',
     'git-recovery', 'system-curator', 'system-curator-git', 'system-curator-recovery', 'memory-sources', 'worker-controls',
     'worker-git', 'worker-panel', 'worker-resources', 'worker-snapshot', 'worker-state', 'worker-transfer']
