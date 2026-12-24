@@ -1,0 +1,650 @@
+Thu Dec 24 12:22:23 UTC 2026
+25830575420a336035c0f7815d3414dd58ce1b79
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test test/curator-git-delivery.test.mjs test/system-curator-recovery.test.mjs test/git-isolation.test.mjs
+10dd312b4ec7a1828087f8d40e1c1eacb581cfcba4674a39e9d9417e9685fcb3  lib/dispatcher.mjs
+edd178916cbad2eb680205387c2fd1087a233471968a3ab273a79ac1c396b59f  lib/git-delivery.mjs
+c27f6d8de3e6758fd4fdb5575e7c42c2d430dbeb8b3eea0c308152a29c558d91  lib/git-recovery.mjs
+d96b1a5490a4e5b5c4dc608cb9ef397d9210edb18066f30dce0e9691247faaec  lib/queue.mjs
+04ea52496b0151313abf543a7979dce64e66aa4964a0b911b232025deb58ebfe  lib/system-curator-recovery.mjs
+2ae88086308ba4f1d2a7e3e8ee5b674695ef6dbe9a7221317637fc7d5689d044  lib/worker-snapshot.mjs
+0cee106083ab880900cf31393971a06f7e2c709d1060b9ab8b69754168549d44  scripts/system-curator.mjs
+e8f53a86e0462174180af710488c57a5e6eb3e7466de70e678a670c6d2fa761c  test/curator-git-delivery.test.mjs
+43a6be85cfdd79438c042a021e2380e4ac1dbe865b0c7fff36ee56969040e2b8  test/curator-git-proof.test.mjs
+e0b5da31053b568b8243c1d6d7fa6249e5a92d597292d25d4aaecd20fd23b8cf  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: question cannot hide ahead, wake contains only an id even while another project runs
+ok 1 - question cannot hide ahead, wake contains only an id even while another project runs
+  ---
+  duration_ms: 3119.946992
+  type: 'test'
+  ...
+# Subtest: only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree
+ok 2 - only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree
+  ---
+  duration_ms: 4923.389046
+  type: 'test'
+  ...
+# Subtest: missing permission or stale wake does not grant Git access
+ok 3 - missing permission or stale wake does not grant Git access
+  ---
+  duration_ms: 6387.628907
+  type: 'test'
+  ...
+# Subtest: two signals during send retain exclusive ownership against review until the group exits
+ok 4 - two signals during send retain exclusive ownership against review until the group exits
+  ---
+  duration_ms: 5005.75509
+  type: 'test'
+  ...
+# Subtest: equal upstream needs proof and zero sends, malformed recovery receipts fail closed
+ok 5 - equal upstream needs proof and zero sends, malformed recovery receipts fail closed
+  ---
+  duration_ms: 3872.732236
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: before
+ok 6 - bounded delivery across ticks and restart: before
+  ---
+  duration_ms: 6677.159037
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: lost
+ok 7 - bounded delivery across ticks and restart: lost
+  ---
+  duration_ms: 5123.711283
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: crash
+ok 8 - bounded delivery across ticks and restart: crash
+  ---
+  duration_ms: 4983.10858
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: offline
+ok 9 - bounded delivery across ticks and restart: offline
+  ---
+  duration_ms: 6970.580262
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: unknown
+ok 10 - bounded delivery across ticks and restart: unknown
+  ---
+  duration_ms: 4417.023955
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: reject
+ok 11 - bounded delivery across ticks and restart: reject
+  ---
+  duration_ms: 4652.113156
+  type: 'test'
+  ...
+# Subtest: bounded delivery across ticks and restart: unavailable
+ok 12 - bounded delivery across ticks and restart: unavailable
+  ---
+  duration_ms: 5465.813626
+  type: 'test'
+  ...
+# Subtest: pauses, a shared resource, busy Git and stale state defer without losing the incident
+ok 13 - pauses, a shared resource, busy Git and stale state defer without losing the incident
+  ---
+  duration_ms: 7893.826613
+  type: 'test'
+  ...
+# Subtest: existing staged changes survive, new index or owner edits defer delivery
+ok 14 - existing staged changes survive, new index or owner edits defer delivery
+  ---
+  duration_ms: 8271.795722
+  type: 'test'
+  ...
+# Subtest: change during live probe: owner
+ok 15 - change during live probe: owner
+  ---
+  duration_ms: 3957.732521
+  type: 'test'
+  ...
+# Subtest: change during live probe: disable
+ok 16 - change during live probe: disable
+  ---
+  duration_ms: 3828.194142
+  type: 'test'
+  ...
+# Subtest: change during live probe: destination
+ok 17 - change during live probe: destination
+  ---
+  duration_ms: 3982.606408
+  type: 'test'
+  ...
+# Subtest: change during live probe: state
+ok 18 - change during live probe: state
+  ---
+  duration_ms: 3721.743072
+  type: 'test'
+  ...
+# Subtest: refuse history: behind
+ok 19 - refuse history: behind
+  ---
+  duration_ms: 3861.0783
+  type: 'test'
+  ...
+# Subtest: refuse history: diverged
+ok 20 - refuse history: diverged
+  ---
+  duration_ms: 3691.846043
+  type: 'test'
+  ...
+# Subtest: refuse history: foreign
+ok 21 - refuse history: foreign
+  ---
+  duration_ms: 3698.171255
+  type: 'test'
+  ...
+# Subtest: refuse history: read-mismatch
+ok 22 - refuse history: read-mismatch
+  ---
+  duration_ms: 3899.545691
+  type: 'test'
+  ...
+# Subtest: a second URL rewrite cannot redirect the pinned delivery alias
+ok 23 - a second URL rewrite cannot redirect the pinned delivery alias
+  ---
+  duration_ms: 3587.169219
+  type: 'test'
+  ...
+# Subtest: a pause on the question that owns the transfer defers sending until resumed
+ok 24 - a pause on the question that owns the transfer defers sending until resumed
+  ---
+  duration_ms: 5168.944403
+  type: 'test'
+  ...
+# Subtest: the already running dispatcher handles the wake without restarting or running an executor
+ok 25 - the already running dispatcher handles the wake without restarting or running an executor
+  ---
+  duration_ms: 4518.66685
+  type: 'test'
+  ...
+# Subtest: dispatcher rechecks critical capacity after the observer wakes it
+ok 26 - dispatcher rechecks critical capacity after the observer wakes it
+  ---
+  duration_ms: 3298.405881
+  type: 'test'
+  ...
+# Subtest: chat-steer Task 6: seven disjoint hunks, shared brace = true
+ok 27 - chat-steer Task 6: seven disjoint hunks, shared brace = true
+  ---
+  duration_ms: 3324.832322
+  type: 'test'
+  ...
+# Subtest: chat-steer Task 6: seven disjoint hunks, shared brace = false
+ok 28 - chat-steer Task 6: seven disjoint hunks, shared brace = false
+  ---
+  duration_ms: 3534.94507
+  type: 'test'
+  ...
+# Subtest: chat-steer Task 6: competing edits of the same return statement
+ok 29 - chat-steer Task 6: competing edits of the same return statement
+  ---
+  duration_ms: 1725.210025
+  type: 'test'
+  ...
+# Subtest: shifted launcher next to a shared env result needs evidence of the original comment removal
+ok 30 - shifted launcher next to a shared env result needs evidence of the original comment removal
+  ---
+  duration_ms: 3492.082286
+  type: 'test'
+  ...
+# Subtest: several insertions break exact three-line context but round-trip in both directions
+ok 31 - several insertions break exact three-line context but round-trip in both directions
+  ---
+  duration_ms: 3325.937446
+  type: 'test'
+  ...
+# Subtest: removing the local line leaves a clean checkout but loses the initial bytes
+ok 32 - removing the local line leaves a clean checkout but loses the initial bytes
+  ---
+  duration_ms: 1362.030615
+  type: 'test'
+  ...
+# Subtest: intermediate capture and undo pollute history even with an exact final tree
+ok 33 - intermediate capture and undo pollute history even with an exact final tree
+  ---
+  duration_ms: 1871.16765
+  type: 'test'
+  ...
+# Subtest: mixed-only success fails the clean test before integration
+ok 34 - mixed-only success fails the clean test before integration
+  ---
+  duration_ms: 1561.878171
+  type: 'test'
+  ...
+# Subtest: exact ranges distinguish repeated text from competing substitutions
+ok 35 - exact ranges distinguish repeated text from competing substitutions
+  ---
+  duration_ms: 129.168402
+  type: 'test'
+  ...
+# Subtest: private checkout before execution, missing dependency = false
+ok 36 - private checkout before execution, missing dependency = false
+  ---
+  duration_ms: 1145.976038
+  type: 'test'
+  ...
+# Subtest: private checkout before execution, missing dependency = true
+ok 37 - private checkout before execution, missing dependency = true
+  ---
+  duration_ms: 764.614233
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after missing journal entry
+ok 38 - no transfer or overwrite after missing journal entry
+  ---
+  duration_ms: 1360.120584
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after journal rewrite
+ok 39 - no transfer or overwrite after journal rewrite
+  ---
+  duration_ms: 1447.867177
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after plan rewrite
+ok 40 - no transfer or overwrite after plan rewrite
+  ---
+  duration_ms: 1460.853874
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after journal capture and reversal
+ok 41 - no transfer or overwrite after journal capture and reversal
+  ---
+  duration_ms: 1445.106002
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after mode
+ok 42 - no transfer or overwrite after mode
+  ---
+  duration_ms: 1420.746616
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after binary
+ok 43 - no transfer or overwrite after binary
+  ---
+  duration_ms: 1694.763852
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after link
+ok 44 - no transfer or overwrite after link
+  ---
+  duration_ms: 1565.380887
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after rename
+ok 45 - no transfer or overwrite after rename
+  ---
+  duration_ms: 1523.873549
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after submodule
+ok 46 - no transfer or overwrite after submodule
+  ---
+  duration_ms: 1337.464066
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after foreign history
+ok 47 - no transfer or overwrite after foreign history
+  ---
+  duration_ms: 1414.999976
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after uncommitted work
+ok 48 - no transfer or overwrite after uncommitted work
+  ---
+  duration_ms: 1361.779465
+  type: 'test'
+  ...
+# Subtest: owner edits the same file while the clean check is running
+ok 49 - owner edits the same file while the clean check is running
+  ---
+  duration_ms: 1455.37082
+  type: 'test'
+  ...
+# Subtest: foreign staged version of the destination survives unchanged
+ok 50 - foreign staged version of the destination survives unchanged
+  ---
+  duration_ms: 1774.927322
+  type: 'test'
+  ...
+# Subtest: the shim receives only the verified commit, mismatching proofs fail closed
+ok 51 - the shim receives only the verified commit, mismatching proofs fail closed
+  ---
+  duration_ms: 3497.828957
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at before ref keeps both versions
+ok 52 - transfer interruption or edit at before ref keeps both versions
+  ---
+  duration_ms: 2050.111422
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at after ref keeps both versions
+ok 53 - transfer interruption or edit at after ref keeps both versions
+  ---
+  duration_ms: 1939.786279
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at mode before send keeps both versions
+ok 54 - transfer interruption or edit at mode before send keeps both versions
+  ---
+  duration_ms: 2184.774639
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at index at gate keeps both versions
+ok 55 - transfer interruption or edit at index at gate keeps both versions
+  ---
+  duration_ms: 2486.654956
+  type: 'test'
+  ...
+# Subtest: failed clean check after commit cannot authorize integration
+ok 56 - failed clean check after commit cannot authorize integration
+  ---
+  duration_ms: 1414.023462
+  type: 'test'
+  ...
+# Subtest: missing local import of a declared test is identified before expensive execution
+ok 57 - missing local import of a declared test is identified before expensive execution
+  ---
+  duration_ms: 671.008644
+  type: 'test'
+  ...
+# Subtest: known chat dependency is checked in the committed tree before startup
+ok 58 - known chat dependency is checked in the committed tree before startup
+  ---
+  duration_ms: 1062.871171
+  type: 'test'
+  ...
+# Subtest: no local bytes enter Git objects through a successful transfer
+ok 59 - no local bytes enter Git objects through a successful transfer
+  ---
+  duration_ms: 3244.850878
+  type: 'test'
+  ...
+# Subtest: private index must contain exactly the expected entries and flags
+ok 60 - private index must contain exactly the expected entries and flags
+  ---
+  duration_ms: 1931.683287
+  type: 'test'
+  ...
+# Subtest: review: no shared execution with unreadable Git status
+ok 61 - review: no shared execution with unreadable Git status
+  ---
+  duration_ms: 709.708233
+  type: 'test'
+  ...
+# Subtest: review: no shared execution with index changed after reservation
+ok 62 - review: no shared execution with index changed after reservation
+  ---
+  duration_ms: 773.501546
+  type: 'test'
+  ...
+# Subtest: review: revoked project cannot integrate the private commit
+ok 63 - review: revoked project cannot integrate the private commit
+  ---
+  duration_ms: 1422.31197
+  type: 'test'
+  ...
+# Subtest: review: swapping a parent at link time cannot redirect a transfer
+ok 64 - review: swapping a parent at link time cannot redirect a transfer
+  ---
+  duration_ms: 1479.439641
+  type: 'test'
+  ...
+# Subtest: review: repository diff settings cannot hide an intermediate gitlink
+ok 65 - review: repository diff settings cannot hide an intermediate gitlink
+  ---
+  duration_ms: 1477.888934
+  type: 'test'
+  ...
+# Subtest: new PNG and large append-only journal survive isolated delivery
+ok 66 - new PNG and large append-only journal survive isolated delivery
+  ---
+  duration_ms: 4104.562875
+  type: 'test'
+  ...
+# Subtest: af08ace → 96f33f3 reports a forbidden log, not an owner edit
+ok 67 - af08ace → 96f33f3 reports a forbidden log, not an owner edit
+  ---
+  duration_ms: 1648.124645
+  type: 'test'
+  ...
+# Subtest: live idle dispatcher receives only a queue wake after three minutes, never on dry run
+ok 68 - live idle dispatcher receives only a queue wake after three minutes, never on dry run
+  ---
+  duration_ms: 349.496741
+  type: 'test'
+  ...
+# Subtest: proven failed service can be started once, without changing worker state
+ok 69 - proven failed service can be started once, without changing worker state
+  ---
+  duration_ms: 145.006156
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for manual-stop
+ok 70 - no start and an explicit reason for manual-stop
+  ---
+  duration_ms: 104.847937
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for unknown-failure
+ok 71 - no start and an explicit reason for unknown-failure
+  ---
+  duration_ms: 92.56913
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for owner-disabled
+ok 72 - no start and an explicit reason for owner-disabled
+  ---
+  duration_ms: 100.199007
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for review
+ok 73 - no start and an explicit reason for review
+  ---
+  duration_ms: 122.327786
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for service-busy
+ok 74 - no start and an explicit reason for service-busy
+  ---
+  duration_ms: 92.751344
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for ownership
+ok 75 - no start and an explicit reason for ownership
+  ---
+  duration_ms: 102.756237
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for live-group
+ok 76 - no start and an explicit reason for live-group
+  ---
+  duration_ms: 104.685248
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for maintenance
+ok 77 - no start and an explicit reason for maintenance
+  ---
+  duration_ms: 89.495915
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for release
+ok 78 - no start and an explicit reason for release
+  ---
+  duration_ms: 110.462885
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for paused
+ok 79 - no start and an explicit reason for paused
+  ---
+  duration_ms: 91.136655
+  type: 'test'
+  ...
+# Subtest: no start and an explicit reason for critical-memory
+ok 80 - no start and an explicit reason for critical-memory
+  ---
+  duration_ms: 84.201444
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of version
+ok 81 - repeat checks under the dispatcher lock reject a concurrent change of version
+  ---
+  duration_ms: 117.133499
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of pause
+ok 82 - repeat checks under the dispatcher lock reject a concurrent change of pause
+  ---
+  duration_ms: 110.747676
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of capacity
+ok 83 - repeat checks under the dispatcher lock reject a concurrent change of capacity
+  ---
+  duration_ms: 107.183364
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of owner
+ok 84 - repeat checks under the dispatcher lock reject a concurrent change of owner
+  ---
+  duration_ms: 116.807716
+  type: 'test'
+  ...
+# Subtest: repeat checks under the dispatcher lock reject a concurrent change of service
+ok 85 - repeat checks under the dispatcher lock reject a concurrent change of service
+  ---
+  duration_ms: 119.789279
+  type: 'test'
+  ...
+# Subtest: intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+ok 86 - intent precedes the request, duplicate failure is suppressed, rolling budget survives restart
+  ---
+  duration_ms: 294.734526
+  type: 'test'
+  ...
+# Subtest: idle retries wait five minutes, at most two are requested per hour
+ok 87 - idle retries wait five minutes, at most two are requested per hour
+  ---
+  duration_ms: 692.879391
+  type: 'test'
+  ...
+# Subtest: crash before action leaves durable intent and forbids replay
+ok 88 - crash before action leaves durable intent and forbids replay
+  ---
+  duration_ms: 131.251566
+  type: 'test'
+  ...
+# Subtest: crash after action leaves durable intent and forbids replay
+ok 89 - crash after action leaves durable intent and forbids replay
+  ---
+  duration_ms: 141.865881
+  type: 'test'
+  ...
+# Subtest: a timeout is unresolved until a new daemon owns the lock
+ok 90 - a timeout is unresolved until a new daemon owns the lock
+  ---
+  duration_ms: 223.302891
+  type: 'test'
+  ...
+# Subtest: fd90571 after interruption at checking reconciles without replay
+ok 91 - fd90571 after interruption at checking reconciles without replay
+  ---
+  duration_ms: 4181.0352
+  type: 'test'
+  ...
+# Subtest: fd90571 after interruption at ready reconciles without replay
+ok 92 - fd90571 after interruption at ready reconciles without replay
+  ---
+  duration_ms: 3647.283577
+  type: 'test'
+  ...
+# Subtest: real conflict keeps pending and review intact while independent work proceeds
+ok 93 - real conflict keeps pending and review intact while independent work proceeds
+  ---
+  duration_ms: 3003.146595
+  type: 'test'
+  ...
+# Subtest: both worker and transfer groups must be absent, even with no surviving leader
+ok 94 - both worker and transfer groups must be absent, even with no surviving leader
+  ---
+  duration_ms: 0.957964
+  type: 'test'
+  ...
+# Subtest: dispatcher advertises support for this invocation and consumes wake without polling
+ok 95 - dispatcher advertises support for this invocation and consumes wake without polling
+  ---
+  duration_ms: 1113.54122
+  type: 'test'
+  ...
+# Subtest: systemd adapter requires matching dispatcher capability and starts only the fixed unit
+ok 96 - systemd adapter requires matching dispatcher capability and starts only the fixed unit
+  ---
+  duration_ms: 178.500088
+  type: 'test'
+  ...
+# Subtest: pause during intent write wins, cancellation does not consume an attempt
+ok 97 - pause during intent write wins, cancellation does not consume an attempt
+  ---
+  duration_ms: 180.250787
+  type: 'test'
+  ...
+# Subtest: failed unit does not obscure an inconsistent running plan or a missing plan
+ok 98 - failed unit does not obscure an inconsistent running plan or a missing plan
+  ---
+  duration_ms: 211.437131
+  type: 'test'
+  ...
+# Subtest: a change of current run during the final check invalidates the request
+ok 99 - a change of current run during the final check invalidates the request
+  ---
+  duration_ms: 2041.190781
+  type: 'test'
+  ...
+# Subtest: owner opt-out and a changed configuration prevent any recovery
+ok 100 - owner opt-out and a changed configuration prevent any recovery
+  ---
+  duration_ms: 120.620457
+  type: 'test'
+  ...
+# Subtest: blocked Git with no independent work asks for review
+ok 101 - blocked Git with no independent work asks for review
+  ---
+  duration_ms: 1456.037772
+  type: 'test'
+  ...
+# Subtest: inconsistent current task prevents a start with an unfinished run
+ok 102 - inconsistent current task prevents a start with an unfinished run
+  ---
+  duration_ms: 2121.476561
+  type: 'test'
+  ...
+# Subtest: damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+ok 103 - damaged intent cannot grant a transfer or stop unrelated work on dispatcher startup
+  ---
+  duration_ms: 3532.023945
+  type: 'test'
+  ...
+# Subtest: review: an incomplete start receipt cannot authorize a pending Git transfer
+ok 104 - review: an incomplete start receipt cannot authorize a pending Git transfer
+  ---
+  duration_ms: 3570.462981
+  type: 'test'
+  ...
+1..104
+# tests 104
+# suites 0
+# pass 104
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 125362.489923
+exit=0

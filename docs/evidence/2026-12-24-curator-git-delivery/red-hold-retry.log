@@ -1,0 +1,59 @@
+Thu Dec 24 12:11:06 UTC 2026
+25830575420a336035c0f7815d3414dd58ce1b79
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='two signals|equal upstream' test/curator-git-delivery.test.mjs
+ee04e1e7c53585ffe4ce885897bc38bd30f4f3d953f39959b7e75ca595648258  lib/dispatcher.mjs
+20b77a75b20366b59ba6774aae6e8bb88065814c9d1ddc8c1f13d6c77301b5f2  lib/git-delivery.mjs
+efb68f8898cca2ed84c3f5f85265ce26798b099cc699bb40e1448af7e4086e0d  lib/git-recovery.mjs
+78110110059eb193de29cc3a4177f2a9f3bb1de9732344d5b7687a1b39a6ae9a  lib/system-curator-recovery.mjs
+edf019375327438050c1b063d4991d09912039d1d7379fa7d20c79771f438be6  scripts/system-curator.mjs
+c4ad73f635b4373431f9c2f61511fc2715fbcaba44cec58c9ef22de04e1daf63  test/curator-git-delivery.test.mjs
+43a6be85cfdd79438c042a021e2380e4ac1dbe865b0c7fff36ee56969040e2b8  test/curator-git-proof.test.mjs
+2f3216cc758ed1a1bf5be92f201da47bf2e931809d0e3d70c507979743f26583  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: two signals during send retain exclusive ownership against review until the group exits
+not ok 1 - two signals during send retain exclusive ownership against review until the group exits
+  ---
+  duration_ms: 3980.930084
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:118:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:129:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: equal upstream needs proof and zero sends, malformed recovery receipts fail closed
+not ok 2 - equal upstream needs proof and zero sends, malformed recovery receipts fail closed
+  ---
+  duration_ms: 3890.736544
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:139:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:150:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8210.831127
+exit=1

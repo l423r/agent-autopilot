@@ -151,14 +151,14 @@ export function readSystemCuratorJournal(cfg) {
 
 export function setSystemCuratorEnabled(cfg, enabled, version) {
   if (typeof enabled !== 'boolean') throw Error('Invalid observer mode');
-  return view(locked(cfg, state => {
+  return withStateLock(cfg.stateDir, () => view(locked(cfg, state => {
     if (version !== state.version) throw Object.assign(Error('Observer version conflict'), { code: 'STALE_VERSION' });
     if (enabled === state.enabled) return state;
     const now = Date.now();
     const journal = state.journal.filter(entry => entry.at <= now && now - entry.at < 7 * 86400_000).slice(-127);
     journal.push({ at: now, action: enabled ? 'enable' : 'disable', result: 'applied' });
-    return { ...state, version: version + 1, enabled, stale: true, journal };
-  }), Date.now());
+    return { ...state, version: version + 1, enabled, stale: true, gitWake: undefined, journal };
+  }), Date.now()));
 }
 
 function receipt(state, action, result) {
@@ -177,6 +177,38 @@ function reconciled(first, last) {
     && e.taskId === last.taskId && Date.parse(e.at) >= last.at && !last.runIds.includes(e.runId));
 }
 
+// Do not replace an outstanding service-start intent with a Git wake.
+// Only an opaque nonce crosses the existing wake channel.
+function wakeGit(cfg, previous, state, decision, options) {
+  return withStateLock(cfg.stateDir, () => {
+    const current = options.loadConfig?.() ?? cfg;
+    if (!isDeepStrictEqual(current, cfg)) return { ...state, recovery: { reason: 'config' } };
+    const latest = observe(current, previous, options);
+    if (!isDeepStrictEqual(recoveryDecision(current, latest), decision))
+      return { ...latest.state, recovery: { reason: 'changed' } };
+    const id = randomUUID();
+    const next = { ...state, gitWake: { ...decision, at: state.lastAt, id } };
+    writeJsonAtomic(directory(cfg), file, next);
+    writeJsonAtomic(directory(cfg), 'check-queue', { id });
+    return next;
+  });
+}
+
+export function gitWakeRequest(cfg) {
+  try {
+    const dir = directory(cfg);
+    const { enabled, stale, gitWake, lastAt, observation } = load(dir);
+    if (!enabled || stale !== false || gitWake?.action !== 'check-git' || gitWake.at !== lastAt
+        || gitWake.version !== observation?.version || !Number.isSafeInteger(gitWake.version)
+        || !Number.isSafeInteger(lastAt) || Date.now() < lastAt || Date.now() - lastAt > 90_000
+        || (process.env.INVOCATION_ID && process.env.INVOCATION_ID !== gitWake.invocation)) return;
+    const path = join(dir, 'check-queue');
+    privatePath(path, false);
+    const wake = JSON.parse(readFileSync(path, 'utf8'));
+    if (typeof wake.id === 'string' && wake.id === gitWake.id && Object.keys(wake).length === 1) return gitWake;
+  } catch { /* Missing or untrusted observer state. */ }
+}
+
 function recover(cfg, previous, first, options) {
   let { state } = first;
   const last = state.lastAction;
@@ -186,6 +218,7 @@ function recover(cfg, previous, first, options) {
   }
   const decision = recoveryDecision(cfg, first);
   if (!decision.action) return { ...state, recovery: decision };
+  if (decision.action === 'check-git') return wakeGit(cfg, previous, state, decision, options);
   const { action, invocation, version, runIds, planId, taskId } = decision;
   if (action === 'start-service' && last?.action === action && last.result !== 'cancelled' && last.invocation === invocation)
     return { ...state, recovery: { reason: 'already-requested' } };

@@ -1,0 +1,58 @@
+Thu Dec 24 12:16:02 UTC 2026
+25830575420a336035c0f7815d3414dd58ce1b79
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='pause on the question|already running dispatcher|pauses|two signals|missing permission' test/curator-git-delivery.test.mjs
+10dd312b4ec7a1828087f8d40e1c1eacb581cfcba4674a39e9d9417e9685fcb3  lib/dispatcher.mjs
+edd178916cbad2eb680205387c2fd1087a233471968a3ab273a79ac1c396b59f  lib/git-delivery.mjs
+d2ffd7b1a533395b3f05eaae96904761b5f3a67a5f91f5cb2681acdd7e5c8951  lib/git-recovery.mjs
+d96b1a5490a4e5b5c4dc608cb9ef397d9210edb18066f30dce0e9691247faaec  lib/queue.mjs
+04ea52496b0151313abf543a7979dce64e66aa4964a0b911b232025deb58ebfe  lib/system-curator-recovery.mjs
+2ae88086308ba4f1d2a7e3e8ee5b674695ef6dbe9a7221317637fc7d5689d044  lib/worker-snapshot.mjs
+0cee106083ab880900cf31393971a06f7e2c709d1060b9ab8b69754168549d44  scripts/system-curator.mjs
+8ab2a8d7db0f60196b1cc3bb8fe2321a6fa16cb3788e0a72ecb4505af25f7554  test/curator-git-delivery.test.mjs
+43a6be85cfdd79438c042a021e2380e4ac1dbe865b0c7fff36ee56969040e2b8  test/curator-git-proof.test.mjs
+45b3389a8f5f595d6728721d1205de52b194f1938ac2a106fda25386850fb250  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: missing permission or stale wake does not grant Git access
+ok 1 - missing permission or stale wake does not grant Git access
+  ---
+  duration_ms: 6180.554499
+  type: 'test'
+  ...
+# Subtest: two signals during send retain exclusive ownership against review until the group exits
+ok 2 - two signals during send retain exclusive ownership against review until the group exits
+  ---
+  duration_ms: 4699.472221
+  type: 'test'
+  ...
+# Subtest: pauses, a shared resource, busy Git and stale state defer without losing the incident
+ok 3 - pauses, a shared resource, busy Git and stale state defer without losing the incident
+  ---
+  duration_ms: 7626.839132
+  type: 'test'
+  ...
+# Subtest: a pause on the question that owns the transfer defers sending until resumed
+ok 4 - a pause on the question that owns the transfer defers sending until resumed
+  ---
+  duration_ms: 5129.709979
+  type: 'test'
+  ...
+# Subtest: the already running dispatcher handles the wake without restarting or running an executor
+ok 5 - the already running dispatcher handles the wake without restarting or running an executor
+  ---
+  duration_ms: 4826.978977
+  type: 'test'
+  ...
+# {"old":15,"version":16,"request":16,"reason":"question"}
+# {"version":19,"wait":"conflict","sent":1}
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28839.553285
+exit=0

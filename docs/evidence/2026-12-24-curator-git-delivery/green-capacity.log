@@ -1,0 +1,50 @@
+Thu Dec 24 12:17:21 UTC 2026
+25830575420a336035c0f7815d3414dd58ce1b79
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='critical capacity|only the dispatcher|already running dispatcher|pause on the question' test/curator-git-delivery.test.mjs
+10dd312b4ec7a1828087f8d40e1c1eacb581cfcba4674a39e9d9417e9685fcb3  lib/dispatcher.mjs
+edd178916cbad2eb680205387c2fd1087a233471968a3ab273a79ac1c396b59f  lib/git-delivery.mjs
+c27f6d8de3e6758fd4fdb5575e7c42c2d430dbeb8b3eea0c308152a29c558d91  lib/git-recovery.mjs
+d96b1a5490a4e5b5c4dc608cb9ef397d9210edb18066f30dce0e9691247faaec  lib/queue.mjs
+04ea52496b0151313abf543a7979dce64e66aa4964a0b911b232025deb58ebfe  lib/system-curator-recovery.mjs
+2ae88086308ba4f1d2a7e3e8ee5b674695ef6dbe9a7221317637fc7d5689d044  lib/worker-snapshot.mjs
+0cee106083ab880900cf31393971a06f7e2c709d1060b9ab8b69754168549d44  scripts/system-curator.mjs
+e8f53a86e0462174180af710488c57a5e6eb3e7466de70e678a670c6d2fa761c  test/curator-git-delivery.test.mjs
+43a6be85cfdd79438c042a021e2380e4ac1dbe865b0c7fff36ee56969040e2b8  test/curator-git-proof.test.mjs
+45b3389a8f5f595d6728721d1205de52b194f1938ac2a106fda25386850fb250  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree
+ok 1 - only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree
+  ---
+  duration_ms: 4754.790009
+  type: 'test'
+  ...
+# Subtest: a pause on the question that owns the transfer defers sending until resumed
+ok 2 - a pause on the question that owns the transfer defers sending until resumed
+  ---
+  duration_ms: 5184.874634
+  type: 'test'
+  ...
+# Subtest: the already running dispatcher handles the wake without restarting or running an executor
+ok 3 - the already running dispatcher handles the wake without restarting or running an executor
+  ---
+  duration_ms: 4710.660876
+  type: 'test'
+  ...
+# Subtest: dispatcher rechecks critical capacity after the observer wakes it
+ok 4 - dispatcher rechecks critical capacity after the observer wakes it
+  ---
+  duration_ms: 3359.606812
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18366.511659
+exit=0

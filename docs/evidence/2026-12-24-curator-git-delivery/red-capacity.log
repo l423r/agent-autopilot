@@ -1,0 +1,49 @@
+Thu Dec 24 12:16:58 UTC 2026
+25830575420a336035c0f7815d3414dd58ce1b79
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='critical capacity' test/curator-git-delivery.test.mjs
+10dd312b4ec7a1828087f8d40e1c1eacb581cfcba4674a39e9d9417e9685fcb3  lib/dispatcher.mjs
+edd178916cbad2eb680205387c2fd1087a233471968a3ab273a79ac1c396b59f  lib/git-delivery.mjs
+d2ffd7b1a533395b3f05eaae96904761b5f3a67a5f91f5cb2681acdd7e5c8951  lib/git-recovery.mjs
+d96b1a5490a4e5b5c4dc608cb9ef397d9210edb18066f30dce0e9691247faaec  lib/queue.mjs
+04ea52496b0151313abf543a7979dce64e66aa4964a0b911b232025deb58ebfe  lib/system-curator-recovery.mjs
+2ae88086308ba4f1d2a7e3e8ee5b674695ef6dbe9a7221317637fc7d5689d044  lib/worker-snapshot.mjs
+0cee106083ab880900cf31393971a06f7e2c709d1060b9ab8b69754168549d44  scripts/system-curator.mjs
+62811f339aeb8b4e6fa56864eb8335b56c12540a80216d546109e5bb2afce22b  test/curator-git-delivery.test.mjs
+43a6be85cfdd79438c042a021e2380e4ac1dbe865b0c7fff36ee56969040e2b8  test/curator-git-proof.test.mjs
+45b3389a8f5f595d6728721d1205de52b194f1938ac2a106fda25386850fb250  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: dispatcher rechecks critical capacity after the observer wakes it
+not ok 1 - dispatcher rechecks critical capacity after the observer wakes it
+  ---
+  duration_ms: 4214.753078
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:373:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:379:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4541.001213
+exit=1

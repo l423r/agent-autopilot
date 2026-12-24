@@ -1,0 +1,38 @@
+Thu Dec 24 12:07:52 UTC 2026
+25830575420a336035c0f7815d3414dd58ce1b79
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test test/curator-git-delivery.test.mjs
+7dd2ba41e2c131c235f90110944dec3a4623f0f0e511738bdd23bc983947aee7  test/curator-git-delivery.test.mjs
+43a6be85cfdd79438c042a021e2380e4ac1dbe865b0c7fff36ee56969040e2b8  test/curator-git-proof.test.mjs
+922641c802eeeec42129f97575bcfe85e58eca24b530176f8672ac2ce2b1b76a  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: question cannot hide ahead, wake contains only an id even while another project runs
+not ok 1 - question cannot hide ahead, wake contains only an id even while another project runs
+  ---
+  duration_ms: 2933.802019
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:28:1'
+  failureType: 'testCodeFailure'
+  error: 'missing wake for a separate ahead block'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-b68447eb-a38c-4606-bd5d-4613a665233f/test/curator-git-delivery.test.mjs:35:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3282.589486
+exit=1
