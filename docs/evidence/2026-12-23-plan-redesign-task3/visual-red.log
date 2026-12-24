@@ -1,0 +1,75 @@
+Thu Dec 24 21:09:07 UTC 2026
+Command: node --test --test-name-pattern \^\(Проверка\ и\ смена\ проекта\ ·\ 360\)\$ test/plan-redesign-e2e.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/f91ff768-baaa-4d69-906b-7ad1ece4e10f-Task_3 PLAN_REDESIGN_EVIDENCE=off source build, ephemeral Caddy and Chromium profiles
+43c8721e0520312b063e56df82f677502b36b92c
+ M lib/worker-controls.mjs
+ M web/index.html
+?? test/plan-redesign-e2e.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4\x20
+2.6.2
+1.64.1
+d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650  lib/worker-controls.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+14cd316f7e87eedbf4b9d778925f78f78efad194dd28987b3560decd52c803fb  web/index.html
+3a9a1b713122b401479af4a17fdb90a0a2776e0f36a8a15fb326774bf4ed80da  test/plan-redesign-e2e.test.mjs
+20a7cccdcc6da4598e41f011d0ea96023de0757ac88285588664360faf120b1e  test/decision-e2e.test.mjs
+TAP version 13
+# Subtest: Проверка и смена проекта · 360
+not ok 1 - Проверка и смена проекта · 360
+  ---
+  duration_ms: 9116.116017
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f91ff768-baaa-4d69-906b-7ad1ece4e10f/test/plan-redesign-e2e.test.mjs:130:38'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+\x20\x20\x20\x20
+      {
+    +   compact: false,
+    +   empty: '● План недоступен',
+    +   icon: false,
+    +   markerAboveLine: false,
+    +   secondary: false,
+    +   stepBesideTick: false
+    -   compact: true,
+    -   empty: '● Нет задач',
+    -   icon: true,
+    -   markerAboveLine: true,
+    -   secondary: true,
+    -   stepBesideTick: true
+      }
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    icon: true
+    secondary: true
+    markerAboveLine: true
+    stepBesideTick: true
+    compact: true
+    empty: '● Нет задач'
+  actual:
+    icon: false
+    secondary: false
+    markerAboveLine: false
+    stepBesideTick: false
+    compact: false
+    empty: '● План недоступен'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f91ff768-baaa-4d69-906b-7ad1ece4e10f/test/plan-redesign-e2e.test.mjs:196:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10206.472337
+exit=1

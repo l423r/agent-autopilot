@@ -1,0 +1,82 @@
+Thu Dec 24 21:04:20 UTC 2026
+Command: node --test --test-name-pattern \^\(Выбор\,\ обсуждения\ и\ возврат\ с\ черновиком\|Внешнее\ действие\ и\ повтор\ после\ потери\ связи\|Устаревший\ ответ\ не\ меняет\ новую\ версию\ плана\|Технический\ сбой\ виден\ вне\ вопросов\ в\ обзоре\ и\ плане\|Два\ ручных\ шага\ и\ однократное\ продолжение\ после\ последнего\)\$ test/plan-redesign-e2e.test.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/f91ff768-baaa-4d69-906b-7ad1ece4e10f-Task_3 PLAN_REDESIGN_EVIDENCE=off source build, ephemeral Caddy and Chromium profiles
+43c8721e0520312b063e56df82f677502b36b92c
+ M web/index.html
+?? test/plan-redesign-e2e.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4\x20
+2.6.2
+1.64.1
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+59000d820712c0caa2a5501551812ce2a43e5a9fb623e6409c6c3c3a93d03424  web/index.html
+b6d9c0de9058aa0fcb5a5c5c0e8986e9865bbb1c9d29c4db2b727af2e1831557  test/plan-redesign-e2e.test.mjs
+20a7cccdcc6da4598e41f011d0ea96023de0757ac88285588664360faf120b1e  test/decision-e2e.test.mjs
+TAP version 13
+# Subtest: Выбор, обсуждения и возврат с черновиком
+ok 1 - Выбор, обсуждения и возврат с черновиком
+  ---
+  duration_ms: 8669.046212
+  type: 'test'
+  ...
+# Subtest: Внешнее действие и повтор после потери связи
+ok 2 - Внешнее действие и повтор после потери связи
+  ---
+  duration_ms: 5826.425484
+  type: 'test'
+  ...
+# Subtest: Устаревший ответ не меняет новую версию плана
+not ok 3 - Устаревший ответ не меняет новую версию плана
+  ---
+  duration_ms: 5613.005508
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f91ff768-baaa-4d69-906b-7ad1ece4e10f/test/plan-redesign-e2e.test.mjs:260:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+\x20\x20\x20\x20
+      assert.ok(!await save(card).isVisible() || await save(card).isDisabled())
+\x20\x20\x20\x20
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f91ff768-baaa-4d69-906b-7ad1ece4e10f/test/plan-redesign-e2e.test.mjs:274:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Технический сбой виден вне вопросов в обзоре и плане
+ok 4 - Технический сбой виден вне вопросов в обзоре и плане
+  ---
+  duration_ms: 5597.073548
+  type: 'test'
+  ...
+# Subtest: Два ручных шага и однократное продолжение после последнего
+not ok 5 - Два ручных шага и однократное продолжение после последнего
+  ---
+  duration_ms: 12590.912684
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f91ff768-baaa-4d69-906b-7ad1ece4e10f/test/plan-redesign-e2e.test.mjs:301:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 7500ms exceeded.
+    Call log:
+    \x1b[2m  - waiting for locator('#worker-plan .current.open[data-id="Task 5"]') to be visible\x1b[22m
+\x20\x20\x20\x20
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-f91ff768-baaa-4d69-906b-7ad1ece4e10f/test/plan-redesign-e2e.test.mjs:323:70)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 3
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40095.305855
+exit=1

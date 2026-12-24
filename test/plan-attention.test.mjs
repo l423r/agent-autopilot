@@ -6,7 +6,7 @@ import { overview } from '../lib/overview.mjs';
 import { workerContext } from '../lib/commands.mjs';
 import { assignNext, finishWorkerRun, pickWorker, workerCommand } from '../lib/queue.mjs';
 import { planDecision } from '../lib/worker-controls.mjs';
-import { registerPlan, recordAssignment, updateWorkerState } from '../lib/worker-state.mjs';
+import { chatRelease, registerPlan, recordAssignment, updateWorkerState } from '../lib/worker-state.mjs';
 import { decisionInstructions, decisionQuestion } from '../lib/step-progress.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { classify } from '../lib/classify.mjs';
@@ -162,7 +162,10 @@ function oldWait(t, id = oldId) {
   cfg.autopilotDir = project.projectDir;
   project.plansDir = 'docs/plans';
   mkdirSync(path('app/docs/plans'), { recursive: true });
-  const md = readFileSync(chatPath, 'utf8');
+  // The actual plan has since been closed. Reproduce the wait at b9d2f41 in the fixture only.
+  const md = readFileSync(chatPath, 'utf8').replace(/^### Task 9:[\s\S]*$/m,
+    task => task.replace(/^- \[x\]/gm, '- [ ]'));
+  assert.equal(digest(md), chatRelease.planHash);
   put('app/' + chatPath, md);
   const taskId = 'Task 9';
   const s = updateWorkerState(cfg.stateDir, null, 'finished', s => {
