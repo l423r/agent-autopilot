@@ -1,0 +1,25 @@
+# Спросить работающего агента
+
+- 2026-12-24 16:05 UTC Task 1: сделано — общий снимок прогресса запуска доступен по проекту, плану, задаче и runId, раздельно передаёт шаги и результаты Node и сохраняет последний прогон после завершения.
+
+### Проверенная версия и границы
+
+База `0f22b274df9728790987dff7eff369eeffc4c750`, исходно чистое изолированное дерево. Последние изменения [пульта](../../web/server.mjs) в этой ревизии, [диспетчера](../../lib/dispatcher.mjs) в `ae180d6`. Установленные службы не опрашивались. В дереве нет AGENTS.md, отдельной Spec и прежнего журнала плана. Сверены [README](../../README.md), [очередь чатов](2026-12-21-chat-queue.md), [решения](2026-12-21-decision-inbox.md), [уточнения](2026-12-20-chat-steer.md), [рабочий стол](2026-12-19-remote-desktop.md) и их реализации. В [чате](../../web/chat-routes.mjs) обсуждение и уточнение привязаны к собственному ответу. Фоновый исполнитель работает через CLI, его runId не является ходом чата.
+
+Проверялись исходники без сборки, Linux x86_64, Node v22.23.3, UTC, временные HOME, TMPDIR, Git, данные проектов и имитатор исполнителя. Тесты Node настоящие. Изменены lib/{commands,desktop-test-progress,dispatcher,now,overview,runner,step-progress,worker-state}.mjs и web/desktop.mjs, добавлены [источник](../../lib/run-progress.mjs) и [тесты](../../test/run-progress.test.mjs). Хеши всех 11 рабочих файлов совпали в трёх итоговых логах. После проверок добавлены только свидетельства, план и журнал.
+
+### Проверки
+
+- `TZ=UTC node --test test/run-progress.test.mjs` воспроизвёл [три ожидаемых отказа](../evidence/2026-12-21-ask-running-agent-task1/03-red.log). У стенда исправлены имя удерживающего файла и путь фиктивного исполнителя. В учебной выборке Node отнёс abort() без явной ошибки к падениям, для проверки именно отмены применён AbortController с Error. [Сравнение с TAP](../evidence/2026-12-21-ask-running-agent-task1/05-source.log) прошло. Два проекта одновременно выполняли Task 7 без рабочего стола. В первом из шести тестов два прошли, один упал, один отменён, один пропущен и один TODO. Второй проект и повтор первого дали по одному успеху с разными ID.
+- Проверены [приватные поля](../evidence/2026-12-21-ask-running-agent-task1/07-private-red.log), [снятие ожидания](../evidence/2026-12-21-ask-running-agent-task1/09-resume-red.log), [название ошибки и действия](../evidence/2026-12-21-ask-running-agent-task1/11-live-red.log), [частота записи](../evidence/2026-12-21-ask-running-agent-task1/13-burst-red.log). Исправления подтверждены [повтором](../evidence/2026-12-21-ask-running-agent-task1/14-burst.log) и обязательной командой. Полные логи [01–17](../evidence/2026-12-21-ask-running-agent-task1/) включают команды, выходы, состояние файлов и коды завершения.
+- `TZ=UTC node --test --test-concurrency=1 test/desktop-test-progress.test.mjs test/decision-state.test.mjs test/now.test.mjs test/commands.test.mjs` — [34/34, код 0](../evidence/2026-12-21-ask-running-agent-task1/15-adjacent.log).
+- `TZ=UTC node --test --test-concurrency=1 --test-name-pattern="only the private panel|no-video runs|worker cards preserve|карточка видит запуск|step reports count|retry of the same task|once after import|two Task 1 processes|two legacy callers" test/desktop-access.test.mjs test/web-workers.test.mjs test/tick.test.mjs test/parallel-runner.test.mjs` — [9/9, код 0](../evidence/2026-12-21-ask-running-agent-task1/16-transitions.log).
+- `TZ=UTC node --test test/run-progress.test.mjs test/runner.test.mjs test/worker-state.test.mjs test/overview.test.mjs` — [91/91, код 0](../evidence/2026-12-21-ask-running-agent-task1/17-plan.log), включая все семь новых сценариев. В конце каждого из трёх запусков нет падений, отмен, пропусков или TODO. Полный набор и независимое ревью назначены Task 7. Экран в Task 1 не менялся.
+
+### Для Task 2
+
+После проверки доступа и разрешения проекта на сервере использовать `runProgress(cfg, state, { projectDir, planId, taskId, runId }, now)` с проверенным состоянием диспетчера. При несовпадении возвращается null. Сводка в `now.active[].runProgress` и `workers.active[].runProgress` содержит раздельные steps и tests. Версия состояния и время снимка дополняются вызывающей стороной. При повторе внутри одного запуска tests.id меняется, в истории назначения остаётся последний снимок. Рабочий стол использует тот же источник тестов и собственные права на журнал.
+
+Счётчики доступны при явном подключении репортёра исполнителем с AUTOPILOT_TEST_KIND и AUTOPILOT_TEST_PROGRESS_REPORTER. Перенаправление вывода не мешает. Без подтверждённых событий tests отсутствует, без итоговой сводки нет total. Причина ожидания и следующий шаг берутся только из явного отчёта. После обрыва диспетчера сохранён подтверждённый счётчик, незавершённая строка шага проигнорирована. Открытых вопросов по Task 1 нет. Связывание темы, права чата и экран остаются на следующих этапах.
+
+В файлах 03, 04, 06, 07, 09, 11 строки TAP с конечными пробелами сохранены без потерь в виде строк JSON, по одной на строку файла. Проверено обратное преобразование.

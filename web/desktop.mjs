@@ -51,13 +51,14 @@ function screens(cfg, acl) {
     const card = { project: name ?? basename(run.projectDir), taskId: run.taskId, available: !!desktop };
     if (desktop) Object.assign(card, { id: desktop.id, generation: desktop.generation, role, startedAt: desktop.startedAt });
     else card.runKey = createHash('sha256').update(run.runId).digest('hex');
-    items.push({ card, run, desktop, owner: role === 'owner' });
+    const progress = () => desktopTestProgress(run, desktop, Date.now(), cfg, state.decisions);
+    items.push({ card, run, desktop, owner: role === 'owner', progress });
   }
   return items;
 }
 
-function withProgress({ card, run, desktop }, owner) {
-  const testProgress = desktopTestProgress(run, desktop);
+function withProgress({ card, progress }, owner) {
+  const testProgress = progress();
   if (!testProgress) return card;
   if (testProgress.firstFailure && owner)
     testProgress.firstFailure.journal = api + '/test-journal/' + testProgress.id;
@@ -158,7 +159,7 @@ export async function desktopServer(config, sendJson) {
           { at: result.run.startedAt, text: 'Запуск задачи ' + result.run.taskId },
           { at: result.desktop.startedAt, text: 'Рабочий стол подключён' },
         ];
-        const failure = desktopTestProgress(result.run, result.desktop)?.firstFailure;
+        const failure = result.progress()?.firstFailure;
         if (failure) events.push({ at: failure.at, text: 'Ошибка: ' + failure.name });
         return sendJson(res, 200, { events });
       }

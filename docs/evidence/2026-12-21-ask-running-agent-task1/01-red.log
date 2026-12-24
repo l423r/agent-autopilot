@@ -1,0 +1,32 @@
+TZ=UTC node --test test/run-progress.test.mjs
+Node v22.23.3, Linux x86_64, TZ=UTC, temporary HOME and TMPDIR, sources, no build
+0f22b274df9728790987dff7eff369eeffc4c750
+?? test/run-progress.test.mjs
+8a378586fe9990c8a9b9634ed34ff7dc945667772f832192cc2b55cdeb1f98b0  test/run-progress.test.mjs
+TAP version 13
+# Subtest: two Task 7 workers without desktop, redirected TAP, retry and persisted final result
+not ok 1 - two Task 7 workers without desktop, redirected TAP, retry and persisted final result
+  ---
+  duration_ms: 13084.109521
+  type: 'test'
+  location: '/var/tmp/autopilot/task-297b3026-acd2-423d-a8a2-55b3d3918c6e/test/run-progress.test.mjs:53:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/var/tmp/autopilot/297b3026-acd2-423d-a8a2-55b3d3918c6e-Task_1/ap-dispatch-9KW6Oe/hold-before'"
+  code: 'ENOENT'
+  stack: |-
+    rmSync (node:fs:1241:5)
+    Object.release (file:///var/tmp/autopilot/task-297b3026-acd2-423d-a8a2-55b3d3918c6e/test/fixtures/parallel.mjs:149:80)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-297b3026-acd2-423d-a8a2-55b3d3918c6e/test/run-progress.test.mjs:61:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13448.70927
+exit=1
