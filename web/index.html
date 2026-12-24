@@ -343,7 +343,7 @@
   :is(#chat-visual, #chat-decision):not(:empty) { padding: 10px 12px; margin-bottom: 10px; white-space: pre-wrap;
     overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
   :is(#chat-visual, #chat-decision) p { margin: 4px 0; }
-  #chat-scroll.has-visual-review .empty, #chat-decision:not(:empty) ~ #msgs .empty { display: none; }
+  #chat-scroll.has-visual-review .empty, :is(#chat-decision, #chat-result):not(:empty) ~ #msgs .empty { display: none; }
   .decision-proposal { margin-top: 8px; }
   @media (max-width: 600px) {
     #visual-dialog { width: calc(100% - 12px); max-height: 96dvh; }
@@ -6799,6 +6799,7 @@ function renderResult(data, request) {
       message.tabIndex = -1;
       message.focus({ preventScroll: true });
       accept.remove();
+      message.scrollIntoView({ block: 'nearest' });
     }, { primary: true, exact: true });
   }
   if (data.manual?.tick) command('Отметить шаг', 'api/tick', data.manual.tick, response => {
