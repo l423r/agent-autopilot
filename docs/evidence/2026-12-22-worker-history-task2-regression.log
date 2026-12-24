@@ -1,0 +1,195 @@
+Thu Dec 24 18:16:34 UTC 2026
+979be463e9c86fce9e713575b6647946faea5eff
+?? lib/worker-history.mjs
+?? test/worker-history.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+e78307592d84a483d56486f7be20dd15ea9fc2e6163371003aa4d26a21b7fdbd  lib/worker-history.mjs
+ff386aeb572293821daee7b1685347a3d13c82fe0811f942fb1d060290689f1b  test/worker-history.test.mjs
+TZ=UTC node --test --test-concurrency=1 test/runs.test.mjs test/models.test.mjs test/now.test.mjs
+TAP version 13
+# Subtest: MODELS is the neutral escalation ladder
+ok 1 - MODELS is the neutral escalation ladder
+  ---
+  duration_ms: 3.262346
+  type: 'test'
+  ...
+# Subtest: new and historical marks escalate one step per failed attempt, capped at advanced
+ok 2 - new and historical marks escalate one step per failed attempt, capped at advanced
+  ---
+  duration_ms: 0.815701
+  type: 'test'
+  ...
+# Subtest: unmarked auto and planner tasks default to standard and escalate only on retry
+ok 3 - unmarked auto and planner tasks default to standard and escalate only on retry
+  ---
+  duration_ms: 3.152789
+  type: 'test'
+  ...
+# Subtest: manual tasks do not select a model, even with a mark, default or retry
+ok 4 - manual tasks do not select a model, even with a mark, default or retry
+  ---
+  duration_ms: 0.743347
+  type: 'test'
+  ...
+# Subtest: new and old defaultModel apply to unmarked tasks; explicit mark wins
+ok 5 - new and old defaultModel apply to unmarked tasks; explicit mark wins
+  ---
+  duration_ms: 0.533235
+  type: 'test'
+  ...
+# Subtest: restart mid-attempt: persisted attempt makes the next run one step higher
+ok 6 - restart mid-attempt: persisted attempt makes the next run one step higher
+  ---
+  duration_ms: 0.308012
+  type: 'test'
+  ...
+# Subtest: codexModelFor reads mixed configs with the new key taking precedence in either direction
+ok 7 - codexModelFor reads mixed configs with the new key taking precedence in either direction
+  ---
+  duration_ms: 0.72861
+  type: 'test'
+  ...
+# Subtest: validateModelConfig accepts new, historical and mixed configs without rewriting them
+ok 8 - validateModelConfig accepts new, historical and mixed configs without rewriting them
+  ---
+  duration_ms: 1.24388
+  type: 'test'
+  ...
+# Subtest: validateModelConfig rejects unknown keys, empty models and invalid efforts
+ok 9 - validateModelConfig rejects unknown keys, empty models and invalid efforts
+  ---
+  duration_ms: 1.90323
+  type: 'test'
+  ...
+# Subtest: nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+ok 10 - nowView: stale heartbeat beats a stale running run; exactly three minutes is alive
+  ---
+  duration_ms: 8.294551
+  type: 'test'
+  ...
+# Subtest: nowView: legacy state without new fields and invalid heartbeat do not throw
+ok 11 - nowView: legacy state without new fields and invalid heartbeat do not throw
+  ---
+  duration_ms: 1.004623
+  type: 'test'
+  ...
+# Subtest: nowView: working text shows the level and recorded Codex settings, duration and output age
+ok 12 - nowView: working text shows the level and recorded Codex settings, duration and output age
+  ---
+  duration_ms: 0.854452
+  type: 'test'
+  ...
+# Subtest: nowView: a Codex model name can match a level or a historical mark
+ok 13 - nowView: a Codex model name can match a level or a historical mark
+  ---
+  duration_ms: 0.630157
+  type: 'test'
+  ...
+# Subtest: nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+ok 14 - nowView: no-output warning at 10 min 1 sec, absent at 9 min 59 sec and exactly 10 min
+  ---
+  duration_ms: 0.936876
+  type: 'test'
+  ...
+# Subtest: nowView: sleeping names the active next task, skips waiting and finished plans
+ok 15 - nowView: sleeping names the active next task, skips waiting and finished plans
+  ---
+  duration_ms: 0.723231
+  type: 'test'
+  ...
+# Subtest: nowView: local time on another date includes literal Russian date
+ok 16 - nowView: local time on another date includes literal Russian date
+  ---
+  duration_ms: 0.734482
+  type: 'test'
+  ...
+# Subtest: nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+ok 17 - nowView: long waiting-user with fresh heartbeat is user, counts only waiting plans
+  ---
+  duration_ms: 0.591247
+  type: 'test'
+  ...
+# Subtest: nowView: halted and paused ignore stale run, offer resume; auth shows reason
+ok 18 - nowView: halted and paused ignore stale run, offer resume; auth shows reason
+  ---
+  duration_ms: 1.576775
+  type: 'test'
+  ...
+# Subtest: nowView: done/idle empty queue and transition states never claim work
+ok 19 - nowView: done/idle empty queue and transition states never claim work
+  ---
+  duration_ms: 1.38417
+  type: 'test'
+  ...
+# Subtest: nowShort: all header variants
+ok 20 - nowShort: all header variants
+  ---
+  duration_ms: 1.466142
+  type: 'test'
+  ...
+# Subtest: nowView is pure: frozen inputs can be reused
+ok 21 - nowView is pure: frozen inputs can be reused
+  ---
+  duration_ms: 0.532624
+  type: 'test'
+  ...
+# Subtest: usageOf reads tokens and cost from the result JSON
+ok 22 - usageOf reads tokens and cost from the result JSON
+  ---
+  duration_ms: 2.958116
+  type: 'test'
+  ...
+# Subtest: usageOf without JSON → nulls
+ok 23 - usageOf without JSON → nulls
+  ---
+  duration_ms: 0.441225
+  type: 'test'
+  ...
+# Subtest: summarizeRuns groups by model and skips broken lines
+ok 24 - summarizeRuns groups by model and skips broken lines
+  ---
+  duration_ms: 0.893091
+  type: 'test'
+  ...
+# Subtest: appendRun writes one JSON line to runs.jsonl
+ok 25 - appendRun writes one JSON line to runs.jsonl
+  ---
+  duration_ms: 1.452498
+  type: 'test'
+  ...
+# Subtest: stats on an empty log → «Запусков пока нет»
+ok 26 - stats on an empty log → «Запусков пока нет»
+  ---
+  duration_ms: 327.469797
+  type: 'test'
+  ...
+# Subtest: stats reports an unreadable history without a CLI failure
+ok 27 - stats reports an unreadable history without a CLI failure
+  ---
+  duration_ms: 302.930018
+  type: 'test'
+  ...
+# Subtest: once writes a run line, also when the run fails; stats shows it
+ok 28 - once writes a run line, also when the run fails; stats shows it
+  ---
+  duration_ms: 1774.877068
+  type: 'test'
+  ...
+# Subtest: summarizeRuns normalizes history and counts each attempt once
+ok 29 - summarizeRuns normalizes history and counts each attempt once
+  ---
+  duration_ms: 1.256473
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2957.827808
+exit=0

@@ -1,0 +1,75 @@
+Thu Dec 24 18:16:00 UTC 2026
+979be463e9c86fce9e713575b6647946faea5eff
+?? lib/worker-history.mjs
+?? test/worker-history.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+e78307592d84a483d56486f7be20dd15ea9fc2e6163371003aa4d26a21b7fdbd  lib/worker-history.mjs
+ff386aeb572293821daee7b1685347a3d13c82fe0811f942fb1d060290689f1b  test/worker-history.test.mjs
+TZ=UTC node --test --test-name-pattern="lost assignment|long original|invalid calendar|dispatcher IDs|task completion|only allowlisted|UTC midnight|DST gaps|corrupt rows" test/worker-history.test.mjs
+TAP version 13
+# Subtest: dispatcher IDs join the log once, retaining retries and original titles without plan files
+ok 1 - dispatcher IDs join the log once, retaining retries and original titles without plan files
+  ---
+  duration_ms: 27.46134
+  type: 'test'
+  ...
+# Subtest: task completion, attempt result and failed delivery are independent, including retries
+ok 2 - task completion, attempt result and failed delivery are independent, including retries
+  ---
+  duration_ms: 3.420824
+  type: 'test'
+  ...
+# Subtest: only allowlisted fields and safe progress are shown, never private messages or another task’s log
+ok 3 - only allowlisted fields and safe progress are shown, never private messages or another task’s log
+  ---
+  duration_ms: 4.408954
+  type: 'test'
+  ...
+# Subtest: UTC midnight uses [from, to), clips at now and preserves original timestamps
+ok 4 - UTC midnight uses [from, to), clips at now and preserves original timestamps
+  ---
+  duration_ms: 2.138433
+  type: 'test'
+  ...
+# Subtest: DST gaps and repeated hours use explicit offsets and elapsed UTC time
+ok 5 - DST gaps and repeated hours use explicit offsets and elapsed UTC time
+  ---
+  duration_ms: 1.145003
+  type: 'test'
+  ...
+# Subtest: corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+ok 6 - corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+  ---
+  duration_ms: 2.089762
+  type: 'test'
+  ...
+# Subtest: a lost assignment with only a start stays in the journal as a point, never earns busy time
+ok 7 - a lost assignment with only a start stays in the journal as a point, never earns busy time
+  ---
+  duration_ms: 3.488073
+  type: 'test'
+  ...
+# Subtest: long original title survives plan deletion, missing completion log and display filters
+ok 8 - long original title survives plan deletion, missing completion log and display filters
+  ---
+  duration_ms: 0.804765
+  type: 'test'
+  ...
+# Subtest: invalid calendar dates and local times never become UTC observations
+ok 9 - invalid calendar dates and local times never become UTC observations
+  ---
+  duration_ms: 0.845279
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 309.017093
+exit=0

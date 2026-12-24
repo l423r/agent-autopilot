@@ -1,0 +1,130 @@
+Thu Dec 24 18:15:42 UTC 2026
+979be463e9c86fce9e713575b6647946faea5eff
+?? lib/worker-history.mjs
+?? test/worker-history.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+18625b9222799a19f52eec6ea22d9595eb39821a081355905257ae120740d86f  lib/worker-history.mjs
+ff386aeb572293821daee7b1685347a3d13c82fe0811f942fb1d060290689f1b  test/worker-history.test.mjs
+TZ=UTC node --test --test-name-pattern="lost assignment|long original|invalid calendar|dispatcher IDs|task completion|only allowlisted" test/worker-history.test.mjs
+TAP version 13
+# Subtest: dispatcher IDs join the log once, retaining retries and original titles without plan files
+ok 1 - dispatcher IDs join the log once, retaining retries and original titles without plan files
+  ---
+  duration_ms: 19.13074
+  type: 'test'
+  ...
+# Subtest: task completion, attempt result and failed delivery are independent, including retries
+ok 2 - task completion, attempt result and failed delivery are independent, including retries
+  ---
+  duration_ms: 3.323176
+  type: 'test'
+  ...
+# Subtest: only allowlisted fields and safe progress are shown, never private messages or another task’s log
+ok 3 - only allowlisted fields and safe progress are shown, never private messages or another task’s log
+  ---
+  duration_ms: 2.612992
+  type: 'test'
+  ...
+# Subtest: a lost assignment with only a start stays in the journal as a point, never earns busy time
+not ok 4 - a lost assignment with only a start stays in the journal as a point, never earns busy time
+  ---
+  duration_ms: 5.083617
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:202:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   [
+    -     'b043a470-4645-43c0-a093-91ab945935fb',
+    -     0,
+    -     'unknown',
+    -     null
+    -   ]
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'b043a470-4645-43c0-a093-91ab945935fb'
+      1: 0
+      2: 'unknown'
+      3: ~
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:209:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+# Subtest: long original title survives plan deletion, missing completion log and display filters
+not ok 5 - long original title survives plan deletion, missing completion log and display filters
+  ---
+  duration_ms: 1.334449
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:216:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'Task 2'
+    - 'Проверить Git и приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления после перезапуска'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Проверить Git и приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления приёмку обновления после перезапуска'
+  actual: 'Task 2'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:220:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: invalid calendar dates and local times never become UTC observations
+not ok 6 - invalid calendar dates and local times never become UTC observations
+  ---
+  duration_ms: 1.135714
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:224:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:231:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 3
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 250.91787
+exit=1

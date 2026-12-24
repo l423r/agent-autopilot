@@ -1,0 +1,212 @@
+Thu Dec 24 18:12:59 UTC 2026
+979be463e9c86fce9e713575b6647946faea5eff
+?? lib/worker-history.mjs
+?? test/worker-history.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+0657d4d76efcf097a3a2e97cf01c5c9681a5b8a85d2afd7d6ca990018309495e  lib/worker-history.mjs
+e5b1cc66e52f33cbc45277e4b4a3c9559568e98bcaf72f2b292758a8522eb95d  test/worker-history.test.mjs
+TZ=UTC node --test test/worker-history.test.mjs
+TAP version 13
+# Subtest: dispatcher IDs join the log once, retaining retries and original titles without plan files
+ok 1 - dispatcher IDs join the log once, retaining retries and original titles without plan files
+  ---
+  duration_ms: 14.818084
+  type: 'test'
+  ...
+# Subtest: overlapping unnumbered runs have separate lanes, reusable at the right boundary
+ok 2 - overlapping unnumbered runs have separate lanes, reusable at the right boundary
+  ---
+  duration_ms: 0.76231
+  type: 'test'
+  ...
+# Subtest: task completion, attempt result and failed delivery are independent, including retries
+not ok 3 - task completion, attempt result and failed delivery are independent, including retries
+  ---
+  duration_ms: 6.089172
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:53:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+    +     undefined,
+    +     undefined,
+    +     undefined,
+    +     undefined
+    -     'error',
+    -     false,
+    -     'skipped',
+    -     false
+        ],
+        [
+    +     undefined,
+    +     undefined,
+    +     undefined,
+    +     undefined
+    -     'ok',
+    -     false,
+    -     'failed',
+    -     true
+        ],
+        [
+    +     undefined,
+    +     undefined,
+    +     undefined,
+    +     undefined
+    -     'interrupted',
+    -     true,
+    -     'sent',
+    -     false
+        ],
+        [
+    +     undefined,
+    +     undefined,
+    +     undefined,
+    +     undefined
+    -     'ok',
+    -     null,
+    -     'skipped',
+    -     false
+        ],
+        [
+    +     undefined,
+    +     undefined,
+    +     undefined,
+    +     undefined
+    -     'needs-decision',
+    -     null,
+    -     'skipped',
+    -     false
+        ],
+        [
+    +     undefined,
+    +     undefined,
+    +     undefined,
+    +     undefined
+    -     'unknown',
+    -     null,
+    -     'unknown',
+    -     false
+        ]
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'error'
+      1: false
+      2: 'skipped'
+      3: false
+    1:
+      0: 'ok'
+      1: false
+      2: 'failed'
+      3: true
+    2:
+      0: 'interrupted'
+      1: true
+      2: 'sent'
+      3: false
+    3:
+      0: 'ok'
+      1: ~
+      2: 'skipped'
+      3: false
+    4:
+      0: 'needs-decision'
+      1: ~
+      2: 'skipped'
+      3: false
+    5:
+      0: 'unknown'
+      1: ~
+      2: 'unknown'
+      3: false
+  actual:
+    0:
+    1:
+    2:
+    3:
+    4:
+    5:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:65:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: only allowlisted fields and safe progress are shown, never private messages or another task’s log
+not ok 4 - only allowlisted fields and safe progress are shown, never private messages or another task’s log
+  ---
+  duration_ms: 3.854673
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:81:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+not ok 5 - only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+  ---
+  duration_ms: 0.775482
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:86:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  operator: 'strictEqual'
+  stack: |-
+    read (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:92:12)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:95:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 2
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 249.241577
+exit=1

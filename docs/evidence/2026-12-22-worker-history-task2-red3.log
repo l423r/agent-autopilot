@@ -1,0 +1,271 @@
+Thu Dec 24 18:14:24 UTC 2026
+979be463e9c86fce9e713575b6647946faea5eff
+?? lib/worker-history.mjs
+?? test/worker-history.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+fff2a416cfb171c23d885f30d282f53e4c1e405874fe16b2f4627f0ff92e10b8  lib/worker-history.mjs
+31c42ed8bf9198328d9301ec6f0e1769e52eec8d118edf6ce1f99ffd511f8653  test/worker-history.test.mjs
+TZ=UTC node --test test/worker-history.test.mjs
+TAP version 13
+# Subtest: dispatcher IDs join the log once, retaining retries and original titles without plan files
+ok 1 - dispatcher IDs join the log once, retaining retries and original titles without plan files
+  ---
+  duration_ms: 16.180598
+  type: 'test'
+  ...
+# Subtest: overlapping unnumbered runs have separate lanes, reusable at the right boundary
+ok 2 - overlapping unnumbered runs have separate lanes, reusable at the right boundary
+  ---
+  duration_ms: 0.933551
+  type: 'test'
+  ...
+# Subtest: task completion, attempt result and failed delivery are independent, including retries
+ok 3 - task completion, attempt result and failed delivery are independent, including retries
+  ---
+  duration_ms: 3.300203
+  type: 'test'
+  ...
+# Subtest: only allowlisted fields and safe progress are shown, never private messages or another task’s log
+ok 4 - only allowlisted fields and safe progress are shown, never private messages or another task’s log
+  ---
+  duration_ms: 4.151859
+  type: 'test'
+  ...
+# Subtest: only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+ok 5 - only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+  ---
+  duration_ms: 1.835481
+  type: 'test'
+  ...
+# Subtest: hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+not ok 6 - hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+  ---
+  duration_ms: 4.35176
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:107:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        '00000000-0000-4000-8000-000000000001',
+    +   '00000000-0000-4000-8000-000000000004',
+    +   '00000000-0000-4000-8000-000000000003',
+    +   '00000000-0000-4000-8000-000000000002'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '00000000-0000-4000-8000-000000000001'
+  actual:
+    0: '00000000-0000-4000-8000-000000000001'
+    1: '00000000-0000-4000-8000-000000000004'
+    2: '00000000-0000-4000-8000-000000000003'
+    3: '00000000-0000-4000-8000-000000000002'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:114:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+not ok 7 - 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+  ---
+  duration_ms: 1.230603
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:124:1'
+  failureType: 'testCodeFailure'
+  error: 'history is not iterable (cannot read property Symbol(Symbol.iterator))'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:129:27)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: empty data, busy without a task, controls after observedAt and future hours
+not ok 8 - empty data, busy without a task, controls after observedAt and future hours
+  ---
+  duration_ms: 0.77115
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:136:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'map')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:139:34)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: UTC midnight uses [from, to), clips at now and preserves original timestamps
+not ok 9 - UTC midnight uses [from, to), clips at now and preserves original timestamps
+  ---
+  duration_ms: 2.685283
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:149:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+          '00000000-0000-4000-8000-000000000002',
+    +     1797897480000,
+    +     1797897720000,
+    +     240000
+    +   ],
+    +   [
+    +     '00000000-0000-4000-8000-000000000001',
+    +     1797897540000,
+          1797897600000,
+    +     60000
+    +   ],
+    +   [
+    +     '00000000-0000-4000-8000-000000000003',
+          1797897720000,
+    +     1797897840000,
+          120000
+        ],
+        [
+    +     '00000000-0000-4000-8000-000000000004',
+    +     1797897840000,
+    +     1797897900000,
+    -     '00000000-0000-4000-8000-000000000003',
+    -     1797897720000,
+    -     1797897780000,
+          60000
+        ]
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: '00000000-0000-4000-8000-000000000002'
+      1: 1797897600000
+      2: 1797897720000
+      3: 120000
+    1:
+      0: '00000000-0000-4000-8000-000000000003'
+      1: 1797897720000
+      2: 1797897780000
+      3: 60000
+  actual:
+    0:
+      0: '00000000-0000-4000-8000-000000000002'
+      1: 1797897480000
+      2: 1797897720000
+      3: 240000
+    1:
+      0: '00000000-0000-4000-8000-000000000001'
+      1: 1797897540000
+      2: 1797897600000
+      3: 60000
+    2:
+      0: '00000000-0000-4000-8000-000000000003'
+      1: 1797897720000
+      2: 1797897840000
+      3: 120000
+    3:
+      0: '00000000-0000-4000-8000-000000000004'
+      1: 1797897840000
+      2: 1797897900000
+      3: 60000
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:161:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: DST gaps and repeated hours use explicit offsets and elapsed UTC time
+not ok 10 - DST gaps and repeated hours use explicit offsets and elapsed UTC time
+  ---
+  duration_ms: 0.962915
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:170:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading '0')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:180:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+not ok 11 - corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+  ---
+  duration_ms: 2.958791
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:184:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '00000000-0000-4000-8000-000000000001',
+    +   '00000000-0000-4000-8000-000000000002',
+    +   '00000000-0000-4000-8000-000000000003',
+        '00000000-0000-4000-8000-000000000004',
+    +   '00000000-0000-4000-8000-000000000005',
+    +   '00000000-0000-4000-8000-000000000006'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '00000000-0000-4000-8000-000000000004'
+  actual:
+    0: '00000000-0000-4000-8000-000000000001'
+    1: '00000000-0000-4000-8000-000000000002'
+    2: '00000000-0000-4000-8000-000000000003'
+    3: '00000000-0000-4000-8000-000000000004'
+    4: '00000000-0000-4000-8000-000000000005'
+    5: '00000000-0000-4000-8000-000000000006'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d984f965-0f94-4bf5-8162-32d4a9f3abf6/test/worker-history.test.mjs:194:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 5
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 267.815373
+exit=1

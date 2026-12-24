@@ -1,0 +1,105 @@
+Thu Dec 24 18:16:30 UTC 2026
+979be463e9c86fce9e713575b6647946faea5eff
+?? lib/worker-history.mjs
+?? test/worker-history.test.mjs
+v22.23.3
+Linux x86_64
+HOME=isolated TMPDIR=task GIT_CONFIG_NOSYSTEM=1 no build
+e78307592d84a483d56486f7be20dd15ea9fc2e6163371003aa4d26a21b7fdbd  lib/worker-history.mjs
+ff386aeb572293821daee7b1685347a3d13c82fe0811f942fb1d060290689f1b  test/worker-history.test.mjs
+TZ=UTC node --test test/worker-history.test.mjs
+TAP version 13
+# Subtest: dispatcher IDs join the log once, retaining retries and original titles without plan files
+ok 1 - dispatcher IDs join the log once, retaining retries and original titles without plan files
+  ---
+  duration_ms: 19.597388
+  type: 'test'
+  ...
+# Subtest: overlapping unnumbered runs have separate lanes, reusable at the right boundary
+ok 2 - overlapping unnumbered runs have separate lanes, reusable at the right boundary
+  ---
+  duration_ms: 1.008459
+  type: 'test'
+  ...
+# Subtest: task completion, attempt result and failed delivery are independent, including retries
+ok 3 - task completion, attempt result and failed delivery are independent, including retries
+  ---
+  duration_ms: 3.271779
+  type: 'test'
+  ...
+# Subtest: only allowlisted fields and safe progress are shown, never private messages or another task’s log
+ok 4 - only allowlisted fields and safe progress are shown, never private messages or another task’s log
+  ---
+  duration_ms: 3.476103
+  type: 'test'
+  ...
+# Subtest: only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+ok 5 - only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+  ---
+  duration_ms: 1.521027
+  type: 'test'
+  ...
+# Subtest: hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+ok 6 - hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+  ---
+  duration_ms: 3.23845
+  type: 'test'
+  ...
+# Subtest: 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+ok 7 - 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+  ---
+  duration_ms: 0.898077
+  type: 'test'
+  ...
+# Subtest: empty data, busy without a task, controls after observedAt and future hours
+ok 8 - empty data, busy without a task, controls after observedAt and future hours
+  ---
+  duration_ms: 0.696413
+  type: 'test'
+  ...
+# Subtest: UTC midnight uses [from, to), clips at now and preserves original timestamps
+ok 9 - UTC midnight uses [from, to), clips at now and preserves original timestamps
+  ---
+  duration_ms: 1.178921
+  type: 'test'
+  ...
+# Subtest: DST gaps and repeated hours use explicit offsets and elapsed UTC time
+ok 10 - DST gaps and repeated hours use explicit offsets and elapsed UTC time
+  ---
+  duration_ms: 0.986962
+  type: 'test'
+  ...
+# Subtest: corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+ok 11 - corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+  ---
+  duration_ms: 1.439651
+  type: 'test'
+  ...
+# Subtest: a lost assignment with only a start stays in the journal as a point, never earns busy time
+ok 12 - a lost assignment with only a start stays in the journal as a point, never earns busy time
+  ---
+  duration_ms: 2.327284
+  type: 'test'
+  ...
+# Subtest: long original title survives plan deletion, missing completion log and display filters
+ok 13 - long original title survives plan deletion, missing completion log and display filters
+  ---
+  duration_ms: 0.485082
+  type: 'test'
+  ...
+# Subtest: invalid calendar dates and local times never become UTC observations
+ok 14 - invalid calendar dates and local times never become UTC observations
+  ---
+  duration_ms: 0.392599
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 286.254387
+exit=0
