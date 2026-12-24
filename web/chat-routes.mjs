@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { accessSync, constants, realpathSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -318,7 +319,7 @@ async function openRoutes(cfg, dir, {
   async function send(req, res, { wait = false, discussionOnly = false } = {}) {
     const body = await readJson(req);
     const { chat, legacy } = resolveChat(req, body);
-    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    let text = typeof body.text === 'string' ? body.text.trim() : '';
     const images = body.images ?? [];
     const field = fields(req, body);
     if (chat.workerRun) {
@@ -338,7 +339,15 @@ async function openRoutes(cfg, dir, {
       fail(400, 'Неверный идентификатор запроса');
     if (!Array.isArray(images) || images.length > MAX_IMAGES
       || !images.every(id => typeof id === 'string' && UPLOAD_ID.test(id))) fail(400, 'Картинки: до 5 загруженных');
-    if ((!text && !images.length) || text.length > MAX_TEXT) fail(400, 'Нужен текст до 20000 символов или картинка');
+    if (body.answer !== undefined) {
+      const allowed = ['projectId', 'chatId', 'version', 'requestId', 'mode'];
+      if (legacy || wait || mode !== 'execute' || images.length || !field('version') ||
+          [...query(req).keys()].some(k => !allowed.includes(k)) ||
+          Object.keys(body).some(k => !allowed.includes(k) && k !== 'answer' && k !== 'images'))
+        fail(400, 'Отправьте ответ отдельным сообщением в этой теме');
+      if (!requestId || !body.answer) fail(400, 'Проверьте ответ на вопрос');
+    }
+    if ((!text && !images.length && !body.answer) || text.length > MAX_TEXT) fail(400, 'Нужен текст до 20000 символов или картинка');
     if (wait) {
       if (legacy) fail(404);
       const result = store.queue.enqueue({ ...address(chat), version: field('version'), requestId, mode, text, images });
@@ -348,14 +357,16 @@ async function openRoutes(cfg, dir, {
     const accepted = runId => sendJson(res, 202, { ok: true, ...address(chat), runId });
     const previous = requestId && chat.request(requestId);
     if (previous) {
-      if ((previous.mode ?? 'execute') !== mode || previous.text !== text || JSON.stringify(previous.images ?? []) !== JSON.stringify(images))
+      if ((previous.mode ?? 'execute') !== mode || !isDeepStrictEqual(previous.answer, body.answer) ||
+          (!body.answer && previous.text !== text) || JSON.stringify(previous.images ?? []) !== JSON.stringify(images))
         fail(409, 'Идентификатор уже использован для другого сообщения');
       return accepted(previous.runId);
     }
     if (requestId && store.queue.has(chat, requestId)) fail(409, 'Идентификатор уже использован для ожидания');
     checkVersion(chat, field('version'));
+    if (body.answer) text = chat.answerText(body.answer);
     const runId = randomUUID();
-    prepare(chat, { text, images, requestId, mode }, false, legacy)(runId);
+    prepare(chat, { text, images, requestId, mode, questionAnswer: body.answer }, false, legacy)(runId);
     accepted(runId);
   }
 
@@ -372,7 +383,7 @@ async function openRoutes(cfg, dir, {
     })) fail(503, 'Модель недоступна');
   }
 
-  function prepare(chat, { text, images, requestId, mode }, queued = true, legacy = false) {
+  function prepare(chat, { text, images, requestId, mode, questionAnswer }, queued = true, legacy = false) {
     if (chat.archived) fail(409, 'Тема в архиве.');
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
     const reservation = admit(chat, true, mode, queued);
@@ -387,12 +398,12 @@ async function openRoutes(cfg, dir, {
       extra = [context(queued ? currentPolicy() : cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
     }
     return runId => launch(chat, { ...reservation, runId, legacy, projectId: chat.projectId, text: '' },
-      { text, requestId, images, answer, evidence, extra, queued });
+      { text, requestId, images, answer, evidence, extra, queued, questionAnswer });
   }
 
   const notify = row => broadcast(row, { type: 'queue' });
 
-  function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued }) {
+  function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued, questionAnswer }) {
     const { runId } = run;
     const emit = event => {
       if (event.type === 'delta') run.text += event.text;
@@ -407,7 +418,7 @@ async function openRoutes(cfg, dir, {
       run.stop = chat.stop;
     } else {
       if (queued) setChatWriter(cfg.stateDir, runId, run.locks ?? { all: true });
-      try { done = chat.start(text, emit, { id: runId, requestId, extra, images }); }
+      try { done = chat.start(text, emit, { id: runId, requestId, extra, images, questionAnswer }); }
       catch (error) {
         if (queued) setChatWriter(cfg.stateDir, runId);
         throw error;
@@ -439,22 +450,25 @@ async function openRoutes(cfg, dir, {
     const body = await readJson(req);
     const field = fields(req, body);
     const ids = ['projectId', 'chatId', 'runId', 'requestId'];
-    if (Object.keys(body).some(key => key !== 'text' && !ids.includes(key))
+    if (Object.keys(body).some(key => key !== 'text' && key !== 'answer' && !ids.includes(key))
       || [...query(req).keys()].some(key => !ids.includes(key))) fail(400, 'Недопустимое поле уточнения');
     const runId = field('runId');
     const requestId = field('requestId');
-    const text = typeof body.text === 'string' ? body.text.trim() : '';
-    if (!text || text.length > MAX_TEXT || [runId, requestId].some(id =>
+    let text = typeof body.text === 'string' ? body.text.trim() : '';
+    if ((!text && body.answer === undefined) || text.length > MAX_TEXT || [runId, requestId].some(id =>
       typeof id !== 'string' || !id.trim() || id.length > 128)) fail(400, 'Проверьте текст и идентификаторы уточнения');
     if (!field('projectId') || !field('chatId')) fail(404);
     const { chat } = resolveChat(req, body);
     if (chat.workerRun) fail(409, 'Прямая доставка фоновому исполнителю недоступна.');
     const current = active.get(chat.chatId);
     if (current?.runId !== runId && [...active.values()].some(run => run.runId === runId)) fail(404);
+    if (body.answer !== undefined && (!body.answer || body.text !== undefined)) fail(400, 'Проверьте ответ на вопрос');
     const result = await chat.clarify(runId, text, requestId, entry => {
-      broadcast(chat, { type: 'steer', runId, entry, version: version(chat) });
-    });
-    const data = { ...address(chat), runId, requestId, messageId: result.id, status: result.status };
+      const question = entry.answer && chat.questions().find(q => q.questionId === entry.answer.questionId);
+      broadcast(chat, { type: 'steer', runId, entry, question, version: version(chat) });
+    }, body.answer);
+    text = result.text ?? text;
+    const data = { ...address(chat), runId, requestId, messageId: result.id, status: result.status, answer: body.answer };
     if (result.status === 'acknowledged') return sendJson(res, 200, data);
     if (result.status === 'unconfirmed') return sendJson(res, 202, {
       ...data, text, error: 'Доставка не подтверждена. Проверьте ответ перед повторной отправкой.',
@@ -473,7 +487,8 @@ async function openRoutes(cfg, dir, {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
     });
-    res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(), text: run?.text ?? '' }));
+    res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
+      text: run?.text ?? '', questions: chat.questions() }));
     const group = clients.get(chat.chatId) ?? new Map();
     clients.set(chat.chatId, group);
     group.set(res, { chat, req });
@@ -638,11 +653,11 @@ async function openRoutes(cfg, dir, {
     'GET /api/history': (req, res) => {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
       const before = fields(req)('before');
-      const { entries, nextBefore } = chat.page(before);
+      const { entries, nextBefore, questions } = chat.page(before);
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
-        nextBefore, meter: chat.meter(), ...chat.origin(),
+        questions, nextBefore, meter: chat.meter(), ...chat.origin(),
         ...(chat.workerRun && { run: runSnapshot(currentPolicy(), chat, chat.workerRun, now()) }),
         ...(chat.taskKey?.startsWith('decision:') && { decisionDiscussion: true }),
         ...(chat.taskKey?.startsWith('plan:v1:') && { planDiscussion: true }),

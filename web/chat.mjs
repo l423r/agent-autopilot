@@ -1,5 +1,6 @@
 // Planner chat resumes a CLI session for each message; the answer streams
 // to a listener and is written to history.jsonl when the process ends, whether or not anyone still listens.
+import { isDeepStrictEqual } from 'node:util';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync,
@@ -11,7 +12,7 @@ import { chatProjects } from '../lib/projects.mjs';
 import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { chatRegistry, GENERAL, requireIdle, checkChatFiles } from './chat-migration.mjs';
 import { forkChat, origin } from './chat-forks.mjs';
-import { chatHistory, historyLine } from './chat-history.mjs';
+import { chatHistory, historyLine, questionGroup } from './chat-history.mjs';
 import { contextMeter, estimateTokens, runUsage } from './chat-meter.mjs';
 import { estimateHistory, prepareContext, readSummary } from './chat-compaction.mjs';
 import { startCodexTurn, unavailable } from './codex-transport.mjs';
@@ -256,7 +257,7 @@ function fileChat({
   let stopped = false;
   let killTimer = null;
 
-  const { history, page, steers } = chatHistory(historyFile);
+  const { history, page, steers, questions } = chatHistory(historyFile);
   function readSession(previous, summary) {
     try {
       const saved = JSON.parse(readFileSync(sessionFile, 'utf8'));
@@ -317,24 +318,53 @@ function fileChat({
     return result;
   }
 
+  // Only indices and the user's own words cross the trust boundary.
+  // Never take a question title, option label or transport command from the client.
+  function answerText(answer, expectedRun) {
+    function fail(status, message) { throw Object.assign(new Error(message), { status }); }
+    if (typeof answer.questionId !== 'string' || !answer.questionId) fail(400, 'Проверьте ответ на вопрос');
+    const custom = answer.optionIndex === undefined;
+    const keys = custom ? ['questionId', 'text'] : ['questionId', 'optionIndex', 'comment'];
+    const words = custom ? answer.text : answer.comment === undefined ? '' : answer.comment;
+    if (Object.keys(answer).some(k => !keys.includes(k)) || typeof words !== 'string' ||
+        words.includes('\0') || (custom && !words.trim())) fail(400, 'Проверьте текст ответа');
+    const q = questions(topic).find(q => q.questionId === answer.questionId);
+    if (!q || (expectedRun && expectedRun !== q.runId)) fail(409, 'Вопрос устарел или запуск сменился.');
+    if (!['open', 'not_sent'].includes(q.status)) fail(409, 'Проверьте состояние ответа в истории.');
+    if (!custom && (!Number.isInteger(answer.optionIndex) || !q.options[answer.optionIndex]))
+      fail(400, 'Нет такого варианта');
+    const reply = custom ? 'Ответ: ' + words.trim() : 'Вариант ' + (answer.optionIndex + 1) + ': ' +
+      q.options[answer.optionIndex] + (words.trim() ? '\nКомментарий: ' + words.trim() : '');
+    const text = 'Вопрос агента: ' + q.title + '\n' + reply;
+    if (text.length > 20_000) fail(400, 'Сократите ответ на вопрос');
+    return text;
+  }
+
   // Capture this turn's channel before waiting. A queued request must never
   // follow the mutable transport reference into another answer.
-  function clarify(expectedRun, text, requestId, notify) {
-    const previous = guard(() => {
-      for (const entry of steers(expectedRun)) if (entry.requestId === requestId) return entry;
-    });
-    if (previous) {
-      if (previous.text !== text)
-        throw Object.assign(new Error('Идентификатор уже использован для другого уточнения'), { status: 409 });
-      return pendingSteers.get(previous.id) ?? previous;
-    }
-    if (discussion && expectedRun === runId) return { status: 'not_sent', reason: 'STEER_UNAVAILABLE' };
+  function clarify(expectedRun, text, requestId, notify, answer) {
     const channel = transport;
-    if (expectedRun !== runId || !running || stopped || channel?.ended()) return { status: 'not_sent', reason: 'ENDED' };
     const before = steerTail;
-    const entry = guard(() => append('user', text, {
-      kind: 'steer', sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
-    }));
+    const { previous, entry } = guard(() => {
+      for (const saved of steers(expectedRun)) {
+        if (saved.requestId !== requestId) continue;
+        if (!isDeepStrictEqual(saved.answer, answer) || (!answer && saved.text !== text))
+          throw Object.assign(new Error('Идентификатор уже использован для другого уточнения'), { status: 409 });
+        return { previous: saved };
+      }
+      if (answer) text = answerText(answer, expectedRun);
+      if (discussion && expectedRun === runId) return { previous: { status: 'not_sent', reason: 'STEER_UNAVAILABLE' } };
+      if (expectedRun !== runId || !running || stopped || channel?.ended()) {
+        const draft = { status: 'not_sent', reason: 'ENDED', text };
+        // No visible user turn or replayable command after the turn closed.
+        if (answer) record({ questionDraft: { ...draft, kind: 'steer', runId: expectedRun, requestId, answer } });
+        return { previous: draft };
+      }
+      return { entry: append('user', text, {
+        kind: 'steer', ...(answer && { answer }), sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
+      }) };
+    });
+    if (previous) return pendingSteers.get(previous.id) ?? previous;
     function update(status, reason) {
       const result = guard(() => delivery(entry, status, reason));
       notify(result);
@@ -410,12 +440,15 @@ function fileChat({
   }
 
   // `extra` goes to the planner after the text but not into history; `images` (upload ids) go into history.
-  function start(text, onEvent, { extra, images, requestId, id = randomUUID() } = {}) {
+  function start(text, onEvent, { extra, images, requestId, questionAnswer, id = randomUUID() } = {}) {
     if (running) throw new Error('busy');
     let pending;
     // Serialize the synchronous start through PID publication with migration and rollback.
     const begin = () => guard(() => {
       requireIdle(dir);
+      // Recheck under the same topic lock as the durable user message.
+      if (questionAnswer && answerText(questionAnswer) !== text)
+        throw Object.assign(new Error('Вопрос изменился'), { status: 409 });
       runId = id;
       sequence = steerTokens = 0;
       const previous = history(1)[0];
@@ -442,7 +475,7 @@ function fileChat({
       const context = promptError ? { promptError } : prepareContext({ dir, sessionId, summary, meter: current, history: all, memoryKey: memory.key,
         systemPrompt, input: [memory.prompt, text, extra].filter(Boolean).join('\n\n'), now });
       const measuredWindow = saved?.modelKey === modelKey() ? saved.usage?.windowTokens : null;
-      question = append('user', text, { ...(images?.length && { images }), ...(requestId && { requestId }),
+      question = append('user', text, { ...(questionAnswer && { answer: questionAnswer }), ...(images?.length && { images }), ...(requestId && { requestId }),
         ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) });
       running = true;
       stopped = false;
@@ -534,7 +567,16 @@ function fileChat({
     if (profile) {
       transport = startCodexTurn({
         bin: codexBin, cwd: projectDir, env, model: cfg.chatModel, sessionId, prompt,
-        images: (images ?? []).map(id => join(dir, 'uploads', id)), emit, usage,
+        images: (images ?? []).map(id => join(dir, 'uploads', id)), usage,
+        emit(event) {
+          // Steering becomes available only after Codex accepts turn/start.
+          if (event.type === 'steering' && event.canSteer && question.answer)
+            guard(() => record({ acceptedAnswer: runId }));
+          if (event.type !== 'questions' || !topic) return emit(event);
+          const group = questionGroup(topic, runId, event);
+          guard(() => record({ questionGroup: group }));
+          emit({ ...event, questions: group.questions });
+        },
         onSession(id) { initSeen = true; saveSession(id); },
         onText(delta) {
           reply += delta;
@@ -645,7 +687,9 @@ function fileChat({
   return {
     busy: () => running, history: () => guard(() => history()), latest: () => guard(() => history(1)[0]),
     meter: () => guard(displayMeter),
-    page: before => guard(() => page(before)),
+    answerText: answer => guard(() => answerText(answer)),
+    questions: () => guard(() => questions(topic)),
+    page: before => guard(() => page(before, topic)),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
     recent: (count, run) => guard(() => history(count, undefined, undefined, run)),

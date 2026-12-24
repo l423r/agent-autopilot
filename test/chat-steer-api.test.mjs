@@ -382,3 +382,420 @@ test('confirmed steer has the same message version in worker memory and panel hi
     source: { kind: 'message', chatId: f.scope.chatId, messageId } });
   assert.equal(projectMemory(cfg, f.scope).list().cards[0].sourceState.changed, false);
 });
+
+const prompts = [
+  { title: 'Какой цвет?', options: ['Синий', 'Белый', 'Алый'] },
+  { title: 'Какая отделка?', options: [] },
+];
+const item = { type: 'agentMessage', id: 'choices', text: 'Какой цвет?\nКакая отделка?', delivery: 'async', questions: prompts };
+
+async function asking(t, scenario = 'pause') {
+  const f = await fixture(t, scenario);
+  writeFileSync(join(f.root, 'calls.questions'), JSON.stringify(item));
+  return f;
+}
+
+test('questions are durable before SSE, reconnect by scope and survive a torn tail without replay', { timeout: 12000 }, async t => {
+  const f = await asking(t);
+  const { scope, file, history, events, post } = f;
+  assert.deepEqual((await history(scope)).questions, []);
+  const legacy = JSON.stringify({ role: 'assistant', text: '> ' + item.text });
+  writeFileSync(file, legacy);
+  assert.deepEqual((await history(scope)).questions, []);
+  assert.equal(readFileSync(file, 'utf8'), legacy);
+  const next = await events(scope);
+  const { run } = await f.begin(scope);
+  const frame = await next('questions');
+  const raw = readFileSync(file, 'utf8');
+  assert.ok(raw.startsWith(legacy + '\n'));
+  assert.ok(raw.includes('Алый'));
+  const h = await history(scope);
+  assert.equal(h.entries[0].id, 'legacy-1');
+  assert.equal(h.entries.length, 2);
+  assert.equal(h.version, h.entries[1].id);
+  assert.deepEqual(frame.questions, h.questions);
+  assert.deepEqual(h.questions.map(({ title, options }) => ({ title, options })), prompts);
+  assert.equal(new Set(h.questions.map(q => q.questionId)).size, 2);
+  const busy = await (await events(scope))('busy');
+  assert.deepEqual(busy.questions, h.questions);
+  for (const [index, q] of h.questions.entries()) {
+    assert.equal(q.index, index);
+    assert.equal(q.runId, run.runId);
+    assert.equal(q.itemId, item.id);
+    assert.equal(q.status, 'open');
+    assert.equal(busy.text.slice(q.start, q.end), item.text);
+  }
+  await post('stop', run);
+  await f.idle(scope);
+  const torn = raw + '{"questionGroup":';
+  writeFileSync(file, torn);
+  await f.restart();
+  const recovered = await history(scope);
+  assert.ok(readFileSync(file, 'utf8').startsWith(torn + '\n'));
+  assert.equal(recovered.entries.at(-1).role, 'error');
+  assert.deepEqual(recovered.questions, h.questions);
+  assert.deepEqual((await (await events(scope))('busy')).questions, h.questions);
+  await f.restart();
+  assert.deepEqual((await history(scope)).entries, recovered.entries);
+  assert.equal(f.calls('turn/start').length, 1);
+});
+
+test('questions stay in the original history through compaction, branch, continuation and archive', async t => {
+  const f = await asking(t, 'normal');
+  const { scope, post, history } = f;
+  await f.begin(scope);
+  const h = await f.idle(scope);
+  assert.equal(h.questions?.length, 2);
+  const saved = readFileSync(f.file, 'utf8');
+  const src = { ...scope, version: h.version };
+  const branch = await post('chats/branch', { ...src, requestId: 'copy', messageId: h.entries.at(-1).id });
+  assert.equal(branch.status, 201);
+  const copy = await history(pair(await branch.json()));
+  assert.deepEqual(copy.questions, []);
+  assert.equal(copy.entries.at(-1).text, h.entries.at(-1).text);
+  const { summary, previewId } = await (await post('chats/continue/preview', src)).json();
+  const continued = await post('chats/continue', { ...src, requestId: 'next', confirm: true, summary, previewId });
+  assert.equal(continued.status, 201);
+  assert.deepEqual((await history(pair(await continued.json()))).questions, []);
+  const entries = [...h.entries, ...[1, 2].flatMap(n => [
+    { id: 'q' + n, role: 'user', text: 'ещё' }, { id: 'a' + n, role: 'assistant', text: 'да' },
+  ])];
+  const context = prepareContext({ dir: f.root, history: () => entries, now: Date.now, input: 'дальше', systemPrompt: '',
+    meter: { percent: 99, thresholdPercent: 80, windowTokens: 10000, reserveTokens: 100 } });
+  assert.equal(context.summary.throughId, h.entries.at(-1).id);
+  assert.doesNotMatch(context.replay, /questionId|Алый/);
+  assert.equal((await post('chats/archive', { ...src, archived: true })).status, 200);
+  assert.deepEqual((await history(scope)).questions.map(q => q.status), ['stale', 'stale']);
+  assert.equal(readFileSync(f.file, 'utf8'), saved);
+});
+
+test('answer via steer includes server option and comment after a separate clarification', async t => {
+  const f = await asking(t);
+  const { run } = await f.begin(f.scope);
+  const h = await f.history(f.scope);
+  const answer = { questionId: h.questions[0].questionId, optionIndex: 1, comment: 'С перламутром' };
+  const clarify = await f.post('chat/steer', { ...run, requestId: 'clarify', text: 'Только кузов' });
+  assert.equal(clarify.status, 200);
+  assert.deepEqual((await f.history(f.scope)).questions, h.questions);
+  const sent = await f.post('chat/steer', { ...run, requestId: 'choice', answer });
+  assert.equal(sent.status, 200);
+  assert.equal((await sent.json()).status, 'acknowledged');
+  const saved = await f.idle(f.scope);
+  assert.deepEqual(saved.entries[2].answer, answer);
+  assert.equal(f.calls('turn/start').length, 1);
+  const inputs = f.calls('turn/steer').map(m => m.params.input[0].text);
+  assert.deepEqual(inputs, ['Только кузов', saved.entries[2].text]);
+  assert.match(inputs[1], /Какой цвет\?[\s\S]*Белый[\s\S]*С перламутром/);
+  assert.doesNotMatch(inputs[1], /Алый|Синий/);
+});
+
+test('answer draft after unavailable steer needs explicit normal send at the current queue version', async t => {
+  const f = await asking(t, 'unsupported');
+  const { scope } = f;
+  const { run } = await f.begin(scope);
+  const h = await f.history(scope);
+  const answer = { questionId: h.questions[1].questionId, text: 'Матовая' };
+  const failed = await f.post('chat/steer', { ...run, answer, requestId: 'unavailable' });
+  assert.equal(failed.status, 409);
+  const draft = await failed.json();
+  assert.equal(draft.status, 'not_sent');
+  assert.deepEqual(draft.answer, answer);
+  assert.match(f.calls('turn/steer')[0].params.input[0].text, /Какая отделка\?[\s\S]*Матовая/);
+  const message = { ...scope, answer, requestId: 'explicit' };
+  assert.equal((await f.post('chat', { ...message, version: (await f.history(scope)).version })).status, 409);
+  await f.post('stop', run);
+  const saved = await f.idle(scope);
+  assert.equal(f.calls('turn/start').length, 1);
+  assert.equal((await f.post('chat', { ...message, version: h.version })).status, 409);
+  const { version } = await (await f.get('chat/queue', scope)).json();
+  assert.equal(version, saved.version);
+  const request = { ...message, version };
+  assert.equal((await f.post('chat/queue', request)).status, 400);
+  const sent = await f.post('chat', request);
+  assert.equal(sent.status, 202);
+  const result = await sent.json();
+  await wait(() => f.calls('turn/start').length === 2);
+  assert.match(f.calls('turn/start')[1].params.input[0].text, /Какая отделка\?[\s\S]*Матовая/);
+  assert.deepEqual((await f.history(scope)).entries.at(-1).answer, answer);
+  const late = await f.post('chat/steer', { ...run, requestId: 'late-choice', answer });
+  assert.equal(late.status, 409);
+  assert.equal(f.calls('turn/steer').length, 1);
+  await f.post('stop', { ...scope, runId: result.runId });
+  await f.idle(scope);
+});
+
+test('reservation is durable for two tabs, rejects conflicting IDs and replays one receipt across turns', { timeout: 12000 }, async t => {
+  const f = await asking(t, 'gate');
+  const { scope, post, history, calls } = f;
+  const { run, next } = await f.begin(scope);
+  const [q] = (await history(scope)).questions;
+  const answer = { questionId: q.questionId, optionIndex: 0 };
+  const request = { ...run, requestId: 'color', answer };
+  const send = body => post('chat/steer', body);
+  const first = send(request);
+  await wait(() => calls('turn/steer').length);
+  const pending = (await history(scope)).questions[0];
+  const retry = send(request);
+  const competing = send({ ...request, requestId: 'tab2', answer: { ...answer, optionIndex: 1 } });
+  await sleep(120);
+  writeFileSync(join(f.root, 'calls.release'), '');
+  const [one, two, clash] = await Promise.all([first, retry, competing]);
+  assert.equal(pending.status, 'sending');
+  assert.deepEqual(pending.answer, answer);
+  assert.equal(clash.status, 409);
+  assert.equal(one.status, 200);
+  const receipt = await one.json();
+  assert.deepEqual(await two.json(), receipt);
+  for (const status of ['sending', 'acknowledged']) {
+    const frame = await next('steer');
+    assert.equal(frame.question.status, status);
+    assert.deepEqual(frame.question.answer, answer);
+    assert.equal(frame.question.messageId, receipt.messageId);
+  }
+  assert.equal((await send({ ...request, requestId: 'another' })).status, 409);
+  assert.equal((await send({ ...request, answer: { ...answer, optionIndex: 2 } })).status, 409);
+  assert.equal(calls('turn/steer').length, 1);
+  await post('stop', run);
+  await f.idle(scope);
+  await f.restart();
+  await f.begin(scope);
+  assert.deepEqual(await (await send(request)).json(), receipt);
+  const { questions } = await history(scope);
+  assert.deepEqual(questions.map(q => q.status), ['acknowledged', 'stale', 'open', 'open']);
+  assert.equal(new Set(questions.map(q => q.questionId)).size, 4);
+  assert.equal(calls('turn/steer').length, 1);
+});
+
+for (const mode of ['reject', 'lost']) {
+  test('reservation after ' + mode + ' allows only safe retries from history', async t => {
+    const f = await asking(t, mode);
+    const { run } = await f.begin(f.scope);
+    const [q] = (await f.history(f.scope)).questions;
+    const request = { ...run, requestId: 'once', answer: { questionId: q.questionId, text: 'Другой цвет' } };
+    const send = data => f.post('chat/steer', data);
+    const result = await (await send(request)).json();
+    const status = mode === 'reject' ? 'not_sent' : 'unconfirmed';
+    assert.equal(result.status, status);
+    assert.equal((await f.history(f.scope)).questions[0].status, status);
+    assert.deepEqual(await (await send(request)).json(), result);
+    assert.equal(f.calls('turn/steer').length, 1);
+    const again = await send({ ...request, requestId: 'new' });
+    assert.equal(again.status, 409);
+    if (mode === 'reject') {
+      assert.equal((await again.json()).status, 'not_sent');
+      assert.equal(f.calls('turn/steer').length, 2);
+    } else {
+      await f.idle(f.scope);
+      await f.restart();
+      const saved = await f.history(f.scope);
+      assert.equal(saved.questions[0].status, 'unconfirmed');
+      assert.equal((await f.post('chat', { ...f.scope, version: saved.version, requestId: 'blind', answer: request.answer })).status, 409);
+      assert.equal(f.calls('turn/steer').length, 1);
+      assert.equal(f.calls('turn/start').length, 1);
+    }
+  });
+}
+
+test('reservation for explicit follow-up matches the original request after restart', async t => {
+  const f = await asking(t, 'normal');
+  await f.begin(f.scope);
+  const h = await f.idle(f.scope);
+  const answer = { questionId: h.questions[0].questionId, optionIndex: 2 };
+  const body = { ...f.scope, version: h.version, requestId: 'explicit', answer };
+  const response = await f.post('chat', body);
+  assert.equal(response.status, 202);
+  const receipt = await response.json();
+  const saved = await f.idle(f.scope);
+  await f.restart();
+  assert.equal(saved.questions[0].status, 'acknowledged');
+  assert.deepEqual(saved.questions[0].answer, answer);
+  assert.deepEqual(await (await f.post('chat', body)).json(), receipt);
+  assert.equal((await f.post('chat', { ...body, answer: { ...answer, optionIndex: 1 } })).status, 409);
+  assert.equal((await f.post('chat', { ...body, version: saved.version, requestId: 'new' })).status, 409);
+  assert.equal(f.calls('turn/start').length, 2);
+});
+
+test('question access through Caddy covers two panel users, anonymous, wrong project, CSRF and read-only archive',
+  { timeout: 20000 }, async t => {
+    const f = await asking(t);
+    const { scope } = f;
+    const { run } = await f.begin(scope);
+    const { origin, authorization, guestAuthorization } = await caddy(t, { ...f, otherUser: true });
+    const h = await f.history(scope);
+    const answer = { questionId: h.questions[0].questionId, optionIndex: 2 };
+    const other = { ...scope, projectId: f.b.projectId };
+    const request = (path, target, auth, body, headers) => fetch(origin + '/pult/api/' + path + query(target), {
+      headers: { ...(auth && { authorization: auth }), Origin: origin, 'Content-Type': 'application/json', ...headers },
+      ...(body && { method: 'POST', body: JSON.stringify(body) }),
+    });
+    async function read(path, auth) {
+      const response = await request(path, scope, auth);
+      assert.equal(response.status, 200);
+      if (path === 'history') return response.json();
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let frame = '';
+      while (!frame.includes('\n\n')) {
+        const { done, value } = await reader.read();
+        assert.ok(!done);
+        frame += value;
+      }
+      await reader.cancel();
+      return JSON.parse(frame.split('\n')[1].slice('data: '.length));
+    }
+    for (const [path, body] of [
+      ['history'], ['events'], ['chat/steer', { runId: run.runId, requestId: 'steer', answer }],
+      ['chat', { version: h.version, requestId: 'normal', answer }],
+    ]) {
+      for (const [target, auth, status] of [[scope, null, 401], [other, guestAuthorization, 404]]) {
+        const response = await request(path, target, auth, body);
+        assert.equal(response.status, status);
+        assert.doesNotMatch(await response.text(), /Алый|отделка|questionId|turn-A/);
+      }
+      if (!body) {
+        for (const auth of [authorization, guestAuthorization]) assert.deepEqual((await read(path, auth)).questions, h.questions);
+      } else {
+        for (const headers of [{ Origin: 'https://other.invalid' }, { 'Sec-Fetch-Site': 'cross-site' }])
+          assert.equal((await request(path, scope, authorization, body, headers)).status, 403);
+      }
+    }
+    const send = (auth, index) => request('chat/steer', scope, auth, {
+      runId: run.runId, requestId: 'user-' + index, answer: { questionId: h.questions[index].questionId, text: 'Образец' },
+    });
+    assert.equal((await send(authorization, 0)).status, 200);
+    assert.equal((await send(guestAuthorization, 1)).status, 200);
+    const saved = await f.idle(scope);
+    assert.equal(f.calls('turn/steer').length, 2);
+    assert.equal((await f.post('chats/archive', { ...scope, archived: true, version: saved.version })).status, 200);
+    const archived = await read('history', guestAuthorization);
+    assert.deepEqual((await read('events', guestAuthorization)).questions, archived.questions);
+    for (const path of ['chat', 'chat/steer']) {
+      const address = path === 'chat' ? { version: archived.version } : { runId: run.runId };
+      assert.equal((await request(path, scope, guestAuthorization, { ...address, answer, requestId: 'archive' })).status, 409);
+    }
+    assert.equal(f.calls('turn/start').length, 1);
+    assert.equal(f.calls('turn/steer').length, 2);
+  });
+
+test('question identity and server-owned fields cannot be substituted in either route', async t => {
+  const f = await asking(t);
+  const { run } = await f.begin(f.scope);
+  const h = await f.history(f.scope);
+  const [color, trim] = h.questions;
+  const answer = { questionId: color.questionId, optionIndex: 1 };
+  const invalid = [
+    { ...answer, optionIndex: '1' }, { ...answer, optionIndex: -1 }, { ...answer, optionIndex: 3 },
+    { ...answer, questionId: trim.questionId }, { ...answer, text: 'вместе' }, { ...answer, comment: 1 },
+    { ...answer, title: 'подмена' }, { ...answer, runId: run.runId }, { ...answer, status: 'acknowledged' },
+    { ...answer, method: 'turn/interrupt' }, { ...answer, comment: 'x'.repeat(20000) },
+    { questionId: color.questionId, text: ' ' }, { questionId: trim.questionId, text: 'a\0b' },
+  ];
+  const steer = { ...run, requestId: 'bad', answer };
+  assert.equal((await f.post('chat/steer', { ...steer, runId: 'another' })).status, 409);
+  assert.equal((await f.post('chat/steer', { ...steer, answer: { ...answer, questionId: 'wrong' } })).status, 409);
+  for (const bad of invalid) assert.equal((await f.post('chat/steer', { ...steer, answer: bad })).status, 400);
+  assert.equal(f.calls('turn/steer').length, 0);
+  assert.deepEqual((await f.history(f.scope)).questions, h.questions);
+  await f.post('stop', run);
+  const { version } = await f.idle(f.scope);
+  const message = { ...f.scope, version, requestId: 'separate', answer };
+  for (const bad of invalid) assert.equal((await f.post('chat', { ...message, answer: bad })).status, 400);
+  for (const field of ['command', 'threadId', 'questionId', 'itemId', 'targetChatId']) {
+    const response = await f.post('chat?' + field + '=forged', message);
+    assert.ok([400, 404].includes(response.status), field);
+  }
+  assert.equal(f.calls('turn/start').length, 1);
+});
+
+test('question completion race keeps a late acknowledgement unconfirmed and never forwards it', async t => {
+  const f = await asking(t, 'late-ack');
+  const { run } = await f.begin(f.scope);
+  const [q] = (await f.history(f.scope)).questions;
+  const request = { ...run, requestId: 'late', answer: { questionId: q.questionId, optionIndex: 0 } };
+  const result = await f.post('chat/steer', request);
+  assert.equal(result.status, 202);
+  const receipt = await result.json();
+  assert.equal(receipt.status, 'unconfirmed');
+  const saved = await f.idle(f.scope);
+  assert.equal(saved.questions[0].status, 'unconfirmed');
+  assert.equal(saved.entries.at(-1).role, 'assistant');
+  await f.begin(f.scope);
+  assert.deepEqual(await (await f.post('chat/steer', request)).json(), receipt);
+  assert.equal((await f.post('chat/steer', { ...request, requestId: 'stale' })).status, 409);
+  assert.equal(f.calls('turn/steer').length, 1);
+});
+
+test('question draft reaching an ended turn survives restart without changing the queue cursor', async t => {
+  const f = await asking(t, 'normal');
+  const { run } = await f.begin(f.scope);
+  const h = await f.idle(f.scope);
+  const answer = { questionId: h.questions[0].questionId, optionIndex: 1, comment: 'Без блеска' };
+  const draft = { ...run, requestId: 'after-end', answer };
+  const response = await f.post('chat/steer', draft);
+  assert.equal(response.status, 409);
+  const data = await response.json();
+  assert.equal(data.status, 'not_sent');
+  assert.match(data.error, /отдельным сообщением/);
+  assert.deepEqual(data.answer, answer);
+  await f.restart();
+  const recovered = await f.history(f.scope);
+  assert.equal(recovered.version, h.version);
+  assert.deepEqual(recovered.entries, h.entries);
+  assert.equal(recovered.questions[0].status, 'not_sent');
+  assert.deepEqual(recovered.questions[0].answer, answer);
+  assert.deepEqual(await (await f.post('chat/steer', draft)).json(), data);
+  assert.equal((await f.post('chat/steer', { ...draft, answer: { ...answer, optionIndex: 0 } })).status, 409);
+  assert.deepEqual((await f.history(f.scope)).questions, recovered.questions);
+  assert.equal(f.calls('turn/steer').length, 0);
+  assert.equal(f.calls('turn/start').length, 1);
+});
+
+test('question reservations recover a torn receipt as unknown and an unsent queued answer as retryable', async t => {
+  const f = await asking(t, 'timeout');
+  const { run } = await f.begin(f.scope);
+  const { questions } = await f.history(f.scope);
+  const send = i => f.post('chat/steer', { ...run, requestId: 'req-' + i,
+    answer: { questionId: questions[i].questionId, text: 'Уточнение ' + i } });
+  const first = send(0);
+  await wait(() => f.calls('turn/steer').length === 1);
+  const second = send(1);
+  await wait(async () => (await f.history(f.scope)).entries.length === 3);
+  const prefix = readFileSync(f.file, 'utf8');
+  await f.post('stop', run);
+  await Promise.all([first, second]);
+  await f.idle(f.scope);
+  writeFileSync(f.file, prefix + '{"steerId":');
+  await f.restart();
+  const h = await f.history(f.scope);
+  assert.deepEqual(h.questions.map(q => q.status), ['unconfirmed', 'not_sent']);
+  assert.deepEqual(h.questions.map(q => q.answer.text), ['Уточнение 0', 'Уточнение 1']);
+  assert.doesNotMatch(continuationSummary(h.entries), /Уточнение [01]/);
+  assert.equal((await (await send(0)).json()).status, 'unconfirmed');
+  assert.equal((await (await send(1)).json()).status, 'not_sent');
+  assert.equal(f.calls('turn/steer').length, 1);
+});
+
+test('question metadata counts towards history page bytes without losing the older turn', async t => {
+  const f = await asking(t, 'normal');
+  const options = Array.from({ length: 20 }, (_, i) => i + '界'.repeat(998));
+  const questions = Array.from({ length: 10 }, (_, i) => ({ title: 'Выбор ' + i, options }));
+  writeFileSync(join(f.root, 'calls.questions'), JSON.stringify({ ...item, questions }));
+  const first = await f.begin(f.scope);
+  await f.idle(f.scope);
+  const last = await f.begin(f.scope);
+  await f.idle(f.scope);
+  const page = async scope => {
+    const bytes = await (await f.get('history', scope)).arrayBuffer();
+    assert.ok(bytes.byteLength < 1024 * 1024, 'page size ' + bytes.byteLength);
+    return JSON.parse(Buffer.from(bytes));
+  };
+  const latest = await page(f.scope);
+  assert.equal(latest.questions.length, 10);
+  assert.ok(latest.questions.every(q => q.runId === last.run.runId && q.status === 'open'));
+  assert.ok(latest.nextBefore);
+  const older = await page({ ...f.scope, before: latest.nextBefore });
+  assert.equal(older.questions.length, 10);
+  assert.ok(older.questions.every(q => q.runId === first.run.runId && q.status === 'stale'));
+  assert.equal(older.nextBefore, null);
+  assert.equal(older.version, latest.version);
+  assert.equal(new Set([...older.entries, ...latest.entries].map(e => e.id)).size, 4);
+});

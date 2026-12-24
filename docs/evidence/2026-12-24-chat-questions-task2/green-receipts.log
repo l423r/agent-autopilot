@@ -1,0 +1,68 @@
+Thu Dec 24 19:51:46 UTC 2026
+Node v22.23.3 Linux x86_64 TZ=UTC TMPDIR=logs/t GOMAXPROCS=2 no build
+TZ=UTC node --test --test-name-pattern=\^reservation\ \|\^answer\ \|\^questions\  test/chat-steer-api.test.mjs
+2adb5893079476f37afeee1e01063c8c6f230de5
+89b0be682689329b306b312dece09f9daae150a7dfcf68e6dbc4b667aabc8643  test/chat-steer-api.test.mjs
+6111ec1ca044285d9c324cbc2fe29a2125217bbd7dfa2db1cc6bf0f39b77933f  test/fixtures/chat-app-server
+b91ba31b7fe3b8a0518ea1709234e4ddb3ea18048307e8ad89dd56919f31d1c9  web/chat-history.mjs
+6f97030d7a3eac3d17dad3c5703f4c32e34dbe9c7b99f550cbe2917d08554dc7  web/chat-routes.mjs
+4ce5713c6e8492bd6b68c892b9f50889f6971476228ab11e39c31eedaf8fd762  web/chat.mjs
+TAP version 13
+# Subtest: questions are durable before SSE, reconnect by scope and survive a torn tail without replay
+ok 1 - questions are durable before SSE, reconnect by scope and survive a torn tail without replay
+  ---
+  duration_ms: 1139.58378
+  type: 'test'
+  ...
+# Subtest: questions stay in the original history through compaction, branch, continuation and archive
+ok 2 - questions stay in the original history through compaction, branch, continuation and archive
+  ---
+  duration_ms: 833.423035
+  type: 'test'
+  ...
+# Subtest: answer via steer includes server option and comment after a separate clarification
+ok 3 - answer via steer includes server option and comment after a separate clarification
+  ---
+  duration_ms: 709.543154
+  type: 'test'
+  ...
+# Subtest: answer draft after unavailable steer needs explicit normal send at the current queue version
+ok 4 - answer draft after unavailable steer needs explicit normal send at the current queue version
+  ---
+  duration_ms: 1213.055924
+  type: 'test'
+  ...
+# Subtest: reservation is durable for two tabs, rejects conflicting IDs and replays one receipt across turns
+ok 5 - reservation is durable for two tabs, rejects conflicting IDs and replays one receipt across turns
+  ---
+  duration_ms: 1262.953344
+  type: 'test'
+  ...
+# Subtest: reservation after reject allows only safe retries from history
+ok 6 - reservation after reject allows only safe retries from history
+  ---
+  duration_ms: 872.080584
+  type: 'test'
+  ...
+# Subtest: reservation after lost allows only safe retries from history
+ok 7 - reservation after lost allows only safe retries from history
+  ---
+  duration_ms: 803.366218
+  type: 'test'
+  ...
+# Subtest: reservation for explicit follow-up matches the original request after restart
+ok 8 - reservation for explicit follow-up matches the original request after restart
+  ---
+  duration_ms: 902.57536
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8186.6382
+exit=0

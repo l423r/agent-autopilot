@@ -1,4 +1,12 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { digest } from '../lib/memory-store.mjs';
+
+export function questionGroup({ projectId, chatId }, runId, { itemId, start, end, questions }) {
+  return { projectId, chatId, runId, questions: questions.map(({ title, options }, index) => ({
+    questionId: digest(JSON.stringify([projectId, chatId, runId, itemId, index])),
+    runId, itemId, index, start, end, title, options, status: 'open',
+  })) };
+}
 
 const PAGE_SIZE = 500;
 const PAGE_BYTES = 1024 * 1024 - 1024;
@@ -16,7 +24,7 @@ export function historyLine(entry) {
 export function chatHistory(file) {
   let index;
 
-  function* newest() {
+  function* newest(withQuestions = false) {
     let fd;
     try { fd = openSync(file, 'r'); }
     catch (error) { if (error.code === 'ENOENT') return; throw error; }
@@ -50,6 +58,11 @@ export function chatHistory(file) {
         let entry;
         try { entry = JSON.parse(bytes.toString('utf8', 0, length)); }
         catch { continue; } // Keep the legacy panel readable after a malformed line.
+        // Metadata has no text, message ID or queue cursor of its own.
+        if (entry?.questionGroup || entry?.acceptedAnswer || entry?.questionDraft) {
+          if (withQuestions) yield entry.questionDraft ?? entry;
+          continue;
+        }
         if (entry?.mode === 'discussion' && entry.role === 'error' &&
             ['user', 'assistant', 'error'].includes(entry.discussionRole)) {
           entry.role = entry.discussionRole;
@@ -71,6 +84,46 @@ export function chatHistory(file) {
     } finally { closeSync(fd); }
   }
 
+  // Read through the first user message of each requested turn. Only
+  // original records within the topic are actionable, never a copied prefix.
+  function questions(topic, entries) {
+    const runs = entries && new Set(entries.map(e => e.runId).filter(Boolean));
+    if (!topic || runs?.size === 0) return [];
+    let latest;
+    const groups = [];
+    const answers = new Map();
+    const accepted = new Set(), failed = new Set();
+    for (const entry of newest(true)) {
+      const group = entry.questionGroup;
+      if (group) {
+        if (group.projectId === topic.projectId && group.chatId === topic.chatId &&
+            (!runs || runs.has(group.runId)) && Array.isArray(group.questions)) groups.push(group);
+        continue;
+      }
+      if (entry.acceptedAnswer) {
+        accepted.add(entry.acceptedAnswer);
+        continue;
+      }
+      latest ??= entry.runId;
+      if (entry.role === 'error' && !entry.kind) failed.add(entry.runId);
+      if (entry.role === 'assistant') accepted.add(entry.runId);
+      if (entry.answer && !answers.has(entry.answer.questionId)) {
+        const status = entry.kind === 'steer' ? entry.status
+          : accepted.has(entry.runId) ? 'acknowledged' : failed.has(entry.runId) ? 'unconfirmed' : 'pending';
+        answers.set(entry.answer.questionId, { answer: entry.answer, messageId: entry.id,
+          status: ['queued', 'pending'].includes(status) ? 'sending' : status });
+      }
+      if (entry.role !== 'user' || entry.kind === 'steer') continue;
+      if (!runs || (runs.delete(entry.runId) && !runs.size)) break;
+    }
+    return groups.reverse().flatMap(group => group.questions.map(q => {
+      const result = { ...q, ...answers.get(q.questionId) };
+      if ((topic.archived || group.runId !== latest) && ['open', 'not_sent'].includes(result.status))
+        result.status = 'stale';
+      return result;
+    }));
+  }
+
   function history(limit = PAGE_SIZE, requestId, messageId, runId) {
     const entries = [];
     for (const entry of newest()) {
@@ -83,8 +136,9 @@ export function chatHistory(file) {
     return entries.reverse();
   }
 
-  function page(before) {
+  function page(before, topic) {
     const entries = [];
+    let more = false;
     let bytes = 0;
     for (const entry of newest()) {
       if (before !== undefined) {
@@ -93,12 +147,35 @@ export function chatHistory(file) {
       }
       bytes += Buffer.byteLength(JSON.stringify(entry)) + 1;
       // A single oversized reply still has to be reachable in full.
-      if (entries.length === PAGE_SIZE || (entries.length && bytes > PAGE_BYTES))
-        return { nextBefore: entries.at(-1).id, entries: entries.reverse() };
+      if (entries.length === PAGE_SIZE || (entries.length && bytes > PAGE_BYTES)) {
+        more = true;
+        break;
+      }
       entries.push(entry);
     }
     if (before !== undefined) throw Object.assign(new Error('Сообщение не найдено'), { status: 404 });
-    return { nextBefore: null, entries: entries.reverse() };
+    // The question records can precede the final text or follow the
+    // opening message. Charge them once per turn represented on this page.
+    let items = questions(topic, entries);
+    if (items.length) {
+      const sizes = new Map();
+      for (const q of items)
+        sizes.set(q.runId, (sizes.get(q.runId) ?? 0) + Buffer.byteLength(JSON.stringify(q)) + 1);
+      const included = new Set();
+      bytes = 0;
+      for (const [i, entry] of entries.entries()) {
+        bytes += Buffer.byteLength(JSON.stringify(entry)) + 1;
+        if (!included.has(entry.runId)) bytes += sizes.get(entry.runId) ?? 0;
+        if (i && bytes > PAGE_BYTES) {
+          entries.length = i;
+          more = true;
+          break;
+        }
+        included.add(entry.runId);
+      }
+      items = items.filter(q => included.has(q.runId));
+    }
+    return { nextBefore: more ? entries.at(-1).id : null, entries: entries.reverse(), questions: items };
   }
 
   function search(query) {
@@ -109,14 +186,14 @@ export function chatHistory(file) {
   }
 
   function* steers(runId) {
-    for (const entry of newest()) {
+    for (const entry of newest(true)) {
       if (entry.runId !== runId) continue;
       if (entry.kind === 'steer') yield entry;
       else if (entry.role === 'user') break;
     }
   }
 
-  return { history, page, search, steers };
+  return { history, page, search, steers, questions };
 }
 
 export function chatVersion(chat, latest = chat.latest()) {

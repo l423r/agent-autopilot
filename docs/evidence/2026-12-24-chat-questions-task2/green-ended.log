@@ -1,0 +1,44 @@
+Thu Dec 24 19:54:25 UTC 2026
+Node v22.23.3 Linux x86_64 TZ=UTC TMPDIR=logs/t GOMAXPROCS=2 no build
+TZ=UTC node --test --test-name-pattern=\^question\ draft\|\^question\ reservations\|\^question\ completion\|\^answer\ draft test/chat-steer-api.test.mjs
+2adb5893079476f37afeee1e01063c8c6f230de5
+3b3e149737fb04907645396ae3e7467e4f1b32cd8b85da739261a191c196745b  test/chat-steer-api.test.mjs
+f405427376a5bd85dc25219c9eb8c5daf11c5d03c91e483f209aa41928afe67d  test/fixtures/chat-app-server
+69d5f53b352a9e7058de7cf6a926d4d7a24112d954b4d8713332dbc917d441ca  web/chat-history.mjs
+aa3d22436e7112e9bdc8fdeeaf527ecd3f5c8d21785e0aa7ed0304b276ca1b26  web/chat-routes.mjs
+7511283488fec4bd3452daa8363402612fc9c1398ca018d69eb5dcdd9d8e17db  web/chat.mjs
+TAP version 13
+# Subtest: answer draft after unavailable steer needs explicit normal send at the current queue version
+ok 1 - answer draft after unavailable steer needs explicit normal send at the current queue version
+  ---
+  duration_ms: 1437.530716
+  type: 'test'
+  ...
+# Subtest: question completion race keeps a late acknowledgement unconfirmed and never forwards it
+ok 2 - question completion race keeps a late acknowledgement unconfirmed and never forwards it
+  ---
+  duration_ms: 918.737755
+  type: 'test'
+  ...
+# Subtest: question draft reaching an ended turn survives restart without changing the queue cursor
+ok 3 - question draft reaching an ended turn survives restart without changing the queue cursor
+  ---
+  duration_ms: 697.483875
+  type: 'test'
+  ...
+# Subtest: question reservations recover a torn receipt as unknown and an unsent queued answer as retryable
+ok 4 - question reservations recover a torn receipt as unknown and an unsent queued answer as retryable
+  ---
+  duration_ms: 960.944884
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4450.526092
+exit=0
