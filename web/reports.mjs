@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { planView, nextTask, parsePlan, planTitle } from '../lib/plan.mjs';
 import { canonicalPath, planIdFor } from '../lib/plan-id.mjs';
-import { effectiveConfig, findPlan, listProjects } from '../lib/projects.mjs';
+import { effectiveConfig, findPlan, listProjects, progressPathFor } from '../lib/projects.mjs';
 import { loadQueue } from '../lib/queue.mjs';
 import { loadState, loadWorkerState } from '../lib/state.mjs';
 import { digest } from '../lib/memory-store.mjs';
@@ -156,10 +156,15 @@ export function resultCard(cfg, input) {
   const canAccept = status === 'ready' && !history && !live.paused && !accepted && readyForCheck(result, locations);
   return { ref, project: project.name, title: plan.title,
     acceptedAt: accepted, canAccept, ...(manual && { manual }),
-    status, history, planAvailable: !!live, at: report?.completedAt ?? report?.importedAt ?? null,
+    status, history, planAvailable: !!live, planPath: live?.planPath ?? null,
+    canImport: status === 'plan' && canImportPlan(project, {
+      planPath: live.planPath, progressPath: progressPathFor(project, live.planPath),
+    }) && listProjects(cfg).filter(p => p.name === project.name).length === 1,
+    at: report?.completedAt ?? report?.importedAt ?? null,
     ...(!report && live.runId && { runId: live.runId }),
     results: result?.results ?? [], locations, criteria: step?.text ? [step.text] : result?.acceptance ?? [],
-    checks: result?.checks ?? [], images };
+    checks: result?.checks ?? [],
+    images: images.map(image => ({ ...image, text: result.links[image.index].text })) };
 }
 
 export function exactResult(cfg, input) {
@@ -267,9 +272,20 @@ function parameters(query, keys) {
   }
 }
 
+function safeTarget(project, target) {
+  return regularPath(localPath(project.projectDir, target.planPath), true) &&
+    regularPath(journalPath(project, target), true);
+}
+
 function checkTarget(project, target) {
-  if (!regularPath(localPath(project.projectDir, target.planPath), true) ||
-      !regularPath(journalPath(project, target), true)) fail(404);
+  if (!safeTarget(project, target)) fail(404);
+}
+
+function canImportPlan(project, target) {
+  const path = localPath(project.projectDir, target.planPath);
+  return !!path && typeof project.plansDir === 'string' &&
+    dirname(path) === resolve(project.projectDir, project.plansDir) &&
+    regularPath(path) && safeTarget(project, target);
 }
 
 export function reportRoutes(initial, { readJson, currentPolicy = () => initial }) {

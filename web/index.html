@@ -241,6 +241,20 @@
   .monitor-project { margin-block: 12px; overflow-wrap: anywhere; }
   .monitor-project .overview-button { justify-self: start; }
   #result-content { overflow-wrap: anywhere; }
+  .result-summary { margin: 0 0 16px; }
+  .result-section { padding: 14px 0; border-top: 1px solid var(--line); }
+  .result-section :is(p, ul):last-child { margin-bottom: 0; }
+  .result-section ul { margin-top: 0; }
+  .result-section .report-toolbar { margin-bottom: 0; }
+  #result-content .report-toolbar .btn { max-width: 100%; }
+  #result-image-dialog { width: min(960px, calc(100% - 24px)); max-height: 92dvh; overflow-wrap: anywhere; }
+  #result-image-dialog .report-toolbar { justify-content: space-between; align-items: center; }
+  #result-image-dialog h2 { font-size: 19px; margin: 0; }
+  #result-image-dialog img { display: block; max-width: 100%; max-height: 72dvh; margin: 0 auto; object-fit: contain; }
+  #chat-result:not(:empty) { padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--line);
+    border-radius: var(--radius-panel); overflow-wrap: anywhere; }
+  #chat-result .meta { display: block; }
+  #chat-result a { display: inline-flex; align-items: center; min-height: 44px; }
   #report-plan-options { max-height: 210px; overflow-y: auto; }
   #report-plan-options label { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); }
   #report-plan-options input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
@@ -1386,6 +1400,7 @@
       <p id="chat-origin"></p>
       <div id="chat-visual"></div>
       <div id="chat-decision"></div>
+      <div id="chat-result"></div>
       <div class="msgs" id="msgs"></div>
       <div id="chat-queue" role="region" aria-label="Очередь сообщений" hidden></div>
       <div class="typing" id="typing">Планировщик думает…</div>
@@ -1513,6 +1528,13 @@
             <button id="result-back" class="btn ghost" type="button">Назад</button>
           </div>
           <article id="result-content" class="report-panel"></article>
+          <dialog id="result-image-dialog" aria-labelledby="result-image-title">
+            <div class="report-toolbar">
+              <h2 id="result-image-title"></h2>
+              <form method="dialog"><button class="btn ghost" autofocus>Закрыть</button></form>
+            </div>
+            <div id="result-image-body"></div>
+          </dialog>
         </div>
         <div id="report-card" class="hidden">
           <div class="report-toolbar">
@@ -2956,6 +2978,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   }
   if (currentTab !== 'chat' && write) showTab('chat', { restore: false });
   if (selected && keyOf(selected) === keyOf(target) && displayedChat && !messageId) {
+    renderResultDiscussion(target);
     showChatMain(focus);
     return;
   }
@@ -2979,6 +3002,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   $('chat-queue').hidden = true;
   queueView = undefined;
   $('chat-origin').replaceChildren();
+  renderResultDiscussion(target);
   $('chat-visual').replaceChildren();
   $('chat-decision').replaceChildren();
   delete $('chat-decision').dataset.context;
@@ -5544,6 +5568,7 @@ const reportPath = (route, query) => 'api/reports' + route + '?' + new URLSearch
 const reportCardPath = (project, id) => reportPath('/card', { project, id });
 
 function leaveReports() {
+  if ($('result-image-dialog').open) $('result-image-dialog').close();
   if ($('visual-dialog').open) $('visual-dialog').close();
   pdfEditor.classList.add('hidden');
   pdfEditor.replaceChildren();
@@ -6176,8 +6201,9 @@ function pollReport(project, id, request) {
 }
 
 function resultParams(ref) {
-  const { projectId, planId, reportId, resultVersion } = ref;
-  return { projectId, planId, ...(reportId && { reportId }), ...(resultVersion && { resultVersion }) };
+  const { projectId, planId, reportId, resultVersion, step } = ref;
+  return { projectId, planId, ...(reportId && { reportId }), ...(resultVersion && { resultVersion }),
+    ...(step && { step }) };
 }
 
 function resultHash(ref) {
@@ -6201,29 +6227,210 @@ function restoreResultOrigin(saved) {
   }
 }
 
+function replaceResult(ref) {
+  const address = withChatContext(resultHash(ref));
+  history.replaceState({ ...history.state, resultDiscussionReturn: null }, '', address);
+  if (address === renderedAddress) return openReports();
+  return showLocation();
+}
+
+function openResultImage(ref, { index, text }, opener) {
+  const viewer = $('result-image-dialog');
+  const body = $('result-image-body');
+  const load = () => {
+    const message = el('p', 'meta', 'Загружаю снимок…');
+    message.setAttribute('role', 'status');
+    const image = el('img');
+    image.alt = text;
+    image.onload = () => { if (viewer.open && message.isConnected) body.replaceChildren(image); };
+    image.onerror = () => {
+      if (!viewer.open || !message.isConnected) return;
+      message.textContent = 'Снимок недоступен.';
+      body.append(reportButton('Повторить загрузку', load));
+    };
+    body.replaceChildren(message);
+    image.src = 'api/results/image?' + new URLSearchParams({ ...resultParams(ref), index });
+  };
+  $('result-image-title').textContent = text;
+  viewer.addEventListener('close', () => {
+    body.replaceChildren();
+    opener.focus({ preventScroll: true });
+  }, { once: true });
+  viewer.showModal();
+  load();
+}
+
+function renderResultDiscussion(topic) {
+  const node = $('chat-result');
+  node.replaceChildren();
+  const context = history.state?.resultDiscussion;
+  if (!context || keyOf(context.topic) !== keyOf(topic)) return;
+  const back = el('a', 'workspace-link', 'Вернуться к проверке');
+  back.href = context.href;
+  back.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    history.back();
+  };
+  if (context.step) node.append(el('span', 'meta', 'Шаг ' + context.step));
+  node.append(back);
+}
+
+async function discussResult(data, topic, current) {
+  await loadCatalog();
+  if (!current()) return;
+  const { ref } = data;
+  const href = location.pathname + resultHash(ref);
+  const draft = stateFor(topic);
+  if (!draft.value && !draft.sending) {
+    draft.value = ['Замечания к результату «' + data.title + '»', ...(ref.step ? ['Шаг ' + ref.step] : []),
+      'Версия ' + ref.resultVersion, new URL(href, location.origin).href, '', ''].join('\n');
+    draft.start = draft.end = draft.value.length;
+    draft.version++;
+    draft.edited = true;
+    if (showing(topic)) restoreComposer(topic);
+    saveDraft(topic);
+  }
+  history.replaceState({ ...history.state,
+    resultDiscussionReturn: { ref, top: reportScroll.scrollTop } }, '');
+  return navigate(chatLocation(topic), { resultDiscussion: { topic, href, step: ref.step } });
+}
+
+function renderResult(data, request) {
+  const { ref } = data;
+  const body = $('result-content');
+  const title = el('h2', '', data.title);
+  title.tabIndex = -1;
+  const acceptance = el('p', 'meta', resultAcceptanceLabel(data));
+  const summary = el('div', 'result-summary');
+  const state = { ...overviewResult, 'no-result': 'В отчёте нет итогов', conflict: 'Версия плана изменилась',
+    manual: 'Ожидает ручной проверки', running: 'В работе', question: 'Ожидает ответа',
+    paused: 'На паузе', halted: 'Работа остановлена' };
+  summary.append(title, el('p', 'meta', data.project), el('p', '', state[data.status] ?? 'Результат недоступен'));
+  if (data.history) summary.append(el('p', 'meta', 'Историческая версия'));
+  if (ref.reportId) summary.append(acceptance);
+  body.replaceChildren(summary);
+  const section = (name, content) => {
+    const node = el('div', 'result-section');
+    node.append(el('h3', '', name), content);
+    body.append(node);
+  };
+  section('Что сделано', data.results.length ? reportItems(data.results.map(item => item.text))
+    : el('p', 'meta', 'Итог не указан.'));
+  section('Где посмотреть', data.locations.length ? reportItems(data.locations, location => {
+    const row = el('div');
+    row.append(el('p', '', location.environment + ' · ' +
+      (deploymentStatus[location.status] ?? 'Конфликт версий')));
+    if (location.href) row.append(reportEvidence(location.href, 'Открыть ' + location.environment.toLocaleLowerCase('ru')));
+    else if (location.status === 'confirmed') row.append(el('p', 'meta', 'Подтверждённый адрес не указан.'));
+    row.append(reportDetails('Версия и дата', el('code', '', location.version),
+      ...(location.at ? [el('p', 'meta', reportDate.format(new Date(location.at)))] : [])));
+    return row;
+  }) : el('p', 'meta', 'Адрес для проверки не указан.'));
+  section('Что проверить', data.criteria.length ? reportItems(data.criteria)
+    : el('p', 'meta', 'Критерии приёмки не указаны.'));
+  if (data.manual) {
+    body.lastElementChild.append(el('p', 'meta', 'Шаг ' + ref.step + ' · Осталось: ' + data.manual.remaining),
+      el('p', 'meta', data.manual.continuation));
+  }
+  const images = el('div', 'report-toolbar');
+  for (const image of data.images) {
+    const button = reportButton(image.text, () => openResultImage(ref, image, button));
+    button.setAttribute('aria-haspopup', 'dialog');
+    images.append(button);
+  }
+  section('Скриншоты', data.images.length ? images : el('p', 'meta', 'Нет доступных снимков.'));
+
+  const actions = el('div', 'report-toolbar');
+  const message = el('p', 'meta');
+  message.setAttribute('role', 'status');
+  const current = () => request === reportRequest;
+  const mutating = [];
+  let busy = false;
+  function command(label, route, payload, receipt, { primary = false, exact = false } = {}) {
+    const button = action(label, async () => {
+      if (busy) return;
+      busy = true;
+      mutating.forEach(control => { control.disabled = true; });
+      status(message, 'Сохраняю…');
+      let stale = false;
+      try {
+        const response = await api(route, payload, AbortSignal.timeout(12000));
+        if (current()) await receipt(response);
+      } catch (error) {
+        if (!current()) return;
+        status(message, error.message, true);
+        stale = exact && error.status === 409;
+        if (stale) message.after(reportButton('Обновить результат', () => replaceResult({
+          ...ref, resultVersion: null, ...(route === 'api/tick' && { step: null }),
+        })));
+      } finally {
+        busy = false;
+        if (!stale) mutating.forEach(control => { control.disabled = false; });
+      }
+    }, primary);
+    mutating.push(button);
+    actions.append(button);
+    return button;
+  }
+  if (data.canAccept) {
+    const accept = command('Принять', 'api/results/accept', ref, ({ acceptedAt }) => {
+      acceptance.textContent = resultAcceptanceLabel({ acceptedAt });
+      status(message, 'Приёмка сохранена.');
+      message.tabIndex = -1;
+      message.focus({ preventScroll: true });
+      accept.remove();
+    }, { primary: true, exact: true });
+  }
+  if (data.manual?.tick) command('Отметить шаг', 'api/tick', data.manual.tick, response => {
+    if (response.review) tickNote('Отметка сохранена. Проверьте коммит и подтвердите сверку в статусе.');
+    else tickNote('Шаг отмечен.', false);
+    return replaceResult({ ...ref, step: null, resultVersion: null });
+  }, { primary: true, exact: true });
+  if (data.canDiscuss) {
+    const button = command('Есть замечания', 'api/results/discuss', ref,
+      topic => discussResult(data, topic, current), { exact: true });
+    button.id = 'result-discuss';
+  }
+  if (data.planPath) actions.append(destinationLink({ label: 'Открыть план',
+    href: overviewPlanHash({ ...ref, project: data.project, plan: data.planPath }) + '&' +
+      new URLSearchParams({ projectId: ref.projectId }) }, 'button'));
+  const reportAction = (label, operation, payload) => command(label, 'api/reports/' + operation, payload, card =>
+    replaceResult({ ...ref, resultVersion: null, reportId: card.id }));
+  if (data.canImport) reportAction('Собрать отчёт', 'import', { project: data.project, plan: data.planPath });
+  if (data.status === 'error' && ref.reportId)
+    reportAction('Повторить сборку', 'retry', { project: data.project, id: ref.reportId });
+  if (data.status === 'pending') actions.append(reportButton('Обновить результат', openReports));
+  body.append(actions, message);
+  if (ref.reportId) {
+    const details = reportDetails('Версия и проверки',
+      el('p', 'meta', [ref.taskId, data.at && reportDate.format(new Date(data.at))].filter(Boolean).join(' · ')),
+      el('code', '', ref.resultVersion));
+    if (data.checks.length) details.append(reportItems(data.checks.map(check => checkStatus[check.status] + ' · ' + check.text)));
+    body.append(overviewLink('Открыть отчёт', reportHash(ref.reportId), 'arrow-right', 'text', true), details);
+  }
+  const returned = history.state?.resultDiscussionReturn;
+  if (returned) reportScroll.scrollTop = returned.top;
+  (returned && $('result-discuss') || title).focus({ preventScroll: true });
+}
+
 async function openResult(fragment, request) {
   const body = $('result-content');
   const status = el('p', 'meta', 'Открываю результат…');
   status.setAttribute('role', 'status');
   body.replaceChildren(status);
+  const ref = resultParams(history.state?.resultDiscussionReturn?.ref ?? {
+    projectId: fragment.get('projectId'), planId: fragment.get('result'), reportId: fragment.get('reportId'),
+    resultVersion: fragment.get('resultVersion'), step: fragment.get('step'),
+  });
   try {
-    const ref = resultParams({ projectId: fragment.get('projectId'), planId: fragment.get('result'),
-      reportId: fragment.get('reportId'), resultVersion: fragment.get('resultVersion') });
     const data = await api('api/results?' + new URLSearchParams(ref), undefined, AbortSignal.timeout(12000));
-    if (request !== reportRequest) return;
-    const title = el('h2', '', data.title);
-    title.tabIndex = -1;
-    body.replaceChildren(title, el('p', 'meta', data.project),
-      el('p', '', { ...overviewResult, 'no-result': 'В отчёте нет итогов', conflict: 'Версия плана изменилась' }[data.status]
-        ?? 'Результат ещё недоступен'),
-      el('p', 'meta', resultAcceptanceLabel(data)));
-    if (data.results.length) body.append(reportItems(data.results, item => el('span', '', item.text)));
-    if (data.ref.reportId) body.append(overviewLink('Открыть отчёт', reportHash(data.ref.reportId), 'arrow-right', 'text', true));
-    title.focus({ preventScroll: true });
+    if (request === reportRequest) renderResult(data, request);
   } catch (error) {
     if (request !== reportRequest) return;
     status.textContent = error.status === 404 ? 'Результат недоступен.' : error.message;
-    body.append(reportButton('Повторить загрузку', openReports));
+    body.append(error.status === 409 ? reportButton('Обновить результат', () => replaceResult({ ...ref, resultVersion: null }))
+      : reportButton('Повторить загрузку', openReports));
   }
 }
 
