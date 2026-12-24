@@ -373,7 +373,7 @@ test('Caddy and Chromium protect curator plan preview, cancellation and explicit
     const click = loc => mobile ? loc.tap() : loc.press('Enter');
     await page.goto(url + '?' + new URLSearchParams({ projectId, chatId }));
     await page.locator('#input').fill('Черновик');
-    if (mobile) await page.locator('#project-plan').tap();
+    await page.locator('#project-plan').click();
     await click(page.locator('#project-panel').getByRole('button', { name: 'Куратор', exact: true }));
     const modal = page.getByRole('dialog', { name: /Куратор/ });
     const button = name => modal.getByRole('button', { name, exact: true });
@@ -391,7 +391,7 @@ test('Caddy and Chromium protect curator plan preview, cancellation and explicit
       await modal.getByText(/Коммит создан/).waitFor();
     } else await click(button('Отмена'));
     await page.keyboard.press('Escape');
-    if (mobile) await page.locator('#project-back').tap();
+    await page.locator('#project-back').click();
     assert.equal(await page.locator('#input').inputValue(), 'Черновик');
     assert.equal(f.git('rev-list', '--count', 'HEAD'), mobile ? '2' : '1');
     await page.close();

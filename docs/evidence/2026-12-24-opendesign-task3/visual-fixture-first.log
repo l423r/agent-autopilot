@@ -1,0 +1,127 @@
+Command: bash -c cat\ logs/task3-visual.mjs\ \&\&\ node\ --test\ --test-concurrency=1\ logs/task3-visual.mjs
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-74e3670c-a72b-488b-bc13-0bae1ef015a4 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+1c49d7b505b09d326f972057114bef6a93423432
+ M test/chat-queue-ui.test.mjs
+ M test/control-access.test.mjs
+ M test/control-e2e.test.mjs
+ M test/curator-help.test.mjs
+ M test/ideas.test.mjs
+ M test/project-workspace.test.mjs
+ M test/release-center.test.mjs
+ M test/unified-chat.test.mjs
+ M web/index.html
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+b4001ba4695a2b12295a8417b033db8812000fd88c9fa3d224ba59fd20cd1870  web/index.html
+9fd8d652e0dc1c4047ceb0764b623b1c0e2f7b8dfdb45e35226a440ca560ef8d  test/unified-chat.test.mjs
+07e844c300402bda28bbf0cad4b73ca508d0df61279123df7c4d4ef681853078  test/project-workspace.test.mjs
+c27cec4af0e0dde698e97268e069a6e242bb53f9a5f01486d8d3fc9423b74dda  test/ideas.test.mjs
+f4a78f99020fc79d599f99bbdc75dd5d3431b832c8b4cb46d7baf1b1b0725f06  test/memory-api.test.mjs
+b5470d15ee5edfa2d6ea82fdb0ebd86d65cfe5dee11154d66dafb86076f38677  test/chat-voice-ui.test.mjs
+351f016e1edfe7542709717c7a06ba79ce437ad08967a17ab9e9a6b47ca821fd  test/chat-queue-ui.test.mjs
+1a8b7bcab8e4a0026a2ed4e260b6c6706dd3f80ce1c853a56fc3b68e76cc1f43  test/web-markdown.test.mjs
+09b7047223de51d7499a132fc1993a2da9b2142462a2e35b58b02a8bed0139ad  test/decision-chat.test.mjs
+9b4f4e93b7c8870342d0fe10b001a93c9069d55931f118b6bf11113fab24e0bf  test/control-access.test.mjs
+f0c3a7e8a9bd19299114ec92d8c848116c92014bda368b97722c7d68c0b0a543  test/control-e2e.test.mjs
+6a6a21cfc14716ce61c5e1393321d361cb623e381606ed3d4a4b62b7d64af06f  test/curator-help.test.mjs
+ce5eea2412b6a8bc92583542e5652d5262478c8eb38468d29483fdc1cc858f7d  test/release-center.test.mjs
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { PNG } from 'pngjs';
+import { workspace, button, input } from '../test/fixtures/chat-steer-workspace.mjs';
+
+test('Текущая версия · таблица, код, вложение и идеи проекта на ПК и телефоне', async t => {
+  const panel = await workspace(t, 'pause');
+  const image = new PNG({ width: 144, height: 54 });
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) {
+      const strip = x >= 18 && x < 126 && y >= 16 && y < 38;
+      image.data.set(strip ? [70, 58, 93, 255] : [207, 183, 255, 255], (y * image.width + x) * 4);
+    }
+  }
+  const upload = await fetch(panel.origin + '/pult/api/upload?' + new URLSearchParams(panel.scope), {
+    method: 'POST', headers: { authorization: panel.authorization, 'Content-Type': 'image/png' },
+    body: PNG.sync.write(image),
+  });
+  assert.equal(upload.status, 200);
+  const { id } = await upload.json();
+  panel.seed(panel.scope, [
+    '### Материалы осмотра',
+    'Сверили ракурсы. Один снимок нужно проверить перед добавлением к протоколу.',
+    '',
+    '| Ракурс | Состояние |',
+    '|---|---|',
+    '| Спереди | Готов |',
+    '| Сбоку | На проверке |',
+    '',
+    '```text',
+    'check --project="Гараж" --source="' + 'synthetic-photo-'.repeat(7) + '"',
+    '```',
+    '',
+    '![Кадр для проверки](uploads/' + id + ')',
+  ].join('\n'));
+  const idea = 'Уточнить подпись бокового ракурса';
+  const create = await panel.post('ideas', { id: randomUUID(), projectId: panel.scope.projectId, action: 'create', text: idea });
+  assert.equal(create.status, 200);
+  const screenshots = join(process.cwd(), 'logs/task3-final/current');
+  for (const width of [1440, 390]) {
+    const page = await panel.tab(panel.scope, { mobile: width === 390 });
+    await input(page).fill('Покажи исходный кадр');
+    const history = page.locator('#msgs');
+    await history.getByRole('heading', { name: 'Материалы осмотра' }).waitFor();
+    await history.getByRole('img', { name: 'Кадр для проверки' }).evaluate(img => img.decode());
+    assert.equal(await history.locator('pre').evaluate(node => node.scrollWidth > node.clientWidth), true);
+    assert.deepEqual(await history.locator('th').allTextContents(), ['Ракурс', 'Состояние']);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(await button(page, 'Отправить').isEnabled(), true);
+    await page.screenshot({ path: join(screenshots, 'chat-' + width + '.png'), animations: 'disabled' });
+    await button(page, 'Материалы').click();
+    await button(page, 'Идеи').click();
+    const dialog = page.getByRole('dialog', { name: 'Входящие идеи' });
+    await dialog.getByText(idea, { exact: true }).waitFor();
+    assert.equal(await dialog.getByLabel('Проект идей').inputValue(), panel.scope.projectId);
+    await page.screenshot({ path: join(screenshots, 'ideas-' + width + '.png'), animations: 'disabled' });
+    await button(dialog, 'Закрыть').click();
+    await button(page, 'Назад к чату').click();
+    assert.equal(await input(page).inputValue(), 'Покажи исходный кадр');
+    await page.close();
+  }
+});
+TAP version 13
+# Subtest: Текущая версия · таблица, код, вложение и идеи проекта на ПК и телефоне
+not ok 1 - Текущая версия · таблица, код, вложение и идеи проекта на ПК и телефоне
+  ---
+  duration_ms: 4917.210666
+  type: 'test'
+  location: '/var/tmp/autopilot/task-74e3670c-a72b-488b-bc13-0bae1ef015a4/logs/task3-visual.mjs:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    415 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 415
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-74e3670c-a72b-488b-bc13-0bae1ef015a4/logs/task3-visual.mjs:40:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6315.937953
+
+Exit: 1

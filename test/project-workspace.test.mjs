@@ -181,6 +181,11 @@ for (const width of [1440, 390]) test('темы, черновики, поиск 
     assert.equal(await scroller.evaluate(n => n.scrollTop), top);
     await button(page, 'Темы').tap();
   }
+  const firstTopic = page.getByRole('link', { name: 'Фото', exact: true });
+  assert.equal(await firstTopic.getByText('Черновик', { exact: true }).isVisible(), true);
+  assert.equal(await firstTopic.evaluate(node =>
+    document.getElementById(node.getAttribute('aria-describedby'))?.textContent), 'Черновик');
+  await snap('topics');
   await page.getByRole('searchbox', { name: 'Поиск по темам' }).fill('ракурсы 3/4');
   await page.locator('#topic-list').getByText('Найти ракурсы 3/4', { exact: false }).waitFor();
   await page.getByRole('searchbox', { name: 'Поиск по темам' }).fill('');
@@ -204,7 +209,7 @@ for (const width of [1440, 390]) test('темы, черновики, поиск 
   await page.locator('#pending .thumb').waitFor();
   assert.notEqual(new URL(second.url()).searchParams.get('projectId'), projectId);
   assert.deepEqual(await api('queue'), queue);
-  await button(page, 'План проекта').click();
+  await button(page, 'Материалы').click();
   await page.getByLabel('План проекта', { exact: true }).selectOption('plan.md');
   const planPanel = page.locator('#project-panel');
   const task = planPanel.getByRole('button', { name: /Task 1: Проверить фото/ });
@@ -240,8 +245,8 @@ for (const width of [1440, 390]) test('темы, черновики, поиск 
   assert.equal(new URL(page.url()).search, new URL(taskUrl).search);
 });
 
-test('память сообщения, выборочный импорт и предпросмотр Git', async t => {
-  const { page, open, snap, api, projectId, git, cfg } = await workspace(t);
+for (const width of [1440, 390]) test('память сообщения, выборочный импорт и предпросмотр Git · ' + width, async t => {
+  const { page, open, snap, api, projectId, git, cfg } = await workspace(t, width);
   await open();
   const message = page.locator('.msg').filter({ hasText: 'Найти ракурсы 3/4' });
   await message.evaluate(node => node.scrollIntoView({ block: 'center' }));
@@ -250,13 +255,25 @@ test('память сообщения, выборочный импорт и пр
   await page.getByLabel('Формулировка').fill('Сохранять два ракурса при осмотре');
   await button(page, 'Сохранить предложение').click();
   const card = page.locator('.memory-card').filter({ hasText: 'Сохранять два ракурса при осмотре' });
-  await card.getByRole('link', { name: 'К сообщению' }).waitFor().catch(async error => {
+  const source = card.getByRole('link', { name: 'К сообщению' });
+  await source.waitFor().catch(async error => {
     throw new Error(JSON.stringify({
       modal: await page.locator('#workspace-dialog-status').textContent(),
       memory: await page.locator('#project-content').textContent(),
       cards: await api('memory?projectId=' + projectId),
     }), { cause: error });
   });
+  assert.ok((await source.boundingBox()).height >= 44, 'Ссылка на источник доступна для касания');
+  await card.getByText('Предложение', { exact: true }).waitFor();
+  assert.equal(await page.locator('#project-back').evaluate(node => node === document.activeElement), true);
+  const filters = page.locator('#project-panel').getByText('Тип, статус и область', { exact: true });
+  const scopeFilter = page.getByLabel('Область памяти', { exact: true });
+  assert.equal(await scopeFilter.isVisible(), false);
+  await filters.press('Enter');
+  assert.equal(await scopeFilter.inputValue(), 'project');
+  await filters.press('Space');
+  assert.equal(await scopeFilter.isVisible(), false);
+  assert.equal((await api('memory?projectId=' + projectId)).cards[0].status, 'proposal');
   await button(card, 'Подтвердить правило').click();
   await card.getByText('Подтверждено', { exact: true }).waitFor();
   const head = git('rev-parse', 'HEAD');
@@ -275,6 +292,10 @@ test('память сообщения, выборочный импорт и пр
   await page.locator('#project-content .memory-card').getByText(/Хранить исходный кадр/).waitFor();
   assert.equal((await api('memory?projectId=' + projectId)).cards.length, 2);
   assert.equal(existsSync(join(cfg.projectDir, 'docs', 'memory')), false);
+  const sourceUrl = await source.getAttribute('href');
+  await source.click();
+  await page.waitForURL(u => u.search === sourceUrl);
+  await page.locator('#msgs').getByText('Найти ракурсы 3/4', { exact: true }).waitFor();
 });
 
 test('маршруты поиска и свойств темы под /pult/', async t => {

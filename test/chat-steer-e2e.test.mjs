@@ -220,8 +220,8 @@ async function beforeSend(page) {
   if (page.viewportSize().width === 1440) {
     const projects = await page.locator('#overview-projects').boundingBox();
     const settings = page.locator('#overview-settings');
-    const top = (await settings.boundingBox()).y;
-    assert.ok(projects.y + projects.height <= top, 'Низ списка проектов ' + (projects.y + projects.height) + ', начало настроек ' + top);
+    const box = await settings.boundingBox();
+    assert.ok(box.y + box.height <= projects.y, 'Верхнее меню не перекрывает список проектов');
     await settings.scrollIntoViewIfNeeded();
     assert.ok(await settings.evaluate(n => {
       const r = n.getBoundingClientRect();

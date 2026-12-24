@@ -94,6 +94,7 @@ async function chat(f, desktop, phone) {
   const card = desktop.locator('.memory-card').filter({ hasText: rule });
   await button(card, 'Подтвердить правило').click();
   await card.getByText('Подтверждено', { exact: true }).waitFor();
+  await desktop.locator('#project-back').click();
   if (!await msg.locator('details[open]').count()) await msg.locator('summary').click();
   await button(msg, 'Ветка отсюда').click();
   await desktop.getByText('Точка ветвления', { exact: true }).waitFor();
@@ -135,6 +136,7 @@ async function dictate(f, phone, desktop) {
   assert.equal(await phone.locator('#input').inputValue(), 'Черновик ответа');
   assert.deepEqual(f.state().queue, queue);
   await desktop.goto(f.topic);
+  await desktop.locator('#project-plan').press('Enter');
   await desktop.locator('#project-ideas').press('Enter');
   await desktop.locator('.ideas-list').getByText(idea).waitFor();
   await button(desktop, 'Открыть идею').press('Enter');
@@ -328,6 +330,7 @@ function releaseStand(projectDir) {
 async function release(f, desktop, phone) {
   assert.deepEqual(f.releases.calls, []);
   await desktop.goto(f.topic);
+  await desktop.locator('#project-plan').press('Enter');
   await desktop.locator('#project-releases').press('Enter');
   await button(desktop, 'Выложить на демо').press('Enter');
   await button(desktop, 'Подтвердить выкладку').press('Enter');
@@ -470,7 +473,7 @@ async function inspectScreens(f, target, first, second) {
 
     await page.goto(f.topic);
     await page.locator('#input').fill('Сверить выдачу по артикулу');
-    if (mobile) await page.locator('#project-plan').tap();
+    await page.locator('#project-plan').click();
     const panel = page.locator('#project-panel');
     await panel.getByLabel('План проекта', { exact: true }).selectOption(target.planPath);
     await panel.getByRole('button', { name: /Task 5: Исправить выдачу/ }).waitFor();
@@ -488,7 +491,7 @@ async function inspectScreens(f, target, first, second) {
         assert.ok(await opener.evaluate(n => n === document.activeElement));
       }
     }
-    if (mobile) await page.locator('#project-back').tap();
+    await page.locator('#project-back').click();
     assert.equal(await page.locator('#input').inputValue(), 'Сверить выдачу по артикулу');
 
     await page.goto(f.base + '#report=' + first);

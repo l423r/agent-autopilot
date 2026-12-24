@@ -63,14 +63,46 @@ test('Темы учитывают место между меню и матери
   await button(page, 'Переименовать').waitFor();
 });
 
-test('открытие панелей сразу после прокрутки сохраняет конец ответа или место чтения', async t => {
+test('материалы открываются отдельно и возвращают черновик, прокрутку и фокус', async t => {
+  const w = await workspace(t, 'pause');
+  w.seed(w.scope, 'Сверьте номер на снимке с номером в форме. '.repeat(60));
+  const page = await w.tab(w.scope);
+  const scroll = page.locator('#chat-scroll');
+  const materials = page.locator('#project-panel');
+  const trigger = page.locator('#project-plan');
+  await page.locator('#msgs .msg:last-child').waitFor();
+  assert.equal(await materials.isVisible(), false, 'Материалы не должны сужать переписку при входе');
+  await input(page).fill('Проверить снимок');
+  const firstUrl = page.url();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const end of [false, true]) {
+      await scroll.evaluate((node, atEnd) => { node.scrollTop = atEnd ? node.scrollHeight : 100; }, end);
+      await trigger.press('Enter');
+      await materials.getByRole('heading', { name: 'Материалы проекта' }).waitFor();
+      assert.equal(await page.locator('#chat-main').isVisible(), false);
+      const back = materials.getByRole('button', { name: 'Назад к чату' });
+      assert.equal(await back.evaluate(node => node === document.activeElement), true);
+      if (!end) await snapshot(page, 'materials-' + width);
+      if (end) await back.click();
+      else await page.keyboard.press('Escape');
+      assert.equal(await trigger.evaluate(node => node === document.activeElement), true);
+      assert.equal(await input(page).inputValue(), 'Проверить снимок');
+      assert.equal(page.url(), firstUrl);
+      assert.equal(await scroll.evaluate((node, atEnd) =>
+        atEnd ? node.scrollHeight - node.clientHeight - node.scrollTop : node.scrollTop, end), end ? 0 : 100);
+    }
+  }
+});
+
+test('открытие боковых панелей сразу после прокрутки сохраняет конец ответа или место чтения', async t => {
   const w = await workspace(t, 'pause');
   w.seed(w.scope, 'Сверьте номер на снимке с номером в форме. '.repeat(60));
   const page = await w.tab(w.scope);
   const scroll = page.locator('#chat-scroll');
   await page.locator('#msgs .msg:last-child').waitFor();
   const gaps = {};
-  for (const [close, open] of [['project-collapse', 'project-plan'], ['topics-toggle', 'topics-toggle'],
+  for (const [close, open] of [['topics-toggle', 'topics-toggle'],
     ['shell-toggle', 'shell-toggle']]) {
     for (const end of [false, true]) {
       await page.locator('#' + close).click();
@@ -85,7 +117,7 @@ test('открытие панелей сразу после прокрутки �
       else assert.equal(position, 100, open);
     }
   }
-  assert.deepEqual(gaps, { 'project-plan': 0, 'topics-toggle': 0, 'shell-toggle': 0 });
+  assert.deepEqual(gaps, { 'topics-toggle': 0, 'shell-toggle': 0 });
 });
 
 test('индикатор контекста занимает одну строку и раскрывается с клавиатуры', async t => {
@@ -119,7 +151,15 @@ test('подсказка ввода помещается после сужени
 });
 
 async function attach(page) {
-  const data = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#d6c6ff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#4d4261';
+    ctx.fillRect(80, 65, 140, 50);
+    return canvas.toDataURL().split(',')[1];
+  });
   const upload = page.waitForResponse(r => hasPath(r, 'upload'));
   await page.locator('#file-input').setInputFiles({
     name: 'Фото.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64'),
@@ -137,6 +177,37 @@ async function visibleHeight(page, height) {
     visualViewport.dispatchEvent(new Event('resize'));
   }, height);
 }
+
+test('при потере ответа черновик с фото остаётся доступен над клавиатурой', async t => {
+  const w = await workspace(t, 'pause');
+  const page = await w.tab(w.scope, { mobile: true });
+  const error = page.locator('#chat-notice');
+  const send = button(page, 'Отправить');
+  const draft = 'Проверь фото и таблицу';
+  await input(page).fill(draft);
+  const image = await attach(page);
+  await page.route('**/api/chat', async route => route.abort());
+  await input(page).focus();
+  await visibleHeight(page, 460);
+  await send.click();
+  await error.getByText(/Отправка не подтверждена.*черновик сохранён/i).waitFor();
+  assert.equal(await input(page).inputValue(), draft);
+  await page.locator('#pending .thumb img').evaluate(img => img.decode());
+  assert.deepEqual(w.posts.filter(r => hasPath(r, 'chat')).map(r => r.postDataJSON().images), [[image]]);
+  assert.equal(await send.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return box.height >= 44 && box.bottom <= document.querySelector('nav.tabs').getBoundingClientRect().top
+      && node === document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  }), true);
+  await snapshot(page, 'send-error-390');
+  await page.unroute('**/api/chat');
+  const sent = page.waitForResponse(r => hasPath(r, 'chat') && r.request().method() === 'POST');
+  await send.click();
+  assert.equal((await sent).status(), 202);
+  const attempts = w.posts.filter(r => hasPath(r, 'chat')).map(r => r.postDataJSON());
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[1].requestId, attempts[0].requestId);
+});
 
 async function checkLayout(page, controls) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -164,7 +235,9 @@ async function checkLayout(page, controls) {
 for (const name of ['common', 'scope']) test('активный ответ, План и экранная клавиатура · ' + name, async t => {
   const w = await workspace(t, 'pause');
   const address = w[name];
-  w.seed(address, 'Описание решения. '.repeat(100) + '\n\n```js\nconst code = "' + 'x'.repeat(240) + '";\n```');
+  const table = '| Год | Модель | Комплектация | Категория | Результат |\n|---|---|---|---|---|\n' +
+    '| 2026 | Универсал | Тестовая | Легковая | Требует проверки |';
+  w.seed(address, 'Описание решения. '.repeat(100) + '\n\n' + table + '\n\n```js\nconst code = "' + 'x'.repeat(240) + '";\n```');
   const page = await w.tab(address);
   const { runId } = await w.start(page, address);
   const extraStreams = [];
@@ -191,6 +264,8 @@ for (const name of ['common', 'scope']) test('активный ответ, Пл�
   assert.equal(await page.locator('#pending img[alt="Фото.png"]').count(), 1);
   assert.equal(await page.locator('#msgs .streaming').count(), 1);
   assert.equal(await page.locator('#msgs pre').evaluate(n =>
+    n.scrollWidth > n.clientWidth && n.getBoundingClientRect().right <= innerWidth), true);
+  assert.equal(await page.locator('#msgs .table-scroll').evaluate(n =>
     n.scrollWidth > n.clientWidth && n.getBoundingClientRect().right <= innerWidth), true);
   await scroll.evaluate(n => {
     n.scrollTop = n.scrollHeight;

@@ -92,8 +92,9 @@
   /* Whole-pixel message lines keep the reading position stable when a clarification is inserted. */
   .msg { max-width: 88%; padding: 9px 12px; border-radius: 14px; overflow-wrap: anywhere;
     word-break: break-word; min-width: 0; font-size: 15px; line-height: 22px; }
-  .msg.user { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
-  .msg.assistant { align-self: flex-start; background: var(--panel2); border-bottom-left-radius: 4px; }
+  .msg.user { align-self: flex-end; background: #36294f; color: var(--text); border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .msg.assistant { align-self: flex-start; background: var(--panel); border-bottom-left-radius: 4px; }
+  #msgs > .msg { max-inline-size: min(100%, 65ch); }
   .msg.error { align-self: flex-start; background: #3a1a26; border: 1px solid var(--bad); white-space: pre-wrap; }
   .msg.streaming::after { content: "▍"; color: var(--accent); animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
@@ -180,10 +181,14 @@
   #chat-mode-notice { display: flex; flex-wrap: wrap; column-gap: 6px; margin: 0 0 4px; overflow-wrap: anywhere; }
   #chat-mode-notice:empty { display: none; }
   #chat-mode .workspace-actions:not(:has(button:not([hidden]))) { display: none; }
-  .queue-row { min-width: 0; overflow-wrap: anywhere; }
+  #chat-queue > h3 { margin: 0; font-size: 15px; color: var(--muted); }
+  .queue-row { min-width: 0; overflow-wrap: anywhere; border: 1px solid var(--line); }
+  .msg.queue-row { background: var(--panel2); }
   .queue-row .meta { margin-top: 6px; }
   .queue-row .btn { margin-top: 6px; }
   .composer textarea { flex: 1; min-width: 0; resize: none; max-height: 40vh; min-height: 44px; padding: 10px 12px; }
+  body:not(.chat-short) #chat-main:not(:has(.run-summary)) #input { flex-basis: 100%; }
+  #send-btn { margin-inline-start: auto; }
   #voice-mic { min-width: 44px; padding: 0 10px; font-size: 19px; line-height: 1; }
   #voice-panel { flex: 0 0 100%; min-width: 0; max-height: 38dvh; overflow-y: auto;
     border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--bg); }
@@ -464,14 +469,15 @@
   .note.ok { color: var(--ok); } .note.warn { color: var(--warn); } .note.bad { color: var(--bad); }
   /* Project workspace */
   #tab-chat.active { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  #chat-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #chat-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; width: min(100%, 960px); justify-self: center; }
+  #chat-scroll.follow-end { overflow-anchor: none; }
   .workspace-panel { display: none; flex-direction: column; gap: 12px; min-width: 0; padding: 14px;
     background: var(--panel); overflow: auto; overflow-wrap: anywhere;
     scrollbar-width: thin; scrollbar-color: #675a82 transparent; }
   .workspace-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 10px;
     border-bottom: 1px solid var(--line); background: var(--panel); }
-  .workspace-head h2 { flex: 1 1 12ch; min-width: 0; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
-  .workspace-head h2 small { display: block; color: var(--muted); font-weight: normal; }
+  .workspace-head h2 { flex: 1 1 12ch; min-width: 0; margin: 0; font-size: clamp(20px, 2vw, 26px); overflow-wrap: anywhere; }
+  .workspace-head h2 small { display: block; color: var(--muted); font-size: 13px; font-weight: normal; }
   .workspace-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .workspace-actions .btn, .workspace-head .btn { padding: 0 10px; font-size: 14px; }
   .workspace-panel h2, .workspace-panel h3 { margin: 0; }
@@ -481,6 +487,10 @@
   .workspace-field :is(input, select, textarea), .workspace-panel > input { width: 100%; }
   .workspace-field input[type=file] { max-width: 100%; }
   .workspace-field textarea { resize: vertical; }
+  .workspace-filter { margin-block: 8px; border-block: 1px solid var(--line); }
+  .workspace-filter summary { cursor: pointer; min-height: 44px; align-content: center; color: var(--muted); }
+  .workspace-filter[open] { padding-bottom: 8px; }
+  .workspace-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0 12px; }
   .topic-list { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
   .topic-list a, .workspace-link { color: var(--accent); }
   .topic-list a { display: grid; align-content: center; min-height: 44px; text-decoration: none; padding: 5px 8px;
@@ -488,6 +498,7 @@
   .topic-list a[aria-current] { border-color: var(--accent); background: var(--panel2); color: var(--text); }
   .topic-list .unread { color: var(--ok); font-size: 12px; }
   .topic-list small { color: var(--muted); }
+  .topic-list .topic-draft { color: var(--accent); }
   .workspace-status:empty { display: none; }
   .workspace-status { padding: 6px 10px; overflow-wrap: anywhere; }
   .workspace-status.bad { color: var(--bad); }
@@ -525,10 +536,14 @@
   #topic-actions button { display: block; width: 100%; margin-bottom: 4px; text-align: left; }
   #topic-actions button:last-child { margin-bottom: 0; }
   #workspace-dialog { width: min(620px, calc(100% - 24px)); max-height: 88dvh; overflow-wrap: anywhere; }
-  #workspace-dialog:has(#topic-title-optional) {
+  #workspace-dialog:has(#topic-title-optional, .ideas-inbox) {
     inset-block: var(--chat-offset, 0px) calc(100% - var(--chat-height, 100dvh) - var(--chat-offset, 0px));
     max-height: calc(var(--chat-height, 100dvh) - 24px);
   }
+  #workspace-dialog:has(.ideas-inbox) { width: min(720px, calc(100% - 24px)); }
+  .ideas-inbox > .workspace-actions { margin-block: 10px; }
+  .ideas-list .memory-card { display: grid; gap: 4px; }
+  .ideas-list .memory-card .btn { justify-self: start; }
   #workspace-dialog h2 { margin: 0 0 8px; font-size: 19px; }
   #workspace-dialog p { margin: 8px 0; }
   #workspace-dialog .idea-check { width: fit-content; max-width: 100%; gap: 10px; cursor: pointer; }
@@ -584,10 +599,20 @@
   .memory-card, .trash-card { padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
   .memory-card p, .trash-card p { margin: 6px 0; white-space: pre-wrap; }
   .memory-card details { border-top: 1px solid var(--line); margin-top: 6px; }
+  :is(.memory-card, #workspace-dialog-body) > a.workspace-link { display: inline-flex; align-items: center; min-height: 44px; }
   #topic-back, #project-back { display: none; }
   #tab-chat:not(.project-available) :is(#project-plan, #project-memory) { display: none; }
   #topics-panel { border-right: 1px solid var(--line); }
-  #project-panel { border-left: 1px solid var(--line); }
+  #project-panel { width: min(100%, 960px); justify-self: center; padding: clamp(14px, 3vw, 32px); background: var(--bg); }
+  .project-materials-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    flex-wrap: wrap; }
+  .project-materials-head h2 { font-size: clamp(23px, 3vw, 32px); }
+  .project-materials-head p { margin: 4px 0 0; }
+  .project-materials-nav { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-block: 4px 12px;
+    border-bottom: 1px solid var(--line); }
+  #project-panel .project-materials-nav h3 { margin: 0 0 6px; }
+  #project-content > div { min-width: 0; }
+  .memory-card .memory-status { margin-block: 0 6px; color: var(--accent); }
   .plan-topics { margin-block: 10px; }
   .plan-topics .workspace-link { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
   #tab-chat.active.topics-inline { grid-template-columns: 244px minmax(0, 1fr); }
@@ -598,16 +623,9 @@
   #tab-chat.view-topics #topic-back {
     display: block; position: sticky; top: 0; z-index: 1; flex: none;
   }
-  @media (min-width: 1100px) {
-    #tab-chat.active.project-available:not(.project-closed) { grid-template-columns: minmax(0, 1fr) 320px; }
-    #tab-chat.active.project-available.topics-inline:not(.project-closed) { grid-template-columns: 244px minmax(0, 1fr) 320px; }
-    #tab-chat.project-available:not(.project-closed) #project-panel { display: flex; }
-  }
-  @media (max-width: 1099px) {
-    #tab-chat.view-project #project-panel, #tab-chat.view-project #project-back { display: flex; }
-    #tab-chat.active.view-project { grid-template-columns: minmax(0, 1fr); }
-    #tab-chat.view-project :is(#topics-panel, #chat-main) { display: none; }
-  }
+  #tab-chat.view-project #project-panel, #tab-chat.view-project #project-back { display: flex; }
+  #tab-chat.active.view-project { grid-template-columns: minmax(0, 1fr); }
+  #tab-chat.view-project :is(#topics-panel, #chat-main) { display: none; }
   @media (max-width: 839px) {
     #topics-panel, #project-panel { border: 0; }
     .workspace-head h2 { flex-basis: 100%; }
@@ -655,6 +673,7 @@
   .chat-short #chat-scroll { padding-block: 4px; min-height: 44px; }
   .chat-short #composer { gap: 4px; padding-block: 4px; }
   .chat-short #input { max-height: 68px; }
+  .chat-short #chat-main:has(.run-summary) #input { min-inline-size: 64px; }
   .chat-short #pending { padding-top: 0; }
   .chat-short .pending .thumb { height: 44px; }
   .chat-short .pending .thumb:not(.failed) { width: 44px; }
@@ -681,6 +700,7 @@
     .chat-short #run-forward { padding-inline: 4px; font-size: 13px; }
   }
   @media (min-width: 760px) {
+    .chat-short #chat-questions:has(#chat-question-links[hidden]) { flex-basis: auto; }
     .chat-short #chat-main:has(.run-summary) #chat-mode:not([hidden]) {
       display: flex; align-items: center; gap: 6px;
     }
@@ -1441,7 +1461,7 @@
     <aside id="topics-panel" class="workspace-panel" aria-label="Темы">
       <button id="topic-back" class="btn ghost" type="button">Назад к чату</button>
       <h2>Темы</h2>
-      <input id="topic-search" type="search" aria-label="Поиск по темам" placeholder="Поиск по темам">
+      <input id="topic-search" type="search" aria-label="Поиск по темам" placeholder="Темы и сообщения">
       <select id="topic-project" aria-label="Проект для тем"></select>
       <div class="workspace-actions">
         <button id="topic-new" class="btn" type="button">Новый чат</button>
@@ -1454,7 +1474,7 @@
     <div class="workspace-head">
       <h2 id="chat-title">Переписка</h2>
       <button id="topics-toggle" class="btn ghost" type="button" aria-controls="topics-panel" aria-expanded="false">Темы</button>
-      <button id="project-plan" class="btn ghost" type="button" aria-controls="project-panel">План проекта</button>
+      <button id="project-plan" class="btn ghost" type="button" aria-controls="project-panel">Материалы</button>
       <button id="project-memory" class="btn ghost" type="button" aria-controls="project-panel">Память</button>
       <details id="topic-actions"><summary aria-label="Действия темы">Действия темы</summary><div id="topic-menu"></div></details>
     </div>
@@ -1511,25 +1531,37 @@
       </div>
       <button id="chat-quote" class="btn ghost" type="button" hidden>Цитировать выделенное</button>
       <div id="steer-notice" class="workspace-status" role="status"></div>
-      <label class="attach"><svg class="pult-icon" aria-hidden="true"><use href="#icon-paperclip"></use></svg><input type="file" id="file-input" aria-label="Прикрепить картинку" accept="image/*" multiple></label>
+      <textarea id="input" rows="1" aria-label="Сообщение" placeholder="Сообщение" maxlength="20000" disabled></textarea>
+      <label class="attach" title="Прикрепить картинку"><svg class="pult-icon" aria-hidden="true"><use href="#icon-paperclip"></use></svg><input type="file" id="file-input" aria-label="Прикрепить картинку" accept="image/*" multiple></label>
       <button id="voice-mic" class="btn ghost" type="button" aria-label="Диктовать" aria-controls="voice-panel" aria-expanded="false" title="Диктовать" disabled><svg class="pult-icon" aria-hidden="true"><use href="#icon-mic"></use></svg></button>
-      <textarea id="input" rows="1" placeholder="Сообщение" maxlength="20000" disabled></textarea>
       <button class="btn" id="send-btn" type="submit">Отправить</button>
       <button class="btn hidden" id="steer-btn" type="button">Уточнить</button>
       <button class="btn stop hidden" id="stop-btn" type="button">Стоп</button>
     </form>
     </div>
     <aside id="project-panel" class="workspace-panel" aria-label="Рабочие материалы проекта">
-      <button id="project-back" class="btn ghost" type="button">Назад к чату</button>
-      <div class="workspace-actions" aria-label="Материалы проекта">
-        <button class="btn ghost" data-workspace="plan" type="button">План</button>
-        <button class="btn ghost" data-workspace="memory" type="button">Память проекта</button>
-        <button class="btn ghost" data-workspace="reports" type="button">Отчёты проекта</button>
-        <button id="project-ideas" class="btn ghost" type="button">Идеи</button>
-        <button id="project-releases" class="btn ghost" type="button">Релизы</button>
-        <button id="project-curator" class="btn ghost" type="button">Куратор</button>
-        <button id="project-collapse" class="btn ghost" type="button">Свернуть</button>
+      <div class="project-materials-head">
+        <div><h2 id="project-materials-title">Материалы проекта</h2><p id="project-materials-name" class="meta"></p></div>
+        <button id="project-back" class="btn ghost" type="button">Назад к чату</button>
       </div>
+      <nav class="project-materials-nav" aria-label="Разделы проекта">
+        <div>
+          <h3>Рабочие материалы</h3>
+          <div class="workspace-actions">
+            <button class="btn ghost" data-workspace="plan" type="button">План</button>
+            <button class="btn ghost" data-workspace="memory" type="button">Память проекта</button>
+            <button id="project-ideas" class="btn ghost" type="button">Идеи</button>
+            <button id="project-curator" class="btn ghost" type="button">Куратор</button>
+          </div>
+        </div>
+        <div>
+          <h3>Результаты</h3>
+          <div class="workspace-actions">
+            <button class="btn ghost" data-workspace="reports" type="button">Отчёты проекта</button>
+            <button id="project-releases" class="btn ghost" type="button">Релизы</button>
+          </div>
+        </div>
+      </nav>
       <div id="project-content"></div>
     </aside>
   </section>
@@ -2679,14 +2711,20 @@ const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.c
 const atChatEnd = () => scroller.clientHeight > 0 && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
 // Remember whether the reader was at the end before a width change reflows long messages.
 let followingChatEnd = false;
+function followChatEnd(follow) {
+  followingChatEnd = follow;
+  scroller.classList.toggle('follow-end', follow);
+}
 const toBottom = () => {
   if (!scroller.clientHeight) return;
-  followingChatEnd = true;
+  followChatEnd(true);
   scroller.scrollTop = scroller.scrollHeight;
 };
-new ResizeObserver(() => {
+const historySize = new ResizeObserver(() => {
   if (followingChatEnd) toBottom();
-}).observe(scroller);
+});
+historySize.observe(scroller);
+historySize.observe(msgs);
 // Measure before reflow, since the latest scroll event may still be pending.
 function resizeChatPanels(change) {
   const stick = atChatEnd();
@@ -3019,7 +3057,7 @@ let catalogError;
 let rightView = 'plan';
 let rightLoad = 0;
 const planChoices = new Map();
-const projectMedia = matchMedia('(min-width: 1100px)');
+let projectOpener;
 
 function action(text, handler, primary = false) {
   const b = el('button', primary ? 'btn' : 'btn ghost', text);
@@ -3038,6 +3076,14 @@ function labeled(label, node) {
   node.setAttribute('aria-label', label);
   field.append(el('span', '', label), node);
   return field;
+}
+
+function workspaceFilter(title, ...fields) {
+  const details = el('details', 'workspace-filter');
+  const content = el('div', 'workspace-filter-fields');
+  content.append(...fields);
+  details.append(el('summary', '', title), content);
+  return details;
 }
 
 function editor(tag, value = '', maxLength = 20000) {
@@ -3128,6 +3174,8 @@ function saveDraft(scope = selected) {
     edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest, version: draft.version,
     runRequest: draft.runRequest, queueRequest: draft.queueRequest, queueCancel: draft.queueCancel, recovered: draft.recovered,
     images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
+  const marker = $('draft-' + keyOf(scope));
+  if (marker) markTopicDraft(marker, draft.value?.trim() || draft.attachments.length);
 }
 
 function restoreComposer(scope) {
@@ -3149,12 +3197,14 @@ function preserveFocus() {
 
 function showChatMain(focus = true) {
   const hidden = workspace.matches('.view-topics, .view-project');
+  const atEnd = workspace.classList.contains('view-project') && followingChatEnd;
   workspace.classList.remove('view-topics', 'view-project', 'project-topics-only');
   syncTopics();
   autosize();
   if (!selected) return;
   const draft = stateFor(selected);
-  if (hidden && draft.top !== undefined) scroller.scrollTop = draft.top;
+  if (atEnd) toBottom();
+  else if (hidden && draft.top !== undefined) scroller.scrollTop = draft.top;
   if (focus && draft.edited) input.focus({ preventScroll: true });
   markRead(selected);
 }
@@ -3197,7 +3247,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   historyLoad++;
   selected = target;
   clearQuestions();
-  followingChatEnd = false;
+  followChatEnd(false);
   browseProject = target.projectId;
   $('topic-project').value = browseProject;
   displayedChat = null;
@@ -3233,7 +3283,6 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
       !workspace.matches('.view-topics, .view-project') && !topicModal.open)
     input.focus({ preventScroll: true });
   renderTopics();
-  if (projectMedia.matches && workspace.matches('.project-available:not(.project-closed)')) loadRight();
 }
 
 const openingRunChats = new Set();
@@ -4332,7 +4381,7 @@ input.addEventListener('focus', () => { if (selected) stateFor(selected).edited 
 input.addEventListener('select', () => saveDraft());
 scroller.addEventListener('scroll', () => {
   if (!scroller.clientHeight) return;
-  followingChatEnd = atChatEnd();
+  followChatEnd(atChatEnd());
   if (displayedChat) saveDraft();
 });
 
@@ -4589,8 +4638,8 @@ async function sendMessage(mode = displayedChat?.run ? 'discussion' : 'execute')
     }
   } catch (error) {
     if (current(scope)) {
-      chatNotice(displayedChat?.run && !error.status
-        ? 'Отправка не подтверждена. Проверьте связь и повторите с тем же текстом и снимками.'
+      chatNotice(!error.status
+        ? 'Отправка не подтверждена. Черновик сохранён. Проверьте связь и повторите с тем же текстом и снимками.'
         : error.message, true);
       if (error.status === 409) loadHistory({ scope });
       if ([409, 503].includes(error.status)) refreshChatQueue(scope);
@@ -4824,6 +4873,7 @@ function paintChatQueue(scope) {
     container.replaceChildren();
     container.hidden = !displayedChat || !(items.length || failed.length || draft.recovered.length);
     if (container.hidden) return;
+    container.append(el('h3', '', 'Очередь сообщений'));
     for (const row of items) {
       const card = shown.has(row.requestId) ? el('div', 'msg user') : bubble('user', row.text, row.createdAt, row.images);
       card.classList.add('queue-row');
@@ -7087,6 +7137,12 @@ async function loadCatalog(quiet = false) {
   }
 }
 
+function markTopicDraft(marker, hasDraft) {
+  marker.hidden = !hasDraft;
+  if (hasDraft) marker.parentElement.setAttribute('aria-describedby', marker.id);
+  else marker.parentElement.removeAttribute('aria-describedby');
+}
+
 function topicRow(topic) {
   const li = el('li');
   const a = chatLink(topic, topic.title, topic.messageId);
@@ -7095,6 +7151,13 @@ function topicRow(topic) {
   if (!a.hasAttribute('aria-current') && topic.activity && readSession('read:' + keyOf(topic), '') !== topic.activity)
     a.append(el('span', 'unread', 'Новые сообщения'));
   if (topic.snippet) a.append(el('small', '', topic.snippet));
+  const draftKey = keyOf(topic);
+  const draft = topicStates.get(draftKey) ?? readSession(draftKey, {});
+  const marker = el('small', 'topic-draft', 'Черновик');
+  marker.id = 'draft-' + draftKey;
+  a.setAttribute('aria-label', Array.from(a.childNodes, node => node.textContent).join(' '));
+  a.append(marker);
+  markTopicDraft(marker, draft.value?.trim() || (draft.attachments ?? draft.images)?.length);
   li.append(a);
   return li;
 }
@@ -7191,10 +7254,9 @@ for (const mode of ['archive', 'trash']) $('topic-' + mode).addEventListener('cl
   renderTopics();
 });
 
-// The shell and project materials share horizontal space with the conversation.
+// Leave space for the conversation and the topic list beside the desktop shell.
 function topicsFit() {
-  const materials = projectMedia.matches && workspace.matches('.project-available:not(.project-closed)');
-  return workspace.clientWidth >= (materials ? 1100 : 840);
+  return workspace.clientWidth >= 900;
 }
 
 function syncTopics() {
@@ -7479,32 +7541,41 @@ async function discardTopic(mode, { legacy = false } = {}) {
 
 /* ---------- Project materials ---------- */
 function openRight(view, options) {
-  preserveFocus();
-  rightView = view;
-  resizeChatPanels(() => {
-    workspace.classList.remove('project-closed', 'view-topics');
-    if (!projectMedia.matches) {
-      workspace.classList.add('view-project');
-      if (!topicModal.open) $('project-back').focus();
-    }
+  if (!workspace.classList.contains('view-project')) {
+    preserveFocus();
+    followChatEnd(atChatEnd());
+    projectOpener = $('chat-main').contains(document.activeElement) ? document.activeElement
+      : view === 'memory' ? $('project-memory') : $('project-plan');
+    workspace.classList.remove('view-topics');
+    workspace.classList.add('view-project');
     syncTopics();
-  });
+    $('project-panel').scrollTop = 0;
+    const focusBack = () => {
+      if (currentTab === 'chat' && workspace.classList.contains('view-project'))
+        $('project-back').focus({ preventScroll: true });
+    };
+    if (topicModal.open) topicModal.addEventListener('close', focusBack, { once: true });
+    else focusBack();
+  }
+  rightView = view;
   return loadRight(options);
 }
 
-$('project-back').addEventListener('click', () => showChatMain());
-$('project-collapse').addEventListener('click', () => {
-  workspace.classList.add('project-closed');
-  showChatMain();
+function closeProjectMaterials() {
+  showChatMain(false);
+  const opener = projectOpener?.getClientRects().length ? projectOpener : $('project-plan');
+  opener.focus({ preventScroll: true });
+}
+$('project-back').addEventListener('click', closeProjectMaterials);
+$('project-panel').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+  event.preventDefault();
+  closeProjectMaterials();
 });
 $('project-plan').addEventListener('click', () => openRight('plan'));
 $('project-memory').addEventListener('click', () => openRight('memory'));
 for (const button of workspace.querySelectorAll('[data-workspace]'))
   button.addEventListener('click', () => openRight(button.dataset.workspace));
-projectMedia.addEventListener('change', () => {
-  workspace.classList.remove('view-project');
-  syncTopics();
-});
 
 function openReleases(project) {
   releaseViewer(project, { el, api, action, dialog, modal: topicModal });
@@ -7719,7 +7790,7 @@ function showIdeaDialog(title, body, submitText, submit) {
 
 async function openIdeas(projectId = ideaScope) {
   ideaScope = projectId;
-  const view = el('div');
+  const view = el('div', 'ideas-inbox');
   showIdeaDialog('Входящие идеи', [view]);
   $('workspace-dialog-actions').firstElementChild.textContent = 'Закрыть';
   status(view, 'Загружаю идеи…');
@@ -7740,9 +7811,11 @@ async function openIdeas(projectId = ideaScope) {
     note.setAttribute('role', 'status');
     list.tabIndex = 0;
     list.setAttribute('aria-label', 'Список идей');
-    view.replaceChildren(labeled('Проект идей', project), labeled('Поиск по тексту', search),
-      labeled('Фильтр по тегу', tag), ideaCheck('Архив', archived),
+    const filterDetails = workspaceFilter('Теги и архив', labeled('Фильтр по тегу', tag), ideaCheck('Архив', archived));
+    filterDetails.open = Boolean(tag.value || archived.checked);
+    view.replaceChildren(
       ideaActions(action('Новая идея', () => ideaCapture({ projectId }), true), action('Обновить', () => load())),
+      labeled('Проект идей', project), labeled('Поиск по тексту', search), filterDetails,
       note, list);
     let request = 0;
     let timer;
@@ -8040,6 +8113,9 @@ async function loadRight(options) {
   const panel = $('project-content');
   const scope = selected;
   const project = catalog.find(p => p.projectId === scope?.projectId && p.projectId !== 'general');
+  $('project-materials-title').textContent = { plan: 'Материалы проекта', memory: 'Память проекта',
+    reports: 'Отчёты проекта' }[rightView];
+  $('project-materials-name').textContent = project?.name ?? '';
   for (const button of workspace.querySelectorAll('[data-workspace]'))
     button.setAttribute('aria-pressed', String(button.dataset.workspace === rightView));
   if (!project) {
@@ -8047,9 +8123,8 @@ async function loadRight(options) {
     return;
   }
   const active = () => request === rightLoad && current(scope);
-  const title = el('h2', '', project.name);
   const content = el('div');
-  panel.replaceChildren(title, content);
+  panel.replaceChildren(content);
   if (rightView === 'memory') return openMemory(content, project, options);
   content.append(el('p', 'meta', 'Загрузка…'));
   try {
@@ -8186,8 +8261,10 @@ function openMemory(node, project, options = {}) {
   const tools = el('div', 'workspace-actions');
   const message = el('p', 'workspace-status');
   message.setAttribute('role', 'status');
-  node.append(labeled('Область памяти', scope), labeled('Поиск в памяти', q), labeled('Тип', type),
-    labeled('Статус', state), tools, message, cards);
+  const filters = workspaceFilter('Тип, статус и область', labeled('Область памяти', scope),
+    labeled('Тип', type), labeled('Статус', state));
+  filters.open = scope.value !== 'project';
+  node.append(labeled('Поиск в памяти', q), filters, tools, message, cards);
   let request = 0;
   let id = options.id;
   let timer;
@@ -8232,8 +8309,10 @@ function openMemory(node, project, options = {}) {
         tools.append(action('Предпросмотр импорта', () => previewImport(address, version, refresh)));
       for (const card of data.cards) {
         const node = el('article', 'memory-card');
-        node.append(el('strong', '', card.topic), el('p', '', card.text),
-          el('p', 'meta', memoryStatuses[card.status]), el('p', 'meta', memoryTypes[card.type]),
+        const label = el('p', 'meta memory-status');
+        label.append(el('span', '', memoryStatuses[card.status]), ' · ' + memoryTypes[card.type]);
+        node.append(label,
+          el('strong', '', card.topic), el('p', '', card.text),
           memorySource(card.source, card.sourceState.available));
         if (card.sourceState.changed || card.gitState?.changed || card.gitState?.pending) {
           node.append(el('p', 'bad', card.sourceState.changed ? 'Источник изменился' : 'Версии правила различаются'));

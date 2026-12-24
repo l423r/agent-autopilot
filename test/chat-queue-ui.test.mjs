@@ -209,6 +209,9 @@ test('причина квоты сменяется активным ответо
   assert.ok(queue.height >= 44 && queue.x + queue.width <= steer.x && steer.x + steer.width <= stop.x);
   await button(page, 'В очередь').click();
   await queued(page, 'Позиция 1 · В этой теме уже идёт ответ.').waitFor();
+  await page.getByRole('region', { name: 'Очередь сообщений' })
+    .getByRole('heading', { name: 'Очередь сообщений' }).waitFor();
+  await screenshot(page, 'queue-keyboard-360');
   assert.equal(await button(page, 'Уточнить').count(), 1);
   assert.equal(await button(page, 'Стоп').isEnabled(), true);
   await button(page, 'Отменить ожидание').click();

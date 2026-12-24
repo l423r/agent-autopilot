@@ -126,7 +126,7 @@ test('Chromium opens read-only releases via project menu and card with retry and
     const click = node => mobile ? node.tap() : node.press('Enter');
     await page.goto(url + '?' + new URLSearchParams({ projectId, chatId }));
     await page.locator('#input').fill('Черновик');
-    if (mobile) await page.locator('#project-plan').tap();
+    await page.locator('#project-plan').click();
     await page.route('**/api/control/releases?*', route => route.fulfill({ status: 503, json: { error: 'Нет связи' } }), { times: 1 });
     const modal = page.getByRole('dialog', { name: /Релизы/ });
     await click(page.locator('#project-panel').getByRole('button', { name: 'Релизы' }));
@@ -138,7 +138,7 @@ test('Chromium opens read-only releases via project menu and card with retry and
     assert.equal(await modal.getByRole('button', { name: /Выложить|Откатить/ }).count(), 0);
     assert.ok(await modal.evaluate(node => node.scrollWidth <= node.clientWidth));
     await page.keyboard.press('Escape');
-    if (mobile) await page.locator('#project-back').tap();
+    await page.locator('#project-back').click();
     assert.equal(await page.locator('#input').inputValue(), 'Черновик');
     await page.goto(url + '#tab=plan');
     const card = page.locator('#projects .project').last();

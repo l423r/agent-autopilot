@@ -247,7 +247,7 @@ test('project panel opens the exact plan and linked chat, returns to the draft o
     const select = page.getByLabel('План проекта', { exact: true });
     const panel = page.locator('#project-panel');
     const open = async () => {
-      if (mobile) await page.locator('#project-plan').tap();
+      await page.locator('#project-plan').click();
       await select.selectOption(cfg.planPath);
     };
     await page.goto(address(b));
@@ -363,7 +363,7 @@ test('curator dialog preserves the draft and opens from project cards, keyboard 
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url + '?' + new URLSearchParams({ projectId: a.projectId, chatId: a.chatId }));
     await page.locator('#input').fill('Черновик');
-    if (mobile) await page.locator('#project-plan').tap();
+    await page.locator('#project-plan').click();
     const click = async button => mobile ? button.tap() : button.press('Enter');
     const open = page.locator('#project-panel').getByRole('button', { name: 'Куратор', exact: true });
     const modal = page.getByRole('dialog', { name: /Куратор/ });
@@ -391,7 +391,7 @@ test('curator dialog preserves the draft and opens from project cards, keyboard 
     await click(stop);
     await modal.getByText('Остановлен владельцем', { exact: true }).first().waitFor();
     await page.keyboard.press('Escape');
-    if (mobile) await page.locator('#project-back').tap();
+    await page.locator('#project-back').click();
     assert.equal(await page.locator('#input').inputValue(), 'Черновик');
     await page.goto(url + '#tab=plan');
     const card = page.locator('#projects .project').first();
