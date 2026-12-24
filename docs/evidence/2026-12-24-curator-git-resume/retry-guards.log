@@ -1,0 +1,73 @@
+Thu Dec 24 12:31:56 UTC 2026
+93c713c1c25c25782f7d3e5a6873ad55bbfafcab
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='changed plan after|second ahead|old snapshot|owner review|confirmed receipt' test/curator-git-resume.test.mjs
+ M lib/git-recovery.mjs
+ M lib/queue.mjs
+ M lib/system-curator-recovery.mjs
+ M lib/worker-snapshot.mjs
+?? test/curator-git-resume.test.mjs
+d671db9190d3effbaffc89eade1b76bf9069e148f850f3ad26ce870a80afbe96  lib/git-recovery.mjs
+20a91a5071c85dc13950e2a7a6f08963ea5fd0bb9870389065167f61ca31773d  lib/queue.mjs
+08365c35d7c8a1e3a78818c44542769738c96cd731083f20b31c239c7316b03b  lib/system-curator-recovery.mjs
+824a56c05c7faa57cac2b3d478ad8071c543a35ced25c86c7ae2a5b69dc844dc  lib/worker-snapshot.mjs
+a60f83b2c9bbf9940cf1697f27afe2e9adf9dae43d9935ef6ba6181b1aed44f6  test/curator-git-resume.test.mjs
+TAP version 13
+# Subtest: second ahead on the requeued task cannot cause another send or automatic retry
+ok 1 - second ahead on the requeued task cannot cause another send or automatic retry
+  ---
+  duration_ms: 7542.88933
+  type: 'test'
+  ...
+# Subtest: changed plan after atomic retry and before assignment cannot turn it into a deployment
+ok 2 - changed plan after atomic retry and before assignment cannot turn it into a deployment
+  ---
+  duration_ms: 6926.566778
+  type: 'test'
+  ...
+# Subtest: confirmed receipt never authorizes a send or release after upstream moves
+ok 3 - confirmed receipt never authorizes a send or release after upstream moves
+  ---
+  duration_ms: 6280.84408
+  type: 'test'
+  ...
+# Subtest: old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+ok 4 - old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+  ---
+  duration_ms: 12010.680424
+  type: 'test'
+  ...
+# Subtest: owner review and stale version supersede a wake without granting retry
+not ok 5 - owner review and stale version supersede a wake without granting retry
+  ---
+  duration_ms: 7501.327793
+  type: 'test'
+  location: '/var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:157:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    3 !== 2
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:167:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40681.247562
+exit=1

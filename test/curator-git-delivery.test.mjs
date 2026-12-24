@@ -54,6 +54,14 @@ test('question cannot hide ahead, wake contains only an id even while another pr
   assert.equal(f.tip(), f.base);
 });
 
+// A second tick can now authorize an assignment. Keep the delivery
+// regressions isolated by exhausting the account after the first tick.
+function limitAccount(f) {
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+    s.accounts.accountLimits = { local: new Date(Date.now() + 60000).toISOString() };
+  });
+}
+
 test('only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree', async t => {
   const f = await setup(t);
   const { blocked, question } = f;
@@ -69,6 +77,7 @@ test('only the dispatcher confirms the exact SHA once and preserves the block, q
   assert.equal(d.base, f.base);
   assert.equal(d.tip, blocked.revision);
   assert.deepEqual(d.transfers, [question.runId]);
+  limitAccount(f);
   f.observe();
   await f.start('once').success();
   assert.deepEqual(f.receipt(), d);
@@ -205,6 +214,7 @@ for (const [mode, attempts, failure] of [
   if (mode === 'unavailable') assert.equal(count, 2);
   if (mode === 'unknown') assert.equal(count, 2);
   f.put('mode', 'ok');
+  limitAccount(f);
   f.observe();
   await f.start('once').success();
   if (mode !== 'crash') assert.equal(probes(), count);

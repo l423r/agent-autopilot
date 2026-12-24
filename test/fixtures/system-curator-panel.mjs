@@ -4,14 +4,14 @@ import { startServer } from '../../web/server.mjs';
 import { caddy, caddyOrigin } from './caddy.mjs';
 import { fixture } from './parallel.mjs';
 
-export async function panel(t, { desktop = false, names = ['a', 'b'], recovery = false, serverOptions } = {}) {
-  const f = fixture(t, names, { workers: { count: 1 } });
+export async function panel(t, { desktop = false, names = ['a', 'b'], recovery = false, serverOptions, instance } = {}) {
+  const f = instance ?? fixture(t, names, { workers: { count: 1 } });
   // Unix socket path length also limits the name of the fixture directory.
   const socketDir = mkdtempSync(join(process.cwd(), '.sc-'));
   t.after(() => rmSync(socketDir, { recursive: true, force: true }));
   const socket = join(socketDir, 'proxy.sock');
   const origin = await caddyOrigin();
-  f.cfg.systemCurator = { recovery, owner: 'owner', proxySocket: socket, proxyOrigin: origin };
+  f.cfg.systemCurator = { ...f.cfg.systemCurator, recovery, owner: 'owner', proxySocket: socket, proxyOrigin: origin };
   if (desktop) f.cfg.desktop = { enabled: true, origin: 'https://panel.test',
     socket: join(socketDir, 'desktop.sock'), acl: [{ subject: 'guest', projectDir: f.cfg.projectDir, role: 'owner' }] };
   const tcp = await startServer(f.cfg, { ...serverOptions, port: 0, codexBin: '/bin/false', claudeBin: '/bin/false' });

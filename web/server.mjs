@@ -406,7 +406,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         const view = overview(currentPolicy(), {
           reports: overviewReports, chats: chats.activity, filter: Object.fromEntries(query),
           ...(owner && { systemCurator: (plans, filtered) => {
-            try { return systemCuratorOverview(systemCuratorStatus({ stateDir: cfg.stateDir, systemCurator: owner }), plans, filtered); }
+            try { return systemCuratorOverview(systemCuratorStatus({ ...currentPolicy(), systemCurator: owner }), plans, filtered); }
             catch { return { unavailable: true }; }
           } }),
         });
@@ -416,7 +416,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       }
     },
     'GET /api/system-curator/journal': (req, res) => {
-      try { return sendJson(res, 200, { entries: systemCuratorJournal(readSystemCuratorJournal(cfg)) }); }
+      try { return sendJson(res, 200, { entries: systemCuratorJournal(readSystemCuratorJournal(currentPolicy())) }); }
       catch { return sendJson(res, 503, { error: 'Журнал Системного Куратора недоступен' }); }
     },
     'POST /api/system-curator/mode': async (req, res, owner, confirmOwner) => {
@@ -480,11 +480,13 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     },
 
     'GET /api/workers': (req, res) => sendJson(res, 200, workerContext(currentPolicy())),
-    'POST /api/workers/command': async (req, res) => {
+    'POST /api/workers/command': async (req, res, owner, confirmOwner) => {
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
         return sendJson(res, 415, { error: 'Нужен запрос application/json' });
       const command = await readJson(req);
-      sendJson(res, 200, controlWorkers(command?.type === 'settings' ? currentPolicy() : cfg, command));
+      sendJson(res, 200, controlWorkers(command?.type === 'settings' ? currentPolicy() : cfg, command, {
+        confirmOwner: () => !!confirmOwner() && req.headers.origin === proxyConfig.proxyOrigin,
+      }));
     },
     'GET /api/queue': (req, res) => sendJson(res, 200, queueView()),
     'POST /api/queue/up': (req, res) => queueEdit(req, res, moveUp, 'up'),

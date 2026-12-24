@@ -11,6 +11,7 @@ import { withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
 import { evaluateSystemCurator, readSystemSnapshot } from '../lib/system-curator.mjs';
 import { createHostMonitor, sampleHost, workerPaths, workerSettings } from '../lib/worker-budget.mjs';
 import { loadWorkerState } from '../lib/worker-state.mjs';
+import { gitNotice, gitOutcomes } from '../lib/system-curator-git.mjs';
 import { notify } from '../lib/notify.mjs';
 
 const minute = 60_000;
@@ -140,13 +141,25 @@ function view(state, now) {
     incidents: state.incidents, recovery: state.recovery, lastAction: state.lastAction };
 }
 
+// The last observer snapshot remains usable if the dispatcher file is missing
+// or unreadable. A damaged receipt cannot produce a recovery notice.
+function recentGit(cfg, now) {
+  try { return gitOutcomes(cfg, loadWorkerState(cfg.stateDir), now); }
+  catch { return []; }
+}
+
 export function systemCuratorStatus(cfg, now = Date.now()) {
-  return { ...view(load(directory(cfg)), now), recoveryEnabled: cfg.systemCurator?.recovery === true };
+  const gitRecovery = recentGit(cfg, now).at(-1)?.entry;
+  return { ...view(load(directory(cfg)), now), recoveryEnabled: cfg.systemCurator?.recovery === true,
+    ...(gitRecovery && { gitRecovery }) };
 }
 
 export function readSystemCuratorJournal(cfg) {
   const now = Date.now();
-  return load(directory(cfg)).journal.filter(entry => entry?.at <= now && now - entry.at < 7 * 86400_000).slice(-128);
+  const journal = load(directory(cfg)).journal.filter(entry => entry?.at <= now && now - entry.at < 7 * 86400_000
+    && entry.action !== 'git-recovery');
+  const git = recentGit(cfg, now).map(row => row.entry);
+  return journal.concat(git).sort((a, b) => a.at - b.at).slice(-128);
 }
 
 export function setSystemCuratorEnabled(cfg, enabled, version) {
@@ -283,7 +296,7 @@ const incidentText = {
   'critical-memory': 'Недостаточно памяти для работы очереди.',
 };
 
-function notificationChanges(state, messages) {
+function notificationChanges(cfg, state, workers, messages) {
   const { observation, recovery } = state;
   if (observation.reason === 'paused') return state;
   const active = new Map();
@@ -299,6 +312,20 @@ function notificationChanges(state, messages) {
     }
   }
   const open = new Set(state.notified ?? []);
+  // Keep the claim independently of the rolling journal. Never repeat an
+  // ambiguous delivery, or emit a second generic alert for the same hold.
+  const gitNotified = {};
+  for (const [id, at] of Object.entries(state.gitNotified ?? {})) {
+    if (state.lastAt - at < 7 * 86400_000) gitNotified[id] = at;
+  }
+  for (const { id, entry } of gitOutcomes(cfg, workers, state.lastAt)) {
+    if (!Object.hasOwn(gitNotified, id)) {
+      messages.push(gitNotice(cfg, entry));
+      gitNotified[id] = entry.at;
+      open.delete(entry.planId);
+    }
+    if (workers.blocks[entry.planId] === id) active.delete(entry.planId);
+  }
   // A stale snapshot or a pause cannot prove that the underlying issue cleared.
   if (!state.stale && observation.action !== 'diagnose') {
     const paused = new Set(observation.projects.filter(p => p.reason === 'paused').map(p => p.planId));
@@ -319,7 +346,7 @@ function notificationChanges(state, messages) {
     messages.push({ title: 'Системный Куратор: требуется вмешательство',
       message: (incidentText[reason] ?? 'Нужна проверка очереди.') + ' Подробности на Обзоре.', tags: 'warning', priority: 4 });
   }
-  return { ...state, notified: [...open] };
+  return { ...state, notified: [...open], gitNotified };
 }
 
 function runTick(cfg, { now = Date.now(), dryRun = false, ...options } = {}, messages) {
@@ -328,7 +355,7 @@ function runTick(cfg, { now = Date.now(), dryRun = false, ...options } = {}, mes
     const inputs = { now, ...options };
     const first = observe(cfg, state, inputs);
     const next = dryRun || cfg.systemCurator?.recovery !== true ? first.state : recover(cfg, state, first, inputs);
-    return !dryRun && messages && cfg.ntfyTopic ? notificationChanges(next, messages) : next;
+    return !dryRun && messages && cfg.ntfyTopic ? notificationChanges(cfg, next, first.snapshot?.workers, messages) : next;
   };
   if (!dryRun) return view(locked(cfg, check), now);
   const saved = load(directory(cfg));

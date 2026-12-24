@@ -16,6 +16,7 @@ export function systemCuratorOverview(status, plans, filtered) {
     projects.push({ ...plan.ref, reason: code(row.reason), action: code(row.action),
       taskId: typeof row.taskId === 'string' && /^Task \d+$/.test(row.taskId) ? row.taskId : null });
   }
+  const git = status.gitRecovery;
   const last = status.lastAction;
   const lastPlan = plans.get(last?.planId);
   return {
@@ -28,6 +29,7 @@ export function systemCuratorOverview(status, plans, filtered) {
     recovery: !filtered ? code(status.recovery?.reason) : null,
     projects,
     lastAction: last && (!filtered || lastPlan) ? actionView(last, lastPlan) : null,
+    ...(git && plans.has(git.planId) && { gitRecovery: systemCuratorJournal([git])[0] }),
     journal: 'api/system-curator/journal',
   };
 }
@@ -37,6 +39,8 @@ export function systemCuratorJournal(entries) {
     ...(entry.action ? { action: code(entry.action), result: code(entry.result) } : {
       reason: code(entry.reason), stale: entry.stale === true, incidents: Number.isSafeInteger(entry.incidents) ? entry.incidents : 0,
     }),
+    ...(entry.action === 'git-recovery' && { reason: code(entry.reason), project: entry.project, planId: entry.planId,
+      taskId: entry.taskId, message: entry.message, href: entry.href }),
     at: new Date(entry.at).toISOString(),
   }));
 }

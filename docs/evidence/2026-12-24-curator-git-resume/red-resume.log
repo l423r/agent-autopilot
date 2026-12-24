@@ -1,0 +1,42 @@
+Thu Dec 24 12:28:34 UTC 2026
+93c713c1c25c25782f7d3e5a6873ad55bbfafcab
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test test/curator-git-resume.test.mjs
+?? test/curator-git-resume.test.mjs
+f709a5f45dfbc59f2c1530098c6fbd888c7086bc8abff59cca9343d05f4627c4  test/curator-git-resume.test.mjs
+TAP version 13
+# Subtest: restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+not ok 1 - restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+  ---
+  duration_ms: 4751.318673
+  type: 'test'
+  location: '/var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    confirmed ahead still blocks Task 8
+    + actual - expected
+
+    + 'a6162b73-d6fe-421e-b33c-8934ea187a72'
+    - undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'a6162b73-d6fe-421e-b33c-8934ea187a72'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:41:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5125.546643
+exit=1

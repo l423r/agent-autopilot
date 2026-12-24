@@ -1,0 +1,80 @@
+Thu Dec 24 12:30:28 UTC 2026
+93c713c1c25c25782f7d3e5a6873ad55bbfafcab
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='second ahead|changed plan after|interruption between' test/curator-git-resume.test.mjs
+ M lib/git-recovery.mjs
+ M lib/queue.mjs
+ M lib/system-curator-recovery.mjs
+ M lib/worker-snapshot.mjs
+?? test/curator-git-resume.test.mjs
+82df403cb5745e8f161a054b989452fe09746dd382f90832a8dffe54dc15570f  lib/git-recovery.mjs
+15bdc9e2441b4ba0dc42c438144315b0f791a4b7bc735a70510f5cc1c7534fdd  lib/queue.mjs
+08365c35d7c8a1e3a78818c44542769738c96cd731083f20b31c239c7316b03b  lib/system-curator-recovery.mjs
+8fa165d8ffd671bb5ec99a9e9ed5a1f0b6738c487fbcae8800b6af21bcce6bd4  lib/worker-snapshot.mjs
+60de34e9db2995dc301afd8aa8115deabe6fc262328d5f74b2b5f446652b12ab  test/curator-git-resume.test.mjs
+TAP version 13
+# Subtest: interruption between review and retry rolls back both, restart cannot grant the same retry twice
+ok 1 - interruption between review and retry rolls back both, restart cannot grant the same retry twice
+  ---
+  duration_ms: 8186.668912
+  type: 'test'
+  ...
+# Subtest: second ahead on the requeued task cannot cause another send or automatic retry
+not ok 2 - second ahead on the requeued task cannot cause another send or automatic retry
+  ---
+  duration_ms: 8627.257307
+  type: 'test'
+  location: '/var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:82:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    replayed delivery after another block
+    + actual - expected
+
+    + '6f42513e469c8049d508baf23d15cc2d88169897'
+    - '9709042bb32a67389a99d955a0a4fd3df2afc349'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '9709042bb32a67389a99d955a0a4fd3df2afc349'
+  actual: '6f42513e469c8049d508baf23d15cc2d88169897'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:91:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: changed plan after atomic retry and before assignment cannot turn it into a deployment
+not ok 3 - changed plan after atomic retry and before assignment cannot turn it into a deployment
+  ---
+  duration_ms: 7076.009476
+  type: 'test'
+  location: '/var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:98:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    3 !== 2
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-c3523bbf-5efa-41ce-94b8-ded90234b04c/test/curator-git-resume.test.mjs:104:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 1
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24284.063976
+exit=1

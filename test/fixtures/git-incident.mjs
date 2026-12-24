@@ -15,7 +15,7 @@ printf '\\211PNG\\015\\012\\032\\012\\000' > docs/evidence/chat/topic.png`;
 
 // Use three independent queue entries. The intake adds a new plan, the
 // question belongs to chats, and the next reservation is for a third plan.
-export async function incident(t, action = report, { split = false, foreign = false, staged, resource } = {}) {
+export async function incident(t, action = report, { split = false, foreign = false, staged, resource, work = 'Work' } = {}) {
   const f = fixture(t, ['a'], { pushAfterTask: true });
   const dir = f.path('a');
   const project = f.cfg.projects[0];
@@ -25,7 +25,7 @@ export async function incident(t, action = report, { split = false, foreign = fa
   f.put('config.json', JSON.stringify(f.cfg));
   f.put('a/plan.md', chat);
   writeFileSync(f.path('a/progress.md'), 'before\n');
-  writeFileSync(f.path('a/other.md'), '### Task 8: Other\n- [ ] Work\n');
+  writeFileSync(f.path('a/other.md'), `### Task 8: Other\n- [ ] ${work}\n`);
   git(dir, 'add', '.');
   git(dir, 'commit', '-qm', 'dd04d02');
   const bare = f.connect('a');

@@ -7946,13 +7946,20 @@ function renderSystemMonitor(status) {
     if (project.plan && project.taskId) row.append(' · ', overviewLink(project.taskId, overviewPlanHash(project), 'arrow-right', 'text', true));
     card.append(row);
   }
+  const git = status.gitRecovery;
+  if (git) {
+    const result = el('p', 'overview-meta', git.project + ' · ');
+    result.append(overviewLink(git.taskId, git.href, 'arrow-right', 'text', true), ' · ', overviewWhen(git.at),
+      el('br'), git.message);
+    card.append(result);
+  }
   const last = status.lastAction;
   if (last) {
     const result = el('p', 'overview-meta');
     result.append(timed(systemActions[last.action] ?? 'Действие', last.at),
       systemResults[last.result] ?? 'Результат неизвестен');
     card.append(result);
-  } else card.append(el('p', 'overview-meta', 'Действий пока не было'));
+  } else if (!git) card.append(el('p', 'overview-meta', 'Действий пока не было'));
   const controls = el('div', 'overview-actions');
   const journal = el('a', 'overview-button text', 'Журнал Системного Куратора');
   journal.href = status.journal;

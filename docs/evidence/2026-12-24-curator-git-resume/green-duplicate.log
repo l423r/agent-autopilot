@@ -1,0 +1,70 @@
+Thu Dec 24 12:38:50 UTC 2026
+93c713c1c25c25782f7d3e5a6873ad55bbfafcab
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='another project|saved owner decision|second ahead|interruption between' test/curator-git-resume.test.mjs
+ M lib/git-recovery.mjs
+ M lib/queue.mjs
+ M lib/system-curator-recovery.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-state.mjs
+ M scripts/system-curator.mjs
+ M test/curator-git-delivery.test.mjs
+ M test/fixtures/git-incident.mjs
+ M test/fixtures/system-curator-panel.mjs
+ M web/index.html
+ M web/server.mjs
+ M web/system-curator.mjs
+?? lib/system-curator-git.mjs
+?? test/curator-git-resume.test.mjs
+a7da2bc175c061bfd7ac3b5eea0ac7fbfbaa2e091aa437a8e9532e8d4036972a  lib/git-recovery.mjs
+20a91a5071c85dc13950e2a7a6f08963ea5fd0bb9870389065167f61ca31773d  lib/queue.mjs
+356fd01dce5f17d9d765d02bb6b1d49b235b738dcea9775bef52a7aede21cb7c  lib/system-curator-git.mjs
+08365c35d7c8a1e3a78818c44542769738c96cd731083f20b31c239c7316b03b  lib/system-curator-recovery.mjs
+6e5da7d25a38b4c9b44774b04c17e352cd84db6fc8ba246e2a340c15ffcb8064  lib/worker-controls.mjs
+9e369202fa529325eaf272654a5723d9dcff1baffff4562cdb1c3528742df574  lib/worker-snapshot.mjs
+8931d7f6fe71d03aa6ef3a3a769a4d97d960adb88a0cb769e5329c3f8845fd44  lib/worker-state.mjs
+d19356890d0b0553ccfbd9e403b12c2450089e0eeed94ef8666c4ae626fe64e0  scripts/system-curator.mjs
+9a5a3354df9d53197d377b92bcc9edc3a0cd5ace6f7ffedf5566b55e62518e5b  test/curator-git-delivery.test.mjs
+8705419a855971b2091a5699c3debaab83d4fd37e66116dcfedb61ca4c6366e6  test/curator-git-resume.test.mjs
+62ff2b92b44c211eb02c100099441240ccf8e97ae7ad82039803d20a87090fae  test/fixtures/git-incident.mjs
+0b3a08c9bc4ea85531925cbf60eba068619add6c41f1ebeeb1cf27568b9aaf91  test/fixtures/system-curator-panel.mjs
+5859f0a086f593250739d1a2feb71c1bb3e2411a8937e92e3058c9b84ca2c4d6  web/index.html
+e9cbfde380025839f93a0549843b0c0ad548ac58bbb0fb2e394ab8bf6c5d6a1d  web/server.mjs
+7cc8044dc83b0194228a268835c99e9ddad24416e1e634529be48728322b6fb9  web/system-curator.mjs
+TAP version 13
+# Subtest: interruption between review and retry rolls back both, restart cannot grant the same retry twice
+ok 1 - interruption between review and retry rolls back both, restart cannot grant the same retry twice
+  ---
+  duration_ms: 9538.431642
+  type: 'test'
+  ...
+# Subtest: second ahead on the requeued task cannot cause another send or automatic retry
+ok 2 - second ahead on the requeued task cannot cause another send or automatic retry
+  ---
+  duration_ms: 9557.688202
+  type: 'test'
+  ...
+# Subtest: another project keeps its hold and an assigned retry receipt cannot be consumed twice
+ok 3 - another project keeps its hold and an assigned retry receipt cannot be consumed twice
+  ---
+  duration_ms: 8400.388691
+  type: 'test'
+  ...
+# Subtest: a saved owner decision on the affected task requires manual review
+ok 4 - a saved owner decision on the affected task requires manual review
+  ---
+  duration_ms: 6963.271842
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35108.994734
+exit=0

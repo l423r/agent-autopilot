@@ -1,0 +1,48 @@
+Thu Dec 24 12:32:55 UTC 2026
+93c713c1c25c25782f7d3e5a6873ad55bbfafcab
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test --test-name-pattern='owner review|exclusive task|restart from' test/curator-git-resume.test.mjs
+ M lib/git-recovery.mjs
+ M lib/queue.mjs
+ M lib/system-curator-recovery.mjs
+ M lib/worker-snapshot.mjs
+ M test/curator-git-delivery.test.mjs
+ M test/fixtures/git-incident.mjs
+?? test/curator-git-resume.test.mjs
+d671db9190d3effbaffc89eade1b76bf9069e148f850f3ad26ce870a80afbe96  lib/git-recovery.mjs
+20a91a5071c85dc13950e2a7a6f08963ea5fd0bb9870389065167f61ca31773d  lib/queue.mjs
+08365c35d7c8a1e3a78818c44542769738c96cd731083f20b31c239c7316b03b  lib/system-curator-recovery.mjs
+824a56c05c7faa57cac2b3d478ad8071c543a35ced25c86c7ae2a5b69dc844dc  lib/worker-snapshot.mjs
+9a5a3354df9d53197d377b92bcc9edc3a0cd5ace6f7ffedf5566b55e62518e5b  test/curator-git-delivery.test.mjs
+7b28adaf75fa28da50f1d96e6a4738a5d1e09ec75b6bc9892caac078235eb585  test/curator-git-resume.test.mjs
+62ff2b92b44c211eb02c100099441240ccf8e97ae7ad82039803d20a87090fae  test/fixtures/git-incident.mjs
+TAP version 13
+# Subtest: restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+ok 1 - restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+  ---
+  duration_ms: 7140.185509
+  type: 'test'
+  ...
+# Subtest: owner review and stale version supersede a wake without granting retry
+ok 2 - owner review and stale version supersede a wake without granting retry
+  ---
+  duration_ms: 6418.408623
+  type: 'test'
+  ...
+# Subtest: exclusive task cannot opt into automatic retry through plan text
+ok 3 - exclusive task cannot opt into automatic retry through plan text
+  ---
+  duration_ms: 5512.790786
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19540.877446
+exit=0

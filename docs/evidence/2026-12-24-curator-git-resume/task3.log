@@ -1,0 +1,316 @@
+Thu Dec 24 12:39:32 UTC 2026
+93c713c1c25c25782f7d3e5a6873ad55bbfafcab
+v22.23.3
+git version 2.43.0
+TMPDIR=/var/tmp TZ=UTC node --test test/curator-git-resume.test.mjs test/worker-state.test.mjs test/system-curator-web.test.mjs
+ M lib/git-recovery.mjs
+ M lib/queue.mjs
+ M lib/system-curator-recovery.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-state.mjs
+ M scripts/system-curator.mjs
+ M test/curator-git-delivery.test.mjs
+ M test/fixtures/git-incident.mjs
+ M test/fixtures/system-curator-panel.mjs
+ M web/index.html
+ M web/server.mjs
+ M web/system-curator.mjs
+?? lib/system-curator-git.mjs
+?? test/curator-git-resume.test.mjs
+a7da2bc175c061bfd7ac3b5eea0ac7fbfbaa2e091aa437a8e9532e8d4036972a  lib/git-recovery.mjs
+20a91a5071c85dc13950e2a7a6f08963ea5fd0bb9870389065167f61ca31773d  lib/queue.mjs
+356fd01dce5f17d9d765d02bb6b1d49b235b738dcea9775bef52a7aede21cb7c  lib/system-curator-git.mjs
+08365c35d7c8a1e3a78818c44542769738c96cd731083f20b31c239c7316b03b  lib/system-curator-recovery.mjs
+6e5da7d25a38b4c9b44774b04c17e352cd84db6fc8ba246e2a340c15ffcb8064  lib/worker-controls.mjs
+9e369202fa529325eaf272654a5723d9dcff1baffff4562cdb1c3528742df574  lib/worker-snapshot.mjs
+8931d7f6fe71d03aa6ef3a3a769a4d97d960adb88a0cb769e5329c3f8845fd44  lib/worker-state.mjs
+d19356890d0b0553ccfbd9e403b12c2450089e0eeed94ef8666c4ae626fe64e0  scripts/system-curator.mjs
+9a5a3354df9d53197d377b92bcc9edc3a0cd5ace6f7ffedf5566b55e62518e5b  test/curator-git-delivery.test.mjs
+8705419a855971b2091a5699c3debaab83d4fd37e66116dcfedb61ca4c6366e6  test/curator-git-resume.test.mjs
+62ff2b92b44c211eb02c100099441240ccf8e97ae7ad82039803d20a87090fae  test/fixtures/git-incident.mjs
+0b3a08c9bc4ea85531925cbf60eba068619add6c41f1ebeeb1cf27568b9aaf91  test/fixtures/system-curator-panel.mjs
+5859f0a086f593250739d1a2feb71c1bb3e2411a8937e92e3058c9b84ca2c4d6  web/index.html
+e9cbfde380025839f93a0549843b0c0ad548ac58bbb0fb2e394ab8bf6c5d6a1d  web/server.mjs
+7cc8044dc83b0194228a268835c99e9ddad24416e1e634529be48728322b6fb9  web/system-curator.mjs
+TAP version 13
+# Subtest: restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+ok 1 - restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+  ---
+  duration_ms: 11097.299098
+  type: 'test'
+  ...
+# Subtest: interruption between review and retry rolls back both, restart cannot grant the same retry twice
+ok 2 - interruption between review and retry rolls back both, restart cannot grant the same retry twice
+  ---
+  duration_ms: 14481.951064
+  type: 'test'
+  ...
+# Subtest: second ahead on the requeued task cannot cause another send or automatic retry
+ok 3 - second ahead on the requeued task cannot cause another send or automatic retry
+  ---
+  duration_ms: 11198.920541
+  type: 'test'
+  ...
+# Subtest: changed plan after atomic retry and before assignment cannot turn it into a deployment
+ok 4 - changed plan after atomic retry and before assignment cannot turn it into a deployment
+  ---
+  duration_ms: 6945.900367
+  type: 'test'
+  ...
+# Subtest: confirmed receipt never authorizes a send or release after upstream moves
+ok 5 - confirmed receipt never authorizes a send or release after upstream moves
+  ---
+  duration_ms: 7291.612853
+  type: 'test'
+  ...
+# Subtest: old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+ok 6 - old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+  ---
+  duration_ms: 14235.981445
+  type: 'test'
+  ...
+# Subtest: owner review and stale version supersede a wake without granting retry
+ok 7 - owner review and stale version supersede a wake without granting retry
+  ---
+  duration_ms: 7723.174681
+  type: 'test'
+  ...
+# Subtest: exclusive task cannot opt into automatic retry through plan text
+ok 8 - exclusive task cannot opt into automatic retry through plan text
+  ---
+  duration_ms: 6691.743504
+  type: 'test'
+  ...
+# Subtest: one addressed owner notice and journal link for a successful retry, without plan text or credentials
+ok 9 - one addressed owner notice and journal link for a successful retry, without plan text or credentials
+  ---
+  duration_ms: 8073.051603
+  type: 'test'
+  ...
+# Subtest: owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery
+ok 10 - owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery
+  ---
+  duration_ms: 10997.345539
+  type: 'test'
+  ...
+# Subtest: unproven delivery needs manual comparison and emits one refusal without remote data
+ok 11 - unproven delivery needs manual comparison and emits one refusal without remote data
+  ---
+  duration_ms: 4809.662757
+  type: 'test'
+  ...
+# Subtest: damaged worker file does not erase the existing owner monitor or journal
+ok 12 - damaged worker file does not erase the existing owner monitor or journal
+  ---
+  duration_ms: 5938.688563
+  type: 'test'
+  ...
+# Subtest: another project keeps its hold and an assigned retry receipt cannot be consumed twice
+ok 13 - another project keeps its hold and an assigned retry receipt cannot be consumed twice
+  ---
+  duration_ms: 7845.574209
+  type: 'test'
+  ...
+# Subtest: a saved owner decision on the affected task requires manual review
+ok 14 - a saved owner decision on the affected task requires manual review
+  ---
+  duration_ms: 6460.692789
+  type: 'test'
+  ...
+# Subtest: owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+ok 15 - owner channel gets one intervention and one confirmed recovery, even across repeated ticks
+  ---
+  duration_ms: 840.254886
+  type: 'test'
+  ...
+# Subtest: owner summary projects only the selected catalog and has a safe task or journal destination
+ok 16 - owner summary projects only the selected catalog and has a safe task or journal destination
+  ---
+  duration_ms: 256.232948
+  type: 'test'
+  ...
+# Subtest: Caddy authenticates the owner for global and selected overview, journal and mode
+ok 17 - Caddy authenticates the owner for global and selected overview, journal and mode
+  ---
+  duration_ms: 6292.761095
+  type: 'test'
+  ...
+# Subtest: sending a recovery request does not clear an open queue incident
+ok 18 - sending a recovery request does not clear an open queue incident
+  ---
+  duration_ms: 609.585748
+  type: 'test'
+  ...
+# Subtest: owner can use the monitor on the Overview and guest sees no card
+ok 19 - owner can use the monitor on the Overview and guest sees no card
+  ---
+  duration_ms: 10996.053781
+  type: 'test'
+  ...
+# Subtest: review: a gap in observations does not resolve or duplicate an idle alert
+ok 20 - review: a gap in observations does not resolve or duplicate an idle alert
+  ---
+  duration_ms: 610.801912
+  type: 'test'
+  ...
+# Subtest: relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 21 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+  ---
+  duration_ms: 7.38845
+  type: 'test'
+  ...
+# Subtest: legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 22 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+  ---
+  duration_ms: 2468.487307
+  type: 'test'
+  ...
+# Subtest: an unverifiable start time cannot authorize killing a process
+ok 23 - an unverifiable start time cannot authorize killing a process
+  ---
+  duration_ms: 5.388693
+  type: 'test'
+  ...
+# Subtest: empty directory imports the configured primary once, without touching the markdown
+ok 24 - empty directory imports the configured primary once, without touching the markdown
+  ---
+  duration_ms: 54.264817
+  type: 'test'
+  ...
+# Subtest: legacy import preserves paused, deadlines, counters, queue order and account data
+ok 25 - legacy import preserves paused, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 100.99161
+  type: 'test'
+  ...
+# Subtest: legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 26 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 72.216931
+  type: 'test'
+  ...
+# Subtest: legacy import preserves auth, deadlines, counters, queue order and account data
+ok 27 - legacy import preserves auth, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 72.121493
+  type: 'test'
+  ...
+# Subtest: legacy import preserves halted, deadlines, counters, queue order and account data
+ok 28 - legacy import preserves halted, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 72.713787
+  type: 'test'
+  ...
+# Subtest: legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 29 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 63.983968
+  type: 'test'
+  ...
+# Subtest: live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 30 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+  ---
+  duration_ms: 129.052671
+  type: 'test'
+  ...
+# Subtest: corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 31 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+  ---
+  duration_ms: 128.383487
+  type: 'test'
+  ...
+# Subtest: concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 32 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+  ---
+  duration_ms: 882.22713
+  type: 'test'
+  ...
+# Subtest: two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 33 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+  ---
+  duration_ms: 275.117782
+  type: 'test'
+  ...
+# Subtest: invalid account data and an inconsistent plan identity cannot silently change the target
+ok 34 - invalid account data and an inconsistent plan identity cannot silently change the target
+  ---
+  duration_ms: 47.18743
+  type: 'test'
+  ...
+# Subtest: legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 35 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+  ---
+  duration_ms: 846.960327
+  type: 'test'
+  ...
+# Subtest: failed rename during import or commit leaves only the previous readable state
+ok 36 - failed rename during import or commit leaves only the previous readable state
+  ---
+  duration_ms: 734.874624
+  type: 'test'
+  ...
+# Subtest: output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 37 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+  ---
+  duration_ms: 93.187125
+  type: 'test'
+  ...
+# Subtest: overlapping writes from the same process cannot overwrite a newer version
+ok 38 - overlapping writes from the same process cannot overwrite a newer version
+  ---
+  duration_ms: 49.839463
+  type: 'test'
+  ...
+# Subtest: review: first CLI addition preserves the active standalone plan
+ok 39 - review: first CLI addition preserves the active standalone plan
+  ---
+  duration_ms: 682.575015
+  type: 'test'
+  ...
+# Subtest: review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 40 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+  ---
+  duration_ms: 557.254317
+  type: 'test'
+  ...
+# Subtest: review: codexOnly import binds the legacy deadline to the actual executor
+ok 41 - review: codexOnly import binds the legacy deadline to the actual executor
+  ---
+  duration_ms: 33.552761
+  type: 'test'
+  ...
+# Subtest: review: invalid legacy auth data must not be coerced into account names
+ok 42 - review: invalid legacy auth data must not be coerced into account names
+  ---
+  duration_ms: 9.492551
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=null has usable status
+ok 43 - legacy completed plan with no next task and currentTask=null has usable status
+  ---
+  duration_ms: 1513.134118
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask="" has usable status
+ok 44 - legacy completed plan with no next task and currentTask="" has usable status
+  ---
+  duration_ms: 1282.065129
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=undefined has usable status
+ok 45 - legacy completed plan with no next task and currentTask=undefined has usable status
+  ---
+  duration_ms: 1217.567433
+  type: 'test'
+  ...
+1..45
+# tests 45
+# suites 0
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 124619.38831
+exit=0
