@@ -1,0 +1,55 @@
+TZ=UTC TMPDIR=/var/tmp/autopilot/5cceae35-2728-415d-ab50-a2ecf251b67b-Task_4
+node --test --test-name-pattern='^Chromium opens a plan, waiting state, morning report and failure with a readable return path$' test/nightly-flow.test.mjs
+v22.23.3
+git version 2.43.0
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+910920285d6a4e813aebc91f78a6413a926f3a53
+ M web/index.html
+?? test/nightly-flow.test.mjs
+b438ff2f14462568e77fd8d1770680f78ba1e2e733aac569aaebbd2deed86f75  test/nightly-flow.test.mjs
+61c35f325581d1189c940399cf884fd213e34502022ca6b2595919030601dd72  web/index.html
+TAP version 13
+# Subtest: Chromium opens a plan, waiting state, morning report and failure with a readable return path
+not ok 1 - Chromium opens a plan, waiting state, morning report and failure with a readable return path
+  ---
+  duration_ms: 6840.329252
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5cceae35-2728-415d-ab50-a2ecf251b67b/test/nightly-flow.test.mjs:328:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /nightly: v1/. Input:
+
+    'Task 1: Поиск по названию\n' +
+      '0/2 шагов\n' +
+      ' node --test test/search.test.mjs\n' +
+      ' Проверить целевые и смежные сценарии, права, переходы и данные. Для интерфейса открыть каждый PNG через view_image. Записать дневные результаты и ссылки на логи в report-result.\n' +
+      '\n' +
+      '<!-- nightly: v1 -->'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Task 1: Поиск по названию
+    0/2 шагов
+     node --test test/search.test.mjs
+     Проверить целевые и смежные сценарии, права, переходы и данные. Для интерфейса открыть каждый PNG через view_image. Записать дневные результаты и ссылки на логи в report-result.
+
+    <!-- nightly: v1 -->
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5cceae35-2728-415d-ab50-a2ecf251b67b/test/nightly-flow.test.mjs:339:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8452.897269
+exit=1

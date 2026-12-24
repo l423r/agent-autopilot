@@ -1,0 +1,43 @@
+TZ=UTC TMPDIR=/var/tmp/autopilot/5cceae35-2728-415d-ab50-a2ecf251b67b-Task_4
+node --test --test-name-pattern='^nightly panel scopes owner logs and rejects guest, wrong project, foreign origin and stale writes$' test/nightly-flow.test.mjs
+v22.23.3
+git version 2.43.0
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+910920285d6a4e813aebc91f78a6413a926f3a53
+?? .pu-J39BwF/
+?? test/nightly-flow.test.mjs
+9aa2f4cd651c0d5e3ddfcbc3765fedf53d236b5219d0875eca8afbb0723dac6c  .pu-J39BwF/Caddyfile
+4ad5f7ba04f8bd99ee69aaa2917fc7b4efa61019a4ccd99983ed0abb57b7e155  .pu-J39BwF/Caddyfile.bak-pult
+74cdfab75d40f1eb2d22786d507e69a44692ca3cfb994e77a9dd124d5df6bffb  .pu-J39BwF/caddy/autosave.json
+771bfb8a79e3f9d80871704df2b616f4c70e3a3c1a0235bfd8ccbdf13172ed75  test/nightly-flow.test.mjs
+TAP version 13
+# Subtest: nightly panel scopes owner logs and rejects guest, wrong project, foreign origin and stale writes
+not ok 1 - nightly panel scopes owner logs and rejects guest, wrong project, foreign origin and stale writes
+  ---
+  duration_ms: 6801.5426
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5cceae35-2728-415d-ab50-a2ecf251b67b/test/nightly-flow.test.mjs:250:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Error: strict mode violation: locator('#report-summary h3') resolved to 2 elements:
+        1) <h3>Сводка за период</h3> aka getByRole('heading', { name: 'Сводка за период' })
+        2) <h3>Доступность</h3> aka getByRole('heading', { name: 'Доступность' })
+
+    Call log:
+    [2m  - waiting for locator('#report-summary h3') to be visible[22m
+
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-5cceae35-2728-415d-ab50-a2ecf251b67b/test/nightly-flow.test.mjs:271:45)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8276.688329
+exit=1

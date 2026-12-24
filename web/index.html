@@ -4058,6 +4058,7 @@ function taskBodies(markdown) {
     const m = line.match(TASK_HEAD);
     if (m) { flush(); id = `Task ${m[1]}`; lines = []; continue; }
     if (/^#{1,2}\s/.test(line) || /^---\s*$/.test(line)) { flush(); id = null; lines = []; continue; }
+    if (id === 'Task 1' && line === '<!-- nightly: v1 -->') continue;
     if (id) lines.push(line);
   }
   flush();
@@ -4746,21 +4747,48 @@ function deploymentList(deployments, showEvidence = true) {
   });
 }
 
+const nightlyLabels = { queued: 'Ожидает ресурсов', running: 'Проверяем', passed: 'Пройдено', limit: 'Ожидает снятия лимита',
+  failed: 'Не пройдено', unchanged: 'Пропуск', empty: 'Нет ветки' };
+const nightlyTime = ms => (ms / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 3 }) + ' с';
+
+function nightlyStages(stages) {
+  return reportItems(stages, stage => {
+    const [type, i] = stage.name.split('-');
+    const label = type === 'review' ? 'Ревью' : (type === 'suite' ? 'Набор ' : 'Подготовка ') + (+i + 1);
+    const result = stage.code ? 'ошибка ' + stage.code : stage.tests == null ? 'готово' : 'тестов ' + stage.tests;
+    return el('span', stage.code ? 'bad' : '', [label, result, stage.location, nightlyTime(stage.ms)].filter(Boolean).join(' · '));
+  });
+}
+
+async function openNightlyLog(link, project) {
+  const body = el('div', 'report-wrap', 'Загружаю журнал…');
+  body.setAttribute('role', 'status');
+  dialog('Журнал этапов · ' + project, [body]);
+  $('workspace-dialog-actions').firstElementChild.textContent = 'К отчёту';
+  try {
+    const log = await api(link.getAttribute('href'));
+    body.replaceChildren(el('p', 'meta', reportDate.format(new Date(log.cutoff)) + ' · 03:00 МСК'),
+      el('strong', log.status === 'failed' ? 'bad' : '', nightlyLabels[log.status]),
+      el('p', 'meta', 'Версия'), el('code', '', log.revision), nightlyStages(log.stages));
+    if (log.finding) body.append(el('p', 'bad', log.finding));
+    if (log.reason) body.append(el('p', '', log.reason));
+  } catch (error) {
+    body.replaceChildren(el('p', 'bad', 'Не удалось открыть журнал. ' + error.message));
+  }
+}
+
 function renderNightly(project, report) {
   const panel = $('report-nightly');
   panel.classList.toggle('hidden', !report);
   const expanded = new Set([...panel.querySelectorAll('details[open]')].map(item => item.dataset.id));
   panel.replaceChildren();
   if (!report) return;
-  const labels = { queued: 'Ожидает ресурсов', running: 'Проверяем', passed: 'Пройдено', limit: 'Ожидает снятия лимита',
-    failed: 'Не пройдено', unchanged: 'Пропуск', empty: 'Нет ветки' };
-  const time = ms => (ms / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' с';
   panel.append(el('h3', '', 'Ночные проверки · 03:00 МСК'));
   for (const [index, row] of report.rows.entries()) {
     const item = el('details');
     item.dataset.id = row.id;
     item.open = expanded.has(row.id) || !index && row.status === 'failed';
-    const title = [reportDate.format(new Date(row.cutoff)), labels[row.status], row.revision?.slice(0, 10)].filter(Boolean);
+    const title = [reportDate.format(new Date(row.cutoff)), nightlyLabels[row.status], row.revision?.slice(0, 10)].filter(Boolean);
     item.append(el('summary', row.status === 'failed' ? 'bad' : '', title.join(' · ')),
       el('p', 'meta', row.branch.replace(/^refs\/heads\//, '')));
     if (row.reason) item.append(el('p', '', row.reason));
@@ -4775,22 +4803,23 @@ function renderNightly(project, report) {
       fix.href = tabHash('plan', { project: project.name, plan: row.repair.plan });
       item.append(fix);
     }
-    if (row.stages.length) item.append(reportItems(row.stages, stage => {
-      const [type, i] = stage.name.split('-');
-      const label = type === 'review' ? 'Ревью' : (type === 'suite' ? 'Набор ' : 'Подготовка ') + (+i + 1);
-      const result = stage.code ? 'ошибка ' + stage.code : stage.tests == null ? 'готово' : 'тестов ' + stage.tests;
-      return el('span', stage.code ? 'bad' : '', [label, result, stage.location, time(stage.ms)].filter(Boolean).join(' · '));
-    }));
+    if (row.stages.length) item.append(nightlyStages(row.stages));
     if (row.log) {
       const link = el('a', 'report-link', 'Журнал этапов');
       link.href = row.log;
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+        event.preventDefault();
+        openNightlyLog(link, project.name);
+      });
       item.append(link);
     }
     panel.append(item);
   }
   for (const [label, data] of [['Прежний режим', report.before], ['Ночной режим', report.after]]) {
     panel.append(el('p', 'meta', label + ' · ' + (data ? [
-      'проверок ' + data.samples, 'медиана ' + time(data.median), 'p90 ' + time(data.p90),
+      'проверок ' + data.samples, 'медиана ' + nightlyTime(data.median), 'p90 ' + nightlyTime(data.p90),
       'повторных прогонов ' + data.repeats, 'проверок с дефектами ' + data.defects,
     ].join(' · ') : 'нет сопоставимых данных')));
   }
