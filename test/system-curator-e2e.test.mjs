@@ -201,7 +201,7 @@ test('Chromium: owner Overview during normal operation, idle, recovery and a Git
       if (process.env.SC_SCREENSHOTS) await page.screenshot({
         path: join(process.env.SC_SCREENSHOTS, name + '-' + width + '.png'), animations: 'disabled',
       });
-      const task = card.getByRole('link', { name: 'Task 1' });
+      const task = card.locator('.monitor-project').last().getByRole('link');
       await mode.focus();
       for (const [key, target] of [['Shift+Tab', task], ['Tab', mode], ['Tab', journal]]) {
         await page.keyboard.press(key);

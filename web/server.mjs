@@ -111,7 +111,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       try {
         const error = projectError(project);
         if (error) return { name: project.name, error };
-        plans = listPlans(project, snapshot).map(p => ({ ...p, planTitle: planTitle(readFileSync(resolve(project.projectDir, p.planPath), 'utf8'), p.planPath) }));
+        plans = listPlans(project, snapshot).map(p => ({
+          ...p, ...(p.finished && { planId: planIdFor({ ...project, planPath: p.planPath }) }),
+          planTitle: planTitle(readFileSync(resolve(project.projectDir, p.planPath), 'utf8'), p.planPath),
+        }));
       } catch (err) {
         return { name: project.name, error: err.message };
       }
@@ -134,7 +137,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const { items, error } = loadQueue(cfg.stateDir, snapshot);
     const catalog = effectiveConfig(cfg);
     const rows = items.map((target, i) => {
-      const row = { n: i + 1, project: projectByDir(catalog, target.projectDir)?.name ?? basename(target.projectDir), plan: target.planPath, planTitle: planTitle('', target.planPath), waiting: null };
+      const project = projectByDir(catalog, target.projectDir);
+      const row = { n: i + 1, project: project?.name ?? basename(target.projectDir), plan: target.planPath, planTitle: planTitle('', target.planPath), waiting: null };
       if (snapshot) {
         row.planId = snapshot.queue[i];
         const plan = snapshot.plans[row.planId];
@@ -146,6 +150,14 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         const markdown = readFileSync(resolve(target.projectDir, target.planPath), 'utf8');
         const plan = parsePlan(planView(markdown, snapshot?.plans[row.planId]));
         const next = allDone(plan) ? null : nextTask(plan);
+        if (!next && project && plan.tasks.length) {
+          let projectId;
+          try { projectId = memoryProject(cfg, project)?.projectId; } catch { /* Keep the queue row readable. */ }
+          if (projectId) {
+            row.projectId = projectId;
+            row.resultPlanId = row.planId ?? planIdFor(target);
+          }
+        }
         Object.assign(row, { planTitle: planTitle(markdown, target.planPath), done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length });
         if (next?.kind === 'user') {
           const body = taskBodies(markdown).get(next.id) ?? '';

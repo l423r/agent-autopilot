@@ -222,13 +222,17 @@ test('owner can use the monitor on the Overview and guest sees no card', async t
   await card.getByText('Данные актуальны').waitFor();
   await card.getByText(/Последняя проверка:.*Следующая проверка:/).waitFor();
   await card.getByRole('link', { name: 'Журнал Системного Куратора' }).waitFor();
-  const taskLink = card.getByRole('link', { name: 'Task 1' }).first();
-  assert.match(await taskLink.getAttribute('href'), /tab=plan.*task=Task\+1/);
+  const taskLink = card.getByRole('link', { name: 'К позиции в очереди', exact: true }).first();
+  assert.match(await taskLink.getAttribute('href'), /tab=status&target=position.*task=Task\+1/);
+  const target = new URLSearchParams(new URL(await taskLink.getAttribute('href'), f.url).hash.slice(1)).get('planId');
+  await taskLink.click();
+  await page.waitForFunction(planId => document.activeElement?.dataset.planId === planId, target);
+  await page.goBack();
 
   await page.getByRole('button', { name: 'Фильтр проектов' }).click();
   await page.getByRole('dialog', { name: 'Проекты' }).getByRole('button', { name: 'b', exact: true }).click();
-  await card.getByText(/^b · /).waitFor();
-  assert.equal(await card.getByText(/^a · /).count(), 0);
+  await card.getByText(/^b \/ /).waitFor();
+  assert.equal(await card.getByText(/^a \/ /).count(), 0);
 
   const mode = card.getByRole('button', { name: 'Отключить контроль' });
   await mode.focus();

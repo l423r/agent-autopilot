@@ -236,6 +236,11 @@
   .report-wrap select { width: 100%; }
   .report-wrap summary { display: list-item; padding: 10px 0; min-height: 44px; cursor: pointer; font-weight: 600; }
   .report-wrap details + details { border-top: 1px solid var(--line); }
+  #overview-results input[type=search] { width: 100%; }
+  .completed-results, .monitor-project { display: grid; gap: 8px; }
+  .monitor-project { margin-block: 12px; overflow-wrap: anywhere; }
+  .monitor-project .overview-button { justify-self: start; }
+  #result-content { overflow-wrap: anywhere; }
   #report-plan-options { max-height: 210px; overflow-y: auto; }
   #report-plan-options label { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); }
   #report-plan-options input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
@@ -1390,6 +1395,12 @@
           </div>
         </div>
         <div id="report-pdf" class="hidden"></div>
+        <div id="result-view" class="hidden">
+          <div class="report-toolbar">
+            <button id="result-back" class="btn ghost" type="button">Назад</button>
+          </div>
+          <article id="result-content" class="report-panel"></article>
+        </div>
         <div id="report-card" class="hidden">
           <div class="report-toolbar">
             <button id="report-back" class="btn ghost" type="button">К фильтрам</button>
@@ -1585,7 +1596,7 @@ async function showLocation() {
   renderedAddress = address;
   const fragment = new URLSearchParams(location.hash.slice(1));
   const chat = captureAddress();
-  const tab = fragment.has('report') ? 'reports'
+  const tab = fragment.has('report') || fragment.has('result') ? 'reports'
     : tabs.has(fragment.get('tab')) ? fragment.get('tab') : chat ? 'chat' : 'overview';
   const project = fragment.get('project');
   const plan = fragment.get('plan');
@@ -1643,6 +1654,11 @@ async function showLocation() {
   } else if (tab === 'status' && fragment.has('target')) {
     await showing;
     if (address === renderedAddress) focusStatusTarget(fragment.get('target'), planId, taskId);
+  }
+  const resultReturn = history.state?.resultReturn;
+  if (resultReturn) {
+    await showing;
+    if (address === renderedAddress) restoreResultOrigin(resultReturn);
   }
   return showing;
 }
@@ -1883,7 +1899,11 @@ function queueRow(item, openControls) {
     : item.waiting ? 'Ждёт вас · ' + item.waiting.id : workerStates[item.status];
   info.append(name, el('div', 'meta', item.error ? 'Ошибка: ' + item.error
     : [`Выполнено ${item.done} из ${item.total}`, state].filter(Boolean).join(' · ')));
-  if (!item.error) info.append(progressBar(item.done, item.total, 'bar small'));
+  if (!item.error) {
+    info.append(progressBar(item.done, item.total, 'bar small'));
+    if (!item.running && queueFinished(item) && item.projectId && item.resultPlanId)
+      info.append(resultLink({ ...item, planId: item.resultPlanId }));
+  }
   li.append(info);
   if (openControls) {
     const buttons = el('div', 'queue-buttons');
@@ -2193,6 +2213,7 @@ function workerCard(plan, run, commandsOpen) {
   const command = (type, options = {}) => button => workerAction({ type, planId: plan.planId, ...options }, button);
   const taskCommand = type => command(type, { taskId: plan.taskId });
   actions.append(workerButton('Открыть план', button => openWorkerPlan(plan, button)));
+  if (!run && queueFinished(plan) && plan.projectId) actions.append(resultLink(plan));
   if (run) {
     card.dataset.runId = run.runId;
     if (run.projectId) actions.append(askRunButton(run));
@@ -2337,7 +2358,7 @@ function renderWorkers(view) {
     const next = [...group.querySelectorAll('article')].find(node =>
       node.dataset.planId === card.dataset.planId && node.dataset.taskId === card.dataset.taskId &&
       node.dataset.runId === card.dataset.runId);
-    const target = focus === card ? next : [...(next?.querySelectorAll('button, select, summary') ?? [])]
+    const target = focus === card ? next : [...(next?.querySelectorAll('button, select, summary, a') ?? [])]
       .find(node => node.tagName === focus.tagName && node.textContent === focus.textContent);
     if (target) {
       target.focus({ preventScroll: true });
@@ -5233,6 +5254,10 @@ function planHeading(panel, title, ctx, data, project, info) {
   tools.append(more);
   status.append(tools);
   heading.append(status, title);
+  const scope = data.projectId ?? project?.projectId;
+  const id = data.planId ?? info?.planId;
+  if (scope && id && data.tasks.length && data.tasks.every(task => task.done) && !running && !attention && !technical)
+    heading.append(resultLink({ projectId: scope, planId: id }));
   const intro = data.markdown.split(/^##\s|^###\s+Task/m)[0].replace(/<!--[\s\S]*?-->/g, '');
   const lines = intro.split(/\r?\n/).map(s => s.trim()).filter(s => s && !/^#|^`|^---/.test(s));
   const goal = (lines.find(s => /^(?:\*\*)?(?:цель|goal):/i.test(s)) ?? lines[0] ?? '')
@@ -5635,7 +5660,7 @@ function renderCurrentWork(current) {
   if (groups.every(([, rows]) => !rows.length)) node.append(el('p', 'meta', 'Нет текущих задач и блокировок.'));
 }
 
-function renderReportList(items) {
+function renderReportList(items, projectId) {
   const list = $('report-list');
   list.replaceChildren(el('h3', '', 'Последние завершения'));
   if (!items.length) return list.append(el('p', 'meta', 'За выбранный период отчётов нет.'));
@@ -5647,6 +5672,7 @@ function renderReportList(items) {
     link.append(el('div', 'meta', `${reportCompletionDate(item)} · ${reportStatus[item.status]}`));
     link.setAttribute('aria-label', item.plan.title);
     row.append(link);
+    if (projectId) row.append(resultLink({ projectId, planId: item.planId, reportId: item.id }));
     rows.append(row);
   }
   list.append(rows);
@@ -5735,7 +5761,7 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
     if (stamp !== reportOverviewStamp) {
       reportOverviewStamp = stamp;
       renderReportSummary(project, summary, list.items);
-      renderReportList(list.items);
+      renderReportList(list.items, project.projectId);
       renderCurrentWork(summary.current);
     }
     message.replaceChildren();
@@ -6014,17 +6040,85 @@ function pollReport(project, id, request) {
   }, 2000);
 }
 
+function resultParams(ref) {
+  const { projectId, planId, reportId, resultVersion } = ref;
+  return { projectId, planId, ...(reportId && { reportId }), ...(resultVersion && { resultVersion }) };
+}
+
+function resultHash(ref) {
+  const { planId, ...scope } = resultParams(ref);
+  return tabHash('reports', { result: planId, ...scope });
+}
+
+function resultLink(ref, style) {
+  return destinationLink(planDestination(ref, { reason: 'done' }), style);
+}
+
+function restoreResultOrigin(saved) {
+  const section = $('tab-' + currentTab);
+  const scroll = section.querySelector('.scroll');
+  const root = $(saved.root) ?? section;
+  const target = [...root.querySelectorAll('a[href]')].find(link => link.href === saved.href && link.getClientRects().length);
+  scroll.scrollTop = saved.scroll;
+  if (target) {
+    target.focus({ preventScroll: true });
+    scroll.scrollTop += target.getBoundingClientRect().top - saved.top;
+  }
+}
+
+async function openResult(fragment, request) {
+  const body = $('result-content');
+  const status = el('p', 'meta', 'Открываю результат…');
+  status.setAttribute('role', 'status');
+  body.replaceChildren(status);
+  try {
+    const ref = resultParams({ projectId: fragment.get('projectId'), planId: fragment.get('result'),
+      reportId: fragment.get('reportId'), resultVersion: fragment.get('resultVersion') });
+    const data = await api('api/results?' + new URLSearchParams(ref), undefined, AbortSignal.timeout(12000));
+    if (request !== reportRequest) return;
+    const title = el('h2', '', data.title);
+    title.tabIndex = -1;
+    body.replaceChildren(title, el('p', 'meta', data.project),
+      el('p', '', { ...overviewResult, 'no-result': 'В отчёте нет итогов', conflict: 'Версия плана изменилась' }[data.status]
+        ?? 'Результат ещё недоступен'),
+      el('p', 'meta', resultAcceptanceLabel(data)));
+    if (data.results.length) body.append(reportItems(data.results, item => el('span', '', item.text)));
+    if (data.ref.reportId) body.append(overviewLink('Открыть отчёт', reportHash(data.ref.reportId), 'arrow-right', 'text', true));
+    title.focus({ preventScroll: true });
+  } catch (error) {
+    if (request !== reportRequest) return;
+    status.textContent = error.status === 404 ? 'Результат недоступен.' : error.message;
+    body.append(reportButton('Повторить загрузку', openReports));
+  }
+}
+
+function resultAcceptanceLabel(data) {
+  return data.acceptedAt ? 'Принято · ' + reportDate.format(new Date(data.acceptedAt)) : 'Приёмка не подтверждена';
+}
+
+$('result-back').addEventListener('click', () => {
+  if (history.state?.fromResultOrigin) history.back();
+  else goToTab('reports');
+});
+
 async function openReports() {
   leaveReports();
   const request = reportRequest;
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const result = fragment.has('result') && !fragment.has('report');
   const id = reportIdFromHash();
   const showingList = !overview.classList.contains('hidden');
-  if (id !== null && showingList) listScroll = reportScroll.scrollTop;
-  overview.classList.toggle('hidden', id !== null);
+  if ((result || id !== null) && showingList) listScroll = reportScroll.scrollTop;
+  $('result-view').classList.toggle('hidden', !result);
+  overview.classList.toggle('hidden', result || id !== null);
   reportCard.classList.toggle('hidden', id === null);
   openReport = null;
   $('report-open-project').classList.add('hidden');
   $('report-show-plan').classList.add('hidden');
+  if (result) {
+    reportScroll.scrollTop = 0;
+    return openResult(fragment, request);
+  }
   if (id !== null) {
     reportScroll.scrollTop = 0;
     if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return reportCardMessage('Отчёт не найден.');
@@ -6053,7 +6147,7 @@ async function openReports() {
       reportProjectName = (reportProjects.find(project => project.active) ?? reportProjects[0])?.name;
     reportProject.replaceChildren(...reportProjects.map(project => new Option(project.name, project.name)));
     reportProject.value = reportProjectName ?? '';
-    loadReportOverview({ resetChoices: true });
+    await loadReportOverview({ resetChoices: true });
   } catch (err) {
     if (request !== reportRequest) return;
     const message = `Не удалось загрузить отчёты. ${err.message}`;
@@ -7504,6 +7598,42 @@ function overviewPlanHash(item, decision) {
   });
 }
 
+function planDestination(item, { reason = item.reason, answer = false } = {}) {
+  const status = target => tabHash('status', { target, planId: item.planId, ...(item.taskId && { task: item.taskId }) });
+  if (reason === 'done' && item.projectId)
+    return { label: 'Открыть результат', href: resultHash(item) };
+  if (reason === 'running') return { label: 'К текущему прогрессу', href: status('progress') };
+  if (reason === 'paused') return { label: 'К паузе проекта', href: status(item.globalPause ? 'resume' : 'project') };
+  if (reason === 'manual' && item.step)
+    return { label: 'К ручному шагу', href: overviewPlanHash(item, 'manual') };
+  if (reason === 'question' && item.decisionId && item.projectId && answer) {
+    const href = overviewPlanHash(item) + '&' + new URLSearchParams({ projectId: item.projectId, answer: item.decisionId });
+    return { label: 'Ответить', href };
+  }
+  if (reason === 'question') return answer
+    ? { label: 'К вопросу в Статусе', href: status('question') }
+    : { label: 'Открыть вопрос', href: overviewPlanHash(item, 'question') };
+  if (item.blocking) return { label: 'К причине остановки', href: overviewPlanHash(item, item.reason) };
+  if (reason === 'curator') return { label: 'К задаче', href: overviewPlanHash(item, reason) };
+  if (['halted', 'review', 'auth', 'blocked'].includes(reason) || ['diagnose', 'review'].includes(item.action))
+    return { label: 'К диагностике', href: status('diagnostics') };
+  if (['ready', 'idle', 'queued', 'sleeping', 'retry', 'limit', 'conflict'].includes(reason))
+    return { label: 'К позиции в очереди', href: status('position') };
+  return item.plan || item.planPath ? { label: 'К плану', href: overviewPlanHash(item) }
+    : { label: 'Открыть статус', href: status('queue') };
+}
+
+function destinationLink({ label, href }, style = 'text') {
+  return overviewLink(label, href, 'arrow-right', style, true, (to, link) => {
+    const section = link.closest('section');
+    const scroll = section.querySelector('.scroll');
+    const origin = { root: link.closest('[id]').id, href: link.href,
+      scroll: scroll.scrollTop, top: link.getBoundingClientRect().top };
+    history.replaceState({ ...history.state, resultReturn: origin }, '');
+    navigate(to, { fromResultOrigin: new URLSearchParams(to.slice(1)).has('result') });
+  });
+}
+
 function overviewHeading(name, ...extra) {
   const heading = el('div', 'overview-heading');
   heading.append(el('h2', '', name), ...extra.filter(Boolean));
@@ -7689,9 +7819,8 @@ function decisionCard(item, at) {
     });
     card.append(button);
   } else {
-    const label = { question: 'Открыть вопрос', manual: 'К ручному шагу', stop: 'К причине остановки', curator: 'К задаче' };
-    const target = item.plan ? overviewPlanHash(item, item.reason) : tabHash('status');
-    const link = overviewLink(item.plan ? label[attentionType(item)] : 'Открыть статус', target, 'arrow-up-right', 'amber', true);
+    const { label, href } = planDestination(item);
+    const link = overviewLink(label, href, 'arrow-up-right', 'amber', true);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
       history.replaceState({ ...history.state, attentionReturn: card.dataset.attentionKey }, '');
@@ -7816,26 +7945,79 @@ function renderOverviewQueue({ queue, now, resources }) {
   listAnchor.after(list);
 }
 
-function renderOverviewResults({ results, generatedAt }) {
+function renderOverviewResults({ completed, results, generatedAt }) {
   const box = $('overview-results');
+  const first = results.items;
+  const recent = new Set(first.map(item => item.planId));
+  const items = [...first, ...(completed?.items ?? []).filter(item => !recent.has(item.planId))];
+  const stamp = JSON.stringify([overviewProject, results.status, items]);
+  if (box.resultStamp === stamp) return;
+  box.resultStamp = stamp;
+  const search = el('input');
+  search.type = 'search';
+  search.value = readSession('completed-search', '');
+  const rows = el('div', 'completed-results');
   const snapshotDay = new Date(generatedAt).toDateString();
-  box.replaceChildren(overviewHeading(results.items.length > 1 ? 'Последние результаты' : 'Последний результат'));
-  for (const item of results.items) {
-    const card = el('article', 'overview-card overview-card-result');
-    const deployments = new Set(item.deployments.map(deploymentLabel));
-    const status = el('p', item.status === 'ready' || item.status === 'plan' ? 'overview-good' : 'overview-meta',
-      [overviewResult[item.status], ...deployments].filter(Boolean).join(' · '));
-    if (item.status === 'ready' || item.status === 'plan') status.prepend(outline('check-circle-2'), '  ');
-    const time = overviewWhen(item.at);
-    const at = new Date(item.at);
-    if (time.dateTime && at.toDateString() === snapshotDay) time.textContent = 'Сегодня, ' + overviewClock.format(at);
-    if (item.timeSource === 'modified') time.title = 'Время изменения плана';
-    card.append(overviewIdentity(item, time), el('h3', '', item.planTitle), status,
-      item.reportId ? overviewLink('Открыть отчёт', reportHash(item.reportId), 'arrow-right', 'text', true)
+  const pageSize = 6;
+  let page = Math.max(0, Number(readSession('completed-page', 0)) || 0);
+  function paint() {
+    const query = search.value.trim().toLocaleLowerCase();
+    const matching = items.filter(item => [item.project, item.planTitle].some(value => value.toLocaleLowerCase().includes(query)));
+    page = Math.min(page, Math.max(Math.ceil(matching.length / pageSize) - 1, 0));
+    rows.replaceChildren();
+    for (const item of matching.slice(page * pageSize, (page + 1) * pageSize)) {
+      const card = el('article', 'overview-card overview-card-result');
+      const deployments = new Set(item.deployments.map(deploymentLabel));
+      const status = el('p', item.status === 'ready' || item.status === 'plan' ? 'overview-good' : 'overview-meta',
+        [overviewResult[item.status], ...deployments].filter(Boolean).join(' · '));
+      if (item.status === 'ready' || item.status === 'plan') status.prepend(outline('check-circle-2'), '  ');
+      const time = overviewWhen(item.at);
+      const at = new Date(item.at);
+      if (time.dateTime && at.toDateString() === snapshotDay) time.textContent = 'Сегодня, ' + overviewClock.format(at);
+      if (item.timeSource === 'modified') time.prepend('План изменён · ');
+      else if (item.timeSource === 'imported') time.prepend('Отчёт собран · ');
+      card.append(overviewIdentity(item, time), el('h3', '', item.planTitle), status);
+      if (item.history) card.append(el('p', 'overview-meta', 'История плана'));
+      const actions = el('div', 'overview-actions');
+      if (item.projectId) {
+        const accepted = el('p', 'overview-meta', 'Проверяю приёмку…');
+        card.append(accepted);
+        actions.append(resultLink(item, 'primary'));
+        api('api/results?' + new URLSearchParams(resultParams(item)), undefined, AbortSignal.timeout(12000))
+          .then(data => { accepted.textContent = resultAcceptanceLabel(data); })
+          .catch(() => { accepted.textContent = 'Сведения о приёмке недоступны'; });
+      }
+      actions.append(item.reportId ? overviewLink('Открыть отчёт', reportHash(item.reportId), 'arrow-right', 'text', true)
         : overviewLink('К плану', overviewPlanHash(item), 'arrow-right', 'text', true));
-    box.append(card);
+      card.append(actions);
+      rows.append(card);
+    }
+    if (!matching.length || results.status !== 'ok') rows.append(overviewNotice(results.status,
+      items.length ? 'Поиск не нашёл результатов' : 'Завершённых планов пока нет'));
+    if (matching.length > pageSize) {
+      const controls = el('div', 'overview-actions');
+      const move = (label, delta, disabled) => {
+        const button = workerButton(label, () => {
+          page += delta;
+          writeSession('completed-page', page);
+          paint();
+          search.focus();
+        });
+        button.disabled = disabled;
+        return button;
+      };
+      controls.append(move('Предыдущие', -1, page === 0), move('Следующие', 1, (page + 1) * pageSize >= matching.length));
+      rows.append(controls);
+    }
   }
-  if (!results.items.length || results.status !== 'ok') box.append(overviewNotice(results.status, 'Завершённых планов пока нет'));
+  search.addEventListener('input', () => {
+    page = 0;
+    writeSession('completed-page', page);
+    writeSession('completed-search', search.value);
+    paint();
+  });
+  box.replaceChildren(overviewHeading('Завершённые'), labeled('Поиск завершённых планов', search), rows);
+  paint();
 }
 
 function quotaRow(account, window, title) {
@@ -8133,7 +8315,10 @@ function renderOverviewProjects(focus) {
   if (focus) list.querySelector('[aria-pressed="true"]')?.focus();
 }
 
-const systemReasons = { ...overviewSkip, ...overviewWait, unobserved: 'Ожидается первая проверка',
+const systemReasons = { ...overviewSkip, ...overviewWait,
+  done: 'План завершён', manual: 'Ожидается ручная проверка', question: 'Ожидается ответ владельца',
+  halted: 'Задача остановлена', service: 'Состояние службы неизвестно',
+  unobserved: 'Ожидается первая проверка',
   empty: 'Нет задач для наблюдения', queued: 'В очереди', ready: 'Задача готова к запуску', running: 'Задача выполняется',
   idle: 'Готовая задача простаивает', inactive: 'Диспетчер остановлен', failed: 'Сбой диспетчера',
   down: 'Диспетчер не обновляет данные', 'worker-lost': 'Потеряна связь с исполнителем',
@@ -8147,7 +8332,7 @@ const systemResults = { requested: 'Запрос передан', reconciled: '�
   cancelled: 'Отменено', intent: 'Записано намерение', unknown: 'Исход требует сверки' };
 let systemMonitorPending = false;
 
-function renderSystemMonitor(status) {
+function renderSystemMonitor(status, view) {
   const slot = $('overview-system-monitor');
   slot.replaceChildren();
   if (!status) return;
@@ -8163,12 +8348,16 @@ function renderSystemMonitor(status) {
   }
   const reason = (value, action) => {
     if (value === 'conflict' && action === 'review') return 'Конфликт Git · Сверьте правки';
-    return Object.hasOwn(systemReasons, value) ? systemReasons[value] : 'Нужна проверка';
+    if (value === 'waiting-user') return action === 'answer' ? systemReasons.question
+      : action === 'manual' ? systemReasons.manual : 'Ожидается действие владельца';
+    return Object.hasOwn(systemReasons, value) ? systemReasons[value]
+      : 'Неизвестное состояние' + (value ? ' · ' + value : '');
   };
   const review = status.projects.find(p => p.reason === status.reason && p.action === 'review');
-  const summary = reason(status.reason, review?.action);
+  const summary = reason(status.reason, review?.action ??
+    status.projects.find(project => project.reason === status.reason)?.action);
   const single = status.projects.length === 1 && status.projects[0];
-  const inline = single && !single.taskId && single.reason === status.reason;
+
   const modeText = el('p', '', status.enabled ? 'Контроль включён' : 'Контроль отключён');
   if (status.enabled) modeText.append(el('br'), el('span', 'overview-meta',
     status.recoveryEnabled ? 'Автоматическое восстановление' : 'Наблюдение'));
@@ -8184,19 +8373,35 @@ function renderSystemMonitor(status) {
   card.append(modeText, times,
     el('p', 'overview-meta ' + (status.stale ? 'monitor-alert' : 'overview-good'),
       status.stale ? 'Данные устарели или ещё недоступны' : 'Данные актуальны'),
-    el('p', alert ? 'monitor-state monitor-alert' : 'monitor-state', inline ? single.project + ' · ' + summary : summary));
+    el('p', alert ? 'monitor-state monitor-alert' : 'monitor-state', summary));
   if (status.recovery && status.recovery !== status.reason) card.append(el('p', 'overview-meta', reason(status.recovery)));
-  for (const project of inline ? [] : status.projects) {
-    const detail = reason(project.reason, project.action);
-    const row = el('p', '', project.project);
-    if (!single || detail !== summary) row.append(' · ', detail);
-    if (project.plan && project.taskId) row.append(' · ', overviewLink(project.taskId, overviewPlanHash(project), 'arrow-right', 'text', true));
+  for (const project of status.projects) {
+    const matches = item => item.planId === project.planId && (!project.taskId || item.taskId === project.taskId);
+    const attention = view.decisions.items.filter(matches);
+    let code = project.reason;
+    if (code === 'waiting-user') {
+      if (project.action === 'answer') code = 'question';
+      else if (project.action === 'manual') code = 'manual';
+      else code = attention.find(item => ['question', 'manual'].includes(item.reason))?.reason ?? code;
+    }
+    const current = code === 'done' ? (view.completed?.items ?? view.results.items)
+      .find(item => item.planId === project.planId && !item.history)
+      : attention.find(item => item.reason === code || item.blocking && project.action === 'review');
+    const globalPause = code === 'paused' && (view.now.paused || view.now.pauseAfterTask);
+    const detail = code === 'paused' ? globalPause ? 'Общая пауза' : 'Проект на паузе' : reason(code, project.action);
+    const row = el('div', 'monitor-project');
+    row.append(el('strong', '', [project.project, project.planTitle ?? project.plan].filter(Boolean).join(' / ')));
+    if (!single || detail !== summary) row.append(el('p', 'overview-meta', detail));
+    const active = code === 'done' && view.now.active.find(run => run.planId === project.planId);
+    const ref = { ...project, ...current, ...active, globalPause };
+    if (project.plan) row.append(destinationLink(planDestination(ref, { reason: active ? 'running' : code, answer: true })));
     card.append(row);
   }
+
   const git = status.gitRecovery;
   if (git) {
     const result = el('p', 'overview-meta', git.project + ' · ');
-    result.append(overviewLink(git.taskId, git.href, 'arrow-right', 'text', true), ' · ', overviewWhen(git.at),
+    result.append(overviewLink('К сверке Git', git.href, 'arrow-right', 'text', true), ' · ', overviewWhen(git.at),
       el('br'), git.message);
     card.append(result);
   }
@@ -8258,7 +8463,7 @@ function renderOverview(view) {
   renderOverviewWork(view);
   renderOverviewQueue(view);
   renderOverviewDecisions(view);
-  renderSystemMonitor(view.systemCurator);
+  renderSystemMonitor(view.systemCurator, view);
   renderOverviewResults(view);
   renderOverviewResources(view);
 }
@@ -8325,6 +8530,7 @@ function overviewOffline() {
 
 async function openOverview({ entering = false } = {}) {
   const request = ++overviewRequest;
+  if (entering) $('overview-results').resultStamp = null;
   if (!overviewView || entering) {
     overviewReady = false;
     updateOverviewControls();
@@ -8438,7 +8644,14 @@ function focusStatusTarget(target, planId, taskId) {
   if (target === 'project') {
     const card = queueCard($('workers-panel'), planId);
     node = [...(card?.querySelectorAll('button') ?? [])]
-      .find(button => ['Пауза проекта', 'Продолжить проект'].includes(button.textContent));
+      .find(button => ['Пауза проекта', 'Продолжить проект'].includes(button.textContent)) ??
+      (visibleWorkerStatus ? $('workers-reason') : $('status-text'));
+  } else if (['progress', 'diagnostics', 'position'].includes(target)) {
+    const root = target === 'progress' ? $('workers-active') : $('workers-panel');
+    node = visibleWorkerStatus ? queueCard(root, planId) : null;
+    if (node?.closest('details')) node.closest('details').open = true;
+    if (target === 'position') node ??= $(visibleWorkerStatus ? 'workers-queue' : 'next-queue');
+    else node ??= visibleWorkerStatus ? (target === 'progress' ? root : $('workers-reason')) : $('now');
   } else if (target === 'question' && visibleWorkerStatus) {
     const question = $(`worker-question-${planId}`);
     if (question?.dataset.taskId === (taskId ?? '')) node = question;

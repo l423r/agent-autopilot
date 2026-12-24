@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -13,7 +13,7 @@ import { startServer } from '../web/server.mjs';
 
 const longTitle = 'Проверка очень длинного названия ' + 'БезПробелов'.repeat(10);
 
-async function fixture(t, { longNames = false, attention = false, completed = false, indexFile } = {}) {
+async function fixture(t, { longNames = false, attention = false, completed = false, trusted = false, indexFile } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'overview-navigation-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const projects = ['afan1', 'autopilot', 'svoydev'].map(name => ({
@@ -54,10 +54,27 @@ async function fixture(t, { longNames = false, attention = false, completed = fa
   writeFileSync(queuePath, JSON.stringify(backlog));
   const now = Date.now();
   const at = minutes => new Date(now - minutes * 60_000).toISOString();
+  const older = trusted ? Array.from({ length: 7 }, (_, i) =>
+    put(2, 'old-' + i, 'Архив осмотров ' + (i + 1), [['Сверить список', '- [x] Готово']])) : [];
+  if (trusted) {
+    for (const [i, plan] of older.entries()) {
+      if (i < older.length - 1) completeReport(cfg, plan, { completedAt: at(90 + i) });
+      else {
+        const date = new Date(at(90 + i));
+        utimesSync(join(plan.projectDir, plan.planPath), date, date);
+      }
+    }
+    const payload = {
+      version: 1, planId: planIdFor(result), at: at(84), results: [{ key: 'photos', text: 'Фото сгруппированы по категориям ТС.' }],
+      checks: [], links: [], deployments: [], findings: [], nextSteps: [], client: { results: [], nextSteps: [] },
+    };
+    writeFileSync(join(result.projectDir, result.progressPath), ['', '```report-result', JSON.stringify(payload), '```', ''].join('\n'));
+  }
   const report = completeReport(cfg, result, { completedAt: at(83) });
   const imported = migrateWorkerState(cfg);
   updateWorkerState(cfg.stateDir, imported.version, 'updated', state => {
     if (completed) state.plans[planIdFor(result)].status = 'done';
+    if (trusted) state.plans[planIdFor(queued[1])].paused = true;
     const [, , , activeId, waitingId] = imported.queue;
     recordAssignment(state, {
       planId: activeId, taskId: 'Task 4', model: 'Codex', revision: 'fixture', tmpDir: root, taskTitle: 'Проверка формы VIN',
@@ -83,10 +100,21 @@ async function fixture(t, { longNames = false, attention = false, completed = fa
       });
     }
   });
+  const origin = trusted ? await caddyOrigin() : null;
+  let proxyOptions = {};
+  if (trusted) {
+    const dir = mkdtempSync(join(process.cwd(), '.ra-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const socket = join(dir, 's');
+    cfg.systemCurator = { owner: 'owner', proxySocket: socket, proxyOrigin: origin };
+    proxyOptions = { origin, otherUser: true, env: { AUTOPILOT_OWNER_SOCKET: socket },
+      upstream: readFileSync(new URL('../web/system-curator.caddy', import.meta.url), 'utf8') };
+  }
   const server = await startServer(cfg, { port: 0, indexFile, limitsFetch: async () => ({}) });
   t.after(() => server.close());
-  const { origin, authorization } = await caddy(t, { root, base: 'http://127.0.0.1:' + server.port });
-  const url = origin + '/pult/';
+  const proxy = await caddy(t, { root, base: 'http://127.0.0.1:' + server.port, ...proxyOptions });
+  const { authorization } = proxy;
+  const url = proxy.origin + '/pult/';
   const api = async (path, body) => {
     const response = await fetch(url + 'api/' + path, { headers: { authorization,
       ...(body && { 'Content-Type': 'application/json' }) },
@@ -108,7 +136,7 @@ async function fixture(t, { longNames = false, attention = false, completed = fa
   }));
   const topic = await api('chats', { projectId, title: 'Осмотр' });
   const chatUrl = url + '?' + new URLSearchParams({ projectId, chatId: topic.chatId });
-  const files = [...backlog, ...(completed ? [] : [result]), ...(attention ? [finalIssue] : [])].map(p => join(p.projectDir, p.planPath));
+  const files = [...backlog, ...(completed ? [] : [result]), ...(attention ? [finalIssue] : []), ...older].map(p => join(p.projectDir, p.planPath));
   const snapshot = () => {
     const stateFiles = readdirSync(cfg.stateDir, { recursive: true }).sort()
       .map(file => join(cfg.stateDir, file)).filter(file => statSync(file).isFile());
@@ -118,7 +146,7 @@ async function fixture(t, { longNames = false, attention = false, completed = fa
   const assignSecond = state => recordAssignment(state, {
     planId: state.queue[2], taskId: 'Task 1', model: 'Codex', revision: 'fixture', tmpDir: root,
   }, at(1));
-  return { url, authorization, chatUrl, report, snapshot, api, update, assignSecond,
+  return { url, authorization, guestAuthorization: proxy.guestAuthorization, chatUrl, report, snapshot, api, update, assignSecond,
     questionIds: questions.map(planIdFor) };
 }
 
@@ -764,14 +792,14 @@ test('45 позиций · Статус и План сохраняют адре�
   assert.deepEqual(posts[1], { planId: queue[9], version });
   assert.deepEqual(JSON.parse(snapshot()).queue, [...queue.slice(0, 7), queue[9], queue[7], queue[8], ...queue.slice(10)]);
   await page.locator('#queue > details > summary').click();
-  const link = page.locator('#queue > details a').last();
+  const link = page.locator('#queue > details a.qname').last();
   await link.evaluate(node => node.scrollIntoView({ block: 'center' }));
   const y = (await link.boundingBox()).y;
   await link.click();
   await page.locator('#worker-plan .task').first().waitFor();
   assert.equal(await page.locator('#worker-plan').getAttribute('data-plan-id'), queue[7]);
   await page.goBack();
-  await page.waitForFunction(() => document.activeElement?.matches('#queue a'));
+  await page.waitForFunction(() => document.activeElement?.matches('#queue a.qname'));
   assert.ok(Math.abs((await link.boundingBox()).y - y) <= 1);
 });
 
@@ -1202,3 +1230,141 @@ test('Планы проекта разделены по состоянию и п
   await main.getByRole('heading', { name: 'Стенд / Работа №9', exact: true }).waitFor();
   assert.deepEqual(posts, []);
 });
+
+for (const width of [390, 1440]) {
+  test('Назначения Куратора и завершённый результат · ' + width, async t => {
+    const { url, authorization, guestAuthorization, snapshot, api, report } =
+      await fixture(t, { attention: true, completed: true, trusted: true });
+    const view = await api('overview');
+    assert.ok(view.systemCurator);
+    const guest = await fetch(url + 'api/overview', { headers: { authorization: guestAuthorization } });
+    assert.equal(guest.status, 200);
+    assert.equal(Object.hasOwn(await guest.json(), 'systemCurator'), false);
+    const completed = view.results.items.find(item => item.reportId === report.id);
+    const scope = new URLSearchParams({ projectId: completed.projectId, planId: completed.planId, reportId: report.id });
+    const data = await api('results?' + scope);
+    assert.ok(data.canAccept);
+    const acceptance = await fetch(url + 'api/results/accept', { method: 'POST',
+      headers: { authorization, origin: new URL(url).origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data.ref) });
+    assert.equal(acceptance.status, 200);
+    const before = snapshot();
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
+      args: ['--no-sandbox'] });
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 },
+      hasTouch: width === 390, extraHTTPHeaders: { authorization } });
+    page.setDefaultTimeout(5000);
+    const writes = [], errors = [];
+    page.on('request', request => { if (request.method() !== 'GET') writes.push(request.url()); });
+    page.on('pageerror', error => errors.push(error.message));
+    const manual = view.decisions.items.find(item => item.planTitle === 'Источники');
+    const stop = view.decisions.items.find(item => item.reason === 'halted');
+    const running = view.now.active[0];
+    const pending = view.queue.items[0];
+    const question = view.decisions.items.find(item => item.reason === 'question');
+    const rows = [
+      { ...completed, reason: 'done' },
+      { ...manual, reason: width === 390 ? 'waiting-user' : 'manual' },
+      { ...stop, reason: 'halted', action: 'review' },
+      { ...running, reason: 'running' },
+      { ...pending, reason: 'future-reason' },
+      { ...question, reason: width === 390 ? 'waiting-user' : 'question', action: 'answer' },
+      { ...view.queue.items[1], reason: 'paused', action: 'wait' },
+    ];
+    await page.route('**/api/overview', async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.systemCurator = { ...json.systemCurator, projects: rows, reason: 'done' };
+      await route.fulfill({ response, json });
+    });
+    const resultTitle = completed.planTitle;
+    const result = page.locator('#result-content');
+    const panel = page.locator('#worker-plan');
+    const monitor = page.locator('#overview-system-monitor');
+    const opened = source => source.getByRole('link', { name: 'Открыть результат', exact: true });
+    const click = node => width === 390 ? node.tap() : node.click();
+    async function capture(name) {
+      if (process.env.RESULT_SCREENSHOTS)
+        await page.screenshot({ path: join(process.env.RESULT_SCREENSHOTS, name + '-' + width + '.png') });
+    }
+    await page.goto(url);
+    await monitor.getByText('Неизвестное состояние · future-reason', { exact: true }).waitFor();
+    await monitor.getByText(completed.project + ' / ' + resultTitle, { exact: true }).scrollIntoViewIfNeeded();
+    await capture('curator');
+    await click(opened(monitor));
+    await result.getByRole('heading', { name: resultTitle }).waitFor();
+    const direct = page.url();
+    await result.getByText('Фото сгруппированы по категориям ТС.').waitFor();
+    await page.reload();
+    await result.getByRole('heading', { name: resultTitle }).waitFor();
+    await capture('result');
+    await page.goBack();
+    await click(monitor.getByRole('link', { name: 'К ручному шагу' }));
+    await panel.getByRole('heading', { name: 'svoydev / Источники' }).waitFor();
+    assert.equal(await panel.getByRole('checkbox', { name: 'Отметить шаг 2' }).isChecked(), false);
+    await page.goBack();
+    await click(monitor.getByRole('link', { name: 'К причине остановки' }));
+    await panel.getByText('Исчерпаны попытки сверки').waitFor();
+    await page.goBack();
+    await click(monitor.getByRole('link', { name: 'К текущему прогрессу' }));
+    const active = page.locator('#workers-active article').filter({ hasText: 'Фото осмотра' });
+    await active.getByText('Готово 1 из 2 шагов', { exact: true }).waitFor();
+    assert.ok(await active.evaluate(node => node === document.activeElement));
+    await page.goBack();
+    await click(monitor.getByRole('link', { name: 'К паузе проекта' }));
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Продолжить проект');
+    await page.goBack();
+    await click(monitor.getByRole('link', { name: 'Ответить', exact: true }));
+    await page.locator('#decision-dialog[open]').getByText(question.text, { exact: true }).waitFor();
+    await page.goBack();
+
+    const archive = page.locator('#overview-results');
+    await archive.getByRole('heading', { name: 'Завершённые', exact: true }).waitFor();
+    const search = archive.getByRole('searchbox');
+    await search.fill('Архив осмотров 7');
+    const oldTitle = 'Архив осмотров 7';
+    await archive.getByRole('heading', { name: oldTitle, exact: true }).waitFor();
+    assert.equal(await opened(archive).count(), 1);
+    await click(opened(archive));
+    await result.getByRole('heading', { name: oldTitle }).waitFor();
+    await result.getByText('План выполнен', { exact: true }).waitFor();
+    await page.goBack();
+    await search.waitFor();
+    await search.fill('несуществующий');
+    assert.equal(await opened(archive).count(), 0);
+    await search.fill('категориям');
+    await archive.getByText(/^Принято · /).waitFor();
+    await archive.getByRole('heading', { name: 'Завершённые', exact: true })
+      .evaluate(node => node.scrollIntoView({ block: 'center' }));
+    await capture('completed');
+    await click(opened(archive));
+    assert.equal(page.url(), direct);
+    await page.goBack();
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Открыть результат');
+    assert.equal(await search.inputValue(), 'категориям');
+    assert.ok(await opened(archive).evaluate(link => link === document.activeElement));
+    const otherScope = view.chats.items.find(item => item.project === 'svoydev').projectId;
+    const foreign = new URL(direct);
+    const address = new URLSearchParams(foreign.hash.slice(1));
+    address.set('projectId', otherScope);
+    foreign.hash = address.toString();
+    await page.goto(foreign.href);
+    await result.getByText('Результат недоступен.').waitFor();
+    for (const [tab, source] of [
+      ['status', page.locator('#workers-queue')], ['plan', page.locator('#queue')], ['reports', page.locator('#report-list')],
+    ]) {
+      await page.goto(url + '#tab=' + tab);
+      if (tab === 'plan') await click(page.locator('#queue-box > summary'));
+      if (tab !== 'reports') await click(source.locator('details.queue-group > summary').filter({ hasText: 'Выполнено' }));
+      await click(opened(source));
+      await result.getByRole('heading', { name: resultTitle }).waitFor();
+      await click(page.locator('#result-back'));
+      await page.waitForFunction(() => document.activeElement?.textContent === 'Открыть результат');
+      assert.ok(await opened(source).evaluate(link => link === document.activeElement));
+    }
+    assert.deepEqual(writes, []);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(snapshot(), before);
+  });
+}
