@@ -1,0 +1,835 @@
+Reproduction from fa88558 with operator-ready and private bases in the original TMPDIR.
+Private mounts and X11 as in Task 1. Identical state-t/ns, inside, do and five .deb checksums.
+In state-t/debs: apt-get download libxdo3 libxxf86dga1 x11-utils x11-xserver-utils xdotool
+Compared against inventory.log of panel-only-task1 before dpkg-deb -x into state-t/x11.
+Staged dependencies already present. SHA-256 identical to combined retry and panel-only Task 1.
+Working changes only in docs. Scratch helpers in ignored state-t. No service access outside the isolated pair.
+Commands in logs. JSON string per line, concatenate after decoding. All times UTC.
+Original role probe used a second Caddy origin. python3 state-t/setup-roles.py produced the single-origin test.
+Prior images listed in view-old.log (combined Task 2 view.log + retry final-screens.log) and view-more.log (other combined Task 3 PNG).
+The new PNG are listed in view-new.log, view-repeat.log and view-status.log. Lists written using sha256sum after each group was opened with view_image.
+Image comparison and post-processing for inspection ran from the isolated checkout. No screenshots were changed.
+
+--- state-t/ns ---
+set -eu
+export D="$TMPDIR"
+test -f "$D/operator-ready"
+exec unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash state-t/inside "$@"
+
+
+--- state-t/inside ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+exec 9<"$D"
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+mkdir -m 700 "$D"
+for x in panel-base nightly-base combined-base; do
+  mkdir -m 700 "$D/$x"
+  mount --no-canonicalize --bind "/proc/self/fd/9/$x" "$D/$x"
+  mount -o remount,bind,ro "$D/$x"
+done
+cp -a "$D/panel-base" /var/tmp/panel-base
+install -m 600 /proc/self/fd/9/panel-base.json /var/tmp/panel-base.json
+exec 9<&-
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin \
+ PANEL_BASE_TEST=1 PANEL_BASE_DIR="$D/panel-base" NIGHTLY_BASE_DIR="$D/nightly-base" RUN_CHAT_BASE_DIR="$D/nightly-base" WORKER_HISTORY_BASE_DIR="$D/nightly-base" RESULT_ACCEPTANCE_BASE_DIR="$D/nightly-base" COMBINED_BASE_DIR="$D/combined-base" \
+ setsid -w taskset -c 0-2 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"
+
+
+--- state-t/do ---
+set -eu
+date -u
+git rev-parse HEAD
+git status --porcelain -- scripts test lib web; git ls-files -mo --exclude-standard -- scripts test lib web | xargs -r sha256sum
+echo 'Linux, private PID+IPC+mount+network, Xvfb, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'
+ip -br addr
+ip route
+test -z "$(ip route show default)"
+xdpyinfo | grep dimensions
+xdotool version
+xsetroot -solid navy
+chromium --version
+node -v
+npm -v
+git --version
+caddy version
+nproc
+sha256sum state-t/ns state-t/inside state-t/do state-t/debs/*.deb
+git ls-files --cached --others --exclude-standard -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+test "$(stat -c %a /var/tmp/panel-base)" = 700
+test "$(stat -c %a /var/tmp/panel-base.json)" = 600
+echo "private bases ready, PANEL_BASE_TEST=1"
+printf 'command: TZ=UTC '; printf '%q ' "$@"; echo
+"$@"
+
+
+
+--- state-t/go ---
+set -uC
+umask 077
+name=$1; shift
+out=docs/evidence/2026-12-25-panel-only-task2
+log=state-t/$name.out
+bash state-t/ns "$@" > "$log" 2>&1
+rc=$?
+printf 'exit=%d\n' "$rc" >> "$log"
+python3 - "$log" "$out/$name.log" <<'PY'
+import json,sys,pathlib
+data=pathlib.Path(sys.argv[1]).read_bytes()
+assert b'\0' not in data
+lines=''.join(json.dumps(s,ensure_ascii=False)+'\n' for s in data.decode().splitlines(True))
+assert len(lines.encode())<=1048576 and ''.join(map(json.loads,lines.split('\n')[:-1])).encode()==data
+with open(sys.argv[2],'x') as log:log.write(lines)
+PY
+test "$?" = 0 || exit 99
+echo "$name"
+tail -11 "$log"
+exit "$rc"
+
+
+--- state-t/probe.mjs ---
+import {mkdtempSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import assert from 'node:assert/strict'
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs'
+const home=()=>mkdtempSync(tmpdir()+'/probe-')
+for(const name of ['panel-update','nightly','run-chat','worker-history','result-acceptance','combined']){
+ const api=await import('../scripts/'+name+'-release.mjs')
+ const old=api.previousFixture(home())
+ const m=api.manifest()
+ const pin=name==='panel-update'?m.installed:m.previous
+ assert(old.fixture!==true && old.hash===pin && digest(old.path)===pin,name)
+ if(name==='panel-update'){
+  const inv=JSON.parse(readFileSync(tmpdir()+'/panel-base.json'))
+  assert(inv.hash===old.hash && JSON.stringify(Object.entries(inv.files).sort())===JSON.stringify(Object.entries(fileHashes(old.path)).sort()))
+ }
+ console.log(name,old.hash,Object.keys(fileHashes(old.path)).length,'verified',m.version)
+}
+
+
+--- state-t/check.mjs ---
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+test('exact panel-only ready on 6112c3c with all three Task 1 trees',()=>{
+  const text=readFileSync(process.argv[2],'utf8').trim().split('\n').map(s=>JSON.parse(s)).join('');
+  assert.match(text,/exit=0\n$/);
+  const actual=JSON.parse(text.trim().split('\n').at(-2));
+  assert.equal(actual.phase,'ready');
+  assert.equal(actual.fixture,false);
+  assert.equal(actual.versionFrom,'6112c3c72aa5ca9304154ff4f312a5026b0b2bf4');
+  assert.equal(actual.previous,'c8c27d5bbca3a9f57bcab82991ad7e56dd3e03fa1d0548ec429cfc2bd2135938');
+  assert.equal(actual.version,'1000424eaebf46ad5c16d0eb43aa3c41a24329fa4dee867d7104403ac8ca44f9');
+  assert.deepEqual(actual.versions,{previous:actual.previous,next:'19474955969652f56757ceb6fc18ecf4146e94a069cd95e26fe6c0a807b3126a',fallback:'8d27252f155b4dbf5668b220429c6e09d8caee11822e53b6280978d12cc5e5c1'});
+});
+
+
+--- state-t/preflight ---
+set -eu
+bash state-t/go preflight node scripts/panel-only-release.mjs preflight --isolated
+bash state-t/go green node state-t/check.mjs docs/evidence/2026-12-25-panel-only-task2/preflight.log
+bash state-t/go pair node --test test/panel-only-release.test.mjs
+
+
+--- state-t/roles.mjs ---
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { caddy } from '../test/fixtures/caddy.mjs';
+import { pairBench } from '../test/fixtures/panel-pair.mjs';
+import * as release from '../scripts/panel-only-release.mjs';
+const read = path => readFileSync(path,'utf8');
+test('panel-only actual next with project grant, protected writes, old run and fallback',async t=>{
+  const b=await pairBench(t,release,{legacy:true,configure(cfg){
+    cfg.nightly={enabled:false};
+    cfg.evening={enabled:false};
+    cfg.projects[1].evening={enabled:false};
+    cfg.desktop={acl:[{subject:'guest',role:'viewer',projectDir:cfg.projectDir}]};
+  }});
+  b.io.environment=()=>assert.fail('unexpected environment request');
+  const original=read(b.config), initial=b.state();
+  const {planId,runId}=b, {projectId}=await b.request('plan?'+new URLSearchParams({planId}));
+  const card='results?'+new URLSearchParams({projectId,planId});
+  const run='run-chat?'+new URLSearchParams({projectId,runId});
+  const history='worker-history?'+new URLSearchParams({runId,
+    from:new Date(Date.parse(initial.runs[runId].startedAt)-1000).toISOString(),
+    to:new Date(Date.parse(initial.runs[runId].finishedAt)+1000).toISOString()});
+  const checkState=()=>{
+    assert.ok(read(b.config)===original,'config byte comparison');
+    for(const key of ['queue','plans','runs','paused','pauseAfterTask','nightly','evening','decisions'])
+      assert.deepEqual(b.state()[key],initial[key],key);
+  };
+  const applied=await b.advance();
+  assert.equal(applied.phase,'applied');
+  const m=JSON.parse(read(join(b.dir,'manifest.json')));
+  const ref=JSON.parse(read('state-t/preflight.out').trim().split('\n').at(-2));
+  assert.equal(m.fixture,false);
+  assert.equal(m.version,ref.version);
+  assert.deepEqual(m.versions,ref.versions);
+  assert.equal((await b.inspect()).active,ref.versions.next);
+  checkState();
+  const proxy=await caddy(t,{root:mkdtempSync(join(tmpdir(),'proxy-')),otherUser:true,
+    upstream:read('web/system-curator.caddy'),env:{AUTOPILOT_OWNER_SOCKET:b.cfg.systemCurator.proxySocket}});
+  const get=async (route,who,status=200,body)=>{
+    const auth={owner:proxy.authorization,viewer:proxy.guestAuthorization,anonymous:''}[who];
+    const res=await fetch(proxy.origin+'/pult/api/'+route,{headers:{authorization:auth,
+      'x-pult-user':'owner',origin:b.cfg.systemCurator.proxyOrigin,'content-type':'application/json'},
+      ...(body && {method:'POST',body:JSON.stringify(body)})});
+    assert.equal(res.status,status,who+' '+route.split('?')[0]+' '+res.status);
+    if(res.ok) return res.json();
+    await res.arrayBuffer();
+  };
+  for (const route of ['overview','workers','plan?'+new URLSearchParams({planId}),'chats',run,history,card]){
+    await get(route,'anonymous',401);
+    const owner=await get(route,'owner'), viewer=await get(route,'viewer');
+    if(route==='overview'){
+      assert.ok(owner.systemCurator?.recoveryEnabled);
+      assert.ok(!viewer.systemCurator);
+    }
+    if(route===run){
+      assert.equal(viewer.run.runId,runId);
+      assert.ok(owner.run.links.journal);
+      assert.ok(!viewer.run.links && !viewer.chatId);
+      await get(owner.run.links.journal.slice(4),'viewer',403);
+      await get('run-chat','viewer',403,{projectId,runId});
+    }
+    if(route===history){
+      for(const row of [owner,viewer]){
+        assert.equal(row.total,1);
+        assert.equal(row.attempts[0].runId,runId);
+        assert.equal(row.attempts[0].workerNumber,null);
+      }
+      assert.ok(!viewer.attempts[0].links.journal);
+    }
+    if(route===card){
+      assert.equal(viewer.ref.resultVersion,owner.ref.resultVersion);
+      assert.equal(viewer.canAccept,false);
+      assert.equal(viewer.canDiscuss,false);
+      for(const path of ['results/accept','results/discuss']){
+        await get(path,'anonymous',401,owner.ref);
+        await get(path,'viewer',403,owner.ref);
+      }
+    }
+    t.diagnostic(route.split('?')[0]+' owner 200 / project viewer 200 / anonymous 401');
+  }
+  for(const path of ['system-curator/journal','decisions']) await get(path,'viewer',403);
+  checkState();
+  release.rollback(b.dir,b.cfg);
+  assert.equal((await b.advance()).phase,'rolled-back');
+  assert.equal((await b.inspect()).active,ref.versions.fallback);
+  checkState();
+  t.diagnostic('viewer denied journal, run creation, accept, discuss, curator and decisions. Config bytes, schedules, queue, plans and runs unchanged on next and fallback');
+});
+
+
+--- state-t/setup-roles.py ---
+from pathlib import Path
+src=Path('test/fixtures/panel-pair.mjs').read_text()
+def replace(s,a,b):
+ assert s.count(a)==1
+ return s.replace(a,b)
+src=src.replace("from '../../","from '../").replace("from './","from '../test/fixtures/")
+src=replace(src,'const { authorization } = await caddy(t, { root: home, origin,','const { authorization, guestAuthorization } = await caddy(t, { root: home, origin, otherUser: true,')
+src=replace(src,'return { cfg, path, state, config, dir, planId, revision, runId, before, io, starts, advance, inspect, request };','return { proxy:{ origin, authorization, guestAuthorization }, cfg, path, state, config, dir, planId, revision, runId, before, io, starts, advance, inspect, request };')
+Path('state-t/pair.mjs').write_text(src)
+s=Path('state-t/roles.mjs').read_text().replace('../test/fixtures/panel-pair.mjs','./pair.mjs')
+s=s[:s.index('  const proxy=await caddy')] + """  const {proxy}=b;
+  assert.equal(proxy.origin,b.cfg.systemCurator.proxyOrigin);
+  const mismatch=await fetch(proxy.origin+'/pult/api/'+history,{headers:{
+    authorization:proxy.authorization,origin:'http://127.0.0.1:1'}});
+  assert.equal(mismatch.status,403);
+  assert.equal((await mismatch.json()).error,'Недопустимый источник запроса');
+  t.diagnostic('owner rejected with mismatched Origin and Host, 403');
+""" +s[s.index('  const get=async'):]
+Path('state-t/roles-one.mjs').write_text(s)
+
+
+--- state-t/roles-one.mjs ---
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { caddy } from '../test/fixtures/caddy.mjs';
+import { pairBench } from './pair.mjs';
+import * as release from '../scripts/panel-only-release.mjs';
+const read = path => readFileSync(path,'utf8');
+test('panel-only actual next with project grant, protected writes, old run and fallback',async t=>{
+  const b=await pairBench(t,release,{legacy:true,configure(cfg){
+    cfg.nightly={enabled:false};
+    cfg.evening={enabled:false};
+    cfg.projects[1].evening={enabled:false};
+    cfg.desktop={acl:[{subject:'guest',role:'viewer',projectDir:cfg.projectDir}]};
+  }});
+  b.io.environment=()=>assert.fail('unexpected environment request');
+  const original=read(b.config), initial=b.state();
+  const {planId,runId}=b, {projectId}=await b.request('plan?'+new URLSearchParams({planId}));
+  const card='results?'+new URLSearchParams({projectId,planId});
+  const run='run-chat?'+new URLSearchParams({projectId,runId});
+  const history='worker-history?'+new URLSearchParams({runId,
+    from:new Date(Date.parse(initial.runs[runId].startedAt)-1000).toISOString(),
+    to:new Date(Date.parse(initial.runs[runId].finishedAt)+1000).toISOString()});
+  const checkState=()=>{
+    assert.ok(read(b.config)===original,'config byte comparison');
+    for(const key of ['queue','plans','runs','paused','pauseAfterTask','nightly','evening','decisions'])
+      assert.deepEqual(b.state()[key],initial[key],key);
+  };
+  const applied=await b.advance();
+  assert.equal(applied.phase,'applied');
+  const m=JSON.parse(read(join(b.dir,'manifest.json')));
+  const ref=JSON.parse(read('state-t/preflight.out').trim().split('\n').at(-2));
+  assert.equal(m.fixture,false);
+  assert.equal(m.version,ref.version);
+  assert.deepEqual(m.versions,ref.versions);
+  assert.equal((await b.inspect()).active,ref.versions.next);
+  checkState();
+  const {proxy}=b;
+  assert.equal(proxy.origin,b.cfg.systemCurator.proxyOrigin);
+  const mismatch=await fetch(proxy.origin+'/pult/api/'+history,{headers:{
+    authorization:proxy.authorization,origin:'http://127.0.0.1:1'}});
+  assert.equal(mismatch.status,403);
+  assert.equal((await mismatch.json()).error,'Недопустимый источник запроса');
+  t.diagnostic('owner rejected with mismatched Origin and Host, 403');
+  const get=async (route,who,status=200,body)=>{
+    const auth={owner:proxy.authorization,viewer:proxy.guestAuthorization,anonymous:''}[who];
+    const res=await fetch(proxy.origin+'/pult/api/'+route,{headers:{authorization:auth,
+      'x-pult-user':'owner',origin:b.cfg.systemCurator.proxyOrigin,'content-type':'application/json'},
+      ...(body && {method:'POST',body:JSON.stringify(body)})});
+    assert.equal(res.status,status,who+' '+route.split('?')[0]+' '+res.status);
+    if(res.ok) return res.json();
+    await res.arrayBuffer();
+  };
+  for (const route of ['overview','workers','plan?'+new URLSearchParams({planId}),'chats',run,history,card]){
+    await get(route,'anonymous',401);
+    const owner=await get(route,'owner'), viewer=await get(route,'viewer');
+    if(route==='overview'){
+      assert.ok(owner.systemCurator?.recoveryEnabled);
+      assert.ok(!viewer.systemCurator);
+    }
+    if(route===run){
+      assert.equal(viewer.run.runId,runId);
+      assert.ok(owner.run.links.journal);
+      assert.ok(!viewer.run.links && !viewer.chatId);
+      await get(owner.run.links.journal.slice(4),'viewer',403);
+      await get('run-chat','viewer',403,{projectId,runId});
+    }
+    if(route===history){
+      for(const row of [owner,viewer]){
+        assert.equal(row.total,1);
+        assert.equal(row.attempts[0].runId,runId);
+        assert.equal(row.attempts[0].workerNumber,null);
+      }
+      assert.ok(!viewer.attempts[0].links.journal);
+    }
+    if(route===card){
+      assert.equal(viewer.ref.resultVersion,owner.ref.resultVersion);
+      assert.equal(viewer.canAccept,false);
+      assert.equal(viewer.canDiscuss,false);
+      for(const path of ['results/accept','results/discuss']){
+        await get(path,'anonymous',401,owner.ref);
+        await get(path,'viewer',403,owner.ref);
+      }
+    }
+    t.diagnostic(route.split('?')[0]+' owner 200 / project viewer 200 / anonymous 401');
+  }
+  for(const path of ['system-curator/journal','decisions']) await get(path,'viewer',403);
+  checkState();
+  release.rollback(b.dir,b.cfg);
+  assert.equal((await b.advance()).phase,'rolled-back');
+  assert.equal((await b.inspect()).active,ref.versions.fallback);
+  checkState();
+  t.diagnostic('viewer denied journal, run creation, accept, discuss, curator and decisions. Config bytes, schedules, queue, plans and runs unchanged on next and fallback');
+});
+
+
+--- state-t/adjacent ---
+set -eu
+bash state-t/go schedules node --test --test-name-pattern='^(disabled by default, activation is private and limited to the approved project|no legacy migration or empty branch work, default dispatcher policy stays off)$' test/evening-queue.test.mjs
+bash state-t/go retention node --test --test-name-pattern='^(drains tasks and chats, probes the correct run, preserves links and uploads on manual return without redelivery|failure between service starts restores the guarded pair once and preserves receipts|backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links|legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses|startup failure after web start restores the guarded pair without losing the log or CPU archive|release rejects a rewritten event journal even when runs and queue match)$' test/run-chat-release.test.mjs test/worker-history-release.test.mjs
+
+
+--- state-t/day ---
+set -eu
+out="$PWD/docs/evidence/2026-12-25-panel-only-task2"
+mkdir -p "$out"/{map,ask,chat,history,plan,result,panel}
+bash state-t/go transport node --test test/chat-steer-transport.test.mjs test/web-markdown.test.mjs
+bash state-t/go api node --test test/chat-steer-api.test.mjs test/chat-scope.test.mjs test/chat-branch.test.mjs test/web-chat.test.mjs
+bash state-t/go chatUI node --test test/chat-steer-ui.test.mjs test/unified-chat.test.mjs test/web-markdown.test.mjs
+bash state-t/go chat env CHAT_FLOW_SCREENS="$out/chat" node --test test/chat-steer-e2e.test.mjs
+bash state-t/go map env OPENDESIGN_SHOTS="$out/map" node --test test/opendesign-all-e2e.test.mjs
+bash state-t/go access node --test test/control-access.test.mjs test/decision-api.test.mjs test/chat-scope.test.mjs
+bash state-t/go ask3 node --test test/run-chat-actions.test.mjs test/chat-steer-api.test.mjs test/web-share-image.test.mjs
+bash state-t/go ask env RUN_CHAT_E2E_SCREENSHOTS="$out/ask" node --test test/run-chat-e2e.test.mjs
+bash state-t/go history2 node --test test/worker-history.test.mjs
+bash state-t/go history3 node --test test/web-worker-history.test.mjs test/worker-history-cpu.test.mjs test/server-metrics.test.mjs test/web-server-metrics.test.mjs
+bash state-t/go history env WORKER_HISTORY_E2E_SCREENSHOTS="$out/history" node --test test/worker-history-e2e.test.mjs
+bash state-t/go control node --test test/control-access.test.mjs
+bash state-t/go plan env PLAN_REDESIGN_EVIDENCE="$out/plan" node --test test/plan-redesign-e2e.test.mjs test/decision-e2e.test.mjs
+bash state-t/go result env RESULT_MATRIX="$out/result" node --test test/result-acceptance*.test.mjs test/decision-e2e.test.mjs test/overview-navigation.test.mjs test/report-pdf.test.mjs
+bash state-t/go legacy env PANEL_UPDATE_SCREENSHOTS="$out/panel" node --test --test-name-pattern="$(cat state-t/required.regex)" test/panel-update-release.test.mjs test/nightly-release.test.mjs
+
+
+--- state-t/ready.mjs ---
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium'});
+try{
+ const page=await browser.newPage();
+ await page.setContent('<button>Проверка</button>');
+ await page.keyboard.press('Tab');
+ assert.equal(await page.evaluate(()=>document.activeElement.innerText),'Проверка');
+ assert.ok((await page.screenshot()).length>0);
+ console.log('OK: Chromium with focus and screenshot');
+}finally{await browser.close()}
+
+
+--- state-t/monitor ---
+set -eu
+name="$1"
+shift
+bash state-t/go "$name" "$@" &
+task=$!
+while kill -0 "$task" 2>/dev/null; do
+  sleep 15
+  grep -E '^(not )?ok [0-9]+ ' "state-t/$name.out" |tail -1 || true
+done
+wait "$task"
+
+
+--- state-t/result-filter.py ---
+from pathlib import Path
+import json,re
+def names(text):
+ return re.findall('^ok [0-9]+ - (.+)$',text,re.M)
+suite=names(''.join(map(json.loads,Path('docs/evidence/2026-12-25-combined-task3/retry/logs/full2.log').read_text().splitlines())))
+old=names(Path('docs/evidence/2026-12-25-combined-task2/result6-verified.log').read_text())
+assert names(Path('state-t/result.out').read_text())==old[:11]
+selected=suite[suite.index(old[11]):suite.index(old[25])+1]+suite[suite.index(old[26]):suite.index(old[-1])+1]
+assert len(selected)==55
+print('^(?:'+'|'.join(map(re.escape,selected))+')$')
+
+
+--- state-t/required.regex ---
+^(fresh\ install\ waits\ for\ chats,\ repeated\ advance\ is\ idempotent\ and\ rollback\ preserves\ queue|forced\ failed\ readiness\ restores\ both\ original\ processes\ and\ exact\ config|both\ legacy\ builds\ reject\ the\ exact\ installed\ tree\ at\ autopilot\.mjs|pinned\ installation\ and\ merged\ Git\ sources\ produce\ a\ repeatable,\ executable\ service\ pair|fallback\ never\ assigns\ automatic\ nightly\ steps\ as\ ordinary\ work|panel\ waits\ for\ a\ running\ nightly\ check\ without\ blocking\ other\ assignments|real\ packaged\ CLI,\ web,\ dispatcher\ and\ protected\ owner\ socket\ run\ on\ the\ historical\ snapshot|busy\ legacy\ chat\ drains\ before\ blocking,\ retries\ and\ two\ questions\ survive\ manual\ rollback|switch\ restores\ the\ previous\ pair\ and\ records\ an\ independent\ receipt\ after\ partial|switch\ restores\ the\ previous\ pair\ and\ records\ an\ independent\ receipt\ after\ denied|packaged\ panel\ shows\ the\ ninth\ plan\ and\ keeps\ the\ first\ eight\ under\ completed)$
+
+--- state-t/prior.py ---
+from pathlib import Path
+import re,hashlib,subprocess
+root=Path('docs/evidence')
+day=root/'2026-12-25-combined-task2'
+prior=root/'2026-12-25-combined-task3/retry'
+out=root/'2026-12-25-panel-only-task2'
+sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
+def compare(file,changes=set()):
+ rows=[(h,f) for h,f in re.findall(r'^([0-9a-f]{64})  (.+)$',file.read_text(),re.M) if f!='-']
+ diff={f for h,f in rows if sha(f)!=h}
+ print(file,len(rows),'changed',sorted(diff))
+ assert rows and diff==changes
+compare(prior/'files.sha256.log')
+compare(prior/'final-inputs.log',{'scripts/'+f+'.mjs' for f in ['combined-release','operator-release','service-pair']})
+for f in ['old','more']:compare(out/('view-'+f+'.log'))
+print('Current differences from a24029f excluding docs')
+print(subprocess.check_output(['git','diff','--name-status','a24029f','HEAD','--',':!docs'],text=True))
+subprocess.run(['git','diff','--exit-code','a24029f','--','web','lib','systemd','package.json','package-lock.json','docs/design','docs/opendesign-screens.md'],check=True)
+rows=re.findall(r'^([^ ]+\.png) (\d+) (\d+) ([0-9a-f]{64})$',(day/'verification.log').read_text(),re.M)
+assert len(rows)==107
+for f,w,h,d in rows:assert sha(day/f)==d
+print(len(rows),'day images SHA-256 verified')
+rows=re.findall(r'^([\w-]+) (\d+) ([0-9a-f]{64})$',(root/'opendesign-task5/screens.log').read_text(),re.M)
+assert len(rows)==74
+for f,size,d in rows:assert sha(root/'opendesign-task5'/(f+'.png'))==d
+ids={f for f,_,_ in rows}
+assert ids=={f.stem for f in (prior/'map').glob('*.png')}=={f.stem for f in (root/'opendesign-all').glob('*.png')}
+for f in ids:assert 'index.html#'+f+')' in Path('docs/opendesign-screens.md').read_text()
+print(len(ids),'screen ids matched, task 5 SHA-256 verified')
+
+
+--- state-t/bundle.mjs ---
+import {readFileSync,mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import * as p from '../scripts/panel-only-release.mjs';
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs';
+const m=p.manifest();
+const ref=JSON.parse(readFileSync('state-t/preflight.out','utf8').trim().split('\n').at(-2));
+assert.equal(m.version,ref.version);
+assert.equal(Object.keys(m.inputs).length,139);
+const home=mkdtempSync(tmpdir()+'/bundle-');
+const dir=join(home,'release');
+const b=p.build(dir,p.previousFixture(home),m);
+assert.equal(b.fixture,false);
+assert.deepEqual(b.versions,ref.versions);
+for(const key of ['previous','next','fallback']){
+ p.verify(dir,b,key);
+ assert.equal(digest(join(dir,key)),ref.versions[key]);
+}
+const files=fileHashes(join(dir,'next'));
+const tracked=execFileSync('git',['ls-files','--','web','lib'],{encoding:'utf8'}).trim().split('\n');
+for(const name of tracked) assert.ok(m.inputs[name]);
+for(const [file,hash] of Object.entries(m.inputs)){
+ const source=createHash('sha256').update(readFileSync(file)).digest('hex');
+ assert.equal(source,hash,file);
+ assert.ok(files[file]===(m.preserved[file]??source),file);
+}
+console.log(m.version,'fixture=false');
+console.log('139 public inputs checked including',tracked.length,'web/lib files, 4 owner overrides verified');
+console.log('all next/web assets match the source used by Chromium');
+console.log(b.versions);
+for(const [file,h] of Object.entries(m.inputs)) console.log(h,'',file);
+
+
+--- state-t/audit.py ---
+from pathlib import Path
+import re,json,hashlib,subprocess,collections,sys
+root=Path('docs/evidence')
+day=root/'2026-12-25-combined-task2'
+retry=root/'2026-12-25-combined-task3/retry/logs'
+out=root/'2026-12-25-panel-only-task2'
+def load(p):
+ s=p.read_text()
+ return ''.join(json.loads(x) for x in s.splitlines()) if s.startswith('"') else s
+def names(s):
+ return collections.Counter(re.findall(r'^ *ok \d+ - (.+)$',s,re.M))
+def tap(s):
+ values=dict(re.findall(r'^# (tests|pass|fail|skipped|cancelled|todo) (\d+)$',s,re.M))
+ n=names(s)
+ assert n and values==dict(tests=str(n.total()),**{'pass':str(n.total())},fail='0',skipped='0',cancelled='0',todo='0'),values
+ assert not re.search(r'^ *not ok | # (SKIP|TODO)',s,re.M)
+ return n
+def verify(f,status=0):
+ file=out/(f+'.log')
+ s=load(file)
+ assert s.encode()==Path('state-t',f+'.out').read_bytes() and s.endswith('exit='+str(status)+'\n'),f
+ assert s.splitlines()[1:3]==[head,'Linux, private PID+IPC+mount+network, Xvfb, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'],f
+ assert re.findall('^([0-9a-f]{64})  -$',s,re.M)==digests,f
+ return s
+head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+assert head=='fa88558eb2aac85856113ecada072e944c08890b'
+digests=['87ca767244e9fd145d2a83130091077842febf881cd01c071f8b7f21a153754f','9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f']
+full=tap(load(retry/'full2.log'))
+assert full.total()==2384
+assert 'f2b24de1439d' in verify('red',1)
+assert 'owner worker-history 403' in verify('roles',1)
+print('red, roles: both expected failure records preserved, excluded from passes')
+verify('prior')
+verify('ready')
+verify('ready2')
+verify('ready3')
+verify('ready4')
+resultInterrupted=load(out/'result-interrupted.log')
+assert names(resultInterrupted).total()==11 and 'exit=143' in resultInterrupted
+resultPending=tap(verify('result-pending'))
+assert resultPending.total()==57 and resultPending<=full
+print('result: 11 complete before SIGTERM, 57 selected incl. 2 nested, fresh complete run required')
+assert 'unable to open display' in load(out/'map-final.log') and 'TAP version' not in load(out/'map-final.log')
+verify('bundle')
+pending=tap(verify('pending'))
+expected=names(load(retry/'map.log'))
+assert pending.total()==6 and pending<=expected
+interrupted=load(out/'map-interrupted.log')
+assert names(interrupted).total()==19 and 'exit=143' in interrupted
+assert expected-names(interrupted)-pending==collections.Counter({'Карта экранов':1})
+print('map SIGTERM after 19 complete, six pending verified separately, full map required')
+again=load(out/'map-interrupted2.log')
+assert names(again).total()==22 and 'exit=143' in again
+pending2=tap(verify('pending2'))
+assert pending2.total()==3 and pending2<=expected
+assert expected-names(again)-pending2==collections.Counter({'Карта экранов':1})
+print('map SIGTERM after 22 complete, three pending verified separately, full map required')
+assert verify('inventory').count(' verified ')==6
+preflight=json.loads(verify('preflight').splitlines()[-2])
+assert preflight['phase']=='ready' and preflight['fixture']==False
+print(preflight)
+checks={'green':None,'pair':root/'2026-12-25-panel-only-task1/pair.log','roles-one':None,
+'transport':retry/'repeat1.log','api':retry/'repeat2.log','chatUI':retry/'repeat3.log','chat':retry/'repeat4.log',
+'map-alone':retry/'map.log','plan':retry/'decisions.log','legacy':retry/'required.log',
+'ask':day/'ask6.log','history':day/'history6.log','result-all':day/'result6-verified.log',
+'schedules':None,'retention':None,**{x:day/(x+'.log') for x in ['ask2','ask3','access','control','history2','history3']}}
+for f,p in checks.items():
+ if '--partial' in sys.argv and not (out/(f+'.log')).exists():continue
+ s=verify(f)
+ new=tap(s)
+ if f=='pair':
+  assert preflight['version'] in s and all(d in s for d in preflight['versions'].values())
+  old=collections.Counter({k:v for k,v in names(load(p)).items() if k.startswith('panel-only ')})
+  assert new==old and old.total()==8
+ elif f in ['roles-one','green']:
+  assert new.total()==1
+ elif f in ['schedules','retention']:
+  assert new.total()==(2 if f=='schedules' else 6)
+  assert new<=full
+  assert all(k in s.split('command: ')[1].splitlines()[0].replace('\\','') for k in new)
+ else:
+  old=names(load(p))
+  assert old and old<=new and new<=full,(f,old-new,new-full)
+  if old!=new:print('additional names',list(new-old))
+ print(f,new.total(),'passed, names and multiplicities verified')
+
+if '--partial' not in sys.argv:
+ assert tap(verify('result-all'))==names(resultInterrupted)+resultPending
+ print('all 68 tests present in a single successful result-all')
+
+
+--- state-t/gallery.py ---
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+import hashlib,sys,os
+root=Path('docs/evidence')
+day=root/'2026-12-25-combined-task2'
+prior=root/'2026-12-25-combined-task3/retry'
+out=root/'2026-12-25-panel-only-task2'
+def save(name,files):
+ files=list(files)
+ assert len(set(files))==len(files)>0
+ Path('state-t',name+'.list').write_text(''.join(f'{f}\n' for f in files))
+ print(name,len(files))
+def sheet(name,files,w,h,nx,ny):
+ for i in range(0,len(files),nx*ny):
+  board=Image.new('RGB',(w*nx,(h+17)*ny),'#d0d5da')
+  draw=ImageDraw.Draw(board)
+  for j,f in enumerate(files[i:i+nx*ny]):
+   x,y=j%nx*w,j//nx*(h+17)
+   img=Image.open(f).convert('RGB'); img.thumbnail((w-3,h-2))
+   board.paste(img,(x+(w-img.width)//2,y+16))
+   draw.text((x+4,y),str(f.parent.name)+'/'+f.stem,fill='black')
+  board.save(f'state-t/{name}{i//(nx*ny)}.jpg',quality=90)
+if __name__=='__main__':
+ if sys.argv[1]=='old':
+  files=[(day/f).resolve().relative_to(Path.cwd()) for f in (day/'view.log').read_text().splitlines()]
+  for l in (prior/'final-screens.log').read_text().splitlines():
+   sha,f=l.split()
+   assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==sha
+   files.append(Path(f))
+  assert len(files)==352
+  save('old',files)
+  save('more',sorted(set(prior.parent.rglob('*.png'))-set(files)))
+ elif sys.argv[1]=='new':
+  fs=sorted(out.rglob('*.png'))
+  save('new',fs)
+ elif sys.argv[1]=='compare':
+  files=[]
+  for f in sorted((prior/'map').glob('*.png')):
+   for folder in (root/'opendesign-all',prior/'map',out/'map'):
+    files.append(folder/f.name)
+  sheet('compare',files,446,221,3,6)
+ elif sys.argv[1]=='details':
+  for d in ['ask','history','chat','plan','panel','result']:
+   files=sorted((out/d).glob('*.png'))
+   for mobile in [True,False]:
+    fs=[f for f in files if (Image.open(f).width<700)==mobile]
+    if mobile: sheet(d+'m',fs,211,400,6,3)
+    else: sheet(d+'d',fs,415,305,3,4)
+
+
+--- state-t/images.py ---
+from gallery import out,root,prior,day,Image,hashlib,Path
+from PIL import ImageChops
+from collections import Counter
+import sys
+ref={'ask':prior.parent/'ask','history':day/'history','result':prior.parent/'result','chat':prior.parent/'chat-final','plan':prior.parent/'plan','map':prior/'map','panel':prior/'panel-final'}
+size={'ask':30,'history':16,'result':15,'chat':12,'plan':24,'map':74,'panel':19}
+for d,folder in ref.items():
+ if len(sys.argv)>1 and d not in sys.argv[1:]: continue
+ paths=sorted((out/d).glob('*.png'))
+ assert {x.name for x in folder.glob('*.png')}=={x.name for x in paths} and len(paths)==size[d],(d,len(paths))
+ same=0
+ for f in paths:
+  assert f.stat().st_size<=4194304 and not (f.stat().st_mode&0o111)
+  a=Image.open(f).convert('RGB')
+  b=Image.open(folder/f.name).convert('RGB')
+  assert a.size==b.size
+  dif=ImageChops.difference(a,b)
+  box=dif.getbbox()
+  if not box:same+=1
+  changed=0
+  if box:
+   r,g,blue=dif.split()
+   band=ImageChops.lighter(ImageChops.lighter(r,g),blue)
+   changed=a.width*a.height-band.histogram()[0]
+  print(d+'/'+f.name,*a.size,changed,'changed pixels',box)
+ print('summary',d,len(paths),'of which pixel-identical',same,'reference',folder)
+if len(sys.argv)==1:
+ files={str(f) for f in out.rglob('*.png')}
+ assert len(files)==sum(size.values())
+ rows=(out/'view-new.log').read_text().splitlines()
+ assert {row.split('  ')[1] for row in rows}==files
+ for r in rows:
+  h,f=r.split('  ')
+  assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h
+ print('verified',len(files),'new PNG, sizes, reference names and hashes after view_image')
+
+
+--- state-t/status-probe.mjs ---
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {basename} from 'node:path';
+const launch=chromium.launch.bind(chromium);
+chromium.launch=async options=>{
+ const browser=await launch(options);
+ const newPage=browser.newPage.bind(browser);
+ browser.newPage=async options=>{
+  const page=await newPage(options);
+  const shot=page.screenshot.bind(page);
+  await page.addInitScript(()=>{
+    window.changes=[];
+    const scroll=Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView=function(...args){
+      const inStatus=this.matches('#workers-active h3');
+      if(inStatus)window.changes.push(['before',this.getBoundingClientRect().top,this.isConnected]);
+      const result=scroll.apply(this,args);
+      if(inStatus)window.changes.push(['after',this.getBoundingClientRect().top,this.isConnected]);
+      return result;
+    };
+    document.addEventListener('scroll',e=>{
+      if(e.target.matches?.('#tab-status .scroll'))window.changes.push(['scroll',e.target.scrollTop]);
+    },true);
+  });
+  page.screenshot=async opts=>{
+   if(!opts.path || !basename(opts.path).startsWith('status-'))return shot({...opts,path:undefined});
+   const observe=label=>page.evaluate(label=>{
+     const h=document.querySelector('#workers-active h3');
+     const scroll=h.closest('.scroll');
+     return {label,width:innerWidth,top:h.getBoundingClientRect().top,position:scroll.scrollTop,changes:window.changes};
+   },label);
+   console.log(JSON.stringify(await observe('original')));
+   await page.waitForTimeout(600);
+   console.log(JSON.stringify(await observe('settled')));
+   const target=page.locator('#workers-active h3');
+   await target.evaluate(node=>node.scrollIntoView({block:'center'}));
+   await page.waitForTimeout(400);
+   const detail=await observe('actual heading');
+   assert.ok(detail.top>50 && detail.top<options.viewport.height-100);
+   assert.match(await target.innerText(),/^9\. .*Проверка каталога/);
+   console.log(JSON.stringify(detail));
+   return shot(opts);
+  };
+  return page;
+ };
+ return browser;
+};
+
+
+--- state-t/final.py ---
+from audit import verify,tap,out,load,head,digests
+from gallery import prior,Image,hashlib
+from PIL import ImageChops
+from pathlib import Path
+assert tap(verify('panel-repeat'))=={'packaged panel shows the ninth plan and keeps the first eight under completed':1}
+assert tap(verify('panel-repeat'))<=tap(verify('legacy'))
+assert 'verified 190 new PNG' in verify('images')
+assert 'all 68 tests present' in verify('audit')
+assert tap(verify('status'))==tap(verify('panel-repeat'))
+rows=(out/'view-status.log').read_text().splitlines()+(out/'view-new.log').read_text().splitlines()+(out/'view-repeat.log').read_text().splitlines()
+assert {r.split('  ')[1] for r in rows}=={str(f) for f in out.rglob('*.png')} and len(rows)==210
+for r in rows:
+ h,f=r.split('  ')
+ assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h
+ if '/panel-repeat/' in f:
+  a=Image.open(f).convert('RGB')
+  b=Image.open(prior/'panel-final'/Path(f).name).convert('RGB')
+  assert a.size==b.size
+  dif=ImageChops.difference(a,b)
+  print(Path(f).name,*a.size,'difference box',dif.getbbox())
+print('panel-repeat 1/1 and all 210 PNG verified')
+
+
+--- state-t/index.py ---
+from gallery import out,root,Image
+from pathlib import Path
+import json,re,collections,shlex
+def log(name):return ''.join(map(json.loads,(out/(name+'.log')).read_text().splitlines()))
+table=['# Проверки отдельной сборки Пульта','',
+'[Задача](../../plans/2026-12-25-panel-only.md) · [Журнал и выводы](../../plans/2026-12-25-panel-only.progress.md) · [Подготовка стенда и программы проверок](environment.log) · [Сверка имён и счётчиков](audit.log) · [Галерея](screens.md)','',
+'Каждая строка таблицы относится к отдельному вызову на fa88558 в своей изоляции с TZ=UTC. Для восстановления вывода декодировать каждую строку JSON как строку и соединить без разделителей. Параметры съёмки, пути и полные фильтры указаны в логах. В таблице переменные для снимков опущены, вместо длинных фильтров указано число выбранных тестов. Разные запуски не суммируются.','',
+'| Проверка и лог | Код | Успех / всего | Команда |','| --- | --- | --- | --- |']
+for key,label in [
+ ('inventory','Исходная опись и три комплекта'),('red','Отрицательная проба с чужим пакетом'),('preflight','Готовность отдельной пары'),('green','Проверка точного результата'),('bundle','Входы, содержимое и три дерева'),('prior','Сопоставление с общим выпуском'),('pair','Обновление и возврат'),('roles','Первая попытка с разными адресами прокси'),('roles-one','Три уровня доступа на одном входе'),('schedules','Отключённое расписание'),('retention','Возврат и сохранность журналов'),('legacy','Прежняя очередь и чаты'),('panel-repeat','Повтор возвращения в Статус'),('status','Измерение положения активной карточки'),('final','Сверка повторной съёмки'),
+ ('ask2','Чат запуска и доступ'),('ask3','Вложения и действия'),('ask','Переход из Обзора'),('history2','Интервалы работы'),('history3','История и CPU'),('history','Фильтры и журнал'),('transport','Вопросы при полной и частичной передаче текста'),('api','Сервер и повторы'),('chatUI','Черновики и переключение тем'),('chat','Отправка ответа'),('ready4','Среда перед повтором приёмки'),('result-pending','Оставшиеся проверки результата'),('result-all','Приёмка, возврат версии и PDF'),('control','Ручной шаг'),('plan','Решения в Обзоре и Плане'),('ready','Проверка среды после SIGTERM'),('pending','Оставшиеся сценарии карты'),('ready2','Повторная проверка X11'),('ready3','Проверка среды перед отдельным запуском'),('pending2','Рабочие столы и очередь'),('map-alone','Карта экранов'),('access','Маршруты и права'),('images','Различия снимков')]:
+ s=log(key)
+ exitcode=int(s.splitlines()[-1].split('=')[-1])
+ assert exitcode==int(key in ('red','roles'))
+ tests=re.findall('^# tests (\\d+)$',s,re.M)
+ n= re.findall('^# pass (\\d+)$',s,re.M)[-1]+'/'+tests[-1] if tests else '–'
+ args=shlex.split(s.split('command: TZ=UTC ')[1].splitlines()[0])
+ if args[0]=='env':args=args[2:]
+ if key=='result-all':args='node --test test/result-acceptance*.test.mjs test/decision-e2e.test.mjs test/overview-navigation.test.mjs test/report-pdf.test.mjs'.split()
+ cmd=' '.join(('--test-name-pattern=…' if a.startswith('--test-name-pattern') else a) for a in args)
+ table.append(f'| [{label}]({key}.log) | {exitcode} | {n} | `{cmd}` |')
+table+=['','[Прерванный обход](map-interrupted.log) завершился с кодом 143 после 19 тестов. [Первые 59 снимков](view-interrupted.log) открыты до повторной съёмки в тот же каталог. При первом перезапуске [подготовка X11](map-final.log) завершилась с кодом 2 до старта TAP. [Повтор](map-interrupted2.log) после проверки X11 завершился с кодом 143 после 22 тестов. [74 промежуточных PNG](view-interrupted2.log) открыты до новой съёмки. В зачёт идёт только непрерывный обход в отдельной сессии. [Первая команда приёмки](result-interrupted.log) прервана после 11 тестов с кодом 143. После проверки среды и выборки 57 тестов весь набор приёмки выполнен заново. Два кода 1 сохранены отдельно. Отрицательная проба отвергает прежнюю версию combined. В первой проверке ролей Origin и Host указывали на разные порты. На одном входе отрицательный запрос проверен отдельно, все роли и возврат проверены с начала.']
+(out/'checks.md').write_text('\n'.join(table)+'\n')
+gallery=['# Пульт на компьютере и телефоне','','[Проверки](checks.md) · [Карта](../../opendesign-screens.md) · [Различия с общей сборкой](images.log) · [Контрольные суммы](view-new.log) · [Повтор](view-repeat.log) · [Статус](view-status.log)','',
+'В каждой паре слева экран 1440 × 900, справа 390 × 844. Ссылки с названием экрана ведут на согласованный макет. Снимки сделаны в Chromium на учебных данных.','',
+'| Макет | Действие | Сценарий | Отдельная проверка | Общая проверка |','| --- | --- | --- | --- | --- |']
+for line in (root/'opendesign-task5/screens.md').read_text().splitlines():
+ if not line.startswith('| ['):continue
+ f=re.search(r'\(([-\w]+\.png)\)',line)[1]
+ assert (out/'map'/f).exists()
+ gallery.append(line.replace('('+f+')','(map/'+f+')')+' [Ранее](../2026-12-25-combined-task3/retry/map/'+f+') |')
+assert len(gallery)==82
+for d,label in [('ask','Спросить агента'),('history','История исполнителей'),('chat','Ответы в чате'),('result','Приёмка результата'),('plan','План и Обзор'),('panel','Смежная проверка старого комплекта панели'),('panel-repeat','Повтор проверки Статуса'),('status','Активная карточка после прокрутки')]:
+ gallery.extend(['','## '+label,''])
+ groups=collections.defaultdict(list)
+ for f in sorted((out/d).glob('*.png')):
+  w,h=Image.open(f).size
+  groups[f.stem.rsplit('-',1)[0]].append((w,h,f.name))
+ for name,sizes in groups.items():
+  gallery.append('- '+name+' · '+' · '.join(f'[{w} × {h}]({d}/{f})' for w,h,f in sorted(sizes)))
+(out/'screens.md').write_text('\n'.join(gallery)+'\n')
+
+
+--- state-t/docs.py ---
+from pathlib import Path
+import re,subprocess
+root=Path('docs/evidence/2026-12-25-panel-only-task2')
+plan=Path('docs/plans/2026-12-25-panel-only.md')
+journal=plan.with_suffix('.progress.md')
+def initial(f):return subprocess.check_output(['git','show','HEAD:'+str(f)])
+assert journal.read_bytes().startswith(initial(journal))
+assert journal.stat().st_size<4194304
+assert plan.read_bytes()==initial(plan).replace(b'- [ ] TZ=UTC node scripts/panel-only-release.mjs preflight --isolated',b'- [x] TZ=UTC node scripts/panel-only-release.mjs preflight --isolated')
+assert sum(x.startswith('- [x]') for x in plan.read_text().split('### Task 2:')[1].split('### Task 3:')[0].splitlines())==1
+for f in root.rglob('*'):
+ if f.is_dir():continue
+ assert f.stat().st_size>0 and not (f.stat().st_mode&0o111)
+ if f.suffix=='.png':assert f.stat().st_size<=4194304
+ else:
+  assert f.stat().st_size<=1048576 and '\0' not in f.read_text()
+links=0
+for f in [journal,root/'checks.md',root/'screens.md']:
+ s=f.read_text()
+ if f==journal:s=s[len(initial(f).decode()):]
+ for name in re.findall(r'\]\(([^)]+)\)',s):
+  dest=f if name.startswith('#') else f.parent/name.split('#')[0]
+  assert dest.is_file(),(f,dest)
+  links+=1
+print(links,'links resolve, journal only appended, sole checkbox Task 2')
+assert {f.relative_to(root).as_posix() for f in root.rglob('*.png')}==set(re.findall(r'\]\(((?:map|ask|history|panel|panel-repeat|status|plan|chat|result)/[^)]+\.png)\)',(root/'screens.md').read_text()))
+print('complete gallery, all artifact file limits checked')
+
+
+state-t/day lists the groups. Card notifications are omitted. After SIGTERM groups were started separately.
+The original map invocation stopped after test 19. map-final stopped during X11 setup, before TAP.
+map-complete stopped after test 22. map-alone ran the entire original command without other tests.
+The first result invocation stopped after test 11. result-all and legacy used state-t/monitor with the original arguments.
+The image inventory was checked first for 190 files, then another 18 in panel-repeat and 2 in status.
+The status observer is supplementary. The two ordinary runs used unmodified Chromium test code.
+The link checker initially treated a same-document anchor as a directory. The corrected checker resolves it against the current Markdown file.
