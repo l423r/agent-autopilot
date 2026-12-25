@@ -1,0 +1,60 @@
+2026-12-25T11:04:14+00:00
+TZ=UTC HOME=state-t/home TMPDIR=state-t GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file CHROMIUM_BIN=state-t/chromium (TMPDIR=checkout)
+pid 2727585's current affinity list: 0-4
+v22.23.3
+git version 2.43.0
+2.6.2
+"Google Chrome for Testing 156.0.8078.4 \n"
+e9c8b3e6fe903e6c50e703254e23163b2ca40513
+ M test/combined-release.test.mjs
+59b150662f158e1772f16f6625829822e896204d7893a88784b3a4b72ffa5a47  lib/nightly-runner.mjs
+23c4974166068f3f3339449cdd296a0a13bbd579cec97200f47514a14729d0b0  scripts/combined-release.mjs
+b530cea1f6709679340d28aa30e29cb6c2192b7082c2d2c581e4625c6dce8a4c  scripts/operator-release.mjs
+b22e31763cba86736f00c94a822145929ca2209c142ac170b1bff9e438ec3094  scripts/service-pair.mjs
+3bf7e24b008e82cb351251ed25979851e4c5b0c105914a451493ce5b32c4e38f  test/combined-release.test.mjs
+9fb7105b1003541fa5a5ba1b2dd18ae3cc3b264284051e495f1dceec30ce06a8  test/fixtures/panel-pair.mjs
+TZ=UTC node --test --test-name-pattern=^combined (environment pins|image change) test/combined-release.test.mjs
+TAP version 13
+# Subtest: combined environment pins survive preflight only for the same eight images and runtime
+not ok 1 - combined environment pins survive preflight only for the same eight images and runtime
+  ---
+  duration_ms: 163.277071
+  type: 'test'
+  location: '/var/tmp/autopilot/task-e9e4cc8f-19b0-4ce6-b080-7bb9d7405f71/test/combined-release.test.mjs:181:1'
+  failureType: 'testCodeFailure'
+  error: 'prepareEnvironments is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    prepare (file:///var/tmp/autopilot/task-e9e4cc8f-19b0-4ce6-b080-7bb9d7405f71/test/combined-release.test.mjs:204:25)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-e9e4cc8f-19b0-4ce6-b080-7bb9d7405f71/test/combined-release.test.mjs:205:23)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: combined image change between preflight and claim stops the handoff
+not ok 2 - combined image change between preflight and claim stops the handoff
+  ---
+  duration_ms: 4442.764109
+  type: 'test'
+  location: '/var/tmp/autopilot/task-e9e4cc8f-19b0-4ce6-b080-7bb9d7405f71/test/combined-release.test.mjs:235:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-e9e4cc8f-19b0-4ce6-b080-7bb9d7405f71/test/combined-release.test.mjs:241:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4881.510536
+exit=1

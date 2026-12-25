@@ -18,7 +18,7 @@ import { checkAccess, sha } from '../../scripts/system-curator-release.mjs';
 const read = file => readFileSync(file, 'utf8');
 const json = file => JSON.parse(read(file));
 
-export function panelAssignment(t, manifest, { planPath, finalTask, proof }) {
+export function panelAssignment(t, manifest, { planPath, finalTask, proof }, ownerFiles = {}) {
   const progress = planPath.replace('.md', '.progress.md');
   const f = fixture(t, ['pilot'], { pushAfterTask: true });
   const repo = f.path('pilot'), cfg = { ...f.cfg, autopilotDir: repo };
@@ -45,6 +45,7 @@ export function panelAssignment(t, manifest, { planPath, finalTask, proof }) {
   mkdirSync(checkout, { mode: 0o700 });
   git('worktree', 'add', '--quiet', '--detach', checkout, head);
   put('owner', 'local');
+  for (const [file, value] of Object.entries(ownerFiles)) put(file, value);
   if (manifest.inputs['autopilot.mjs']) appendFileSync(join(repo, 'autopilot.mjs'), '\n// owner override\n');
   const branch = 'refs/heads/main';
   const { dirty, ownerV1 } = inspectChanges(repo, git('status', '--porcelain=v2', '--no-renames', '-z', '--untracked-files=all',
@@ -65,14 +66,15 @@ export function panelAssignment(t, manifest, { planPath, finalTask, proof }) {
   });
   writeFileSync(join(tmpDir, 'release-request'), runId + ' ' + head + '\n', { mode: 0o600 });
   const result = { id: randomUUID(), phase: 'waiting', version: manifest.version, runId, planId, head };
-  const receipt = { ...result, config: sha(JSON.stringify(cfg)), acceptedAt: new Date().toISOString(),
+  const prepared = proof === 'Combined-Release' ? { environment: sha('prepared') } : {};
+  const receipt = { ...result, ...prepared, config: sha(JSON.stringify(cfg)), acceptedAt: new Date().toISOString(),
     destination: reports.destination, text: 'private' };
-  const ready = () => ({ phase: 'ready', version: manifest.version, runId });
+  const ready = () => ({ phase: 'ready', ...prepared, version: manifest.version, runId });
   return { ...f, cfg, repo, git, put, tmpDir, checkout, receipt, ready, result, plan,
-    options: { cfg, runId, planPath, manifest } };
+    options: { cfg, runId, planPath, manifest, ...prepared } };
 }
 
-export async function pairBench(t, release, { legacy = false, projects = ['app', 'other'], configure } = {}) {
+export async function pairBench(t, release, { legacy = false, projects = ['app', 'other'], configure, environment } = {}) {
   const children = [], starts = [];
   async function stop() {
     while (children.length) {
@@ -109,7 +111,7 @@ export async function pairBench(t, release, { legacy = false, projects = ['app',
   const revision = git(cfg.projectDir, 'rev-parse', 'HEAD');
   const runId = assignRun(cfg.stateDir, state().version, { planId, taskId: 'Task 1', revision, tmpDir: path('test') })
     .events.at(-1).runId;
-  const submit = () => release.request(dir, cfg, m, { runId, planId, head: revision, destination: 'local' });
+  const submit = () => release.request(dir, cfg, m, { runId, planId, head: revision, destination: 'local', environment });
   submit();
   assert.throws(submit, /already-requested/);
   const advance = () => release.advance(dir, io);

@@ -27,6 +27,7 @@ test('combined operator accepts only the reviewed Task 4 once and verifies deliv
   const manifest = release.manifest();
   const b = panelAssignment(t, manifest, spec());
   const { options, ready, result, receipt } = b;
+  await assert.rejects(operatorTransfer('preflight', { ...options, environment: undefined }, ready), /missing-environment/);
   const preflight = patch => operatorTransfer('preflight', { ...options, ...patch }, ready);
   await assert.rejects(preflight({ runId: 'other' }), /wrong-run/);
   await assert.rejects(preflight({ planPath: 'docs/plans/2026-12-23-nightly-all.md' }), /wrong-task/);
@@ -42,7 +43,7 @@ test('combined operator accepts only the reviewed Task 4 once and verifies deliv
   assert.deepEqual(calls.map(c => c.reason.message).sort(), ['already-requested', 'reply-lost']);
   assert.equal(submissions, 1);
   const file = join(b.tmpDir, 'release-result.json');
-  for (const key of ['planId', 'head', 'version', 'config', 'destination'])
+  for (const key of ['planId', 'head', 'version', 'config', 'destination', 'environment'])
     await assert.rejects(operatorTransfer('status', options, () => ({ ...receipt, [key]: 'other' })), /wrong-receipt/);
   assert.ok(!existsSync(file));
   await operatorTransfer('status', options, () => receipt);
@@ -107,7 +108,13 @@ function configure(cfg) {
 
 async function stand(t) {
   const release = await api();
-  const b = await pairBench(t, release, { legacy: true, projects, configure });
+  const environment = sha('prepared');
+  const b = await pairBench(t, release, { legacy: true, projects, environment, configure(cfg) {
+    configure(cfg);
+    for (const project of cfg.projects) delete project.nightly.image;
+  } });
+  b.io.environment = () => ({ id: environment, projects: b.cfg.projects.map(p =>
+    ({ ...p, nightly: { image: 'sha256:' + sha(p.name) } })) });
   const original = read(b.config);
   const scope = await b.request('plan?' + new URLSearchParams({ planId: b.planId }));
   const topic = { projectId: scope.projectId };
@@ -141,6 +148,8 @@ test('combined switch waits for chat, retains old and new records, restores conf
   assert.equal((await b.advance()).id, result.id);
   const config = JSON.parse(read(b.config));
   assert.equal(config.nightly.enabled, true);
+  assert.equal(result.environment, sha('prepared'));
+  assert.deepEqual(config.projects.map(p => p.nightly.image), projects.map(name => 'sha256:' + sha(name)));
   assert.equal(config.projects[3].evening.enabled, false);
   assert.deepEqual(config.projects.map(p => p.nightly.profile), projects);
   const added = await b.create('Новая тема');
@@ -176,4 +185,141 @@ test('combined rehearsal rejects incomplete operator inputs instead of using syn
   writeFileSync(join(home, 'autopilot.mjs'), 'substitution', { mode: 0o600 });
   assert.throws(() => release.previousFixture(home, home), /base-changed/);
   assert.throws(() => release.activate({ projects: [] }), /missing-profile/);
+});
+
+test('combined environment pins survive preflight only for the same eight images and runtime', async () => {
+  const { prepareEnvironments, verifyEnvironments } = await api();
+  const cfg = { projects: projects.map(name => ({ name, projectDir: '/fixture/' + name })) };
+  configure(cfg);
+  for (const project of cfg.projects) delete project.nightly.image;
+  // Only the confirmed Task 4 report commit can advance the operator's own branch.
+  const { checkout } = await import('../scripts/system-curator-release.mjs');
+  cfg.projects[0].projectDir = checkout;
+  const before = structuredClone(cfg);
+  const images = Object.fromEntries(projects.map(name => [name, 'sha256:' + sha(name)]));
+  const version = sha('package');
+  const probes = [];
+  let runtime = true, stale = false, missing = false;
+  const io = {
+    docker(args) {
+      if (args[0] === 'info') return runtime ? '{"sysbox-runc":{"path":"sysbox-runc"}}' : '{}';
+      assert.deepEqual(args.slice(0, 4), ['image', 'inspect', '--format', '{{.Id}}']);
+      return missing ? images.poe2 : args.at(-1);
+    },
+    revision: p => sha(p.name + (stale ? '-changed' : '')).slice(0, 40),
+    probe: async (project, profile, revision) => {
+      assert.equal(project.nightly.image, images[profile.name]);
+      assert.equal(revision, io.revision(project));
+      probes.push(profile.name);
+    },
+  };
+  const prepare = () => prepareEnvironments(cfg, images, version, io);
+  const ready = await prepare();
+  const verify = () => verifyEnvironments(cfg, images, version, ready, io);
+  assert.deepEqual(probes, projects);
+  const verified = verify();
+  assert.equal(verified.id, sha(JSON.stringify(ready)));
+  const delivery = { head: io.revision(cfg.projects[0]), commit: '1'.repeat(40) };
+  const advanced = { ...io, revision: p => p.name === 'autopilot' ? delivery.commit : io.revision(p) };
+  assert.deepEqual(verifyEnvironments(cfg, images, version, ready, advanced, delivery), verified);
+  assert.throws(() => verifyEnvironments(cfg, images, version, ready, io, delivery), /environment-changed/);
+  assert.deepEqual(verified.projects.map(p => p.nightly.image), Object.values(images));
+  assert.deepEqual(cfg, before);
+  runtime = false;
+  assert.throws(verify, /missing-runtime/);
+  runtime = true;
+  missing = true;
+  assert.throws(verify, /missing-image/);
+  missing = false;
+  stale = true;
+  assert.throws(verify, /environment-changed/);
+  stale = false;
+  assert.throws(() => verifyEnvironments(cfg, images, sha('other'), ready, io), /environment-changed/);
+  cfg.projects[1].nightly.branch = 'refs/heads/other';
+  await assert.rejects(prepare(), /missing-profile/);
+  delete cfg.projects[1].nightly.branch;
+  images.poe2 = 'sha256:' + sha('other');
+  assert.throws(verify, /environment-changed/);
+  images.poe2 = 'latest';
+  await assert.rejects(prepare(), /missing-profile/);
+  images.poe2 = 'sha256:' + sha('poe2');
+  io.probe = async () => { throw Error('offline-cache'); };
+  await assert.rejects(prepare(), /offline-cache/);
+  assert.deepEqual(cfg, before);
+});
+
+test('combined image change between preflight and claim stops the handoff', async t => {
+  const release = await api();
+  const b = panelAssignment(t, release.manifest(), spec());
+  const options = b.options;
+  await operatorTransfer('preflight', options, b.ready);
+  let called = false;
+  await assert.rejects(operatorTransfer('handoff', { ...options, environment: sha('substitution') },
+    () => { called = true; return b.receipt; }), /missing-preflight/);
+  assert.equal(called, false);
+});
+
+test('combined environment drift while waiting refuses before stopping either service', async t => {
+  const b = await stand(t);
+  b.io.environment = () => ({ id: sha('substitution'), projects: b.cfg.projects });
+  const result = await b.advance();
+  assert.equal(result.phase, 'refused');
+  assert.equal(result.reason, 'environment-changed');
+  assert.deepEqual(b.starts, ['web-previous', 'dispatcher-previous']);
+  assert.ok(!b.state().policyGuard && !b.state().releaseBlock);
+  assert.ok(!existsSync(join(b.dir, 'backup')));
+  assert.equal(JSON.parse(read(b.config)).projects[0].nightly.image, undefined);
+});
+
+test('combined operator accepts only pinned private prompt and notification overrides', async t => {
+  const release = await api();
+  const files = { 'lib/notify.mjs': '// private notification', 'lib/prompt.mjs': '// private prompt' };
+  const manifest = structuredClone(release.manifest());
+  // Synthetic equivalents of the two private December 24 blobs.
+  for (const [file, value] of Object.entries(files)) manifest.preserved[file] = sha(value);
+  const b = panelAssignment(t, manifest, spec(), files);
+  await operatorTransfer('preflight', b.options, b.ready);
+  for (const file of Object.keys(files)) {
+    const changed = { ...manifest, preserved: { ...manifest.preserved, [file]: sha('other') } };
+    await assert.rejects(operatorTransfer('preflight', { ...b.options, manifest: changed }, b.ready), /source-changed/);
+  }
+});
+
+test('combined probe runs real profile preparation in a clean snapshot and closes on failure', async t => {
+  const { probeEnvironment } = await import('../scripts/combined-environments.mjs');
+  const { profileFor } = await import('../lib/nightly-profiles.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'probe-source-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => gitSync(dir, args).trim();
+  git('init', '--template=');
+  for (const file of ['package.json', 'package-lock.json']) writeFileSync(join(dir, file), '{}');
+  git('add', '.');
+  git('-c', 'user.name=probe', '-c', 'user.email=probe@example.invalid', 'commit', '-qm', 'base');
+  const revision = git('rev-parse', 'HEAD');
+  writeFileSync(join(dir, 'package.json'), 'dirty');
+  const project = { name: 'poe2', projectDir: dir, nightly: { image: 'sha256:' + sha('poe2') } };
+  const profile = profileFor(project);
+  const calls = [];
+  let closed = 0, path;
+  const box = async opts => {
+    path = opts.dir;
+    assert.notEqual(path, dir);
+    assert.equal(read(join(path, 'package.json')), '{}');
+    assert.equal(gitSync(path, ['remote']).trim(), '');
+    assert.equal(opts.image, project.nightly.image);
+    return { async run(step) {
+      calls.push(step);
+      return { code: step.command === 'npm ci --offline' && !closed ? 1 : 0 };
+    }, async close() { closed++; } };
+  };
+  await assert.rejects(probeEnvironment(project, profile, revision, box), /preparation-failed/);
+  assert.equal(closed, 1);
+  assert.ok(!existsSync(path));
+  assert.deepEqual(calls, profile.prepare.slice(0, 2));
+  calls.length = 0;
+  await probeEnvironment(project, profile, revision, box);
+  assert.equal(closed, 2);
+  assert.ok(!existsSync(path));
+  assert.deepEqual(calls, profile.prepare);
+  assert.equal(read(join(dir, 'package.json')), 'dirty');
 });

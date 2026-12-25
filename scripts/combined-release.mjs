@@ -6,11 +6,13 @@ import { isDeepStrictEqual as same } from 'node:util';
 import { writeJsonAtomic } from '../lib/state-files.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
 import { digest, fileHashes } from './git-isolation-release.mjs';
-import { bytes, check, checkTree, checkout, safe, sha } from './system-curator-release.mjs';
+import { bytes, check, checkTree, checkout, json, safe, sha } from './system-curator-release.mjs';
 import { panelRelease, runReleaseCli } from './operator-release.mjs';
 import { servicePair } from './service-pair.mjs';
 import { sources } from './panel-update-release.mjs';
 import { activate as enableNightly, holdGroups, returnReady } from './nightly-release.mjs';
+import { environment, prepareLive } from './combined-environments.mjs';
+export { prepareEnvironments, verifyEnvironments } from './combined-environments.mjs';
 import { guards } from './run-chat-release.mjs';
 import { backupWorkers, checkWorkers, checkNext } from './result-acceptance-release.mjs';
 
@@ -82,7 +84,7 @@ function liveBase() {
 }
 
 function inputs() {
-  const data = sources([release.script, 'scripts/nightly-release.mjs', 'scripts/run-chat-release.mjs',
+  const data = sources([release.script, 'scripts/combined-environments.mjs', 'scripts/nightly-release.mjs', 'scripts/run-chat-release.mjs',
     'scripts/worker-history-release.mjs', 'scripts/result-acceptance-release.mjs']);
   // No merge is approved for these files. Preserve the installed policy
   // only while all four public sources are unchanged since the direct build.
@@ -184,7 +186,7 @@ export function activate(cfg) {
 
 export { checkNext };
 export const { request, rollback, inspect, advance, confirmed, overrides, prepareGate, main } = servicePair({
-  ...release, manifest, build, verify, previousFixture, liveBase, inspectPrevious: true, activate, holdGroups, returnReady,
+  ...release, manifest, build, verify, previousFixture, liveBase, inspectPrevious: true, environment, activate, holdGroups, returnReady,
   rehearsalEnv: () => process.env.COMBINED_BASE_DIR === undefined ? {} :
     { COMBINED_BASE_DIR: resolve(process.env.COMBINED_BASE_DIR) },
   fallback: 'fallback', blockAssignments: true, backupWorkers, checkWorkers, checkNext,
@@ -193,6 +195,10 @@ export const { request, rollback, inspect, advance, confirmed, overrides, prepar
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   void runReleaseCli(async (mode, flag) => {
     check(process.argv.length === 4, 'invalid-arguments');
+    if (mode === 'prepare-environments') {
+      check(flag === '--live' && root === checkout && process.cwd() === checkout && process.getuid() === 0, 'invalid-mode');
+      return prepareLive(json(join(checkout, 'config.json')), manifest().version);
+    }
     const result = await main(mode, flag);
     if (flag === '--live') return result;
     const { phase, version, versionFrom, previous, versions, fixture } = result;

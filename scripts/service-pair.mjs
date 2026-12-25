@@ -25,10 +25,11 @@ const drained = (s, runId) => !runningCheck(s) && workersDrained(s, runId);
 // Shared two-service handoff. Only a separate, authenticated systemd worker
 // can reach the live switch. Package layout and health probes are release-specific.
 export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
-  previousFixture, rehearsalEnv, liveBase, activate, holdGroups, returnReady, previousPlain = false, inspectPrevious = false,
+  previousFixture, rehearsalEnv, liveBase, environment, activate, holdGroups, returnReady, previousPlain = false, inspectPrevious = false,
   fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
   const configHash = cfg => sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
-  const reason = e => ['base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
+  const reason = e => ['environment-changed', 'missing-runtime', 'missing-image',
+    'base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
     'state-changed', 'busy', 'chat-active', 'interrupted', 'foreign-unit', 'wrong-service', 'incompatible-dispatcher',
     'unconfirmed-run', 'unconfirmed-commit', 'wrong-run', 'no-space', 'service-not-ready', 'stop-failed',
     'decisions-unavailable', 'unconfirmed-remote', 'owner-changed', 'source-changed', 'wrong-head', 'owner-unconfirmed',
@@ -54,12 +55,13 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     return r;
   }
 
-  function request(dir, cfg, m, { runId, planId, head, destination }) {
+  function request(dir, cfg, m, { runId, planId, head, destination, environment: prepared }) {
     return withStateLock(dir, () => {
       check(status(dir).phase === 'absent', 'already-requested');
       check(same(json(join(dir, 'manifest.json')), m), 'package-changed');
+      if (environment) check(/^[0-9a-f]{64}$/.test(prepared), 'environment-changed');
       return record(dir, 'waiting', { id: randomUUID(), acceptedAt: new Date().toISOString(), runId, planId, head,
-        destination, config: configHash(cfg), version: m.version, versions: m.versions,
+        ...(environment && { environment: prepared }), destination, config: configHash(cfg), version: m.version, versions: m.versions,
         manifest: sha(bytes(join(dir, 'manifest.json'))) });
     });
   }
@@ -181,6 +183,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       check(s.policyGuard === r.id && (!blockAssignments || s.block), 'guard-changed');
     };
     const ready = s => drained(s, r.runId) && (!r.undo || !returnReady || returnReady(s));
+    let prepared;
     const old = r.undo ? 'next' : 'previous';
     const restore = async error => {
       record(dir, 'rolling-back', { active: null, reason: r.phase === 'rolling-back' ? r.reason : reason(error) });
@@ -234,6 +237,10 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       if (!await io.idle() || !chatsFree(cfg.stateDir))
         return proof ? releaseGate(dir, cfg, record(dir, 'waiting')) : r;
       if (proof && !r.undo) check(io.confirmed(r), 'unconfirmed-run');
+      if (environment && !r.undo) {
+        prepared = io.environment(r);
+        check(prepared.id === r.environment, 'environment-changed');
+      }
       check(configHash(cfg) === r.config, 'config-changed');
       packages(dir, r);
       guarded();
@@ -252,7 +259,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       if (activate) {
         if (r.undo) restoreConfig(dir, cfg, r);
         else {
-          const next = JSON.stringify(activate(json(join(dir, 'backup/config.json'))), null, 2) + '\n';
+          const original = json(join(dir, 'backup/config.json'));
+          if (prepared) original.projects = prepared.projects;
+          const next = JSON.stringify(activate(original), null, 2) + '\n';
           r = record(dir, 'switching', { originalConfig: r.config, nextConfig: sha(next) });
           check(configHash(cfg) === r.config, 'config-changed');
           writeAtomic(cfg.autopilotDir, 'config.json', next);
@@ -350,6 +359,10 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     };
     return {
       cfg,
+      environment(r) {
+        const commit = state().runs[r.runId]?.commit;
+        return environment(json(join(checkout, 'config.json')), r.version, { head: r.head, commit });
+      },
       confirmed(r) {
         const snapshot = state();
         if (proof) {
@@ -357,7 +370,8 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
           const claim = json(join(cfg.stateDir, 'release-' + r.runId + '.json'));
           const { runId, planId, head, config, destination, version } = r;
           check(run && claim.phase === 'claimed' && same(claim.binding, { runId, planId, planPath, head, config,
-            destination, version, source: sourceDigest(run), tmp: run.reports.tmpIdentity }), 'wrong-request');
+            ...(environment && { environment: r.environment }), destination, version,
+            source: sourceDigest(run), tmp: run.reports.tmpIdentity }), 'wrong-request');
         }
         return confirmed(checkout, snapshot, r);
       },
@@ -459,7 +473,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       await io.check('previous');
       validate();
       check(liveBase().hash === m.versions.previous, 'base-changed');
-      if (mode === 'preflight') return { phase: 'ready', runId, ...m };
+      if (environment) check(environment(json(join(checkout, 'config.json')), m.version).id === options.environment,
+        'environment-changed');
+      if (mode === 'preflight') return { phase: 'ready', runId, ...m, ...(environment && { environment: options.environment }) };
       const claim = json(join(cfg.stateDir, 'release-' + runId + '.json'));
       check(claim.phase === 'claimed' && claim.binding.runId === runId && claim.binding.version === m.version
         && configHash(cfg) === claim.binding.config, 'wrong-request');
@@ -507,8 +523,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     const runId = process.env.AUTOPILOT_RELEASE_RUN;
     if (mode === 'status' && !runId) return inspect(journal, io);
     check(/^[0-9a-f-]{36}$/.test(runId), 'wrong-run');
-    if (mode === 'preflight' && activate) activate(cfg);
     const options = { cfg, runId, planPath, manifest: manifest() };
+    if (environment && mode !== 'status') options.environment = environment(cfg, options.manifest.version).id;
+    else if (mode === 'preflight' && activate) activate(cfg);
     return operatorTransfer(mode, options, validate =>
       mode === 'status' ? inspect(journal, io) : submit(mode, options, io, validate));
   }

@@ -122,6 +122,7 @@ export function operatorBinding(options) {
     && git('rev-parse', 'HEAD') === head && !existsSync(join(repo, '.git/index.lock')), 'wrong-head');
   const panel = panels.get(planPath);
   if (panel) check(reports.checkout, 'wrong-checkout');
+  if (panel?.name === 'combined') check(/^[0-9a-f]{64}$/.test(options.environment), 'missing-environment');
   if (reports.checkout) {
     check(reports.checkout === join(cfg.tmpBase ?? RUN_TMP_BASE, 'task-' + basename(run.tmpDir).slice(0, 36))
       && isolatedTree(reports.checkout, cfg, run.locks)
@@ -182,8 +183,14 @@ export function operatorBinding(options) {
       // and the clean assignment, never copy its local counterpart.
       const blob = gitSync(repo, ['cat-file', 'blob', head + ':' + file], { encoding: 'buffer' });
       check(sha(blob) === hash && safe(join(reports.checkout, file)).equals(blob), 'source-changed');
-      if (file !== 'autopilot.mjs' && file !== 'lib/decide.mjs')
-        check(safe(join(repo, file)).equals(blob), 'source-changed');
+      if (file !== 'autopilot.mjs' && file !== 'lib/decide.mjs') {
+        // These private files are copied from the pinned predecessor, never
+        // from the working tree. A third variant still requires a new review.
+        const current = safe(join(repo, file));
+        const preserved = panel.name === 'combined' && ['lib/prompt.mjs', 'lib/notify.mjs'].includes(file)
+          && sha(current) === manifest.preserved?.[file];
+        check(current.equals(blob) || preserved, 'source-changed');
+      }
       continue;
     }
     check(sha(committed(file)) === hash, 'source-changed');
@@ -199,6 +206,7 @@ export function operatorBinding(options) {
     'owner-changed');
   assignment(options);
   return { runId, planId, planPath, head, config, destination: reports.destination, version: manifest.version,
+    ...(options.environment && { environment: options.environment }),
     ...(panel && { source: sourceDigest(run), tmp: reports.tmpIdentity }),
     ...(retry && { shell: options.shell.version, archive: options.archive, tmp: reports.tmpIdentity }) };
 }
@@ -255,7 +263,8 @@ export async function operatorTransfer(mode, options, invoke) {
     });
     if (mode === 'preflight') {
       const result = await invoke(validate);
-      check(result.phase === 'ready' && result.version === expected.version && result.runId === runId, 'wrong-preflight');
+      check(result.phase === 'ready' && result.version === expected.version && result.runId === runId &&
+        (!expected.environment || result.environment === expected.environment), 'wrong-preflight');
       validate();
       record('ready');
       return result;
@@ -293,6 +302,7 @@ export async function operatorTransfer(mode, options, invoke) {
             && result.recovery.shell === bound.shell && same(result.recovery.archive, bound.archive)
             && bound.tmp === run.reports.tmpIdentity, 'wrong-receipt');
           // Queue handoff waits for delivery before closing chat admission.
+          if (bound.environment) check(result.environment === bound.environment, 'wrong-receipt');
           check(result.acceptedAt && result.head === bound.head && result.destination === bound.destination
             && result.config === bound.config && (panels.has(planPath) || planPath === chatQueue || planPath === inbox
               ? result.planId === run.planId : loadWorkerState(stateDir).policyGuard === id), 'wrong-receipt');

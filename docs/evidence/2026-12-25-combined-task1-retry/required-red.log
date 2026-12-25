@@ -1,0 +1,51 @@
+2026-12-25T11:07:38+00:00
+TZ=UTC HOME=state-t/home TMPDIR=state-t GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file CHROMIUM_BIN=state-t/chromium (TMPDIR=checkout)
+pid 2735522's current affinity list: 0-4
+v22.23.3
+git version 2.43.0
+2.6.2
+"Google Chrome for Testing 156.0.8078.4 \n"
+e9c8b3e6fe903e6c50e703254e23163b2ca40513
+ M lib/nightly-runner.mjs
+ M scripts/combined-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/service-pair.mjs
+ M test/combined-release.test.mjs
+ M test/fixtures/panel-pair.mjs
+?? scripts/combined-environments.mjs
+a2439830373ddccca081ecb7865646f2210072baad19e763af6fa5c90ebac612  lib/nightly-runner.mjs
+6931031d6db41d9a5f40e19f7f8baabb5a76726a93c0dfefb2dcfcdab785ebab  scripts/combined-environments.mjs
+e45208f7a89928f646a6f5d44f50998803c045ddf7d0d185611756363a0c181e  scripts/combined-release.mjs
+ed6729c29406bf2d8e0507b1c7334b0ecb4c1d521c89c283bb1f08c97a678a0a  scripts/operator-release.mjs
+c6533b75a9003af01bf1b6b12148890eab8b85b11f091491aec8d2a1b4de8082  scripts/service-pair.mjs
+5e4d424b4b0d4b7aa4985c22e9390ca01c0d4b28cbccd826d073e9713d2e5093  test/combined-release.test.mjs
+01ace4776693c366dbf026af40a281160e2d0652a4b7eb7e1961dbe75975f02c  test/fixtures/panel-pair.mjs
+TZ=UTC node --test --test-name-pattern=^combined operator accepts only the reviewed Task 4 once and verifies delivery of all reports$ test/combined-release.test.mjs
+TAP version 13
+# Subtest: combined operator accepts only the reviewed Task 4 once and verifies delivery of all reports
+not ok 1 - combined operator accepts only the reviewed Task 4 once and verifies delivery of all reports
+  ---
+  duration_ms: 3390.419992
+  type: 'test'
+  location: '/var/tmp/autopilot/task-e9e4cc8f-19b0-4ce6-b080-7bb9d7405f71/test/combined-release.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-e9e4cc8f-19b0-4ce6-b080-7bb9d7405f71/test/combined-release.test.mjs:30:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3654.468198
+exit=1

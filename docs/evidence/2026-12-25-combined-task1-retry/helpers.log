@@ -1,0 +1,174 @@
+=== state-t/run ===
+export HOME="$PWD/state-t/home" TMPDIR="$PWD/state-t" TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file CHROMIUM_BIN="$PWD/state-t/chromium"
+unset NODE_COMPILE_CACHE
+log="docs/evidence/2026-12-25-combined-task1-retry/$1.log"
+shift
+{
+date -u -Is
+echo 'TZ=UTC HOME=state-t/home TMPDIR=state-t GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file CHROMIUM_BIN=state-t/chromium (TMPDIR=checkout)'
+taskset -pc $$; node -v; git --version; caddy version; chromium --version
+git rev-parse HEAD; git status --short -- lib scripts test; sha256sum lib/nightly-runner.mjs scripts/{combined*,operator-release,service-pair}.mjs test/combined*.test.mjs test/fixtures/panel-pair.mjs
+if [[ "$log" == */releases.log ]]; then echo "TZ=UTC node --test test/*release*.test.mjs"; fi
+echo "TZ=UTC $*"
+} > "$log"
+"$@" >> "$log" 2>&1
+rc=$?
+printf 'exit=%s\n' "$rc" >> "$log"
+grep -E '^not ok|^  error:|^# (tests|pass|fail)|^exit=|^\{"phase"' "$log" | head -16
+exit "$rc"
+=== state-t/verify.mjs ===
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { digest } from '../scripts/git-isolation-release.mjs';
+import { manifest } from '../scripts/combined-release.mjs';
+import { gitSync } from '../lib/worker-resources.mjs';
+const m = manifest();
+const inventory = readFileSync('docs/evidence/2026-12-25-combined-task1/inventory.log','utf8');
+assert(inventory.includes('installed revision '+m.versionFrom+' files 315 sha256 '+m.previous));
+console.log('installed inventory', m.versionFrom, m.previous);
+for (const [file, hash] of Object.entries(m.preserved)) {
+  assert(inventory.includes(hash+' '+file));
+  console.log('pinned private input',file,hash);
+}
+for (const name of ['ws','pngjs','playwright-core']) {
+  const hash=digest(process.cwd()+'/node_modules/'+name);
+  assert(inventory.includes(hash+' '+name));
+  console.log('local dependency tree matches installed inventory',name,hash);
+}
+for (const ref of ['HEAD','refs/remotes/origin/main']) console.log(ref,gitSync('.', ['rev-parse',ref]).trim());
+console.log('diff since operator verification',gitSync('.', ['diff','--stat','d3bfe9a','HEAD']).trim());
+console.log('candidate',m.version,'inputs',Object.keys(m.inputs).length);
+const show=execFileSync('systemctl',['show','agent-autopilot','agent-autopilot-web','-p','ExecStart','-p','FragmentPath','-p','DropInPaths'],{encoding:'utf8'});
+for(const row of show.split('\n').filter(Boolean)) {
+  if(row.startsWith('ExecStart=')) {
+    const cmd=row.split('argv[]=')[1].split(' ;')[0];
+    assert(inventory.includes('root group root '+cmd));
+    console.log('verified ExecStart',cmd);
+  } else for(const file of row.split('=')[1].split(' ')) {
+    assert(inventory.includes(' '+file+'\n'));
+    console.log('verified unit path',file);
+  }
+}
+console.log('service paths only, stored operator hashes. No private files read.');
+=== state-t/check-guide.py ===
+from pathlib import Path
+import tempfile, hashlib, subprocess, re, json, os
+doc=Path('docs/operations/2026-12-25-combined-release.md')
+content=doc.read_text()
+links=re.findall(r'\]\(([^)#]+)',content)
+for ref in links:
+    if ref.startswith('https://'): continue
+    assert (doc.parent/ref).is_file(),ref
+print('operator guide links:',len(links))
+blocks=re.findall(r'```bash\n(.*?)```',content,re.S)
+for cmd in blocks:
+    subprocess.run(['bash','-n'],input=cmd,text=True,check=True)
+print('bash syntax validated for',len(blocks),'blocks')
+names='autopilot sigaret svoydev afan1 afan2 interview-prep cpr2 poe2'.split()
+# Simulate local image metadata and load. Never execute release or server commands.
+mock="""
+docker() {
+case "$1 $2" in
+  'info --format') echo '{"sysbox-runc":{"path":"sysbox-runc"}}' ;;
+  'image inspect') if [[ "$5" == sha256:* ]]; then echo "$5"; else printf 'sha256:%s\\n' "$(printf %s "$5" | sha256sum | cut -c1-64)"; fi ;;
+  'image save') printf '%s\\n' "$5" > "$4" ;;
+  'image ls') echo before ;;
+  'image load') echo load >> loaded ;;
+  *) exit 20 ;;
+esac
+}
+"""
+with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
+    env=dict(os.environ,BUNDLE='offline')
+    def run(cmd):
+        return subprocess.run(['bash','-s'],cwd=d,env=env,input=mock+cmd,text=True,capture_output=True)
+    export=run(blocks[1])
+    assert export.returncode==0, export.stderr
+    env['APPROVED_SHA256']=export.stdout.split()[0]
+    load=blocks[2].split('cd /root/')[0].replace('d=/var/lib/agent-autopilot-combined-environments','d="$PWD/receipt"')
+    assert '/var/lib' not in load and '/root/' not in load and '--live' not in load
+    check=run(load)
+    assert check.returncode==0, check.stderr
+    path=Path(d)/'receipt/images.json'
+    assert path.stat().st_mode & 0o777==0o600
+    assert json.loads(path.read_text())=={n:'sha256:'+hashlib.sha256(('pult-nightly-'+n+':offline').encode()).hexdigest() for n in names}
+    print('simulated export/import: 8 exact IDs, private map mode 0600')
+    (Path(d)/'poe2.id').write_text('sha256:'+'1'*64+'\n')
+    wrong=run(load)
+    assert wrong.returncode!=0 and 'FAILED' in wrong.stdout
+    assert len((Path(d)/'loaded').read_text().splitlines())==8
+    print('tampered image ID blocked before load. No Docker or services used.')
+=== state-t/check-results.mjs ===
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import { countSuite } from '../lib/nightly-runner.mjs';
+import { manifest } from '../scripts/combined-release.mjs';
+import { sha } from '../scripts/system-curator-release.mjs';
+const dir = 'docs/evidence/2026-12-25-combined-task1-retry';
+const files = readdirSync(dir).filter(f => f.endsWith('.log'));
+const logs = {};
+for (const name of files) {
+  const b = readFileSync(join(dir,name));
+  assert(b.length <= 1024*1024 && !b.includes(0));
+  logs[name.slice(0,-4)] = new TextDecoder('utf-8',{fatal:true}).decode(b);
+}
+const read = name => logs[name];
+const m = manifest();
+const preflight = JSON.parse(read('preflight').match(/^\{"phase".+$/m)[0]);
+assert.equal(preflight.version, m.version);
+assert.equal(preflight.previous, m.previous);
+assert.equal(preflight.fixture,true);
+const review = ['combined', 'access', 'nearby', ...process.argv.slice(2)];
+for (const name of ['preflight','inventory-ok','guide', ...review]) {
+  const log = read(name);
+  assert(log.endsWith('exit=0\n'));
+  const hashes = [...log.matchAll(/^([\da-f]{64})  ((?:test|scripts|lib)\/.+)$/gm)];
+  assert.equal(hashes.length,7);
+  for (const [,hash,path] of hashes) assert.equal(sha(readFileSync(path)),hash);
+  if (!review.includes(name)) continue;
+  const tap = log.slice(log.indexOf('TAP version 13'),log.lastIndexOf('exit=0'));
+  const n = countSuite('tap',tap);
+  assert(n>0, name);
+  const names = [...tap.matchAll(/^ *ok \d+ - (.+)$/gm)].map(m=>m[1]);
+  assert.equal(n,names.length);
+  console.log(name,n,'passed, all names and counters verified, inputs match');
+  if (name==='combined' || name==='releases') {
+    const report = JSON.parse(tap.match(/^# (\{"version":.+)$/m)[1]);
+    assert.equal(report.version,m.version);
+    assert.deepEqual(report.versions,preflight.versions);
+    assert.equal(names.filter(n=>n.startsWith('combined ')).length,10);
+    if (name==='releases') {
+      const expected = [...read('combined').matchAll(/^ok \d+ - (combined .+)$/gm)].map(m=>m[1]);
+      assert.deepEqual(names.filter(n=>n.startsWith('combined ')),expected);
+    }
+  }
+}
+console.log('candidate',m.version,'inputs',Object.keys(m.inputs).length,'fixture',preflight.fixture);
+console.log('UTF-8 without NUL and <= 1 MiB:',files.length,'logs');
+=== state-t/encode.py ===
+from pathlib import Path
+import json
+folder=Path('docs/evidence/2026-12-25-combined-task1-retry')
+for file in sorted(folder.glob('*.log')):
+    if file.name in ('helpers.log','verification.log'): continue
+    raw=file.read_bytes()
+    assert raw.endswith(b'\n') and b'\x00' not in raw
+    lines=raw.decode('utf-8').splitlines(keepends=True)
+    assert lines[6].startswith('Google Chrome for Testing ')
+    if file.name=='drift-red.log':
+        saved=''.join(json.dumps(line,ensure_ascii=False)+'\n' for line in lines)
+        decode=lambda text: ''.join(map(json.loads,text.splitlines()))
+    else:
+        def decode(text):
+            original=text.splitlines(keepends=True)
+            original[6]=json.loads(original[6])
+            return ''.join(original)
+        lines[6]=json.dumps(lines[6])+'\n'
+        saved=''.join(lines)
+    assert decode(saved).encode('utf-8')==raw
+    assert len(saved.encode('utf-8'))<1048576
+    file.write_text(saved)
+    assert decode(file.read_text()).encode('utf-8')==raw
+    print(file.name, 'lossless UTF-8', len(raw), 'bytes')
