@@ -56,6 +56,14 @@ panels.set('docs/plans/2026-12-25-combined-release.md', {
     'result-acceptance', 'plan-redesign', 'opendesign-all', 'nightly-all']),
 });
 
+panels.set('docs/plans/2026-12-25-panel-only.md', {
+  name: 'panel-only', finalTask: 4, proof: 'Panel-Only', dropIn: 'zzzzzzz-panel-only.conf',
+  checkConfig(cfg) {
+    check(!cfg.nightly?.enabled && !cfg.evening?.enabled &&
+      cfg.projects.every(p => !p.evening?.enabled && !p.nightly?.enabled), 'schedule-enabled');
+  },
+});
+
 export function panelRelease(planPath) {
   const panel = panels.get(planPath);
   check(panel, 'wrong-task');
@@ -187,7 +195,7 @@ export function operatorBinding(options) {
         // These private files are copied from the pinned predecessor, never
         // from the working tree. A third variant still requires a new review.
         const current = safe(join(repo, file));
-        const preserved = panel.name === 'combined' && ['lib/prompt.mjs', 'lib/notify.mjs'].includes(file)
+        const preserved = ['combined', 'panel-only'].includes(panel.name) && ['lib/prompt.mjs', 'lib/notify.mjs'].includes(file)
           && sha(current) === manifest.preserved?.[file];
         check(current.equals(blob) || preserved, 'source-changed');
       }
@@ -196,7 +204,9 @@ export function operatorBinding(options) {
     check(sha(committed(file)) === hash, 'source-changed');
   }
   committed('scripts/operator-release.mjs');
-  const config = sha(safe(join(repo, 'config.json'), false, 0o077));
+  const configBytes = safe(join(repo, 'config.json'), false, 0o077);
+  panel?.checkConfig?.(JSON.parse(configBytes));
+  const config = sha(configBytes);
   check(git('rev-parse', 'HEAD') === head && sha(gitSync(repo, ['ls-files', '-v', '--stage', '-z', '--full-name']))
     === reports.index, 'wrong-head');
   const status = gitSync(repo, ['status', '--porcelain=v2', '--no-renames', '-z', '--untracked-files=all',

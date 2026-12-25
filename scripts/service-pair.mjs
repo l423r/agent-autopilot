@@ -40,9 +40,14 @@ export async function panelBarrier(tcp, returning) {
 // can reach the live switch. Package layout and health probes are release-specific.
 export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
   previousFixture, rehearsalEnv, liveBase, environment, activate, holdGroups, returnReady, previousPlain = false, inspectPrevious = false,
+  checkConfig, allowDegradedReturn = false,
   fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
-  const configHash = cfg => sha(bytes(join(cfg.autopilotDir, 'config.json'), 0o077));
-  const reason = e => ['environment-changed', 'missing-runtime', 'missing-image',
+  const configHash = cfg => {
+    const data = bytes(join(cfg.autopilotDir, 'config.json'), 0o077);
+    checkConfig?.(JSON.parse(data));
+    return sha(data);
+  };
+  const reason = e => ['schedule-enabled', 'environment-changed', 'missing-runtime', 'missing-image',
     'base-changed', 'config-changed', 'package-changed', 'guard-changed', 'backup-changed',
     'state-changed', 'busy', 'chat-active', 'interrupted', 'foreign-unit', 'wrong-service', 'incompatible-dispatcher',
     'unconfirmed-run', 'unconfirmed-commit', 'wrong-run', 'no-space', 'service-not-ready', 'stop-failed',
@@ -84,9 +89,10 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     return withStateLock(dir, () => {
       const applied = status(dir);
       check(applied.phase === 'applied', 'inactive');
-      if (activate) check(configHash(cfg) === applied.nextConfig, 'config-changed');
+      const config = configHash(cfg);
+      if (activate || checkConfig) check(config === (activate ? applied.nextConfig : applied.config), 'config-changed');
       check(digest(join(dir, 'backup')) === applied.backup, 'backup-changed');
-      return record(dir, 'waiting', { undo: true, config: configHash(cfg), installBackup: applied.backup, backup: null });
+      return record(dir, 'waiting', { undo: true, config, installBackup: applied.backup, backup: null });
     });
   }
 
@@ -163,10 +169,10 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     return r;
   }
 
-  // The combined installer must be able to return from a broken new API.
+  // The operator must be able to return from a broken new API.
   // Normal status and post-start verification always require full health.
   async function checkSource(io, key, returning) {
-    if (returning && environment) await io.checkReturnSource();
+    if (returning && allowDegradedReturn) await io.checkReturnSource();
     else await io.check(key);
   }
 
@@ -189,6 +195,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       if (r.backup) check(digest(backupPath(dir, r)) === r.backup, 'backup-changed');
       check(r.active === r.versions[key] && (key === 'previous' || opened(dir, r.id))
         && loadWorkerState(io.cfg.stateDir).policyGuard !== r.id, 'unconfirmed');
+      if (checkConfig) check(configHash(io.cfg) === r.config, 'config-changed');
       if (activate) check(configHash(io.cfg) === (key === 'next' ? r.nextConfig : r.originalConfig ?? r.config), 'config-changed');
       await checkSource(io, key, returning && key === 'next');
     }
@@ -205,8 +212,15 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     };
     const ready = s => drained(s, r.runId) && (!r.undo || !returnReady || returnReady(s));
     let prepared;
-    const idle = () => io.idle(Boolean(environment && r.undo));
+    const idle = () => io.idle(Boolean(allowDegradedReturn && r.undo));
     const old = r.undo ? 'next' : 'previous';
+    const start = async key => {
+      // A read-only release must not start either tree with a schedule
+      // enabled by an external edit after the last pre-stop check.
+      if (checkConfig) check(configHash(cfg) === r.config, 'config-changed');
+      await io.start(key);
+      await io.check(key);
+    };
     const restore = async error => {
       record(dir, 'rolling-back', { active: null, reason: r.phase === 'rolling-back' ? r.reason : reason(error) });
       try {
@@ -214,8 +228,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         await io.stop();
         packages(dir, r, true);
         restoreConfig(dir, cfg, r);
-        await io.start(fallback);
-        await io.check(fallback);
+        await start(fallback);
         if (r.backup) {
           check(digest(backupPath(dir, r)) === r.backup, 'backup-changed');
           checkWorkers?.(backupPath(dir, r), cfg);
@@ -289,8 +302,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
           writeAtomic(cfg.autopilotDir, 'config.json', next);
         }
       }
-      await io.start(target);
-      await io.check(target);
+      await start(target);
       checkWorkers?.(backupPath(dir, r), cfg);
       guarded();
       check(digest(backupPath(dir, r)) === hash, 'backup-changed');

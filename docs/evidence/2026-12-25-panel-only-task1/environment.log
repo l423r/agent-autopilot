@@ -1,0 +1,200 @@
+
+--- state-t/ns ---
+set -eu
+export D="$TMPDIR"
+test -f "$D/operator-ready"
+exec unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash state-t/inside "$@"
+
+--- state-t/inside ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+exec 9<"$D"
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+mkdir -m 700 "$D"
+for x in panel-base nightly-base combined-base; do
+  mkdir -m 700 "$D/$x"
+  mount --no-canonicalize --bind "/proc/self/fd/9/$x" "$D/$x"
+  mount -o remount,bind,ro "$D/$x"
+done
+cp -a "$D/panel-base" /var/tmp/panel-base
+install -m 600 /proc/self/fd/9/panel-base.json /var/tmp/panel-base.json
+exec 9<&-
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin \
+ PANEL_BASE_TEST=1 PANEL_BASE_DIR="$D/panel-base" NIGHTLY_BASE_DIR="$D/nightly-base" RUN_CHAT_BASE_DIR="$D/nightly-base" WORKER_HISTORY_BASE_DIR="$D/nightly-base" RESULT_ACCEPTANCE_BASE_DIR="$D/nightly-base" COMBINED_BASE_DIR="$D/combined-base" \
+ setsid -w taskset -c 0-2 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"
+
+--- state-t/do ---
+set -eu
+date -u
+git rev-parse HEAD
+git status --porcelain -- scripts test lib web; git ls-files -mo --exclude-standard -- scripts test lib web | xargs -r sha256sum
+echo 'Linux, private PID+IPC+mount+network, Xvfb, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'
+ip -br addr
+ip route
+test -z "$(ip route show default)"
+xdpyinfo | grep dimensions
+xdotool version
+xsetroot -solid navy
+chromium --version
+node -v
+npm -v
+git --version
+caddy version
+nproc
+sha256sum state-t/ns state-t/inside state-t/do state-t/debs/*.deb
+git ls-files --cached --others --exclude-standard -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+test "$(stat -c %a /var/tmp/panel-base)" = 700
+test "$(stat -c %a /var/tmp/panel-base.json)" = 600
+echo "private bases ready, PANEL_BASE_TEST=1"
+printf 'command: TZ=UTC '; printf '%q ' "$@"; echo
+"$@"
+
+
+--- state-t/go ---
+set -u
+log=docs/evidence/2026-12-25-panel-only-task1/$1.log
+shift
+umask 077
+set -C
+bash state-t/ns "$@" > "$log" 2>&1
+rc=$?
+printf 'exit=%d\n' "$rc" >> "$log"
+tail -14 "$log"
+exit "$rc"
+
+--- state-t/probe.mjs ---
+import {mkdtempSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import assert from 'node:assert/strict'
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs'
+const home=()=>mkdtempSync(tmpdir()+'/probe-')
+for(const name of ['panel-update','nightly','run-chat','worker-history','result-acceptance','combined']){
+ const api=await import('../scripts/'+name+'-release.mjs')
+ const old=api.previousFixture(home())
+ const m=api.manifest()
+ const pin=name==='panel-update'?m.installed:m.previous
+ assert(old.fixture!==true && old.hash===pin && digest(old.path)===pin,name)
+ if(name==='panel-update'){
+  const inv=JSON.parse(readFileSync(tmpdir()+'/panel-base.json'))
+  assert(inv.hash===old.hash && JSON.stringify(Object.entries(inv.files).sort())===JSON.stringify(Object.entries(fileHashes(old.path)).sort()))
+ }
+ console.log(name,old.hash,Object.keys(fileHashes(old.path)).length,'verified',m.version)
+}
+
+--- state-t/adjacent.py ---
+import re, json,subprocess,pathlib
+files={'panel-update-release':('operator rejects dirty','pair CLI rejects','only reviewed panel','delivery requires','both unit overrides'),
+       'nightly-release':('',),
+       'worker-history-release':('backup preserves','legacy update,','startup failure after','release rejects a rewritten'),
+       'result-acceptance-release':('',),
+       'run-chat-release':('drains tasks','failure between'),
+       'control-access':('empty startup','additive migration','Caddy','control routes','План','Гость','Старая очередь')}
+names=[]
+paths=[]
+for f,prefix in files.items():
+ path='test/'+f+'.test.mjs'
+ paths.append(path)
+ names.extend(name for name in re.findall(r"^\s*test\('([^']+)'.*?=>",pathlib.Path(path).read_text(),re.M) if name.startswith(prefix))
+assert len(names)==33, (len(names),names)
+pathlib.Path('state-t/expected.json').write_text(json.dumps(sorted(names),ensure_ascii=False))
+pattern='^('+'|'.join(map(re.escape,names))+')$'
+raise SystemExit(subprocess.run(['bash','state-t/go','adjacent','node','--test','--test-concurrency=2','--test-name-pattern='+pattern,*paths]).returncode)
+
+--- state-t/compat.mjs ---
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {build, previousFixture} from '../scripts/panel-only-release.mjs';
+import {check} from '../scripts/system-curator-release.mjs';
+const home=mkdtempSync(join(tmpdir(),'compat-')), dir=join(home,'release');
+const m=build(dir,previousFixture(home));
+check(!m.fixture && m.previous===m.versions.previous,'wrong-base');
+console.log(m.version, m.versions);
+const markdown='### Task 1: Work\n- [ ] Work\n### Task 2: [planner] Result\n<!-- report: v1 -->\n- [ ] Result\n';
+const cfg={projectDir:home,planPath:'test.md',progressPath:'test.progress.md'};
+for(const key of ['previous','next','fallback']){
+  const load=name=>import(join(dir,key,'lib',name+'.mjs'));
+  const {parsePlan}=await load('plan');
+  const {tasks}=parsePlan(markdown);
+  const {promptTemplate}=await load('prompt');
+  const {stopMessage,waitingMessage,planDoneMessage,notify}=await load('notify');
+  const prompts=tasks.map(task=>promptTemplate(task,'codex',cfg,markdown));
+  check(prompts.length===2 && prompts.every(p=>typeof p==='string' && p.length>0),'empty-prompt');
+  check(!prompts[0].includes('```report-result') && prompts[1].includes('```report-result'),'report-marker');
+  const messages=[stopMessage('waiting-user','test'),waitingMessage('test',tasks[0]),planDoneMessage('test')];
+  check(typeof notify==='function' && messages.every(m=>m.title && m.message && m.priority),'message-format');
+  console.log(key,'codex and planner templates, report marker and 3 notification formats OK, no sending');
+}
+
+--- state-t/audit.mjs ---
+import {readFileSync} from 'node:fs';
+import {sha} from '../scripts/system-curator-release.mjs';
+import assert from 'node:assert/strict';
+const read=p=>readFileSync(p,'utf8');
+const dir='docs/evidence/2026-12-25-panel-only-task1/';
+const log=name=>read(dir+name+'.log');
+const pair=log('pair');
+const adjacent=log('adjacent');
+const names=log=>Array.from(log.matchAll(/^ok \d+ - (.+)$/gm),m=>m[1]).sort();
+const expected=files=>files.flatMap(id=>Array.from(read('test/'+id+'-release.test.mjs').matchAll(/^\s*test\('([^']+)'/gm),m=>m[1])).sort();
+const check=(data,required)=>{
+  const got=names(data);
+  assert.deepEqual(got,required);
+  assert(data.includes('# tests '+got.length+'\n# suites 0\n# pass '+got.length+'\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n'));
+  assert(data.endsWith('exit=0\n'));
+  for(const file of ['scripts/combined-release.mjs','scripts/direct-package.mjs','scripts/panel-only-release.mjs','scripts/service-pair.mjs','scripts/operator-release.mjs','test/panel-only-release.test.mjs'])
+    assert(data.includes(sha(read(file))+'  '+file+'\n'));
+  console.log(data.match(/^command: (.+)/m)[1],got.length,'names and counts verified, exit=0, 6 file hashes matched');
+};
+check(pair,expected(['combined','panel-only']));
+const versions=Array.from(pair.matchAll(/^# (\{.*\})$/gm),m=>JSON.parse(m[1]));
+assert.equal(versions.length,2);
+for(const id of ['panel-only','combined']){
+  const api=await import('../scripts/'+id+'-release.mjs');
+  const m=api.manifest();
+  const got=versions.find(v=>v.version===m.version);
+  assert(got);
+  assert.equal(got.fixture,id==='combined');
+  if(!got.fixture){
+    assert.equal(got.versions.previous,m.previous);
+    assert.equal(got.versions.fallback,'8d27252f155b4dbf5668b220429c6e09d8caee11822e53b6280978d12cc5e5c1');
+  }
+  console.log(id,m.versionFrom,m.version,Object.keys(m.inputs).length,'inputs, diagnostic fixture='+got.fixture);
+}
+check(adjacent, JSON.parse(read('state-t/expected.json')));
+const exact=versions.find(v=>!v.fixture);
+const smoke=log('compat');
+assert(smoke.endsWith('exit=0\n') && smoke.includes(exact.version));
+for(const [tree,hash] of Object.entries(exact.versions)){
+  assert(smoke.includes(hash));
+  assert(smoke.includes(tree+' codex and planner templates, report marker and 3 notification formats OK'));
+}
+console.log('compatibility checks matched version and all three hashes');
+
+--- state-t/seal.py ---
+from pathlib import Path
+import json, hashlib
+folder=Path('docs/evidence/2026-12-25-panel-only-task1')
+for p in sorted(folder.glob('*.log')):
+    raw=p.read_bytes()
+    assert b'\x00' not in raw and raw.endswith(b'\n')
+    text=raw.decode('utf-8')
+    packed=''.join(json.dumps(line, ensure_ascii=False)+'\n' for line in text.splitlines(keepends=True))
+    assert len(packed.encode()) < 2**20
+    assert raw==''.join(json.loads(s) for s in packed.splitlines()).encode()
+    p.write_text(packed)
+    print(p.name,len(packed.encode()),hashlib.sha256(raw).hexdigest())
