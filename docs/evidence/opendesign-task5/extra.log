@@ -1,0 +1,94 @@
+Command: node --test --test-name-pattern \^\(Действия\ темы\|Список\ отчётов\|Отчёт\ и\ PDF\|Приёмка\ результата\|Обзор\|Куратор\)\$ test/opendesign-all-e2e.test.mjs
+TZ=UTC TMPDIR=$PWD NODE_DISABLE_COMPILE_CACHE=1 OPENDESIGN_SHOTS=$PWD/logs/od5; local fixtures; sources, no build
+Thu Dec 24 23:32:29 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+b52103df4742843fba1c4b6cb921b9399b3db318
+ M web/index.html
+?? test/opendesign-all-e2e.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+6d306ea62ac91858b2a8b80979a7414edf36474fe5746e444cf3f701454090d1  web/index.html
+b9c40bcaf4b05ea9f5cb95542d4f2fd575fa226aa07cffe3bbfc7283a419fe95  test/opendesign-all-e2e.test.mjs
+TAP version 13
+# topic ✓ Переименовать
+# rename ✓ Сохранить
+# continue ✓ Создать продолжение
+# remove ✓ Переместить в корзину
+# Subtest: Действия темы
+ok 1 - Действия темы
+  ---
+  duration_ms: 15916.859005
+  type: 'test'
+  ...
+# projects ✓ Витрина
+# overview ✓ Обсудить с планировщиком
+# discussion ✓ Вернуться к ответу
+# menu ✓ Лимиты
+# limits ✓ К статусу
+# Subtest: Обзор
+ok 2 - Обзор
+  ---
+  duration_ms: 12718.902656
+  type: 'test'
+  ...
+# choose ✓ Витрина
+# curator ✓ Включить
+# monitor ✓ Отключить контроль
+# resources ✓ Графики и подробности
+# Subtest: Куратор
+ok 3 - Куратор
+  ---
+  duration_ms: 9541.683052
+  type: 'test'
+  ...
+# reports ✓ Выбрать планы
+# nightly ✓ Журнал этапов
+# journal ✓ К отчёту
+# old ✓ Собрать отчёт
+# Subtest: Список отчётов
+ok 4 - Список отчётов
+  ---
+  duration_ms: 8186.72543
+  type: 'test'
+  ...
+# report ✓ К плану
+# materials ✓ До
+# pdf ✓ Предпросмотр PDF
+# print ✓ Скачать PDF
+# Subtest: Отчёт и PDF
+ok 5 - Отчёт и PDF
+  ---
+  duration_ms: 9391.072417
+  type: 'test'
+  ...
+# zoom ✓ Закрыть
+# accept ✓ Принять
+# Subtest: Приёмка результата
+ok 6 - Приёмка результата
+  ---
+  duration_ms: 5092.601076
+  type: 'test'
+  ...
+# Error: Test hook "before" at test/opendesign-all-e2e.test.mjs:29:6 generated asynchronous activity after the test ended. This activity created the error "Error: "route.fetch: Request context disposed.\\nCall log:\\n  - → GET http://127.0.0.1:42065/pult/api/reports/summary?project=%D0%92%D0%B8%D1%82%D1%80%D0%B8%D0%BD%D0%B0\\n    - user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36\\n    - accept: */*\\n    - accept-encoding: gzip,deflate,br\\n    - referer: http://127.0.0.1:42065/pult/\\n    - sec-ch-ua: "Not:A-Brand";v="8", "Chromium";v="156"\\n    - sec-ch-ua-mobile: ?0\\n    - sec-ch-ua-platform: "Linux"\\n  - ← 401 Unauthorized\\n    - server: Caddy\\n    - www-authenticate: Basic realm="restricted"\\n    - date: Thu, 24 Dec 2026 23:33:17 GMT\\n    - content-length: 0\\n  - → GET http://127.0.0.1:42065/pult/api/reports/summary?project=%D0%92%D0%B8%D1%82%D1%80%D0%B8%D0%BD%D0%B0\\n    - user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36\\n    - accept: */*\\n    - accept-encoding: gzip,deflate,br\\n    - referer: http://127.0.0.1:42065/pult/\\n    - sec-ch-ua: "Not:A-Brand";v="8", "Chromium";v="156"\\n    - sec-ch-ua-mobile: ?0\\n    - sec-ch-ua-platform: "Linux"\\n    - authorization: Basic [redacted-fixture]" while running route callback.\\nConsider awaiting `await page.unrouteAll({ behavior: 'ignoreErrors' })`\\nbefore the end of the test to ignore remaining routes in flight." and would have caused the test to fail, but instead triggered an unhandledRejection event.
+# Subtest: test/opendesign-all-e2e.test.mjs
+not ok 1 - test/opendesign-all-e2e.test.mjs
+  ---
+  duration_ms: 62587.409119
+  type: 'test'
+  location: '/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62605.0693
+Exit: 1

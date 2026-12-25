@@ -36,7 +36,11 @@
   :disabled, [aria-disabled=true] { cursor: default; }
   :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
   .attach:focus-within, .overview-picker label:has(input:focus-visible) {
-    outline: 2px solid var(--accent); outline-offset: 3px;
+    outline: 2px solid var(--accent); outline-offset: 3px; scroll-margin-block: 6px;
+  }
+  /* Full-width choices and thumbnail controls touch the clipping edge. */
+  :is(.curator-projects, .pending .thumb, #plan-picker, .releases, .chat-short #chat-context) :focus-visible {
+    outline-offset: -2px;
   }
   :where(.btn, .overview-button, .attach) {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -535,6 +539,8 @@
     background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
   #topic-actions button { display: block; width: 100%; margin-bottom: 4px; text-align: left; }
   #topic-actions button:last-child { margin-bottom: 0; }
+  #queue-confirm { width: min(440px, calc(100% - 24px)); overflow-wrap: anywhere; }
+  #queue-confirm h2 { margin: 0; font-size: 20px; }
   #workspace-dialog { width: min(620px, calc(100% - 24px)); max-height: 88dvh; overflow-wrap: anywhere; }
   #workspace-dialog:has(#topic-title-optional, .ideas-inbox) {
     inset-block: var(--chat-offset, 0px) calc(100% - var(--chat-height, 100dvh) - var(--chat-offset, 0px));
@@ -675,8 +681,8 @@
   .chat-short #input { max-height: 68px; }
   .chat-short #chat-main:has(.run-summary) #input { min-inline-size: 64px; }
   .chat-short #pending { padding-top: 0; }
-  .chat-short .pending .thumb { height: 44px; }
-  .chat-short .pending .thumb:not(.failed) { width: 44px; }
+  .chat-short .pending .thumb { height: 46px; }
+  .chat-short .pending .thumb:not(.failed) { width: 46px; }
   .chat-short #steer-notice { font-size: 13px; }
   .chat-short #chat-context { max-height: 22%; }
   /* Keep the summary on whole lines. Links and prompts scroll inside it. */
@@ -827,10 +833,9 @@
   .overview-segments .current { background: #7763ac; }
   .overview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 25px; }
   .overview-actions > :last-child:not(:first-child) { margin-inline-start: auto; }
-  .overview-button { min-height: 40px; }
   .shell-header .overview-button { background: transparent; }
   .overview-button.amber { color: #35240c; background: var(--warn); border-color: var(--warn); }
-  .overview-button.text { padding: 0; min-height: 32px; border: 0; background: transparent; color: var(--accent); }
+  .overview-button.text { padding: 0; border: 0; background: transparent; color: var(--accent); }
   .overview-wait { display: flex; align-items: center; gap: 12px; padding: 16px 21px; border-radius: 13px;
     background: #1c1a2a; color: var(--muted); margin-top: 12px !important; }
   .overview-list { display: grid; list-style: none; margin: 0; padding: 0 22px; }
@@ -857,7 +862,7 @@
   #server-metrics-reason:empty, #server-metrics-message:empty { display: none; }
   #server-metrics-message { color: var(--warn); }
   #server-metrics-details, .resource-limits { border-top: 1px solid var(--line); margin-top: 12px; }
-  #server-metrics-details > summary, #overview-limit-details > summary { padding-block: 10px; }
+  #server-metrics-details > summary, #overview-limit-details > summary { min-height: 44px; padding-block: 10px; }
   #server-metrics-details > summary { scroll-margin-block: 8px; }
   #server-metrics-details[open] > summary { margin-bottom: 7px; }
   .server-metrics-chart { margin: 10px 0 16px; }
@@ -1871,6 +1876,15 @@
   <div id="overview-dialog-picker"></div>
 </dialog>
 
+<dialog id="queue-confirm" aria-labelledby="queue-confirm-title" aria-describedby="queue-confirm-target queue-confirm-effect">
+  <h2 id="queue-confirm-title"></h2>
+  <p id="queue-confirm-target"></p>
+  <p id="queue-confirm-effect" class="meta"></p>
+  <form method="dialog" class="workspace-actions">
+    <button class="btn ghost" value="cancel" autofocus>Отмена</button>
+    <button class="btn" value="confirm" id="queue-confirm-submit"></button>
+  </form>
+</dialog>
 <dialog id="workspace-dialog" aria-labelledby="workspace-dialog-title">
   <h2 id="workspace-dialog-title"></h2>
   <div id="workspace-dialog-body"></div>
@@ -1949,6 +1963,7 @@ async function showLocation() {
   if ($('decision-dialog').open) $('decision-dialog').close();
   if (planDialog.open) planDialog.close();
   if ($('plan-actions').open) $('plan-actions').close();
+  if ($('queue-confirm').open) $('queue-confirm').close('cancel');
   renderedAddress = address;
   const fragment = new URLSearchParams(location.hash.slice(1));
   const chat = captureAddress();
@@ -2343,8 +2358,37 @@ async function loadQueueView() {
   $('waiting').classList.toggle('hidden', !q.waiting.length);
 }
 
+function confirmQueueChange(target, remove = false) {
+  const dialog = $('queue-confirm');
+  if (dialog.open || dialog.onclose) return false;
+  $('queue-confirm-title').textContent = remove ? 'Снять план с очереди?' : 'Запустить план первым?';
+  $('queue-confirm-target').textContent = target;
+  $('queue-confirm-effect').textContent = remove ? 'Файл плана останется в проекте.'
+    : 'План получит приоритет на ближайшем доступном запуске. Другие планы могут начаться позже.';
+  $('queue-confirm-submit').textContent = remove ? 'Снять с очереди' : 'Запустить первым';
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.onclose = () => {
+      dialog.onclose = null;
+      resolve(dialog.returnValue === 'confirm');
+    };
+  });
+}
+
 async function queueAct(act, item, btn) {
-  if (act === 'remove' && !confirm(`Убрать ${item.project} / ${fileName(item.plan)} из очереди?`)) return;
+  if (act === 'remove') {
+    if (!await confirmQueueChange(`${item.project} / ${item.plan}`, true)) return;
+    // A legacy queue uses a position, which may now refer to another plan.
+    if (!btn.isConnected) {
+      const note = $('queue-note');
+      note.className = 'note bad';
+      note.textContent = 'Очередь изменилась. Выберите план заново.';
+      note.tabIndex = -1;
+      note.focus();
+      return;
+    }
+  }
   btn.disabled = true;
   try {
     await api(`api/queue/${act}`, item.planId ? { planId: item.planId, version: item.version } : { n: item.n });
@@ -3100,11 +3144,22 @@ function messageBubble(entry) {
 function renderHistory(entries, keepStream = false) {
   const focus = document.activeElement;
   const focusedQuestion = focus?.closest('.chat-question');
+  const openMenus = new Set([...msgs.querySelectorAll('.message-actions[open]')].map(menu => menu.parentElement.id));
+  const focusedMenu = focus?.closest('.message-actions');
   msgs.replaceChildren();
   if (!entries.length) msgs.append(el('div', 'empty', displayedChat?.run
     ? 'Задайте вопрос о запуске или приложите снимок.'
     : 'Спросите планировщика о проектах и планах. Он может читать и менять планы автопилота.'));
-  for (const e of entries) msgs.append(messageBubble(e));
+  for (const e of entries) {
+    const message = messageBubble(e);
+    msgs.append(message);
+    if (!openMenus.has(message.id)) continue;
+    const menu = message.querySelector('.message-actions');
+    if (!menu) continue;
+    menu.open = true;
+    if (focusedMenu?.parentElement.id === message.id)
+      [...menu.children].find(node => node.textContent === focus.textContent)?.focus({ preventScroll: true });
+  }
   if (!keepStream) streamBubble = null;
   paintSteerDraft();
   if (streamBubble) msgs.append(streamBubble);
@@ -6189,13 +6244,14 @@ async function loadPlan() {
 
 async function switchTo(project, info, btn) {
   const target = `${project.name} / ${displayPlan(info)}`;
-  if (!confirm(`Переключить автопилот на ${target}?`)) return;
+  const version = workerView?.version;
+  if (!await confirmQueueChange(target + ' · ' + info.planPath)) return;
   const note = $('switch-note');
   note.className = 'note';
   note.textContent = 'Отправляю…';
   btn.disabled = true;
   try {
-    const r = await api('api/switch', { project: project.name, plan: info.planPath, ...(workerView && { version: workerView.version }) });
+    const r = await api('api/switch', { project: project.name, plan: info.planPath, ...(version != null && { version }) });
     note.className = 'note ok';
     note.textContent = r.queued ? `✓ План поставлен первым на ближайший допустимый запуск: ${target}`
       : r.when === 'now' ? `✓ Переключено: ${target}` : `✓ Переключится после текущей задачи: ${target}`;
@@ -7442,8 +7498,9 @@ function syncTopics() {
   const only = workspace.classList.contains('project-topics-only');
   const fits = topicsFit();
   const inline = fits && !only && !workspace.matches('.topics-closed, .view-project');
-  const overlay = !fits && !only && workspace.classList.contains('view-topics');
   const focusInTopics = $('topics-panel').contains(document.activeElement);
+  const overlay = !fits && !only && (workspace.classList.contains('view-topics') ||
+    (focusInTopics && workspace.classList.contains('topics-inline')));
   workspace.classList.toggle('topics-inline', inline);
   workspace.classList.toggle('view-topics', only || overlay);
   $('topics-toggle').setAttribute('aria-expanded', String(inline || overlay || only));

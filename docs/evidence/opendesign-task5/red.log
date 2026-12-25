@@ -1,0 +1,58 @@
+Command: node --test --test-name-pattern \^\(Темы\|Снятие\)\$ test/opendesign-all-e2e.test.mjs
+TZ=UTC TMPDIR=$PWD NODE_DISABLE_COMPILE_CACHE=1 OPENDESIGN_SHOTS=$PWD/logs/od5; local fixtures; sources, no build
+Thu Dec 24 23:14:45 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+b52103df4742843fba1c4b6cb921b9399b3db318
+?? test/opendesign-all-e2e.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+6af16851aff12548cfa01754bc042dc8a709e9b3a852caf42c8b5be261f4fe4b  test/opendesign-all-e2e.test.mjs
+TAP version 13
+# Subtest: Темы
+not ok 1 - Темы
+  ---
+  duration_ms: 5487.412656
+  type: 'test'
+  location: '/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:66:1'
+  failureType: 'testCodeFailure'
+  error: 'Поиск тем остался открыт при 390'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:74:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Снятие
+not ok 2 - Снятие
+  ---
+  duration_ms: 3929.172599
+  type: 'test'
+  location: '/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:81:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.press: Timeout 3000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Убрать из очереди', exact: true }).first()
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:84:34)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11461.455325
+Exit: 1

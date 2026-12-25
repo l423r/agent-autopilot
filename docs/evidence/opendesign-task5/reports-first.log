@@ -1,0 +1,74 @@
+Command: node --test --test-name-pattern \^\(Список\ отчётов\|Отчёт\ и\ PDF\|Визуальная\ приёмка\|Приёмка\ результата\)\$ test/opendesign-all-e2e.test.mjs
+TZ=UTC TMPDIR=$PWD NODE_DISABLE_COMPILE_CACHE=1 OPENDESIGN_SHOTS=$PWD/logs/od5; local fixtures; sources, no build
+Thu Dec 24 23:22:57 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+b52103df4742843fba1c4b6cb921b9399b3db318
+ M web/index.html
+?? test/opendesign-all-e2e.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+5f987286296b98fec488cf2245da61b2d15ed015dfbf2696c45b0030f201a6a5  web/index.html
+31f659dc28095b771091a2c90d920fb3c16ca9f3cd54e169db4c1d36948ded85  test/opendesign-all-e2e.test.mjs
+TAP version 13
+# reports ✓ Выбрать планы
+# nightly ✓ Журнал этапов
+# journal ✓ К отчёту
+# old ✓ Собрать отчёт
+# Subtest: Список отчётов
+ok 1 - Список отчётов
+  ---
+  duration_ms: 10595.9191
+  type: 'test'
+  ...
+# report ✓ К плану
+# materials ✓ До
+# pdf ✓ Предпросмотр PDF
+# print ✓ Скачать PDF
+# Subtest: Отчёт и PDF
+not ok 2 - Отчёт и PDF
+  ---
+  duration_ms: 7001.646189
+  type: 'test'
+  location: '/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:585:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'canceled' !== null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 'canceled'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:607:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# visual ✓ Разметка
+# note ✓ Сохранить замечание
+# Subtest: Визуальная приёмка
+ok 3 - Визуальная приёмка
+  ---
+  duration_ms: 3899.21122
+  type: 'test'
+  ...
+# zoom ✓ Закрыть
+# accept ✓ Принять
+# Subtest: Приёмка результата
+ok 4 - Приёмка результата
+  ---
+  duration_ms: 3679.223148
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26883.861812
+Exit: 1

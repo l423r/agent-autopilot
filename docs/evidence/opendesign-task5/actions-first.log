@@ -1,0 +1,88 @@
+Command: node --test --test-name-pattern \^\(Новая\ тема\ и\ корзина\|Диктовка\ и\ вложения\|Очередь\ сообщений\|Поток\ и\ варианты\|Релизы\)\$ test/opendesign-all-e2e.test.mjs
+TZ=UTC TMPDIR=$PWD NODE_DISABLE_COMPILE_CACHE=1 OPENDESIGN_SHOTS=$PWD/logs/od5; local fixtures; sources, no build
+Thu Dec 24 23:21:20 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+b52103df4742843fba1c4b6cb921b9399b3db318
+ M web/index.html
+?? test/opendesign-all-e2e.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+5f987286296b98fec488cf2245da61b2d15ed015dfbf2696c45b0030f201a6a5  web/index.html
+00ac28912c858d78c78b98b2ea043837c405b1a2aadc6dbf6ae3445c9796f08c  test/opendesign-all-e2e.test.mjs
+TAP version 13
+# new ✓ Создать чат
+# Subtest: Новая тема и корзина
+not ok 1 - Новая тема и корзина
+  ---
+  duration_ms: 10336.967366
+  type: 'test'
+  location: '/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:392:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 3000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Восстановить', exact: true }).first() to be visible
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    scene (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:88:19)
+    enter (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:146:43)
+    TestContext.<anonymous> (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:405:9)
+  ...
+# voice ✓ Вставить в черновик
+# attach ✓ Убрать картинку
+# chat ✓ Отправить
+# Subtest: Диктовка и вложения
+ok 2 - Диктовка и вложения
+  ---
+  duration_ms: 6075.152609
+  type: 'test'
+  ...
+# messages ✓ Отменить ожидание
+# Subtest: Очередь сообщений
+not ok 3 - Очередь сообщений
+  ---
+  duration_ms: 5854.220894
+  type: 'test'
+  location: '/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:443:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 3000ms exceeded.
+    Call log:
+      - waiting for locator('#chat-queue .queue-row').first() to be detached
+        10 × locator resolved to visible <div class="msg user queue-row">…</div>
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:459:39)
+  ...
+# stream ✓ Стоп
+# options ✓ Отправить ответ
+# Subtest: Поток и варианты
+ok 4 - Поток и варианты
+  ---
+  duration_ms: 4135.456101
+  type: 'test'
+  ...
+# releases ✓ Откатить демо
+# rollback ✓ Отмена
+# release ✓ Подтвердить выкладку
+# unknown ✓ Сверить результат
+# Subtest: Релизы
+ok 5 - Релизы
+  ---
+  duration_ms: 6817.815453
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 3
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35088.08387
+Exit: 1

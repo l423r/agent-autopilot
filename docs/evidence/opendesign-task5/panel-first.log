@@ -1,0 +1,103 @@
+Command: node --test --test-name-pattern \^\(Обзор\|Куратор\|Планы\|Старые\ ссылки\|Ручной\ шаг\|Внешнее\ действие\|Повтор\ и\ вопрос\ агенту\|Статус\)\$ test/opendesign-all-e2e.test.mjs
+TZ=UTC TMPDIR=$PWD NODE_DISABLE_COMPILE_CACHE=1 OPENDESIGN_SHOTS=$PWD/logs/od5; local fixtures; sources, no build
+Thu Dec 24 23:19:53 UTC 2026
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+b52103df4742843fba1c4b6cb921b9399b3db318
+ M web/index.html
+?? test/opendesign-all-e2e.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+5f987286296b98fec488cf2245da61b2d15ed015dfbf2696c45b0030f201a6a5  web/index.html
+b3d3c1f735991bc01421475a5d278183c2a6a9b882fb6f1eb413273f03fe95cc  test/opendesign-all-e2e.test.mjs
+TAP version 13
+# projects ✓ Витрина
+# overview ✓ Обсудить с планировщиком
+# discussion ✓ Вернуться к ответу
+# menu ✓ Лимиты
+# limits ✓ К статусу
+# Subtest: Обзор
+ok 1 - Обзор
+  ---
+  duration_ms: 13632.700394
+  type: 'test'
+  ...
+# choose ✓ Витрина
+# curator ✓ Включить
+# monitor ✓ Отключить контроль
+# resources ✓ Графики и подробности
+# Subtest: Куратор
+ok 2 - Куратор
+  ---
+  duration_ms: 7036.01845
+  type: 'test'
+  ...
+# plan ✓ Task 1: Собрать подборку, Ваш шаг
+# plans ✓ Проверка каталога
+# Нужна проверка · 0 из 1
+# launch ✓ Запустить первым
+# Subtest: Планы
+ok 3 - Планы
+  ---
+  duration_ms: 5394.182439
+  type: 'test'
+  ...
+# missing ✓ К списку проектов
+# decision ✓ Отложить
+# Subtest: Старые ссылки
+ok 4 - Старые ссылки
+  ---
+  duration_ms: 4144.005036
+  type: 'test'
+  ...
+# manual ✓ Всё работает
+# Subtest: Ручной шаг
+ok 5 - Ручной шаг
+  ---
+  duration_ms: 3187.824812
+  type: 'test'
+  ...
+# external ✓ Подтверждаю выполнение
+# Subtest: Внешнее действие
+ok 6 - Внешнее действие
+  ---
+  duration_ms: 2634.640383
+  type: 'test'
+  ...
+# auto ✓ К плану
+# ask ✓ К задаче
+# Subtest: Повтор и вопрос агенту
+ok 7 - Повтор и вопрос агенту
+  ---
+  duration_ms: 4573.029714
+  type: 'test'
+  ...
+# status ✓ Открыть очередь
+# Subtest: Статус
+not ok 8 - Статус
+  ---
+  duration_ms: 5093.444036
+  type: 'test'
+  location: '/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:370:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 3000ms exceeded.
+    Call log:
+      - waiting for locator('#workers-queue a[href*="tab=plan"]').first() to be visible
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    scene (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:88:19)
+    enter (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:146:43)
+    TestContext.<anonymous> (/var/tmp/autopilot/task-85de1e48-2dea-47d0-ae0f-177eeb1a9bb3/test/opendesign-all-e2e.test.mjs:373:9)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 47512.053875
+Exit: 1
