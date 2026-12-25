@@ -1,0 +1,201 @@
+command=node --test test/web-worker-history.test.mjs test/worker-history-cpu.test.mjs test/server-metrics.test.mjs test/web-server-metrics.test.mjs
+3a80e2485cad4bc2c83bf73d32f4146c129c98b7
+ test/nightly-flow.test.mjs | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+d20547bf5b2e909c02241c1b0fee9fc872544829f7e6d97b40c308119cfb0b19  test/nightly-flow.test.mjs
+2026-12-25T11:53:40+00:00
+TAP version 13
+# Subtest: collects only while clients are present and shares a single timer and history
+ok 1 - collects only while clients are present and shares a single timer and history
+  ---
+  duration_ms: 82.930303
+  type: 'test'
+  ...
+# Subtest: keeps at most 150 points within five monotonic minutes, including after a pause
+ok 2 - keeps at most 150 points within five monotonic minutes, including after a pause
+  ---
+  duration_ms: 25.914752
+  type: 'test'
+  ...
+# Subtest: the panel listener owns one collector and clears its timer at close
+ok 3 - the panel listener owns one collector and clears its timer at close
+  ---
+  duration_ms: 21.024021
+  type: 'test'
+  ...
+# Subtest: reports exact values, excludes guest double counting and container and loopback traffic
+ok 4 - reports exact values, excludes guest double counting and container and loopback traffic
+  ---
+  duration_ms: 2.739536
+  type: 'test'
+  ...
+# Subtest: preserves independent values when reads fail and distinguishes zero swap from missing swap
+ok 5 - preserves independent values when reads fail and distinguishes zero swap from missing swap
+  ---
+  duration_ms: 2.456464
+  type: 'test'
+  ...
+# Subtest: breaks CPU and network deltas on individual counter resets, source changes and long intervals
+ok 6 - breaks CPU and network deltas on individual counter resets, source changes and long intervals
+  ---
+  duration_ms: 2.559558
+  type: 'test'
+  ...
+# Subtest: uses the parent for a missing working path and inserts a gap when the selected disk changes
+ok 7 - uses the parent for a missing working path and inserts a gap when the selected disk changes
+  ---
+  duration_ms: 2.292833
+  type: 'test'
+  ...
+# Subtest: uses exact network deltas beyond Number precision and breaks on a missing interface
+ok 8 - uses exact network deltas beyond Number precision and breaks on a missing interface
+  ---
+  duration_ms: 1.636318
+  type: 'test'
+  ...
+# Subtest: server starts CPU sampling before any requests and shares the timer with live clients
+ok 9 - server starts CPU sampling before any requests and shares the timer with live clients
+  ---
+  duration_ms: 285.291918
+  type: 'test'
+  ...
+# Subtest: two clients share samples, incremental history and a clean restart even at the same UTC time
+# (node:2963448) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+ok 10 - two clients share samples, incremental history and a clean restart even at the same UTC time
+  ---
+  duration_ms: 386.031535
+  type: 'test'
+  ...
+# Subtest: polling releases live metrics while background CPU stays active and clients resume with a gap
+ok 11 - polling releases live metrics while background CPU stays active and clients resume with a gap
+  ---
+  duration_ms: 217.280139
+  type: 'test'
+  ...
+# Subtest: slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+ok 12 - slot counts and confirmed reasons follow /api/workers without revealing state or writing it
+  ---
+  duration_ms: 591.133039
+  type: 'test'
+  ...
+# Subtest: stale, invalid or unavailable state cannot explain a wait or hide host readings
+ok 13 - stale, invalid or unavailable state cannot explain a wait or hide host readings
+  ---
+  duration_ms: 351.09314
+  type: 'test'
+  ...
+# Subtest: legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+ok 14 - legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait
+  ---
+  duration_ms: 152.439578
+  type: 'test'
+  ...
+# Subtest: invalid, repeated or unrelated parameters are rejected before collection without reflection
+ok 15 - invalid, repeated or unrelated parameters are rejected before collection without reflection
+  ---
+  duration_ms: 325.477905
+  type: 'test'
+  ...
+# Subtest: loopback Caddy requires login and allows only GET, with no change to state or the old overview
+ok 16 - loopback Caddy requires login and allows only GET, with no change to state or the old overview
+  ---
+  duration_ms: 3903.939071
+  type: 'test'
+  ...
+# Subtest: trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+ok 17 - trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate
+  ---
+  duration_ms: 3302.889292
+  type: 'test'
+  ...
+# Subtest: whole-window totals, joined outcome, original titles, safe links, card and combined filters
+ok 18 - whole-window totals, joined outcome, original titles, safe links, card and combined filters
+  ---
+  duration_ms: 457.24919
+  type: 'test'
+  ...
+# Subtest: rejects invalid windows, filters, duplicate and excessive inputs without reflection
+ok 19 - rejects invalid windows, filters, duplicate and excessive inputs without reflection
+  ---
+  duration_ms: 295.965754
+  type: 'test'
+  ...
+# Subtest: server CPU window returns only archived host samples with explicit gaps and upper bound
+ok 20 - server CPU window returns only archived host samples with explicit gaps and upper bound
+  ---
+  duration_ms: 277.305557
+  type: 'test'
+  ...
+# Subtest: 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+ok 21 - 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+  ---
+  duration_ms: 5040.362255
+  type: 'test'
+  ...
+# measurement 10k {"pages":50,"elapsedMs":2601,"rssDelta":132313088,"maxResponseBytes":194408,"stateBytes":11052883}
+# Subtest: direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+ok 22 - direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+  ---
+  duration_ms: 462.926951
+  type: 'test'
+  ...
+# Subtest: Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+ok 23 - Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+  ---
+  duration_ms: 5437.964644
+  type: 'test'
+  ...
+# Subtest: links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+ok 24 - links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+  ---
+  duration_ms: 692.684494
+  type: 'test'
+  ...
+# Subtest: long titles with 4096 changes stay within the response budget without losing intervals
+ok 25 - long titles with 4096 changes stay within the response budget without losing intervals
+  ---
+  duration_ms: 630.8133
+  type: 'test'
+  ...
+# Subtest: empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+ok 26 - empty until measured, one timer without clients, shared two-second deltas and no fabricated gaps
+  ---
+  duration_ms: 78.529933
+  type: 'test'
+  ...
+# Subtest: 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+ok 27 - 30 days rotate by UTC minute, restart reads bounded disk and drops expired or damaged records
+  ---
+  duration_ms: 2716.789711
+  type: 'test'
+  ...
+# measurement CPU 30d {"elapsedMs":2705,"rssDelta":50794496,"disk":1728000}
+# Subtest: unwritable archive does not break collection, shutdown or the worker snapshot
+ok 28 - unwritable archive does not break collection, shutdown or the worker snapshot
+  ---
+  duration_ms: 7.333515
+  type: 'test'
+  ...
+# Subtest: archive cannot overwrite a hard-linked worker file
+ok 29 - archive cannot overwrite a hard-linked worker file
+  ---
+  duration_ms: 2.320424
+  type: 'test'
+  ...
+# Subtest: a range ending before the first measurement has no CPU even inside that minute
+ok 30 - a range ending before the first measurement has no CPU even inside that minute
+  ---
+  duration_ms: 3.74509
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14135.1512
+exit=0

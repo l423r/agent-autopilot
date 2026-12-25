@@ -1,0 +1,465 @@
+command=node --test test/chat-steer-transport.test.mjs test/web-markdown.test.mjs
+3a80e2485cad4bc2c83bf73d32f4146c129c98b7
+ test/nightly-flow.test.mjs | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+d20547bf5b2e909c02241c1b0fee9fc872544829f7e6d97b40c308119cfb0b19  test/nightly-flow.test.mjs
+2026-12-25T11:21:16+00:00
+TAP version 13
+# Subtest: two clarifications reach the same suspended turn in one private process
+ok 1 - two clarifications reach the same suspended turn in one private process
+  ---
+  duration_ms: 666.471561
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on wrong
+ok 2 - steer never reports delivery or retries on wrong
+  ---
+  duration_ms: 309.651522
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on reject
+ok 3 - steer never reports delivery or retries on reject
+  ---
+  duration_ms: 147.000635
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on lost
+ok 4 - steer never reports delivery or retries on lost
+  ---
+  duration_ms: 115.569161
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on timeout
+ok 5 - steer never reports delivery or retries on timeout
+  ---
+  duration_ms: 1775.550085
+  type: 'test'
+  ...
+# Subtest: steer never reports delivery or retries on ended
+ok 6 - steer never reports delivery or retries on ended
+  ---
+  duration_ms: 269.604726
+  type: 'test'
+  ...
+# Subtest: stop interrupts only the active turn and reaps the process, pause
+ok 7 - stop interrupts only the active turn and reaps the process, pause
+  ---
+  duration_ms: 268.465791
+  type: 'test'
+  ...
+# Subtest: stop interrupts only the active turn and reaps the process, stuck
+ok 8 - stop interrupts only the active turn and reaps the process, stuck
+  ---
+  duration_ms: 752.709693
+  type: 'test'
+  ...
+# Subtest: older protocol keeps exec chat, legacy session and image input, without steering
+ok 9 - older protocol keeps exec chat, legacy session and image input, without steering
+  ---
+  duration_ms: 276.386589
+  type: 'test'
+  ...
+# Subtest: legacy resume with images, then a different profile or directory gets a fresh thread and context
+ok 10 - legacy resume with images, then a different profile or directory gets a fresh thread and context
+  ---
+  duration_ms: 727.994574
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, wrong-home
+ok 11 - failure without a second request, then explicit recovery, wrong-home
+  ---
+  duration_ms: 205.303386
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, wrong-cwd
+ok 12 - failure without a second request, then explicit recovery, wrong-cwd
+  ---
+  duration_ms: 223.436783
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, limit
+ok 13 - failure without a second request, then explicit recovery, limit
+  ---
+  duration_ms: 363.677626
+  type: 'test'
+  ...
+# Subtest: failure without a second request, then explicit recovery, lost-start
+ok 14 - failure without a second request, then explicit recovery, lost-start
+  ---
+  duration_ms: 388.061393
+  type: 'test'
+  ...
+# Subtest: notifications racing the start acknowledgement are filtered by its eventual turn id
+ok 15 - notifications racing the start acknowledgement are filtered by its eventual turn id
+  ---
+  duration_ms: 139.264168
+  type: 'test'
+  ...
+# Subtest: stop after turn/completed while the child is closing preserves the answer
+ok 16 - stop after turn/completed while the child is closing preserves the answer
+  ---
+  duration_ms: 255.221057
+  type: 'test'
+  ...
+# Subtest: method missing during a turn disables steering without sending again
+ok 17 - method missing during a turn disables steering without sending again
+  ---
+  duration_ms: 118.404673
+  type: 'test'
+  ...
+# Subtest: another engine never exposes a steering channel
+ok 18 - another engine never exposes a steering channel
+  ---
+  duration_ms: 14.812024
+  type: 'test'
+  ...
+# Subtest: early rejection cannot be retried after turn/start with the same request ID
+ok 19 - early rejection cannot be retried after turn/start with the same request ID
+  ---
+  duration_ms: 196.436358
+  type: 'test'
+  ...
+# Subtest: stop while the incompatible app-server closes cancels the fallback
+ok 20 - stop while the incompatible app-server closes cancels the fallback
+  ---
+  duration_ms: 325.177197
+  type: 'test'
+  ...
+# Subtest: stop reaps a background tool after its parent exits
+ok 21 - stop reaps a background tool after its parent exits
+  ---
+  duration_ms: 304.449955
+  type: 'test'
+  ...
+# Subtest: rollback reader excludes refused and ambiguous instructions and respects revoked memory
+ok 22 - rollback reader excludes refused and ambiguous instructions and respects revoked memory
+  ---
+  duration_ms: 997.494773
+  type: 'test'
+  ...
+# Subtest: async questions survive full delta
+ok 23 - async questions survive full delta
+  ---
+  duration_ms: 239.855054
+  type: 'test'
+  ...
+# Subtest: async questions survive partial delta
+ok 24 - async questions survive partial delta
+  ---
+  duration_ms: 229.546573
+  type: 'test'
+  ...
+# Subtest: async questions survive complete only
+ok 25 - async questions survive complete only
+  ---
+  duration_ms: 221.700503
+  type: 'test'
+  ...
+# Subtest: async questions keep their own ranges on duplicate completion and neighboring items
+ok 26 - async questions keep their own ranges on duplicate completion and neighboring items
+  ---
+  duration_ms: 175.735092
+  type: 'test'
+  ...
+# Subtest: async questions still point to a fully streamed item completed after its neighbor
+ok 27 - async questions still point to a fully streamed item completed after its neighbor
+  ---
+  duration_ms: 260.964461
+  type: 'test'
+  ...
+# Subtest: question metadata is all-or-nothing, bounded and never inferred from lists or suggest
+ok 28 - question metadata is all-or-nothing, bounded and never inferred from lists or suggest
+  ---
+  duration_ms: 196.046003
+  type: 'test'
+  ...
+# Subtest: question events ignore unrelated threads, turns, synchronous input and permissions
+ok 29 - question events ignore unrelated threads, turns, synchronous input and permissions
+  ---
+  duration_ms: 186.395319
+  type: 'test'
+  ...
+# Subtest: heading → h3
+ok 30 - heading → h3
+  ---
+  duration_ms: 60.908157
+  type: 'test'
+  ...
+# Subtest: bold, italic, inline code
+ok 31 - bold, italic, inline code
+  ---
+  duration_ms: 10.19219
+  type: 'test'
+  ...
+# Subtest: inline code is not further formatted
+ok 32 - inline code is not further formatted
+  ---
+  duration_ms: 20.526945
+  type: 'test'
+  ...
+# Subtest: unordered list
+ok 33 - unordered list
+  ---
+  duration_ms: 1.2621
+  type: 'test'
+  ...
+# Subtest: ordered list
+ok 34 - ordered list
+  ---
+  duration_ms: 13.12349
+  type: 'test'
+  ...
+# Subtest: checkbox items
+ok 35 - checkbox items
+  ---
+  duration_ms: 0.706548
+  type: 'test'
+  ...
+# Subtest: code block keeps indentation and escapes contents
+ok 36 - code block keeps indentation and escapes contents
+  ---
+  duration_ms: 24.924571
+  type: 'test'
+  ...
+# Subtest: code block is not formatted as markdown
+ok 37 - code block is not formatted as markdown
+  ---
+  duration_ms: 0.461472
+  type: 'test'
+  ...
+# Subtest: https link
+ok 38 - https link
+  ---
+  duration_ms: 11.979885
+  type: 'test'
+  ...
+# Subtest: paragraphs split by blank line, lines joined with <br>
+ok 39 - paragraphs split by blank line, lines joined with <br>
+  ---
+  duration_ms: 10.702397
+  type: 'test'
+  ...
+# Subtest: XSS: script tag stays text
+ok 40 - XSS: script tag stays text
+  ---
+  duration_ms: 1.650344
+  type: 'test'
+  ...
+# Subtest: XSS: img onerror stays text
+ok 41 - XSS: img onerror stays text
+  ---
+  duration_ms: 0.414439
+  type: 'test'
+  ...
+# Subtest: XSS: javascript: link is not a link
+ok 42 - XSS: javascript: link is not a link
+  ---
+  duration_ms: 9.320289
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in link url cannot break out of href
+ok 43 - XSS: quotes in link url cannot break out of href
+  ---
+  duration_ms: 0.748648
+  type: 'test'
+  ...
+# Subtest: XSS: html inside headings, lists and links stays text
+ok 44 - XSS: html inside headings, lists and links stays text
+  ---
+  duration_ms: 0.41414
+  type: 'test'
+  ...
+# Subtest: 200 KB renders under 200 ms
+not ok 45 - 200 KB renders under 200 ms
+  ---
+  duration_ms: 947.185107
+  type: 'test'
+  location: '/var/tmp/autopilot/task-be32bc66-0545-4353-bbea-14d29dbe6954/test/web-markdown.test.mjs:65:1'
+  failureType: 'testCodeFailure'
+  error: '366.425254 ms'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-be32bc66-0545-4353-bbea-14d29dbe6954/test/web-markdown.test.mjs:72:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: pathological input renders fast
+ok 46 - pathological input renders fast
+  ---
+  duration_ms: 7.682568
+  type: 'test'
+  ...
+# Subtest: markdown: код внутри ссылки
+ok 47 - markdown: код внутри ссылки
+  ---
+  duration_ms: 0.716379
+  type: 'test'
+  ...
+# Subtest: suggestion: last line is cut, text trimmed
+ok 48 - suggestion: last line is cut, text trimmed
+  ---
+  duration_ms: 3.627884
+  type: 'test'
+  ...
+# Subtest: suggestion: line in the middle → no suggestion, line hidden, text kept
+ok 49 - suggestion: line in the middle → no suggestion, line hidden, text kept
+  ---
+  duration_ms: 0.947663
+  type: 'test'
+  ...
+# Subtest: suggestion: no line → null
+ok 50 - suggestion: no line → null
+  ---
+  duration_ms: 0.53887
+  type: 'test'
+  ...
+# Subtest: suggestion: empty → null
+ok 51 - suggestion: empty → null
+  ---
+  duration_ms: 0.941584
+  type: 'test'
+  ...
+# Subtest: suggestion: longer than 200 chars → null
+ok 52 - suggestion: longer than 200 chars → null
+  ---
+  duration_ms: 0.612756
+  type: 'test'
+  ...
+# Subtest: suggestion: service line never reaches rendered chat
+ok 53 - suggestion: service line never reaches rendered chat
+  ---
+  duration_ms: 1.002398
+  type: 'test'
+  ...
+# Subtest: suggestion: markup stays plain text
+ok 54 - suggestion: markup stays plain text
+  ---
+  duration_ms: 0.510418
+  type: 'test'
+  ...
+# Subtest: upload image → clickable thumbnail
+ok 55 - upload image → clickable thumbnail
+  ---
+  duration_ms: 0.471138
+  type: 'test'
+  ...
+# Subtest: upload link → link
+ok 56 - upload link → link
+  ---
+  duration_ms: 0.304066
+  type: 'test'
+  ...
+# Subtest: upload image: every supported extension
+ok 57 - upload image: every supported extension
+  ---
+  duration_ms: 1.534726
+  type: 'test'
+  ...
+# Subtest: XSS: image urls other than uploads are not rendered
+ok 58 - XSS: image urls other than uploads are not rendered
+  ---
+  duration_ms: 0.728234
+  type: 'test'
+  ...
+# Subtest: XSS: quotes in image caption are escaped
+ok 59 - XSS: quotes in image caption are escaped
+  ---
+  duration_ms: 1.111294
+  type: 'test'
+  ...
+# Subtest: image caption carries no markup
+ok 60 - image caption carries no markup
+  ---
+  duration_ms: 0.315829
+  type: 'test'
+  ...
+# Subtest: bare http(s) urls become links
+ok 61 - bare http(s) urls become links
+  ---
+  duration_ms: 0.540691
+  type: 'test'
+  ...
+# Subtest: bare url: trailing punctuation stays outside the link
+ok 62 - bare url: trailing punctuation stays outside the link
+  ---
+  duration_ms: 0.311876
+  type: 'test'
+  ...
+# Subtest: bare url in bold or italic: the closing asterisks stay outside the link
+ok 63 - bare url in bold or italic: the closing asterisks stay outside the link
+  ---
+  duration_ms: 0.422219
+  type: 'test'
+  ...
+# Subtest: bare url does not break [text](url) links or images
+ok 64 - bare url does not break [text](url) links or images
+  ---
+  duration_ms: 0.405864
+  type: 'test'
+  ...
+# Subtest: XSS: bare urls with quotes, angle brackets and javascript: scheme
+ok 65 - XSS: bare urls with quotes, angle brackets and javascript: scheme
+  ---
+  duration_ms: 0.886516
+  type: 'test'
+  ...
+# Subtest: markdown table preserves escaped pipes and stops before the next heading
+ok 66 - markdown table preserves escaped pipes and stops before the next heading
+  ---
+  duration_ms: 1.228049
+  type: 'test'
+  ...
+# Subtest: Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+ok 67 - Прогресс по пульту — компактный разделитель, шесть строк и отдельный заголовок
+  ---
+  duration_ms: 0.913861
+  type: 'test'
+  ...
+# Subtest: sandbox targets stay out of HTML in links, images, tables and unfinished stream text
+ok 68 - sandbox targets stay out of HTML in links, images, tables and unfinished stream text
+  ---
+  duration_ms: 2.225027
+  type: 'test'
+  ...
+# Subtest: пробелы перед sandbox в ссылке и незавершённом изображении не раскрывают путь
+ok 69 - пробелы перед sandbox в ссылке и незавершённом изображении не раскрывают путь
+  ---
+  duration_ms: 0.524992
+  type: 'test'
+  ...
+# Subtest: вложенные скобки в подписи sandbox не раскрывают путь
+ok 70 - вложенные скобки в подписи sandbox не раскрывают путь
+  ---
+  duration_ms: 0.518594
+  type: 'test'
+  ...
+# Subtest: миниатюра из другой темы внутри sandbox не показывает адрес вложения
+ok 71 - миниатюра из другой темы внутри sandbox не показывает адрес вложения
+  ---
+  duration_ms: 1.013557
+  type: 'test'
+  ...
+# Subtest: чат принимает только адреса вложений этой темы и существующие адреса отчётов
+ok 72 - чат принимает только адреса вложений этой темы и существующие адреса отчётов
+  ---
+  duration_ms: 1.223145
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 71
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11409.254192
+exit=1

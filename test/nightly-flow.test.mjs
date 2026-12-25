@@ -319,9 +319,11 @@ async function capture(page, name, selector) {
   }));
   assert.equal(metrics.page, width, name + ' viewport');
   assert.deepEqual(metrics.clipped, [], name);
-  if (process.env.NIGHTLY_SCREENSHOTS === '1') {
+  const dir = process.env.NIGHTLY_SCREENSHOTS_DIR ||
+    (process.env.NIGHTLY_SCREENSHOTS === '1' && 'docs/evidence/2026-12-23-nightly-task4');
+  if (dir) {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: `docs/evidence/2026-12-23-nightly-task4/${width}-${name}.png`, animations: 'disabled' });
+    await page.screenshot({ path: join(dir, `${width}-${name}.png`), animations: 'disabled' });
   }
 }
 

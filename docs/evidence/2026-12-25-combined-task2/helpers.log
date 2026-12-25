@@ -1,0 +1,184 @@
+=== check-night.py
+from pathlib import Path
+import os, subprocess
+old = Path('docs/evidence/2026-12-23-nightly-task4')
+assert subprocess.check_output(['git','diff','HEAD','--',str(old)])==b''
+out=Path(os.environ['NIGHTLY_SCREENSHOTS_DIR'])
+expected={f'{w}-{s}.png' for w in [390,1440] for s in ['plan','waiting','report','error','return']}
+files={p.name for p in out.glob('*.png')}
+assert files==expected, f'expected 10 fresh screenshots, got {len(files)}: missing {sorted(expected-files)}'
+print('10/10 fresh PNG, historical evidence unchanged')
+=== temp-check
+git check-ignore -v steer-ui-oSqSar/fake.cjs && ! git check-ignore -q test/fixtures/chat-steer-workspace.mjs && ! git check-ignore -q steer-ui-tests/README.md
+=== focus-probe.mjs
+import { registerHooks } from 'node:module';
+import assert from 'node:assert/strict';
+registerHooks({load(url, context, next) {
+  const result = next(url,context);
+  if (!url.endsWith('/test/overview-navigation.test.mjs')) return result;
+  const source = result.source.toString();
+  const original = `await page.goBack();
+    await search.waitFor();
+    await search.fill('несуществующий');`;
+  assert.ok(source.includes(original));
+  return {...result,source:source.replace(original,`
+    await page.route('**/api/overview', async route => {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      await route.fallback();
+    }, {times:1});
+    await page.goBack();
+    await search.waitFor();
+    assert.ok(await opened(archive).evaluate(link => link === document.activeElement), 'Return focus on search visibility');
+    await search.fill('несуществующий');`)};
+}});
+=== focus-delay.mjs
+import { registerHooks } from 'node:module';
+import assert from 'node:assert/strict';
+registerHooks({load(url, context, next) {
+  const result = next(url,context);
+  if (!url.endsWith('/test/overview-navigation.test.mjs')) return result;
+  const source = result.source.toString();
+  const original = "await page.goBack();\n    // The old search";
+  assert.ok(source.includes(original));
+  return {...result,source:source.replace("await page.goBack();\n    // The old search",`
+    await page.route('**/api/overview', async route => {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      await route.fallback();
+    }, {times:1});
+    await page.goBack();
+    // The old search`).replace("await search.waitFor();\n    assert.equal(await search.inputValue(), oldTitle);",`await search.waitFor();\n    assert.ok(await opened(archive).evaluate(link => link === document.activeElement), "Return focus on search visibility");\n    assert.equal(await search.inputValue(), oldTitle);`)};
+}});
+=== dialog-probe.mjs
+import { registerHooks } from 'node:module';
+import assert from 'node:assert/strict';
+registerHooks({load(url, context, next) {
+  const result = next(url,context);
+  if (!url.endsWith('/test/overview-navigation.test.mjs')) return result;
+  const source = result.source.toString();
+  const original = "await page.goBack();\n\n    const archive = page.locator('#overview-results');";
+  const fill = "await search.fill('Архив осмотров 7');";
+  assert.ok(source.includes(original) && source.includes(fill));
+  return {...result,source:source.replace(original,`
+    await page.route('**/api/overview', async route => {
+      await new Promise(resolve => setTimeout(resolve, 600));
+      await route.fallback();
+    }, {times:1});
+    ${original}`).replace(fill,`
+    assert.ok(await page.locator('#overview-global button').isEnabled(), 'Overview ready before filling search');
+    ${fill}`)};
+}});
+=== inputs
+git rev-parse HEAD
+git diff --stat HEAD -- test web lib scripts
+git ls-files web lib scripts test systemd package.json package-lock.json autopilot.mjs | LC_ALL=C sort | xargs -d '\n' sha256sum
+find node_modules -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+git ls-files docs/plans/2026-12-2{1-ask-running-agent,2-worker-history,2-chat-questions,3-result-acceptance,3-plan-redesign,3-opendesign-all,3-nightly-all}'*' | xargs sha256sum
+=== prior.py
+from pathlib import Path
+from hashlib import sha256
+import re, json, subprocess, os
+root=Path('docs/evidence')
+def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+def raw(file):
+    s=file.read_text()
+    if s.startswith('"'): s=''.join(json.loads(line) for line in s.splitlines())
+    return s
+def tap(s):
+    totals={k:int(n) for k,n in re.findall(r'^# (tests|pass|fail|skipped|cancelled|todo) (\d+)$',s,re.M)}
+    names=re.findall(r'^ *(?:ok) \d+ - (.+)$',s,re.M)
+    assert totals.keys()==set('tests pass fail skipped cancelled todo'.split()) and totals['tests']==totals['pass']==len(names)>0 and sum(totals.values())==2*len(names), (len(names),totals)
+    assert not any(n.startswith('test/') and n.endswith('.test.mjs') for n in names)
+    return names
+groups=[
+('979be46','2026-12-21-ask-running-agent-task6/19-plan'),
+('3a0f166','2026-12-22-worker-history-task6/final'),
+('9e8dbee','2026-12-24-chat-questions-task4/verified'),
+('43c8721','2026-12-23-result-acceptance-task6/plan'),
+('d11b819','2026-12-23-plan-redesign-task3/plan-final'),
+('8853c16','opendesign-task5/verified'),
+('a928dc7','2026-12-23-nightly-task4/plan-final')]
+if __name__=='__main__':
+    print(git('rev-parse','HEAD'))
+    for rev,name in groups:
+        log=root/(name+'.log')
+        s=raw(log)
+        print(name,git('rev-parse',rev),len(tap(s)),'passed')
+        print('log SHA256',sha256(log.read_bytes()).hexdigest())
+        print('changed since this evidence (including working sources)')
+        print(git('diff','--name-only',rev,'--','web','test','lib','scripts','package*.json'))
+    d=root/'opendesign-task5'
+    ids=re.findall(r'^\| .*\(evidence/opendesign-all/([a-z]+)\.png\) \|$',Path('docs/opendesign-screens.md').read_text(),re.M)
+    assert len(set(ids))==len(ids)==74
+    assert ids==re.findall(r'design/pult-all/index.html#([\w-]+)\)',(d/'screens.md').read_text())
+    assert set(ids)==set(re.findall('^# ([a-z-]+) ✓',raw(d/'verified.log'),re.M))
+    sums={k:(int(n),h) for k,n,h in re.findall(r'^([a-z-]+) (\d+) ([0-9a-f]{64})$',raw(d/'screens.log'),re.M)}
+    for k in ids:
+        b=(d/(k+'.png')).read_bytes()
+        assert (len(b),sha256(b).hexdigest())==sums[k]
+        ref=root/'opendesign-all'/(k+'.png')
+        print(k,sha256(b).hexdigest(),sha256(ref.read_bytes()).hexdigest())
+    print('74/74 map, screens.md, TAP, PNG sizes, SHA256. Last column is the reference pair.')
+=== verify.py
+from prior import *
+from collections import Counter
+import glob, sys, struct
+base=Path(os.environ['WORK'])/'artifacts'
+plans=['2026-12-21-ask-running-agent','2026-12-22-worker-history','2026-12-22-chat-questions','2026-12-23-result-acceptance','2026-12-23-plan-redesign','2026-12-23-opendesign-all','2026-12-23-nightly-all']
+series=['ask1 ask2 ask3 ask4-verified ask6','history2 history3 history4-verified history6','transport-final api chat3 chat4-final','result3 result4 result6-verified','plan1 plan2 control plan3-final','map access','night1 night2 control night3 night4']
+old=['ask6','history6','chat4-final','result6-verified','plan3-final','map','night4']
+summary=[]
+for index,seriesNames in enumerate(series):
+    plan=plans[index]
+    spec=Path('docs/plans/'+plan+'.md').read_text()
+    commands=re.findall(r'node --test(?: test/[a-z*0-9-]+\.test\.mjs)+',spec)
+    summary.append('## ['+plan+'](../../plans/'+plan+'.md)\n')
+    for key in seriesNames.split():
+        name=key+'.log'
+        path=base/name
+        if '--partial' in sys.argv and (not path.exists() or 'exit=' not in path.read_text()):continue
+        s=raw(path)
+        assert s.endswith('exit=0\n'),name
+        names=tap(s)
+        command=re.search('^command=(.*)$',s,re.M)[1]
+        exact=[c for c in commands if ' '.join(x for a in c.split() for x in (sorted(glob.glob(a)) if '*' in a else [a]))==command]
+        assert exact,(name,command,commands)
+        print(name,len(names),exact[0])
+        if key in old:
+            prior=tap(raw(root/(groups[index][1]+'.log')))
+            missing=Counter(prior)-Counter(names)
+            print('previous',len(prior),'retained',len(prior)-sum(missing.values()),'missing',list(missing))
+            assert not missing
+        if key=='map':
+            scenes=re.findall('^# ([a-z-]+) ✓',s,re.M)
+            assert len(scenes)==len(set(scenes))==74 and set(scenes)==set(re.findall('^# ([a-z-]+) ✓',raw(root/'opendesign-task5/verified.log'),re.M))
+        summary.append(f'- [Пройдено {len(names)} из {len(names)}]({name}) · `{exact[0]}`')
+    summary.append('')
+if '--partial' in sys.argv: sys.exit()
+for name in 'temp-green check-green night-proof ready browser browser2 prior-final'.split():
+    assert raw(base/(name+'.log')).endswith('exit=0\n')
+for name,n in [('night-green',1),('focus-green',2),('focus-retry',2),('history-pending',7),('dialog-green',2),('dialog-retry',1),('result-pending',56),('plan-pending',11),('final-message',1),('api-retry',1),('perf-retry',1),('transport-retry',28)]:
+    s=raw(base/(name+'.log'))
+    assert s.endswith('exit=0\n') and len(tap(s))==n
+    print(name,n,'passed')
+assert subprocess.check_output(['bash',os.environ['WORK']+'/inputs'])==(base/'inputs-verified.log').read_bytes()
+print('Inputs, dependency digest and seven plans with journals unchanged')
+summary+=['## Снимки стенда','', 'Все размеры указаны в пикселях. В [галерее OpenDesign](../opendesign-task5/screens.md) приведены 74 пары экранов. [Проверены хеши и соответствие карте](prior-final.log).','']
+seen=set((base/'view.log').read_text().splitlines())
+for group,label,n in [('chat','Вопросы чата',12),('ask','Спросить агента',30),('history','История',16),('result','Приёмка',15),('plan','Решения',24),('night','Ночной режим',10)]:
+    paths=sorted((base/group).glob('*.png'))
+    print(group,len(paths))
+    assert len(paths)==n
+    summary.append('### '+label+'\n')
+    for path in paths:
+        b=path.read_bytes()
+        width,height=struct.unpack('>II',b[16:24])
+        assert b[:8]==b'\x89PNG\r\n\x1a\n' and len(b)<=4194304
+        rel=str(path.relative_to(base))
+        assert rel in seen,rel
+        summary.append(f'- [{path.stem}]({rel}) · {width} × {height}')
+        print(rel,width,height,sha256(b).hexdigest())
+    summary.append('')
+for id in re.findall('^# ([a-z-]+) ✓',raw(base/'map.log'),re.M):
+    for folder in ['opendesign-all','opendesign-task5']:assert '../'+folder+'/'+id+'.png' in seen
+print('Opened with view_image:',len(seen))
+(base/'checks.md').write_text('# Дневная приёмка семи планов\n\n[Журнал](../../plans/2026-12-25-combined-release.progress.md) · [Условия](environment.log) · [Входы](inputs-verified.log) · [Сверка](verification.log)\n\nКоманды выполнены отдельно с TZ=UTC. Повторяющиеся строки доступа ведут на один запуск с одинаковыми входами. Все итоговые команды завершились с кодом 0 без ошибок, пропусков и отмен.\n\n'+'\n'.join(summary).rstrip()+'\n')

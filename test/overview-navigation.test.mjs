@@ -1323,6 +1323,8 @@ for (const width of [390, 1440]) {
     await page.goBack();
 
     const archive = page.locator('#overview-results');
+    // On return the previous search box stays visible until the overview is ready.
+    await page.locator('#overview-global button:enabled').waitFor();
     await archive.getByRole('heading', { name: 'Завершённые', exact: true }).waitFor();
     const search = archive.getByRole('searchbox');
     await search.fill('Архив осмотров 7');
@@ -1333,7 +1335,9 @@ for (const width of [390, 1440]) {
     await result.getByRole('heading', { name: oldTitle }).waitFor();
     await result.getByText('План выполнен', { exact: true }).waitFor();
     await page.goBack();
+    await opened(archive).and(page.locator(':focus')).waitFor();
     await search.waitFor();
+    assert.equal(await search.inputValue(), oldTitle);
     await search.fill('несуществующий');
     assert.equal(await opened(archive).count(), 0);
     await search.fill('категориям');
