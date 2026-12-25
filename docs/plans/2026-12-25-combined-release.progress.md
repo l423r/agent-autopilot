@@ -134,3 +134,42 @@ Ruling: Для исходной сверки в изоляции использ�
 Доверенному оператору нужно предоставить исполнителю три раздельных закрытых комплекта и прежнюю опись [по инструкции Task 3](../operations/2026-12-25-combined-release.md#стенд-и-свидетельство-task-3). Для 2b2465b3 нужны PANEL_BASE_DIR, PANEL_BASE_TEST=1 и panel-base с panel-base.json в изолированном TMPDIR. Для 8ba5d2fc нужны NIGHTLY_BASE_DIR, RUN_CHAT_BASE_DIR, WORKER_HISTORY_BASE_DIR, RESULT_ACCEPTANCE_BASE_DIR. Для c8c27d5b нужен COMBINED_BASE_DIR. Файлы вне Git. Далее сверить точные входы, повторить затронутое ревью и проверки, включая все 11 ранее незарегистрированных сценариев, полный набор и все раздельные репетиции. Для ночного профиля Пульта также учесть требования системной изоляции и отображения UID/GID при подготовке оператором. Рабочая передача, перезапуск служб, включение ночного режима и Task 4 не выполнялись.
 
 - 2026-12-25 14:40:40 UTC Task 3: НЕ СДЕЛАНО — ночная репетиция остановилась до тестов, 11 условных проверок не зарегистрировались. Доверенному оператору нужно предоставить три точных прежних комплекта и опись в изоляцию.
+
+## Task 3 · Повторный допуск 25 декабря
+
+До начала дерево на dfc11b32f0947b30f1a1ac3f4f98dae5b47d188f было чистым. [Независимое ревью семи планов](../evidence/2026-12-25-combined-task3/retry/review.md), [повторное ревью исправлений](../evidence/2026-12-25-combined-task3/retry/final-review.md), [команды и полные логи](../evidence/2026-12-25-combined-task3/retry/checks.md), [контрольные суммы](../evidence/2026-12-25-combined-task3/retry/files.sha256.log). AGENTS.md и отдельной Spec в дереве нет. Сверены README, протоколы оператора, исходные требования и передачи семи планов. Из-за смены служб, прав, риска потери данных и миграции до общего прогона проверены точные прежние деревья, права, сохранение очереди, активных чатов, пауз и возврат. Прежняя причина остановки устранена. Сборка прежней панели совпала с полной описью, ещё два дерева совпали с закреплёнными хешами. [Опись итоговой сборки](../evidence/2026-12-25-combined-task3/retry/logs/inventory.log).
+
+Ruling: В прежнем условном сценарии тест ожидал позиции 10–12 среди кандидатов даже при общей паузе. По [правилу Обзора](../../lib/overview.mjs#L323) и [проверке очереди](../../test/overview-navigation.test.mjs#L670) при паузе кандидатов нет. Сверяем объяснение и пустую выдачу в Обзоре, все четыре причины ожидания в API, полные номера с разделителем и порядок позиций 10–13 в Статусе. Восемь завершённых и девятая активная проверяются отдельно. Команды и режим паузы сохранены.
+
+- Изменены [проверка собранной панели](../../test/panel-update-release.test.mjs#L710), [сохранение фокуса в Плане](../../web/index.html#L2530) и [сценарий отчёта](../../test/opendesign-all-e2e.test.mjs#L678). В первой выборке 10/11, после исправления и замечания ревьюера о разделителе 11/11. Первый полный запуск [2382/2384, код 1](../evidence/2026-12-25-combined-task3/retry/logs/full.log) выявил падения «Отчёт и PDF» и «Карта экранов». Воспроизведены преждевременный старт таймера и перехват Enter заголовком при запоздалой загрузке плана. Кнопка «К отчёту» теперь сохраняет фокус. Проверяются точный адрес возврата и исходные сроки ожидания окна и скачивания. Отдельная свежая сессия замечаний к исправлению не нашла.
+- [Итоговые файлы](../evidence/2026-12-25-combined-task3/retry/final-inputs.log) и [хеши ревью](../evidence/2026-12-25-combined-task3/retry/final-review.sha256.log) сверены до и после. SHA-256 исходников с тестами 6f0e371fc36169e8b9bb525d13d1946bc4b69522e494c85b7ba55d6d98ae8892, зависимостей 9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f. [Окружение](../evidence/2026-12-25-combined-task3/retry/environment.log) включает Node 22.23.3, npm 10.9.9, Chromium 156, Xvfb 1440×900, три CPU, отдельные HOME, PID, IPC, монтирования, временные каталоги и сеть без внешнего маршрута.
+- [Повторы на итоговой версии](../evidence/2026-12-25-combined-task3/retry/logs/final-targets.log) — отчёт 1/1, карта 26/26, смежные отчёты и PDF 11/11, навигация 57/57, План и решения 15/15, прежние комплекты 11/11, четыре отдельные команды вопросов в чате 72/72, 75/75, 69/69 и 14/14. Через view_image открыты [97 итоговых PNG](../evidence/2026-12-25-combined-task3/retry/final-screens.log), в том числе 74 пары экранов, материалы, предпросмотр, скачивание, очередь и [чат после возврата](../evidence/2026-12-25-combined-task3/retry/panel-final/fallback-390.png).
+- [git diff --check](../evidence/2026-12-25-combined-task3/retry/logs/diff2.log) — код 0. [TMPDIR=/var/tmp TZ=UTC npm test](../evidence/2026-12-25-combined-task3/retry/logs/full2.log) — код 0, 2384/2384 за 2398,25 с одним запуском, ошибок, отмен, пропусков и TODO нет. [Имена и кратность](../evidence/2026-12-25-combined-task3/retry/full-coverage.log) совпали с прежними 2373 и всеми 11 условными проверками. [Сверены целевые проверки и работа X11](../evidence/2026-12-25-combined-task3/retry/logs/coverage.log).
+
+### Раздельные репетиции после итогового прогона
+
+Все команды завершились с кодом 0. [Сверка TAP и версий](../evidence/2026-12-25-combined-task3/retry/logs/package-audit.log) · [Манифесты](../evidence/2026-12-25-combined-task3/retry/logs/manifests.log).
+
+| Команда | Результат |
+| --- | --- |
+| [node scripts/run-chat-release.mjs rehearse --isolated](../evidence/2026-12-25-combined-task3/retry/logs/run-chat.log) | rehearsed 6/6 |
+| [node scripts/worker-history-release.mjs rehearse --isolated](../evidence/2026-12-25-combined-task3/retry/logs/worker-history.log) | rehearsed 8/8 |
+| [node scripts/result-acceptance-release.mjs rehearse --isolated](../evidence/2026-12-25-combined-task3/retry/logs/result-acceptance.log) | rehearsed 9/9 |
+| [node scripts/nightly-release.mjs rehearse --isolated](../evidence/2026-12-25-combined-task3/retry/logs/nightly.log) | rehearsed 5/5, в том числе возврат обоих процессов и точной конфигурации |
+| [TZ=UTC node scripts/combined-release.mjs preflight --isolated](../evidence/2026-12-25-combined-task3/retry/logs/preflight.log) | ready |
+| [TZ=UTC node scripts/combined-release.mjs rehearse --isolated](../evidence/2026-12-25-combined-task3/retry/logs/combined.log) | rehearsed 15/15, переключение и возврат с сохранением данных |
+
+В обеих общих фазах совпали version, versionFrom 6112c3c72aa5ca9304154ff4f312a5026b0b2bf4, previous и versions. В итоговых ответах fixture=false, versions.previous=previous. Хеши деревьев для сверки оператором
+
+- previous `c8c27d5bbca3a9f57bcab82991ad7e56dd3e03fa1d0548ec429cfc2bd2135938`
+- next `e3c3020f1ac8164ec196ccf388ab079932339565e3fc083e0626194ff7133cc5`
+- fallback `8d27252f155b4dbf5668b220429c6e09d8caee11822e53b6280978d12cc5e5c1`
+
+Result-Acceptance-Verified: review full rehearse b9b39ec0c539d90163220b7ea60d822bed7c4b45319fab068e85969227dfc665
+Combined-Release-Verified: review full rehearse f2b24de1439d984be27bacc4d431129018f1184f9be2d95104e9381110759c25
+
+### Передача в Task 4
+
+Проверенная основа dfc11b3 с тремя правками выше. Сверх проверяемых входов добавлены только свидетельства в retry и документы общего плана. Другие планы и журналы сохранены. Открытых вопросов по Task 3 нет. Установка не выполнялась. Перед передачей сверить разрешение, рабочую пару, Git и готовность всех восьми окружений на проверенной версии по [инструкции](../operations/2026-12-25-combined-release.md). Состояние runtime, образов, рабочих служб и конфигурации в этой изоляции не подтверждалось. При отсутствии HTTP-ответа от живой панели безопасный возврат ожидает освобождения чатов.
+
+- 2026-12-25 19:46:22 UTC Task 3: сделано — независимое ревью и исправления завершены, полный прогон 2384/2384 и пять раздельных репетиций с возвратом прошли.

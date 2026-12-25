@@ -676,14 +676,24 @@ test('Список отчётов', async t => {
 });
 
 test('Отчёт и PDF', async t => {
-  const { p, one, btn, enter } = await open(t, '#report=' + report.id);
-  await enter('report', '#report-show-plan');
-  await one('#report-plan-return button').press('Enter');
+  const { p, one, btn, enter, scene } = await open(t, '#report=' + report.id);
+  // Finish loading the plan between focusing the return button and pressing Enter.
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await p.route('**/api/plan?*', async route => { await gate; await route.continue(); }, { times: 1 });
+  const backToReport = one('#report-plan-return button');
+  try {
+    await enter('report', '#report-show-plan');
+    await backToReport.focus();
+  } finally { release(); }
+  await one('#worker-plan .plan-summary').waitFor();
+  assert.ok(await backToReport.evaluate(button => button === document.activeElement));
+  await p.keyboard.press('Enter');
+  assert.equal(new URL(p.url()).hash, '#report=' + report.id);
   await p.getByText('Снимки и ссылки', { exact: true }).press('Enter');
-  const photo = one('#report-card-content .report-materials a');
-  const popup = p.waitForEvent('popup');
-  await enter('materials', photo);
-  const original = await popup;
+  // Start event deadlines at the key press, after the six viewport checks.
+  const photo = await scene('materials', one('#report-card-content .report-materials a'));
+  const [original] = await Promise.all([p.waitForEvent('popup'), photo.press('Enter')]);
   await original.waitForFunction(() => document.images[0]?.naturalWidth === 390);
   await original.close();
   assert.match(p.url(), /#report=/);
@@ -699,9 +709,10 @@ test('Отчёт и PDF', async t => {
   await one('.pdf-page').press('Enter');
   assert.equal(await one('.pdf-page').getAttribute('aria-pressed'), 'true');
   await one('.pdf-page').press('Enter');
-  const download = p.waitForEvent('download', { timeout: 10000 });
-  await enter('print', p.getByRole('link', { name: 'Скачать PDF' }));
-  const file = await download;
+  const download = await scene('print', p.getByRole('link', { name: 'Скачать PDF' }));
+  const [file] = await Promise.all([
+    p.waitForEvent('download', { timeout: 10000 }), download.press('Enter'),
+  ]);
   assert.equal(await file.failure(), null);
   assert.equal(readFileSync(await file.path()).toString('ascii', 0, 5), '%PDF-');
   await btn('Изменить текст и снимки').press('Enter');

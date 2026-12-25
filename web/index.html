@@ -2533,6 +2533,10 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
   panel.sourceAddress = renderedAddress;
   const title = el('h2', 'worker-name', project);
   title.tabIndex = -1;
+  // The return button is usable while the linked plan is still loading.
+  const focusTitle = () => {
+    if (!$('report-plan-return').contains(document.activeElement)) title.focus();
+  };
   const close = workerButton('К списку проектов', () => goToTab('plan'));
   const tasks = el('ul', 'tasks', 'Загружаю…');
   const key = JSON.stringify([renderedAddress, project, plan]);
@@ -2556,7 +2560,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
           : decisions.status === 'ok' ? 'Уже решено' : 'Часть данных недоступна';
         panel.replaceChildren(title, close, tasks);
         tasks.replaceChildren(el('li', 'note', message));
-        title.focus();
+        focusTitle();
         return;
       }
       decisionVersion = version;
@@ -2575,7 +2579,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     if (step && (!target || target.done || !target.manual)) {
       panel.replaceChildren(title, close, tasks);
       tasks.replaceChildren(el('li', 'note', 'Уже решено'));
-      title.focus();
+      focusTitle();
       return;
     }
     const info = catalogProject?.plans.find(p => p.planPath === plan);
@@ -2656,7 +2660,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       } else stepRow.querySelector('input')?.focus();
     } else {
       if (step && target) tasks.prepend(el('li', 'note', 'Уже решено'));
-      title.focus();
+      focusTitle();
     }
   } catch (error) {
     if (!current()) return;
@@ -2665,7 +2669,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     if ((!error.status || error.status >= 500) && !$('plan-load-state').querySelector('button'))
       notice.append(' ', action('Повторить загрузку', loadPlan));
     tasks.replaceChildren(notice);
-    title.focus();
+    focusTitle();
   }
 }
 

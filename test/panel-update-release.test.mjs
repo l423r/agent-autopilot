@@ -716,14 +716,25 @@ async function walkPanel(t, browser, b, sample, topic, width, height) {
   assert.equal(sha(await response.body()), sha(read(login.html)));
   assert.equal(await page.locator('#decision-dialog, #chat-queue').count(), 2);
   await page.locator('#overview-work', { hasText: 'Проверка каталога' }).waitFor();
-  const numbers = page.locator('#overview-queue li .overview-row > :first-child');
-  assert.deepEqual(await numbers.allTextContents(), ['10', '11', '12']);
+  const { queue } = await b.request('overview');
+  // The dispatcher stays paused throughout this live-process test. The
+  // overview previews assignable work only. Status retains the entire queue.
+  assert.equal(queue.reason, 'paused');
+  assert.deepEqual(queue.candidates, []);
+  assert.deepEqual(queue.items.filter(row => row.n >= 10).map(row => [row.n, row.skipReason]),
+    [[10, 'waiting-user'], [11, 'halted'], [12, 'waiting-user'], [13, 'paused']]);
+  const preview = page.locator('#overview-queue');
+  await preview.getByText('Новые задачи на паузе', { exact: true }).waitFor();
+  assert.equal(await preview.locator('li').count(), 0);
   await shot('overview');
   await go(page.locator('#overview-queue').getByRole('link', { name: 'Вся очередь' }));
   const completed = page.locator('#workers-queue > details');
   const first = page.locator('#workers-queue article:visible').first();
   await first.waitFor();
-  assert.match(await first.locator('h3').innerText(), /^10\. /);
+  const pending = page.locator('#workers-queue article:visible');
+  assert.deepEqual(await pending.evaluateAll(rows => rows.map(row => row.dataset.planId)), sample.queue.slice(9));
+  assert.deepEqual((await pending.locator('h3').allInnerTexts()).map(title => title.slice(0, 4)),
+    ['10. ', '11. ', '12. ', '13. ']);
   assert.match(await page.locator('#workers-active h3').innerText(), /^9\. .*Проверка каталога/);
   assert.equal(await completed.locator('article').count(), 8);
   await shot('queue');

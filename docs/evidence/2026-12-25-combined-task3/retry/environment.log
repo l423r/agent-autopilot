@@ -1,0 +1,353 @@
+
+--- ns ---
+set -eu
+export D="$TMPDIR"
+test -f "$D/operator-ready"
+exec unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash state-t/inside "$@"
+
+--- inside ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+exec 9<"$D"
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+mkdir -m 700 "$D"
+for x in panel-base nightly-base combined-base; do
+  mkdir -m 700 "$D/$x"
+  mount --no-canonicalize --bind "/proc/self/fd/9/$x" "$D/$x"
+  mount -o remount,bind,ro "$D/$x"
+done
+cp -a "$D/panel-base" /var/tmp/panel-base
+install -m 600 /proc/self/fd/9/panel-base.json /var/tmp/panel-base.json
+exec 9<&-
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin \
+ PANEL_BASE_TEST=1 PANEL_BASE_DIR="$D/panel-base" NIGHTLY_BASE_DIR="$D/nightly-base" RUN_CHAT_BASE_DIR="$D/nightly-base" WORKER_HISTORY_BASE_DIR="$D/nightly-base" RESULT_ACCEPTANCE_BASE_DIR="$D/nightly-base" COMBINED_BASE_DIR="$D/combined-base" \
+ setsid -w taskset -c 0-2 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"
+
+--- do ---
+set -eu
+date -u
+git rev-parse HEAD
+git status --porcelain --untracked-files=no
+echo 'Linux, private PID+IPC+mount+network, Xvfb, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'
+ip -br addr
+ip route
+test -z "$(ip route show default)"
+xdpyinfo | grep dimensions
+xdotool version
+xsetroot -solid navy
+chromium --version
+node -v
+npm -v
+git --version
+caddy version
+nproc
+sha256sum state-t/ns state-t/inside state-t/do state-t/debs/*.deb
+git ls-files -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+test "$(stat -c %a /var/tmp/panel-base)" = 700
+test "$(stat -c %a /var/tmp/panel-base.json)" = 600
+echo "private bases ready, PANEL_BASE_TEST=1"
+printf 'command: '; printf '%q ' "$@"; echo
+"$@"
+
+
+--- go ---
+set -u
+name=$1
+shift
+umask 077
+file=state-t/$name.out
+bash state-t/ns "$@" > "$file" 2>&1
+rc=$?
+printf 'exit=%d\n' "$rc" >> "$file"
+tail -14 "$file" |cut -c1-160
+exit "$rc"
+
+--- probe.mjs ---
+import {mkdtempSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import assert from 'node:assert/strict'
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs'
+const home=()=>mkdtempSync(tmpdir()+'/probe-')
+for(const name of ['panel-update','nightly','run-chat','worker-history','result-acceptance','combined']){
+ const api=await import('../scripts/'+name+'-release.mjs')
+ const old=api.previousFixture(home())
+ const m=api.manifest()
+ const pin=name==='panel-update'?m.installed:m.previous
+ assert(old.fixture!==true && old.hash===pin && digest(old.path)===pin,name)
+ if(name==='panel-update'){
+  const inv=JSON.parse(readFileSync(tmpdir()+'/panel-base.json'))
+  assert(inv.hash===old.hash && JSON.stringify(Object.entries(inv.files).sort())===JSON.stringify(Object.entries(fileHashes(old.path)).sort()))
+ }
+ console.log(name,old.hash,Object.keys(fileHashes(old.path)).length,'verified',m.version)
+}
+
+--- prefix.cjs ---
+const assert=require('node:assert/strict')
+const src=require('node:fs').readFileSync('test/panel-update-release.test.mjs','utf8')
+const operation=src.match(/pending\.locator\('h3'\)\.all\w+\(\)\)\.map\(title => (.+)\),/)[1]
+const prefix=Function('title','return '+operation)
+for(const number of [10,11,12,13]){
+ const valid=prefix(number+'. app')
+ assert.notEqual(prefix(number+'.app'),valid)
+ assert.notEqual(prefix(String(number)),valid)
+ assert.equal(valid, number+'. ')
+}
+console.log('4/4 valid prefixes, 8/8 malformed prefixes distinguished')
+
+--- check.py ---
+import sys,json,re,collections,pathlib
+e=pathlib.Path('docs/evidence/2026-12-25-combined-task3/logs')
+def prior(name):
+ return ''.join(json.loads(s) for s in (e/(name+'.log')).read_text().splitlines())
+def tests(data):
+ return collections.Counter(re.findall(r'^ *ok \d+ - (.+)$',data,re.M))
+extra=collections.Counter(re.findall(r'^MISSING BASE (.+)$',prior('verify'),re.M))
+assert sum(extra.values())==11
+base=tests(prior('full-final'))
+assert sum(base.values())==2373
+if sys.argv[1]=='pattern':
+ print('^('+'|'.join(re.escape(k) for k in extra)+')$')
+ sys.exit()
+data=prior('full-final') if sys.argv[1]=='before' else pathlib.Path('state-t/'+sys.argv[1]+'.out').read_text()
+got=tests(data)
+expected=extra if sys.argv[1] in ('eleven','required') else extra+base
+print('observed',sum(got.values()),'required',sum(expected.values()))
+for name,count in extra.items():print(got[name],name)
+for k,n in (expected-got).items(): print('missing',n,k)
+for k,n in (got-expected).items(): print('additional',n,k)
+assert got==expected,'TAP name or occurrence mismatch'
+assert re.search(r'^# tests '+str(sum(expected.values()))+r'\n# suites 0\n# pass '+str(sum(expected.values()))+r'\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n',data,re.M)
+assert data.endswith('exit=0\n')
+print('verified')
+
+--- source ---
+set -euo pipefail
+export LC_ALL=C.UTF-8
+git rev-parse HEAD
+git diff --stat HEAD -- ':!docs'
+git diff HEAD -- ':!docs' |sha256sum
+git ls-files -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum |sha256sum
+
+--- full ---
+set -eu
+d=docs/evidence/2026-12-25-combined-task3/retry
+bash state-t/source | cmp "$d/verified-inputs.log" -
+sha256sum -c "$d/review.sha256.log"
+bash state-t/go diff git diff --check
+bash state-t/go full env TMPDIR=/var/tmp TZ=UTC npm test
+bash state-t/source | cmp "$d/verified-inputs.log" -
+sha256sum -c "$d/review.sha256.log"
+python3 state-t/check.py full
+bash state-t/go coverage node state-t/verify.mjs full
+
+--- full2 ---
+set -eu
+d=docs/evidence/2026-12-25-combined-task3/retry
+bash state-t/source | cmp "$d/final-inputs.log" -
+sha256sum -c "$d/final-review.sha256.log"
+bash state-t/go diff2 git diff --check
+bash state-t/go full2 env TMPDIR=/var/tmp TZ=UTC npm test
+bash state-t/source | cmp "$d/final-inputs.log" -
+sha256sum -c "$d/final-review.sha256.log"
+python3 state-t/check.py full2
+bash state-t/go coverage node state-t/verify-final.mjs full2
+
+--- target ---
+set -eu
+bash state-t/go prefix-green node state-t/prefix.cjs
+bash state-t/go panel2 env PANEL_UPDATE_SCREENSHOTS="$PWD/docs/evidence/2026-12-25-combined-task3/retry/verified" node --test --test-name-pattern='^packaged panel shows the ninth plan and keeps the first eight under completed$' test/panel-update-release.test.mjs
+bash state-t/go eleven node --test --test-name-pattern="$(python3 state-t/check.py pattern)" test/panel-update-release.test.mjs test/nightly-release.test.mjs
+python3 state-t/check.py eleven
+bash state-t/go routes node --test --test-name-pattern='^(45 позиций · |Девятая позиция · )' test/overview-navigation.test.mjs
+bash state-t/go packages node --test test/combined-release.test.mjs test/run-chat-release.test.mjs test/worker-history-release.test.mjs test/result-acceptance-release.test.mjs
+
+--- final-targets ---
+set -eu
+d="$PWD/docs/evidence/2026-12-25-combined-task3/retry"
+bash state-t/source > "$d"/final-inputs.log
+mkdir "$d"/reports "$d"/map "$d"/panel-final
+bash state-t/go pdf env OPENDESIGN_SHOTS="$d/reports" node --test --test-name-pattern='^Отчёт и PDF$' test/opendesign-all-e2e.test.mjs
+bash state-t/go map env OPENDESIGN_SHOTS="$d/map" node --test test/opendesign-all-e2e.test.mjs
+bash state-t/go reports node --test test/web-reports-flow.test.mjs test/web-reports-ui.test.mjs test/report-pdf.test.mjs
+bash state-t/go plan node --test test/decision-ui.test.mjs test/decision-chat.test.mjs test/overview-navigation.test.mjs test/unified-shell.test.mjs
+bash state-t/go decisions node --test test/plan-redesign-e2e.test.mjs test/decision-e2e.test.mjs
+bash state-t/go inventory node state-t/probe.mjs
+bash state-t/go required env PANEL_UPDATE_SCREENSHOTS="$d/panel-final" node --test --test-name-pattern="$(python3 state-t/check.py pattern)" test/panel-update-release.test.mjs test/nightly-release.test.mjs
+python3 state-t/check.py required
+bash state-t/chat-final
+bash state-t/go final-targets node state-t/verify-final.mjs
+
+--- chat-final ---
+set -eu
+bash state-t/go repeat1 env TZ=UTC node --test test/chat-steer-transport.test.mjs test/web-markdown.test.mjs
+bash state-t/go repeat2 env TZ=UTC node --test test/chat-steer-api.test.mjs test/chat-scope.test.mjs test/chat-branch.test.mjs test/web-chat.test.mjs
+bash state-t/go repeat3 env TZ=UTC node --test test/chat-steer-ui.test.mjs test/unified-chat.test.mjs test/web-markdown.test.mjs
+bash state-t/go repeat4 env TZ=UTC node --test test/chat-steer-e2e.test.mjs
+
+--- verify-final.mjs ---
+import assert from 'node:assert/strict'
+import {readFileSync as read} from 'node:fs'
+import {countSuite} from '../lib/nightly-runner.mjs'
+const log=name=>read('state-t/'+name+'.out','utf8')
+const inputs=s=>s.match(/^([a-f0-9]{64}  -\n){2}/m)[0]
+const wanted=inputs(log('pdf'))
+const names=s=>Array.from(s.matchAll(/^ *ok \d+ - (.+)$/gm),m=>m[1])
+const full=process.argv[2]
+const refs={pdf:1,map:26,reports:0,plan:0,decisions:15,required:11,repeat1:72,repeat2:75,repeat3:69,repeat4:14}
+if(full)refs[full]=2384
+for(const [file,expected] of Object.entries(refs)){
+ const data=log(file)
+ assert.equal(inputs(data),wanted)
+ assert(data.endsWith('exit=0\n'))
+ const n=countSuite('tap',data.slice(data.indexOf('TAP version 13'),data.lastIndexOf('exit=')))
+ assert(n>0 && n===names(data).length)
+ if(expected)assert.equal(n,expected,file)
+ if(full){
+  const pool=names(log(full))
+  for(const name of names(data)){
+   const i=pool.indexOf(name)
+   assert(i>=0,name)
+   pool.splice(i,1)
+  }
+ }
+ console.log(file,n,'verified')
+}
+if(full)for(const test of ['live X11 handoff isolates input,','each assigned graphical worker gets a private']){
+ assert(names(log(full)).some(t=>t.startsWith(test)))
+ console.log(test,'present')
+}
+
+--- rehearse2 ---
+set -eu
+d=docs/evidence/2026-12-25-combined-task3/retry
+for name in run-chat worker-history result-acceptance nightly preflight combined; do
+  bash state-t/source | cmp "$d/final-inputs.log" -
+  sha256sum -c "$d/final-review.sha256.log" --quiet
+  case $name in
+    run-chat) label="чата запуска";;
+    worker-history) label="истории исполнителей";;
+    result-acceptance) label="приёмки результатов";;
+    nightly) label="ночного режима";;
+    preflight) label="общего пакета до переключения";;
+    combined) label="общей сборки и возврат обеих служб";;
+  esac
+  case $name in
+    preflight) bash state-t/go preflight env TZ=UTC node scripts/combined-release.mjs preflight --isolated;;
+    combined) bash state-t/go combined env TZ=UTC node scripts/combined-release.mjs rehearse --isolated;;
+    *) bash state-t/go "$name" node "scripts/$name-release.mjs" rehearse --isolated;;
+  esac
+done
+bash state-t/go package-audit node state-t/package-audit.mjs full2
+
+--- package-audit.mjs ---
+import assert from 'node:assert/strict'
+import {readFileSync as read} from 'node:fs'
+import {countSuite} from '../lib/nightly-runner.mjs'
+const raw=name=>read('state-t/'+name+'.out','utf8')
+const inputs=s=>s.match(/^([a-f0-9]{64}  -\n){2}/m)[0]
+const names=s=>Array.from(s.matchAll(/^ *ok \d+ - (.+)$/gm),m=>m[1])
+const full=raw(process.argv[2])
+assert(full.endsWith('exit=0\n'))
+let ready
+for(const [name,expected] of Object.entries({'run-chat':6,'worker-history':8,'result-acceptance':9,nightly:5,preflight:0,combined:15})){
+ const data=raw(name)
+ assert(data.endsWith('exit=0\n'))
+ assert.equal(inputs(data),inputs(full))
+ const pkg=JSON.parse(data.trim().split('\n').at(-2))
+ const spec=(await import('../scripts/'+(name==='preflight'?'combined':name)+'-release.mjs')).manifest()
+ assert.equal(pkg.version,spec.version)
+ assert.equal(pkg.versions.previous,spec.previous)
+ if(name!=='nightly'){
+  assert.equal(pkg.fixture,false)
+  assert.equal(pkg.previous,spec.previous)
+  assert.match(pkg.versions.fallback,/^[a-f0-9]{64}$/)
+ }else assert.equal(pkg.count,Object.keys(spec.inputs).length)
+ if(!['run-chat','nightly'].includes(name))assert.equal(pkg.versionFrom,spec.versionFrom)
+ assert.match(pkg.versions.next,/^[a-f0-9]{64}$/)
+ assert.notEqual(pkg.versions.next,spec.previous)
+ assert.equal(pkg.phase,expected?'rehearsed':'ready')
+ if(!expected)ready=pkg
+ else {
+  const count=countSuite('tap',data.slice(data.indexOf('TAP version 13'),data.lastIndexOf('\n{')))
+  assert.equal(count,expected)
+  const pool=names(full)
+  assert.equal(names(data).length,expected)
+  for(const test of names(data)){
+    const index=pool.indexOf(test)
+    assert(index>=0,test)
+    pool.splice(index,1)
+  }
+ }
+ if(name==='combined')assert.deepEqual({...pkg,phase:'ready'},ready)
+ console.log(name,expected,'verified',JSON.stringify(pkg))
+}
+
+--- manifest.mjs ---
+import assert from 'node:assert/strict'
+import {readFileSync as read} from 'node:fs'
+for(const name of ['run-chat','worker-history','result-acceptance','nightly','combined']){
+ const api=await import('../scripts/'+name+'-release.mjs')
+ const m=api.manifest()
+ const result=JSON.parse(read('state-t/'+name+'.out','utf8').trim().split('\n').at(-2))
+ assert.equal(result.phase,'rehearsed')
+ assert.equal(m.version,result.version)
+ assert.equal(m.previous,result.versions.previous)
+ console.log(JSON.stringify({name,...m,...result}))
+}
+
+--- archive.py ---
+from pathlib import Path
+import json,re,hashlib
+d=Path('docs/evidence/2026-12-25-combined-task3/retry')
+out=d/'logs'
+out.mkdir(exist_ok=True)
+sha=lambda b:hashlib.sha256(b).hexdigest()
+summary=[]
+for log in sorted(Path('state-t').glob('*.out'),key=lambda x:x.stat().st_mtime):
+ b=log.read_bytes()
+ if not re.search(rb'\nexit=\d+\n$',b): continue
+ s=b.decode('utf-8')
+ parts=[bytearray()]
+ for line in s.splitlines(keepends=True):
+  for i in range(0,len(line),120000):
+   encoded=(json.dumps(line[i:i+120000],ensure_ascii=False)+'\n').encode()
+   if len(parts[-1])+len(encoded)>1048576: parts.append(bytearray())
+   parts[-1].extend(encoded)
+ names=[]
+ for i,part in enumerate(parts,1):
+  assert len(part)<=1048576 and b'\x00' not in part
+  path=out/(log.stem+('-%02d'%i if len(parts)>1 else '')+'.log')
+  if not path.exists():path.write_bytes(part)
+  assert path.read_bytes()==part
+  names.append(path)
+ assert ''.join(json.loads(row) for f in names for row in f.read_text().split('\n') if row).encode()==b
+ counters=lambda key:(re.findall('^# '+key+' (\\d+)$',s,re.M) or ['–'])[-1]
+ hashes=re.findall('^([0-9a-f]{64})  -$',s,re.M)
+ info=[log.stem,' '.join('['+str(i)+'](logs/'+x.name+')' for i,x in enumerate(names,1)),s.split('exit=')[-1].strip(),'/'.join(counters(x) for x in ('pass','tests')), '/'.join(counters(x) for x in ('fail','cancelled','skipped','todo')), hashes[0][:10] if hashes else '–']
+ summary.append('| '+' | '.join(info)+' |')
+(d/'checks.md').write_text('''# Проверки Task 3
+
+[Сводка и причины повторов](review.md) · [Журнал плана](../../../plans/2026-12-25-combined-release.progress.md)
+
+Каждая ссылка открывает полный лог или очередную часть до 1 МиБ. Для восстановления вывода в исходном порядке декодировать каждую строку JSON как строку и соединить без разделителей. Переводы строк сохранены. Обратная сборка сверена побайтно.
+
+В каждом логе после подготовки стенда записаны ревизия, состояние отслеживаемых файлов, версии, параметры изоляции и фактическая команда. Две суммы с именем файла `-` относятся к исходникам с тестами и к node_modules. Колонка «Входы» показывает начало первой суммы. Значок «–» означает отсутствие счётчика. Счётчики относятся к внешнему TAP. Учебные ошибки внутри проверок не считаются ошибками команды.
+
+| Запуск | Части | Код | Успех / всего | Ошибки / отмены / пропуски / TODO | Входы |
+| --- | --- | --- | --- | --- | --- |
+'''+ '\n'.join(summary)+'\n')
