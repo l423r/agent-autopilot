@@ -83,7 +83,7 @@ export function manifest(data = pairSources()) {
 
 // Only the return copy changes. The old server must neither expose a run
 // topic as an executable chat nor lose its row on the next registry write.
-function guards(path) {
+export function guards(path) {
   const patches = {};
   for (const file of ['web/chat.mjs', 'web/chat-routes.mjs', 'web/chat-forks.mjs', 'web/control.mjs',
     'web/ideas.mjs', 'web/server.mjs', 'web/share-image.mjs', 'lib/memory-sources.mjs']) {

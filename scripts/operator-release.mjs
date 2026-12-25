@@ -50,12 +50,18 @@ const panels = new Map([
 panels.set('docs/plans/2026-12-21-ask-running-agent.md', { name: 'run-chat', finalTask: 8, proof: 'Run-Chat' });
 panels.set('docs/plans/2026-12-22-worker-history.md', { name: 'worker-history', finalTask: 8, proof: 'Worker-History' });
 
+panels.set('docs/plans/2026-12-25-combined-release.md', {
+  name: 'combined', finalTask: 4, proof: 'Combined-Release', dropIn: 'zzzzzzz-combined.conf',
+  reports: Object.freeze(['combined-release', 'run-chat', 'worker-history', 'chat-questions',
+    'result-acceptance', 'plan-redesign', 'opendesign-all', 'nightly-all']),
+});
+
 export function panelRelease(planPath) {
   const panel = panels.get(planPath);
   check(panel, 'wrong-task');
   const { name } = panel;
   return { ...panel, planPath, script: panel.script ?? 'scripts/' + name + '-release.mjs',
-    journal: '/var/lib/agent-autopilot-' + name, dropIn: 'zzzzz-' + name + '.conf' };
+    journal: '/var/lib/agent-autopilot-' + name, dropIn: panel.dropIn ?? 'zzzzz-' + name + '.conf' };
 }
 
 const branch = 'refs/heads/main';
@@ -198,19 +204,19 @@ export function operatorBinding(options) {
 }
 
 // Match the dispatcher's transfer proof, including the original owner
-// fingerprint, final index and the exact bytes of all three documents.
+// fingerprint, final index and the exact bytes of every registered document.
 export function panelDelivery(repo, run, receipt) {
   const { planPath, progressPath, revision, commit, reports } = run;
-  const { name } = panelRelease(planPath);
+  const { name, reports: artifacts = [name] } = panelRelease(planPath);
   const git = (...args) => gitSync(repo, args);
-  const artifact = 'docs/' + name + '-result.md';
-  const docs = [planPath, progressPath, artifact].sort();
+  const results = artifacts.map(id => 'docs/' + id + '-result.md');
+  const docs = [planPath, progressPath, ...results].sort();
   const { proof } = reports;
   check(proof?.target === commit && proof.source === sourceDigest(run) && proof.dirty === reports.dirty
     && reports.branch === branch && reports.pushRequired && git('symbolic-ref', 'HEAD').trim() === branch
     && !existsSync(join(repo, '.git/index.lock')) && git('rev-parse', 'HEAD').trim() === commit
     && same(git('diff', '--name-only', '--no-renames', revision, commit).trim().split('\n'), docs)
-    && git('show', commit + ':' + artifact).trim(), 'unconfirmed-commit');
+    && results.every(file => git('show', commit + ':' + file).trim()), 'unconfirmed-commit');
   const changes = inspectChanges(repo, git('status', '--porcelain=v2', '--no-renames', '-z', '--untracked-files=all',
     '--ignore-submodules=none'));
   check(changes.dirty === reports.dirty && (!reports.ownerV1 || same(changes.ownerV1, reports.ownerV1)), 'owner-changed');

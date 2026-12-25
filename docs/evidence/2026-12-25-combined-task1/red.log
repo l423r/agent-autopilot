@@ -1,0 +1,60 @@
+2026-12-25T09:10:42+00:00
+TZ=UTC HOME=state-t/home TMPDIR=state-t GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+v22.23.3
+git version 2.43.0
+2.6.2
+2964a1210a366abee209ec1e1f3e79ddd9b1ff09
+?? test/combined-release.test.mjs
+782e6bb56e476df6fe00d8f1fd2566c9d10e256f2729fe501bd5ba2cfa28e17a  test/combined-release.test.mjs
+TZ=UTC node --test test/combined-release.test.mjs
+TAP version 13
+# Subtest: combined operator accepts only the reviewed Task 4 once and verifies delivery of all reports
+not ok 1 - combined operator accepts only the reviewed Task 4 once and verifies delivery of all reports
+  ---
+  duration_ms: 4.956042
+  type: 'test'
+  location: '/var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/test/combined-release.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: 'wrong-task'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/scripts/operator-release.mjs:64:18)
+    panelRelease (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/scripts/operator-release.mjs:55:3)
+    spec (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/test/combined-release.test.mjs:14:20)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/test/combined-release.test.mjs:20:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: combined package pins the December 24 inventory and rejects rehashed substitutions
+not ok 2 - combined package pins the December 24 inventory and rejects rehashed substitutions
+  ---
+  duration_ms: 0.940386
+  type: 'test'
+  location: '/var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/test/combined-release.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: 'wrong-task'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/scripts/operator-release.mjs:64:18)
+    panelRelease (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/scripts/operator-release.mjs:55:3)
+    spec (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/test/combined-release.test.mjs:14:20)
+    api (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/test/combined-release.test.mjs:15:34)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-c252be53-1ceb-4469-8941-bffe2da30733/test/combined-release.test.mjs:74:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 253.986517
+exit=1

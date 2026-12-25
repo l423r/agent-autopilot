@@ -72,7 +72,7 @@ export function panelAssignment(t, manifest, { planPath, finalTask, proof }) {
     options: { cfg, runId, planPath, manifest } };
 }
 
-export async function pairBench(t, release, { legacy = false } = {}) {
+export async function pairBench(t, release, { legacy = false, projects = ['app', 'other'], configure } = {}) {
   const children = [], starts = [];
   async function stop() {
     while (children.length) {
@@ -90,7 +90,7 @@ export async function pairBench(t, release, { legacy = false } = {}) {
   const sockets = mkdtempSync(join(process.cwd(), '.rc-'));
   t.after(() => rmSync(sockets, { recursive: true, force: true }));
   const socket = join(sockets, 'p');
-  const { cfg, path, state } = fixture(t, ['app', 'other'], {
+  const { cfg, path, state } = fixture(t, projects, {
     // Keep the dispatcher alive on a paused queue. The command listener
     // sees only the disposable loopback proxy's 404 response.
     ntfyTopic: 'test', ntfyCommands: true, ntfyServer: origin,
@@ -101,6 +101,7 @@ export async function pairBench(t, release, { legacy = false } = {}) {
   const { authorization } = await caddy(t, { root: home, origin, upstream: read('web/system-curator.caddy'),
     env: { AUTOPILOT_OWNER_SOCKET: socket } });
   cfg.autopilotDir = path('bin');
+  configure?.(cfg);
   const config = path('bin/config.json');
   writeFileSync(config, JSON.stringify(cfg), { mode: 0o600 });
   mkdirSync(path('state/system-curator'), { mode: 0o700 });

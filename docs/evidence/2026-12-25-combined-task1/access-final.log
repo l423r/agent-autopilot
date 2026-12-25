@@ -1,0 +1,360 @@
+2026-12-25T09:18:45+00:00
+TZ=UTC HOME=state-t/home TMPDIR=state-t GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file CHROMIUM_BIN=state-t/chromium (TMPDIR=checkout)
+v22.23.3
+git version 2.43.0
+2.6.2
+2964a1210a366abee209ec1e1f3e79ddd9b1ff09
+ M scripts/operator-release.mjs
+ M scripts/run-chat-release.mjs
+ M test/fixtures/panel-pair.mjs
+?? scripts/combined-release.mjs
+?? test/combined-release.test.mjs
+23c4974166068f3f3339449cdd296a0a13bbd579cec97200f47514a14729d0b0  scripts/combined-release.mjs
+df2abc0235e2048b3294073468901acb7051b05fbea48289f6b8018d84a8eb5a  test/combined-release.test.mjs
+b530cea1f6709679340d28aa30e29cb6c2192b7082c2d2c581e4625c6dce8a4c  scripts/operator-release.mjs
+ca78d8cf77082d838ea3f5a5dee71245b920d149eae8bf780135c82f1a76346e  scripts/run-chat-release.mjs
+9fb7105b1003541fa5a5ba1b2dd18ae3cc3b264284051e495f1dceec30ce06a8  test/fixtures/panel-pair.mjs
+TZ=UTC node --test --test-concurrency=2 test/result-acceptance.test.mjs test/chat-steer-api.test.mjs test/web-worker-history.test.mjs test/run-chat.test.mjs
+TAP version 13
+# Subtest: steers have their own ordered history and SSE entries, search hits and branch point
+ok 1 - steers have their own ordered history and SSE entries, search hits and branch point
+  ---
+  duration_ms: 1179.838953
+  type: 'test'
+  ...
+# Subtest: restart preserves legacy IDs and resolves interrupted delivery once without replay
+ok 2 - restart preserves legacy IDs and resolves interrupted delivery once without replay
+  ---
+  duration_ms: 394.160772
+  type: 'test'
+  ...
+# Subtest: compaction keeps whole turns, short clarifications and the original question’s memory boundary
+ok 3 - compaction keeps whole turns, short clarifications and the original question’s memory boundary
+  ---
+  duration_ms: 13.069207
+  type: 'test'
+  ...
+# Subtest: two devices share one pending request, serialize the next, and replay receipts across runs
+ok 4 - two devices share one pending request, serialize the next, and replay receipts across runs
+  ---
+  duration_ms: 1152.741331
+  type: 'test'
+  ...
+# Subtest: stop with a pending and a queued request cannot forward either into another topic or turn
+ok 5 - stop with a pending and a queued request cannot forward either into another topic or turn
+  ---
+  duration_ms: 788.64252
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: lost
+ok 6 - delivery result survives retries without another RPC: lost
+  ---
+  duration_ms: 428.283463
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: ended
+ok 7 - delivery result survives retries without another RPC: ended
+  ---
+  duration_ms: 431.855001
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: wrong
+ok 8 - delivery result survives retries without another RPC: wrong
+  ---
+  duration_ms: 554.225094
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: reject
+ok 9 - delivery result survives retries without another RPC: reject
+  ---
+  duration_ms: 587.355134
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: unsupported
+ok 10 - delivery result survives retries without another RPC: unsupported
+  ---
+  duration_ms: 641.303753
+  type: 'test'
+  ...
+# Subtest: delivery result survives retries without another RPC: internal
+ok 11 - delivery result survives retries without another RPC: internal
+  ---
+  duration_ms: 552.814389
+  type: 'test'
+  ...
+# Subtest: /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+ok 12 - /pult/ authenticates and validates scope, payload and server-owned fields before delivery
+  ---
+  duration_ms: 4519.158126
+  type: 'test'
+  ...
+# Subtest: /pult/ general chat exposes unsupported steering without retrying as a new message
+ok 13 - /pult/ general chat exposes unsupported steering without retrying as a new message
+  ---
+  duration_ms: 4208.941174
+  type: 'test'
+  ...
+# Subtest: completed general turn offers a separate message while the process is still closing
+ok 14 - completed general turn offers a separate message while the process is still closing
+  ---
+  duration_ms: 883.310277
+  type: 'test'
+  ...
+# Subtest: steering in general requires an explicit address even for legacy chat
+ok 15 - steering in general requires an explicit address even for legacy chat
+  ---
+  duration_ms: 3605.808748
+  type: 'test'
+  ...
+# Subtest: confirmed steer has the same message version in worker memory and panel history
+ok 16 - confirmed steer has the same message version in worker memory and panel history
+  ---
+  duration_ms: 613.29751
+  type: 'test'
+  ...
+# Subtest: questions are durable before SSE, reconnect by scope and survive a torn tail without replay
+ok 17 - questions are durable before SSE, reconnect by scope and survive a torn tail without replay
+  ---
+  duration_ms: 1037.100138
+  type: 'test'
+  ...
+# Subtest: questions stay in the original history through compaction, branch, continuation and archive
+ok 18 - questions stay in the original history through compaction, branch, continuation and archive
+  ---
+  duration_ms: 1120.368291
+  type: 'test'
+  ...
+# Subtest: answer via steer includes server option and comment after a separate clarification
+ok 19 - answer via steer includes server option and comment after a separate clarification
+  ---
+  duration_ms: 573.793951
+  type: 'test'
+  ...
+# Subtest: answer draft after unavailable steer needs explicit normal send at the current queue version
+ok 20 - answer draft after unavailable steer needs explicit normal send at the current queue version
+  ---
+  duration_ms: 1001.457486
+  type: 'test'
+  ...
+# Subtest: reservation is durable for two tabs, rejects conflicting IDs and replays one receipt across turns
+ok 21 - reservation is durable for two tabs, rejects conflicting IDs and replays one receipt across turns
+  ---
+  duration_ms: 1188.36503
+  type: 'test'
+  ...
+# Subtest: reservation after reject allows only safe retries from history
+ok 22 - reservation after reject allows only safe retries from history
+  ---
+  duration_ms: 806.318948
+  type: 'test'
+  ...
+# Subtest: reservation after lost allows only safe retries from history
+ok 23 - reservation after lost allows only safe retries from history
+  ---
+  duration_ms: 1235.732359
+  type: 'test'
+  ...
+# Subtest: reservation for explicit follow-up matches the original request after restart
+ok 24 - reservation for explicit follow-up matches the original request after restart
+  ---
+  duration_ms: 1206.599379
+  type: 'test'
+  ...
+# Subtest: question access through Caddy covers two panel users, anonymous, wrong project, CSRF and read-only archive
+ok 25 - question access through Caddy covers two panel users, anonymous, wrong project, CSRF and read-only archive
+  ---
+  duration_ms: 4710.057669
+  type: 'test'
+  ...
+# Subtest: question identity and server-owned fields cannot be substituted in either route
+ok 26 - question identity and server-owned fields cannot be substituted in either route
+  ---
+  duration_ms: 1755.680625
+  type: 'test'
+  ...
+# Subtest: question completion race keeps a late acknowledgement unconfirmed and never forwards it
+ok 27 - question completion race keeps a late acknowledgement unconfirmed and never forwards it
+  ---
+  duration_ms: 1079.55923
+  type: 'test'
+  ...
+# Subtest: question draft reaching an ended turn survives restart without changing the queue cursor
+ok 28 - question draft reaching an ended turn survives restart without changing the queue cursor
+  ---
+  duration_ms: 593.095876
+  type: 'test'
+  ...
+# Subtest: question reservations recover a torn receipt as unknown and an unsent queued answer as retryable
+ok 29 - question reservations recover a torn receipt as unknown and an unsent queued answer as retryable
+  ---
+  duration_ms: 1104.212075
+  type: 'test'
+  ...
+# Subtest: question metadata counts towards history page bytes without losing the older turn
+ok 30 - question metadata counts towards history page bytes without losing the older turn
+  ---
+  duration_ms: 1235.152003
+  type: 'test'
+  ...
+# Subtest: завершение без приёмки, повтор, копия и новая версия при том же reportId
+ok 31 - завершение без приёмки, повтор, копия и новая версия при том же reportId
+  ---
+  duration_ms: 724.235452
+  type: 'test'
+  ...
+# Subtest: испорченную историю нельзя заменить пустой или частично прочитанной
+ok 32 - испорченную историю нельзя заменить пустой или частично прочитанной
+  ---
+  duration_ms: 311.659685
+  type: 'test'
+  ...
+# Subtest: ручной шаг ведёт в штатную отметку только первой открытой проверки
+ok 33 - ручной шаг ведёт в штатную отметку только первой открытой проверки
+  ---
+  duration_ms: 4263.456012
+  type: 'test'
+  ...
+# Subtest: пауза, вопрос, остановка и новая работа исключают приёмку прежнего отчёта
+ok 34 - пауза, вопрос, остановка и новая работа исключают приёмку прежнего отчёта
+  ---
+  duration_ms: 723.100795
+  type: 'test'
+  ...
+# Subtest: живая проверка требует подтверждённого адреса, откат не стирает отметку
+ok 35 - живая проверка требует подтверждённого адреса, откат не стирает отметку
+  ---
+  duration_ms: 525.652744
+  type: 'test'
+  ...
+# Subtest: отчёт без итогов и провал проверки не получают действие приёмки
+ok 36 - отчёт без итогов и провал проверки не получают действие приёмки
+  ---
+  duration_ms: 512.073707
+  type: 'test'
+  ...
+# Subtest: карточка и вложения по правам проекта, приёмка и замечания только владельцу через защищённый POST
+ok 37 - карточка и вложения по правам проекта, приёмка и замечания только владельцу через защищённый POST
+  ---
+  duration_ms: 4465.359368
+  type: 'test'
+  ...
+# Subtest: замечания ручных шагов разделены, чужая вкладка не может отметить шаг или отправить согласие
+ok 38 - замечания ручных шагов разделены, чужая вкладка не может отметить шаг или отправить согласие
+  ---
+  duration_ms: 3673.167295
+  type: 'test'
+  ...
+# Subtest: ссылка визуальной проверки требует именно демо той же сборки, адрес нормализуется
+ok 39 - ссылка визуальной проверки требует именно демо той же сборки, адрес нормализуется
+  ---
+  duration_ms: 836.644901
+  type: 'test'
+  ...
+# Subtest: прерванная запись сохраняет историю, повтор добавляет только недостающее событие
+ok 40 - прерванная запись сохраняет историю, повтор добавляет только недостающее событие
+  ---
+  duration_ms: 522.837286
+  type: 'test'
+  ...
+# Subtest: перезапуск пульта сохраняет квитанцию, исходный отчёт и клиентский PDF
+    # Subtest: открытие замечаний и подтверждение
+    ok 1 - открытие замечаний и подтверждение
+      ---
+      duration_ms: 5689.724396
+      type: 'test'
+      ...
+    # Subtest: чтение в новом экземпляре и повтор после потери ответа
+    ok 2 - чтение в новом экземпляре и повтор после потери ответа
+      ---
+      duration_ms: 4739.981967
+      type: 'test'
+      ...
+    1..2
+ok 41 - перезапуск пульта сохраняет квитанцию, исходный отчёт и клиентский PDF
+  ---
+  duration_ms: 10669.468661
+  type: 'test'
+  ...
+# Subtest: двойное открытие, отдельный новый чат, история после рестарта, архив, корзина и повтор задачи
+ok 42 - двойное открытие, отдельный новый чат, история после рестарта, архив, корзина и повтор задачи
+  ---
+  duration_ms: 5059.63057
+  type: 'test'
+  ...
+# Subtest: сводка только в разрешённом проекте, закрытые переписка, файлы и журнал, отзыв доступа
+ok 43 - сводка только в разрешённом проекте, закрытые переписка, файлы и журнал, отзыв доступа
+  ---
+  duration_ms: 4927.989645
+  type: 'test'
+  ...
+# Subtest: при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+ok 44 - при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+  ---
+  duration_ms: 4480.734873
+  type: 'test'
+  ...
+# Subtest: отзыв прав закрывает поток, запоздалый ответ не переносится в новый запуск, сырой вывод отбрасывается
+ok 45 - отзыв прав закрывает поток, запоздалый ответ не переносится в новый запуск, сырой вывод отбрасывается
+  ---
+  duration_ms: 4414.673213
+  type: 'test'
+  ...
+# Subtest: whole-window totals, joined outcome, original titles, safe links, card and combined filters
+ok 46 - whole-window totals, joined outcome, original titles, safe links, card and combined filters
+  ---
+  duration_ms: 473.157244
+  type: 'test'
+  ...
+# Subtest: rejects invalid windows, filters, duplicate and excessive inputs without reflection
+ok 47 - rejects invalid windows, filters, duplicate and excessive inputs without reflection
+  ---
+  duration_ms: 276.269489
+  type: 'test'
+  ...
+# Subtest: server CPU window returns only archived host samples with explicit gaps and upper bound
+ok 48 - server CPU window returns only archived host samples with explicit gaps and upper bound
+  ---
+  duration_ms: 283.000803
+  type: 'test'
+  ...
+# Subtest: 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+ok 49 - 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+  ---
+  duration_ms: 5741.768232
+  type: 'test'
+  ...
+# measurement 10k {"pages":50,"elapsedMs":3336,"rssDelta":133931008,"maxResponseBytes":194408,"stateBytes":11112907}
+# Subtest: direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+ok 50 - direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+  ---
+  duration_ms: 426.668884
+  type: 'test'
+  ...
+# Subtest: Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+ok 51 - Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+  ---
+  duration_ms: 5953.073905
+  type: 'test'
+  ...
+# Subtest: links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+ok 52 - links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+  ---
+  duration_ms: 833.071971
+  type: 'test'
+  ...
+# Subtest: long titles with 4096 changes stay within the response budget without losing intervals
+ok 53 - long titles with 4096 changes stay within the response budget without losing intervals
+  ---
+  duration_ms: 724.553589
+  type: 'test'
+  ...
+1..53
+# tests 55
+# suites 0
+# pass 55
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 54893.802567
+exit=0
