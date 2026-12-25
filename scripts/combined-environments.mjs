@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual as same } from 'node:util';
 import { profileFor, reviewedCommands } from '../lib/nightly-profiles.mjs';
-import { checkout as snapshot, open as startBox } from '../lib/nightly-runner.mjs';
+import { checkout as snapshot, countSuite, open as startBox } from '../lib/nightly-runner.mjs';
 import { isolatedPostgres, isolatedPostgresFiles } from '../lib/test-postgres-guard.mjs';
 import { gitSync } from '../lib/worker-resources.mjs';
 import { activate } from './nightly-release.mjs';
@@ -53,6 +53,12 @@ export async function probeEnvironment(project, profile, revision, open = startB
         cpr2: `node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a<22||(a===22&&b<23)?1:0)" && xvfb-run -a true`,
       }[profile.name];
       if (extra) await run({ cwd: profile.name === 'interview-prep' ? 'backend' : '.', command: extra });
+      if (profile.probe) {
+        const output = await run(profile.probe);
+        check(countSuite(profile.probe.format, output) > 0 &&
+          /^ok \d+ - live X11 handoff isolates input,/m.test(output) &&
+          /^ok \d+ - each assigned graphical worker gets a private/m.test(output), 'preparation-failed');
+      }
     } finally { await box.close(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

@@ -144,6 +144,12 @@ async function open(t, address = '?' + query({ projectId, chatId })) {
       assert.deepEqual(await p.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]), [width, height, scale]);
       if (reopen && !await control.isVisible()) await reopen();
       await control.waitFor();
+      const extra = { projects: '#overview-search', manual: '.md li.task.tick input:enabled',
+        backup: '.workspace-field input[type=file]', idea: '.workspace-field input[type=file]' }[id];
+      if (extra) {
+        const targets = await p.locator(extra + ':visible').evaluateAll(nodes => nodes.map(n => [n.offsetWidth, n.offsetHeight]));
+        assert.ok(targets.length && targets.every(([w, h]) => w >= 44 && h >= 44), id + ' ' + width + ' ' + JSON.stringify(targets));
+      }
       await control.focus();
       const problem = await control.evaluate((el, id) => {
         if (id === 'resources') el.scrollIntoView({ block: 'start' });
@@ -441,6 +447,8 @@ test('Повтор и вопрос агенту', async t => {
   await btn('Спросить').click();
   await one('#chat-context .run-summary').waitFor();
   await one('#input').fill('Какие позиции остались?');
+  await one('#chat-mode-notice').getByText(/Обсуждение без изменений недоступно/).waitFor();
+  assert.doesNotMatch(await one('#chat-mode-notice').innerText(), /снимки получит помощник/);
   await enter('ask', one('#chat-context a:has-text("К задаче")'));
   await one('#worker-plan .task').waitFor();
   assert.match(await one('#worker-plan').innerText(), /Сверка остатков/);
@@ -757,11 +765,11 @@ function frames(ws) {
 
 test('Рабочие столы', async t => {
   const { p, one, btn, go, enter, scene } = await open(t, '#tab=overview');
-  let acknowledge, commands, video;
+  let acknowledge, commands, video, holdFrames = false;
   const actions = [];
   await p.routeWebSocket('**/api/desktop/**/ws', ws => {
     if (ws.url().includes('/store/')) video = ws;
-    frames(ws);
+    if (!holdFrames) frames(ws);
   });
   await p.routeWebSocket('**/api/desktop/**/commands', ws => {
     commands = ws;
@@ -818,11 +826,30 @@ test('Рабочие столы', async t => {
   await p.getByText('Ожидание остановки агента…').waitFor();
   acknowledge('control');
   await btn('Вернуть агенту').waitFor();
+  holdFrames = true;
+  const oldVideo = video;
   await video.close();
   await btn('Подключить управление').waitFor();
   assert.equal(await btn('Клавиатура').count(), 0);
   await enter('disconnect', btn('Подключить управление'));
   await btn('Взять управление').waitFor();
+  assert.equal(await btn('Взять управление').isEnabled(), false);
+  for (let i = 0; i < 50 && video === oldVideo; i++) await new Promise(resolve => setTimeout(resolve, 100));
+  assert.notEqual(video, oldVideo);
+  frames(video);
+  await p.getByRole('button', { name: 'Взять управление', disabled: false }).waitFor();
+  // A command channel can reconnect before the next screen-list poll.
+  const pending = Promise.withResolvers();
+  await p.route('**/api/desktop', async route => {
+    await pending.promise;
+    await route.fulfill({ json: { screens } });
+  });
+  try {
+    await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await btn('Подключить управление').click();
+    await p.getByText(/При перехвате агент остановится/).waitFor();
+    assert.equal(await btn('Взять управление').isEnabled(), false);
+  } finally { pending.resolve(); }
   assert.equal(actions.length, 4);
   await commands.close();
 });

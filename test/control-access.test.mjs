@@ -425,6 +425,10 @@ test('План и ручной шаг · права, версия, чистое 
   const plan = await request('plan?project=a&plan=plan.md');
   assert.match(plan.planHash, /^[a-f0-9]{64}$/);
   assert.equal(plan.planHash, data.planHash);
+  const waiting = (await request('queue')).waiting.find(row => row.planId === planId);
+  assert.equal(waiting.planHash, data.planHash);
+  assert.equal(waiting.projectId, projectId);
+  await request('tick', { planId, version: state().version, task: 'Task 1', step: 2 }, 409);
   assert.equal((await request('plan?project=a&plan=plan.md', null, 200, guestAuthorization)).projectId, undefined);
   await request('plan?project=a&plan=../b/plan.md', null, 404);
   await request('control?' + new URLSearchParams({ projectId: foreign, planId }), null, 404);
@@ -474,4 +478,23 @@ test('Гость защищённого пульта не отмечает ру�
     assert.equal(response.status, 403);
     assert.deepEqual(state(), before);
   }
+});
+
+test('Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска', async t => {
+  const { panel } = await import('./fixtures/system-curator-panel.mjs');
+  const { fixture } = await import('./fixtures/parallel.mjs');
+  const instance = fixture(t, ['a', 'b'], { workers: undefined });
+  instance.put('a/plan.md', '### Task 1: Подтверждение [manual]\n- [ ] Сверить номер\n');
+  instance.put('state/state.json', JSON.stringify({ run: { id: randomUUID(), taskId: 'Task 1',
+    startedAt: new Date().toISOString(), taskProgress: { currentAction: 'Сверка', waitReason: 'private-wait', nextStep: 'private-next' } } }));
+  const { url, authorization, tcp } = await panel(t, { instance });
+  const status = await fetch(tcp + 'api/status');
+  assert.equal(status.status, 200);
+  const data = await status.json();
+  const response = await fetch(url + 'api/queue', { headers: { authorization } });
+  assert.equal(response.status, 200);
+  const { waiting: [row] } = await response.json();
+  assert.ok(row.planHash);
+  assert.deepEqual([data.state.run.taskProgress, row.n, row.planId], [{ currentAction: 'Сверка' }, 1, undefined]);
+  assert.ok(row.manualPlanId);
 });

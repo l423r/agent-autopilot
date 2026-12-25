@@ -22,6 +22,20 @@ const mkdir = path => mkdirSync(path, { mode: 0o700, recursive: true });
 const copy = (src, dest) => cpSync(src, dest, { recursive: true, force: false, errorOnExist: true });
 const drained = (s, runId) => !runningCheck(s) && workersDrained(s, runId);
 
+export async function panelBarrier(tcp, returning) {
+  // Returning only needs the same event loop to cross the admission gate.
+  // Never rely on a failing chats handler or proceed on a silent connection.
+  if (returning) {
+    try {
+      await fetch(tcp, { method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(8000) });
+      return true;
+    } catch { return false; }
+  }
+  const response = await fetch(tcp + 'api/chats', { redirect: 'error', signal: AbortSignal.timeout(8000) });
+  check(response.ok && Array.isArray((await response.json()).projects), 'chats-failed');
+  return true;
+}
+
 // Shared two-service handoff. Only a separate, authenticated systemd worker
 // can reach the live switch. Package layout and health probes are release-specific.
 export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
@@ -149,7 +163,14 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     return r;
   }
 
-  async function inspect(dir, io) {
+  // The combined installer must be able to return from a broken new API.
+  // Normal status and post-start verification always require full health.
+  async function checkSource(io, key, returning) {
+    if (returning && environment) await io.checkReturnSource();
+    else await io.check(key);
+  }
+
+  async function inspect(dir, io, returning = false) {
     const r = status(dir);
     if (inspectPrevious && r.phase === 'absent') {
       const { version, versionFrom, previous } = manifest();
@@ -169,7 +190,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       check(r.active === r.versions[key] && (key === 'previous' || opened(dir, r.id))
         && loadWorkerState(io.cfg.stateDir).policyGuard !== r.id, 'unconfirmed');
       if (activate) check(configHash(io.cfg) === (key === 'next' ? r.nextConfig : r.originalConfig ?? r.config), 'config-changed');
-      await io.check(key);
+      await checkSource(io, key, returning && key === 'next');
     }
     return r;
   }
@@ -184,6 +205,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     };
     const ready = s => drained(s, r.runId) && (!r.undo || !returnReady || returnReady(s));
     let prepared;
+    const idle = () => io.idle(Boolean(environment && r.undo));
     const old = r.undo ? 'next' : 'previous';
     const restore = async error => {
       record(dir, 'rolling-back', { active: null, reason: r.phase === 'rolling-back' ? r.reason : reason(error) });
@@ -213,9 +235,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         if (!ready(state())) return r;
         // A busy conversation must not suspend unrelated work. Check again
         // under the gate below to cover admission during the health probes.
-        if (proof && (!chatsFree(cfg.stateDir) || !await io.idle())) return r;
+        if (proof && (!chatsFree(cfg.stateDir) || !await idle())) return r;
         packages(dir, r);
-        await io.check(old);
+        await checkSource(io, old, r.undo);
         // The old dispatcher does not check policyGuard when assigning work.
         // Use its existing technical block without changing owner pauses.
         updateWorkerState(cfg.stateDir, null, 'updated', s => {
@@ -234,7 +256,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       if (!drained(state(), r.runId)) return releaseGate(dir, cfg, record(dir, 'waiting'));
       // An HTTP round trip after setting the gate lets a synchronous
       // admission already in progress publish its PID. Waiting rows have none.
-      if (!await io.idle() || !chatsFree(cfg.stateDir))
+      if (!await idle() || !chatsFree(cfg.stateDir))
         return proof ? releaseGate(dir, cfg, record(dir, 'waiting')) : r;
       if (proof && !r.undo) check(io.confirmed(r), 'unconfirmed-run');
       if (environment && !r.undo) {
@@ -352,6 +374,11 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       }
       throw Error('wrong-service');
     };
+    const stopped = name => {
+      if (pid(name) !== 0 || !['failed', 'inactive'].includes(property(name, 'ActiveState'))) return false;
+      try { return !readFileSync('/sys/fs/cgroup/system.slice/' + name + '/cgroup.procs', 'utf8').trim(); }
+      catch (error) { if (error.code === 'ENOENT') return true; throw error; }
+    };
     const ensure = () => {
       const r = status(journal), s = state();
       check(s.policyGuard === r.id && drained(s, r.runId) && chatsFree(cfg.stateDir), 'busy');
@@ -375,10 +402,16 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         }
         return confirmed(checkout, snapshot, r);
       },
-      async idle() {
-        const response = await fetch(tcp + 'api/chats', { redirect: 'error', signal: AbortSignal.timeout(8000) });
-        check(response.ok && Array.isArray((await response.json()).projects), 'chats-failed');
-        return alone(daemon) && alone(panel);
+      checkReturnSource() {
+        overrides(journal, units, 'next', true);
+        for (const service of [daemon, panel])
+          check(running(service) === 'next' || stopped(service), 'wrong-service');
+      },
+      async idle(returning) {
+        const free = name => alone(name) || (returning && stopped(name));
+        if (returning && stopped(panel)) return free(daemon);
+        if (!await panelBarrier(tcp, returning)) return false;
+        return free(daemon) && alone(panel);
       },
       async stop() {
         ensure();
@@ -516,7 +549,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     const io = liveServices(cfg);
     if (mode === 'execute') return execute(io);
     if (mode === 'rollback') {
-      check((await inspect(journal, io)).phase === 'applied', 'inactive');
+      check((await inspect(journal, io, true)).phase === 'applied', 'inactive');
       rollback(journal, cfg);
       return launch();
     }

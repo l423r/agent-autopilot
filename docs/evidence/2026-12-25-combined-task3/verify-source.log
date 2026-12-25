@@ -1,0 +1,55 @@
+import { readFileSync as read } from 'node:fs';
+import { countSuite } from '../lib/nightly-runner.mjs';
+import assert from 'node:assert/strict';
+const name = process.argv[2] || 'full';
+function check(key) {
+  const log = read('state-t/' + key + '.out','utf8');
+  assert.match(log,/\nexit=0\n$/);
+  const tap = log.slice(log.indexOf('TAP version 13\n'), log.lastIndexOf('exit='));
+  const count = countSuite('tap', tap);
+  const names = new Map();
+  for (const [,test] of tap.matchAll(/^ *ok \d+ - (.+)$/gm)) names.set(test,(names.get(test) ?? 0)+1);
+  console.log(key, count, 'tests;', names.size, 'unique names');
+  assert.ok(count > 0, key);
+  assert.equal(count, Number(tap.match(/^# tests (\d+)$/m)[1]));
+  return names;
+}
+const all = check(name);
+for(const key of ['sc-retry','sc-service','sc-git-3','sc-map','nprobe','n1','n3','n4','releases-final','ask2','ask-final','ask6','rights-final','transport','api','chat3','chat-final','map','suspended2','plan3','result6']) {
+  const targets = check(key);
+  const absent = [...targets].filter(([test,n])=>(all.get(test) ?? 0)<n);
+  assert.deepEqual(absent, [], key);
+}
+console.log('Full TAP includes all selected tests by name and multiplicity.');
+const probe=read('state-t/nprobe.out','utf8');
+assert.match(probe,/^ok \d+ - live X11 handoff isolates input,/m);
+assert.match(probe,/^ok \d+ - each assigned graphical worker gets a private/m);
+const required=['both legacy builds reject the exact installed tree at autopilot.mjs'];
+for(const [file,start] of [['panel-update',204],['nightly',114]]) {
+  for(const line of read('test/'+file+'-release.test.mjs','utf8').split('\n').slice(start-1)) {
+    const m=/^(?:if \(exact\) |  )test\('([^']+)'/.exec(line);
+    if(!m) continue;
+    if(file==='panel-update' && m[1].endsWith('after ')) required.push(m[1]+'partial',m[1]+'denied');
+    else required.push(m[1]);
+  }
+}
+assert.equal(required.length,11);
+for (const test of required) console.log(all.has(test)?'REGISTERED':'MISSING BASE',test);
+set -eu
+for i in 1 2 3; do
+  bash state-t/go sc-git-$i env TMPDIR=/var/tmp TZ=UTC node --test test/curator-git-e2e.test.mjs
+done
+bash state-t/go sc-service env TMPDIR=/var/tmp TZ=UTC node --test test/system-curator-e2e.test.mjs test/system-curator-service.test.mjs
+mkdir -p docs/evidence/2026-12-25-combined-task3/sc-map
+bash state-t/go sc-map env OPENDESIGN_SHOTS=$PWD/docs/evidence/2026-12-25-combined-task3/sc-map node --test --test-name-pattern='^Куратор$|^Обзор$' test/opendesign-all-e2e.test.mjs
+d="$PWD/docs/evidence/2026-12-25-combined-task3/$1"
+mkdir -p "$d"
+bash state-t/go "$1" env SC_SCREENSHOTS="$d" GIT_RECOVERY_SCREENSHOTS="$d" node --test --test-name-pattern='^Chromium owner overview before the block, on refusal and after recovery links to the open task$|^Chromium: owner Overview during normal operation, idle, recovery and a Git block$' test/curator-git-e2e.test.mjs test/system-curator-e2e.test.mjs
+set -eu
+bash state-t/go diff-final git diff --check
+bash state-t/go full-final env TMPDIR=/var/tmp TZ=UTC npm test
+bash state-t/go release-fix env TZ=UTC node --test --test-name-pattern='^(?:operator receives isolated Task 8, binds one request and waits for confirmed Git delivery|prepare missing systemCurator only after owner verification and return the exact old config|interruption removing finished never leaves a blocked return request|review: a rejected return keeps the active Curator and permits a verified retry|review: preserve an operator edit between config validation and replacement|review: pending isolated rejection requires a confirmed retry, neighbor=false|review: pending isolated rejection requires a confirmed retry, neighbor=true|one-shot Curator and shell use the reviewed service sources across later desktop changes|reproducible page carries the reviewed Markdown module, old module URL remains for old tabs|preflight leaves no request, one switch, verified backup and explicit return without replay|reject changed page or module, including a local edit during the HTTP check|failed post-switch probe rolls back once and preserves the failure in the receipt|never overwrite an edited active file or trust a damaged backup on return|simultaneous attempts and unknown outcomes cannot reserve a second handoff|only Task 8 on the reviewed commit and package may hand off|reject a different Curator receipt, server or installed tree even with valid HTML|Chromium and protected Caddy keep a live turn and draft across replacement, reload and rollback|isolated mode rejects all live operations|preflight verifies a disposable backup and exchange, status checks the retained original|an interrupted switch can only return, and failed verification does not claim a rollback|a process change during preparation prevents any exposure of the new page|a rewritten receipt cannot authorize a different page even with a matching digest|operator checks shell base, recovers a lost reply through status only|changed owner file blocks the shell: local\.png|changed owner file blocks the shell: lib/decide\.mjs|operator only accepts this plan at planner Task 8 and isolates the rehearsal|one pinned package rejects mixed versions and supports first use without history|backup preserves CPU minutes, run log and slot changes, rejects loss and unsafe links|status checks both service versions before the first receipt and refuses a mixed pair|legacy update, busy worker, new run and manual rollback preserve both journals and owner pauses|startup failure after web start restores the guarded pair without losing the log or CPU archive|overlays shipping the current page also include its history imports and the minute collector|release rejects a rewritten event journal even when runs and queue match)$' test/system-curator-release.test.mjs test/unified-shell-release.test.mjs test/worker-history-release.test.mjs
+set -eu
+bash state-t/release-fix
+grep -qx '# pass 33' state-t/release-fix.out
+bash state-t/go releases-final env TZ=UTC node --test test/*release*.test.mjs

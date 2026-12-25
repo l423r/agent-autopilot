@@ -293,3 +293,29 @@ test('отзыв прав закрывает поток, запоздалый о
     assert.doesNotMatch(last.text, /private-detail|TAP version/);
   } finally { release(); await reader.cancel(); }
 });
+
+test('права на сводку действуют в Обзоре и на всех соседних маршрутах', async t => {
+  const { cfg, api, key, guest, tcp } = await setup(t);
+  const grant = { subject: 'guest', role: 'viewer', projectDir: cfg.projectDir };
+  cfg.desktop = { acl: [grant] };
+  updateRun(cfg.stateDir, key.runId, { taskProgress: { waitReason: 'Проверка каталога', nextStep: 'Сверка номеров',
+    reportedAt: new Date().toISOString() } });
+  for (const endpoint of ['overview', 'now', 'workers', 'status']) {
+    const route = 'api/' + endpoint;
+    const visible = async (headers, allowed) => {
+      const row = JSON.stringify(await api(route, undefined, 200, headers));
+      assert.equal(/Проверка каталога/.test(row), allowed, route);
+      assert.equal(/Сверка номеров/.test(row), allowed, route);
+    };
+    await visible({}, true);
+    await visible(guest, true);
+    grant.expiresAt = '2000-01-01T00:00:00Z';
+    await visible(guest, false);
+    delete grant.expiresAt;
+    await visible({ 'sec-fetch-site': 'cross-site' }, false);
+    grant.projectDir = cfg.projects[1].projectDir;
+    await visible(guest, false);
+    grant.projectDir = cfg.projectDir;
+    assert.doesNotMatch(await (await fetch(tcp + '/' + route)).text(), /Проверка каталога|Сверка номеров/);
+  }
+});

@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runSnapshot } from './run-chat.mjs';
-import { chatRoutes } from './chat-routes.mjs';
+import { canReadRun, chatRoutes } from './chat-routes.mjs';
 import { fetchLimits, fetchCodexLimits } from './limits.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
 import { codexHomeFor } from '../lib/codex-limits.mjs';
@@ -131,7 +131,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   };
 
   // Queue rows for the panel: progress per plan and, for a plan stopped on a [manual] task, its step text.
-  const queueView = () => {
+  const queueView = (owner = false) => {
     const snapshot = loadWorkerState(cfg.stateDir);
     const running = liveTargets(snapshot, snapshot ? null : loadState(cfg.stateDir));
     const { items, error } = loadQueue(cfg.stateDir, snapshot);
@@ -160,6 +160,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         }
         Object.assign(row, { planTitle: planTitle(markdown, target.planPath), done: plan.tasks.filter(t => t.done).length, total: plan.tasks.length });
         if (next?.kind === 'user') {
+          if (owner && project) {
+            row.projectId = memoryProject(cfg, project)?.projectId;
+            if (!row.planId) row.manualPlanId = planIdFor(target);
+            row.planHash = digest(markdown);
+          }
           const body = taskBodies(markdown).get(next.id) ?? '';
           row.waiting = { id: next.id, title: next.title, text: body, body, steps: taskSteps(markdown, next.id) };
         }
@@ -384,6 +389,25 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     }
   }
 
+  // The compact status endpoints also carry run-chat data. Check the
+  // current project grant on each read and never serve the raw step hints.
+  function runReader(req) {
+    const identity = req.panelIdentity();
+    const trusted = identity?.origin && req.headers['sec-fetch-site'] !== 'cross-site'
+      && (req.headers.origin ?? identity.origin) === identity.origin;
+    return dir => trusted && canReadRun(identity, dir);
+  }
+  function publicSteps(progress) {
+    if (!progress) return progress;
+    const { waitReason, nextStep, ...steps } = progress;
+    return steps;
+  }
+  function panelWorkers(req, policy) {
+    const workers = workerContext(policy, undefined, undefined, runReader(req));
+    for (const run of workers?.active ?? []) run.taskProgress = publicSteps(run.taskProgress);
+    return workers;
+  }
+
   const routes = {
     'GET /api/decisions': decisions,
     'POST /api/decisions': decisions,
@@ -441,7 +465,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       }
       try {
         const view = overview(currentPolicy(), {
-          reports: overviewReports, chats: chats.activity, filter: Object.fromEntries(query),
+          readRun: runReader(req), reports: overviewReports, chats: chats.activity, filter: Object.fromEntries(query),
           ...(owner && { systemCurator: (plans, filtered) => {
             try { return systemCuratorOverview(systemCuratorStatus({ ...currentPolicy(), systemCurator: owner }), plans, filtered); }
             catch { return { unavailable: true }; }
@@ -498,8 +522,9 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     'GET /api/now': (req, res) => {
       const context = nowContext(cfg, loadState(cfg.stateDir));
       const current = nowView(context);
+      current.taskProgress = publicSteps(current.taskProgress);
       const policy = currentPolicy();
-      const workers = workerContext(policy);
+      const workers = panelWorkers(req, policy);
       if (workers && req.panelIdentity()?.owner) {
         for (const run of workers.active) {
           const plan = workers.plans.find(plan => plan.planId === run.planId);
@@ -516,15 +541,15 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       try { plan = parsePlan(readPlanText().markdown); } catch { plan = { tasks: [] }; }
       const context = nowContext(cfg, state);
       const runStats = readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs'));
-      const workers = workerContext(currentPolicy());
-      if (workers && state.run) {
+      const workers = panelWorkers(req, currentPolicy());
+      if (state.run) {
         const { profile, reports, tmpDir, locks, process, pushProcess, ...visible } = state.run;
-        state.run = visible;
+        state.run = { ...visible, taskProgress: publicSteps(visible.taskProgress) };
       }
       sendJson(res, 200, { text: statusText(context.state, plan, context), state, stats: statsText(runStats), runStats, ...(workers && { workers }) });
     },
 
-    'GET /api/workers': (req, res) => sendJson(res, 200, workerContext(currentPolicy())),
+    'GET /api/workers': (req, res) => sendJson(res, 200, panelWorkers(req, currentPolicy())),
     'POST /api/workers/command': async (req, res, owner, confirmOwner) => {
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
         return sendJson(res, 415, { error: 'Нужен запрос application/json' });
@@ -533,7 +558,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         confirmOwner: () => !!confirmOwner() && req.headers.origin === proxyConfig.proxyOrigin,
       }));
     },
-    'GET /api/queue': (req, res) => sendJson(res, 200, queueView()),
+    'GET /api/queue': (req, res) => sendJson(res, 200, queueView(req.panelIdentity()?.owner)),
     'POST /api/queue/up': (req, res) => queueEdit(req, res, moveUp, 'up'),
     'POST /api/queue/remove': (req, res) => queueEdit(req, res, removeAt, 'remove'),
 
@@ -565,6 +590,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       const snapshot = loadWorkerState(cfg.stateDir);
       let target;
       const scoped = body && ('projectId' in Object(body) || 'planHash' in Object(body));
+      if (!scoped && proxyConfig?.proxySocket) fail(409, 'Обновите план перед отметкой шага.');
       if (scoped) {
         const identity = confirmOwner();
         if (!identity || req.headers.origin !== identity.proxyOrigin ||

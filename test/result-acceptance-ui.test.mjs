@@ -474,3 +474,20 @@ for (const [width, height, scale = 1] of [[360, 800], [390, 844], [768, 1024], [
     t.diagnostic('История принята, новая версия без приёмки. Один черновик без отправки, очередь не изменена');
   });
 }
+
+test('Завершённые сверяют приёмку после восстановления связи без сброса поиска', async t => {
+  const { page, url, posts } = await setup(t);
+  await page.route('**/api/results?*', r => r.fulfill({ status: 503 }), { times: 1 });
+  await page.goto(url + '#tab=overview');
+  const archive = page.locator('#overview-results');
+  await archive.getByText('Сведения о приёмке недоступны').first().waitFor();
+  const search = archive.getByRole('searchbox');
+  await search.focus();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await archive.getByText('Приёмка не подтверждена').first().waitFor();
+  assert.ok(await search.evaluate(node => document.activeElement === node));
+  await page.route('**/api/results?*', r => r.fulfill({ json: { acceptedAt: at } }));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await archive.getByText(/^Принято ·/).first().waitFor();
+  assert.deepEqual(posts, []);
+});

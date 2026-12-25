@@ -323,3 +323,94 @@ test('combined probe runs real profile preparation in a clean snapshot and close
   assert.deepEqual(calls, profile.prepare);
   assert.equal(read(join(dir, 'package.json')), 'dirty');
 });
+
+test('combined return still checks identity and waits for idle when the new API fails after applied', async t => {
+  const b = await stand(t);
+  const applied = await b.advance();
+  assert.equal(applied.phase, 'applied');
+  const check = b.io.check;
+  let ownership = 0;
+  b.io.check = async key => {
+    if (key === 'next') throw Error('panel-unavailable');
+    return check.call(b.io, key);
+  };
+  const originalCheck = b.io.checkReturnSource;
+  b.io.checkReturnSource = () => { originalCheck(); ownership++; };
+  await assert.rejects(b.inspect(), /panel-unavailable/);
+  assert.equal((await b.release.inspect(b.dir, b.io, true)).phase, 'applied');
+  assert.equal(ownership, 1);
+  b.release.rollback(b.dir, b.cfg);
+  b.io.idle = async () => false;
+  assert.equal((await b.advance()).phase, 'waiting');
+  b.io.idle = async () => true;
+  const result = await b.advance();
+  assert.equal(result.phase, 'rolled-back', result.reason);
+  assert.equal(ownership, 2);
+  assert.equal((await b.inspect()).active, applied.versions.fallback);
+  await b.preserved();
+});
+
+test('autopilot preparation requires isolated X11 handoff capabilities', async () => {
+  const { launchArgs } = await import('../lib/nightly-runner.mjs');
+  const { profileFor } = await import('../lib/nightly-profiles.mjs');
+  const profile = profileFor({ name: 'autopilot' });
+  const args = launchArgs({ dir: '/source', token: 'test', profile, image: 'sha256:' + sha('image') });
+  assert.ok(args.includes('--runtime=sysbox-runc'));
+  assert.ok(args.includes('--network=none'));
+  assert.doesNotMatch(args.join(' '), /\.sock|--privileged|\/sys\/fs\/cgroup/);
+  assert.match(profile.probe?.command ?? '', /test\/desktop-session\.test\.mjs/);
+  assert.match(profile.probe?.command ?? '', /test\/desktop-e2e\.test\.mjs/);
+});
+
+test('combined startup and return leave expired trash intact until the gate opens', async t => {
+  const b = await stand(t);
+  const topic = await b.create('Истекшая тема');
+  const registry = b.path('state/web/chats/topics.json');
+  const topics = JSON.parse(read(registry));
+  topics.find(t => t.chatId === topic.chatId).trashedAt = '2020-01-01T00:00:00.000Z';
+  writeFileSync(registry, JSON.stringify(topics));
+  const before = read(registry);
+  const result = await b.advance();
+  assert.equal(result.phase, 'applied', result.reason);
+  assert.equal(read(registry), before);
+  b.release.rollback(b.dir, b.cfg);
+  assert.equal((await b.advance()).phase, 'rolled-back');
+  assert.equal(read(registry), before);
+});
+
+test('return waits for an HTTP round trip even when the chats index is broken', async t => {
+  const { createServer } = await import('node:http');
+  const { panelBarrier } = await import('../scripts/service-pair.mjs');
+  const paths = [];
+  const server = createServer((req, res) => {
+    paths.push(req.url);
+    res.writeHead(req.url === '/api/chats' ? 500 : 404).end();
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const tcp = 'http://127.0.0.1:' + server.address().port + '/';
+  await assert.rejects(panelBarrier(tcp, false), /chats-failed/);
+  assert.equal(await panelBarrier(tcp, true), true);
+  assert.deepEqual(paths, ['/api/chats', '/']);
+  await new Promise(resolve => server.close(resolve));
+  assert.equal(await panelBarrier(tcp, true), false);
+});
+
+test('autopilot preparation rejects an incomplete graphical identity mapping', async t => {
+  const { profileFor } = await import('../lib/nightly-profiles.mjs');
+  const { execFileSync } = await import('node:child_process');
+  const prepare = profileFor({ name: 'autopilot' }).prepare.map(s => s.command);
+  const check = prepare.find(cmd => cmd.includes('/proc/self/uid_map'));
+  assert.ok(check?.includes('/proc/self/gid_map'));
+  const dir = mkdtempSync(join(tmpdir(), 'identity-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const mapped = join(dir, 'range');
+  const run = () => execFileSync('sh', ['-ec', check.replaceAll(/\/proc\/self\/[ug]id_map/g, mapped)]);
+  writeFileSync(mapped, '0 100000 65536\n');
+  assert.throws(run);
+  writeFileSync(mapped, '0 100000 1999999999\n');
+  assert.throws(run);
+  writeFileSync(mapped, '0 100000 2000000000\n');
+  assert.doesNotThrow(run);
+  assert.doesNotThrow(() => execFileSync('sh', ['-ec', check]));
+});

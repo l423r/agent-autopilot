@@ -365,3 +365,22 @@ test('Два ручных шага и однократное продолжен�
   assert.equal(read(f.path('calls')), project + '\n');
   assert.equal(f.state().plans[f.planId].status, 'done');
 });
+
+test('Все проекты · ручная отметка проверяет версию и блокирует будущие задачи', async t => {
+  const f = await setup(t);
+  const manual = plan.replace('на телефоне', 'на телефоне [manual]').replace('Подвести итоги', 'Подвести итоги [manual]');
+  f.put(project + '/plan.md', manual);
+  git(f.cfg.projectDir, 'commit', '-qm', 'manual', '--', 'plan.md');
+  const page = await f.device(1440, 900);
+  await page.goto(f.direct());
+  const projects = page.locator('#projects');
+  await projects.locator('.card-head').first().click();
+  const task = n => projects.locator('li[data-id="Task ' + n + '"]');
+  await task(5).locator('> button').click();
+  const future = await task(5).locator('input[type=checkbox]').isDisabled();
+  await task(4).locator('> button').click();
+  const tick = page.waitForResponse('**/api/tick');
+  await task(4).locator('input[type=checkbox]').click();
+  assert.deepEqual({ status: (await tick).status(), future }, { status: 200, future: true });
+  assert.equal(read(f.path(project + '/plan.md')), manual.replace('[ ]', '[x]'));
+});

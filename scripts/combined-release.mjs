@@ -104,6 +104,11 @@ export function manifest(data = inputs()) {
 
 function fallback(path) {
   const patches = guards(path);
+  const routes = 'web/chat-routes.mjs';
+  const guarded = patches[routes].replace('try { store.sweep(); }',
+    'try { if (!loadWorkerState(cfg.stateDir)?.policyGuard) store.sweep(); }');
+  check(guarded !== patches[routes], 'base-changed');
+  patches[routes] = guarded;
   const state = 'lib/worker-state.mjs';
   const original = bytes(join(path, state)).toString();
   patches[state] = original.replace('gitRetryOf: retry, ...visibleRun', 'gitRetryOf: retry, testRecord, ...visibleRun');

@@ -1,0 +1,216 @@
+
+--- ns ---
+set -eu
+exec unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash state-t/inside "$@"
+
+--- inside1 ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+mount -t tmpfs -o size=4G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+test -f state-t/do
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin taskset -c 0-3 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"
+
+--- inside2 ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/xserver/usr:$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+mount -t tmpfs -o size=4G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+test -f state-t/do
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin taskset -c 0-3 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"
+
+--- inside ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/xserver/usr:$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+mount -t tmpfs -o size=4G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+test -f state-t/do
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin setsid -w taskset -c 0-3 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"
+
+--- do1 ---
+set -eu
+date -u
+git rev-parse HEAD
+git status --porcelain --untracked-files=no
+echo 'Linux, private PID+IPC+mount+network, Xvfb, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'
+ip -br addr
+ip route
+test -z "$(ip route show default)"
+xdpyinfo | grep dimensions
+xdotool version
+chromium --version
+node -v
+npm -v
+git --version
+caddy version
+nproc
+sha256sum state-t/ns state-t/inside state-t/do state-t/debs/*.deb
+git ls-files -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+printf 'command: '; printf '%q ' "$@"; echo
+"$@"
+
+--- do ---
+set -eu
+date -u
+git rev-parse HEAD
+git status --porcelain --untracked-files=no
+echo 'Linux, private PID+IPC+mount+network, Xvfb, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'
+ip -br addr
+ip route
+test -z "$(ip route show default)"
+xdpyinfo | grep dimensions
+xdotool version
+xsetroot -solid navy
+sha256sum state-t/xserver/pkg.deb
+chromium --version
+node -v
+npm -v
+git --version
+caddy version
+nproc
+sha256sum state-t/ns state-t/inside state-t/do state-t/debs/*.deb
+git ls-files -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+printf 'command: '; printf '%q ' "$@"; echo
+"$@"
+
+--- go ---
+set -u
+name=$1
+shift
+bash state-t/ns "$@" > "state-t/$name.out" 2>&1
+rc=$?
+printf 'exit=%d\n' "$rc" >> "state-t/$name.out"
+tail -14 "state-t/$name.out"
+exit "$rc"
+
+--- source ---
+set -eu
+git rev-parse HEAD
+git diff --stat HEAD -- ':!docs/evidence' ':!docs/plans/2026-12-25-combined-release.progress.md'
+git diff --binary HEAD -- ':!docs/evidence' ':!docs/plans/2026-12-25-combined-release.progress.md' |sha256sum
+git ls-files -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum
+sha256sum .gitignore docs/operations/2026-12-25-combined-release.md docs/plans/2026-12-25-combined-release.md
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+
+--- targets ---
+bash state-t/go probe node --test --test-concurrency=1 test/desktop-session.test.mjs test/desktop-e2e.test.mjs
+bash state-t/go night1 node --test test/nightly-schedule.test.mjs test/evening-queue.test.mjs test/worker-state.test.mjs test/queue.test.mjs
+bash state-t/go night3 node --test test/nightly-runner.test.mjs test/report-data.test.mjs test/worker-budget.test.mjs
+bash state-t/go night4 node --test test/nightly-flow.test.mjs
+bash state-t/go transport node --test test/chat-steer-transport.test.mjs test/web-markdown.test.mjs
+bash state-t/go rights node --test test/control-access.test.mjs test/decision-api.test.mjs test/chat-scope.test.mjs
+bash state-t/go ask2 node --test test/run-chat.test.mjs test/chat-scope.test.mjs test/web-chat.test.mjs
+bash state-t/go ask4 node --test test/run-chat-ui.test.mjs test/overview-navigation.test.mjs test/overview-live.test.mjs test/web-overview.test.mjs
+bash state-t/go api node --test test/chat-steer-api.test.mjs test/chat-scope.test.mjs test/chat-branch.test.mjs test/web-chat.test.mjs
+bash state-t/go releases env TZ=UTC node --test test/*release*.test.mjs
+
+--- screens ---
+d="$PWD/docs/evidence/2026-12-25-combined-task3"
+mkdir -p "$d"/{map,ask,plan,chat,questions,result}
+bash state-t/go map env OPENDESIGN_SHOTS=$d/map node --test test/opendesign-all-e2e.test.mjs
+bash state-t/go ask6 env RUN_CHAT_E2E_SCREENSHOTS=$d/ask node --test test/run-chat-e2e.test.mjs
+bash state-t/go chat3 env CHAT_QUESTION_SCREENS=$d/questions node --test test/chat-steer-ui.test.mjs test/unified-chat.test.mjs test/web-markdown.test.mjs
+bash state-t/go chat4 env CHAT_FLOW_SCREENS=$d/chat node --test test/chat-steer-e2e.test.mjs
+bash state-t/go plan3 env PLAN_REDESIGN_EVIDENCE=$d/plan node --test test/plan-redesign-e2e.test.mjs test/decision-e2e.test.mjs
+bash state-t/go result6 env RESULT_MATRIX=$d/result node --test test/result-acceptance*.test.mjs test/decision-e2e.test.mjs test/overview-navigation.test.mjs test/report-pdf.test.mjs
+
+--- nightfinal ---
+bash state-t/go n1 node --test test/nightly-schedule.test.mjs test/evening-queue.test.mjs test/worker-state.test.mjs test/queue.test.mjs
+bash state-t/go n3 node --test test/nightly-runner.test.mjs test/report-data.test.mjs test/worker-budget.test.mjs
+bash state-t/go n4 node --test test/nightly-flow.test.mjs
+bash state-t/go nprobe node --test --test-concurrency=1 test/desktop-session.test.mjs test/desktop-e2e.test.mjs
+
+--- again ---
+set -eu
+d="$PWD/docs/evidence/2026-12-25-combined-task3"
+mkdir -p "$d"/{now,chat-final}
+bash state-t/go chat-fix node --test --test-name-pattern='^два уточнения до завершения инструмента в одном ходе · 1440$' test/chat-steer-e2e.test.mjs
+bash state-t/go chat-final env CHAT_FLOW_SCREENS=$d/chat-final node --test test/chat-steer-e2e.test.mjs
+bash state-t/go ask-final env RUN_CHAT_SCREENSHOTS=$d/now node --test test/run-chat-ui.test.mjs test/overview-navigation.test.mjs test/overview-live.test.mjs test/web-overview.test.mjs
+bash state-t/go rights-final node --test test/control-access.test.mjs test/decision-api.test.mjs test/chat-scope.test.mjs
+
+--- stage2 ---
+set -eu
+bash state-t/go diff git diff --check
+bash state-t/go full env TMPDIR=/var/tmp TZ=UTC npm test
+
+--- rehearse ---
+bash state-t/go run-chat node scripts/run-chat-release.mjs rehearse --isolated
+bash state-t/go history node scripts/worker-history-release.mjs rehearse --isolated
+bash state-t/go acceptance node scripts/result-acceptance-release.mjs rehearse --isolated
+bash state-t/go nightly node scripts/nightly-release.mjs rehearse --isolated
+bash state-t/go preflight env TZ=UTC node scripts/combined-release.mjs preflight --isolated
+bash state-t/go combined env TZ=UTC node scripts/combined-release.mjs rehearse --isolated
+
+--- inventory.mjs ---
+import { mkdirSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { join, basename } from 'node:path';
+import { tmpdir } from 'node:os';
+import { countSuite } from '../lib/nightly-runner.mjs';
+for (const name of ['COMBINED_BASE_DIR','RUN_CHAT_BASE_DIR','WORKER_HISTORY_BASE_DIR','RESULT_ACCEPTANCE_BASE_DIR','NIGHTLY_BASE_DIR','PANEL_BASE_DIR','PANEL_BASE_TEST']) console.log(name, name in process.env ? 'provided' : 'absent');
+for (const name of ['panel-base.json','panel-base','nightly-base']) console.log(name, existsSync(join(tmpdir(), name)) ? 'present' : 'absent');
+for (const name of ['run-chat','worker-history','result-acceptance','nightly','combined']) {
+  const script = await import('../scripts/' + name + '-release.mjs');
+  const m = script.manifest();
+  console.log(name, JSON.stringify(m));
+  if (name==='nightly') {
+    try { script.previousFixture(mkdtempSync(join(tmpdir(), 'diagnose-'))); console.log('nightly base ready'); }
+    catch (error) { console.log('nightly previousFixture', error.code, error.syscall, basename(error.path ?? 'unknown')); }
+  }
+}
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/xserver/usr:$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+test -f state-t/do
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin setsid -w taskset -c 0-2 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"

@@ -436,7 +436,7 @@
   .toast { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 50; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--accent); }
   .toast.bad { border-color: var(--bad, #e5484d); }
   .md li.task.tick { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0 6px -20px; }
-  .md li.task.tick input { flex: none; width: 32px; height: 32px; margin: 0; accent-color: var(--accent); }
+  .md li.task.tick input { flex: none; width: 44px; height: 44px; margin: 0; accent-color: var(--accent); }
   .md li.task.tick > span { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-top: 4px; }
 
   /* Limits */
@@ -489,7 +489,8 @@
   .workspace-panel h3 { margin: 8px 0 4px; font-size: 14px; color: var(--muted); }
   .workspace-field { display: grid; gap: 4px; margin: 6px 0; }
   .workspace-field :is(input, select, textarea), .workspace-panel > input { width: 100%; }
-  .workspace-field input[type=file] { max-width: 100%; }
+  .workspace-field input[type=file] { max-width: 100%; min-height: 44px; }
+  .workspace-field input[type=file]::file-selector-button { min-height: 44px; }
   .workspace-field textarea { resize: vertical; }
   .workspace-filter { margin-block: 8px; border-block: 1px solid var(--line); }
   .workspace-filter summary { cursor: pointer; min-height: 44px; align-content: center; color: var(--muted); }
@@ -512,7 +513,7 @@
     color: var(--muted); border-top: 1px solid var(--line); }
   #chat-context p { margin: 3px 0; }
   #chat-main:has(.run-summary) #msgs:has(> .empty:only-child) { min-height: 100%; justify-content: center; }
-  #chat-main:has(.run-summary) #msgs > .empty { margin: 0; }
+  #chat-main:has(.run-summary) #msgs > .empty { margin: 0; padding-inline: 0; }
   #chat-main:has(.run-summary) #pending img { object-fit: contain; }
   #chat-context .run-summary { color: var(--text); font-weight: 650; }
   #chat-context .run-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
@@ -647,7 +648,9 @@
   }
   @media (max-width: 420px) {
     #chat-scroll { flex-basis: 88px; }
-    #chat-main:has(.run-summary) #chat-scroll { flex-basis: 44px; }
+    #chat-main:has(.run-summary) #chat-scroll { flex-basis: 44px; padding-block: 4px; }
+    #chat-main:has(.run-summary) .pending .thumb.failed { height: 46px; }
+    #chat-main:has(.run-summary) #chat-notice { padding-block: 2px; font-size: 13px; }
     #chat-context .run-actions { column-gap: 6px; }
     #chat-context .run-actions button { padding-inline: 8px; }
     #chat-context .run-freshness { font-size: 12px; }
@@ -693,7 +696,7 @@
   .chat-short #chat-context:has(.run-summary) p { margin: 0; line-height: inherit; }
   .chat-short #chat-context .run-action { max-width: 40vw; }
   .chat-short #chat-context:has(.run-failure[hidden]) .run-action { grid-column: 1 / -1; max-width: none; }
-  .chat-short #chat-context :is(.run-failure, .run-freshness, .run-actions) { grid-column: 1 / -1; }
+  .chat-short #chat-context :is(.run-failure, .run-freshness, .run-counts, .run-actions) { grid-column: 1 / -1; }
   .chat-short #chat-main:has(.run-summary) { overflow-y: auto; }
   /* Leave room for the preview, retry and remove controls on the same row. */
   .chat-short #chat-main:has(.run-summary) #pending { flex-basis: 156px; }
@@ -885,7 +888,7 @@
   .overview-picker label { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted);
     border: 1px solid var(--line); border-radius: 9px; margin-bottom: 10px; flex: none; }
   .overview-picker input { background: transparent; color: var(--text); font: inherit; font-size: 13px;
-    min-width: 0; width: 100%; height: 38px; min-height: 0; padding: 0; border: 0; }
+    min-width: 0; width: 100%; height: 44px; min-height: 44px; padding: 0; border: 0; }
   .overview-picker input:focus-visible { outline: none; }
   .overview-picker input::placeholder { color: var(--muted); }
   #overview-projects { display: flex; flex-direction: column; gap: 4px; min-height: 56px; padding: 5px;
@@ -2172,6 +2175,7 @@ function renderNow(view) {
 function enableTicks(container, count, tick) {
   const items = [...container.querySelectorAll('li.task')];
   if (items.length !== count) return;
+  const currentStep = items.findIndex(li => !li.classList.contains('done'));
   items.forEach((li, i) => {
     const box = li.querySelector('input[type=checkbox]');
     li.classList.add('tick');
@@ -2179,8 +2183,9 @@ function enableTicks(container, count, tick) {
     while (box.nextSibling) text.append(box.nextSibling);
     li.append(text);
     if (li.classList.contains('done')) return;
-    box.disabled = false;
     box.setAttribute('aria-label', `Отметить шаг ${i + 1}`);
+    if (i !== currentStep) return;
+    box.disabled = false;
     box.addEventListener('change', async () => {
       box.disabled = true;
       try { await tick(i + 1); } catch (err) { box.checked = false; box.disabled = false; tickNote(`✗ Не удалось отметить: ${err.message}`); }
@@ -2346,7 +2351,9 @@ async function loadQueueView() {
     const li = el('li');
     const text = el('div', 'wtext md');
     text.innerHTML = renderMarkdown(w.waiting.body || '(нет текста)');
-    enableTicks(text, w.waiting.steps.length, n => tickStep(w.project, w.plan, w.waiting.id, n, w.planId ? { planId: w.planId, version: q.version } : undefined));
+    const address = w.planHash ? { projectId: w.projectId, planId: w.planId ?? w.manualPlanId, planHash: w.planHash, version: q.version ?? null }
+      : w.planId ? { planId: w.planId, version: q.version } : undefined;
+    enableTicks(text, w.waiting.steps.length, n => tickStep(w.project, w.plan, w.waiting.id, n, address));
     const remarks = el('button', 'btn ghost', 'Есть замечания');
     remarks.type = 'button';
     remarks.addEventListener('click', () => remarksDraft(w.project, w.plan, w.waiting.id, w.waiting.title));
@@ -3555,7 +3562,7 @@ function displayRunContext(run) {
       }));
     }
     box.replaceChildren(title, el('p', 'run-action'), el('p', 'run-failure'),
-      el('p', 'run-freshness'), actions, prompts);
+      el('p', 'run-freshness'), el('p', 'run-counts'), actions, prompts);
   }
   const activity = box.querySelector('.run-action');
   const failure = box.querySelector('.run-failure');
@@ -3568,7 +3575,7 @@ function displayRunContext(run) {
   const freshnessText = [run.finishedAt ? 'Завершено ' + dateTime(time) : 'Обновлено ' + dateTime(time),
     run.finishedAt ? result[run.result] : run.stale ? 'Данные устарели' : 'Данные актуальны',
     run.tests?.stale && 'Данные тестов устарели'].filter(Boolean).join(' · ');
-  for (const [node, text] of [[activity, actionText], [failure, failureText ? 'Первая ошибка · ' + failureText : ''],
+  for (const [node, text] of [[activity, actionText], [box.querySelector('.run-counts'), runDetails(run)], [failure, failureText ? 'Первая ошибка · ' + failureText : ''],
     [freshness, freshnessText]]) {
     if (node.textContent !== text) node.textContent = text;
     node.hidden = !text;
@@ -3764,7 +3771,7 @@ async function displayDecisionDiscussion(h, scope, request) {
 }
 
 let historyNotice;
-async function loadHistory({ scope = selected, initialize = false, messageId, top } = {}) {
+async function loadHistory({ scope = selected, initialize = false, messageId, top, checkAnswer } = {}) {
   if (!scope) return;
   const request = ++historyLoad;
   const observedRun = runUpdate;
@@ -3792,7 +3799,6 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     if (messageId || olderEntries.length) olderEntries = [...entries.values()];
     renderedEntries = [...entries.values()];
     mergeQuestions(h.questions, observedQuestions);
-    reconcileQuestionDrafts(scope, h.questions);
     if (stateFor(scope).steerRequest) renderedEntries.some(entry => reconcileSteer(scope, entry));
     if (observedRun === runUpdate) {
       if (runId !== h.runId) {
@@ -3803,6 +3809,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       runId = h.runId;
       setBusy(h.busy, h.canSteer);
     } else updateSend();
+    reconcileQuestionDrafts(scope, h.questions, checkAnswer);
     renderHistory(renderedEntries, busy);
     paintChatQueue(scope);
     $('older').classList.toggle('hidden', !nextBefore);
@@ -3994,6 +4001,11 @@ function questionRoute(question) {
   return displayedChat.version ? 'chat' : null;
 }
 
+function sameAnswerTarget(question, pending) {
+  const route = questionRoute(question);
+  return !!route && route === pending.route && (route === 'chat/steer' || pending.version === displayedChat.version);
+}
+
 function questionAnswer(question, draft) {
   const { questionId } = question;
   if (draft.choice === 'own') return draft.own.trim() ? { questionId, text: draft.own.trim() } : null;
@@ -4059,9 +4071,10 @@ function questionCard(question) {
   const own = fieldFor('own', 'Свой ответ');
   const send = action('Отправить ответ', () => sendQuestionAnswer(scope, question.questionId), true);
   send.setAttribute('aria-describedby', hint.id);
-  const check = action('Сверить доставку', () => loadHistory({ scope }));
+  const check = action('Сверить доставку', () => loadHistory({ scope, checkAnswer: draft.uncertain }));
+  const repeat = action('Повторить отправку', () => sendQuestionAnswer(scope, question.questionId, true));
   fields.append(send);
-  card.append(title, delivery, chosen, fields, hint, check);
+  card.append(title, delivery, chosen, fields, hint, check, repeat);
 
   card.paint = (latest = question) => {
     question = latest;
@@ -4079,12 +4092,15 @@ function questionCard(question) {
     own.hidden = draft.choice !== 'own';
     comment.hidden = draft.choice == null || draft.choice === 'own';
     send.disabled = !route || !questionAnswer(question, draft);
-    check.hidden = outcome !== 'unconfirmed';
+    repeat.hidden = outcome !== 'unconfirmed' || !draft.uncertain?.checked ||
+      !['open', 'not_sent'].includes(question.status) || !sameAnswerTarget(question, draft.uncertain);
+    check.hidden = outcome !== 'unconfirmed' || !repeat.hidden;
     chosen.hidden = !selectedText || editable;
     if (selectedText) chosen.textContent = 'Ответ · ' + selectedText + (answer.comment ? '\n' + answer.comment : '');
     const available = route === 'chat' ? 'Ответ начнёт новое сообщение в этой теме.'
       : editable && !route ? 'Дождитесь окончания текущего ответа.' : '';
-    hint.textContent = outcome === 'unconfirmed' ? 'Сверьте историю перед повторной отправкой.'
+    hint.textContent = !repeat.hidden ? 'В истории нет подтверждения. Повторите отправку того же ответа.'
+      : outcome === 'unconfirmed' ? 'Сверьте историю перед повторной отправкой.'
       : [editable && draft.error, available].filter(Boolean).join(' ');
     hint.hidden = !hint.textContent;
     if (focused && !card.contains(document.activeElement)) card.focus({ preventScroll: true });
@@ -4102,19 +4118,21 @@ function refreshQuestionCards() {
   paintWaitingQuestions();
 }
 
-async function sendQuestionAnswer(scope, id) {
+async function sendQuestionAnswer(scope, id, retry = false) {
   if (!current(scope)) return;
   const question = chatQuestions.get(id)?.question;
-  if (!question || !['open', 'not_sent'].includes(questionStatus(question))) return;
+  if (!question || !['open', 'not_sent'].includes(question.status)) return;
   const route = questionRoute(question);
   const draft = questionDraft(scope, question);
-  const answer = questionAnswer(question, draft);
-  if (!route || !answer) return;
-  const requestId = newRequestId();
+  const pending = draft.uncertain;
+  if (draft.sending || (retry ? !pending?.checked : pending)) return;
+  const answer = retry ? pending.answer : questionAnswer(question, draft);
+  if (!route || !answer || (retry && !sameAnswerTarget(question, pending))) return;
+  const requestId = retry ? pending.requestId : newRequestId();
   const body = { ...pair(scope), requestId, answer,
     ...(route === 'chat/steer' ? { runId: question.runId } : { version: displayedChat.version }) };
   draft.sending = true;
-  draft.uncertain = { answer, messageId: question.messageId, status: question.status };
+  draft.uncertain = { answer, requestId, route, version: body.version, messageId: question.messageId, status: question.status };
   delete draft.error;
   saveQuestionDrafts(scope);
   refreshQuestionCards();
@@ -4138,11 +4156,22 @@ async function sendQuestionAnswer(scope, id) {
   }
 }
 
-function reconcileQuestionDrafts(scope, questions) {
+function reconcileQuestionDrafts(scope, questions, checkAnswer) {
   const drafts = stateFor(scope).questionDrafts;
   for (const question of questions ?? []) {
     const draft = drafts[question.questionId];
-    if (!draft || !['sending', 'acknowledged', 'unconfirmed', 'not_sent', 'stale'].includes(question.status)) continue;
+    if (!draft || chatQuestions.get(question.questionId)?.question !== question) continue;
+    const pending = draft.uncertain;
+    if (pending && !draft.sending && ['open', 'not_sent'].includes(question.status) &&
+        pending.status === question.status && pending.messageId === question.messageId) {
+      // Only a user-requested read can unlock a retry. Never move a pending
+      // steer to a new run or start a new message on its behalf.
+      if (pending === checkAnswer) {
+        if (pending.requestId && sameAnswerTarget(question, pending)) pending.checked = true;
+        else delete draft.uncertain;
+      }
+      continue;
+    }
     if (question.status === 'acknowledged' || question.status === 'stale') delete drafts[question.questionId];
     else if (!draft.sending && (draft.uncertain?.status !== question.status ||
         draft.uncertain?.messageId !== question.messageId)) delete draft.uncertain;
@@ -4550,9 +4579,11 @@ function updateSend() {
   $('queue-btn').disabled = Boolean(blocked || !hasContent);
   $('queue-retry').hidden = !checking;
   $('queue-retry').disabled = Boolean(draft?.sending);
-  const journalNotice = journal?.result === 'needs-decision'
+  const journalNotice = reason && !$('run-forward').hidden
+    ? 'В очередь можно передать только текст. Снимки останутся в чате.'
+    : journal?.result === 'needs-decision'
     ? 'Переписка с помощником не закроет вопрос исполнителя.'
-    : 'Текст и снимки получит помощник по журналу. Задача не изменится.';
+    : reason ? '' : 'Текст и снимки получит помощник по журналу. Задача не изменится.';
   const detail = journal ? journalNotice : canDiscuss
     ? 'Обсуждение использует ревизию, время и сводку по файлам Git. Только текст, без действий.'
     : reason && !busy && admission?.discussion && admission.discussion !== reason && selected?.projectId !== 'general'
@@ -5880,6 +5911,7 @@ function taskContent(body, source, task, ctx) {
 // Fills `list` with the plan's tasks; tasks whose ids are in `open` start expanded.
 function renderTasks(list, p, open, ctx) {
   const bodies = taskBodies(p.markdown);
+  const current = p.tasks.find(t => !t.done);
   list.replaceChildren();
   let phase;
   for (const t of p.tasks) {
@@ -5910,8 +5942,8 @@ function renderTasks(list, p, open, ctx) {
       const opening = body.classList.contains('hidden');
       if (opening && !body.childElementCount) {
         taskContent(body, bodies.get(t.id) || '(нет текста)', t, ctx ?? {});
-        if (t.manual && ctx && !ctx.readOnly) enableTicks(body, t.boxes, n => {
-          const scoped = ctx.manual?.taskId === t.id && ctx.manual.step === n;
+        if (t === current && t.manual && ctx && !ctx.readOnly) enableTicks(body, t.boxes, n => {
+          const scoped = p.projectId && p.planId && p.planHash;
           return tickStep(ctx.project, ctx.plan, t.id, n, scoped ? {
             projectId: p.projectId, planId: p.planId, planHash: p.planHash, version: ctx.address?.().version ?? null,
           } : ctx.address?.());
@@ -5959,7 +5991,7 @@ const openPlans = new Set(); // `${project}\n${planPath}`
 const autoOpened = new Map(); // default plan shown on the last opening of each project
 let openTasks = new Map(); // plan key -> ids of expanded tasks, kept across refreshes
 
-function planBlock(project, info) {
+function planBlock(project, info, version) {
   const key = `${project.name}\n${info.planPath}`;
   const block = el('div', 'plan');
   const row = el('div', 'plan-row');
@@ -5987,7 +6019,10 @@ function planBlock(project, info) {
     tasks.append(el('li', 'meta', 'Загружаю…'));
     try {
       const q = `project=${encodeURIComponent(project.name)}&plan=${encodeURIComponent(info.planPath)}`;
-      renderTasks(tasks, await api(`api/plan?${q}`), openTasks.get(key) ?? new Set(), { project: project.name, plan: info.planPath });
+      renderTasks(tasks, await api(`api/plan?${q}`), openTasks.get(key) ?? new Set(), {
+        project: project.name, plan: info.planPath,
+        ...(version != null && { address: () => ({ project: project.name, plan: info.planPath, version }) }),
+      });
     } catch (err) {
       tasks.replaceChildren(el('li', 'note bad', err.message));
     }
@@ -5998,7 +6033,7 @@ function planBlock(project, info) {
   return block;
 }
 
-function projectCard(project) {
+function projectCard(project, version) {
   if (project.error) {
     const li = el('li', 'project broken');
     li.append(el('div', 'pname', project.name), el('div', 'meta', `Ошибка в config.json: ${project.error}`));
@@ -6043,15 +6078,15 @@ function projectCard(project) {
       details.append(tools);
     }
     const others = project.plans.filter(p => p !== current && !running.includes(p));
-    if (running.length) details.append(...running.map(p => planBlock(project, p)));
-    else if (current) details.append(planBlock(project, current));
+    if (running.length) details.append(...running.map(p => planBlock(project, p, version)));
+    else if (current) details.append(planBlock(project, current, version));
     const remaining = others.filter(p => !p.finished);
-    if (remaining.length) details.append(el('div', 'phase', 'Другие планы'), ...remaining.map(p => planBlock(project, p)));
+    if (remaining.length) details.append(el('div', 'phase', 'Другие планы'), ...remaining.map(p => planBlock(project, p, version)));
     const completed = others.filter(p => p.finished);
     if (completed.length) {
       const archive = el('details', 'queue-group');
       archive.open = completed.some(p => openPlans.has(`${project.name}\n${p.planPath}`));
-      archive.append(el('summary', '', 'Выполнено (' + completed.length + ')'), ...completed.map(p => planBlock(project, p)));
+      archive.append(el('summary', '', 'Выполнено (' + completed.length + ')'), ...completed.map(p => planBlock(project, p, version)));
       details.append(archive);
     }
     if (!project.plans.length) details.append(el('div', 'meta', 'В папке планов нет файлов .md.'));
@@ -6224,7 +6259,7 @@ async function loadPlan() {
     for (const ul of list.querySelectorAll('ul.tasks[data-key]')) {
       openTasks.set(ul.dataset.key, new Set([...ul.querySelectorAll('.task.open')].map(n => n.dataset.id)));
     }
-    list.replaceChildren(...projects.map(projectCard));
+    list.replaceChildren(...projects.map(project => projectCard(project, view?.version)));
     if (!projects.length) list.append(el('li', 'empty', 'Проектов нет.'));
   }
   const available = projects?.filter(p => !p.error) ?? [];
@@ -8874,6 +8909,17 @@ function overviewControl(paused, run) {
   return button;
 }
 
+function runDetails(run) {
+  const tests = run?.tests;
+  return [tests && ('Тесты · ' + tests.completed + ' · Прошло ' + tests.counts.passed +
+    ' · Ошибок ' + tests.counts.failed +
+    (tests.counts.cancelled ? ' · Отменено ' + tests.counts.cancelled : '') +
+    (tests.counts.skipped ? ' · Пропущено ' + tests.counts.skipped : '') +
+    (tests.counts.todo ? ' · TODO ' + tests.counts.todo : '') +
+    (tests.stale ? ' · Данные устарели' : '')),
+    run?.waitReason, run?.nextStep && 'Далее · ' + run.nextStep].filter(Boolean).join(' · ');
+}
+
 function workCard(run) {
   if (!run.planId) return overviewNotice('partial', '');
   const card = el('article', 'overview-card overview-card-work');
@@ -8884,6 +8930,8 @@ function workCard(run) {
   const details = run.taskProgress;
   const title = details?.currentAction || run.taskTitle || run.planTitle;
   card.append(rings, overviewIdentity(run, el('span', 'overview-meta', '/ ' + run.planTitle)), el('h3', '', title));
+  const progress = runDetails(run.runProgress);
+  if (progress) card.append(el('p', 'overview-work-subtitle', progress));
   if (details?.lastResult) card.append(el('p', 'overview-work-subtitle', details.lastResult));
   const taskNumber = Number(run.taskId?.split(' ')[1]);
   const task = run.taskId ? run.taskId.replace(/^Task /, 'Задача ') : 'Выполняется задача';
@@ -9110,7 +9158,10 @@ function renderOverviewResults({ completed, results, generatedAt }) {
   const recent = new Set(first.map(item => item.planId));
   const items = [...first, ...(completed?.items ?? []).filter(item => !recent.has(item.planId))];
   const stamp = JSON.stringify([overviewProject, results.status, items]);
-  if (box.resultStamp === stamp) return;
+  if (box.resultStamp === stamp) {
+    for (const label of box.querySelectorAll('.acceptance-label')) label.refresh();
+    return;
+  }
   box.resultStamp = stamp;
   const search = el('input');
   search.type = 'search';
@@ -9142,9 +9193,18 @@ function renderOverviewResults({ completed, results, generatedAt }) {
         const accepted = el('p', 'overview-meta', 'Проверяю приёмку…');
         card.append(accepted);
         actions.append(resultLink(item, 'primary'));
-        api('api/results?' + new URLSearchParams(resultParams(item)), undefined, AbortSignal.timeout(12000))
-          .then(data => { accepted.textContent = resultAcceptanceLabel(data); })
-          .catch(() => { accepted.textContent = 'Сведения о приёмке недоступны'; });
+        accepted.classList.add('acceptance-label');
+        let request = 0;
+        accepted.refresh = async () => {
+          const id = ++request;
+          let label;
+          try {
+            const data = await api('api/results?' + new URLSearchParams(resultParams(item)), undefined, AbortSignal.timeout(12000));
+            label = resultAcceptanceLabel(data);
+          } catch { label = 'Сведения о приёмке недоступны'; }
+          if (id === request && accepted.textContent !== label) accepted.textContent = label;
+        };
+        accepted.refresh();
       }
       actions.append(item.reportId ? overviewLink('Открыть отчёт', reportHash(item.reportId), 'arrow-right', 'text', true)
         : overviewLink('К плану', overviewPlanHash(item), 'arrow-right', 'text', true));
@@ -9574,7 +9634,7 @@ function renderSystemMonitor(status, view) {
   const git = status.gitRecovery;
   if (git) {
     const result = el('p', 'overview-meta', git.project + ' · ');
-    result.append(overviewLink('К сверке Git', git.href, 'arrow-right', 'text', true), ' · ', overviewWhen(git.at),
+    result.append('Сверка Git · ', overviewLink(git.taskId, git.href, 'arrow-right', 'text', true), ' · ', overviewWhen(git.at),
       el('br'), git.message);
     card.append(result);
   }

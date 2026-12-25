@@ -107,7 +107,7 @@ async function openRoutes(cfg, dir, {
   // only read these bindings, even when running with a single target.
   store.projects();
   function sweep() {
-    try { store.sweep(); }
+    try { if (!loadWorkerState(cfg.stateDir)?.policyGuard) store.sweep(); }
     catch (error) { console.error('Не удалось очистить корзину чатов', error.code ?? error.status ?? 'error'); }
   }
   sweep();

@@ -1,0 +1,40 @@
+from pathlib import Path
+import json,re,hashlib
+d=Path('docs/evidence/2026-12-25-combined-task3')
+out=d/'logs'
+out.mkdir(exist_ok=True)
+sha=lambda b:hashlib.sha256(b).hexdigest()
+summary=[]
+for log in sorted(Path('state-t').glob('*.out'),key=lambda x:x.stat().st_mtime):
+ b=log.read_bytes()
+ if not re.search(rb'\nexit=\d+\n$',b): continue
+ s=b.decode('utf-8')
+ parts=[bytearray()]
+ for line in s.splitlines(keepends=True):
+  for i in range(0,len(line),120000):
+   encoded=(json.dumps(line[i:i+120000],ensure_ascii=False)+'\n').encode()
+   if len(parts[-1])+len(encoded)>1048576: parts.append(bytearray())
+   parts[-1].extend(encoded)
+ names=[]
+ for i,part in enumerate(parts,1):
+  assert len(part)<=1048576 and b'\x00' not in part
+  path=out/(log.stem+('-%02d'%i if len(parts)>1 else '')+'.log')
+  if not path.exists():path.write_bytes(part)
+  assert path.read_bytes()==part
+  names.append(path)
+ assert ''.join(json.loads(row) for f in names for row in f.read_text().split('\n') if row).encode()==b
+ counters=lambda key:(re.findall('^# '+key+' (\\d+)$',s,re.M) or ['–'])[-1]
+ hashes=re.findall('^([0-9a-f]{64})  -$',s,re.M)
+ info=[log.stem,' '.join('['+str(i)+'](logs/'+x.name+')' for i,x in enumerate(names,1)),s.split('exit=')[-1].strip(),'/'.join(counters(x) for x in ('pass','tests')), '/'.join(counters(x) for x in ('fail','cancelled','skipped','todo')), hashes[0][:10] if hashes else '–']
+ summary.append('| '+' | '.join(info)+' |')
+(d/'checks.md').write_text('''# Проверки Task 3
+
+[Сводка и причины повторов](review.md) · [Журнал плана](../../plans/2026-12-25-combined-release.progress.md)
+
+Каждая ссылка открывает полный лог или очередную часть до 1 МиБ. Для восстановления вывода в исходном порядке декодировать каждую строку JSON как строку и соединить без разделителей. Переводы строк сохранены. Обратная сборка сверена побайтно.
+
+В каждом логе после подготовки стенда записаны ревизия, состояние отслеживаемых файлов, версии, параметры изоляции и фактическая команда. Две суммы с именем файла `-` относятся к исходникам с тестами и к node_modules. Колонка «Входы» показывает начало первой суммы. Значок «–» означает отсутствие счётчика. Счётчики относятся к внешнему TAP. Учебные ошибки внутри проверок не считаются ошибками команды.
+
+| Запуск | Части | Код | Успех / всего | Ошибки / отмены / пропуски / TODO | Входы |
+| --- | --- | --- | --- | --- | --- |
+'''+ '\n'.join(summary)+'\n')

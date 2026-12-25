@@ -155,6 +155,12 @@ export async function pairBench(t, release, { legacy = false, projects = ['app',
       const pid = await launch('dispatcher', [join(tree, 'autopilot.mjs'), 'run'], 'daemon.lock');
       active = { pid, key };
     },
+    checkReturnSource() {
+      release.overrides(dir, home, 'next', true);
+      assert.equal(active.key, 'next');
+      assert.equal(livePid(path('state/daemon.lock')), active.pid);
+      assert.ok(livePid(path('state/web/server.pid')));
+    },
     async check(key) {
       assert.equal(active.key, key);
       assert.equal(livePid(path('state/daemon.lock')), active.pid);

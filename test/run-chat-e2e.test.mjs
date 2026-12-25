@@ -326,7 +326,7 @@ test('Chromium · переход, загрузка, ошибка, повтор, 
     new Date(), { host: () => ({ slots: 1 }) }).events.at(-1).runId;
   // Freeze the same failure for all viewports independently of dispatcher timing.
   const now = Date.now();
-  updateRun(cfg.stateDir, runId, { taskProgress: { currentAction: 'Сверяю цены', reportedAt: new Date(now).toISOString() },
+  updateRun(cfg.stateDir, runId, { taskProgress: { currentAction: 'Сверяю цены', waitReason: 'Идёт проверка', nextStep: 'Сравнить итог', reportedAt: new Date(now).toISOString() },
     testRecord: { runId, id: randomUUID(), kind: 'targeted', state: 'finished', startedAt: now, updatedAt: now,
       counts: { passed: 2, failed: 1, skipped: 0, cancelled: 0, todo: 0 },
       firstFailure: { name: 'Цена со скидкой', at: now }, raw: 'private-detail' } });
@@ -354,6 +354,8 @@ test('Chromium · переход, загрузка, ошибка, повтор, 
   const context = page.locator('#chat-context');
   await context.getByText('Сверяю цены', { exact: true }).waitFor();
   assert.match(await context.innerText(), /Каталог.*Task 1.*Цена со скидкой/s);
+  assert.match(await context.innerText(), /Прошло 2 · Ошибок 1/);
+  assert.match(await context.innerText(), /Идёт проверка.*Сравнить итог/s);
   const chatId = new URL(page.url()).searchParams.get('chatId');
   assert.ok(chatId);
   const input = page.locator('#input');

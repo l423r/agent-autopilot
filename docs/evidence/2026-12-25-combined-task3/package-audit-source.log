@@ -1,0 +1,41 @@
+import { readFileSync as read } from 'node:fs';
+import { countSuite } from '../lib/nightly-runner.mjs';
+import assert from 'node:assert/strict';
+const raw = k => read('state-t/'+k+'.out','utf8');
+const inventory = raw('final-inventory');
+const full = raw('full-final');
+const inputs = /^(\w{64}  -\n){2}/m.exec(full)[0];
+const names = s => [...s.matchAll(/^ *(?:not )?ok \d+ - (.+)$/gm)].map(m=>m[1]).sort();
+assert.deepEqual(names(full), names(raw('full')));
+console.log('Full suite names and multiplicity unchanged', names(full).length);
+let ready;
+for (const [file,release] of Object.entries({'run-chat':'run-chat',history:'worker-history',acceptance:'result-acceptance',nightly:'nightly',preflight:'combined',combined:'combined'})) {
+  const log = raw(file);
+  assert.ok(log.includes(inputs));
+  const spec = JSON.parse(inventory.split('\n').find(line=>line.startsWith(release+' {')).slice(release.length+1));
+  assert.deepEqual(spec,(await import('../scripts/'+release+'-release.mjs')).manifest());
+  if(file==='nightly') {
+    assert.match(log,/\nexit=1\n$/);
+    assert.ok(inventory.includes('nightly previousFixture ENOENT lstat autopilot.mjs'));
+    console.log(file, 'NOT REHEARSED', spec.version);
+    continue;
+  }
+  assert.match(log,/\nexit=0\n$/);
+  const pkg=JSON.parse(log.trim().split('\n').at(-2));
+  assert.equal(pkg.phase,file==='preflight'?'ready':'rehearsed');
+  assert.equal(pkg.version,spec.version);
+  assert.equal(pkg.previous,spec.previous);
+  if(pkg.versionFrom) assert.equal(pkg.versionFrom,spec.versionFrom);
+  assert.equal(pkg.fixture,true);
+  assert.notEqual(pkg.versions.previous,spec.previous);
+  for(const key of ['next','fallback','previous']) assert.match(pkg.versions[key],/^[a-f0-9]{64}$/);
+  if(file==='preflight') ready=pkg;
+  else {
+    const n=countSuite('tap',log.slice(log.indexOf('TAP version 13'),log.lastIndexOf('\n{')));
+    assert.ok(n>0);
+    for(const name of names(log)) assert.ok(names(full).includes(name),name);
+    console.log(file,n,'passing, names found in full');
+  }
+  if(file==='combined')assert.deepEqual({...pkg,phase:'ready'},ready);
+  console.log(file,'fixture only',JSON.stringify(pkg));
+}

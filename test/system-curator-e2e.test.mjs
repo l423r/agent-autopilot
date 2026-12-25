@@ -184,10 +184,9 @@ test('Chromium: owner Overview during normal operation, idle, recovery and a Git
       await page.setViewportSize({ width, height });
       await card.evaluate(async node => {
         await document.fonts.ready;
-        const scroll = node.closest('#overview-scroll');
-        const queue = scroll.querySelector('#overview-queue');
-        scroll.scrollTop = innerWidth > 760 ? 0
-          : scroll.scrollTop + queue.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 16;
+        // Completed results now sit between the queue and the monitor.
+        // Check the monitor in its own scroll position on both layouts.
+        node.scrollIntoView({ block: 'center', behavior: 'instant' });
       });
       const bounds = await card.boundingBox();
       assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= width &&

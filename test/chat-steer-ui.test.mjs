@@ -369,3 +369,52 @@ test('явный ответ после завершения отправляет
   assert.equal(await input(page).inputValue(), '> Старый вопрос\n\n');
   assert.equal(chatPosts(w).length, 2);
 });
+
+test('обрыв перед приёмом ответа позволяет явный повтор после сверки с тем же идентификатором', { timeout: 25000 }, async t => {
+  const w = await workspace(t, 'gate');
+  w.questionItem(questionItem);
+  const page = await w.tab(w.scope, { mobile: true });
+  await w.start(page, w.scope);
+  const color = card(page);
+  await color.getByRole('radio', { name: 'Белый' }).check();
+  await page.route('**/api/chat/steer', r => r.abort(), { times: 1 });
+  await sendAnswer(color).click();
+  await color.getByText('Доставка не подтверждена', { exact: true }).waitFor();
+  await page.reload();
+  await color.getByRole('button', { name: 'Сверить доставку' }).click();
+  const repeat = color.getByRole('button', { name: 'Повторить отправку', exact: true });
+  await repeat.waitFor({ timeout: 3000 });
+  assert.equal(chatPosts(w).length, 2);
+  assert.equal(w.calls('turn/steer').length, 0);
+  if (process.env.CHAT_QUESTION_SCREENS) {
+    await repeat.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: process.env.CHAT_QUESTION_SCREENS + '/retry.png', animations: 'disabled' });
+  }
+  await repeat.click();
+  await color.getByRole('status').filter({ hasText: 'Отправляется' }).waitFor();
+  w.release();
+  await color.getByText('Передано агенту', { exact: true }).waitFor();
+  const [, first, second] = chatPosts(w);
+  assert.deepEqual(second.postDataJSON(), first.postDataJSON());
+  assert.equal(w.calls('turn/steer').length, 1);
+});
+
+test('после сверки оборванного ответа завершение запуска требует новой явной отправки', { timeout: 25000 }, async t => {
+  const w = await workspace(t, 'pause');
+  w.questionItem(questionItem);
+  const page = await w.tab(w.scope);
+  const run = await w.start(page, w.scope);
+  const color = card(page);
+  await color.getByRole('radio', { name: 'Белый' }).check();
+  await page.route('**/api/chat/steer', r => r.abort(), { times: 1 });
+  await sendAnswer(color).click();
+  const verify = color.getByRole('button', { name: 'Сверить доставку' });
+  await verify.click();
+  await color.getByRole('button', { name: 'Повторить отправку' }).waitFor();
+  assert.equal((await w.post('stop', { ...w.scope, runId: run.runId })).status, 200);
+  await button(page, 'Отправить').waitFor();
+  await verify.click();
+  await color.getByText('Ответ начнёт новое сообщение в этой теме.', { exact: true }).waitFor();
+  assert.equal(await sendAnswer(color).isEnabled(), true);
+  assert.equal(chatPosts(w).length, 2);
+});

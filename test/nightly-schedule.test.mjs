@@ -410,3 +410,36 @@ test('ready night drains the spare day slot without starving work for a paused r
   workerCommand(cfg, state().version, { type: 'pause', planId: state().queue[2] });
   assert.equal(pick().target.planId, next.planId);
 });
+
+test('nightly pending cutoff follows the registered worktree without copying old project evidence', t => {
+  const f = fixture(t);
+  const old = f.tick().nightly.windows[0];
+  const projectDir = join(f.cfg.projectDir, '..', 'second-tree');
+  f.git('worktree', 'add', '--detach', projectDir, f.base);
+  const replacement = { ...f.project, projectDir, nightly: { branch } };
+  f.cfg.projects = [replacement];
+  f.tick(second);
+  const job = f.claim(second);
+  assert.equal(job?.id, old.id);
+  assert.equal(job.snapshot.projectDir, replacement.projectDir);
+  assert.equal(job.snapshot.revision, f.base);
+  assert.equal(job.cutoff, old.cutoff);
+  f.finish(job, passed(job), second);
+  assert.equal(f.claim(second), null);
+});
+
+test('moving a limited nightly window keeps its retry budget without the old checkpoint or review', t => {
+  const f = fixture(t);
+  const old = f.tick().nightly.windows[0];
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+    Object.assign(s.nightly.windows[0], { managed: true, status: 'limit', checkpoint: 'old',
+      trace: { attempts: 2, stages: [], review: 'old' } });
+  });
+  const projectDir = join(f.cfg.projectDir, '..', 'next-tree');
+  f.git('worktree', 'add', '--detach', projectDir, f.base);
+  f.cfg.projects = [{ ...f.project, projectDir, nightly: { branch } }];
+  const job = f.claim(second);
+  assert.equal(job?.id, old.id);
+  assert.equal(job.checkpoint, undefined);
+  assert.deepEqual(job.trace, { attempts: 2, stages: [] });
+});

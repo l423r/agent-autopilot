@@ -54,7 +54,7 @@ test('Обзор, карточка задачи и Статус открываю
     const now = Date.now();
     const testRecord = failed ? {
       id: 'cf7c0d80-5422-41dd-bc96-8e943404d98e', runId: run, kind: 'targeted', state: 'finished',
-      startedAt: now, updatedAt: now, counts: { passed: 1, failed: 1, cancelled: 0, skipped: 0, todo: 0 },
+      startedAt: now, updatedAt: now, counts: { passed: 1, failed: 1, cancelled: 1, skipped: 2, todo: 3 },
       firstFailure: { name: 'Проверка поля VIN', at: now },
     } : undefined;
     updateRun(cfg.stateDir, run, { taskProgress: { currentAction, reportedAt: new Date(now).toISOString() }, testRecord });
@@ -80,6 +80,7 @@ test('Обзор, карточка задачи и Статус открываю
   await run.getByText('Проверяю форму', { exact: true }).waitFor();
   assert.match(await run.innerText(), /Альфа.*Task 1/s);
   assert.match(await run.innerText(), /Проверка поля VIN/);
+  assert.match(await run.innerText(), /Отменено 1 · Пропущено 2 · TODO 3/);
   assert.equal(await run.getAttribute('aria-live'), 'polite');
   const chat = phone.url();
   await desktop.locator('#overview-work article').filter({ hasText: 'Бета' })

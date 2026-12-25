@@ -243,6 +243,7 @@ export function mountDesktop(root) {
     const message = element('div', '', 'desktop-muted');
     message.setAttribute('role', 'status');
     let commands, stopStream, retryAt = 0, lastFrame, visible = false, full = false, closed = false, controlling = false;
+    let connectedCommands = false;
     let commandState = { mode: 'view' };
     const send = (action, data) => commands?.send(action, data);
     const controls = single && card.role === 'owner' && video && hasVideo(card);
@@ -311,9 +312,10 @@ export function mountDesktop(root) {
     node.append(header, stage, bar, control, reconnect, message, refreshStatus, keypanel.pane, progress, journal);
     function state(next, connected) {
       commandState = next;
+      connectedCommands = connected;
       refreshStatus.hidden = !(connected && next.mode === 'view' && next.reason);
       const wasControlling = controlling;
-      controlling = next.mode === 'control' && Boolean(next.lease && next.pauseId);
+      controlling = !!lastFrame && next.mode === 'control' && Boolean(next.lease && next.pauseId);
       mode.hidden = controlling || !hasVideo(card) || !video;
       mode.textContent = next.mode === 'waiting' ? 'Остановка агента' : next.mode === 'paused' ? 'Ввод отключён' : 'Только просмотр';
       mark.hidden = !controlling;
@@ -322,7 +324,7 @@ export function mountDesktop(root) {
       grip.hidden = !controlling || direct.getAttribute('aria-pressed') === 'true';
       pointer.enable(controlling);
       if (!controlling && !keypanel.pane.hidden) showKeyboard(false);
-      if (controls) renderButtons(connected ? next : { mode: 'view', reason: next.reason ?? 'Подключение…' });
+      if (controls) renderButtons(connected && lastFrame ? next : { mode: 'view', reason: next.reason ?? 'Подключение…' });
       message.textContent = next.mode === 'waiting' ? 'Ожидание остановки агента…' : next.error ?? next.reason
         ?? (next.mode === 'paused' ? 'Агент на паузе' : connected && next.mode === 'view'
           ? 'При перехвате агент остановится. Управлять экраном сможете только вы.' : '');
@@ -344,13 +346,20 @@ export function mountDesktop(root) {
       if (closed || !hasVideo(card) || !video || document.hidden || (!visible && !full) || (expanded && expanded.node !== node)) {
         stopStream?.();
         stopStream = undefined;
+        if (lastFrame) {
+          lastFrame = undefined;
+          if (controlling || commandState.mode === 'waiting') disconnectCommands();
+          else state(commandState, connectedCommands);
+        }
       } else if (!stopStream && Date.now() >= retryAt) {
         lastFrame = undefined;
         stage.dataset.notice = 'Ожидаем первый кадр…';
         frameStatus.textContent = 'Подключение…';
         stopStream = streamFrames(frame, webSocket(target(card) + '/ws'), result => {
           if (result === 'frame') {
+            const first = !lastFrame;
             lastFrame = Date.now();
+            if (first && controls) state(commandState, connectedCommands);
             delete stage.dataset.notice;
             frameStatus.textContent = full ? 'Кадр только что' : 'Наблюдение · кадр только что';
           } else {
@@ -360,7 +369,9 @@ export function mountDesktop(root) {
             frameStatus.textContent = 'Связь потеряна'
               + (lastFrame ? ' · кадр ' + Math.floor((Date.now() - lastFrame) / 1000) + ' с назад' : '');
             stage.dataset.notice = 'Связь потеряна · ввод отключён';
+            lastFrame = undefined;
             if (controlling || commandState.mode === 'waiting') disconnectCommands();
+            else state(commandState, connectedCommands);
           }
         });
       }
@@ -436,6 +447,7 @@ export function mountDesktop(root) {
       suspend() {
         stopStream?.();
         stopStream = undefined;
+        lastFrame = undefined;
         disconnectCommands();
       },
       close() {
