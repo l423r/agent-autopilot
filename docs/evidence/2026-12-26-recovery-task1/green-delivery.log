@@ -1,0 +1,58 @@
+Sat Dec 26 10:32:45 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+7f0cf36f91347002dc8fb1aa3df0198067a1d5437c8207d00dbd43ba27fd17b6  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=resumed\ delivery\ requires\|operator\ proof\ summary\|fresh\ assignment\|2393\|timeout\ preserves\|incomplete\ full test/recovery-resume.test.mjs
+file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:141
+    }
+    ^
+
+SyntaxError: Missing catch or finally after try
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+
+Node.js v22.23.3
+✖ test/recovery-resume.test.mjs (315.135118ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 356.786887
+
+✖ failing tests:
+
+test at test/recovery-resume.test.mjs:1:1
+✖ test/recovery-resume.test.mjs (315.135118ms)
+  'test failed'
+exit=1

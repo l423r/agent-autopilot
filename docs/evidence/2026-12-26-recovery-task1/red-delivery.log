@@ -1,0 +1,83 @@
+Sat Dec 26 10:29:43 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+826f678d3e03d5cbb70024805b1cb71ed35f016930f4c112393db71cdc186039  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=resumed\ delivery\ requires\|operator\ proof\ summary test/recovery-resume.test.mjs
+✖ resumed delivery requires both live tips after acceptance and never retries a lost reply (4396.542882ms)
+✖ operator proof summary follows the assigned run and contains only counters (1700.070214ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6506.626333
+
+✖ failing tests:
+
+test at test/recovery-resume.test.mjs:488:1
+✖ resumed delivery requires both live tips after acceptance and never retries a lost reply (4396.542882ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - 'upstream'
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:501:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'upstream',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/recovery-resume.test.mjs:506:1
+✖ operator proof summary follows the assigned run and contains only counters (1700.070214ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   completed: 8,
+  -   launches: 9,
+  -   tests: 2393
+  - }
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:514:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { completed: 8, tests: 2393, launches: 9 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit=1

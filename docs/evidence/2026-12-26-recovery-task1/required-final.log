@@ -1,0 +1,170 @@
+Sat Dec 26 10:38:37 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/autopilot-tmp.conf
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+ M test/tmpfiles.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+28de543cfac4d44bcd6a1003b611d33901188cf50be7888aa9d27c07b1fd679d  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" test/recovery-resume.test.mjs test/tmpclean.test.mjs test/worker-state.test.mjs test/curator-git-delivery.test.mjs test/curator-git-e2e.test.mjs test/curator-git-proof.test.mjs test/curator-git-resume.test.mjs
+✔ question cannot hide ahead, wake contains only an id even while another project runs (2796.489778ms)
+✔ only the dispatcher confirms the exact SHA once and preserves the block, question and dirty tree (4720.65163ms)
+✔ missing permission or stale wake does not grant Git access (5817.15939ms)
+✔ two signals during send retain exclusive ownership against review until the group exits (4873.967425ms)
+✔ equal upstream needs proof and zero sends, malformed recovery receipts fail closed (4039.92689ms)
+✔ bounded delivery across ticks and restart: before (6941.914369ms)
+✔ bounded delivery across ticks and restart: lost (5257.259296ms)
+✔ bounded delivery across ticks and restart: crash (4724.113288ms)
+✔ bounded delivery across ticks and restart: offline (6962.024865ms)
+✔ bounded delivery across ticks and restart: unknown (4632.330599ms)
+✔ bounded delivery across ticks and restart: reject (4666.379592ms)
+✔ bounded delivery across ticks and restart: unavailable (5336.654197ms)
+✔ pauses, a shared resource, busy Git and stale state defer without losing the incident (7423.276425ms)
+✔ existing staged changes survive, new index or owner edits defer delivery (7936.600813ms)
+✔ change during live probe: owner (3874.750572ms)
+✔ change during live probe: disable (3961.099776ms)
+✔ change during live probe: destination (3557.64578ms)
+✔ change during live probe: state (3400.324882ms)
+✔ refuse history: behind (3802.213782ms)
+✔ refuse history: diverged (3610.177803ms)
+✔ refuse history: foreign (3414.856159ms)
+✔ refuse history: read-mismatch (3650.909435ms)
+✔ a second URL rewrite cannot redirect the pinned delivery alias (3346.309529ms)
+✔ a branch named like the approved SHA cannot select a different source ref (4130.209036ms)
+✔ a pause on the question that owns the transfer defers sending until resumed (4701.286553ms)
+✔ a live dispatcher still handles a fresh wake after changing the primary plan (4464.510723ms)
+✔ the already running dispatcher handles the wake without restarting or running an executor (4606.06124ms)
+✔ dispatcher rechecks critical capacity after the observer wakes it (3322.109177ms)
+✔ disabled Git recovery leaves the question and hold intact and explains manual review to the owner (3948.248162ms)
+✔ unknown commit stops delivery and retry with an actionable explanation even on the next cycle (4058.386563ms)
+✔ real transfer conflict keeps both edits for review without a send or automatic retry (2254.610876ms)
+✔ two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict (9595.333591ms)
+✔ Chromium owner overview before the block, on refusal and after recovery links to the open task (27270.240471ms)
+ℹ Chromium 156.0.8078.4
+✔ dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn (3135.705888ms)
+ℹ Task 9 needs-decision/skipped, checkout removed, Task 8 ahead, one executor invocation
+ℹ Retained proof fields: source, target, index, dirty, files, transfer
+✔ live base and equal HEAD both require a complete chain and leave the question open (4530.310724ms)
+✔ journal alone is sufficient, including a linear transfer of two commits (3338.473942ms)
+✔ reject a transferred source even after external synchronization (2926.51864ms)
+✔ reject a transferred partial checkbox even after external synchronization (3369.951004ms)
+✔ reject a transferred unapproved log even after external synchronization (3048.465307ms)
+✔ reject a transferred empty foreign insertion even after external synchronization (3006.969409ms)
+✔ a report needs the same explicit owner grant at verification (2881.09858ms)
+✔ a report grant revoked during execution cannot be restored retroactively (3185.662414ms)
+✔ foreign journal append by the same author before reservation is not a transfer (3157.242792ms)
+✔ split destinations require the same live read and write tips (3371.432906ms)
+✔ restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget (6371.955365ms)
+✔ interruption between review and retry rolls back both, restart cannot grant the same retry twice (6824.878362ms)
+✔ second ahead on the requeued task cannot cause another send or automatic retry (6222.815237ms)
+✔ changed plan after atomic retry and before assignment cannot turn it into a deployment (5079.789253ms)
+✔ queued retry rechecks destination before reservation (5278.410906ms)
+✔ queued retry rechecks control before reservation (4980.406191ms)
+✔ queued retry rechecks owner edits before reservation (5038.774662ms)
+✔ confirmed receipt never authorizes a send or release after upstream moves (5094.101845ms)
+✔ queued retry refuses a rewind even if the missing tail is a verified intake (6202.766836ms)
+✔ a rewind during the retried task cannot resend an intake with the new result (7467.387206ms)
+✔ queued retry checks the read tip even when the write tip is unchanged (5201.918217ms)
+✔ queued retry checks control at the child gate after a slow probe (5639.779932ms)
+✔ old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block (10124.079523ms)
+✔ owner review and stale version supersede a wake without granting retry (6033.440989ms)
+✔ exclusive task cannot opt into automatic retry through plan text (4679.292507ms)
+✔ one addressed owner notice and journal link for a successful retry, without plan text or credentials (6261.967445ms)
+✔ owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery (9079.776343ms)
+✔ a running panel denies guest review when recovery was enabled after startup (5889.503228ms)
+✔ unproven delivery needs manual comparison and emits one refusal without remote data (3451.317344ms)
+✔ damaged worker file does not erase the existing owner monitor or journal (4094.750627ms)
+✔ another project keeps its hold and an assigned retry receipt cannot be consumed twice (6400.7553ms)
+✔ a saved owner decision on the affected task requires manual review (5640.775993ms)
+✔ timeout preserves uncommitted files, index and journal, restart continues once without a chat lock (4505.848634ms)
+✔ 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once (3523.730914ms)
+✔ operator wait costs no attempts, verified private inputs survive yield and disappear after confirmation (4050.666211ms)
+✔ restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle (4177.448507ms)
+✔ incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite (3264.123381ms)
+✔ release request during interrupted execution is status-only, never an automatic retry (2243.213237ms)
+✔ operator lease protects inputs through a stopped executor (1134.194949ms)
+✔ fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full (3507.323674ms)
+✔ closed inputs cannot reach the journal delivery, public progress or executor log (1170.763841ms)
+✔ exhaustion preserves the snapshot, only owner retries, forged runId and path rejected (4636.771567ms)
+✔ no automatic write after owner (2768.547643ms)
+✔ no automatic write after index (2590.050318ms)
+✔ no automatic write after revision (2828.771128ms)
+✔ no automatic write after unknown commit (2713.015813ms)
+✔ no automatic write after path (2720.464507ms)
+✔ no automatic write after legacy (2296.222738ms)
+✔ no automatic write after pause (2315.904686ms)
+✔ two workers keep separate resources during timeout and restart (2883.051669ms)
+✔ conflicting HTML edits keep both versions and identify the conflicting file (1191.438101ms)
+✔ lost and substituted operator input waits without consuming a retry or trusting a forged marker (5515.19943ms)
+✔ same failure twice stops with a diagnosis even with budget left (4281.356447ms)
+✔ the last safe step boundary frees a worker before its hard timeout (4602.116538ms)
+✔ daemon crash stops the verified writer and continues its registered checkout after restart (3595.820508ms)
+✔ resumed delivery requires both live tips after acceptance and never retries a lost reply (4594.078158ms)
+✔ operator proof summary follows the assigned run and contains only counters (1634.0001ms)
+✔ restart during a displaced Git file restores the original and releases only the transaction lock (1746.448095ms)
+✔ installed local dependency links are bound to their target and cannot escape checkout (2166.446062ms)
+✔ 75%: removes old top-level entries, preserves exclusions, fresh files and sockets (24.57555ms)
+✔ 60% and exactly 70%: no cleanup (2.141739ms)
+✔ chmod 000: inaccessible entry is skipped, cleanup continues (91.839558ms)
+✔ runTmpDir creates a private directory beneath base, sanitizing task ID (2.47793ms)
+✔ removeStale removes only directories older than one day without following symlinks (13.348014ms)
+✔ old parent containing fresh files, protected profiles or a socket is preserved (6.088371ms)
+✔ statfs or directory read failure is nonfatal (2.130074ms)
+✔ daemon removes stale run dirs at startup and cleans tmp before each attempt (756.466613ms)
+✔ 12-hour boundary survives filesystem sub-millisecond rounding (1.772365ms)
+✔ dryRun lists only eligible candidates without deleting or logging removals (5.884651ms)
+✔ relative, absolute and symlink spellings identify one plan, a shared journal does not (9.053518ms)
+✔ legacy CLI commands keep concurrent additions even when reading the queue is slow (1899.186851ms)
+✔ an unverifiable start time cannot authorize killing a process (3.135047ms)
+✔ empty directory imports the configured primary once, without touching the markdown (21.528994ms)
+✔ legacy import preserves paused, deadlines, counters, queue order and account data (29.570569ms)
+✔ legacy import preserves sleeping, deadlines, counters, queue order and account data (29.754962ms)
+✔ legacy import preserves auth, deadlines, counters, queue order and account data (44.27095ms)
+✔ legacy import preserves halted, deadlines, counters, queue order and account data (34.942802ms)
+✔ legacy import preserves waiting-user, deadlines, counters, queue order and account data (26.146782ms)
+✔ live daemon or child and unreadable or incompatible files leave the legacy directory unchanged (69.679165ms)
+✔ corrupt or unsupported worker snapshot never falls back to stale legacy data (56.693164ms)
+✔ concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes (513.47502ms)
+✔ two Task 1 assignments have independent identities, reports and a safe return to one worker (127.096739ms)
+✔ invalid account data and an inconsistent plan identity cannot silently change the target (15.240931ms)
+✔ legacy CLI status shows the primary assignment and late reports cannot overwrite a retry (478.34731ms)
+✔ failed rename during import or commit leaves only the previous readable state (348.546926ms)
+✔ output timestamps address a run, and heartbeat ticks do not grow the transition history (41.747992ms)
+✔ overlapping writes from the same process cannot overwrite a newer version (15.60178ms)
+✔ review: first CLI addition preserves the active standalone plan (364.526267ms)
+✔ review: CLI resume after login releases auth without clearing limits, attempts or project pauses (333.72178ms)
+✔ review: codexOnly import binds the legacy deadline to the actual executor (8.98119ms)
+✔ review: invalid legacy auth data must not be coerced into account names (6.628695ms)
+✔ legacy completed plan with no next task and currentTask=null has usable status (666.828963ms)
+✔ legacy completed plan with no next task and currentTask="" has usable status (717.207983ms)
+✔ legacy completed plan with no next task and currentTask=undefined has usable status (733.004105ms)
+ℹ tests 128
+ℹ suites 0
+ℹ pass 128
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 221590.878309
+exit=0

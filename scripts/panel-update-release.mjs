@@ -81,7 +81,7 @@ export function sources(extra = []) {
   const head = git('rev-parse', 'HEAD');
   const runtime = git('ls-tree', '-r', '--name-only', head, '--', 'lib', 'web').split('\n')
     .filter(file => file !== 'lib/notify.mjs');
-  const names = new Set([...runtime, ...tools, ...extra, ...operatorFiles, 'scripts/pult-gate.mjs', 'scripts/system-curator.mjs',
+  const names = new Set([...runtime, 'lib/recovery-resume.mjs', 'lib/recovery-stages.mjs', ...tools, ...extra, ...operatorFiles, 'scripts/pult-gate.mjs', 'scripts/system-curator.mjs',
     'scripts/unified-shell-release.mjs', 'scripts/chat-queue-release.mjs', 'scripts/decision-inbox-release.mjs',
     'scripts/decision-inbox-compat.mjs', 'autopilot.mjs', 'package.json', 'package-lock.json',
     'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md']);

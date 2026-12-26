@@ -1,0 +1,34 @@
+Sat Dec 26 10:26:15 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/panel-update-release.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+5e315a68fccf1c5dffaa7cc03f99dc323946f68eda01b4f9bd0959c21e31a592  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=refuses\ schedule\ drift\|waits\ for\ delivery\ and\ chat test/panel-only-release.test.mjs
+✔ panel-only waits for delivery and chat, preserves access, queue and records through return without images (18294.450948ms)
+✔ panel-only refuses schedule drift while waiting before stopping either service (10136.572809ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28868.436254
+exit=0

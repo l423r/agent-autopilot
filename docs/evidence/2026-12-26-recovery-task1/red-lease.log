@@ -1,0 +1,69 @@
+Sat Dec 26 10:16:40 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-snapshot.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+5530f9b021ab03505b8482cc4c24adbe96888a0b80595a8b16da5292da94f55f  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=operator\ lease\|release\ request\ during\|incomplete\ full test/recovery-resume.test.mjs
+✔ incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite (1923.878161ms)
+✖ release request during interrupted execution is status-only, never an automatic retry (1815.751363ms)
+✖ operator lease protects inputs through a stopped executor and releases them on verified completion (1117.373718ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5293.420785
+
+✖ failing tests:
+
+test at test/recovery-resume.test.mjs:234:1
+✖ release request during interrupted execution is status-only, never an automatic retry (1815.751363ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'conflict'
+  - 'unknown'
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:238:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'conflict',
+    expected: 'unknown',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/recovery-resume.test.mjs:245:1
+✖ operator lease protects inputs through a stopped executor and releases them on verified completion (1117.373718ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(existsSync(join(f.run.tmpDir, 'combined-base/input')))
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:259:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+exit=1

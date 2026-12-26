@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { panelRelease, runReleaseCli } from './operator-release.mjs';
-import { servicePair } from './service-pair.mjs';
+import { servicePair, terminalExit } from './service-pair.mjs';
 import { directPackage, previousFixture, liveBase, readPreviousPage } from './direct-package.mjs';
 import { backupWorkers, checkWorkers, checkNext } from './result-acceptance-release.mjs';
 import { check } from './system-curator-release.mjs';
@@ -19,12 +19,15 @@ export const { request, rollback, inspect, advance, confirmed, overrides, prepar
   fallback: 'fallback', blockAssignments: true, backupWorkers, checkWorkers, checkNext,
 });
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  void runReleaseCli(async (mode, flag) => {
+export function runPanelCli(command = main) {
+  const worker = process.argv[2] === 'execute' && process.argv[3] === '--live';
+  return runReleaseCli(async (mode, flag) => {
     check(process.argv.length === 4, 'invalid-arguments');
-    const result = await main(mode, flag);
+    const result = await command(mode, flag);
     if (flag === '--live') return result;
     const { phase, version, versionFrom, previous, versions, fixture } = result;
     return { phase, version, versionFrom, previous, versions, fixture };
-  }, result => ['refused', 'rollback-failed'].includes(result.phase));
+  }, result => ['refused', 'rollback-failed'].includes(result.phase), worker ? terminalExit : 1);
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) void runPanelCli();

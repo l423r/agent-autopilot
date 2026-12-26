@@ -23,12 +23,12 @@ export const operatorModules = ['models', 'pidfile', 'plan-id', 'plan', 'state-f
 // Do not await this at module scope. A command may dynamically import a
 // module that imports its entry point back. Let ESM finish evaluating first.
 // A pending promise alone does not keep Node alive between asynchronous steps.
-export async function runReleaseCli(main, failed = () => false) {
+export async function runReleaseCli(main, failed = () => false, failureExit = 1) {
   const keepAlive = setInterval(() => {}, 60_000);
   try {
     const result = await main(...process.argv.slice(2));
     console.log(JSON.stringify(result));
-    if (failed(result)) process.exitCode = 1;
+    if (failed(result)) process.exitCode = failureExit;
   } catch (error) {
     console.error(/^[a-z-]+$/.test(error.message) ? error.message : 'check-failed');
     process.exitCode = 1;

@@ -1,0 +1,65 @@
+Sat Dec 26 10:17:40 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-snapshot.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+d21574fe48e5f7e0228d69d53b9fce1e910a207744018ebd3f27be47462eb331  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=fresh\ assignment test/recovery-resume.test.mjs
+✖ fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full (2441.710047ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2820.486943
+
+✖ failing tests:
+
+test at test/recovery-resume.test.mjs:263:1
+✖ fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full (2441.710047ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   'targeted',
+  -   'review',
+  -   'full',
+  -   'rehearse 0',
+  -   'rehearse 1',
+  -   'rehearse 2',
+  -   'rehearse 3',
+  -   'rehearse 4',
+  -   'rehearse 5'
+  - ]
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:281:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [
+      'targeted',   'review',
+      'full',       'rehearse 0',
+      'rehearse 1', 'rehearse 2',
+      'rehearse 3', 'rehearse 4',
+      'rehearse 5'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit=1

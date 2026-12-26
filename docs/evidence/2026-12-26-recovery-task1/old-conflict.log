@@ -1,0 +1,52 @@
+Sat Dec 26 10:20:19 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+2633b2feb8cbd2b285a9a3c1fc14ccf84941f4ab8aff2b52c74f3d95e551f4f2  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=competing\ edits\ of\ the\ same\ return\|shifted\ launcher test/git-isolation.test.mjs
+✖ chat-steer Task 6: competing edits of the same return statement (1662.779737ms)
+✔ shifted launcher next to a shared env result needs evidence of the original comment removal (2989.894417ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4907.966652
+
+✖ failing tests:
+
+test at test/git-isolation.test.mjs:190:1
+✖ chat-steer Task 6: competing edits of the same return statement (1662.779737ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /локальных правок Git/. Input:
+
+  'Несовместимые правки в web/chat.mjs. Обе версии сохранены. Согласуйте итоговое содержимое файла.'
+
+      at blocked (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/git-isolation.test.mjs:112:10)
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/git-isolation.test.mjs:196:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Несовместимые правки в web/chat.mjs. Обе версии сохранены. Согласуйте итоговое содержимое файла.',
+    expected: /локальных правок Git/,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit=1

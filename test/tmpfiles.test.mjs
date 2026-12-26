@@ -30,3 +30,24 @@ test('tmpfiles preserves every protected prefix, including arbitrary .ICE names'
   assert.ok(existsSync(join(tmp, 'fresh')));
   for (const name of protectedNames) assert.ok(existsSync(join(tmp, name, 'payload')), `${name} must be preserved`);
 });
+
+test('tmpfiles keeps registered checkouts while a checkpoint waits for operator input', t => {
+  const root = mkdtempSync(join(tmpdir(), 'ap-wait-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const base = join(root, 'var/tmp/autopilot');
+  const config = join(root, 'rules.conf');
+  const rules = readFileSync(new URL('../scripts/autopilot-tmp.conf', import.meta.url), 'utf8');
+  writeFileSync(config, rules.replace(' - 1d', ' - mM:1d'));
+  const old = new Date(Date.now() - 3 * 86400e3);
+  for (const name of ['task-pending', 'panel-pending', 'expired']) {
+    const path = join(base, name);
+    mkdirSync(path, { recursive: true });
+    writeFileSync(join(path, 'journal'), 'draft');
+    utimesSync(join(path, 'journal'), old, old);
+    utimesSync(path, old, old);
+  }
+  execFileSync('systemd-tmpfiles', ['--root', root, '--clean', '--prefix=/var/tmp/autopilot', config]);
+  assert.equal(existsSync(join(base, 'expired')), false);
+  for (const name of ['task-pending', 'panel-pending'])
+    assert.equal(readFileSync(join(base, name, 'journal'), 'utf8'), 'draft');
+});

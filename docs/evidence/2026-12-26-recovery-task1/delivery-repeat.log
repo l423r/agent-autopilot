@@ -1,0 +1,43 @@
+Sat Dec 26 10:33:08 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+e6772c2a2a06db970f191309e8bc6577fb1b6630d6958834320939828351f943  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=resumed\ delivery\ requires\|operator\ proof\ summary\|fresh\ assignment\|2393\|timeout\ preserves\|incomplete\ full\|exhaustion\ preserves test/recovery-resume.test.mjs
+✔ timeout preserves uncommitted files, index and journal, restart continues once without a chat lock (4290.941329ms)
+✔ restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle (4080.675916ms)
+✔ incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite (3164.339435ms)
+✔ fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full (3112.801489ms)
+✔ exhaustion preserves the snapshot, only owner retries, forged runId and path rejected (4131.513143ms)
+✔ resumed delivery requires both live tips after acceptance and never retries a lost reply (4509.193747ms)
+✔ operator proof summary follows the assigned run and contains only counters (1554.582128ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25303.500321
+exit=0

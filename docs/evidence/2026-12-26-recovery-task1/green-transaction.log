@@ -1,0 +1,47 @@
+Sat Dec 26 10:38:00 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/autopilot-tmp.conf
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+ M test/tmpfiles.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+28de543cfac4d44bcd6a1003b611d33901188cf50be7888aa9d27c07b1fd679d  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=restart\ during\ a\ displaced\|installed\ local\ dependency\|transfer\ interruption\ or\ edit\|daemon\ crash\ stops\|fresh\ assignment test/recovery-resume.test.mjs test/git-isolation.test.mjs
+✔ transfer interruption or edit at before ref keeps both versions (1923.267893ms)
+✔ transfer interruption or edit at after ref keeps both versions (1847.519979ms)
+✔ transfer interruption or edit at mode before send keeps both versions (2165.84323ms)
+✔ transfer interruption or edit at index at gate keeps both versions (2419.018872ms)
+✔ fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full (3344.523023ms)
+✔ daemon crash stops the verified writer and continues its registered checkout after restart (3483.405746ms)
+✔ restart during a displaced Git file restores the original and releases only the transaction lock (1849.614717ms)
+✔ installed local dependency links are bound to their target and cannot escape checkout (2104.224077ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11374.098314
+exit=0

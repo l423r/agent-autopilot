@@ -1,0 +1,99 @@
+Sat Dec 26 10:27:16 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/panel-update-release.mjs
+ M test/panel-only-release.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+add295686baaf6a6381a242bfd4a586a6e25c25fb3e0680b3e6caf9a59126f2a  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=9100948d\|non-restarting\|killed\ switching\|never\ starts\ a\ fallback test/panel-only-release.test.mjs
+✖ panel-only never starts a fallback with nightly enabled during the switch (10264.79301ms)
+✖ 9100948d terminal refusal stops the worker, retains a safe category and never attempts installation (8898.76029ms)
+✖ panel-only worker returns a non-restarting exit only for durable terminal failures (11.339772ms)
+✖ panel-only busy chat then killed switching process restores once and never retries next (11329.079997ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30989.624046
+
+✖ failing tests:
+
+test at test/panel-only-release.test.mjs:240:1
+✖ panel-only never starts a fallback with nightly enabled during the switch (10264.79301ms)
+  Error: inactive
+      at check (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/scripts/system-curator-release.mjs:66:46)
+      at Module.advance (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/scripts/service-pair.mjs:244:5)
+      at Object.advance (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/fixtures/panel-pair.mjs:124:33)
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:252:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+
+test at test/panel-only-release.test.mjs:281:1
+✖ 9100948d terminal refusal stops the worker, retains a safe category and never attempts installation (8898.76029ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   category: 'permission',
+  -   stage: 'delivery'
+  - }
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:292:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { stage: 'delivery', category: 'permission' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/panel-only-release.test.mjs:300:1
+✖ panel-only worker returns a non-restarting exit only for durable terminal failures (11.339772ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(workerRestart?.includes('--property=Restart=on-failure'))
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:303:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/panel-only-release.test.mjs:322:1
+✖ panel-only busy chat then killed switching process restores once and never retries next (11329.079997ms)
+  TypeError: Cannot read properties of undefined (reading 'stage')
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:345:33)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+exit=1

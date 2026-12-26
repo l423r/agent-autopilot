@@ -1,0 +1,336 @@
+Sat Dec 26 10:45:44 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/autopilot-tmp.conf
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+ M test/tmpfiles.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+28de543cfac4d44bcd6a1003b611d33901188cf50be7888aa9d27c07b1fd679d  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" test/git-delivery.test.mjs test/git-isolation.test.mjs test/parallel-runner.test.mjs test/runner.test.mjs test/queue.test.mjs test/tmpfiles.test.mjs
+✔ confirm the actual branch after lost (1829.090406ms)
+✔ confirm the actual branch after retry (2710.6821ms)
+✔ exit zero and a local tracking ref are insufficient to confirm receipt (1252.634095ms)
+✔ do not send a local commit outside the verified chain (726.050431ms)
+✔ restart at verified never replays the release (2607.427208ms)
+✔ restart at ready never replays the release (2650.208052ms)
+✔ restart at sending never replays the release (3700.067568ms)
+✔ restart at checking never replays the release (2482.810183ms)
+✔ restart at retry never replays the release (3111.041018ms)
+✔ restart at confirmed never replays the release (2760.240236ms)
+✔ restart at blocked never replays the release (2067.82138ms)
+✔ restart after acceptance confirms a descendant on the server without a second transfer (1959.167657ms)
+✔ two verified plan intake receipts bridge the remote base and assigned revision (2614.15074ms)
+✔ delivery retry budget is durable and never consumes a task attempt (3109.023072ms)
+✔ one actionable blocker in status, journal and notification: network (2228.437613ms)
+✔ one actionable blocker in status, journal and notification: unknown (1605.546356ms)
+✔ one actionable blocker in status, journal and notification: reject (1714.296562ms)
+✔ one actionable blocker in status, journal and notification: behind (1187.194778ms)
+✔ one actionable blocker in status, journal and notification: upstream (1630.683786ms)
+✔ one actionable blocker in status, journal and notification: conflict (1572.519634ms)
+✔ one actionable blocker in status, journal and notification: dependency (1213.951553ms)
+✔ legacy pending with checked boxes has no permission to send or replay (1978.387745ms)
+✔ disabled transfer and changed endpoint after restart cannot grant a retry (4684.346918ms)
+✔ new blocker survives a crash after finalization and is announced only once (2216.383652ms)
+✔ history graft cannot hide an unknown parent from delivery checks (857.875744ms)
+✔ registration revoked before the transfer, unrelated project still finishes (2802.97341ms)
+✔ a concurrent remote advance invalidates the previously authorized retry (2656.57651ms)
+✔ no delivery probes or retries when automatic transfer is off (872.279416ms)
+✔ confirmed transfer cannot complete a task reopened before finalization (2053.583233ms)
+✔ a late state report cannot replace evidence or bypass the retry delay (1244.227703ms)
+✔ a changed upstream fetch URL also invalidates a pinned push URL (1618.3988ms)
+✔ a transfer cannot proceed after a parallel edit at the last upstream check (1170.599646ms)
+✔ review: hidden index edits during the upstream check stop a shared transfer (1189.800221ms)
+✔ review: a shared task cannot deliver an ignored submodule (1001.523814ms)
+✔ 33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin (2518.979578ms)
+✔ delivery preflight behind (887.680001ms)
+✔ delivery preflight split (1138.491728ms)
+✔ delivery preflight changed (736.997539ms)
+✔ delivery preflight transient (2701.09936ms)
+✔ delivery preflight network (1723.857789ms)
+✔ remote race after preflight leaves a completed task for review without replay (1925.393508ms)
+✔ chat-steer Task 6: seven disjoint hunks, shared brace = true (3146.546094ms)
+✔ chat-steer Task 6: seven disjoint hunks, shared brace = false (2855.265621ms)
+✔ chat-steer Task 6: competing edits of the same return statement (1737.424842ms)
+✔ shifted launcher next to a shared env result needs evidence of the original comment removal (3188.889519ms)
+✔ several insertions break exact three-line context but round-trip in both directions (3306.292836ms)
+✔ removing the local line leaves a clean checkout but loses the initial bytes (1395.5695ms)
+✔ intermediate capture and undo pollute history even with an exact final tree (2201.914159ms)
+✔ mixed-only success fails the clean test before integration (1227.887828ms)
+✔ exact ranges distinguish repeated text from competing substitutions (80.359977ms)
+✔ private checkout before execution, missing dependency = false (1129.936116ms)
+✔ private checkout before execution, missing dependency = true (694.031809ms)
+✔ no transfer or overwrite after missing journal entry (1708.146191ms)
+✔ no transfer or overwrite after journal rewrite (1448.086998ms)
+✔ no transfer or overwrite after plan rewrite (1303.99741ms)
+✔ no transfer or overwrite after journal capture and reversal (1245.989274ms)
+✔ no transfer or overwrite after mode (1592.907673ms)
+✔ no transfer or overwrite after binary (1506.911007ms)
+✔ no transfer or overwrite after link (1626.281702ms)
+✔ no transfer or overwrite after rename (1522.293862ms)
+✔ no transfer or overwrite after submodule (1278.685307ms)
+✔ no transfer or overwrite after foreign history (1333.03576ms)
+✔ no transfer or overwrite after uncommitted work (1357.264167ms)
+✔ owner edits the same file while the clean check is running (1344.337437ms)
+✔ foreign staged version of the destination survives unchanged (1533.935755ms)
+✔ the shim receives only the verified commit, mismatching proofs fail closed (3530.206993ms)
+✔ transfer interruption or edit at before ref keeps both versions (1952.021629ms)
+✔ transfer interruption or edit at after ref keeps both versions (1939.60201ms)
+✔ transfer interruption or edit at mode before send keeps both versions (1923.531356ms)
+✔ transfer interruption or edit at index at gate keeps both versions (2368.422657ms)
+✔ failed clean check after commit cannot authorize integration (1289.52596ms)
+✔ missing local import of a declared test is identified before expensive execution (765.339942ms)
+✔ known chat dependency is checked in the committed tree before startup (962.434566ms)
+✔ no local bytes enter Git objects through a successful transfer (3168.542626ms)
+✔ private index must contain exactly the expected entries and flags (1896.109877ms)
+✔ review: no shared execution with unreadable Git status (606.842399ms)
+✔ review: no shared execution with index changed after reservation (874.011634ms)
+✔ review: revoked project cannot integrate the private commit (1333.020463ms)
+✔ review: swapping a parent at link time cannot redirect a transfer (1542.999579ms)
+✔ review: repository diff settings cannot hide an intermediate gitlink (1244.228575ms)
+✔ new PNG and large append-only journal survive isolated delivery (3690.300487ms)
+✔ af08ace → 96f33f3 reports a forbidden log, not an owner edit (1652.450685ms)
+✔ once after import records one assignment, its Git revision, process, progress and result (881.468124ms)
+✔ two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third (2567.000355ms)
+✔ one timeout preserves its later neighbour, output and TMPDIR (2969.706507ms)
+✔ SIGKILL before commit: reconcile once, never replay a task or transfer (1481.702558ms)
+✔ SIGKILL after commit: reconcile once, never replay a task or transfer (1666.589916ms)
+✔ SIGKILL sending commit: reconcile once, never replay a task or transfer (2219.818132ms)
+✔ SIGTERM drains both groups and leaves neither task eligible for blind retry (1449.373745ms)
+✔ a stale identity cannot kill an unrelated PID or clean another temporary directory (1038.315717ms)
+✔ an unfinished dirty tree blocks its shared resource, independent work continues (1305.79573ms)
+✔ a slow failed transfer holds its resource until reconciliation without delaying a neighbour (2924.116745ms)
+✔ phone pause during two runs holds the third, notifications identify the correct plan and task (2506.178505ms)
+✔ manual wait persists and rechecks, a decision parks only its own plan (1681.243126ms)
+✔ a light task can yield for a solo run without losing an attempt (1277.184699ms)
+✔ autopilot tasks hold both slots even from a linked worktree (1163.401611ms)
+✔ cleanup never follows a replacement of the worker TMPDIR (767.384384ms)
+✔ a failed task leaving a partial commit requires review even with clean status (743.484543ms)
+✔ existing unrelated local edits are preserved on successful completion (1436.637122ms)
+✔ partial commit with an owner edit: preserved (2445.756158ms)
+ℹ {"dirtyChanged":true,"uncertain":false,"blocked":false,"pushStatus":"sent","pushProcess":true,"calls":"sent\n","origin":"9820b77390dcdec137aec0a0cbe4187fac99c00d"}
+✔ partial commit with an owner edit: damaged (1092.357877ms)
+✔ partial commit with an owner edit: unrelated (2556.692225ms)
+ℹ {"dirtyChanged":false,"uncertain":false,"blocked":false,"pushStatus":"sent","pushProcess":true,"calls":"sent\n","origin":"e76b2e47bbb2e363369785c4c0113e2f00415ce1"}
+✔ a commit with a required but unconfirmed transfer remains blocked across config changes (1228.313135ms)
+✔ recovery stops an owned descendant when the group leader has already exited (1110.741547ms)
+✔ two legacy callers with the same timestamp and task keep independent logs and temporary files (126.290274ms)
+✔ once refreshes an overdue heartbeat without taking a second assignment (1282.55491ms)
+✔ isolated queue: each Task 1 commits exactly once, mode legacy (1680.783051ms)
+ℹ {"mode":"legacy","elapsedMs":1518,"peakKiB":101764,"launches":3,"timeline":[{"name":"a","waitMs":402,"committedMs":673},{"name":"b","waitMs":779,"committedMs":1053},{"name":"c","waitMs":1166,"committedMs":1435}]}
+✔ isolated queue: each Task 1 commits exactly once, mode 1 (2220.70823ms)
+ℹ {"mode":1,"elapsedMs":2041,"peakKiB":113304,"launches":3,"timeline":[{"name":"c","waitMs":590,"committedMs":858},{"name":"a","waitMs":1118,"committedMs":1388},{"name":"b","waitMs":1628,"committedMs":1901}]}
+✔ isolated queue: each Task 1 commits exactly once, mode 2 (2027.363104ms)
+ℹ {"mode":2,"elapsedMs":1838,"peakKiB":109408,"launches":3,"timeline":[{"name":"c","waitMs":622,"committedMs":1087},{"name":"a","waitMs":798,"committedMs":1074},{"name":"b","waitMs":1429,"committedMs":1697}]}
+✔ exhausted quota holds the queue, return to one preserves commits, blocks and pending work (2383.21155ms)
+✔ review: a commit deleting an open checkbox must not trigger a transfer or advance the plan (777.383623ms)
+✔ review: a commit marking another task cannot skip that task on restart (639.115819ms)
+✔ limited assignment prompt bounds checks and yields before heavy work without penalty (1268.706395ms)
+✔ limited assignment stops admitting neighbours after local config revocation (1676.14812ms)
+✔ limited assignment with an unapproved commit requires review before transfer (913.244505ms)
+✔ panel isolation keeps the live checkout untouched until verified and preserves staged hunks (1776.521722ms)
+✔ panel isolation preserves work on conflict with extra and never sends (1607.800506ms)
+✔ panel isolation preserves work on conflict with foreign and never sends (1574.657761ms)
+✔ panel isolation preserves work on conflict with head and never sends (1581.37803ms)
+✔ panel isolation preserves work on conflict with revoked and never sends (1596.384541ms)
+✔ panel isolation preserves work on conflict with merge and never sends (1673.922628ms)
+✔ panel isolation falls back to solo on an already changed destination (1553.317082ms)
+✔ panel isolation cannot overwrite a change hidden by assume-unchanged (1505.49015ms)
+✔ panel isolation refuses swapped checkboxes belonging to a different task (1012.511218ms)
+✔ panel isolation falls back once when Git cannot create a worktree (867.041438ms)
+✔ panel recovery: simultaneous completion and owner pause, first panel (3663.316326ms)
+✔ panel recovery: simultaneous completion and owner pause, first a (3951.249373ms)
+✔ panel recovery: crash before commit or transfer, no second assignment (1673.579629ms)
+✔ panel recovery: crash after commit or transfer, no second assignment (2546.451746ms)
+✔ panel recovery: crash sending commit or transfer, no second assignment (2992.920943ms)
+✔ panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty (3128.376844ms)
+✔ panel refuses a dirty initial checkout before the executor starts (1063.924921ms)
+✔ panel keeps its bounded prompt even when the owner enables just one slot (1683.312603ms)
+{
+  names: [ 'analysis', 'panel' ],
+  ms: 2475,
+  peakKiB: 235664,
+  times: [ [ 733, 1216 ], [ 1155, 1571 ] ],
+  overlap: 61
+}
+✔ policy trial: concurrent executors, first analysis (2734.598999ms)
+{
+  names: [ 'panel', 'analysis' ],
+  ms: 2446,
+  peakKiB: 234280,
+  times: [ [ 683, 1365 ], [ 869, 962 ] ],
+  overlap: 93
+}
+{ seconds: 0, swap: 0, memoryMiB: 4000, result: 'swap' }
+{ seconds: 60, swap: 0, memoryMiB: 4000, result: 'sampling' }
+{ seconds: 90, swap: 0, memoryMiB: 4000, result: 'panel' }
+{ seconds: 91, swap: 1, memoryMiB: 4000, result: 'swap' }
+{ seconds: 150, swap: 1, memoryMiB: 4000, result: 'swap' }
+{ seconds: 151, swap: 1, memoryMiB: 4000, result: 'sampling' }
+{ seconds: 181, swap: 1, memoryMiB: 4000, result: 'panel' }
+{ seconds: 182, swap: 1, memoryMiB: 1100, result: 'memory' }
+{ seconds: 183, swap: 1, memoryMiB: 500, result: 'critical-memory' }
+local edit: panel-dirty, reports 4/5: solo, policy at 3600001 ms: solo first
+✔ policy trial: concurrent executors, first panel (2703.710173ms)
+✔ policy trial: swap, recovery, low memory, solo exclusions and drain (1213.80686ms)
+{
+  names: [ 'analysis', 'tests' ],
+  memoryMiB: 1024,
+  readPages: 11,
+  overlap: 221
+}
+✔ policy trial: light processes overlap at 1024 MiB after a small read, first analysis (1053.570106ms)
+{
+  names: [ 'tests', 'analysis' ],
+  memoryMiB: 1024,
+  readPages: 11,
+  overlap: 229
+}
+✔ policy trial: light processes overlap at 1024 MiB after a small read, first tests (1142.419438ms)
+✔ policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues (1284.464996ms)
+✔ panel isolation checks local changes to read-only test inputs before preparing a worktree (1625.244886ms)
+✔ review: development commit protects plan and journal, next task (959.852366ms)
+✔ review: development commit protects plan and journal, journal (877.104773ms)
+✔ review: development commit protects plan and journal, append (1544.309486ms)
+✔ two consecutive partial commits preserve owner bytes and release the repository (4989.03694ms)
+✔ two consecutive partial commits preserve owner bytes and release the repository with multiple hunks (4823.302997ms)
+✔ owner proof rejects captured (1382.071317ms)
+✔ owner proof rejects staged (1435.755192ms)
+✔ owner proof rejects transient (1011.627548ms)
+✔ owner proof rejects untracked (999.362065ms)
+✔ owner proof rejects binary (979.029899ms)
+✔ owner proof rejects symlink (1039.053672ms)
+✔ owner proof rejects rename (1138.057829ms)
+✔ owner proof rejects deleted (1232.42237ms)
+✔ owner proof rejects mode (1063.13049ms)
+✔ owner proof rejects same-stat capture (1155.373282ms)
+✔ owner proof rejects ambiguous context (922.030535ms)
+✔ cross-project dispatcher runs two unmarked development tasks concurrently (1459.058513ms)
+✔ experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged (0.921825ms)
+✔ af08ace → 96f33f3 executor fixes staged logs before its only commit (5712.841889ms)
+✔ 33bafb1 → 6d664d6 stops before fc877c5, another repository finishes (1782.222134ms)
+✔ loadQueue: no file → empty queue, no error (4.922777ms)
+✔ saveQueue then loadQueue round-trips; write is atomic (no temp files left) (8.391729ms)
+✔ saveQueue creates the state dir (7.074788ms)
+✔ loadQueue: broken file → empty items with error, no throw (Review Focus 4) (1.625578ms)
+✔ loadQueue: drops malformed entries with an error, keeps valid ones (1.038263ms)
+✔ enqueue appends to the end with addedAt; same plan is not duplicated (3.584888ms)
+✔ enqueue front puts plan first, moving an existing entry and keeping its addedAt (2.116576ms)
+✔ enqueue does not mutate the input (1.169154ms)
+✔ removeAt and moveUp use 0-based indices; out of range → unchanged (1.040885ms)
+✔ pickNext: empty queue → no target, nothing waiting (0.848485ms)
+✔ pickNext: first plan with a runnable next task wins (0.517343ms)
+✔ pickNext: skips a user-waiting plan and reports it; planner tasks are runnable (0.414726ms)
+✔ pickNext: skips finished plans and lists them in doneTargets (0.48558ms)
+✔ pickNext: reports every waiting plan, also those after the target (0.299267ms)
+✔ pickNext: two waiting + one done → no target, both waiting (Review Focus 1) (0.5109ms)
+✔ pickNext: all finished → no target, no waiting (caller reports done) (0.276839ms)
+✔ pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5) (0.87225ms)
+✔ pickNext: returned target is the queue entry itself (0.217663ms)
+✔ shouldPreempt: a plan above the current one that became runnable (1.920589ms)
+✔ shouldPreempt: only plans above the current one count (0.714789ms)
+✔ shouldPreempt: done or missing plans above are ignored (1.579264ms)
+✔ shouldPreempt: current plan not in the queue → null (0.64844ms)
+✔ enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan (1.359331ms)
+✔ queue add stores absolute plan and progress paths relative to the project (698.031687ms)
+✔ enqueue rejects plans outside the project, including sibling prefixes (1.710566ms)
+✔ enqueue deduplicates absolute and relative paths in both orders without mutating input (1.481514ms)
+✔ loadQueue normalizes legacy absolute plan and progress paths and preserves metadata (2.682926ms)
+✔ queue add rejects an outside path before checking existence and leaves the queue intact (1228.721719ms)
+✔ workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once (431.140932ms)
+✔ workers: priority follows manual order, three urgent assignments yield to oldest ready normal (535.188198ms)
+✔ workers: a background plan ages at one hour and resets its wait after service (231.694944ms)
+✔ workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses (255.382509ms)
+✔ workers: retry is deferred per plan, log prose is inert, only the exhausted task resets (492.947954ms)
+✔ workers: auth affects the assigned account without changing attempt or model (261.585514ms)
+✔ workers: limit affects the assigned account without changing attempt or model (272.067871ms)
+✔ workers: exclude git conflicts through finalization and until review of uncertain changes (307.279748ms)
+✔ workers: exclude journal conflicts through finalization and until review of uncertain changes (213.061777ms)
+✔ workers: exclude nested conflicts through finalization and until review of uncertain changes (215.826777ms)
+✔ workers: exclude resource conflicts through finalization and until review of uncertain changes (203.02117ms)
+✔ workers: command and completion serialize in either order, stale task selection fails closed (330.157133ms)
+✔ workers: private decision report is validated and prompted for both executors (487.590726ms)
+✔ workers: a second limit renews the only account deadline without charging an attempt (304.964803ms)
+✔ workers: an old switch without a journal promotes once, including across priorities (211.994833ms)
+✔ workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it (97.708506ms)
+✔ workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task (475.305037ms)
+✔ workers: a concurrent pause and completion preserve both writes on disk (647.415023ms)
+✔ workers: an imported exhausted counter can be retried only for the first unfinished task (130.722635ms)
+✔ workers: corrupted resource claims cannot silently allow a second assignment (114.857796ms)
+✔ workers: two active runs cannot shorten a shared account limit by finishing out of order (268.157595ms)
+✔ workers: old halted and pause-after-task require independent explicit actions (92.720555ms)
+✔ workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry (134.67608ms)
+✔ review: promotion and removal cannot resurrect an imported standalone plan (66.467885ms)
+✔ review: legacy account wait also applies to the next project (91.895578ms)
+✔ review: an ambiguous task number never gets assigned (82.309962ms)
+✔ review: phase pause has a direct resume action and no stale reason (63.479888ms)
+✔ review: old auth blocks the same account across the queue (65.887766ms)
+✔ review: legacy queue missing the active plan keeps its unfinished work (71.914641ms)
+✔ review: reassignment rejects changed task text even with the same id and state version (108.896894ms)
+✔ buildPrompt substitutes placeholders (3.089339ms)
+✔ captures output and exit code (98.566759ms)
+✔ step report channel streams complete records for both executors independently of stdout (1561.138157ms)
+✔ step report reader keeps counting after 64 KiB and skips an oversized partial record (100.771446ms)
+✔ optional step report failure (open) preserves the executor result and cleanup (118.547414ms)
+✔ optional step report failure (read) preserves the executor result and cleanup (709.647747ms)
+✔ optional step report failure (handler) preserves the executor result and cleanup (697.032449ms)
+✔ model adds --model to claude arguments (80.010773ms)
+✔ no model → no --model (85.874168ms)
+✔ timeout kills process (509.965033ms)
+✔ killOrphan kills leftover child (510.64889ms)
+✔ killOrphan ignores a pid recorded in another boot (206.776946ms)
+✔ codex: exec --json in projectDir without approvals, model and effort from codexModels, prompt last (22.262233ms)
+✔ codex: no model, or a mark missing from codexModels → codex default model, no -m (32.902277ms)
+✔ CODEX_HOME reaches the codex process only; codex gets no CLAUDE_CONFIG_DIR (118.88152ms)
+✔ claude: private TMPDIR is removed after ok (84.667734ms)
+✔ claude: private TMPDIR is removed after error (94.836844ms)
+✔ claude: private TMPDIR is removed after signal (90.803248ms)
+✔ claude: private TMPDIR is removed after timeout (1014.328414ms)
+✔ codex: private TMPDIR is removed after ok (93.730888ms)
+✔ codex: private TMPDIR is removed after error (98.499047ms)
+✔ codex: private TMPDIR is removed after signal (95.932349ms)
+✔ codex: private TMPDIR is removed after timeout (1021.349801ms)
+✔ spawn failure also removes private TMPDIR (11.954299ms)
+✔ pid record failure stops the spawned process and removes its TMPDIR (163.788082ms)
+✔ TMPDIR fixture leaves no artifacts when discovered by node --test (124.602555ms)
+✔ claude: timeout stops a stubborn descendant with closed output before returning (1023.530417ms)
+✔ claude: group signal stops a stubborn descendant with closed output before returning (193.051479ms)
+✔ claude: graceful group signal stops a stubborn descendant with closed output before returning (196.226748ms)
+✔ codex: timeout stops a stubborn descendant with closed output before returning (1020.296524ms)
+✔ codex: group signal stops a stubborn descendant with closed output before returning (173.730475ms)
+✔ codex: graceful group signal stops a stubborn descendant with closed output before returning (177.706322ms)
+✔ neutral levels keep Claude fallback arguments compatible (257.674185ms)
+✔ Codex receives new-key model and effort for both new and old plan marks (28.080321ms)
+✔ descendant check handles a PID reaped during stat but propagates other read errors (1.030298ms)
+✔ a short decision does not swallow a later question or leak an echoed answer line (32.121744ms)
+✔ tmpfiles preserves every protected prefix, including arbitrary .ICE names (20.959478ms)
+✔ tmpfiles keeps registered checkouts while a checkpoint waits for operator input (16.066184ms)
+ℹ tests 256
+ℹ suites 0
+ℹ pass 256
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 204439.729069
+exit=0

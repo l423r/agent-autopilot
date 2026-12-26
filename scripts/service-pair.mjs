@@ -17,6 +17,22 @@ import { bytes, check, checkAccess, checkout, json, loginAccount,
   loginTarget, property, safe, sha, system, units } from './system-curator-release.mjs';
 import { operatorTransfer, panelDelivery } from './operator-release.mjs';
 
+// A durable refusal is a failed installation, but never a process crash.
+// Keep automatic recovery of switching/rolling-back after SIGKILL or exit 1.
+export const terminalExit = 78;
+export const workerRestart = Object.freeze(['--property=Restart=on-failure', '--property=RestartSec=5',
+  '--property=RestartPreventExitStatus=' + terminalExit]);
+
+function failure(stage, error) {
+  const code = error?.cause?.code ?? error?.code;
+  const category = ['EACCES', 'EPERM'].includes(code) ? 'permission'
+    : ['ENOENT', 'ENOTDIR'].includes(code) ? 'missing'
+    : ['ENOSPC', 'EROFS', 'EIO'].includes(code) ? 'storage'
+    : ['ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED'].includes(code) ? 'connection'
+    : error?.message === 'interrupted' ? 'interrupted' : 'validation';
+  return { stage, category };
+}
+
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const mkdir = path => mkdirSync(path, { mode: 0o700, recursive: true });
 const copy = (src, dest) => cpSync(src, dest, { recursive: true, force: false, errorOnExist: true });
@@ -57,6 +73,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
 
   const returnReceipt = r => ({ id: r.rollbackId, installId: r.id, runId: r.runId, version: r.version,
     phase: r.phase, at: r.at, reason: r.reason, active: r.active, backup: r.backup,
+    ...(r.failure && { failure: r.failure }), ...(r.rollbackFailure && { rollbackFailure: r.rollbackFailure }),
     ...(r.rollbackReason && { rollbackReason: r.rollbackReason }) });
 
   function record(dir, phase, patch = {}) {
@@ -205,7 +222,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
   async function advance(dir, io) {
     const { cfg } = io, state = () => loadWorkerState(cfg.stateDir);
     let r = status(dir);
+    if (r.phase === 'rollback-failed') return r; // The failed return still owns the gate.
     if (['applied', 'rolled-back', 'refused'].includes(r.phase)) return releaseGate(dir, cfg, r);
+    let stage = r.phase;
     const guarded = () => {
       const s = state();
       check(s.policyGuard === r.id && (!blockAssignments || s.block), 'guard-changed');
@@ -222,7 +241,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       await io.check(key);
     };
     const restore = async error => {
-      record(dir, 'rolling-back', { active: null, reason: r.phase === 'rolling-back' ? r.reason : reason(error) });
+      record(dir, 'rolling-back', { active: null, reason: r.phase === 'rolling-back' ? r.reason : reason(error),
+        failure: r.phase === 'rolling-back' && r.failure ? r.failure : failure(stage, error) });
+      stage = 'return';
       try {
         guarded();
         await io.stop();
@@ -235,21 +256,30 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         }
         check(configHash(cfg) === (r.originalConfig ?? r.config), 'config-changed');
         guarded();
-      } catch (failure) {
-        return record(dir, 'rollback-failed', { rollbackReason: reason(failure) });
+      } catch (error) {
+        return record(dir, 'rollback-failed', { rollbackReason: reason(error), rollbackFailure: failure(stage, error) });
       }
       return releaseGate(dir, cfg, record(dir, 'rolled-back', { active: r.versions[fallback] }));
     };
     if (['switching', 'rolling-back'].includes(r.phase)) return restore(Error('interrupted'));
-    check(['waiting', 'draining'].includes(r.phase), 'inactive');
+    check(['requested', 'waiting', 'draining'].includes(r.phase), 'inactive');
     try {
+      if (r.phase === 'requested') {
+        stage = 'package';
+        packages(dir, r);
+        r = record(dir, 'waiting', { acceptedAt: new Date().toISOString() });
+      }
       if (r.phase === 'waiting') {
+        stage = 'delivery';
         if (!r.undo && !io.confirmed(r)) return r;
+        stage = 'drain';
         if (!ready(state())) return r;
         // A busy conversation must not suspend unrelated work. Check again
         // under the gate below to cover admission during the health probes.
         if (proof && (!chatsFree(cfg.stateDir) || !await idle())) return r;
+        stage = 'package';
         packages(dir, r);
+        stage = 'source';
         await checkSource(io, old, r.undo);
         // The old dispatcher does not check policyGuard when assigning work.
         // Use its existing technical block without changing owner pauses.
@@ -263,6 +293,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
         });
         r = record(dir, 'draining');
       }
+      stage = 'drain';
       guarded();
       // A worker may have received independent work in the meantime. Let
       // chats through while it finishes instead of holding the admission gate.
@@ -271,7 +302,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       // admission already in progress publish its PID. Waiting rows have none.
       if (!await idle() || !chatsFree(cfg.stateDir))
         return proof ? releaseGate(dir, cfg, record(dir, 'waiting')) : r;
+      stage = 'delivery';
       if (proof && !r.undo) check(io.confirmed(r), 'unconfirmed-run');
+      stage = 'preflight';
       if (environment && !r.undo) {
         prepared = io.environment(r);
         check(prepared.id === r.environment, 'environment-changed');
@@ -281,12 +314,14 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       guarded();
       check(drained(state(), r.runId), 'busy');
     } catch (error) {
-      return releaseGate(dir, cfg, record(dir, 'refused', { reason: reason(error) }));
+      return releaseGate(dir, cfg, record(dir, 'refused', { reason: reason(error), failure: failure(stage, error) }));
     }
     record(dir, 'switching', { active: null });
     try {
+      stage = 'stop';
       await io.stop();
       guarded();
+      stage = 'backup';
       const hash = backup(dir, cfg, r);
       r = record(dir, 'switching', { backup: hash });
       packages(dir, r);
@@ -302,7 +337,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
           writeAtomic(cfg.autopilotDir, 'config.json', next);
         }
       }
+      stage = r.undo ? 'return' : 'start';
       await start(target);
+      stage = 'verify';
       checkWorkers?.(backupPath(dir, r), cfg);
       guarded();
       check(digest(backupPath(dir, r)) === hash, 'backup-changed');
@@ -499,7 +536,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
   // separate process while the reviewed checkout is still bound to that run.
   async function launch() {
     execFileSync('/usr/bin/systemd-run', ['--unit=' + worker, '--collect', '--property=Type=exec',
-      '--property=UMask=0077', '--property=Restart=on-failure', '--property=RestartSec=5',
+      '--property=UMask=0077', ...workerRestart,
       '--working-directory=' + checkout, '/usr/bin/node', join(checkout, script), 'execute', '--live'],
     { stdio: 'pipe', timeout: 30000 });
     for (let i = 0; i < 100; i++) {
@@ -539,11 +576,6 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
 
   async function execute(io) {
     check(Number(property(worker, 'MainPID')) === process.pid, 'external-worker-required');
-    const current = status(journal);
-    if (current.phase === 'requested') {
-      packages(journal, current);
-      record(journal, 'waiting', { acceptedAt: new Date().toISOString() });
-    }
     while (true) {
       const result = await advance(journal, io);
       if (!['waiting', 'draining'].includes(result.phase)) return result;

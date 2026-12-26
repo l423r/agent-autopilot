@@ -1,0 +1,76 @@
+Sat Dec 26 10:19:09 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-snapshot.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+a0b2a624a74dbd88a8bd98c11fdc56b53c251412e3cc193e3b7bb452313f568b  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=closed\ inputs\ cannot\|exhaustion\ preserves\|two\ workers\ keep\|conflicting\ HTML\|no\ automatic\ write test/recovery-resume.test.mjs
+✖ closed inputs cannot reach the journal delivery, public progress or executor log (2481.533168ms)
+✔ exhaustion preserves the snapshot, only owner retries, forged runId and path rejected (4143.569662ms)
+✔ no automatic write after owner (2708.054615ms)
+✔ no automatic write after index (2600.777502ms)
+✔ no automatic write after revision (2628.840777ms)
+✔ no automatic write after unknown commit (2751.736282ms)
+✔ no automatic write after path (2626.502019ms)
+✔ no automatic write after legacy (2425.385572ms)
+✔ no automatic write after pause (2389.240265ms)
+✔ two workers keep separate resources during timeout and restart (2958.233309ms)
+✖ conflicting HTML edits keep both versions and identify the conflicting file (1203.889781ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29336.489893
+
+✖ failing tests:
+
+test at test/recovery-resume.test.mjs:286:1
+✖ closed inputs cannot reach the journal delivery, public progress or executor log (2481.533168ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(!read(r.reports.log).includes(secret))
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:301:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/recovery-resume.test.mjs:396:1
+✖ conflicting HTML edits keep both versions and identify the conflicting file (1203.889781ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /page\.html/. Input:
+
+  'Не подтверждено сохранение локальных правок Git. Сохраните обе версии и проверьте историю и индекс перед сверкой.'
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:415:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Не подтверждено сохранение локальных правок Git. Сохраните обе версии и проверьте историю и индекс перед сверкой.',
+    expected: /page\.html/,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit=1

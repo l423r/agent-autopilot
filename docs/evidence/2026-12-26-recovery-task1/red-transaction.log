@@ -1,0 +1,75 @@
+Sat Dec 26 10:37:40 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/autopilot-tmp.conf
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+ M test/tmpfiles.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+cabc9c6774da0796c60eec9f4c5077a625b34d40905c0245f3b85ed1ed2f83b7  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=restart\ during\ a\ displaced\|installed\ local\ dependency test/recovery-resume.test.mjs
+✖ restart during a displaced Git file restores the original and releases only the transaction lock (1765.636257ms)
+✖ installed local dependency links are bound to their target and cannot escape checkout (1020.254318ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3171.278924
+
+✖ failing tests:
+
+test at test/recovery-resume.test.mjs:518:1
+✖ restart during a displaced Git file restores the original and releases only the transaction lock (1765.636257ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:547:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/recovery-resume.test.mjs:554:1
+✖ installed local dependency links are bound to their target and cannot escape checkout (1020.254318ms)
+  Error: Unverified stage
+      at check (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:19:38)
+      at visit (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:56:9)
+      at visit (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:54:31)
+      at visit (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:54:31)
+      at treeDigest (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:61:3)
+      at identity (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:131:80)
+      at Module.runRecoveryChecks (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/lib/recovery-stages.mjs:133:21)
+      at async TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/recovery-resume.test.mjs:563:17)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+exit=1

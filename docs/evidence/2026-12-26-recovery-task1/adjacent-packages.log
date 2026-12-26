@@ -1,0 +1,47 @@
+Sat Dec 26 10:44:37 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/autopilot-tmp.conf
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+ M test/tmpfiles.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+28de543cfac4d44bcd6a1003b611d33901188cf50be7888aa9d27c07b1fd679d  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=the\ daemon\ package\ keeps\|reproducible\ client\,\ server\|pinned\ packages\ protect\|combined\ switch\ waits\|combined\ startup\ failure\|combined\ environment\ drift\|combined\ return\ still\|return\ waits\ for\ an\ HTTP\ round test/git-isolation-release.test.mjs test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs test/combined-release.test.mjs
+✔ reproducible client, server, transport and dispatcher, immutable previous package (4093.279145ms)
+✔ combined switch waits for chat, retains old and new records, restores config and both services (17770.10259ms)
+✔ combined startup failure after web start restores both services exactly once (14038.07368ms)
+✔ combined environment drift while waiting refuses before stopping either service (10350.405447ms)
+✔ combined return still checks identity and waits for idle when the new API fails after applied (18349.249304ms)
+✔ return waits for an HTTP round trip even when the chats index is broken (22.450768ms)
+✔ pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions (4612.70422ms)
+✔ the daemon package keeps installed settings and entry point, pins both trees and the independent executor (483.526449ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60881.539893
+exit=0

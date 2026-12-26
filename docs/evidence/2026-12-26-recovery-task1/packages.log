@@ -1,0 +1,122 @@
+Sat Dec 26 10:25:09 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+0ec58a8880e619619949d098afd15b44fca0dc019cc62e918086085a12b126fd  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=the\ daemon\ package\ keeps\|reproducible\ client\,\ server\|pinned\ packages\ protect test/git-isolation-release.test.mjs test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs
+✖ reproducible client, server, transport and dispatcher, immutable previous package (1389.054809ms)
+✖ pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions (1613.014087ms)
+✖ the daemon package keeps installed settings and entry point, pins both trees and the independent executor (270.262103ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3015.004324
+
+✖ failing tests:
+
+test at test/chat-queue-release.test.mjs:40:1
+✖ reproducible client, server, transport and dispatcher, immutable previous package (1389.054809ms)
+  Error: Command failed: /usr/bin/node --input-type=module -e for (const name of process.argv.slice(1)) await import("./" + name) lib/dispatcher.mjs web/server.mjs web/codex-transport.mjs scripts/chat-queue-release.mjs web/desktop.mjs web/worker-history.mjs web/server-metrics.mjs
+  node:internal/modules/esm/resolve:275
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/var/tmp/queue-release-BvJ1qN/release/next/lib/recovery-resume.mjs' imported from /var/tmp/queue-release-BvJ1qN/release/next/lib/dispatcher.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+      at moduleResolve (node:internal/modules/esm/resolve:865:10)
+      at defaultResolve (node:internal/modules/esm/resolve:989:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+      at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+      at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+      at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///var/tmp/queue-release-BvJ1qN/release/next/lib/recovery-resume.mjs'
+  }
+
+  Node.js v22.23.3
+
+      at genericNodeError (node:internal/errors:983:15)
+      at wrappedFn (node:internal/errors:537:14)
+      at checkExecSyncError (node:child_process:916:11)
+      at execFileSync (node:child_process:952:15)
+      at build (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/scripts/chat-queue-release.mjs:163:5)
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/chat-queue-release.test.mjs:52:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 860 more bytes> ],
+    pid: 217,
+    stdout: <Buffer >,
+    stderr: <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 860 more bytes>
+  }
+
+test at test/decision-inbox-release.test.mjs:76:1
+✖ pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions (1613.014087ms)
+  Error: Command failed: /usr/bin/node --input-type=module -e for (const name of process.argv.slice(1)) await import("./" + name) lib/dispatcher.mjs web/server.mjs web/desktop.mjs scripts/decision-inbox-release.mjs web/server-metrics.mjs web/chat-queue.mjs
+  node:internal/modules/esm/resolve:275
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/var/tmp/inbox-lqvEzo/release/next/lib/recovery-resume.mjs' imported from /var/tmp/inbox-lqvEzo/release/next/lib/dispatcher.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+      at moduleResolve (node:internal/modules/esm/resolve:865:10)
+      at defaultResolve (node:internal/modules/esm/resolve:989:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+      at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+      at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+      at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///var/tmp/inbox-lqvEzo/release/next/lib/recovery-resume.mjs'
+  }
+
+  Node.js v22.23.3
+
+      at genericNodeError (node:internal/errors:983:15)
+      at wrappedFn (node:internal/errors:537:14)
+      at checkExecSyncError (node:child_process:916:11)
+      at execFileSync (node:child_process:952:15)
+      at build (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/scripts/decision-inbox-release.mjs:123:5)
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/decision-inbox-release.test.mjs:83:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 836 more bytes> ],
+    pid: 189,
+    stdout: <Buffer >,
+    stderr: <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 836 more bytes>
+  }
+
+test at test/git-isolation-release.test.mjs:29:1
+✖ the daemon package keeps installed settings and entry point, pins both trees and the independent executor (270.262103ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/var/tmp/git-isolation-release-APT93T/release/next/lib/recovery-resume.mjs' imported from /var/tmp/git-isolation-release-APT93T/release/next/lib/dispatcher.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+      at moduleResolve (node:internal/modules/esm/resolve:865:10)
+      at defaultResolve (node:internal/modules/esm/resolve:989:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+      at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+      at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+      at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///var/tmp/git-isolation-release-APT93T/release/next/lib/recovery-resume.mjs'
+  }
+exit=1

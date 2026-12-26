@@ -1,0 +1,32 @@
+Sat Dec 26 10:17:11 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-snapshot.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+71d944e22ffd62088b5066f690832aaeb2a6a87c1cebc5a92e4f0d35df6c22e8  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=operator\ lease\|release\ request\ during\|incomplete\ full\|2393\|operator\ wait test/recovery-resume.test.mjs
+✔ operator wait costs no attempts, verified private inputs survive yield and disappear after confirmation (3791.478958ms)
+✔ restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle (2527.323385ms)
+✔ incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite (2018.252414ms)
+✔ release request during interrupted execution is status-only, never an automatic retry (2293.170907ms)
+✔ operator lease protects inputs through a stopped executor and releases them on verified completion (979.299703ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12021.837357
+exit=0

@@ -1,0 +1,113 @@
+Sat Dec 26 10:25:56 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+8fe7d4ad23b978bc2cbe741cad25301cb659bfee773e3f8b470ba15ecfce44df  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=refuses\ schedule\ drift\|waits\ for\ delivery\ and\ chat test/panel-only-release.test.mjs
+✖ panel-only waits for delivery and chat, preserves access, queue and records through return without images (3519.979708ms)
+✖ panel-only refuses schedule drift while waiting before stopping either service (3711.435327ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7743.032815
+
+✖ failing tests:
+
+test at test/panel-only-release.test.mjs:176:1
+✖ panel-only waits for delivery and chat, preserves access, queue and records through return without images (3519.979708ms)
+  Error: Command failed: /usr/bin/node --no-global-search-paths --input-type=module -e for (const name of process.argv.slice(1)) await import("./" + name) lib/dispatcher.mjs web/server.mjs web/desktop.mjs scripts/panel-only-release.mjs lib/nightly-runner.mjs web/result-routes.mjs
+  node:internal/modules/esm/resolve:275
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/var/tmp/pair-36ssh4/release/next/lib/recovery-resume.mjs' imported from /var/tmp/pair-36ssh4/release/next/lib/dispatcher.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+      at moduleResolve (node:internal/modules/esm/resolve:865:10)
+      at defaultResolve (node:internal/modules/esm/resolve:989:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+      at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+      at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+      at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///var/tmp/pair-36ssh4/release/next/lib/recovery-resume.mjs'
+  }
+
+  Node.js v22.23.3
+
+      at genericNodeError (node:internal/errors:983:15)
+      at wrappedFn (node:internal/errors:537:14)
+      at checkExecSyncError (node:child_process:916:11)
+      at execFileSync (node:child_process:952:15)
+      at Module.build (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/scripts/direct-package.mjs:187:7)
+      at pairBench (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/fixtures/panel-pair.mjs:90:21)
+      at stand (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:144:19)
+      at async TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:177:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 833 more bytes> ],
+    pid: 245,
+    stdout: <Buffer >,
+    stderr: <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 833 more bytes>
+  }
+
+test at test/panel-only-release.test.mjs:229:1
+✖ panel-only refuses schedule drift while waiting before stopping either service (3711.435327ms)
+  Error: Command failed: /usr/bin/node --no-global-search-paths --input-type=module -e for (const name of process.argv.slice(1)) await import("./" + name) lib/dispatcher.mjs web/server.mjs web/desktop.mjs scripts/panel-only-release.mjs lib/nightly-runner.mjs web/result-routes.mjs
+  node:internal/modules/esm/resolve:275
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/var/tmp/pair-BI4DW2/release/next/lib/recovery-resume.mjs' imported from /var/tmp/pair-BI4DW2/release/next/lib/dispatcher.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+      at moduleResolve (node:internal/modules/esm/resolve:865:10)
+      at defaultResolve (node:internal/modules/esm/resolve:989:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+      at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+      at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+      at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///var/tmp/pair-BI4DW2/release/next/lib/recovery-resume.mjs'
+  }
+
+  Node.js v22.23.3
+
+      at genericNodeError (node:internal/errors:983:15)
+      at wrappedFn (node:internal/errors:537:14)
+      at checkExecSyncError (node:child_process:916:11)
+      at execFileSync (node:child_process:952:15)
+      at Module.build (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/scripts/direct-package.mjs:187:7)
+      at pairBench (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/fixtures/panel-pair.mjs:90:21)
+      at stand (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:144:19)
+      at async TestContext.<anonymous> (file:///var/tmp/autopilot/task-1e8f3389-3599-4e66-b8ab-189f521eaa76/test/panel-only-release.test.mjs:230:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 833 more bytes> ],
+    pid: 422,
+    stdout: <Buffer >,
+    stderr: <Buffer 6e 6f 64 65 3a 69 6e 74 65 72 6e 61 6c 2f 6d 6f 64 75 6c 65 73 2f 65 73 6d 2f 72 65 73 6f 6c 76 65 3a 32 37 35 0a 20 20 20 20 74 68 72 6f 77 20 6e 65 ... 833 more bytes>
+  }
+exit=1

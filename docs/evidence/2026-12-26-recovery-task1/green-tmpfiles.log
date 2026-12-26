@@ -1,0 +1,51 @@
+Sat Dec 26 10:33:58 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/autopilot-tmp.conf
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+ M test/tmpfiles.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+61c74b6b6046419eab15ffec50e289db2ce732b4dcd96de56cc1692786e933bf  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" test/tmpfiles.test.mjs test/tmpclean.test.mjs
+✔ 75%: removes old top-level entries, preserves exclusions, fresh files and sockets (16.956593ms)
+✔ 60% and exactly 70%: no cleanup (1.199725ms)
+✔ chmod 000: inaccessible entry is skipped, cleanup continues (90.357143ms)
+✔ runTmpDir creates a private directory beneath base, sanitizing task ID (2.203648ms)
+✔ removeStale removes only directories older than one day without following symlinks (8.338304ms)
+✔ old parent containing fresh files, protected profiles or a socket is preserved (7.411563ms)
+✔ statfs or directory read failure is nonfatal (2.506163ms)
+✔ daemon removes stale run dirs at startup and cleans tmp before each attempt (673.533216ms)
+✔ 12-hour boundary survives filesystem sub-millisecond rounding (1.691285ms)
+✔ dryRun lists only eligible candidates without deleting or logging removals (5.086432ms)
+✔ tmpfiles preserves every protected prefix, including arbitrary .ICE names (24.976771ms)
+✔ tmpfiles keeps registered checkouts while a checkpoint waits for operator input (22.875338ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1028.688296
+exit=0

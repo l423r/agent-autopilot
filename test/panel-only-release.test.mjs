@@ -249,6 +249,7 @@ test('panel-only never starts a fallback with nightly enabled during the switch'
   const failed = await b.advance();
   assert.equal(failed.phase, 'rollback-failed');
   assert.equal(failed.rollbackReason, 'schedule-enabled');
+  assert.deepEqual(await b.advance(), failed);
   assert.equal(b.state().policyGuard, failed.id);
   assert.deepEqual(b.starts, ['web-previous', 'dispatcher-previous']);
 });
@@ -275,4 +276,75 @@ test('panel-only checks the pinned previous page in a private Git archive with r
     await assert.rejects(b.release.checkPairAccess(access, key), /unsafe-permissions/);
   await assert.rejects(b.io.check('previous', create('changed', 'changed', 0o664)), /base-changed/);
   await assert.rejects(b.io.check('previous', create('unsafe', page, 0o666)), /unsafe-permissions/);
+});
+
+test('9100948d terminal refusal stops the worker, retains a safe category and never attempts installation', async t => {
+  const b = await stand(t);
+  let attempts = 0, stops = 0;
+  b.io.confirmed = () => {
+    attempts++;
+    throw Object.assign(Error('private-path-do-not-print'), { code: 'EACCES' });
+  };
+  b.io.stop = async () => { stops++; };
+  const failed = await b.advance();
+  assert.equal(failed.phase, 'refused');
+  assert.equal(failed.reason, 'check-failed');
+  assert.deepEqual(failed.failure, { stage: 'delivery', category: 'permission' });
+  assert.doesNotMatch(read(join(b.dir, 'receipt.json')), /private-path/);
+  assert.deepEqual(await b.advance(), failed);
+  assert.equal(attempts, 1);
+  assert.equal(stops, 0);
+  assert.equal(b.starts.length, 2);
+});
+
+test('panel-only worker returns a non-restarting exit only for durable terminal failures', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { workerRestart } = await import('../scripts/service-pair.mjs');
+  assert.ok(workerRestart?.includes('--property=Restart=on-failure'));
+  const invoke = (mode, phase) => spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { runPanelCli } from './scripts/panel-only-release.mjs';
+    runPanelCli(async () => {
+      if (${JSON.stringify(phase)} === 'crash') throw Error('interrupted');
+      return { phase: ${JSON.stringify(phase)} };
+    });`, 'panel-only', mode, '--live'], { encoding: 'utf8' });
+  for (const phase of ['refused', 'rollback-failed']) {
+    const result = invoke('execute', phase);
+    assert.equal(JSON.parse(result.stdout).phase, phase);
+    assert.ok(result.status > 0 && workerRestart.includes('--property=RestartPreventExitStatus=' + result.status));
+    assert.equal(invoke('status', phase).status, 1);
+  }
+  for (const phase of ['applied', 'rolled-back']) assert.equal(invoke('execute', phase).status, 0);
+  const crash = invoke('execute', 'crash');
+  assert.equal(crash.status, 1);
+  assert.ok(!workerRestart.includes('--property=RestartPreventExitStatus=' + crash.status));
+});
+
+test('panel-only busy chat then killed switching process restores once and never retries next', async t => {
+  const b = await stand(t);
+  const { spawnSync } = await import('node:child_process');
+  let idle = 0;
+  b.io.idle = async () => ++idle !== 2;
+  const waiting = await b.advance();
+  assert.equal(waiting.phase, 'waiting');
+  assert.equal(idle, 2);
+  assert.ok(!b.state().policyGuard);
+  const before = b.starts.slice();
+  updateWorkerState(b.cfg.stateDir, null, 'updated', s => {
+    s.policyGuard = s.releaseBlock = waiting.id;
+    s.block = 'paused';
+  });
+  const killed = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { record } from './scripts/git-isolation-release.mjs';
+    record(process.argv[1], 'switching', { active: null });
+    process.kill(process.pid, 'SIGKILL');
+  `, b.dir]);
+  assert.equal(killed.signal, 'SIGKILL');
+  const restored = await b.advance();
+  assert.equal(restored.phase, 'rolled-back');
+  assert.equal(restored.reason, 'interrupted');
+  assert.equal(restored.failure.stage, 'switching');
+  assert.deepEqual(await b.advance(), restored);
+  assert.deepEqual(b.starts, [...before, 'web-fallback', 'dispatcher-fallback']);
+  assert.ok(!b.state().policyGuard);
+  assert.equal(b.state().paused, true);
 });

@@ -1,0 +1,32 @@
+Sat Dec 26 10:20:31 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+e352159ad9c46cea904bf45347572e2d2e1c1411a15447c14b7f642f4b5214a9  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-name-pattern=competing\ edits\ of\ the\ same\ return\|shifted\ launcher\|conflicting\ HTML test/git-isolation.test.mjs test/recovery-resume.test.mjs
+✔ chat-steer Task 6: competing edits of the same return statement (1697.150907ms)
+✔ shifted launcher next to a shared env result needs evidence of the original comment removal (2964.043688ms)
+✔ conflicting HTML edits keep both versions and identify the conflicting file (1114.764896ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4901.550778
+exit=0

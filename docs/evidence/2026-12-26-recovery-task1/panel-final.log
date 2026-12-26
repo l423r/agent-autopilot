@@ -1,0 +1,52 @@
+Sat Dec 26 10:42:33 UTC 2026
+1bb3279e10585402dc9ed48b6c8f5a9605676238
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/runner.mjs
+ M lib/tmpclean.mjs
+ M lib/worker-controls.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-snapshot.mjs
+ M lib/worker-transfer.mjs
+ M scripts/autopilot-tmp.conf
+ M scripts/chat-queue-release.mjs
+ M scripts/git-isolation-release.mjs
+ M scripts/operator-release.mjs
+ M scripts/panel-only-release.mjs
+ M scripts/panel-update-release.mjs
+ M scripts/service-pair.mjs
+ M test/panel-only-release.test.mjs
+ M test/tmpfiles.test.mjs
+?? lib/recovery-resume.mjs
+?? lib/recovery-stages.mjs
+?? test/recovery-resume.test.mjs
+Linux, private PID+IPC+mount+network, Xvfb 1440x900, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, operator bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+28de543cfac4d44bcd6a1003b611d33901188cf50be7888aa9d27c07b1fd679d  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" test/panel-only-release.test.mjs
+✔ panel-only binds one reviewed Task 4 to its own claim, receipt and delivered report (8531.026609ms)
+✔ panel-only rejects enabled nightly and evening modes before preflight or claim (6574.312598ms)
+✔ panel-only accepts only pinned local prompt and notification versions (5026.954391ms)
+✔ panel-only pins the actual pair, private files and all three trees independently of combined (5802.491048ms)
+ℹ {"version":"e1b8613297c793b4b00b9ff85db9a88dfb2d255126eb17dd542e51c7f625d521","fixture":false,"versions":{"previous":"c8c27d5bbca3a9f57bcab82991ad7e56dd3e03fa1d0548ec429cfc2bd2135938","next":"84b00dbde80cdc4ee9dfa485da94a324a4cc609d5932e9461f50b204753dc02d","fallback":"8d27252f155b4dbf5668b220429c6e09d8caee11822e53b6280978d12cc5e5c1"}}
+✔ panel-only waits for delivery and chat, preserves access, queue and records through return without images (18678.192081ms)
+✔ panel-only restores both services once if startup fails after web (14552.816028ms)
+✔ panel-only refuses schedule drift while waiting before stopping either service (10148.031886ms)
+✔ panel-only never starts a fallback with nightly enabled during the switch (10603.087813ms)
+✔ panel-only checks the pinned previous page in a private Git archive with root group write access (9342.169272ms)
+✔ 9100948d terminal refusal stops the worker, retains a safe category and never attempts installation (9291.107986ms)
+✔ panel-only worker returns a non-restarting exit only for durable terminal failures (2482.023687ms)
+✔ panel-only busy chat then killed switching process restores once and never retries next (11408.751004ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112903.618313
+exit=0
