@@ -1,0 +1,43 @@
+2026-12-26T13:28:46+00:00
+7a8b0b5937444e2c59bf20f1fc88de1c9bcf1a03
+2f4f8d3e1219bdbae1c6535a21f120227d9b1f03fa28db0bbbf7f9626430148a  docs/trio-preview.md
+8413e1b70008e3227925c29a445e5b731ff3f868d2eed2cbb4bfe13f63c7290c  docs/evidence/2026-12-26-pult-design-task3/SHA256SUMS
+Python 3.12.3
+python3 -u check-preview.py
+from pathlib import Path
+import hashlib, re
+base = Path('docs')
+doc = (base/'trio-preview.md').read_text()
+files = list(re.finditer(r'\[([^\]]+)\]\(([^)]+)\)',doc))
+for m in files:
+    assert (base/m[2].split('#')[0]).is_file(), m[2]
+print('Links verified:',len(files))
+version = hashlib.sha256(Path('web/index.html').read_bytes()).hexdigest()
+assert version in doc
+print('Version:',version)
+refs = sorted((base/'design/pult-trio').glob('*.png'))
+pairs = re.findall(r'\[Снимок\]\(([^)]+)\) · \[Эталон\]\(([^)]+)\)',doc)
+assert len(pairs)==14 and sorted(base/ref for _,ref in pairs)==refs
+actual = set()
+for screenshot,ref in pairs:
+    app = base/screenshot
+    assert app.name == Path(ref).name and app.parent == base/'evidence/2026-12-26-pult-design-task3/screens'
+    digest = hashlib.sha256(app.read_bytes()).hexdigest()
+    assert digest != hashlib.sha256((base/ref).read_bytes()).hexdigest()
+    assert digest+'  '+str(app) in (app.parent.parent/'SHA256SUMS').read_text()
+    actual.add(digest)
+assert len(actual)==14
+print('14 distinct stand screenshots with matching reference links and evidence hashes')
+section = doc.split('## Показ владельцу')[1].split('## ')[0]
+assert 'пока не подтверждена' not in section and 'Вставить выданные строки' not in section, 'Preview still requests delivery of this version'
+assert 'повторно' in section.lower() and 'стенде' in section.lower(), 'Distinguish stand test from actual delivery and prevent resending'
+print('Preview instructions up to date')
+Links verified: 50
+Version: 8cadabe1839dfbedc54eb6299ee3ad7497805aeaab70bb08a48c9d0cb77ae598
+14 distinct stand screenshots with matching reference links and evidence hashes
+Traceback (most recent call last):
+  File "/var/tmp/autopilot/c7073381-e5f9-446b-8bfa-31f71f7c105d-Task_3/check-preview.py", line 26, in <module>
+    assert 'пока не подтверждена' not in section and 'Вставить выданные строки' not in section, 'Preview still requests delivery of this version'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Preview still requests delivery of this version
+exit=1
