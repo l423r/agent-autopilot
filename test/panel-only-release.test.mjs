@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileDigest, sourceDigest } from '../lib/worker-git.mjs';
@@ -251,4 +251,28 @@ test('panel-only never starts a fallback with nightly enabled during the switch'
   assert.equal(failed.rollbackReason, 'schedule-enabled');
   assert.equal(b.state().policyGuard, failed.id);
   assert.deepEqual(b.starts, ['web-previous', 'dispatcher-previous']);
+});
+
+test('panel-only checks the pinned previous page in a private Git archive with root group write access', async t => {
+  const b = await stand(t);
+  const page = readFileSync(join(b.dir, 'previous/web/index.html'));
+  const archive = mkdtempSync(join(tmpdir(), 'installed-'));
+  t.after(() => rmSync(archive, { recursive: true, force: true }));
+  const create = (name, data, mode) => {
+    const dir = join(archive, name, 'web');
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const file = join(dir, 'index.html');
+    const mask = process.umask(0);
+    try { writeFileSync(file, data, { mode, flag: 'wx' }); }
+    finally { process.umask(mask); }
+    assert.equal(statSync(file).mode & 0o777, mode);
+    return file;
+  };
+  const installed = create('next', page, 0o664);
+  const access = await b.io.check('previous', installed);
+  assert.equal(statSync(installed).mode & 0o777, 0o664);
+  for (const key of ['next', 'fallback'])
+    await assert.rejects(b.release.checkPairAccess(access, key), /unsafe-permissions/);
+  await assert.rejects(b.io.check('previous', create('changed', 'changed', 0o664)), /base-changed/);
+  await assert.rejects(b.io.check('previous', create('unsafe', page, 0o666)), /unsafe-permissions/);
 });

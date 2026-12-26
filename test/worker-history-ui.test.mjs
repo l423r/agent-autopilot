@@ -185,9 +185,22 @@ test('История из Обзора · периоды, фильтры, шка
   await page.clock.fastForward(60_000);
   await view.getByText('История недоступна с текущими правами', { exact: true }).waitFor();
   await active.waitFor({ state: 'hidden' });
+  // Let the periodic refresh supersede the navigation before either response arrives.
+  let initial;
+  await page.route('**/api/overview', async route => {
+    if (!initial) {
+      initial = route;
+      return;
+    }
+    await initial.continue();
+    await initial.request().response();
+    await route.continue();
+  }, { times: 2 });
   await view.getByRole('link', { name: 'К Обзору' }).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'worker-history-entry');
   const count = requests.length;
   await page.clock.fastForward(120_000);
+  await page.waitForFunction(() => !document.querySelector('#overview-summary').textContent.includes('Загружаю обзор'));
   assert.equal(requests.length, count);
   await page.waitForFunction(() => document.activeElement?.id === 'worker-history-entry');
   assert.deepEqual(errors, []);

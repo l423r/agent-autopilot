@@ -67,6 +67,18 @@ export function previousFixture(home, source = process.env.COMBINED_BASE_DIR) {
   return { path, hash: digest(path), fixture };
 }
 
+// The original Git archive has group-writable files below a private root.
+// Compare the HTTP response only with the pinned page, never a local edit.
+export function readPreviousPage(path) {
+  const tree = dirname(dirname(path));
+  const file = 'web/index.html';
+  safe(tree, true, 0o077);
+  check(path === join(tree, file) && safe(path, false, 0o002).gid === process.getgid(), 'unsafe-permissions');
+  const page = bytes(path, 0o002);
+  check(page.equals(base(file)), 'base-changed');
+  return page;
+}
+
 export function liveBase() {
   const path = join(installed, 'next');
   safe(installed, true, 0o077);

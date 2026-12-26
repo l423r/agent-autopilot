@@ -1,0 +1,1812 @@
+All times UTC. Only this isolated checkout, with operator-ready and supplied bases in the original TMPDIR.
+X11 and mounts as in Task 2. Compared five SHA-256 and ns, inside, do with panel-only-task2/inventory.log.
+In state-t/debs: apt-get download libxdo3 libxxf86dga1 x11-utils x11-xserver-utils xdotool
+For each verified .deb: dpkg-deb -x into state-t/x11. No package installation on host.
+Used scripts below in ignored state-t, python3 state-t/setup-roles.py builds a two-user fixture from test/fixtures/panel-pair.mjs.
+Session isolation with setsid -w on retries and full suite. For the interrupted adjacent run the outer shell returned 143.
+Header includes changes to scripts and tests with SHA-256. Working files outside the package: evidence and plan documents.
+See final-inputs.log for the first full suite and retry-inputs.log for the second full suite. Use third-inputs.log for suite 3 and port-inputs.log for the final revision. Two unnamed SHA-256 in each test log cover sources and dependencies.
+Each command in its log after the header. Each file contains UTF-8 JSON strings, concatenate decoded lines in order.
+Private step notifications omitted. No live release.
+
+--- state-t/ns ---
+set -eu
+export D="$TMPDIR"
+test -f "$D/operator-ready"
+exec unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash state-t/inside "$@"
+
+--- state-t/inside ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$PWD/state-t/x11/usr:/usr" /usr
+exec 8<"$PWD"
+exec 9<"$D"
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+mkdir -m 700 "$D"
+for x in panel-base nightly-base combined-base; do
+  mkdir -m 700 "$D/$x"
+  mount --no-canonicalize --bind "/proc/self/fd/9/$x" "$D/$x"
+  mount -o remount,bind,ro "$D/$x"
+done
+cp -a "$D/panel-base" /var/tmp/panel-base
+install -m 600 /proc/self/fd/9/panel-base.json /var/tmp/panel-base.json
+exec 9<&-
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin \
+ PANEL_BASE_TEST=1 PANEL_BASE_DIR="$D/panel-base" NIGHTLY_BASE_DIR="$D/nightly-base" RUN_CHAT_BASE_DIR="$D/nightly-base" WORKER_HISTORY_BASE_DIR="$D/nightly-base" RESULT_ACCEPTANCE_BASE_DIR="$D/nightly-base" COMBINED_BASE_DIR="$D/combined-base" \
+ setsid -w taskset -c 0-2 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash state-t/do "$@"
+
+--- state-t/do ---
+set -eu
+date -u
+git rev-parse HEAD
+git status --porcelain -- scripts test lib web; git ls-files -mo --exclude-standard -- scripts test lib web | xargs -r sha256sum
+echo 'Linux, private PID+IPC+mount+network, Xvfb, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'
+ip -br addr
+ip route
+test -z "$(ip route show default)"
+xdpyinfo | grep dimensions
+xdotool version
+xsetroot -solid navy
+chromium --version
+node -v
+npm -v
+git --version
+caddy version
+nproc
+sha256sum state-t/ns state-t/inside state-t/do state-t/debs/*.deb
+git ls-files --cached --others --exclude-standard -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+test "$(stat -c %a /var/tmp/panel-base)" = 700
+test "$(stat -c %a /var/tmp/panel-base.json)" = 600
+echo "private bases ready, PANEL_BASE_TEST=1"
+printf 'command: TZ=UTC '; printf '%q ' "$@"; echo
+"$@"
+
+--- state-t/go ---
+set -uC
+umask 077
+name=$1; shift
+log=state-t/$name.out
+bash state-t/ns "$@" > "$log" 2>&1
+rc=$?
+printf 'exit=%d\n' "$rc" >> "$log"
+python3 state-t/encode.py "$name" || exit 99
+tail -12 "$log"
+exit "$rc"
+
+--- state-t/encode.py ---
+from pathlib import Path
+import sys,json
+name=sys.argv[1]
+src=Path('state-t/'+name+'.out').read_bytes()
+assert b'\0' not in src
+parts=[bytearray()]
+for line in src.decode().splitlines(True):
+    s=(json.dumps(line,ensure_ascii=False)+'\n').encode()
+    assert len(s)<=1048576
+    if len(parts[-1])+len(s)>1048576:parts.append(bytearray())
+    parts[-1].extend(s)
+recovered=bytearray()
+for i,data in enumerate(parts,1):
+    path=Path('docs/evidence/2026-12-25-panel-only-task3')/(name+('' if i==1 else f'-{i}')+'.log')
+    with path.open('xb') as f:f.write(data)
+    for line in path.read_bytes().splitlines():recovered.extend(json.loads(line).encode())
+assert recovered==src
+
+--- state-t/source ---
+set -euo pipefail
+export LC_ALL=C.UTF-8
+git rev-parse HEAD
+git diff --stat HEAD -- ':!docs'
+git diff HEAD -- ':!docs' | sha256sum
+git ls-files --cached --others --exclude-standard -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+
+--- state-t/probe.mjs ---
+import {mkdtempSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import assert from 'node:assert/strict'
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs'
+const home=()=>mkdtempSync(tmpdir()+'/probe-')
+for(const name of ['panel-update','nightly','run-chat','worker-history','result-acceptance','combined','panel-only']){
+ const api=await import('../scripts/'+name+'-release.mjs')
+ const old=api.previousFixture(home())
+ const m=api.manifest()
+ const pin=name==='panel-update'?m.installed:m.previous
+ assert(old.fixture!==true && old.hash===pin && digest(old.path)===pin,name)
+ if(name==='panel-update'){
+  const inv=JSON.parse(readFileSync(tmpdir()+'/panel-base.json'))
+  assert(inv.hash===old.hash && JSON.stringify(Object.entries(inv.files).sort())===JSON.stringify(Object.entries(fileHashes(old.path)).sort()))
+ }
+ console.log(name,old.hash,Object.keys(fileHashes(old.path)).length,'verified',m.version)
+}
+
+--- state-t/day.py ---
+from pathlib import Path
+import json,re,hashlib
+from collections import Counter
+def read(file):
+    return ''.join(json.loads(line) for line in file.read_bytes().splitlines())
+def names(text):
+    return Counter(re.findall('^ *ok [0-9]+ - (.+)$',text,re.M))
+d=Path('docs/evidence/2026-12-25-panel-only-task2')
+inv=Path('state-t/inventory.out').read_text()
+def inputs(text):return re.findall('^[0-9a-f]{64}  -$',text,re.M)
+old=read(d.parent/'2026-12-25-combined-task3/retry/logs/full2.log')
+new=read(d/'pair.log')
+prior=read(d.parent/'2026-12-25-panel-only-task1/pair.log')
+early=Path('state-t/early.out').read_text()
+assert names(early)==names(prior) and names(early).total()==23 and early.endswith('exit=0\n')
+assert inputs(early)==inputs(inv) and len(inputs(inv))==2
+print('Early tests match 23/23, all names and inputs')
+for label,n in dict(pair=8,schedules=2,retention=6,ask2=45,ask3=44,ask=2,history2=14,history3=30,history=5,transport=72,api=75,chatUI=69,chat=14,control=11,plan=15,access=39,legacy=11,**{'roles-one':1,'result-all':68,'map-alone':26}).items():
+    s=read(d/(label+'.log'))
+    assert s.endswith('exit=0\n') and inputs(s)==inputs(inv),label
+    assert names(s).total()==n and f'# pass {n}\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in s,label
+    if label!='roles-one':assert names(s)<=names(old)+names(new),label
+    print(label,n,'checked')
+png=set()
+for group in ['new','repeat','status']:
+    for line in (d/('view-'+group+'.log')).read_text().splitlines():
+        h,f=line.split('  ')
+        assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h
+        png.add(Path(f))
+assert len(png)==210 and png==set(d.rglob('*.png'))
+print('All 210 images match Task 2 lists')
+
+--- state-t/coverage.py ---
+from pathlib import Path
+from collections import Counter
+import json,re,sys
+def log(name):
+    return ''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-'+name+'.log').read_bytes().splitlines())
+def names(text):
+    return Counter(re.findall(r'^ *ok \d+ - (.+)$',text,re.M))
+old=log('combined-task3/retry/logs/full2')
+conditional=names(log('panel-only-task2/legacy'))
+new=names(log('panel-only-task2/pair'))
+assert len(conditional)==11 and len(new)==8 and conditional<=names(old)
+expected=names(old)+new
+assert expected.total()==2392
+data=old if sys.argv[1]=='old' else Path('state-t/'+sys.argv[1]+'.out').read_text()
+assert data.endswith('exit=0\n')
+actual=names(data)
+print('expected',expected.total(),'actual',actual.total(),flush=True)
+assert actual==expected,('missing',expected-actual,'unexpected',actual-expected)
+assert re.findall(r'^# (?:tests|pass|fail|cancelled|skipped|todo) (\d+)$',data,re.M)==['2392','2392','0','0','0','0']
+assert data.count('\nTAP version 13\n')==1 and not re.search(r'^ *not ok ',data,re.M)
+assert re.findall(r'^[0-9a-f]{64}  -$',data,re.M)==re.findall(r'^[0-9a-f]{64}  -$',Path('state-t/inventory.out').read_text(),re.M)
+for label,tests in [('conditional',conditional),('panel-only',new)]:
+    for name in tests:print(label,name,actual[name])
+print('All test names and multiplicities match, no errors, cancellations, skips or TODO.')
+
+--- state-t/coverage-final.py ---
+from pathlib import Path
+from collections import Counter
+import json,re,sys
+def log(name):
+    return ''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-'+name+'.log').read_bytes().splitlines())
+def names(text):
+    return Counter(re.findall(r'^ *ok \d+ - (.+)$',text,re.M))
+old=log('combined-task3/retry/logs/full2')
+conditional=names(log('panel-only-task2/legacy'))
+new=names(log('panel-only-task2/pair'))
+assert len(conditional)==11 and len(new)==8 and conditional<=names(old)
+reg=names(Path('state-t/page-final.out').read_text())
+assert len(reg)==1 and reg.total()==1 and not reg&new
+new+=reg
+expected=names(old)+new
+assert expected.total()==2393
+data=old if sys.argv[1]=='old' else Path('state-t/'+sys.argv[1]+'.out').read_text()
+assert data.endswith('exit=0\n')
+actual=names(data)
+print('expected',expected.total(),'actual',actual.total(),flush=True)
+assert actual==expected,('missing',expected-actual,'unexpected',actual-expected)
+assert re.findall(r'^# (?:tests|pass|fail|cancelled|skipped|todo) (\d+)$',data,re.M)==['2393','2393','0','0','0','0']
+assert data.count('\nTAP version 13\n')==1 and not re.search(r'^ *not ok ',data,re.M)
+assert re.findall(r'^[0-9a-f]{64}  -$',data,re.M)==re.findall(r'^[0-9a-f]{64}  -$',Path('state-t/inventory-final.out').read_text(),re.M)
+for label,tests in [('conditional',conditional),('panel-only',new)]:
+    for name in tests:print(label,name,actual[name])
+print('All test names and multiplicities match, no errors, cancellations, skips or TODO.')
+
+--- state-t/setup-roles.py ---
+from pathlib import Path
+src=Path('test/fixtures/panel-pair.mjs').read_text()
+def replace(s,a,b):
+ assert s.count(a)==1
+ return s.replace(a,b)
+src=src.replace("from '../../","from '../").replace("from './","from '../test/fixtures/")
+src=replace(src,'const { authorization } = await caddy(t, { root: home, origin,','const { authorization, guestAuthorization } = await caddy(t, { root: home, origin, otherUser: true,')
+src=replace(src,'return { cfg, path, state, config, dir, planId, revision, runId, before, io, starts, advance, inspect, request };','return { proxy:{ origin, authorization, guestAuthorization }, cfg, path, state, config, dir, planId, revision, runId, before, io, starts, advance, inspect, request };')
+Path('state-t/pair.mjs').write_text(src)
+
+--- state-t/roles-one.mjs ---
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { caddy } from '../test/fixtures/caddy.mjs';
+import { pairBench } from './pair.mjs';
+import * as release from '../scripts/panel-only-release.mjs';
+const read = path => readFileSync(path,'utf8');
+test('panel-only actual next with project grant, protected writes, old run and fallback',async t=>{
+  const b=await pairBench(t,release,{legacy:true,configure(cfg){
+    cfg.nightly={enabled:false};
+    cfg.evening={enabled:false};
+    cfg.projects[1].evening={enabled:false};
+    cfg.desktop={acl:[{subject:'guest',role:'viewer',projectDir:cfg.projectDir}]};
+  }});
+  b.io.environment=()=>assert.fail('unexpected environment request');
+  const original=read(b.config), initial=b.state();
+  const {planId,runId}=b, {projectId}=await b.request('plan?'+new URLSearchParams({planId}));
+  const card='results?'+new URLSearchParams({projectId,planId});
+  const run='run-chat?'+new URLSearchParams({projectId,runId});
+  const history='worker-history?'+new URLSearchParams({runId,
+    from:new Date(Date.parse(initial.runs[runId].startedAt)-1000).toISOString(),
+    to:new Date(Date.parse(initial.runs[runId].finishedAt)+1000).toISOString()});
+  const checkState=()=>{
+    assert.ok(read(b.config)===original,'config byte comparison');
+    for(const key of ['queue','plans','runs','paused','pauseAfterTask','nightly','evening','decisions'])
+      assert.deepEqual(b.state()[key],initial[key],key);
+  };
+  const {chromium}=await import('playwright-core');
+  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--disable-background-networking']});
+  t.after(()=>browser.close());
+  const capture=async key=>{
+    const base=b.proxy.origin+'/pult/';
+    for(const [width,height] of [[1440,900],[390,844]]){
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,extraHTTPHeaders:{authorization:b.proxy.authorization}});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.name));
+      await page.route('**/*',route=>route.request().url().startsWith(base) && route.request().method()==='GET'?route.continue():route.abort());
+      const ready=page.waitForResponse(r=>r.url().startsWith(base+'api/overview') && r.ok());
+      const res=await page.goto(base);
+      assert.ok(res.ok() && (await res.body()).equals(readFileSync(join(b.dir,key,'web/index.html'))));
+      await ready;
+      await page.waitForFunction(()=>document.querySelector('#overview-summary')?.innerText && !document.querySelector('#overview-summary').innerText.includes('Загружаю'));
+      await page.evaluate(()=>document.fonts.ready);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:'docs/evidence/2026-12-25-panel-only-task3/access/'+key+'-'+width+'.png',animations:'disabled'});
+      assert.deepEqual(errors,[]);
+      await page.close();
+      t.diagnostic(key+' '+width+' verified page bytes, layout and access');
+    }
+  };
+  await capture('previous');
+  const applied=await b.advance();
+  assert.equal(applied.phase,'applied');
+  const m=JSON.parse(read(join(b.dir,'manifest.json')));
+  const ref=JSON.parse(read('state-t/preflight.out').trim().split('\n').at(-2));
+  assert.equal(m.fixture,false);
+  assert.equal(m.version,ref.version);
+  assert.deepEqual(m.versions,ref.versions);
+  assert.equal((await b.inspect()).active,ref.versions.next);
+  checkState();
+  await capture('next');
+  const {proxy}=b;
+  assert.equal(proxy.origin,b.cfg.systemCurator.proxyOrigin);
+  const mismatch=await fetch(proxy.origin+'/pult/api/'+history,{headers:{
+    authorization:proxy.authorization,origin:'http://127.0.0.1:1'}});
+  assert.equal(mismatch.status,403);
+  assert.equal((await mismatch.json()).error,'Недопустимый источник запроса');
+  t.diagnostic('owner rejected with mismatched Origin and Host, 403');
+  const get=async (route,who,status=200,body)=>{
+    const auth={owner:proxy.authorization,viewer:proxy.guestAuthorization,anonymous:''}[who];
+    const res=await fetch(proxy.origin+'/pult/api/'+route,{headers:{authorization:auth,
+      'x-pult-user':'owner',origin:b.cfg.systemCurator.proxyOrigin,'content-type':'application/json'},
+      ...(body && {method:'POST',body:JSON.stringify(body)})});
+    assert.equal(res.status,status,who+' '+route.split('?')[0]+' '+res.status);
+    if(res.ok) return res.json();
+    await res.arrayBuffer();
+  };
+  for (const route of ['overview','workers','plan?'+new URLSearchParams({planId}),'chats',run,history,card]){
+    await get(route,'anonymous',401);
+    const owner=await get(route,'owner'), viewer=await get(route,'viewer');
+    if(route==='overview'){
+      assert.ok(owner.systemCurator?.recoveryEnabled);
+      assert.ok(!viewer.systemCurator);
+    }
+    if(route===run){
+      assert.equal(viewer.run.runId,runId);
+      assert.ok(owner.run.links.journal);
+      assert.ok(!viewer.run.links && !viewer.chatId);
+      await get(owner.run.links.journal.slice(4),'viewer',403);
+      await get('run-chat','viewer',403,{projectId,runId});
+    }
+    if(route===history){
+      for(const row of [owner,viewer]){
+        assert.equal(row.total,1);
+        assert.equal(row.attempts[0].runId,runId);
+        assert.equal(row.attempts[0].workerNumber,null);
+      }
+      assert.ok(!viewer.attempts[0].links.journal);
+    }
+    if(route===card){
+      assert.equal(viewer.ref.resultVersion,owner.ref.resultVersion);
+      assert.equal(viewer.canAccept,false);
+      assert.equal(viewer.canDiscuss,false);
+      for(const path of ['results/accept','results/discuss']){
+        await get(path,'anonymous',401,owner.ref);
+        await get(path,'viewer',403,owner.ref);
+      }
+    }
+    t.diagnostic(route.split('?')[0]+' owner 200 / project viewer 200 / anonymous 401');
+  }
+  for(const path of ['system-curator/journal','decisions']) await get(path,'viewer',403);
+  checkState();
+  release.rollback(b.dir,b.cfg);
+  assert.equal((await b.advance()).phase,'rolled-back');
+  assert.equal((await b.inspect()).active,ref.versions.fallback);
+  checkState();
+  await capture('fallback');
+  t.diagnostic('viewer denied journal, run creation, accept, discuss, curator and decisions. Config bytes, schedules, queue, plans and runs unchanged on next and fallback');
+});
+
+--- state-t/bundle.mjs ---
+import {readFileSync,mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import * as p from '../scripts/panel-only-release.mjs';
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs';
+const m=p.manifest();
+const ref=JSON.parse(readFileSync('state-t/preflight.out','utf8').trim().split('\n').at(-2));
+assert.equal(m.version,ref.version);
+assert.equal(Object.keys(m.inputs).length,139);
+const home=mkdtempSync(tmpdir()+'/bundle-');
+const dir=join(home,'release');
+const b=p.build(dir,p.previousFixture(home),m);
+assert.equal(b.fixture,false);
+assert.deepEqual(b.versions,ref.versions);
+for(const key of ['previous','next','fallback']){
+ p.verify(dir,b,key);
+ assert.equal(digest(join(dir,key)),ref.versions[key]);
+}
+const files=fileHashes(join(dir,'next'));
+const tracked=execFileSync('git',['ls-files','--','web','lib'],{encoding:'utf8'}).trim().split('\n');
+for(const name of tracked) assert.ok(m.inputs[name]);
+for(const [file,hash] of Object.entries(m.inputs)){
+ const source=createHash('sha256').update(readFileSync(file)).digest('hex');
+ assert.equal(source,hash,file);
+ assert.ok(files[file]===(m.preserved[file]??source),file);
+}
+console.log(m.version,'fixture=false');
+console.log('139 public inputs checked including',tracked.length,'web/lib files, 4 owner overrides verified');
+console.log('all next/web assets match the source used by Chromium');
+console.log(b.versions);
+for(const [file,h] of Object.entries(m.inputs)) console.log(h,'',file);
+
+--- state-t/target ---
+set -eu
+out="$PWD/docs/evidence/2026-12-25-panel-only-task3"
+bash state-t/source | cmp "$out/final-inputs.log" -
+bash state-t/go curator node --test --test-name-pattern='^(real Caddy protects the packaged panel during installation and after rollback|same release client checks both packages across synchronous Caddy reload|receipt keeps the first failed challenge and separate rollback error without secrets or retries|receipt identifies a body read failure after successful response headers|both probes reject a missing challenge or redirect before sending credentials)$' test/system-curator-release.test.mjs
+bash state-t/go inventory-final node state-t/probe.mjs
+bash state-t/go preflight node scripts/panel-only-release.mjs preflight --isolated
+bash state-t/go bundle node state-t/bundle.mjs
+bash state-t/go roles node --test state-t/roles-one.mjs
+bash state-t/go legacy env PANEL_UPDATE_SCREENSHOTS="$out/panel" node --test --test-name-pattern="$(cat state-t/required.regex)" test/panel-update-release.test.mjs test/nightly-release.test.mjs
+bash state-t/go transport node --test test/chat-steer-transport.test.mjs test/web-markdown.test.mjs
+bash state-t/go api node --test test/chat-steer-api.test.mjs test/chat-scope.test.mjs test/chat-branch.test.mjs test/web-chat.test.mjs
+bash state-t/go chatUI node --test test/chat-steer-ui.test.mjs test/unified-chat.test.mjs test/web-markdown.test.mjs
+bash state-t/go chat env CHAT_FLOW_SCREENS="$out/chat" node --test test/chat-steer-e2e.test.mjs
+bash state-t/source | cmp "$out/final-inputs.log" -
+
+--- state-t/required.regex ---
+^(fresh\ install\ waits\ for\ chats,\ repeated\ advance\ is\ idempotent\ and\ rollback\ preserves\ queue|forced\ failed\ readiness\ restores\ both\ original\ processes\ and\ exact\ config|both\ legacy\ builds\ reject\ the\ exact\ installed\ tree\ at\ autopilot\.mjs|pinned\ installation\ and\ merged\ Git\ sources\ produce\ a\ repeatable,\ executable\ service\ pair|fallback\ never\ assigns\ automatic\ nightly\ steps\ as\ ordinary\ work|panel\ waits\ for\ a\ running\ nightly\ check\ without\ blocking\ other\ assignments|real\ packaged\ CLI,\ web,\ dispatcher\ and\ protected\ owner\ socket\ run\ on\ the\ historical\ snapshot|busy\ legacy\ chat\ drains\ before\ blocking,\ retries\ and\ two\ questions\ survive\ manual\ rollback|switch\ restores\ the\ previous\ pair\ and\ records\ an\ independent\ receipt\ after\ partial|switch\ restores\ the\ previous\ pair\ and\ records\ an\ independent\ receipt\ after\ denied|packaged\ panel\ shows\ the\ ninth\ plan\ and\ keeps\ the\ first\ eight\ under\ completed)$
+
+--- state-t/adjacent ---
+set -eu
+bash state-t/go adjacent node --test --test-concurrency=2 --test-name-pattern="$(cat state-t/adjacent.regex)" test/{panel-update-release,nightly-release,worker-history-release,result-acceptance-release,run-chat-release,control-access}.test.mjs
+
+--- state-t/adjacent.regex ---
+^(?:empty\ startup\ creates\ one\ private\ snapshot,\ repeated\ migration\ preserves\ it|additive\ migration,\ interrupted\ publish,\ replay,\ rename\ and\ offline\ restore\ keep\ old\ data\ intact|Caddy\ /pult/\ restricts\ both\ control\ routes,\ GET\ is\ pure\ and\ only\ one\ writer\ wins|control\ routes\ reject\ symlink\ substitutions,\ including\ after\ a\ valid\ write|Caddy\ protects\ curator\ settings,\ freezes\ the\ series\ and\ serializes\ owner\ actions|План\ и\ ручной\ шаг\ ·\ права,\ версия,\ чистое\ чтение\ и\ изоляция\ обсуждения\ и\ материалов|Гость\ защищённого\ пульта\ не\ отмечает\ ручной\ шаг\ старым\ адресом|Старая\ очередь\ сохраняет\ номера\ для\ команд\ и\ не\ выдаёт\ подсказки\ запуска|nightly\ release\ requires\ its\ own\ operator\ proof\ and\ complete\ profile\ configuration|fresh\ install\ waits\ for\ chats,\ repeated\ advance\ is\ idempotent\ and\ rollback\ preserves\ queue|forced\ failed\ readiness\ restores\ both\ original\ processes\ and\ exact\ config|return\ protects\ grouped\ plans\ from\ a\ dispatcher\ unaware\ of\ automatic\ steps|return\ waits\ for\ pending\ grouped\ intake\ before\ switching\ to\ the\ old\ dispatcher|only\ reviewed\ panel\ Task\ 5\ receives\ one\ handoff,\ status\ recovers\ a\ lost\ reply|pair\ CLI\ rejects\ unknown\ modes,\ extra\ arguments\ and\ unregistered\ plans\ without\ a\ readiness\ marker|operator\ rejects\ dirty\ assignment,\ changed\ source,\ index\ and\ owner\ snapshot\ before\ transfer|delivery\ requires\ the\ sole\ planner\ commit,\ exact\ remote\ tip\ and\ unchanged\ owner\ files|both\ unit\ overrides\ target\ the\ same\ sealed\ tree\ and\ reject\ a\ foreign\ drop\-in\ before\ writing|only\ the\ registered\ planner\ Task\ 8\ can\ use\ the\ separate\ result\ release|pinned\ panel\-update\ inputs,\ dispatcher\ and\ result\ routes\ form\ a\ single\ verified\ package|snapshot\ supports\ first\ use,\ detects\ lost\ events,\ corrupt\ history\ and\ unsafe\ files|snapshot\ detects\ a\ removed\ manual\ task\ even\ when\ the\ plan\ remains\ registered|lost\ reply\ requires\ status\ and\ delivery\ requires\ a\ proved\ commit\ at\ the\ registered\ destination|status\ refuses\ a\ mixed\ predecessor\ without\ writing\ a\ receipt|unconfirmed\ delivery\ refuses\ the\ switch\ before\ stopping\ either\ service|restart\ and\ requested\ return\ keep\ new\ acceptance,\ report,\ discussion,\ queued\ chat,\ answer\ and\ manual\ ticks|failed\ probe\ of\ anonymous\ result\ access\ after\ the\ switch\ rolls\ back\ once\ and\ keeps\ existing\ events|drains\ tasks\ and\ chats,\ probes\ the\ correct\ run,\ preserves\ links\ and\ uploads\ on\ manual\ return\ without\ redelivery|failure\ between\ service\ starts\ restores\ the\ guarded\ pair\ once\ and\ preserves\ receipts|backup\ preserves\ CPU\ minutes,\ run\ log\ and\ slot\ changes,\ rejects\ loss\ and\ unsafe\ links|legacy\ update,\ busy\ worker,\ new\ run\ and\ manual\ rollback\ preserve\ both\ journals\ and\ owner\ pauses|startup\ failure\ after\ web\ start\ restores\ the\ guarded\ pair\ without\ losing\ the\ log\ or\ CPU\ archive|release\ rejects\ a\ rewritten\ event\ journal\ even\ when\ runs\ and\ queue\ match)$
+
+--- state-t/ready.mjs ---
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {tmpdir} from 'node:os'
+assert.equal(tmpdir(),'/var/tmp')
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:false})
+try{
+ const page=await browser.newPage()
+ await page.setContent('<button>Ready</button>')
+ await page.getByText('Ready').click()
+ console.log('X11 and Chromium ready',browser.version())
+}finally{await browser.close()}
+execFileSync('caddy',['version'])
+console.log('Caddy ready, checked display, isolated loopback and source hashes')
+
+--- state-t/pending.regex ---
+^(?:only\ the\ registered\ planner\ Task\ 8\ can\ use\ the\ separate\ result\ release|pinned\ panel\-update\ inputs,\ dispatcher\ and\ result\ routes\ form\ a\ single\ verified\ package|snapshot\ supports\ first\ use,\ detects\ lost\ events,\ corrupt\ history\ and\ unsafe\ files|snapshot\ detects\ a\ removed\ manual\ task\ even\ when\ the\ plan\ remains\ registered|lost\ reply\ requires\ status\ and\ delivery\ requires\ a\ proved\ commit\ at\ the\ registered\ destination|status\ refuses\ a\ mixed\ predecessor\ without\ writing\ a\ receipt|unconfirmed\ delivery\ refuses\ the\ switch\ before\ stopping\ either\ service|restart\ and\ requested\ return\ keep\ new\ acceptance,\ report,\ discussion,\ queued\ chat,\ answer\ and\ manual\ ticks|failed\ probe\ of\ anonymous\ result\ access\ after\ the\ switch\ rolls\ back\ once\ and\ keeps\ existing\ events|drains\ tasks\ and\ chats,\ probes\ the\ correct\ run,\ preserves\ links\ and\ uploads\ on\ manual\ return\ without\ redelivery|failure\ between\ service\ starts\ restores\ the\ guarded\ pair\ once\ and\ preserves\ receipts|backup\ preserves\ CPU\ minutes,\ run\ log\ and\ slot\ changes,\ rejects\ loss\ and\ unsafe\ links|legacy\ update,\ busy\ worker,\ new\ run\ and\ manual\ rollback\ preserve\ both\ journals\ and\ owner\ pauses|startup\ failure\ after\ web\ start\ restores\ the\ guarded\ pair\ without\ losing\ the\ log\ or\ CPU\ archive|release\ rejects\ a\ rewritten\ event\ journal\ even\ when\ runs\ and\ queue\ match)$
+
+--- state-t/retry ---
+set -eu
+bash state-t/go pending node --test --test-concurrency=2 --test-name-pattern="$(cat state-t/pending.regex)" test/{worker-history-release,result-acceptance-release,run-chat-release}.test.mjs
+python3 - <<'PY'
+from pathlib import Path
+import re,json
+def names(text):return re.findall('^ok [0-9]+ - (.+)$',text,re.M)
+old=''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-panel-only-task1/adjacent.log').read_bytes().splitlines())
+s=Path('state-t/pending.out').read_text()
+assert names(old)[18:]==names(s) and '# pass 15\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in s
+PY
+bash state-t/go adjacent-final node --test --test-concurrency=2 --test-name-pattern="$(cat state-t/adjacent.regex)" test/{panel-update-release,nightly-release,worker-history-release,result-acceptance-release,run-chat-release,control-access}.test.mjs
+bash state-t/go targets python3 state-t/targets-final.py
+
+--- state-t/targets-final.py ---
+from pathlib import Path
+from collections import Counter
+import json,re,hashlib
+def read(name):return Path('state-t/'+name+'.out').read_text()
+def log(name):return ''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-'+name+'.log').read_bytes().splitlines())
+def names(text):return Counter(re.findall('^ *ok [0-9]+ - (.+)$',text,re.M))
+def inputs(text):return re.findall('^[0-9a-f]{64}  -$',text,re.M)
+old=log('combined-task3/retry/logs/full2')
+new=log('panel-only-task2/pair')
+expected=names(old)+names(new)+names(read('page-final'))
+assert expected.total()==2393
+pin=inputs(read('page-final'))
+assert len(pin)==2
+for label,n in dict(pair=24,curator=5,preflight=0,bundle=0,roles=1,legacy=11,transport=72,api=75,chatUI=69,chat=14,**{'inventory-final':0,'page-final':1}).items():
+    s=read(label)
+    assert s.endswith('exit=0\n') and inputs(s)==pin,label
+    if n:
+        assert names(s).total()==n and f'# pass {n}\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in s,label
+        if label!='roles':assert names(s)<=expected,label
+        if label=='pair':assert names(s)==names(read('early'))+names(read('page-final'))
+        elif label not in ('page-final','curator'):assert names(s)==names(log('panel-only-task2/'+('roles-one' if label=='roles' else label)))
+    print(label,n,'checked')
+def hashes(text):return {file:h for h,file in re.findall('^([a-f0-9]{64})  (\S+)$',text,re.M) if file!='-' and not file.startswith('state-t/')}
+before=hashes(log('panel-only-task2/bundle'))
+after=hashes(read('bundle'))
+assert len(before)==139 and before.keys()==after.keys()
+changed=sorted(f for f,h in before.items() if h!=after[f])
+assert changed==['scripts/'+f+'.mjs' for f in ('direct-package','panel-only-release','service-pair','system-curator-release')]
+print('Changed build inputs',changed)
+phase=json.loads(read('preflight').strip().splitlines()[-2])
+assert phase['phase']=='ready' and phase['fixture']==False
+assert phase['versionFrom']=='6112c3c72aa5ca9304154ff4f312a5026b0b2bf4'
+pair=json.loads(next(s[2:] for s in read('pair').splitlines() if s.startswith('# {"version":') and '"fixture":false' in s))
+assert phase['versions']==pair['versions'] and phase['version']==pair['version']
+assert phase['previous']==phase['versions']['previous']
+print(phase)
+adj=read('adjacent-final')
+assert names(adj)==names(log('panel-only-task1/adjacent')) and names(adj).total()==33
+assert inputs(adj)==pin and adj.endswith('exit=0\n') and '# pass 33\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in adj
+print('Adjacent 33 names, counts and inputs verified')
+
+--- state-t/audit.py ---
+from pathlib import Path
+from collections import Counter
+import json,re,hashlib
+def read(name):return Path('state-t/'+name+'.out').read_text()
+def log(name):return ''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-'+name+'.log').read_bytes().splitlines())
+def names(text):return Counter(re.findall('^ *ok [0-9]+ - (.+)$',text,re.M))
+def inputs(text):return re.findall('^[0-9a-f]{64}  -$',text,re.M)
+old=log('combined-task3/retry/logs/full2')
+new=log('panel-only-task2/pair')
+expected=names(old)+names(new)+names(read('page-final'))
+assert expected.total()==2393
+pin=inputs(read('page-final'))
+assert len(pin)==2
+for label,n in dict(pair=24,curator=5,preflight=0,bundle=0,roles=1,legacy=11,transport=72,api=75,chatUI=69,chat=14,**{'inventory-final':0,'page-final':1}).items():
+    s=read(label)
+    assert s.endswith('exit=0\n') and inputs(s)==pin,label
+    if n:
+        assert names(s).total()==n and f'# pass {n}\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in s,label
+        if label!='roles':assert names(s)<=expected,label
+        if label=='pair':assert names(s)==names(read('early'))+names(read('page-final'))
+        elif label not in ('page-final','curator'):assert names(s)==names(log('panel-only-task2/'+('roles-one' if label=='roles' else label)))
+    print(label,n,'checked')
+def hashes(text):
+    entries=re.findall(r'^([a-f0-9]{64})  (\S+)$',text.split('command: ',1)[1],re.M)
+    assert len(entries)==139
+    return {file:h for h,file in entries}
+before=hashes(log('panel-only-task2/bundle'))
+after=hashes(read('bundle'))
+assert len(before)==139 and before.keys()==after.keys()
+changed=sorted(f for f,h in before.items() if h!=after[f])
+assert changed==['scripts/'+f+'.mjs' for f in ('direct-package','panel-only-release','service-pair','system-curator-release')]
+print('Changed build inputs',changed)
+phase=json.loads(read('preflight').strip().splitlines()[-2])
+assert phase['phase']=='ready' and phase['fixture']==False
+assert phase['versionFrom']=='6112c3c72aa5ca9304154ff4f312a5026b0b2bf4'
+pair=json.loads(next(s[2:] for s in read('pair').splitlines() if s.startswith('# {"version":') and '"fixture":false' in s))
+assert phase['versions']==pair['versions'] and phase['version']==pair['version']
+assert phase['previous']==phase['versions']['previous']
+print(phase)
+adj=read('adjacent-final')
+assert names(adj)==names(log('panel-only-task1/adjacent')) and names(adj).total()==33
+assert inputs(adj)==pin and adj.endswith('exit=0\n') and '# pass 33\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in adj
+print('Adjacent 33 names, counts and inputs verified')
+
+--- state-t/full ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+bash state-t/source | cmp "$d/final-inputs.log" -
+sha256sum --quiet -c "$d/review.sha256.log"
+bash state-t/go diff git diff --check
+bash state-t/go full env TMPDIR=/var/tmp TZ=UTC npm test
+bash state-t/source | cmp "$d/final-inputs.log" -
+sha256sum --quiet -c "$d/review.sha256.log"
+bash state-t/go coverage python3 state-t/coverage-final.py full
+
+--- state-t/rehearse ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+for name in run-chat worker-history result-acceptance nightly combined panel-only; do
+  bash state-t/source | cmp "$d/final-inputs.log" -
+  sha256sum --quiet -c "$d/review.sha256.log"
+  case $name in
+  run-chat) label='чата запуска';;
+  worker-history) label='истории исполнителей';;
+  result-acceptance) label='приёмки результата';;
+  nightly) label='ночного режима без включения расписаний на сервере';;
+  combined) label='общей версии без передачи оператору';;
+  panel-only) label='отдельного обновления Пульта и возврата двух служб';;
+  esac
+  bash state-t/go "$name" node "scripts/$name-release.mjs" rehearse --isolated
+done
+bash state-t/source | cmp "$d/final-inputs.log" -
+sha256sum --quiet -c "$d/review.sha256.log"
+bash state-t/go packages node state-t/package-audit.mjs full
+
+--- state-t/package-audit.mjs ---
+import assert from 'node:assert/strict'
+import {readFileSync as read} from 'node:fs'
+import {countSuite} from '../lib/nightly-runner.mjs'
+const raw=name=>read('state-t/'+name+'.out','utf8')
+const prior=path=>read('docs/evidence/2026-12-25-'+path+'.log','utf8').trimEnd().split('\n').map(s=>JSON.parse(s)).join('')
+const inputs=s=>s.match(/^([a-f0-9]{64}  -\n){2}/m)[0]
+const names=s=>Array.from(s.matchAll(/^ *ok \d+ - (.+)$/gm),m=>m[1]).sort()
+const full=raw(process.argv[2])
+const info=s=>JSON.parse(s.trim().split('\n').at(-2))
+assert(full.endsWith('exit=0\n'))
+assert.equal(countSuite('tap',full.slice(full.indexOf('TAP version 13'),full.lastIndexOf('exit='))),2393)
+const ready=info(raw('preflight'))
+const before=info(prior('panel-only-task2/preflight'))
+assert.equal(ready.previous,before.previous)
+assert.equal(ready.versionFrom,before.versionFrom)
+assert.equal(ready.versions.fallback,before.versions.fallback)
+assert.notEqual(ready.versions.next,before.versions.next)
+assert.notEqual(ready.version,before.version)
+for(const [name,n] of Object.entries({'run-chat':6,'worker-history':8,'result-acceptance':9,nightly:5,combined:15,preflight:0,'panel-only':9})){
+ const data=raw(name)
+ assert(data.endsWith('exit=0\n'))
+ assert.equal(inputs(data),inputs(full))
+ const pkg=info(data)
+ const script=name==='preflight'?'panel-only':name
+ const spec=(await import('../scripts/'+script+'-release.mjs')).manifest()
+ assert.equal(pkg.version,spec.version)
+ assert.equal(pkg.versions.previous,spec.previous)
+ if(name!=='nightly'){
+  assert.equal(pkg.fixture,false)
+  assert.equal(pkg.previous,spec.previous)
+  assert.match(pkg.versions.fallback,/^[a-f0-9]{64}$/)
+ }else assert.equal(pkg.count,Object.keys(spec.inputs).length)
+ if(!['run-chat','nightly'].includes(name))assert.equal(pkg.versionFrom,spec.versionFrom)
+ assert.match(pkg.versions.next,/^[a-f0-9]{64}$/)
+ assert.notEqual(pkg.versions.next,spec.previous)
+ assert.equal(pkg.phase,n?'rehearsed':'ready')
+ if(script==='panel-only')assert.deepEqual({...pkg,phase:'ready'},ready)
+ if(n){
+  assert.equal(countSuite('tap',data.slice(data.indexOf('TAP version 13'),data.lastIndexOf('\n{'))),n)
+  const ref=script==='panel-only'?prior('panel-only-task2/pair')+raw('page-final'):prior('combined-task3/retry/logs/'+name)
+  assert.deepEqual(names(data),names(ref))
+  const pool=names(full)
+  assert.equal(names(data).length,n)
+  for(const test of names(data)){
+    const index=pool.indexOf(test)
+    assert(index>=0,test)
+    pool.splice(index,1)
+  }
+ }
+ console.log(name,n,'verified',Object.keys(spec.inputs).length,'inputs',JSON.stringify(pkg))
+}
+
+--- state-t/failed.py ---
+exec(open('state-t/coverage-final.py').read().split("data=old if")[0])
+data=Path('state-t/full.out').read_text()
+failed=re.findall('^ *not ok [0-9]+ - (.+)$',data,re.M)
+assert len(failed)==2 and Counter(failed)+names(data)==expected
+assert '# tests 2393\n# suites 0\n# pass 2391\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n' in data
+Path('state-t/fail.regex').write_text('^(?:'+'|'.join(map(re.escape,failed))+')$\n')
+print(failed, '2393/2393 names accounted for')
+
+--- state-t/fail.regex ---
+^(?:назначение\ первым\ заняло\ проект,\ свободный\ проект\ отвечает\ без\ вкладки,\ затем\ FIFO\ даже\ на\ паузе|перенос\ открытого\ меню\ возвращает\ фокус\ на\ новую\ кнопку\ настроек)$
+
+--- state-t/trace.py ---
+from pathlib import Path
+src=Path('test/unified-shell.test.mjs').read_text()
+a=src.index("test('перенос открытого меню")
+s=src[:src.index("test('1440×900")]+src[a:src.index("test('повторный переход",a)]
+s=s.replace("from './fixtures/","from '../test/fixtures/")
+s=s.replace("  await page.goto(url);","""  await page.addInitScript(()=>{
+    window.events=[];
+    window.sample=tag=>events.push([tag,innerWidth,document.activeElement?.id,document.getElementById('menu')?.className,document.getElementById('menu')?.previousElementSibling?.id]);
+    for(const ev of ['resize','focusin','focusout']) window.addEventListener(ev,()=>sample(ev),true);
+    matchMedia('(min-width: 1120px)').addEventListener('change',()=>sample('media'));
+  });
+  await page.goto(url);
+  let misses=0;
+  for(let i=0;i<60;i++)""")
+s=s.replace("    await page.setViewportSize","    await page.evaluate(()=>{events.length=0;sample('start')});\n    await page.setViewportSize")
+s=s.replace("    assert.equal(await page.evaluate(() => document.activeElement.id), to);","""    const instant=await page.evaluate(()=>{sample('read');return document.activeElement.id});
+    if (instant!==to) {
+      misses++;
+      await page.waitForTimeout(120);
+      t.diagnostic(JSON.stringify(await page.evaluate(()=>{sample('settled');return events})));
+      assert.equal(await page.evaluate(() => document.activeElement.id), to);
+    }""")
+s=s.replace("  }\n});\n\n","  }\n  t.diagnostic('misses='+misses);\n});\n\n")
+Path('state-t/trace.mjs').write_text(s)
+
+--- state-t/focus.py ---
+from pathlib import Path
+src=Path('test/unified-shell.test.mjs').read_text()
+a=src.index("test('перенос открытого меню")
+s=src[:src.index("test('1440×900")]+src[a:src.index("test('повторный переход",a)]
+s=s.replace("from './fixtures/","from '../test/fixtures/")
+s=s.replace("    await page.setViewportSize","    await shot(page, 'open-'+from);\n    await page.setViewportSize").replace("    assert.equal(await page.locator('#' + to)","    await shot(page, 'focus-'+to);\n    assert.equal(await page.locator('#' + to)")
+s=s.replace("  assert.equal(await page.locator('#overview-settings').getAttribute","  await shot(page,'restored');\n  assert.equal(await page.locator('#overview-settings').getAttribute")
+Path('state-t/focus.mjs').write_text(s)
+
+--- state-t/queue-shell ---
+set -eu
+bash state-t/go queue-shell node --test test/chat-queue-runner.test.mjs test/unified-shell.test.mjs
+
+--- state-t/final-targets ---
+set -eu
+out="$PWD/docs/evidence/2026-12-25-panel-only-task3"
+bash state-t/source | cmp "$out/retry-inputs.log" -
+bash state-t/go focus env UNIFIED_SHELL_SCREENSHOTS="$out/retry/focus" node --test state-t/focus.mjs
+bash state-t/go pair2 node --test test/panel-only-release.test.mjs test/combined-release.test.mjs
+bash state-t/target2
+bash state-t/go map env OPENDESIGN_SHOTS="$out/retry/map" node --test test/opendesign-all-e2e.test.mjs
+bash state-t/source | cmp "$out/retry-inputs.log" -
+
+--- state-t/target2 ---
+set -eu
+out="$PWD/docs/evidence/2026-12-25-panel-only-task3"
+bash state-t/source | cmp "$out/retry-inputs.log" -
+bash state-t/go inventory2 node state-t/probe.mjs
+bash state-t/go preflight2 node scripts/panel-only-release.mjs preflight --isolated
+bash state-t/go bundle2 node state-t/bundle-next.mjs
+bash state-t/go roles2 node --test state-t/roles-next.mjs
+bash state-t/go legacy2 env PANEL_UPDATE_SCREENSHOTS="$out/retry/panel" node --test --test-name-pattern="$(cat state-t/required.regex)" test/panel-update-release.test.mjs test/nightly-release.test.mjs
+bash state-t/go transport2 node --test test/chat-steer-transport.test.mjs test/web-markdown.test.mjs
+bash state-t/go api2 node --test test/chat-steer-api.test.mjs test/chat-scope.test.mjs test/chat-branch.test.mjs test/web-chat.test.mjs
+bash state-t/go chatUI2 node --test test/chat-steer-ui.test.mjs test/unified-chat.test.mjs test/web-markdown.test.mjs
+bash state-t/go chat2 env CHAT_FLOW_SCREENS="$out/retry/chat" node --test test/chat-steer-e2e.test.mjs
+bash state-t/source | cmp "$out/retry-inputs.log" -
+
+--- state-t/roles-next.mjs ---
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { caddy } from '../test/fixtures/caddy.mjs';
+import { pairBench } from './pair.mjs';
+import * as release from '../scripts/panel-only-release.mjs';
+const read = path => readFileSync(path,'utf8');
+test('panel-only actual next with project grant, protected writes, old run and fallback',async t=>{
+  const b=await pairBench(t,release,{legacy:true,configure(cfg){
+    cfg.nightly={enabled:false};
+    cfg.evening={enabled:false};
+    cfg.projects[1].evening={enabled:false};
+    cfg.desktop={acl:[{subject:'guest',role:'viewer',projectDir:cfg.projectDir}]};
+  }});
+  b.io.environment=()=>assert.fail('unexpected environment request');
+  const original=read(b.config), initial=b.state();
+  const {planId,runId}=b, {projectId}=await b.request('plan?'+new URLSearchParams({planId}));
+  const card='results?'+new URLSearchParams({projectId,planId});
+  const run='run-chat?'+new URLSearchParams({projectId,runId});
+  const history='worker-history?'+new URLSearchParams({runId,
+    from:new Date(Date.parse(initial.runs[runId].startedAt)-1000).toISOString(),
+    to:new Date(Date.parse(initial.runs[runId].finishedAt)+1000).toISOString()});
+  const checkState=()=>{
+    assert.ok(read(b.config)===original,'config byte comparison');
+    for(const key of ['queue','plans','runs','paused','pauseAfterTask','nightly','evening','decisions'])
+      assert.deepEqual(b.state()[key],initial[key],key);
+  };
+  const {chromium}=await import('playwright-core');
+  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--disable-background-networking']});
+  t.after(()=>browser.close());
+  const capture=async key=>{
+    const base=b.proxy.origin+'/pult/';
+    for(const [width,height] of [[1440,900],[390,844]]){
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,extraHTTPHeaders:{authorization:b.proxy.authorization}});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.name));
+      await page.route('**/*',route=>route.request().url().startsWith(base) && route.request().method()==='GET'?route.continue():route.abort());
+      const ready=page.waitForResponse(r=>r.url().startsWith(base+'api/overview') && r.ok());
+      const res=await page.goto(base);
+      assert.ok(res.ok() && (await res.body()).equals(readFileSync(join(b.dir,key,'web/index.html'))));
+      await ready;
+      await page.waitForFunction(()=>document.querySelector('#overview-summary')?.innerText && !document.querySelector('#overview-summary').innerText.includes('Загружаю'));
+      await page.evaluate(()=>document.fonts.ready);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:'docs/evidence/2026-12-25-panel-only-task3/retry/access/'+key+'-'+width+'.png',animations:'disabled'});
+      assert.deepEqual(errors,[]);
+      await page.close();
+      t.diagnostic(key+' '+width+' verified page bytes, layout and access');
+    }
+  };
+  await capture('previous');
+  const applied=await b.advance();
+  assert.equal(applied.phase,'applied');
+  const m=JSON.parse(read(join(b.dir,'manifest.json')));
+  const ref=JSON.parse(read('state-t/preflight2.out').trim().split('\n').at(-2));
+  assert.equal(m.fixture,false);
+  assert.equal(m.version,ref.version);
+  assert.deepEqual(m.versions,ref.versions);
+  assert.equal((await b.inspect()).active,ref.versions.next);
+  checkState();
+  await capture('next');
+  const {proxy}=b;
+  assert.equal(proxy.origin,b.cfg.systemCurator.proxyOrigin);
+  const mismatch=await fetch(proxy.origin+'/pult/api/'+history,{headers:{
+    authorization:proxy.authorization,origin:'http://127.0.0.1:1'}});
+  assert.equal(mismatch.status,403);
+  assert.equal((await mismatch.json()).error,'Недопустимый источник запроса');
+  t.diagnostic('owner rejected with mismatched Origin and Host, 403');
+  const get=async (route,who,status=200,body)=>{
+    const auth={owner:proxy.authorization,viewer:proxy.guestAuthorization,anonymous:''}[who];
+    const res=await fetch(proxy.origin+'/pult/api/'+route,{headers:{authorization:auth,
+      'x-pult-user':'owner',origin:b.cfg.systemCurator.proxyOrigin,'content-type':'application/json'},
+      ...(body && {method:'POST',body:JSON.stringify(body)})});
+    assert.equal(res.status,status,who+' '+route.split('?')[0]+' '+res.status);
+    if(res.ok) return res.json();
+    await res.arrayBuffer();
+  };
+  for (const route of ['overview','workers','plan?'+new URLSearchParams({planId}),'chats',run,history,card]){
+    await get(route,'anonymous',401);
+    const owner=await get(route,'owner'), viewer=await get(route,'viewer');
+    if(route==='overview'){
+      assert.ok(owner.systemCurator?.recoveryEnabled);
+      assert.ok(!viewer.systemCurator);
+    }
+    if(route===run){
+      assert.equal(viewer.run.runId,runId);
+      assert.ok(owner.run.links.journal);
+      assert.ok(!viewer.run.links && !viewer.chatId);
+      await get(owner.run.links.journal.slice(4),'viewer',403);
+      await get('run-chat','viewer',403,{projectId,runId});
+    }
+    if(route===history){
+      for(const row of [owner,viewer]){
+        assert.equal(row.total,1);
+        assert.equal(row.attempts[0].runId,runId);
+        assert.equal(row.attempts[0].workerNumber,null);
+      }
+      assert.ok(!viewer.attempts[0].links.journal);
+    }
+    if(route===card){
+      assert.equal(viewer.ref.resultVersion,owner.ref.resultVersion);
+      assert.equal(viewer.canAccept,false);
+      assert.equal(viewer.canDiscuss,false);
+      for(const path of ['results/accept','results/discuss']){
+        await get(path,'anonymous',401,owner.ref);
+        await get(path,'viewer',403,owner.ref);
+      }
+    }
+    t.diagnostic(route.split('?')[0]+' owner 200 / project viewer 200 / anonymous 401');
+  }
+  for(const path of ['system-curator/journal','decisions']) await get(path,'viewer',403);
+  checkState();
+  release.rollback(b.dir,b.cfg);
+  assert.equal((await b.advance()).phase,'rolled-back');
+  assert.equal((await b.inspect()).active,ref.versions.fallback);
+  checkState();
+  await capture('fallback');
+  t.diagnostic('viewer denied journal, run creation, accept, discuss, curator and decisions. Config bytes, schedules, queue, plans and runs unchanged on next and fallback');
+});
+
+--- state-t/bundle-next.mjs ---
+import {readFileSync,mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import * as p from '../scripts/panel-only-release.mjs';
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs';
+const m=p.manifest();
+const ref=JSON.parse(readFileSync('state-t/preflight2.out','utf8').trim().split('\n').at(-2));
+assert.equal(m.version,ref.version);
+assert.equal(Object.keys(m.inputs).length,139);
+const home=mkdtempSync(tmpdir()+'/bundle-');
+const dir=join(home,'release');
+const b=p.build(dir,p.previousFixture(home),m);
+assert.equal(b.fixture,false);
+assert.deepEqual(b.versions,ref.versions);
+for(const key of ['previous','next','fallback']){
+ p.verify(dir,b,key);
+ assert.equal(digest(join(dir,key)),ref.versions[key]);
+}
+const files=fileHashes(join(dir,'next'));
+const tracked=execFileSync('git',['ls-files','--','web','lib'],{encoding:'utf8'}).trim().split('\n');
+for(const name of tracked) assert.ok(m.inputs[name]);
+for(const [file,hash] of Object.entries(m.inputs)){
+ const source=createHash('sha256').update(readFileSync(file)).digest('hex');
+ assert.equal(source,hash,file);
+ assert.ok(files[file]===(m.preserved[file]??source),file);
+}
+console.log(m.version,'fixture=false');
+console.log('139 public inputs checked including',tracked.length,'web/lib files, 4 owner overrides verified');
+console.log('all next/web assets match the source used by Chromium');
+console.log(b.versions);
+for(const [file,h] of Object.entries(m.inputs)) console.log(h,'',file);
+
+--- state-t/audit2.py ---
+from pathlib import Path
+import re,json,hashlib
+from collections import Counter
+def read(name):return Path('state-t/'+name+'.out').read_text()
+def inputs(text):return re.findall('^[0-9a-f]{64}  -$',text,re.M)
+def tests(text):return Counter(re.findall(r'^ *(?:not )?ok \d+ - (.+)$',text,re.M))
+full=tests(read('full'))
+assert full.total()==2393
+pin=inputs(read('inventory2'))
+assert len(pin)==2
+for name,n in {'inventory2':0,'both-green':2,'trace-green':1,'queue-shell':40,'focus':1,'pair2':24,'preflight2':0,'bundle2':0,'roles2':1,'legacy2':11,'transport2':72,'api2':75,'chatUI2':69,'chat2':14,'map':26}.items():
+    s=read(name)
+    assert inputs(s)==pin and s.endswith('exit=0\n'),name
+    if n:
+        assert tests(s).total()==n and f'# pass {n}\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in s,name
+        if name!='roles2':assert tests(s)<=full,name
+        if name.endswith('2'):assert tests(s)==tests(read(name[:-1])),name
+    print(name,n,'verified')
+assert tests(read('both-green'))==tests(read('both-red'))==tests(read('failed-only'))
+assert '# misses=0\n' in read('trace-green')
+def hashes(text):
+    entries=re.findall(r'^([a-f0-9]{64})  (\S+)$',text.split('command: ',1)[1],re.M)
+    assert len(entries)==139
+    return {file:h for h,file in entries}
+before=hashes(read('bundle'))
+after=hashes(read('bundle2'))
+assert len(before)==139 and before.keys()==after.keys()
+assert [f for f,h in before.items() if h!=after[f]]==['web/index.html']
+print('Only web/index.html changed in 139 inputs since first full suite')
+phase=json.loads(read('preflight2').strip().splitlines()[-2])
+prior=json.loads(read('preflight').strip().splitlines()[-2])
+assert phase['phase']=='ready' and phase['fixture']==False
+assert phase['versionFrom']==prior['versionFrom']=='6112c3c72aa5ca9304154ff4f312a5026b0b2bf4'
+pair=json.loads(next(s[2:] for s in read('pair2').splitlines() if s.startswith('# {"version":') and '"fixture":false' in s))
+assert phase['versions']==pair['versions'] and phase['version']==pair['version']
+assert phase['previous']==phase['versions']['previous']==prior['previous']
+assert phase['versions']['fallback']==prior['versions']['fallback']
+assert phase['version']!=prior['version'] and phase['versions']['next']!=prior['versions']['next']
+print(phase)
+d=Path('docs/evidence/2026-12-25-panel-only-task3/retry')
+seen=set()
+for line in Path('state-t/viewed2').read_text().splitlines():
+    h,f=line.split('  ')
+    assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h
+    seen.add(Path(f))
+assert len(seen)==116 and seen==set(d.rglob('*.png'))
+for group in ['map','panel','chat']:
+    old=d.parent.parent/'2026-12-25-panel-only-task2'/group
+    assert {p.name for p in (d/group).glob('*.png')}=={p.name for p in old.glob('*.png')}
+print('All 116 screenshots verified')
+
+--- state-t/coverage2.py ---
+from pathlib import Path
+from collections import Counter
+import json,re,sys
+def log(name):
+    return ''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-'+name+'.log').read_bytes().splitlines())
+def names(text):
+    return Counter(re.findall(r'^ *ok \d+ - (.+)$',text,re.M))
+old=log('combined-task3/retry/logs/full2')
+conditional=names(log('panel-only-task2/legacy'))
+new=names(log('panel-only-task2/pair'))
+assert len(conditional)==11 and len(new)==8 and conditional<=names(old)
+reg=names(Path('state-t/page-final.out').read_text())
+assert len(reg)==1 and reg.total()==1 and not reg&new
+new+=reg
+expected=names(old)+new
+assert expected.total()==2393
+data=old if sys.argv[1]=='old' else Path('state-t/'+sys.argv[1]+'.out').read_text()
+assert data.endswith('exit=0\n')
+actual=names(data)
+print('expected',expected.total(),'actual',actual.total(),flush=True)
+assert actual==expected,('missing',expected-actual,'unexpected',actual-expected)
+assert re.findall(r'^# (?:tests|pass|fail|cancelled|skipped|todo) (\d+)$',data,re.M)==['2393','2393','0','0','0','0']
+assert data.count('\nTAP version 13\n')==1 and not re.search(r'^ *not ok ',data,re.M)
+assert re.findall(r'^[0-9a-f]{64}  -$',data,re.M)==re.findall(r'^[0-9a-f]{64}  -$',Path('state-t/inventory2.out').read_text(),re.M)
+for label,tests in [('conditional',conditional),('panel-only',new)]:
+    for name in tests:print(label,name,actual[name])
+print('All test names and multiplicities match, no errors, cancellations, skips or TODO.')
+
+--- state-t/full2 ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+bash state-t/source | cmp "$d/retry-inputs.log" -
+sha256sum --quiet -c "$d/review2.sha256.log"
+bash state-t/go diff2 git diff --check
+bash state-t/go full2 env TMPDIR=/var/tmp TZ=UTC npm test
+bash state-t/source | cmp "$d/retry-inputs.log" -
+sha256sum --quiet -c "$d/review2.sha256.log"
+bash state-t/go coverage2 python3 state-t/coverage2.py full2
+
+--- state-t/rehearse2 ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+for name in run-chat worker-history result-acceptance nightly combined panel-only; do
+  bash state-t/source | cmp "$d/retry-inputs.log" -
+  sha256sum --quiet -c "$d/review2.sha256.log"
+  case $name in
+  run-chat) label='чата запуска';;
+  worker-history) label='истории исполнителей';;
+  result-acceptance) label='приёмки результата';;
+  nightly) label='ночного режима без включения расписаний на сервере';;
+  combined) label='общей версии без передачи оператору';;
+  panel-only) label='отдельного обновления Пульта и возврата двух служб';;
+  esac
+  bash state-t/go "$name" node "scripts/$name-release.mjs" rehearse --isolated
+done
+bash state-t/source | cmp "$d/retry-inputs.log" -
+sha256sum --quiet -c "$d/review2.sha256.log"
+bash state-t/go packages node state-t/packages2.mjs full2
+
+--- state-t/packages2.mjs ---
+import assert from 'node:assert/strict'
+import {readFileSync as read} from 'node:fs'
+import {countSuite} from '../lib/nightly-runner.mjs'
+const raw=name=>read('state-t/'+name+'.out','utf8')
+const prior=path=>read('docs/evidence/2026-12-25-'+path+'.log','utf8').trimEnd().split('\n').map(s=>JSON.parse(s)).join('')
+const inputs=s=>s.match(/^([a-f0-9]{64}  -\n){2}/m)[0]
+const names=s=>Array.from(s.matchAll(/^ *ok \d+ - (.+)$/gm),m=>m[1]).sort()
+const full=raw(process.argv[2])
+const info=s=>JSON.parse(s.trim().split('\n').at(-2))
+assert(full.endsWith('exit=0\n'))
+assert.equal(countSuite('tap',full.slice(full.indexOf('TAP version 13'),full.lastIndexOf('exit='))),2393)
+const ready=info(raw('preflight2'))
+const before=info(prior('panel-only-task2/preflight'))
+assert.equal(ready.previous,before.previous)
+assert.equal(ready.versionFrom,before.versionFrom)
+assert.equal(ready.versions.fallback,before.versions.fallback)
+assert.notEqual(ready.versions.next,before.versions.next)
+assert.notEqual(ready.version,before.version)
+for(const [name,n] of Object.entries({'run-chat':6,'worker-history':8,'result-acceptance':9,nightly:5,combined:15,preflight2:0,'panel-only':9})){
+ const data=raw(name)
+ assert(data.endsWith('exit=0\n'))
+ assert.equal(inputs(data),inputs(full))
+ const pkg=info(data)
+ const script=name==='preflight2'?'panel-only':name
+ const spec=(await import('../scripts/'+script+'-release.mjs')).manifest()
+ assert.equal(pkg.version,spec.version)
+ assert.equal(pkg.versions.previous,spec.previous)
+ if(name!=='nightly'){
+  assert.equal(pkg.fixture,false)
+  assert.equal(pkg.previous,spec.previous)
+  assert.match(pkg.versions.fallback,/^[a-f0-9]{64}$/)
+ }else assert.equal(pkg.count,Object.keys(spec.inputs).length)
+ if(!['run-chat','nightly'].includes(name))assert.equal(pkg.versionFrom,spec.versionFrom)
+ assert.match(pkg.versions.next,/^[a-f0-9]{64}$/)
+ assert.notEqual(pkg.versions.next,spec.previous)
+ assert.equal(pkg.phase,n?'rehearsed':'ready')
+ if(script==='panel-only')assert.deepEqual({...pkg,phase:'ready'},ready)
+ if(n){
+  assert.equal(countSuite('tap',data.slice(data.indexOf('TAP version 13'),data.lastIndexOf('\n{'))),n)
+  const ref=script==='panel-only'?prior('panel-only-task2/pair')+raw('page-final'):prior('combined-task3/retry/logs/'+name)
+  assert.deepEqual(names(data),names(ref))
+  const pool=names(full)
+  assert.equal(names(data).length,n)
+  for(const test of names(data)){
+    const index=pool.indexOf(test)
+    assert(index>=0,test)
+    pool.splice(index,1)
+  }
+ }
+ console.log(name,n,'verified',Object.keys(spec.inputs).length,'inputs',JSON.stringify(pkg))
+}
+
+--- state-t/failed2.py ---
+exec(open('state-t/coverage2.py').read().split("data=old if")[0])
+data=Path('state-t/full2.out').read_text()
+failed=re.findall('^ *not ok [0-9]+ - (.+)$',data,re.M)
+assert len(failed)==2 and Counter(failed)+names(data)==expected
+assert '# tests 2393\n# suites 0\n# pass 2391\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n' in data
+Path('state-t/fail2.regex').write_text('^(?:'+'|'.join(map(re.escape,failed))+')$\n')
+print(failed, '2393/2393 names accounted for')
+
+--- state-t/fail2.regex ---
+^(?:200\ KB\ renders\ under\ 200\ ms|История\ из\ Обзора\ ·\ периоды,\ фильтры,\ шкала,\ карточки\ и\ обновление)$
+
+--- state-t/perf.py ---
+from pathlib import Path
+src=Path("test/web-markdown.test.mjs").read_text()
+a=src.index("test('200 KB")
+b=src.index("test('pathological",a)
+src=src[:src.index("import { progress")]+src[a:b]
+src=src.replace("  const t0 = performance.now();","""  const ref = renderMarkdown(src);
+  const samples = [];
+  for(let i=0;i<10;i++){
+  const cpu = process.cpuUsage();
+  const t0 = performance.now();""").replace("  renderMarkdown(src);\n  const ms", "  const out = renderMarkdown(src);\n  const ms").replace("  assert.ok(ms < 200, `${ms} ms`);","""  const {user, system} = process.cpuUsage(cpu);
+  assert.equal(out,ref);
+  console.log('wall',ms.toFixed(2),'cpu',((user+system)/1000).toFixed(2));
+  samples.push(ms);
+  }
+  assert.ok(samples.every(ms=>ms<200));""")
+Path('state-t/perf.mjs').write_text(src)
+
+--- state-t/history.py ---
+from pathlib import Path
+src=Path('test/worker-history-ui.test.mjs').read_text()
+src=src.replace("  const count = requests.length;", "  await save('return-loading');\n  const count = requests.length;")
+src=src.replace("  assert.deepEqual(errors, []);", "  await save('return-loaded');\n  assert.deepEqual(errors, []);")
+Path("state-t/history.mjs").write_text(src)
+
+--- state-t/history-target ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+bash state-t/source | cmp "$d/third-inputs.log" -
+bash state-t/go history-files env WORKER_HISTORY_SCREENSHOTS="$PWD/$d/third/history" node --test test/web-markdown.test.mjs test/worker-history-ui.test.mjs
+bash state-t/go history-shot env WORKER_HISTORY_SCREENSHOTS="$PWD/$d/third/return" node --test state-t/history.mjs
+bash state-t/go perf3 node --test state-t/perf.mjs
+bash state-t/go overview3 node --test test/worker-history-e2e.test.mjs test/web-worker-history.test.mjs test/overview-navigation.test.mjs test/overview-resources.test.mjs test/overview-live.test.mjs test/unified-shell.test.mjs
+bash state-t/source | cmp "$d/third-inputs.log" -
+
+--- state-t/third-targets ---
+set -eu
+out="$PWD/docs/evidence/2026-12-25-panel-only-task3"
+bash state-t/source | cmp "$out/third-inputs.log" -
+bash state-t/go focus3 env UNIFIED_SHELL_SCREENSHOTS="$out/third/focus" node --test state-t/focus.mjs
+bash state-t/go pair3 node --test test/panel-only-release.test.mjs test/combined-release.test.mjs
+bash state-t/target3
+bash state-t/go map3 env OPENDESIGN_SHOTS="$out/third/map" node --test test/opendesign-all-e2e.test.mjs
+bash state-t/source | cmp "$out/third-inputs.log" -
+
+--- state-t/target3 ---
+set -eu
+out="$PWD/docs/evidence/2026-12-25-panel-only-task3"
+bash state-t/source | cmp "$out/third-inputs.log" -
+bash state-t/go inventory3 node state-t/probe.mjs
+bash state-t/go preflight3 node scripts/panel-only-release.mjs preflight --isolated
+bash state-t/go bundle3 node state-t/bundle-third.mjs
+bash state-t/go roles3 node --test state-t/roles-third.mjs
+bash state-t/go legacy3 env PANEL_UPDATE_SCREENSHOTS="$out/third/panel" node --test --test-name-pattern="$(cat state-t/required.regex)" test/panel-update-release.test.mjs test/nightly-release.test.mjs
+bash state-t/go transport3 node --test test/chat-steer-transport.test.mjs test/web-markdown.test.mjs
+bash state-t/go api3 node --test test/chat-steer-api.test.mjs test/chat-scope.test.mjs test/chat-branch.test.mjs test/web-chat.test.mjs
+bash state-t/go chatUI3 node --test test/chat-steer-ui.test.mjs test/unified-chat.test.mjs test/web-markdown.test.mjs
+bash state-t/go chat3 env CHAT_FLOW_SCREENS="$out/third/chat" node --test test/chat-steer-e2e.test.mjs
+bash state-t/source | cmp "$out/third-inputs.log" -
+
+--- state-t/roles-third.mjs ---
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { caddy } from '../test/fixtures/caddy.mjs';
+import { pairBench } from './pair.mjs';
+import * as release from '../scripts/panel-only-release.mjs';
+const read = path => readFileSync(path,'utf8');
+test('panel-only actual next with project grant, protected writes, old run and fallback',async t=>{
+  const b=await pairBench(t,release,{legacy:true,configure(cfg){
+    cfg.nightly={enabled:false};
+    cfg.evening={enabled:false};
+    cfg.projects[1].evening={enabled:false};
+    cfg.desktop={acl:[{subject:'guest',role:'viewer',projectDir:cfg.projectDir}]};
+  }});
+  b.io.environment=()=>assert.fail('unexpected environment request');
+  const original=read(b.config), initial=b.state();
+  const {planId,runId}=b, {projectId}=await b.request('plan?'+new URLSearchParams({planId}));
+  const card='results?'+new URLSearchParams({projectId,planId});
+  const run='run-chat?'+new URLSearchParams({projectId,runId});
+  const history='worker-history?'+new URLSearchParams({runId,
+    from:new Date(Date.parse(initial.runs[runId].startedAt)-1000).toISOString(),
+    to:new Date(Date.parse(initial.runs[runId].finishedAt)+1000).toISOString()});
+  const checkState=()=>{
+    assert.ok(read(b.config)===original,'config byte comparison');
+    for(const key of ['queue','plans','runs','paused','pauseAfterTask','nightly','evening','decisions'])
+      assert.deepEqual(b.state()[key],initial[key],key);
+  };
+  const {chromium}=await import('playwright-core');
+  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--disable-background-networking']});
+  t.after(()=>browser.close());
+  const capture=async key=>{
+    const base=b.proxy.origin+'/pult/';
+    for(const [width,height] of [[1440,900],[390,844]]){
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,extraHTTPHeaders:{authorization:b.proxy.authorization}});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.name));
+      await page.route('**/*',route=>route.request().url().startsWith(base) && route.request().method()==='GET'?route.continue():route.abort());
+      const ready=page.waitForResponse(r=>r.url().startsWith(base+'api/overview') && r.ok());
+      const res=await page.goto(base);
+      assert.ok(res.ok() && (await res.body()).equals(readFileSync(join(b.dir,key,'web/index.html'))));
+      await ready;
+      await page.waitForFunction(()=>document.querySelector('#overview-summary')?.innerText && !document.querySelector('#overview-summary').innerText.includes('Загружаю'));
+      await page.evaluate(()=>document.fonts.ready);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:'docs/evidence/2026-12-25-panel-only-task3/third/access/'+key+'-'+width+'.png',animations:'disabled'});
+      assert.deepEqual(errors,[]);
+      await page.close();
+      t.diagnostic(key+' '+width+' verified page bytes, layout and access');
+    }
+  };
+  await capture('previous');
+  const applied=await b.advance();
+  assert.equal(applied.phase,'applied');
+  const m=JSON.parse(read(join(b.dir,'manifest.json')));
+  const ref=JSON.parse(read('state-t/preflight3.out').trim().split('\n').at(-2));
+  assert.equal(m.fixture,false);
+  assert.equal(m.version,ref.version);
+  assert.deepEqual(m.versions,ref.versions);
+  assert.equal((await b.inspect()).active,ref.versions.next);
+  checkState();
+  await capture('next');
+  const {proxy}=b;
+  assert.equal(proxy.origin,b.cfg.systemCurator.proxyOrigin);
+  const mismatch=await fetch(proxy.origin+'/pult/api/'+history,{headers:{
+    authorization:proxy.authorization,origin:'http://127.0.0.1:1'}});
+  assert.equal(mismatch.status,403);
+  assert.equal((await mismatch.json()).error,'Недопустимый источник запроса');
+  t.diagnostic('owner rejected with mismatched Origin and Host, 403');
+  const get=async (route,who,status=200,body)=>{
+    const auth={owner:proxy.authorization,viewer:proxy.guestAuthorization,anonymous:''}[who];
+    const res=await fetch(proxy.origin+'/pult/api/'+route,{headers:{authorization:auth,
+      'x-pult-user':'owner',origin:b.cfg.systemCurator.proxyOrigin,'content-type':'application/json'},
+      ...(body && {method:'POST',body:JSON.stringify(body)})});
+    assert.equal(res.status,status,who+' '+route.split('?')[0]+' '+res.status);
+    if(res.ok) return res.json();
+    await res.arrayBuffer();
+  };
+  for (const route of ['overview','workers','plan?'+new URLSearchParams({planId}),'chats',run,history,card]){
+    await get(route,'anonymous',401);
+    const owner=await get(route,'owner'), viewer=await get(route,'viewer');
+    if(route==='overview'){
+      assert.ok(owner.systemCurator?.recoveryEnabled);
+      assert.ok(!viewer.systemCurator);
+    }
+    if(route===run){
+      assert.equal(viewer.run.runId,runId);
+      assert.ok(owner.run.links.journal);
+      assert.ok(!viewer.run.links && !viewer.chatId);
+      await get(owner.run.links.journal.slice(4),'viewer',403);
+      await get('run-chat','viewer',403,{projectId,runId});
+    }
+    if(route===history){
+      for(const row of [owner,viewer]){
+        assert.equal(row.total,1);
+        assert.equal(row.attempts[0].runId,runId);
+        assert.equal(row.attempts[0].workerNumber,null);
+      }
+      assert.ok(!viewer.attempts[0].links.journal);
+    }
+    if(route===card){
+      assert.equal(viewer.ref.resultVersion,owner.ref.resultVersion);
+      assert.equal(viewer.canAccept,false);
+      assert.equal(viewer.canDiscuss,false);
+      for(const path of ['results/accept','results/discuss']){
+        await get(path,'anonymous',401,owner.ref);
+        await get(path,'viewer',403,owner.ref);
+      }
+    }
+    t.diagnostic(route.split('?')[0]+' owner 200 / project viewer 200 / anonymous 401');
+  }
+  for(const path of ['system-curator/journal','decisions']) await get(path,'viewer',403);
+  checkState();
+  release.rollback(b.dir,b.cfg);
+  assert.equal((await b.advance()).phase,'rolled-back');
+  assert.equal((await b.inspect()).active,ref.versions.fallback);
+  checkState();
+  await capture('fallback');
+  t.diagnostic('viewer denied journal, run creation, accept, discuss, curator and decisions. Config bytes, schedules, queue, plans and runs unchanged on next and fallback');
+});
+
+--- state-t/bundle-third.mjs ---
+import {readFileSync,mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import * as p from '../scripts/panel-only-release.mjs';
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs';
+const m=p.manifest();
+const ref=JSON.parse(readFileSync('state-t/preflight3.out','utf8').trim().split('\n').at(-2));
+assert.equal(m.version,ref.version);
+assert.equal(Object.keys(m.inputs).length,139);
+const home=mkdtempSync(tmpdir()+'/bundle-');
+const dir=join(home,'release');
+const b=p.build(dir,p.previousFixture(home),m);
+assert.equal(b.fixture,false);
+assert.deepEqual(b.versions,ref.versions);
+for(const key of ['previous','next','fallback']){
+ p.verify(dir,b,key);
+ assert.equal(digest(join(dir,key)),ref.versions[key]);
+}
+const files=fileHashes(join(dir,'next'));
+const tracked=execFileSync('git',['ls-files','--','web','lib'],{encoding:'utf8'}).trim().split('\n');
+for(const name of tracked) assert.ok(m.inputs[name]);
+for(const [file,hash] of Object.entries(m.inputs)){
+ const source=createHash('sha256').update(readFileSync(file)).digest('hex');
+ assert.equal(source,hash,file);
+ assert.ok(files[file]===(m.preserved[file]??source),file);
+}
+console.log(m.version,'fixture=false');
+console.log('139 public inputs checked including',tracked.length,'web/lib files, 4 owner overrides verified');
+console.log('all next/web assets match the source used by Chromium');
+console.log(b.versions);
+for(const [file,h] of Object.entries(m.inputs)) console.log(h,'',file);
+
+--- state-t/audit3.py ---
+from pathlib import Path
+import re,json,hashlib
+from collections import Counter
+def read(name):return Path('state-t/'+name+'.out').read_text()
+def inputs(text):return re.findall('^[0-9a-f]{64}  -$',text,re.M)
+def tests(text):return Counter(re.findall(r'^ *(?:not )?ok \d+ - (.+)$',text,re.M))
+full=tests(read('full2'))
+assert full.total()==2393
+pin=inputs(read('inventory3'))
+assert len(pin)==2
+for name,n in {'inventory3':0,'history-green':2,'history-files':44,'history-shot':1,'perf3':1,'overview3':73,'focus3':1,'pair3':24,'preflight3':0,'bundle3':0,'roles3':1,'legacy3':11,'transport3':72,'api3':75,'chatUI3':69,'chat3':14,'map3':26}.items():
+    s=read(name)
+    assert inputs(s)==pin and s.endswith('exit=0\n'),name
+    if n:
+        assert tests(s).total()==n and f'# pass {n}\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in s,name
+        if name!='roles3':assert tests(s)<=full,name
+        if name.endswith('3') and name not in ['overview3','perf3']:
+            ref=name[:-1]+('' if name in ['map3','focus3'] else '2')
+            assert tests(s)==tests(read(ref)),name
+    print(name,n,'verified')
+assert tests(read('history-green'))==tests(read('failed-only2'))
+assert len(re.findall('^# wall ',read('perf3'),re.M))==10
+def hashes(text):
+    entries=re.findall(r'^([a-f0-9]{64})  (\S+)$',text.split('command: ',1)[1],re.M)
+    assert len(entries)==139
+    return {file:h for h,file in entries}
+before=hashes(read('bundle2'))
+after=hashes(read('bundle3'))
+assert len(before)==139 and before.keys()==after.keys()
+assert [f for f,h in before.items() if h!=after[f]]==['web/index.html']
+print('Only web/index.html changed in 139 inputs since second full suite')
+phase=json.loads(read('preflight3').strip().splitlines()[-2])
+prior=json.loads(read('preflight2').strip().splitlines()[-2])
+assert phase['phase']=='ready' and phase['fixture']==False
+assert phase['versionFrom']==prior['versionFrom']=='6112c3c72aa5ca9304154ff4f312a5026b0b2bf4'
+pair=json.loads(next(s[2:] for s in read('pair3').splitlines() if s.startswith('# {"version":') and '"fixture":false' in s))
+assert phase['versions']==pair['versions'] and phase['version']==pair['version']
+assert phase['previous']==phase['versions']['previous']==prior['previous']
+assert phase['versions']['fallback']==prior['versions']['fallback']
+assert phase['version']!=prior['version'] and phase['versions']['next']!=prior['versions']['next']
+print(phase)
+d=Path('docs/evidence/2026-12-25-panel-only-task3/third')
+seen=set()
+for line in Path('state-t/viewed3').read_text().splitlines():
+    h,f=line.split('  ')
+    assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h
+    seen.add(Path(f))
+assert len(seen)==134 and seen==set(d.rglob('*.png'))
+for group in ['map','panel','chat']:
+    old=d.parent.parent/'2026-12-25-panel-only-task2'/group
+    assert {p.name for p in (d/group).glob('*.png')}=={p.name for p in old.glob('*.png')}
+print('All 134 screenshots verified')
+
+--- state-t/coverage3.py ---
+from pathlib import Path
+from collections import Counter
+import json,re,sys
+def log(name):
+    return ''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-'+name+'.log').read_bytes().splitlines())
+def names(text):
+    return Counter(re.findall(r'^ *ok \d+ - (.+)$',text,re.M))
+old=log('combined-task3/retry/logs/full2')
+conditional=names(log('panel-only-task2/legacy'))
+new=names(log('panel-only-task2/pair'))
+assert len(conditional)==11 and len(new)==8 and conditional<=names(old)
+reg=names(Path('state-t/page-final.out').read_text())
+assert len(reg)==1 and reg.total()==1 and not reg&new
+new+=reg
+expected=names(old)+new
+assert expected.total()==2393
+data=old if sys.argv[1]=='old' else Path('state-t/'+sys.argv[1]+'.out').read_text()
+assert data.endswith('exit=0\n')
+actual=names(data)
+print('expected',expected.total(),'actual',actual.total(),flush=True)
+assert actual==expected,('missing',expected-actual,'unexpected',actual-expected)
+assert re.findall(r'^# (?:tests|pass|fail|cancelled|skipped|todo) (\d+)$',data,re.M)==['2393','2393','0','0','0','0']
+assert data.count('\nTAP version 13\n')==1 and not re.search(r'^ *not ok ',data,re.M)
+assert re.findall(r'^[0-9a-f]{64}  -$',data,re.M)==re.findall(r'^[0-9a-f]{64}  -$',Path('state-t/inventory3.out').read_text(),re.M)
+for label,tests in [('conditional',conditional),('panel-only',new)]:
+    for name in tests:print(label,name,actual[name])
+print('All test names and multiplicities match, no errors, cancellations, skips or TODO.')
+
+--- state-t/full3 ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+bash state-t/source | cmp "$d/third-inputs.log" -
+sha256sum --quiet -c "$d/review3.sha256.log"
+bash state-t/go diff3 git diff --check
+bash state-t/go full3 env TMPDIR=/var/tmp TZ=UTC npm test
+bash state-t/source | cmp "$d/third-inputs.log" -
+sha256sum --quiet -c "$d/review3.sha256.log"
+bash state-t/go coverage3 python3 state-t/coverage3.py full3
+
+--- state-t/rehearse3 ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+for name in run-chat worker-history result-acceptance nightly combined panel-only; do
+  bash state-t/source | cmp "$d/third-inputs.log" -
+  sha256sum --quiet -c "$d/review3.sha256.log"
+  case $name in
+  run-chat) label='чата запуска';;
+  worker-history) label='истории исполнителей';;
+  result-acceptance) label='приёмки результата';;
+  nightly) label='ночного режима без включения расписаний на сервере';;
+  combined) label='общей версии без передачи оператору';;
+  panel-only) label='отдельного обновления Пульта и возврата двух служб';;
+  esac
+  bash state-t/go "$name" node "scripts/$name-release.mjs" rehearse --isolated
+done
+bash state-t/source | cmp "$d/third-inputs.log" -
+sha256sum --quiet -c "$d/review3.sha256.log"
+bash state-t/go packages node state-t/packages3.mjs full3
+
+--- state-t/packages3.mjs ---
+import assert from 'node:assert/strict'
+import {readFileSync as read} from 'node:fs'
+import {countSuite} from '../lib/nightly-runner.mjs'
+const raw=name=>read('state-t/'+name+'.out','utf8')
+const prior=path=>read('docs/evidence/2026-12-25-'+path+'.log','utf8').trimEnd().split('\n').map(s=>JSON.parse(s)).join('')
+const inputs=s=>s.match(/^([a-f0-9]{64}  -\n){2}/m)[0]
+const names=s=>Array.from(s.matchAll(/^ *ok \d+ - (.+)$/gm),m=>m[1]).sort()
+const full=raw(process.argv[2])
+const info=s=>JSON.parse(s.trim().split('\n').at(-2))
+assert(full.endsWith('exit=0\n'))
+assert.equal(countSuite('tap',full.slice(full.indexOf('TAP version 13'),full.lastIndexOf('exit='))),2393)
+const ready=info(raw('preflight3'))
+const before=info(prior('panel-only-task2/preflight'))
+assert.equal(ready.previous,before.previous)
+assert.equal(ready.versionFrom,before.versionFrom)
+assert.equal(ready.versions.fallback,before.versions.fallback)
+assert.notEqual(ready.versions.next,before.versions.next)
+assert.notEqual(ready.version,before.version)
+for(const [name,n] of Object.entries({'run-chat':6,'worker-history':8,'result-acceptance':9,nightly:5,combined:15,preflight3:0,'panel-only':9})){
+ const data=raw(name)
+ assert(data.endsWith('exit=0\n'))
+ assert.equal(inputs(data),inputs(full))
+ const pkg=info(data)
+ const script=name==='preflight3'?'panel-only':name
+ const spec=(await import('../scripts/'+script+'-release.mjs')).manifest()
+ assert.equal(pkg.version,spec.version)
+ assert.equal(pkg.versions.previous,spec.previous)
+ if(name!=='nightly'){
+  assert.equal(pkg.fixture,false)
+  assert.equal(pkg.previous,spec.previous)
+  assert.match(pkg.versions.fallback,/^[a-f0-9]{64}$/)
+ }else assert.equal(pkg.count,Object.keys(spec.inputs).length)
+ if(!['run-chat','nightly'].includes(name))assert.equal(pkg.versionFrom,spec.versionFrom)
+ assert.match(pkg.versions.next,/^[a-f0-9]{64}$/)
+ assert.notEqual(pkg.versions.next,spec.previous)
+ assert.equal(pkg.phase,n?'rehearsed':'ready')
+ if(script==='panel-only')assert.deepEqual({...pkg,phase:'ready'},ready)
+ if(n){
+  assert.equal(countSuite('tap',data.slice(data.indexOf('TAP version 13'),data.lastIndexOf('\n{'))),n)
+  const ref=script==='panel-only'?prior('panel-only-task2/pair')+raw('page-final'):prior('combined-task3/retry/logs/'+name)
+  assert.deepEqual(names(data),names(ref))
+  const pool=names(full)
+  assert.equal(names(data).length,n)
+  for(const test of names(data)){
+    const index=pool.indexOf(test)
+    assert(index>=0,test)
+    pool.splice(index,1)
+  }
+ }
+ console.log(name,n,'verified',Object.keys(spec.inputs).length,'inputs',JSON.stringify(pkg))
+}
+
+--- state-t/failed3.py ---
+exec(open('state-t/coverage2.py').read().split("data=old if")[0])
+data=Path('state-t/full3.out').read_text()
+failed=re.findall('^ *not ok [0-9]+ - (.+)$',data,re.M)
+assert len(failed)==1 and Counter(failed)+names(data)==expected
+assert '# tests 2393\n# suites 0\n# pass 2392\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n' in data
+Path('state-t/fail3.regex').write_text('^(?:'+'|'.join(map(re.escape,failed))+')$\n')
+print(failed, '2393/2393 names accounted for')
+
+--- state-t/fail3.regex ---
+^(?:combined\ startup\ failure\ after\ web\ start\ restores\ both\ services\ exactly\ once)$
+
+--- state-t/port-ready.mjs ---
+import './ready.mjs'
+import {createServer} from 'node:net'
+import {once} from 'node:events'
+const test=createServer()
+test.listen(35659,'127.0.0.1')
+await once(test,'listening')
+console.log('Loopback test port available in fresh isolation')
+await new Promise(resolve=>test.close(resolve))
+
+--- state-t/port.py ---
+from pathlib import Path
+src=Path('test/combined-release.test.mjs').read_text().replace("from './fixtures/","from '../test/fixtures/")
+s=src.replace('    configure(cfg);',"""    configure(cfg);
+    const rival = createServer();
+    t.after(() => { if (rival.listening) rival.close(); });
+    rival.on('listening', () => t.diagnostic('Second listener took the web port during configuration'));
+    rival.on('error', error => {
+      assert.equal(error.code, 'EADDRINUSE');
+      t.diagnostic('Second listener rejected during configuration');
+    });
+    rival.listen(cfg.webPort, '127.0.0.1');""")
+assert s!=src
+Path('state-t/port.mjs').write_text("import {createServer} from 'node:net';\n"+s)
+
+--- state-t/port-target ---
+set -eu
+bash state-t/go port-green node --test --test-name-pattern="$(cat state-t/fail3.regex)" state-t/port.mjs
+bash state-t/go combined-green node --test --test-name-pattern="$(cat state-t/fail3.regex)" test/combined-release.test.mjs
+
+--- state-t/port-final-target ---
+set -eu
+bash state-t/go port-final node --test --test-name-pattern="$(cat state-t/fail3.regex)" state-t/port.mjs
+bash state-t/go combined-green node --test --test-name-pattern="$(cat state-t/fail3.regex)" test/combined-release.test.mjs
+
+--- state-t/related4 ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+bash state-t/source | cmp "$d/port-inputs.log" -
+bash state-t/go pair4 node --test test/panel-only-release.test.mjs test/combined-release.test.mjs
+bash state-t/go inventory4 node state-t/probe.mjs
+bash state-t/go preflight4 node scripts/panel-only-release.mjs preflight --isolated
+bash state-t/go bundle4 node state-t/bundle-port.mjs
+bash state-t/go roles4 node --test state-t/roles-port.mjs
+bash state-t/go related4 node --test test/run-chat-release.test.mjs test/worker-history-release.test.mjs test/result-acceptance-release.test.mjs
+bash state-t/source | cmp "$d/port-inputs.log" -
+
+--- state-t/setup-roles4.py ---
+from pathlib import Path
+src=Path('test/fixtures/panel-pair.mjs').read_text()
+def replace(s,a,b):
+ assert s.count(a)==1
+ return s.replace(a,b)
+src=src.replace("from '../../","from '../").replace("from './","from '../test/fixtures/")
+src=replace(src,'const { authorization } = await caddy(t, { root: home, origin,','const { authorization, guestAuthorization } = await caddy(t, { root: home, origin, otherUser: true,')
+src=replace(src,'return { cfg, path, state, config, dir, planId, revision, runId, before, io, starts, advance, inspect, request };','return { proxy:{ origin, authorization, guestAuthorization }, cfg, path, state, config, dir, planId, revision, runId, before, io, starts, advance, inspect, request };')
+Path('state-t/pair4.mjs').write_text(src)
+
+--- state-t/roles-port.mjs ---
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { caddy } from '../test/fixtures/caddy.mjs';
+import { pairBench } from './pair4.mjs';
+import * as release from '../scripts/panel-only-release.mjs';
+const read = path => readFileSync(path,'utf8');
+test('panel-only actual next with project grant, protected writes, old run and fallback',async t=>{
+  const b=await pairBench(t,release,{legacy:true,configure(cfg){
+    cfg.nightly={enabled:false};
+    cfg.evening={enabled:false};
+    cfg.projects[1].evening={enabled:false};
+    cfg.desktop={acl:[{subject:'guest',role:'viewer',projectDir:cfg.projectDir}]};
+  }});
+  b.io.environment=()=>assert.fail('unexpected environment request');
+  const original=read(b.config), initial=b.state();
+  const {planId,runId}=b, {projectId}=await b.request('plan?'+new URLSearchParams({planId}));
+  const card='results?'+new URLSearchParams({projectId,planId});
+  const run='run-chat?'+new URLSearchParams({projectId,runId});
+  const history='worker-history?'+new URLSearchParams({runId,
+    from:new Date(Date.parse(initial.runs[runId].startedAt)-1000).toISOString(),
+    to:new Date(Date.parse(initial.runs[runId].finishedAt)+1000).toISOString()});
+  const checkState=()=>{
+    assert.ok(read(b.config)===original,'config byte comparison');
+    for(const key of ['queue','plans','runs','paused','pauseAfterTask','nightly','evening','decisions'])
+      assert.deepEqual(b.state()[key],initial[key],key);
+  };
+  const {chromium}=await import('playwright-core');
+  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--disable-background-networking']});
+  t.after(()=>browser.close());
+  const capture=async key=>{
+    const base=b.proxy.origin+'/pult/';
+    for(const [width,height] of [[1440,900],[390,844]]){
+      const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,extraHTTPHeaders:{authorization:b.proxy.authorization}});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.name));
+      await page.route('**/*',route=>route.request().url().startsWith(base) && route.request().method()==='GET'?route.continue():route.abort());
+      const ready=page.waitForResponse(r=>r.url().startsWith(base+'api/overview') && r.ok());
+      const res=await page.goto(base);
+      assert.ok(res.ok() && (await res.body()).equals(readFileSync(join(b.dir,key,'web/index.html'))));
+      await ready;
+      await page.waitForFunction(()=>document.querySelector('#overview-summary')?.innerText && !document.querySelector('#overview-summary').innerText.includes('Загружаю'));
+      await page.evaluate(()=>document.fonts.ready);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:'docs/evidence/2026-12-25-panel-only-task3/port/access/'+key+'-'+width+'.png',animations:'disabled'});
+      assert.deepEqual(errors,[]);
+      await page.close();
+      t.diagnostic(key+' '+width+' verified page bytes, layout and access');
+    }
+  };
+  await capture('previous');
+  const applied=await b.advance();
+  assert.equal(applied.phase,'applied');
+  const m=JSON.parse(read(join(b.dir,'manifest.json')));
+  const ref=JSON.parse(read('state-t/preflight4.out').trim().split('\n').at(-2));
+  assert.equal(m.fixture,false);
+  assert.equal(m.version,ref.version);
+  assert.deepEqual(m.versions,ref.versions);
+  assert.equal((await b.inspect()).active,ref.versions.next);
+  checkState();
+  await capture('next');
+  const {proxy}=b;
+  assert.equal(proxy.origin,b.cfg.systemCurator.proxyOrigin);
+  const mismatch=await fetch(proxy.origin+'/pult/api/'+history,{headers:{
+    authorization:proxy.authorization,origin:'http://127.0.0.1:1'}});
+  assert.equal(mismatch.status,403);
+  assert.equal((await mismatch.json()).error,'Недопустимый источник запроса');
+  t.diagnostic('owner rejected with mismatched Origin and Host, 403');
+  const get=async (route,who,status=200,body)=>{
+    const auth={owner:proxy.authorization,viewer:proxy.guestAuthorization,anonymous:''}[who];
+    const res=await fetch(proxy.origin+'/pult/api/'+route,{headers:{authorization:auth,
+      'x-pult-user':'owner',origin:b.cfg.systemCurator.proxyOrigin,'content-type':'application/json'},
+      ...(body && {method:'POST',body:JSON.stringify(body)})});
+    assert.equal(res.status,status,who+' '+route.split('?')[0]+' '+res.status);
+    if(res.ok) return res.json();
+    await res.arrayBuffer();
+  };
+  for (const route of ['overview','workers','plan?'+new URLSearchParams({planId}),'chats',run,history,card]){
+    await get(route,'anonymous',401);
+    const owner=await get(route,'owner'), viewer=await get(route,'viewer');
+    if(route==='overview'){
+      assert.ok(owner.systemCurator?.recoveryEnabled);
+      assert.ok(!viewer.systemCurator);
+    }
+    if(route===run){
+      assert.equal(viewer.run.runId,runId);
+      assert.ok(owner.run.links.journal);
+      assert.ok(!viewer.run.links && !viewer.chatId);
+      await get(owner.run.links.journal.slice(4),'viewer',403);
+      await get('run-chat','viewer',403,{projectId,runId});
+    }
+    if(route===history){
+      for(const row of [owner,viewer]){
+        assert.equal(row.total,1);
+        assert.equal(row.attempts[0].runId,runId);
+        assert.equal(row.attempts[0].workerNumber,null);
+      }
+      assert.ok(!viewer.attempts[0].links.journal);
+    }
+    if(route===card){
+      assert.equal(viewer.ref.resultVersion,owner.ref.resultVersion);
+      assert.equal(viewer.canAccept,false);
+      assert.equal(viewer.canDiscuss,false);
+      for(const path of ['results/accept','results/discuss']){
+        await get(path,'anonymous',401,owner.ref);
+        await get(path,'viewer',403,owner.ref);
+      }
+    }
+    t.diagnostic(route.split('?')[0]+' owner 200 / project viewer 200 / anonymous 401');
+  }
+  for(const path of ['system-curator/journal','decisions']) await get(path,'viewer',403);
+  checkState();
+  release.rollback(b.dir,b.cfg);
+  assert.equal((await b.advance()).phase,'rolled-back');
+  assert.equal((await b.inspect()).active,ref.versions.fallback);
+  checkState();
+  await capture('fallback');
+  t.diagnostic('viewer denied journal, run creation, accept, discuss, curator and decisions. Config bytes, schedules, queue, plans and runs unchanged on next and fallback');
+});
+
+--- state-t/bundle-port.mjs ---
+import {readFileSync,mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import * as p from '../scripts/panel-only-release.mjs';
+import {fileHashes,digest} from '../scripts/git-isolation-release.mjs';
+const m=p.manifest();
+const ref=JSON.parse(readFileSync('state-t/preflight4.out','utf8').trim().split('\n').at(-2));
+assert.equal(m.version,ref.version);
+assert.equal(Object.keys(m.inputs).length,139);
+const home=mkdtempSync(tmpdir()+'/bundle-');
+const dir=join(home,'release');
+const b=p.build(dir,p.previousFixture(home),m);
+assert.equal(b.fixture,false);
+assert.deepEqual(b.versions,ref.versions);
+for(const key of ['previous','next','fallback']){
+ p.verify(dir,b,key);
+ assert.equal(digest(join(dir,key)),ref.versions[key]);
+}
+const files=fileHashes(join(dir,'next'));
+const tracked=execFileSync('git',['ls-files','--','web','lib'],{encoding:'utf8'}).trim().split('\n');
+for(const name of tracked) assert.ok(m.inputs[name]);
+for(const [file,hash] of Object.entries(m.inputs)){
+ const source=createHash('sha256').update(readFileSync(file)).digest('hex');
+ assert.equal(source,hash,file);
+ assert.ok(files[file]===(m.preserved[file]??source),file);
+}
+console.log(m.version,'fixture=false');
+console.log('139 public inputs checked including',tracked.length,'web/lib files, 4 owner overrides verified');
+console.log('all next/web assets match the source used by Chromium');
+console.log(b.versions);
+for(const [file,h] of Object.entries(m.inputs)) console.log(h,'',file);
+
+--- state-t/audit4.py ---
+from pathlib import Path
+import re, json, hashlib
+from collections import Counter
+d=Path('docs/evidence/2026-12-25-panel-only-task3')
+p=Path('state-t')
+def log(name):return (p/(name+'.out')).read_text()
+def tests(s):return Counter(re.findall('^ *(?:not )?ok [0-9]+ - (.+)$',s,re.M))
+def inputs(s):return re.findall('^[a-f0-9]{64}  -$',s,re.M)
+def values(name):return json.loads(log(name).strip().splitlines()[-2])
+def hashes(s):return {f:h for h,f in re.findall(r'^([0-9a-f]{64})  (\S+)$',s,re.M) if f!='-'}
+def previous(name):
+    data=d.parent/'2026-12-25-combined-task3'/'retry/logs'/(name+'.log')
+    return ''.join(json.loads(s) for s in data.read_bytes().splitlines())
+a=hashes((d/'third-inputs.log').read_text())
+b=hashes((d/'port-inputs.log').read_text())
+assert len(a)==367 and a.keys()==b.keys()
+assert [f for f,h in b.items() if h!=a[f]]==['test/fixtures/panel-pair.mjs']
+print('Only test/fixtures/panel-pair.mjs changed')
+full=tests(log('full3'))
+assert full.total()==2393
+pin=inputs(log('inventory4'))
+assert len(pin)==2
+expected=tests(previous('run-chat'))+tests(previous('worker-history'))+tests(previous('result-acceptance'))
+assert expected.total()==23
+for name,n in {'port-final':1,'combined-green':1,'inventory4':0,'pair4':24,'preflight4':0,'bundle4':0,'roles4':1,'related4':23}.items():
+    s=log(name)
+    assert inputs(s)==pin and s.endswith('exit=0\n'),name
+    if n:
+        assert tests(s).total()==n and f'# pass {n}\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in s,name
+        if name!='roles4':assert tests(s)<=full,name
+    print(name,n,'verified')
+assert tests(log('related4'))==expected
+assert tests(log('pair4'))==tests(log('pair3'))
+assert tests(log('roles4'))==tests(log('roles3'))
+assert tests(log('combined-green'))==tests(log('port-red'))==tests(log('port-final'))==tests(log('failed-only3'))
+assert 'Second listener rejected during configuration' in log('port-final')
+pa=hashes(log('bundle3').split('command: ',1)[1])
+pb=hashes(log('bundle4').split('command: ',1)[1])
+assert len(pa)==139 and pa==pb
+assert values('preflight3')==values('preflight4')
+print('139/139 package inputs unchanged, same three trees and preflight',values('preflight4'))
+seen=set()
+for line in (d/'screens4.log').read_text().splitlines():
+    h,f=line.split('  ')
+    assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h
+    seen.add(Path(f))
+assert len(seen)==6 and seen==set((d/'port').rglob('*.png'))
+print('All six new screenshots verified')
+
+--- state-t/coverage4.py ---
+from pathlib import Path
+from collections import Counter
+import json,re,sys
+def log(name):
+    return ''.join(json.loads(s) for s in Path('docs/evidence/2026-12-25-'+name+'.log').read_bytes().splitlines())
+def names(text):
+    return Counter(re.findall(r'^ *ok \d+ - (.+)$',text,re.M))
+old=log('combined-task3/retry/logs/full2')
+conditional=names(log('panel-only-task2/legacy'))
+new=names(log('panel-only-task2/pair'))
+assert len(conditional)==11 and len(new)==8 and conditional<=names(old)
+reg=names(Path('state-t/page-final.out').read_text())
+assert len(reg)==1 and reg.total()==1 and not reg&new
+new+=reg
+expected=names(old)+new
+assert expected.total()==2393
+data=old if sys.argv[1]=='old' else Path('state-t/'+sys.argv[1]+'.out').read_text()
+assert data.endswith('exit=0\n')
+actual=names(data)
+print('expected',expected.total(),'actual',actual.total(),flush=True)
+assert actual==expected,('missing',expected-actual,'unexpected',actual-expected)
+assert re.findall(r'^# (?:tests|pass|fail|cancelled|skipped|todo) (\d+)$',data,re.M)==['2393','2393','0','0','0','0']
+assert data.count('\nTAP version 13\n')==1 and not re.search(r'^ *not ok ',data,re.M)
+assert re.findall(r'^[0-9a-f]{64}  -$',data,re.M)==re.findall(r'^[0-9a-f]{64}  -$',Path('state-t/inventory4.out').read_text(),re.M)
+for label,tests in [('conditional',conditional),('panel-only',new)]:
+    for name in tests:print(label,name,actual[name])
+print('All test names and multiplicities match, no errors, cancellations, skips or TODO.')
+
+--- state-t/full4 ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+bash state-t/source | cmp "$d/port-inputs.log" -
+sha256sum --quiet -c "$d/review4.sha256.log"
+bash state-t/go diff4 git diff --check
+bash state-t/go full4 env TMPDIR=/var/tmp TZ=UTC npm test
+bash state-t/source | cmp "$d/port-inputs.log" -
+sha256sum --quiet -c "$d/review4.sha256.log"
+bash state-t/go coverage4 python3 state-t/coverage4.py full4
+
+--- state-t/rehearse4 ---
+set -eu
+d=docs/evidence/2026-12-25-panel-only-task3
+for name in run-chat worker-history result-acceptance nightly combined panel-only; do
+  bash state-t/source | cmp "$d/port-inputs.log" -
+  sha256sum --quiet -c "$d/review4.sha256.log"
+  case $name in
+  run-chat) label='чата запуска';;
+  worker-history) label='истории исполнителей';;
+  result-acceptance) label='приёмки результата';;
+  nightly) label='ночного режима без включения расписаний на сервере';;
+  combined) label='общей версии без передачи оператору';;
+  panel-only) label='отдельного обновления Пульта и возврата двух служб';;
+  esac
+  bash state-t/go "$name" node "scripts/$name-release.mjs" rehearse --isolated
+done
+bash state-t/source | cmp "$d/port-inputs.log" -
+sha256sum --quiet -c "$d/review4.sha256.log"
+bash state-t/go packages node state-t/packages4.mjs full4
+
+--- state-t/packages4.mjs ---
+import assert from 'node:assert/strict'
+import {readFileSync as read} from 'node:fs'
+import {countSuite} from '../lib/nightly-runner.mjs'
+const raw=name=>read('state-t/'+name+'.out','utf8')
+const prior=path=>read('docs/evidence/2026-12-25-'+path+'.log','utf8').trimEnd().split('\n').map(s=>JSON.parse(s)).join('')
+const inputs=s=>s.match(/^([a-f0-9]{64}  -\n){2}/m)[0]
+const names=s=>Array.from(s.matchAll(/^ *ok \d+ - (.+)$/gm),m=>m[1]).sort()
+const full=raw(process.argv[2])
+const info=s=>JSON.parse(s.trim().split('\n').at(-2))
+assert(full.endsWith('exit=0\n'))
+assert.equal(countSuite('tap',full.slice(full.indexOf('TAP version 13'),full.lastIndexOf('exit='))),2393)
+const ready=info(raw('preflight4'))
+const before=info(prior('panel-only-task2/preflight'))
+assert.equal(ready.previous,before.previous)
+assert.equal(ready.versionFrom,before.versionFrom)
+assert.equal(ready.versions.fallback,before.versions.fallback)
+assert.notEqual(ready.versions.next,before.versions.next)
+assert.notEqual(ready.version,before.version)
+for(const [name,n] of Object.entries({'run-chat':6,'worker-history':8,'result-acceptance':9,nightly:5,combined:15,preflight4:0,'panel-only':9})){
+ const data=raw(name)
+ assert(data.endsWith('exit=0\n'))
+ assert.equal(inputs(data),inputs(full))
+ const pkg=info(data)
+ const script=name==='preflight4'?'panel-only':name
+ const spec=(await import('../scripts/'+script+'-release.mjs')).manifest()
+ assert.equal(pkg.version,spec.version)
+ assert.equal(pkg.versions.previous,spec.previous)
+ if(name!=='nightly'){
+  assert.equal(pkg.fixture,false)
+  assert.equal(pkg.previous,spec.previous)
+  assert.match(pkg.versions.fallback,/^[a-f0-9]{64}$/)
+ }else assert.equal(pkg.count,Object.keys(spec.inputs).length)
+ if(!['run-chat','nightly'].includes(name))assert.equal(pkg.versionFrom,spec.versionFrom)
+ assert.match(pkg.versions.next,/^[a-f0-9]{64}$/)
+ assert.notEqual(pkg.versions.next,spec.previous)
+ assert.equal(pkg.phase,n?'rehearsed':'ready')
+ if(script==='panel-only')assert.deepEqual({...pkg,phase:'ready'},ready)
+ if(n){
+  assert.equal(countSuite('tap',data.slice(data.indexOf('TAP version 13'),data.lastIndexOf('\n{'))),n)
+  const ref=script==='panel-only'?prior('panel-only-task2/pair')+raw('page-final'):prior('combined-task3/retry/logs/'+name)
+  assert.deepEqual(names(data),names(ref))
+  const pool=names(full)
+  assert.equal(names(data).length,n)
+  for(const test of names(data)){
+    const index=pool.indexOf(test)
+    assert(index>=0,test)
+    pool.splice(index,1)
+  }
+ }
+ console.log(name,n,'verified',Object.keys(spec.inputs).length,'inputs',JSON.stringify(pkg))
+}

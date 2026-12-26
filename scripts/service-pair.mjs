@@ -40,7 +40,7 @@ export async function panelBarrier(tcp, returning) {
 // can reach the live switch. Package layout and health probes are release-specific.
 export function servicePair({ name, script, planPath, finalTask, proof, journal, dropIn, manifest, build, verify,
   previousFixture, rehearsalEnv, liveBase, environment, activate, holdGroups, returnReady, previousPlain = false, inspectPrevious = false,
-  checkConfig, allowDegradedReturn = false,
+  checkConfig, readPreviousPage, allowDegradedReturn = false,
   fallback = 'previous', blockAssignments = false, backupWorkers, checkWorkers, checkNext }) {
   const configHash = cfg => {
     const data = bytes(join(cfg.autopilotDir, 'config.json'), 0o077);
@@ -363,6 +363,9 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     }
   }
 
+  const checkPairAccess = (access, key) =>
+    checkAccess(access, 'next', key === 'previous' ? readPreviousPage : undefined);
+
   function liveServices(cfg) {
     const { owner, authorization } = loginAccount(cfg);
     const tcp = 'http://127.0.0.1:7690/';
@@ -471,7 +474,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
           && property('agent-autopilot-system-curator.timer', 'ActiveState') === 'active', 'incompatible-dispatcher');
         const probe = key !== 'previous' && !existsSync(join(journal, 'opened')) && bytes(join(journal, 'probe'), 0o077).toString();
         const access = { base, tcp, owner, authorization, html: join(path(key), 'web/index.html'), probe };
-        await checkAccess(access, 'next');
+        await checkPairAccess(access, key);
         if (key === 'next') await checkNext?.(access, marker, pid(daemon), saved.planId, state(), saved.runId);
       },
     };
@@ -575,5 +578,5 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       mode === 'status' ? inspect(journal, io) : submit(mode, options, io, validate));
   }
 
-  return { request, rollback, inspect, advance, confirmed, overrides, prepareGate, main };
+  return { request, rollback, inspect, advance, confirmed, overrides, prepareGate, checkPairAccess, main };
 }

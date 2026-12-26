@@ -60,7 +60,7 @@ async function panel(t, options = {}) {
   const list = async scope => (await api(queue + query(scope))).items;
   const message = (scope, requestId, params = {}) =>
     ({ ...scope, version: scope.chatId, text: requestId, requestId, ...params });
-  const calls = () => existsSync(log) ? read(log).trim().split('\n') : [];
+  const calls = () => existsSync(log) ? read(log).split('\n').slice(0, -1) : [];
   const usage = percent => recordClaudeUsage(cfg.stateDir, { name: 'local', configDir: null }, { week: { percent } });
   const change = fn => updateWorkerState(cfg.stateDir, null, 'pause', fn);
   const pick = () => pickWorker(f.state(), cfg, new Date(), healthy);
@@ -73,6 +73,9 @@ async function panel(t, options = {}) {
 test('назначение первым заняло проект, свободный проект отвечает без вкладки, затем FIFO даже на паузе', async t => {
   const f = await panel(t);
   const { a, b, api, message, calls } = f;
+  // The shell opens the log for append before basename writes its first line.
+  f.put('model-calls');
+  assert.deepEqual(calls(), []);
   f.assign(f.state().queue[0]);
   const [run] = f.runs();
   const first = message(a, 'first');

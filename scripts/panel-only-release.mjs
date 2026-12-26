@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { panelRelease, runReleaseCli } from './operator-release.mjs';
 import { servicePair } from './service-pair.mjs';
-import { directPackage, previousFixture, liveBase } from './direct-package.mjs';
+import { directPackage, previousFixture, liveBase, readPreviousPage } from './direct-package.mjs';
 import { backupWorkers, checkWorkers, checkNext } from './result-acceptance-release.mjs';
 import { check } from './system-curator-release.mjs';
 import { returnReady } from './nightly-release.mjs';
@@ -11,9 +11,9 @@ const release = panelRelease('docs/plans/2026-12-25-panel-only.md');
 export const { manifest, verify, build } = directPackage(release);
 
 export { checkNext, previousFixture };
-export const { request, rollback, inspect, advance, confirmed, overrides, prepareGate, main } = servicePair({
+export const { request, rollback, inspect, advance, confirmed, overrides, prepareGate, checkPairAccess, main } = servicePair({
   ...release, manifest, build, verify, previousFixture, liveBase, inspectPrevious: true, returnReady,
-  allowDegradedReturn: true,
+  readPreviousPage, allowDegradedReturn: true,
   rehearsalEnv: () => process.env.COMBINED_BASE_DIR === undefined ? {} :
     { COMBINED_BASE_DIR: resolve(process.env.COMBINED_BASE_DIR) },
   fallback: 'fallback', blockAssignments: true, backupWorkers, checkWorkers, checkNext,

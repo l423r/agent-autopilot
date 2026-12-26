@@ -2101,14 +2101,12 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'status') return loadStatus();
   if (name === 'overview') {
     metricsBack.classList.add('hidden');
-    const opened = openOverview({ entering: true });
-    if (!leavingHistory) return opened;
-    const entry = $('worker-history-entry');
-    if (entry.getClientRects().length) entry.focus({ preventScroll: true });
-    else return opened.then(() => {
-      if (currentTab === 'overview') entry.focus({ preventScroll: true });
-    });
-    return opened;
+    if (leavingHistory) {
+      // The static link is ready even if a refresh supersedes the first request.
+      $('overview-grid').classList.remove('hidden');
+      $('worker-history-entry').focus({ preventScroll: true });
+    }
+    return openOverview({ entering: true });
   }
   if (name === 'desktop' && !mountedDesktop) {
     const section = $('tab-desktop');
@@ -9993,6 +9991,8 @@ $('shell-toggle').addEventListener('click', () => {
 function placeShellNavigation() {
   const desktop = overviewRail.matches;
   const focus = document.activeElement;
+  // CSS can hide the mobile menu and drop focus before the media event.
+  const lostMenuFocus = focus === document.body && !$('menu').classList.contains('hidden');
   const dialog = $('overview-filter-dialog');
   const dialogOpen = dialog.open;
   if (dialogOpen) dialog.close();
@@ -10008,7 +10008,7 @@ function placeShellNavigation() {
   }
   $(desktop ? 'overview-settings' : 'menu-btn').after($('menu'));
   placeOverviewPicker();
-  if (focus === $('overview-settings') || focus === $('menu-btn') || $('menu').contains(focus)) {
+  if (lostMenuFocus || focus === $('overview-settings') || focus === $('menu-btn') || $('menu').contains(focus)) {
     $(desktop ? 'overview-settings' : 'menu-btn').focus({ preventScroll: true });
   } else if (dialogOpen || focus === $('overview-filter') || focus === $('shell-projects') ||
       $('overview-picker').contains(focus)) {

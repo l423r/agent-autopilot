@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -87,7 +88,13 @@ export async function pairBench(t, release, { legacy = false, projects = ['app',
   const home = mkdtempSync(join(tmpdir(), 'pair-')), dir = join(home, 'release');
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const m = release.build(dir, release.previousFixture(home));
-  const origin = await caddyOrigin(), base = origin + '/pult/', tcp = await caddyOrigin() + '/';
+  // Keep the web port out of the ephemeral pool while Caddy and Git start.
+  const reservation = createServer(socket => socket.destroy());
+  reservation.listen(0, '127.0.0.1');
+  await once(reservation, 'listening');
+  t.after(() => { if (reservation.listening) reservation.close(); });
+  const tcp = 'http://127.0.0.1:' + reservation.address().port + '/';
+  const origin = await caddyOrigin(), base = origin + '/pult/';
   // Keep the socket short even if the caller's TMPDIR is a nested worktree.
   const sockets = mkdtempSync(join(process.cwd(), '.rc-'));
   t.after(() => rmSync(sockets, { recursive: true, force: true }));
@@ -150,6 +157,8 @@ export async function pairBench(t, release, { legacy = false, projects = ['app',
         }
         assert.fail(label + ' ' + key + ' failed to start ' + error);
       };
+      // Let pending listen calls from setup settle before handing off the port.
+      if (reservation.listening) await new Promise(resolve => setImmediate(() => reservation.close(resolve)));
       await launch('web', [...gate, join(tree, 'web/server.mjs')], 'web/server.pid');
       if (key === 'next' && io.partial) throw Error('service-not-ready');
       const pid = await launch('dispatcher', [join(tree, 'autopilot.mjs'), 'run'], 'daemon.lock');
@@ -161,14 +170,16 @@ export async function pairBench(t, release, { legacy = false, projects = ['app',
       assert.equal(livePid(path('state/daemon.lock')), active.pid);
       assert.ok(livePid(path('state/web/server.pid')));
     },
-    async check(key) {
+    async check(key, html = join(dir, key, 'web/index.html')) {
       assert.equal(active.key, key);
       assert.equal(livePid(path('state/daemon.lock')), active.pid);
       const probe = key !== 'previous' && !existsSync(join(dir, 'opened')) && read(join(dir, 'probe'));
       if (probe) assert.equal((await fetch(tcp)).status, 503);
-      const access = { base, tcp, owner: 'owner', authorization, probe, html: join(dir, key, 'web/index.html') };
-      await checkAccess(access, 'next');
+      const access = { base, tcp, owner: 'owner', authorization, probe, html };
+      if (release.checkPairAccess) await release.checkPairAccess(access, key);
+      else await checkAccess(access, 'next');
       if (key === 'next') await release.checkNext(access, json(marker), active.pid, planId, state(), runId);
+      return access;
     },
   };
   for (const unit of ['agent-autopilot', 'agent-autopilot-web']) mkdirSync(join(home, unit + '.service.d'));

@@ -548,7 +548,7 @@ export async function challenge(response) {
 // process their FIN. Never put a release probe's connection back in the pool.
 const get = (url, headers) => fetch(url, { headers: { ...headers, connection: 'close' },
   redirect: 'error', signal: AbortSignal.timeout(8000) });
-export async function checkAccess({ base, tcp, owner, authorization, html, probe }, key) {
+export async function checkAccess({ base, tcp, owner, authorization, html, probe }, key, readPage = bytes) {
   const next = key === 'next';
   const forged = { 'x-pult-user': owner, ...(probe && { 'x-pult-probe': probe }) };
   const auth = { ...forged, authorization, 'x-pult-user': 'unconfirmed' };
@@ -561,7 +561,7 @@ export async function checkAccess({ base, tcp, owner, authorization, html, probe
     await verify('challenge-' + name, base + path, forged, challenge);
   const ownerGet = (name, path, validate) => verify(name, base + path, auth, validate);
   await ownerGet('page', '', async response => {
-    check(response.ok && bytes(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
+    check(response.ok && readPage(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
   });
   await ownerGet('overview', 'api/overview', async summary => {
     const view = summary.ok && await summary.json();

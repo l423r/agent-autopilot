@@ -234,6 +234,19 @@ test('перенос открытого меню возвращает фокус
     assert.equal(await page.evaluate(() => document.activeElement.id), to);
     assert.equal(await page.locator('#' + to).getAttribute('aria-expanded'), 'false');
   }
+  // On widening, CSS can hide the mobile header before matchMedia fires.
+  // Reproduce that ordering independently of the browser's frame timing.
+  await page.setViewportSize({ width: 1119, height: 800 });
+  await page.locator('#menu-btn + #menu').waitFor({ state: 'attached' });
+  await page.locator('#menu-btn').press('Enter');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ideas-btn');
+  await page.locator('.shell-menu').evaluate(node => { node.style.display = 'none'; });
+  await page.waitForFunction(() => document.activeElement === document.body);
+  await page.setViewportSize({ width: 1120, height: 800 });
+  await page.locator('#overview-settings + #menu.hidden').waitFor({ state: 'attached' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'overview-settings');
+  assert.equal(await page.locator('#overview-settings').getAttribute('aria-expanded'), 'false');
 });
 
 test('повторный переход в Лимиты закрывает окно проектов и сохраняет историю', async t => {
