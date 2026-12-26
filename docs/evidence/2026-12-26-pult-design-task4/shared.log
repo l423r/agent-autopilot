@@ -1,0 +1,33 @@
+2026-12-26T13:42:09+00:00
+110e538bd816413d074ad1939d2ffe44e22b3ba8
+bd0a16f56731fe57c45ba649a44aa05fd150de79809ef3628e66510ab16e1032  scripts/trio-mount.py
+unshare --mount --propagation private /bin/sh "$TMPDIR/shared-test"
+set -eu
+dir=$(mktemp -d "$TMPDIR/shared.XXXXXXXX")
+mount --bind "$dir" "$dir"
+mount --make-shared "$dir"
+printf '%s\n' candidate > "$dir/source"
+printf '%s\n' original > "$dir/target"
+unshare --mount --propagation unchanged sh -ec 'mount --make-slave "$1"; mount --make-shared "$1"; echo ready; exec sleep 15' web "$dir" > "$dir/ready" &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+for n in $(seq 1 50); do if test -s "$dir/ready"; then break; fi; sleep .1; done
+test -s "$dir/ready"
+for p in self "$pid"; do grep -F " $dir " "/proc/$p/mountinfo"; done
+/usr/bin/python3 -I -S scripts/trio-mount.py "$dir/source" "$dir/target"
+for p in self "$pid"; do
+  grep -F " $dir/target ro," "/proc/$p/mountinfo"
+  cmp "$dir/source" "/proc/$p/root$dir/target"
+done
+umount -n -l "$dir/target"
+for p in self "$pid"; do
+  test "$(cat "/proc/$p/root$dir/target")" = original
+  if grep -F " $dir/target " "/proc/$p/mountinfo"; then exit 1; fi
+done
+echo 'Both original files visible after unmount'
+1084 993 253:1 /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw rw,relatime shared:593 - ext4 /dev/vda1 rw,discard,errors=remount-ro,commit=30
+1185 1086 253:1 /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw rw,relatime shared:594 master:593 - ext4 /dev/vda1 rw,discard,errors=remount-ro,commit=30
+1186 1084 253:1 /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw/source /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw/target ro,relatime shared:593 - ext4 /dev/vda1 rw,discard,errors=remount-ro,commit=30
+1187 1185 253:1 /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw/source /var/tmp/autopilot/3a207054-6a42-4450-b47d-a1c8fc47f282-Task_4/shared.S8lpgZFw/target ro,relatime shared:595 master:593 - ext4 /dev/vda1 rw,discard,errors=remount-ro,commit=30
+Both original files visible after unmount
+exit=0

@@ -2,7 +2,8 @@
 // server and dependencies with the standard four synthetic operator files.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { closeSync, cpSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -67,6 +68,31 @@ function setup() {
 // Node's default discovery also loads fixture modules without a scenario.
 if (scenario) await exercise();
 
+// Reproduce systemd's shared host mount and the web service's shared slave
+// inside the private test namespace. Serve the real historical API there.
+async function separateWeb(cfg) {
+  execFileSync('mount', ['--bind', installed, installed]);
+  execFileSync('mount', ['--make-shared', installed]);
+  const child = spawn('unshare', ['--mount', '--propagation', 'unchanged', '/bin/sh', '-ec',
+    'mount --make-slave "$1"; mount --make-shared "$1"; exec "$2" --input-type=module -e "$3"',
+    'web', installed, process.execPath, `
+      import { startServer } from '${next}/web/server.mjs';
+      process.once('message', async cfg => {
+        const server = await startServer(cfg, { port: 0, codexBin: '/bin/false', claudeBin: '/bin/false' });
+        process.on('disconnect', async () => { await server.close(); process.exit(0); });
+        process.send(server.port);
+      });`], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+  const closed = once(child, 'exit');
+  child.send(cfg);
+  const port = await Promise.race([once(child, 'message').then(([port]) => port),
+    closed.then(() => { throw Error('web-start-failed'); })]);
+  return { port, pid: child.pid, close: async () => {
+    child.disconnect();
+    await closed;
+    execFileSync('umount', ['-n', '-l', installed]);
+  } };
+}
+
 async function exercise() {
   assert.notEqual(readlinkSync('/proc/self/ns/mnt'), readlinkSync('/proc/' + process.ppid + '/ns/mnt'));
   assert.equal(process.env.COMBINED_BASE_DIR, undefined);
@@ -77,15 +103,24 @@ async function exercise() {
   const f = fixture(t, ['Первый', 'Второй']);
   assignNext(f.cfg, f.state().version, { planId: f.state().queue[0], taskId: 'Task 1',
     revision: 'abc', tmpDir: f.path('test') }, new Date(), { host: () => ({ slots: 1 }) });
-  const server = await startServer(f.cfg, { port: 0, codexBin: '/bin/false', claudeBin: '/bin/false' });
+  const server = ['switch', 'visibility'].includes(scenario) ? await separateWeb(f.cfg)
+    : await startServer(f.cfg, { port: 0, codexBin: '/bin/false', claudeBin: '/bin/false' });
   const url = 'http://127.0.0.1:' + server.port + '/';
-  const options = { installed, dir, source, url, runtime: () => process.pid, approve: () => revision, tree };
+  const options = { installed, dir, source, url, tree,
+    runtime: () => [{ pid: process.pid }, { pid: server.pid ?? process.pid }], approve: () => revision };
   const run = mode => release(mode, options);
   const backup = join(dir, 'backup.html');
   const receipt = join(installed, 'receipt.json');
   const original = fileHashes(installed);
 
   async function roundtrip() {
+    const remote = '/proc/' + server.pid;
+    const remoteIndex = remote + '/root' + index;
+    assert.notEqual(readlinkSync(remote + '/ns/mnt'), readlinkSync('/proc/self/ns/mnt'));
+    const webMount = path => readFileSync(remote + '/mountinfo', 'utf8').split('\n')
+      .map(row => row.split(' ')).find(row => row[4] === path);
+    assert.ok(webMount(installed).some(v => v.startsWith('master:')));
+    assert.ok(webMount(installed).some(v => v.startsWith('shared:')));
     const proxy = await caddy(t, { root: home, base: url });
     const address = proxy.origin + '/pult/';
     async function served(expected) {
@@ -125,6 +160,14 @@ async function exercise() {
           assert.equal(sha(readFileSync(reader)), from);
           assert.equal(hash(index), to);
         } finally { closeSync(reader); }
+        assert.equal(hash(remoteIndex), to);
+        if (mode === 'apply') {
+          assert.ok(webMount(index)[5].split(',').includes('ro'), 'Веб-служба видит страницу с правом записи');
+          assert.throws(() => openSync(remoteIndex, 'r+'), { code: 'EROFS' });
+        } else {
+          assert.equal(webMount(index), undefined);
+          assert.equal(lstatSync(remoteIndex).ino, inode);
+        }
         assert.equal(hash(backup), base);
         assert.equal((await run('status')).active, to);
         await served(to);
@@ -146,6 +189,23 @@ async function exercise() {
       assert.equal((await Promise.race([stream.read(), new Promise((_, reject) =>
         setTimeout(() => reject(Error('stream-timeout')), 30000).unref())])).done, false);
     } finally { await stream.cancel(); }
+  }
+
+  async function visibility() {
+    const inWeb = (...args) => execFileSync('nsenter', ['-t', String(server.pid), '-m', '--', 'mount', ...args]);
+    const hidden = join(home, 'web-only');
+    await run('preflight');
+    writeAtomic(home, 'web-only', readFileSync(index));
+    inWeb('--bind', hidden, index);
+    await assert.rejects(run('preflight'), /wrong-web-file/);
+    execFileSync('nsenter', ['-t', String(server.pid), '-m', '--', 'umount', '-n', index]);
+    await run('apply');
+    inWeb('-n', '-o', 'remount,bind,rw', index);
+    assert.throws(() => openSync(index, 'r+'), { code: 'EROFS' });
+    await assert.rejects(run('status'), /writable-mount/);
+    assert.equal((await run('rollback')).phase, 'rolled-back');
+    inWeb('--make-private', installed);
+    await assert.rejects(run('status'), /wrong-propagation/);
   }
 
   async function drift() {
@@ -199,7 +259,7 @@ async function exercise() {
   }
 
   try {
-    await ({ switch: roundtrip, drift, outage, lock })[scenario]();
+    await ({ switch: roundtrip, visibility, drift, outage, lock })[scenario]();
     assert.deepEqual(fileHashes(installed), original);
     console.log(JSON.stringify({ scenario, active: hash(index), version }));
   } finally {

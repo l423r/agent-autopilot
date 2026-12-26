@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 const script = 'scripts/trio-release.mjs';
@@ -21,7 +22,52 @@ test('Допуск относится только к проверенному �
   authorize({ ...grant, full: false, exception: true }, revision);
 });
 
+test('Допуск сохраняет только точные локальные файлы исходного пакета', async t => {
+  const { checkSource } = await import('../scripts/trio-release.mjs');
+  const cwd = mkdtempSync(join(tmpdir(), 'trio-source-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd });
+  git('init', '-q');
+  mkdirSync(join(cwd, 'lib'));
+  const put = (name, value) => writeFileSync(join(cwd, name), value, { mode: 0o600 });
+  const names = ['lib/decide.mjs', 'lib/notify.mjs', 'lib/prompt.mjs', 'autopilot.mjs'];
+  for (const name of [...names, 'lib/plan.mjs']) put(name, 'tracked');
+  git('add', '.');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
+  const preserved = Object.fromEntries(names.map(name =>
+    [name, createHash('sha256').update('local-' + name).digest('hex')]));
+  for (const name of names) put(name, 'local-' + name);
+  checkSource(cwd, preserved);
+  for (const name of names.slice(0, 3)) {
+    put(name, 'tracked');
+    assert.throws(() => checkSource(cwd, preserved), /content-changed/, name);
+    put(name, 'local-' + name);
+  }
+  put('autopilot.mjs', 'tracked');
+  checkSource(cwd, preserved);
+  put('autopilot.mjs', 'local-autopilot.mjs');
+  for (const name of names) {
+    put(name, 'other');
+    assert.throws(() => checkSource(cwd, preserved));
+    put(name, 'local-' + name);
+  }
+  git('add', names[0]);
+  assert.throws(() => checkSource(cwd, preserved));
+  git('restore', '--staged', names[0]);
+  put('lib/plan.mjs', 'changed');
+  assert.throws(() => checkSource(cwd, preserved));
+  git('add', 'lib/plan.mjs');
+  assert.throws(() => checkSource(cwd, preserved));
+  put('lib/plan.mjs', 'tracked');
+  assert.throws(() => checkSource(cwd, preserved));
+  git('restore', '--staged', 'lib/plan.mjs');
+  checkSource(cwd, preserved);
+  put('lib/extra.mjs', 'unknown');
+  assert.throws(() => checkSource(cwd, preserved), /unknown-source/);
+});
+
 for (const [scenario, name] of Object.entries({
+  visibility: 'Чужой файл, запись в веб-службе и разрыв распространения блокируют допуск',
   switch: 'Атомарная смена HTML и возврат при открытом чате и текущем задании',
   drift: 'Изменённая база, квитанция, кандидат или резервная копия блокируют операцию',
   outage: 'Сбой API до и после подключения, возврат без повторной установки',

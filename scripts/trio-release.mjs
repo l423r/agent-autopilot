@@ -48,11 +48,49 @@ function verified(path, hash, privateFile = true) {
   return data;
 }
 
-function mount(path) {
-  const rows = readFileSync('/proc/self/mountinfo', 'utf8').split('\n').map(s => s.split(' '))
-    .filter(row => row[4]?.replace(/\\([0-7]{3})/g, (_, n) => String.fromCharCode(parseInt(n, 8))) === path);
+function mounts(pid = 'self') {
+  return readFileSync('/proc/' + pid + '/mountinfo', 'utf8').trim().split('\n').map(line => {
+    const row = line.split(' ');
+    const tags = row.slice(6, row.indexOf('-'));
+    return { id: row[0], path: row[4].replace(/\\([0-7]{3})/g, (_, n) => String.fromCharCode(parseInt(n, 8))),
+      ro: row[5].split(',').includes('ro'), shared: tags.find(t => t.startsWith('shared:'))?.slice(7),
+      master: tags.find(t => t.startsWith('master:'))?.slice(7) };
+  });
+}
+
+function mount(path, table = mounts()) {
+  const rows = table.filter(row => row.path === path);
   check(rows.length <= 1, 'stacked-mounts');
-  if (rows.length) return { id: rows[0][0], ro: rows[0][5].split(',').includes('ro') };
+  return rows[0];
+}
+
+function parentMount(path, table) {
+  for (let dir = dirname(path); ; dir = dirname(dir)) {
+    const parent = mount(dir, table);
+    if (parent) return parent;
+    check(dir !== '/', 'missing-mount');
+  }
+}
+
+// A systemd web service may have a shared slave of the host filesystem.
+// Validate the actual covering mount, including any intervening bind mounts.
+function visibility(index, pid, covered) {
+  const host = mounts(), web = mounts(pid);
+  const local = parentMount(index, host), remote = parentMount(index, web);
+  if (readlinkSync('/proc/self/ns/mnt') !== readlinkSync('/proc/' + pid + '/ns/mnt')) {
+    check(local.path === remote.path && local.shared && remote.shared && remote.master === local.shared,
+      'wrong-propagation');
+  }
+  const a = lstatSync(index), b = lstatSync('/proc/' + pid + '/root' + index);
+  check(a.dev === b.dev && a.ino === b.ino, 'wrong-web-file');
+  const here = mount(index, host), there = mount(index, web);
+  if (covered) check(here?.ro && there?.ro, 'writable-mount');
+  else check(!here && !there, 'unexpected-mount');
+}
+
+// Legacy bind,ro remounts only the host after propagating a writable mount.
+function readOnlyClone(source, target) {
+  cmd('python3', '-I', '-S', join(root, 'scripts/trio-mount.py'), source, ...(target ? [target] : []));
 }
 
 // Check the covered inode in a child namespace, never uncover it for other readers.
@@ -75,7 +113,7 @@ export function checkPackage(dir, fixtureTree) {
   const files = fileHashes(join(dir, 'next'));
   files[page] = base;
   check(sha(JSON.stringify(files)) === (fixtureTree ?? versions.next), 'package-changed');
-  return r.id;
+  return { id: r.id, preserved: identity.preserved };
 }
 
 const desktop = '<button data-tab="desktop" aria-label="Рабочий стол"><svg class="pult-icon" aria-hidden="true"><use href="#icon-desktop"></use></svg><span class="shell-tooltip" aria-hidden="true">Рабочий стол</span></button>';
@@ -105,9 +143,10 @@ export async function release(mode, options) {
 
 async function transact(mode, { installed, dir, source, url, runtime, approve, tree }) {
   const index = join(installed, 'next', page), backup = join(dir, 'backup.html'), file = join(dir, 'index.html');
-  const installId = checkPackage(installed, tree);
+  const { id: installId, preserved } = checkPackage(installed, tree);
   const processes = runtime();
-  const stable = () => check(same(runtime(), processes) && checkPackage(installed, tree) === installId, 'runtime-changed');
+  const visible = covered => visibility(index, processes[1].pid, covered);
+  const stable = () => check(same(runtime(), processes) && checkPackage(installed, tree).id === installId, 'runtime-changed');
   let receipt;
   function save(phase, active, extra) {
     receipt = { ...receipt, ...extra, phase, active, at: new Date().toISOString() };
@@ -129,6 +168,7 @@ async function transact(mode, { installed, dir, source, url, runtime, approve, t
     check(!mount(index), 'unexpected-mount');
     const original = verified(index, base);
     save('detached', base);
+    visible(false);
     await probe(url, original.toString());
     stable();
     return save('rolled-back', base);
@@ -148,9 +188,11 @@ async function transact(mode, { installed, dir, source, url, runtime, approve, t
       check(ownMount().ro, 'writable-mount');
       verified(backup, base);
       underlying(index, true);
+      visible(true);
       await probe(url, verified(file, version).toString());
       stable();
       check(ownMount().ro, 'writable-mount');
+      visible(true);
       return { ...receipt, active: version };
     }
   }
@@ -158,13 +200,15 @@ async function transact(mode, { installed, dir, source, url, runtime, approve, t
   check(mode !== 'rollback', 'inactive');
   check(!mount(index), 'unexpected-mount');
   const before = verified(index, base);
+  visible(false);
   await probe(url, before.toString());
   stable();
   if (mode === 'status') return { ...receipt, active: base,
     phase: receipt?.phase === 'applied' ? 'inactive' : receipt?.phase ?? 'absent' };
   const next = verified(source, version, false);
   underlying(index, false);
-  const revision = approve();
+  const revision = approve(preserved);
+  readOnlyClone(source);
   if (mode === 'preflight') return { phase: 'ready', build, revision, base, version, restart: false };
 
   mkdirSync(dir, { mode: 0o700 });
@@ -175,18 +219,21 @@ async function transact(mode, { installed, dir, source, url, runtime, approve, t
   verified(file, version);
   save('switching', null, { id: randomUUID(), installId, build, base, version, revision, processes, scope: 'until-reboot' });
   stable();
-  check(approve() === revision && !mount(index), 'preflight-changed');
+  check(approve(preserved) === revision && !mount(index), 'preflight-changed');
   verified(index, base);
   try {
-    cmd('mount', '-n', '-o', 'bind,ro', '--', file, index);
+    visible(false);
+    readOnlyClone(file, index);
     const m = ownMount();
     check(m.ro, 'writable-mount');
     save('switching', null, { mountId: m.id });
+    visible(true);
     await probe(url, next.toString());
     stable();
     underlying(index, true);
     check(ownMount().ro, 'writable-mount');
     verified(index, version);
+    visible(true);
     return save('applied', version);
   } catch (error) {
     if (!mount(index)) save('refused', null);
@@ -211,18 +258,38 @@ function liveRuntime() {
     const expected = i ? ['--import=' + join(next, 'scripts/pult-gate.mjs'), join(next, 'web/server.mjs')]
       : [join(next, 'autopilot.mjs'), 'run'];
     check(pid > 0 && property('ActiveState') === 'active' &&
-      readFileSync('/proc/' + pid + '/cmdline', 'utf8') === ['/usr/bin/node', ...expected, ''].join('\0') &&
-      readlinkSync('/proc/' + pid + '/ns/mnt') === namespace, 'wrong-service');
-    return { pid, restarts: property('NRestarts') };
+      readFileSync('/proc/' + pid + '/cmdline', 'utf8') === ['/usr/bin/node', ...expected, ''].join('\0'), 'wrong-service');
+    const ns = readlinkSync('/proc/' + pid + '/ns/mnt');
+    check(i === 1 || ns === namespace, 'wrong-service');
+    return { pid, ns, restarts: property('NRestarts') };
   });
 }
 
-function approval() {
+const plan = 'docs/plans/2026-12-26-pult-design.md';
+
+// Only unstaged owner edits pinned by the verified package may differ.
+// No preserved file is copied into the interface release.
+export function checkSource(cwd, preserved) {
+  const git = (...args) => execFileSync('/usr/bin/git', args, { cwd, encoding: 'utf8', stdio: 'pipe' });
+  const paths = ['lib', 'web', 'scripts', 'autopilot.mjs', 'package.json', 'package-lock.json', plan];
+  git('diff', '--cached', '--quiet', 'HEAD', '--', ...paths);
+  check(!git('ls-files', '--others', '--exclude-standard', '-z', '--', ...paths), 'unknown-source');
+  const changed = git('diff', '--no-renames', '--name-only', '-z', 'HEAD', '--', ...paths);
+  // Losing an owner edit can leave a clean Git file. Check these three
+  // against the package even when Git reports no difference from HEAD.
+  const required = ['lib/decide.mjs', 'lib/notify.mjs', 'lib/prompt.mjs'];
+  for (const name of new Set([...required, ...changed.split('\0').filter(Boolean)])) {
+    check(Object.hasOwn(preserved, name), 'source-changed');
+    verified(join(cwd, name), preserved[name], false);
+  }
+  git('diff', '--quiet', 'HEAD', '--', ...paths, ...Object.keys(preserved).map(name => ':(exclude)' + name));
+}
+
+function approval(preserved) {
   const revision = cmd('git', 'rev-parse', 'HEAD');
-  const plan = 'docs/plans/2026-12-26-pult-design.md';
   const tasks = parsePlan(cmd('git', 'show', 'HEAD:' + plan)).tasks;
   check([1, 2, 3, 4].every(n => tasks.some(t => t.id === 'Task ' + n && t.boxes && t.done)), 'review-required');
-  cmd('git', 'diff', '--quiet', 'HEAD', '--', 'lib', 'web', 'scripts', 'package.json', 'package-lock.json', plan);
+  checkSource(root, preserved);
   authorize(JSON.parse(safe('/run/agent-autopilot-trio.json')), revision);
   return revision;
 }
