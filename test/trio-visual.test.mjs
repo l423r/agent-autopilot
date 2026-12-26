@@ -11,7 +11,7 @@ import { panel } from './fixtures/system-curator-panel.mjs';
 import { workspace, input, button } from './fixtures/chat-steer-workspace.mjs';
 
 const refs = 'docs/design/pult-trio';
-const version = '8cadabe1839dfbedc54eb6299ee3ad7497805aeaab70bb08a48c9d0cb77ae598';
+const version = 'c30a8fc6c7fdba4bc2953e241313f3ec17dffd8f6e772774613f6e40fd0a3bbb';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const destination = process.env.TRIO_SCREENS;
 const screens = mkdtempSync(join(tmpdir(), 'trio-visual-'));

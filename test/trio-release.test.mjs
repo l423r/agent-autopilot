@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 const script = 'scripts/trio-release.mjs';
-const version = '8cadabe1839dfbedc54eb6299ee3ad7497805aeaab70bb08a48c9d0cb77ae598';
+const version = 'c30a8fc6c7fdba4bc2953e241313f3ec17dffd8f6e772774613f6e40fd0a3bbb';
 const base = '47a7a1d0bd360ded0a023a34cc8c2eb53a35371c195ccfd0380ada3253f2a4b4';
 
 test('Допуск относится только к проверенному интерфейсу и ревизии', async () => {

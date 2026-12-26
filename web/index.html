@@ -692,6 +692,8 @@
   /* Keep the summary on whole lines. Links and prompts scroll inside it. */
   .chat-short #chat-context:has(.run-summary) {
     display: grid; grid-template-columns: 1fr auto; column-gap: 8px;
+    /* Reserve two of the three visible lines for the title and action. */
+    grid-template-rows: minmax(2lh, auto);
     line-height: 17px; max-height: 52px; flex-shrink: 0;
   }
   .chat-short #chat-context:has(.run-summary) p { margin: 0; line-height: inherit; }
@@ -706,8 +708,11 @@
   @media (width < 760px) {
     .chat-short #chat-main:has(.run-summary) #chat-mode:not([hidden]) { display: contents; }
     .chat-short #chat-main:has(.run-summary) #chat-mode-notice { order: -1; flex-basis: 100%; }
-    .chat-short #chat-main:has(.run-summary) #chat-mode .workspace-actions { flex: 1 0 170px; }
-    .chat-short #run-forward { padding-inline: 4px; font-size: 13px; }
+    .chat-short #chat-main:has(.run-summary) #chat-mode .workspace-actions { flex: 1 0 100%; }
+    .chat-short #chat-main:has(.run-summary) #composer:has(#pending:not(.hidden)) #chat-mode .workspace-actions {
+      flex-basis: calc(100% - 160px);
+    }
+    .chat-short #run-forward { padding-inline: 4px; font-size: 12px; }
   }
   @media (min-width: 760px) {
     .chat-short #chat-questions:has(#chat-question-links[hidden]) { flex-basis: auto; }
@@ -1614,7 +1619,6 @@
   #overview-grid .overview-list { background: var(--box); }
   #overview-grid .overview-row-main { font-size: 15px; }
   #overview-decisions:has(.single-choice), .overview-card.single-choice, .single-choice .owner-action { display: contents; }
-  #overview-decisions:has(.single-choice) > .overview-heading { display: none; }
   .quick-answer { order: 2; padding: 18px; background: var(--box); border-radius: 16px; }
   .choice-summary { order: -1; }
   .choice-summary, #worker-plan .owner-action, #overview-grid .overview-card-question {
@@ -1683,6 +1687,7 @@
     #overview-grid .overview-card-work .work-chip { margin-left: auto; }
     #overview-grid .overview-heading { gap: 2px 6px; }
     #overview-grid .overview-heading .overview-button { font-size: 12px; }
+    #overview-grid .quick-answer .decision-choice { grid-column: 1 / -1; }
     #overview-worker-count { position: absolute; clip-path: inset(50%); }
     #overview-grid .overview-card-result .overview-actions { justify-content: flex-start; }
     #overview-grid .overview-card-head { gap: 4px; }
@@ -3829,6 +3834,21 @@ const steerDelivery = {
   unconfirmed: 'Доставка не подтверждена', not_sent: 'Не отправлено',
 };
 
+// Keep the same author row and Markdown geometry when history replaces a stream.
+function wrapMessage(n, at) {
+  const content = el('div', 'message-content');
+  content.append(...n.childNodes);
+  if (n.classList.contains('assistant')) {
+    const author = el('div', 'author');
+    const logo = el('span', 'overview-logo');
+    logo.append(outline('navigation'));
+    author.append(logo, 'Планировщик');
+    if (Number.isFinite(Date.parse(at))) author.append(el('time', '', overviewClock.format(new Date(at))));
+    n.append(author);
+  }
+  n.append(content);
+}
+
 function messageBubble(entry) {
   const questions = entry.role === 'assistant' ? questionsFor(entry.runId) : [];
   const n = bubble(entry.kind === 'steer' ? 'user' : entry.role, questions.length ? '' : entry.text, entry.at, entry.images);
@@ -3836,17 +3856,7 @@ function messageBubble(entry) {
   if (entry.kind === 'steer' && Object.hasOwn(steerDelivery, entry.status))
     n.append(el('div', 'meta steer-delivery', steerDelivery[entry.status]));
   if (!entry.id) return n;
-  const content = el('div', 'message-content');
-  content.append(...n.childNodes);
-  if (entry.role === 'assistant') {
-    const author = el('div', 'author');
-    const logo = el('span', 'overview-logo');
-    logo.append(outline('navigation'));
-    author.append(logo, 'Планировщик');
-    if (Number.isFinite(Date.parse(entry.at))) author.append(el('time', '', overviewClock.format(new Date(entry.at))));
-    n.append(author);
-  }
-  n.append(content);
+  wrapMessage(n, entry.at);
   n.id = 'message-' + entry.id;
   n.tabIndex = -1;
   if (displayedChat?.run) return n;
@@ -3965,14 +3975,16 @@ function paintStream() {
   if (!streamBubble) {
     msgs.querySelector('.empty')?.remove();
     streamBubble = bubble('assistant', '');
+    wrapMessage(streamBubble);
     streamBubble.classList.add('streaming');
     msgs.append(streamBubble);
   }
   // Hide the service line while it is still arriving: any unfinished `<!--` tail.
   const shown = streamText.replace(/(^|\n)[ \t]*<!--[^\n]*$/, '');
   const questions = questionsFor(runId);
-  if (questions.length) paintQuestionText(streamBubble, shown, questions);
-  else paintMarkdown(streamBubble, shown);
+  const content = streamBubble.querySelector('.message-content');
+  if (questions.length) paintQuestionText(content, shown, questions);
+  else paintMarkdown(content, shown);
   paintWaitingQuestions();
   $('typing').classList.toggle('on', !streamText);
   if (stick) toBottom();
@@ -6377,7 +6389,9 @@ async function overviewAction(card, ref) {
       link.replaceChildren('Выбрать вариант', outline('arrow-right'));
       hero.append(line, action.querySelector('h3'), el('p', '', pending.reason + ' ' + pending.consequence), link);
       const quick = el('div', 'quick-answer');
-      quick.append(el('h3', '', 'Ответить здесь · ' + ref.project), ...action.childNodes);
+      const heading = card.parentElement.querySelector(':scope > .overview-heading');
+      heading.querySelector('h2').textContent = 'Ответить здесь · ' + ref.project;
+      quick.append(heading, ...action.childNodes);
       action.append(hero, quick);
       quick.append(opener);
       actions.remove();

@@ -188,3 +188,38 @@ test('Занятый проект · очередь, без прав на пла
   await page.locator('#msgs .empty').waitFor();
   assert.equal(await page.locator('#chat-queue').isVisible(), false);
 });
+
+test('Длинный ответ с заголовком сохраняет переносы и положение текста после завершения', async t => {
+  const w = await workspace(t, 'materials');
+  const prefix = '### Результаты осмотра\n\n' + Array.from({ length: 20 }, (_, i) =>
+    'Участок №' + i + '. Защитное покрытие не повреждено. Повторный осмотр потребуется после замены правой двери.'
+  ).join('\n\n');
+  w.streamPrefix(prefix);
+  const page = await w.tab(w.scope);
+  await input(page).fill('Покажи результаты осмотра');
+  await button(page, 'Отправить').click();
+  // Sending scrolls to the end after the initial history request. Start reading
+  // only once the composer accepts a clarification and the reply is streaming.
+  await page.waitForFunction(() => !document.getElementById('input').value);
+  await input(page).fill('Проверь также дверь');
+  await page.locator('#steer-btn:enabled').waitFor();
+  await page.locator('#msgs .streaming h3').waitFor();
+  const passage = page.locator('#msgs .assistant p').filter({ hasText: 'Участок №10.' });
+  await passage.evaluate(p => p.scrollIntoView({ block: 'center' }));
+  await page.locator('#chat-scroll:not(.follow-end)').waitFor();
+  const layout = () => passage.evaluate(p => {
+    const { top, width, height } = p.getBoundingClientRect();
+    const message = p.closest('.assistant');
+    return { top, width, height, offset: top - message.getBoundingClientRect().top,
+      heading: message.querySelector('h3').getBoundingClientRect().height };
+  });
+  const reading = await layout();
+  const viewport = await page.locator('#chat-scroll').boundingBox();
+  assert.ok(reading.top >= viewport.y && reading.top + reading.height <= viewport.y + viewport.height);
+  await shot(page, 'reading-stream');
+  w.release(prefix + '\n\nГотово.');
+  await page.locator('#msgs .assistant[id]').getByText('Готово.', { exact: true }).waitFor();
+  await shot(page, 'reading-saved');
+  assert.deepEqual(await layout(), reading);
+  assert.equal(await input(page).inputValue(), 'Проверь также дверь');
+});

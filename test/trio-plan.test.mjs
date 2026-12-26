@@ -59,6 +59,13 @@ for (const width of [1440, 390]) test('Обзор → адресный выбо�
   await attention.locator('.owner-action').getByText(question).waitFor();
   const link = attention.getByRole('link', { name: 'Выбрать вариант' });
   assert.equal(await link.count(), 1);
+  assert.ok(await attention.getByText('Вопросы · 1', { exact: true }).isVisible(), 'Счётчик единственного вопроса');
+  if (width === 390) {
+    const choices = attention.locator('.quick-answer .decision-choice');
+    const first = await choices.nth(0).boundingBox();
+    const second = await choices.nth(1).boundingBox();
+    assert.ok(second.y >= first.y + first.height, 'Варианты ответа на телефоне располагаются друг под другом');
+  }
   await screen('home');
   if (width === 390) await link.tap();
   else await link.press('Enter');

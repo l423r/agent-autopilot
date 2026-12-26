@@ -13,7 +13,7 @@ import { fileHashes } from './git-isolation-release.mjs';
 // A single read-only page over the panel-only install. No service changes.
 export const build = '41c888b3d58bd96168a93a1617ce5a3a97c806708e1ae87270d24dc3dc6b8a95';
 const base = '47a7a1d0bd360ded0a023a34cc8c2eb53a35371c195ccfd0380ada3253f2a4b4';
-const version = '8cadabe1839dfbedc54eb6299ee3ad7497805aeaab70bb08a48c9d0cb77ae598';
+const version = 'c30a8fc6c7fdba4bc2953e241313f3ec17dffd8f6e772774613f6e40fd0a3bbb';
 const check = (ok, message) => { if (!ok) throw Error(message); };
 
 export function authorize(grant, revision) {

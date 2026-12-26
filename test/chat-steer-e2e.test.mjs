@@ -62,7 +62,7 @@ for (const mobile of [false, true]) {
     assert.deepEqual(w.calls('item/completed'), []);
     const last = await clarify(page, shade, mobile);
     await button(page, 'Отправить').waitFor();
-    await page.locator('#msgs .assistant .message-content').waitFor();
+    await page.locator('#msgs .assistant[id] .message-content').waitFor();
     const { entries, busy } = await w.get('history', w.scope);
     assert.equal(busy, false);
     assert.deepEqual(w.calls('item/completed'), [{ method: 'item/completed', ...tool }]);
@@ -114,7 +114,7 @@ for (const mobile of [false, true]) {
     assert.equal(await top(), reading, 'после первого уточнения');
     await clarify(page, shade, mobile);
     await button(page, 'Отправить').waitFor();
-    await page.locator('#msgs .assistant .message-content').waitFor();
+    await page.locator('#msgs .assistant[id] .message-content').waitFor();
     assert.equal(await top(), reading, 'после завершения ответа');
   });
 }

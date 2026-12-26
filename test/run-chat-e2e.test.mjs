@@ -253,13 +253,15 @@ async function inspect(page, stage, target, keyboard = false) {
       if (nav.bottom > visualViewport.height + 1 || rect(document.querySelector('#composer')).bottom > bottom + 1)
         issues.push('Поле и отправка выше навигации');
       if (keyboard && document.activeElement.id !== 'input') issues.push('Потерян фокус');
+      if (keyboard && rect(document.querySelector('#input')).width < 120) issues.push('Поле уже короткого вопроса');
       const history = rect(document.querySelector('#chat-scroll'));
       const hint = rect(document.querySelector('#msgs .empty'));
       if (hint.top < history.top || hint.bottom > history.bottom + 1) issues.push('Обрезана подсказка пустого чата');
       const context = rect(document.querySelector('#chat-context'));
       for (const el of document.querySelectorAll('#chat-context :is(p,button,a)')) {
         const r = rect(el);
-        if (r.top < context.bottom - 1 && r.bottom > context.bottom + 1) issues.push('Обрезан текст ' + el.textContent);
+        if (r.top < context.bottom - 1 && r.bottom > context.bottom + 1)
+          issues.push(`Обрезан текст ${el.className} (${r.top}–${r.bottom}, граница ${context.bottom}): ${el.textContent}`);
       }
       const thumb = document.querySelector('#pending img');
       if (thumb && getComputedStyle(thumb).objectFit === 'cover') issues.push('Обрезан снимок');
