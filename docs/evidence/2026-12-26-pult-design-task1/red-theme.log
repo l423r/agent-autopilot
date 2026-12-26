@@ -1,0 +1,43 @@
+Sat Dec 26 11:12:04 UTC 2026
+79a2accd9898969911935c0f8df7d44f2dd29f3b
+ M web/index.html
+?? docs/design/pult-trio/
+?? docs/evidence/2026-12-26-pult-design-task1/
+?? docs/plans/2026-12-26-pult-design.progress.md
+?? test/trio-chat.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+20d061ddee64d995d347969751c5b8d72f6dd058a6f644bff4a0cca75280660f  web/index.html
+0731fa0ac17d60cf30de765b976a8fe4be4dd94b17c6ab91c94e3ab5a9b9fd2d  test/trio-chat.test.mjs
+99c982bdfcae417c4621fd9808e7117d8465d3419fdc9defd2b6a2f2769b1be1  docs/design/pult-trio/SHA256SUMS
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TRIO_SCREENS=docs/evidence/2026-12-26-pult-design-task1 node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=red-theme.tap --test-name-pattern=\^Два\ проекта\ ·\ одна\ панель\,\ закрепление\,\ поиск\,\ черновик\ и\ оформление\$ test/trio-chat.test.mjs
+✖ Два проекта · одна панель, закрепление, поиск, черновик и оформление (7803.018549ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9063.728441
+
+✖ failing tests:
+
+test at test/trio-chat.test.mjs:21:1
+✖ Два проекта · одна панель, закрепление, поиск, черновик и оформление (7803.018549ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Включить графитовую тему/. Input:
+
+  'Входящие идеи\nЧерновик в идеи\nЛимиты\nНовый разговор'
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/trio-chat.test.mjs:54:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Входящие идеи\nЧерновик в идеи\nЛимиты\nНовый разговор',
+    expected: /Включить графитовую тему/,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit=1
+Sat Dec 26 11:12:13 UTC 2026

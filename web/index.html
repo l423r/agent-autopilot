@@ -724,8 +724,11 @@
     .chat-short #composer.queue-next #chat-mode-notice { flex-basis: 100%; margin: 0; font-size: 13px; }
     .chat-short #composer.queue-next #input { flex-basis: 100%; }
     .chat-short #composer.queue-next :is(.attach, #voice-mic) { order: 1; }
-    .chat-short #composer.queue-next #queue-btn { order: 2; margin-left: auto; padding-inline: 8px; }
-    .chat-short #composer.queue-next :is(#steer-btn, #stop-btn) { order: 3; margin-left: 0; padding-inline: 8px; }
+    .chat-short #composer.queue-next :is(#queue-btn, #steer-btn, #stop-btn) {
+      padding-inline: 5px; font-size: 14px; min-width: 44px;
+    }
+    .chat-short #composer.queue-next #queue-btn { order: 2; margin-left: auto; }
+    .chat-short #composer.queue-next :is(#steer-btn, #stop-btn) { order: 3; margin-left: 0; }
   }
 
   /* Overview */
@@ -1257,6 +1260,312 @@
     #report-list .report-entry .report-link { padding-bottom: 0; }
     #report-filters { padding-bottom: 2px; }
   }
+
+  /* Shared navigation and project topics */
+  :root {
+    --rail: #111115; --tint: #302744; --ink: #221c35; --box: #222228;
+    --bg: #18181c; --text: #f4f3fa; --muted: #b3b2c2; --ok: #60d7ad;
+  }
+  :root[data-theme=light] {
+    color-scheme: light;
+    --bg: white; --rail: #f6f6fa; --panel: #faf9fd; --panel2: #f2f1f8; --box: #faf9fd;
+    --line: #e4e3ec; --text: #23232d; --muted: #656479; --accent: #6b44d4; --tint: #efeaff;
+    --control-line: #cbc9d9; --ink: white; --ok: #08795b; --bad: #ae213e; --warn: #8c5100;
+  }
+  :root[data-theme=light] :is(.btn:not(.ghost), .overview-button.primary) { color: white; }
+  :root[data-theme=light] :is(.msg.error, .msg.user .mention, .md pre, .md code) { background: var(--line); color: var(--text); }
+  :root[data-theme=light] #overview-projects .overview-project:is(:hover, [aria-pressed=true]) { background: var(--tint); }
+  #shell-nav, #shell-context, #topics-panel { background: var(--rail); }
+  #shell-nav button[data-tab].active { background: var(--tint); color: var(--accent); box-shadow: none; }
+  #theme-toggle { display: grid; place-items: center; flex: none; font-size: 16px; }
+  #theme-toggle:hover { background: var(--tint); }
+  #shell-brand .overview-logo { background: var(--accent); color: var(--ink); }
+  #topics-panel { padding: 15px 16px; gap: 0; border: 0; }
+  #topics-panel > * { flex: none; }
+  .topic-picker { position: relative; margin-bottom: 16px; }
+  .topic-picker b { position: absolute; left: 12px; top: 12px; background: var(--accent); color: var(--ink);
+    display: grid; place-items: center; width: 25px; height: 25px; border-radius: 7px; pointer-events: none; }
+  #topic-project { height: 49px; width: 100%; padding-left: 46px; font-size: 16px; font-weight: 600;
+    background: var(--box); border: 0; text-overflow: ellipsis; }
+  .rail-action, .topic-search, #topic-list a {
+    min-height: 44px; padding: 5px 12px; display: flex; align-items: center; gap: 10px;
+    background: transparent; color: var(--muted); border: 0; border-radius: 9px; text-align: left;
+  }
+  .topic-search input { padding: 0; flex: 1; background: transparent; min-height: 34px; border: 0; color: var(--text); }
+  #topic-new { color: var(--text); }
+  #topic-list { flex: 1 0 96px; min-height: 0; overflow-y: auto; padding: 4px; margin-inline: -4px; scrollbar-width: thin; }
+  #topic-list h3 { margin: 18px 12px 6px; font-size: 12px; font-weight: 550; }
+  #topic-list ul { gap: 0; }
+  #topic-list a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; }
+  #topic-list a small, #topic-list .unread { grid-column: 2; }
+  #topic-list a:is([aria-current], :hover), .rail-action:is(:hover, [aria-pressed=true]) { background: var(--tint); color: var(--accent); }
+  .rail-footer { display: grid; grid-template-columns: 1fr auto; margin-top: 6px; }
+  #topic-settings { grid-column: 1 / -1; }
+  #general-shortcut a { text-decoration: none; }
+  #tab-chat.active.topics-inline { grid-template-columns: minmax(0, 1fr); }
+  #tab-chat.view-topics:not(.project-topics-only) #topics-panel { background: var(--rail); }
+  @media (min-width: 1120px) {
+    body { --shell-nav-width: 274px; }
+    #shell-nav { padding: 0 18px 0 0; background: var(--bg); align-items: center; }
+    #shell-nav button[data-tab] { padding-inline: 14px; border-radius: 9px; }
+    #shell-brand { width: var(--shell-nav-width); background: var(--rail); border-right: 1px solid var(--line);
+      height: 68px; padding: 0 12px 0 25px; margin-right: 18px; font-size: 21px; }
+    #shell-brand .overview-logo { width: 32px; height: 32px; }
+    #shell-toggle { margin-left: auto; }
+    .shell-compact #shell-brand { padding: 0 14px; }
+    .shell-compact #shell-brand :is(.overview-brand-label, .overview-logo) { display: none; }
+    #theme-toggle { margin-left: auto; }
+    #shell-nav #overview-settings { margin-left: 0; width: 44px; }
+    #overview-settings span { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+    body:has(#tab-chat.active.topics-inline) #shell-context {
+      padding: 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none;
+    }
+    body:has(#tab-chat.active.topics-inline) #shell-context > :is(#topics-panel, #overview-rail) {
+      display: flex; flex: none; height: 100%; scroll-snap-align: start;
+    }
+    body:has(#tab-chat.active.topics-inline) #overview-rail { padding: 18px; }
+    body:has(#tab-chat.active) main { grid-row: 2 / 4; background: var(--bg); }
+    body:has(#tab-chat.active) #shell-header { pointer-events: none; }
+    body:has(#tab-chat.active) #pill {
+      position: absolute; z-index: 1; top: 23px; right: 124px; max-width: min(27vw, calc(100vw - 1060px));
+      font-size: 13px; pointer-events: auto;
+    }
+    body:has([data-tab=desktop]) #pill { max-width: max(0px, min(22vw, calc(100vw - 1210px))); overflow: hidden; }
+  }
+  @media (max-width: 1119px) {
+    #shell-brand .overview-logo { display: none; }
+    #topic-menu { max-width: calc(100vw - 120px); }
+    #tab-chat .workspace-head > #project-plan { order: -1; }
+    #tab-chat .workspace-head > #topics-toggle { order: -2; }
+    #shell-nav button[data-tab] { font-size: 11px; }
+    #shell-nav button[data-tab].active { background: color-mix(in srgb, var(--tint) 25%, var(--rail)); }
+    #tab-chat.view-topics:not(.project-topics-only) #topics-panel {
+      position: fixed; inset: var(--chat-offset, 0px) auto auto 0; height: var(--chat-height, 100dvh);
+      width: min(90vw, 320px); padding-top: max(10px, env(safe-area-inset-top));
+    }
+    #tab-chat.view-topics #topic-back { margin-bottom: 10px; }
+  }
+
+  /* Conversation and composer */
+  #tab-chat, #topics-panel, #shell-nav, #shell-context {
+    --panel: var(--box); --panel2: var(--box); --line: #313138; --accent: #b9a2ff;
+  }
+  [data-theme=light] :is(#tab-chat, #topics-panel, #shell-nav, #shell-context) {
+    --panel2: #f2f1f8; --line: #e4e3ec; --accent: #6b44d4;
+  }
+  #chat-main { width: min(100%, 895px); padding: 0 34px 22px; }
+  .workspace-head { padding: 0; min-height: 59px; gap: 0; flex-wrap: nowrap; border: 0; background: transparent; }
+  #chat-title { flex: 1 1 0; font-size: 21px; font-weight: 650; letter-spacing: -.035em; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  #chat-title small { display: inline; margin-left: 10px; letter-spacing: normal; }
+  #topic-actions summary { font-size: 0; list-style: none; }
+  #topic-actions summary::after { content: '⋯'; font-size: 19px; }
+  #tab-chat .workspace-head > .btn, #plan-preview, #topic-actions summary {
+    color: var(--muted); background: transparent; border: 0; border-radius: 10px; min-width: 44px; min-height: 44px;
+  }
+  #tab-chat .workspace-head > .btn { font-size: 0; padding: 0; gap: 0; }
+  #tab-chat .workspace-head .pult-icon { font-size: 16px; }
+  #plan-preview:not([hidden]) { display: inline-flex; align-items: center; gap: 10px; padding-inline: 8px; }
+  .workspace-head :is(button, summary):hover, #tab-chat.plan-open #plan-preview { color: var(--accent); background: var(--tint); }
+  #topic-menu .btn { font-size: 14px; min-height: 44px; }
+  #chat-origin:empty { display: none; }
+  #chat-scroll { padding: 0 6px 12px; margin: 0 -6px; scrollbar-width: none; }
+  .chat-day { display: flex; align-items: center; gap: 18px; font-size: 12px; color: var(--muted); margin: 3px 0 -6px; }
+  .chat-day::before, .chat-day::after { content: ''; flex: 1; background: var(--line); height: 1px; }
+  #msgs { gap: 22px; }
+  #msgs > .msg { font-size: 16px; line-height: 25px; }
+  #msgs > .msg.user { background: var(--tint); padding: 11px 42px 11px 20px; border-radius: 20px 20px 5px 20px; }
+  #msgs > .msg.assistant { width: 100%; max-inline-size: 100%; padding: 0; background: transparent; }
+  #msgs .message-content > p:not(:has(.chat-proof)) { max-width: 65ch; }
+  #msgs .author { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; margin-bottom: 15px; }
+  #msgs .author time { color: var(--muted); font-size: 12px; font-weight: 450; }
+  #msgs .author .overview-logo { background: var(--accent); color: var(--ink); width: 27px; height: 27px; }
+  #msgs .message-content > h3 { font-size: 25px; line-height: 1.2; letter-spacing: -.04em; margin: 16px 0 10px; }
+  #msgs .message-content > p { margin: 10px 0; }
+  #msgs .md :not(pre) > code { background: var(--line); }
+  #msgs .assistant .message-actions { display: inline; margin: 0; }
+  #msgs .assistant .message-actions summary, .copy-answer {
+    display: inline-grid; position: static; vertical-align: middle; color: var(--muted); place-items: center;
+  }
+  .copy-answer { margin-left: -7px; font-size: 14px; }
+  #msgs .assistant .message-actions .btn { margin: 3px; }
+  #chat-context:not(:has(.run-summary)) { background: none; border: 0; padding: 0; font-size: 12px; }
+  #chat-context:not(:has(.run-summary)) > p:only-child { text-align: right; }
+  #composer { gap: 0 6px; padding: 4px 12px 8px; background: var(--box);
+    border: 1px solid color-mix(in srgb, var(--line), var(--muted) 24%); border-radius: 20px; box-shadow: 0 6px 24px #0000000c; }
+  #composer #input { background: var(--box); border-color: var(--box); padding: 9px 7px; font-size: 16px; line-height: 24px; }
+  #composer #input:focus-visible { outline-color: #bb9aff; }
+  [data-theme=light] #composer #input:focus-visible { outline-color: var(--accent); }
+  #report-period { background: var(--box); border-color: var(--box); box-shadow: inset 0 0 0 1px var(--control-line); }
+  #tab-chat .workspace-head > #topics-toggle { border-color: var(--control-line); }
+  #project-initial { text-transform: uppercase; }
+  #tab-chat .workspace-head > .btn:hover { color: var(--accent); background: var(--tint); }
+  #topic-search { min-height: 44px; }
+  #topic-search:focus-visible { outline-offset: -2px; }
+  #chat-task { -webkit-tap-highlight-color: transparent; }
+  #chat-task:active { background: var(--tint); }
+  #chat-plan .preview-materials h4 { margin: 0; }
+  #chat-plan .preview-materials button { text-align: left; }
+  #chat-plan .preview-materials a::before { content: '↗'; color: var(--accent); }
+  #chat-plan .preview-materials { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  #chat-plan .preview-materials #plan-report { grid-column: 1 / -1; }
+  #preview-materials { grid-column: 2; grid-row: 1; font-size: 13px; }
+  #chat-plan .preview-materials h4 { grid-column: 1; grid-row: 1; }
+  #preview-memory { grid-column: 1 / -1; }
+  #chat-plan #preview-materials { color: var(--accent); }
+  .chat-proof + a svg { margin-right: 7px; vertical-align: middle; }
+  #chat-title a { color: inherit; text-decoration: none; }
+  #chat-title a:hover { text-decoration: underline; }
+  #chat-title span { min-width: 0; text-overflow: ellipsis; overflow: hidden; }
+  [data-theme=light] :is(.overview-card-question, .owner-action, .overview-badge) {
+    background: #fff3dc; border-color: #efd39e;
+  }
+  [data-theme=light] :is(.overview-card-work, .overview-wait, .plan-link[aria-current]) {
+    background: var(--tint); border-color: var(--line);
+  }
+  [data-theme=light] :is(.overview-work-subtitle, .overview-work-meta, .owner-action p, #worker-plan .task.current .title) {
+    color: var(--text);
+  }
+  [data-theme=light] :is(.owner-buttons > :first-child, .overview-button.amber, .task.done .box) { color: white; }
+  @media (max-width: 1119px) {
+    #tab-chat.view-topics:not(.project-topics-only)::before {
+      content: ''; position: fixed; inset: 0; background: #100e2366; z-index: 5;
+    }
+  }
+  #chat-main:has(.run-summary) .workspace-head { min-height: 48px; }
+  #chat-main:has(.run-summary) #composer { gap: 4px; }
+  #chat-main:has(.run-summary) #composer .attach::after { content: none; }
+  #chat-main:has(.run-summary) #composer .attach { padding: 0; }
+  #composer .attach, #voice-mic { background: transparent; color: var(--muted); border: 0; font-size: 16px; }
+  #composer .attach { padding-inline: 8px; }
+  #composer .attach::after { content: 'Прикрепить'; font-size: 13px; }
+  #voice-mic { margin-left: auto; }
+  #composer #send-btn { margin-left: 0; }
+  #composer #send-btn[aria-label="Отправить"] { min-width: 44px; height: 44px; padding: 0; border-radius: 50%;
+    font-size: 21px; line-height: 1; color: var(--ink); background: var(--accent); border: 4px solid var(--box); }
+  #send-btn[aria-label="Отправить"]:disabled { opacity: .8; }
+  .chat-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    border-radius: 14px; border: 1px solid var(--line); background: var(--box); padding: 17px 0; margin: 17px 0 12px; }
+  .chat-proof > span { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center;
+    font-size: 13px; padding: 0 22px; color: var(--muted); }
+  .chat-proof > span + span { border-left: 1px solid var(--line); }
+  .chat-proof b { grid-column: 2; font-size: 16px; font-weight: 600; color: var(--text); }
+  .chat-proof .passed svg { color: var(--ok); }
+  .chat-proof .failed svg { color: var(--bad); }
+  .chat-proof + a { font-size: 14px; font-weight: 550; text-decoration: none; }
+  .chat-proof + a::after { content: ' ↗'; }
+
+  /* Plan preview */
+  #chat-task:not([hidden]) { display: flex; align-items: center; gap: 10px; border-radius: 14px; margin: 4px 0 10px;
+    background: var(--box); color: var(--muted); border: 1px solid var(--line); min-height: 46px; padding: 0 16px; }
+  #chat-task:enabled:hover { border-color: var(--accent); }
+  #chat-task strong { font-weight: 550; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #chat-task small { flex: none; margin-left: auto; font-size: 13px; }
+  #chat-task svg:first-child { color: var(--ok); }
+  .task-bars { display: flex; gap: 4px; height: 5px; }
+  #chat-task .task-bars { width: 110px; flex: none; }
+  .task-bars span { flex: 1; border-radius: 4px; background: var(--line); }
+  .task-bars span.done { background: var(--accent); }
+  .task-bars span.next { background: repeating-linear-gradient(120deg,var(--accent) 0 3px,var(--tint) 3px 6px); }
+  .task-bars:has(> .done:only-child) { background: var(--line); }
+  .task-bars > .done:only-child { flex: none; }
+  #chat-plan { margin: 0; border: 0; border-radius: 0; background: var(--rail); padding: 16px 24px; overflow-wrap: anywhere; }
+  .preview-head, .plan-position { display: flex; align-items: center; justify-content: space-between; }
+  .preview-head h2, .preview-materials h4 { font-size: 14px; font-weight: 600; margin: 0; }
+  #close-plan { color: var(--muted); font-size: 20px; }
+  #chat-plan h3 { font-size: 22px; line-height: 1.3; letter-spacing: -.035em; margin: 15px 0 24px; }
+  .plan-position { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .plan-position span { color: var(--ok); }
+  #chat-plan ol { margin: 20px 0; padding: 0; list-style: none; color: var(--muted); }
+  #chat-plan li { position: relative; padding: 10px 0 10px 25px; }
+  #chat-plan li::before { content: ''; position: absolute; top: 13px; left: 0; width: 12px; height: 12px;
+    border-radius: 50%; border: 1px solid currentColor; }
+  #chat-plan li.next { color: var(--accent); font-weight: 600; }
+  #chat-plan li.next::before { border-style: dashed; }
+  #chat-plan li.done::before { background: var(--ok); }
+  #chat-plan li p { margin: 10px 0 4px; font-size: 13px; line-height: 1.55; font-weight: 400; color: var(--muted); }
+  #chat-plan-body a { width: 100%; background: var(--tint); border: 0; color: var(--accent); }
+  .preview-materials { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 26px; }
+  .preview-materials h4 { margin: 0 0 6px; }
+  .preview-materials :is(a, button) { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0;
+    background: transparent; color: var(--text); border: 0; text-decoration: none; }
+  .preview-materials :is(a, button):hover { color: var(--accent); }
+  @media (min-width: 1120px) {
+    #tab-chat.active.plan-open { grid-template-columns: minmax(0, 1fr) 324px; }
+    #chat-plan { position: static; width: 100%; height: 100%; max-height: 100%; border-left: 1px solid var(--line); }
+    #tab-chat.plan-open #chat-task { display: none; }
+  }
+  @media (max-width: 1119px) {
+    #chat-plan { position: fixed; inset: auto 0 0; width: 100%; max-width: none;
+      border-radius: 24px 24px 0 0; background: var(--bg); max-height: 80dvh; padding: 10px 22px max(16px, env(safe-area-inset-bottom)); }
+    #chat-plan::backdrop { background: #100e2366; }
+    #chat-plan h3 { margin: 6px 0 16px; }
+    #chat-plan ol { margin: 14px 0; }
+    #chat-plan li { padding-block: 8px; }
+    .preview-materials { padding-top: 18px; margin-top: 18px; }
+    #chat-main { padding: 0 17px 10px; }
+    #chat-task:not([hidden]) { padding-inline: 12px; min-height: 44px; gap: 7px; margin-bottom: 8px; }
+    #chat-task strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      white-space: normal; text-align: left; line-height: 18px; overflow-wrap: anywhere; }
+    #chat-task .task-bars { display: none; }
+    #msgs { gap: 17px; }
+    #msgs > .msg { font-size: 15px; line-height: 23px; }
+    #msgs > .msg.user { padding: 10px 40px 10px 16px; }
+    #msgs .author { margin-bottom: 10px; }
+    #msgs .author .overview-logo { width: 24px; height: 24px; }
+    #msgs .message-content > h3 { font-size: 22px; margin: 10px 0; }
+    .chat-proof { display: grid; grid-template-columns: 1fr; padding: 9px 0; margin: 12px 0 6px; }
+    .chat-proof > span { grid-template-columns: auto 1fr auto; padding: 2px 12px; font-size: 14px; }
+    .chat-proof > span + span { border: 0; }
+    .chat-proof b { grid-column: 3; font-size: 14px; }
+    #composer { gap: 0; padding: 3px 4px; border-radius: 18px; }
+    #composer:has(#chat-mode:not([hidden])) #input:focus-visible { outline-offset: -2px; padding-inline: 7px; }
+    #composer .attach::after { content: none; }
+    #composer .attach { padding: 0; }
+    body:not(.chat-short) #chat-main:not(:has(.run-summary)) #composer:not(.queue-next):has(#stop-btn.hidden) #input {
+      flex-basis: 0; order: 1; padding-inline: 2px;
+    }
+    #composer:has(#stop-btn.hidden) :is(#voice-mic, #send-btn) { order: 2; }
+  }
+  @media (max-width: 760px) {
+    body:has(#tab-chat.active:not(.view-project)) .shell-header { border-color: transparent; }
+    body:has(#tab-chat.active:not(.view-project)) .shell-header h1 {
+      position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden;
+    }
+    body:has(#tab-chat.active:not(.view-project)) .shell-status:has(#dot.idle) { display: none; }
+    body:has(#tab-chat.active:not(.view-project)) .shell-status {
+      position: absolute; left: 94px; right: 138px; top: calc(env(safe-area-inset-top) + 35px);
+      align-items: center; pointer-events: none; z-index: 1;
+    }
+    body.shell-one-row:has(#tab-chat.active:not(.view-project)) .shell-status { top: calc(env(safe-area-inset-top) + 28px); }
+    #pill { max-width: 100%; }
+    #pill .dot { width: 6px; height: 6px; }
+    body:has(#dot:not(.idle)) #tab-chat #chat-title { padding-bottom: 17px; font-size: 14px; }
+    #menu-btn { display: grid; place-items: center; font-size: 16px; }
+    body:has(#tab-chat.active:not(.view-project)) #shell-brand { position: absolute; right: 6px; z-index: 1; }
+    body:has(#tab-chat.active:not(.view-project)) .shell-menu { position: absolute; right: 50px; z-index: 3; }
+    body:has(#tab-chat.active:not(.view-project)) .shell-tools { display: none; }
+    body:has(#tab-chat.active:not(.view-project)) #menu { position: fixed; right: 10px; top: 60px; }
+    #tab-chat .workspace-head { position: absolute; inset: -64px 0 auto; padding: 0 94px 0 6px; height: 64px;
+      border-bottom: 1px solid var(--line); min-height: 0; }
+    .shell-one-row #tab-chat .workspace-head { top: -53px; height: 53px; }
+    #topic-actions > #topic-menu { right: -80px; max-width: calc(100vw - 32px); }
+    #tab-chat #chat-title { display: flex; justify-content: center; align-items: baseline; font-size: 15px; }
+    #chat-title small { max-width: 50%; min-width: 0; overflow: hidden; text-overflow: ellipsis; order: -1; margin: 0 8px 0 0; font-size: inherit; font-weight: 600; color: var(--text); }
+    #chat-title small::after { content: ' /'; margin-left: 4px; color: var(--muted); }
+    #plan-preview:not([hidden]) { display: none; }
+    #chat-scroll { padding-top: 4px; }
+    .chat-day { margin-bottom: -4px; }
+  }
+  @media (max-width: 379px) {
+    body:has(#dot.idle) #tab-chat #chat-title { flex-direction: column; align-items: center; }
+    body:has(#dot.idle) #chat-title :is(small, span) { max-width: 100%; }
+    body:has(#dot.idle) #chat-title small { margin: 0; color: var(--muted); font-size: 12px; }
+    body:has(#dot.idle) #chat-title small::after { content: none; }
+  }
+  .chat-short #chat-main { padding-bottom: 4px; }
+  .chat-short #chat-task:not([hidden]) { display: none; }
+  .chat-short #chat-notice, .chat-short #steer-notice { max-height: 48px; overflow: auto; }
 </style>
 <link rel="stylesheet" href="./worker-history-view.css">
 </head>
@@ -1366,6 +1675,13 @@
     <line x1="6" x2="6.01" y1="6" y2="6" />
     <line x1="6" x2="6.01" y1="18" y2="18" />
   </symbol>
+  <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/></symbol>
+  <symbol id="icon-write" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M10 14l1-4 8-8 3 3-8 8z"/></symbol>
+  <symbol id="icon-archive" viewBox="0 0 24 24"><path d="M2 3h20v5H2zm2 5v13h16V8m-10 4h4"/></symbol>
+  <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7"/></symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24"><path d="m10 2 4 0 1 3 2 1 3-.5 2 3-2 2v3l2 2-2 3-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3 2-2v-3l-2-2 2-3 3 .5 2-1Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M6 3h12l-2 4v4l3 3v2H5v-2l3-3V7zM12 16v6"/></symbol>
 </svg>
 <header class="shell-header" id="shell-header">
   <h1 id="section-title">Обзор</h1>
@@ -1375,11 +1691,12 @@
     <time class="overview-time" id="overview-time"></time>
   </div>
   <div class="shell-menu">
-    <button class="icon-btn" id="menu-btn" type="button" aria-label="Идеи, лимиты, чат" aria-controls="menu" aria-expanded="false">⋮</button>
+    <button class="icon-btn" id="menu-btn" type="button" aria-label="Идеи, лимиты, чат" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-settings"></use></svg></button>
     <div class="menu hidden" id="menu">
       <button id="ideas-btn">Входящие идеи</button>
       <button id="draft-idea-btn" hidden>Черновик в идеи</button>
       <button id="limits-btn">Лимиты</button>
+      <button id="menu-theme" type="button"></button>
       <button id="reset-btn">Новый разговор</button>
     </div>
   </div>
@@ -1563,21 +1880,25 @@
   <section id="tab-chat">
     <aside id="topics-panel" class="workspace-panel" aria-label="Темы">
       <button id="topic-back" class="btn ghost" type="button">Назад к чату</button>
-      <h2>Темы</h2>
-      <input id="topic-search" type="search" aria-label="Поиск по темам" placeholder="Темы и сообщения">
-      <select id="topic-project" aria-label="Проект для тем"></select>
-      <div class="workspace-actions">
-        <button id="topic-new" class="btn" type="button">Новый чат</button>
-        <button id="topic-archive" class="btn ghost" type="button" aria-pressed="false">Архив</button>
-        <button id="topic-trash" class="btn ghost" type="button" aria-pressed="false">Корзина</button>
-      </div>
+      <label class="topic-picker"><b id="project-initial" aria-hidden="true"></b>
+        <select id="topic-project" aria-label="Проект для тем"></select>
+      </label>
+      <button id="topic-new" class="rail-action" type="button">Новый чат</button>
+      <label class="topic-search"><input id="topic-search" type="search" aria-label="Поиск по темам" placeholder="Поиск"></label>
       <div id="topic-list" aria-live="polite"></div>
+      <div id="general-shortcut"></div>
+      <div class="rail-footer">
+        <button id="topic-archive" class="rail-action" type="button" aria-pressed="false">Архив</button>
+        <button id="topic-trash" class="rail-action" type="button" aria-pressed="false">Корзина</button>
+        <button id="topic-settings" class="rail-action" type="button" aria-controls="menu" aria-expanded="false">Настройки</button>
+      </div>
     </aside>
     <div id="chat-main">
     <div class="workspace-head">
       <h2 id="chat-title">Переписка</h2>
-      <button id="topics-toggle" class="btn ghost" type="button" aria-controls="topics-panel" aria-expanded="false">Темы</button>
-      <button id="project-plan" class="btn ghost" type="button" aria-controls="project-panel">Материалы</button>
+      <button id="topics-toggle" title="Темы" class="btn ghost" type="button" aria-controls="topics-panel" aria-expanded="false">Темы</button>
+      <button id="plan-preview" type="button" aria-controls="chat-plan" aria-haspopup="dialog" hidden>План</button>
+      <button id="project-plan" title="Материалы" class="btn ghost" type="button" aria-controls="project-panel">Материалы</button>
       <button id="project-memory" class="btn ghost" type="button" aria-controls="project-panel">Память</button>
       <details id="topic-actions"><summary aria-label="Действия темы">Действия темы</summary><div id="topic-menu"></div></details>
     </div>
@@ -1593,6 +1914,7 @@
     </div>
     <div id="chat-notice" class="workspace-status" role="status"></div>
     <div id="chat-context" aria-live="polite"></div>
+    <button id="chat-task" type="button" aria-controls="chat-plan" aria-haspopup="dialog" aria-expanded="false" hidden></button>
     <form class="composer" id="composer">
       <div class="mentions hidden" id="mentions"></div>
       <div class="pending hidden" id="pending"></div>
@@ -1634,7 +1956,7 @@
       </div>
       <button id="chat-quote" class="btn ghost" type="button" hidden>Цитировать выделенное</button>
       <div id="steer-notice" class="workspace-status" role="status"></div>
-      <textarea id="input" rows="1" aria-label="Сообщение" placeholder="Сообщение" maxlength="20000" disabled></textarea>
+      <textarea id="input" rows="1" aria-label="Сообщение" placeholder="Сообщение…" maxlength="20000" disabled></textarea>
       <label class="attach" title="Прикрепить картинку"><svg class="pult-icon" aria-hidden="true"><use href="#icon-paperclip"></use></svg><input type="file" id="file-input" aria-label="Прикрепить картинку" accept="image/*" multiple></label>
       <button id="voice-mic" class="btn ghost" type="button" aria-label="Диктовать" aria-controls="voice-panel" aria-expanded="false" title="Диктовать" disabled><svg class="pult-icon" aria-hidden="true"><use href="#icon-mic"></use></svg></button>
       <button class="btn" id="send-btn" type="submit">Отправить</button>
@@ -1642,6 +1964,18 @@
       <button class="btn stop hidden" id="stop-btn" type="button">Стоп</button>
     </form>
     </div>
+    <dialog id="chat-plan" aria-labelledby="preview-title">
+      <div class="preview-head"><h2 id="preview-title">Текущий план</h2>
+        <button id="close-plan" type="button" class="icon-btn" aria-label="Закрыть план" autofocus>×</button>
+      </div>
+      <div id="chat-plan-body"></div>
+      <div class="preview-materials">
+        <h4>Материалы</h4>
+        <div id="plan-report"></div>
+        <button type="button" id="preview-memory">Память проекта</button>
+        <button type="button" id="preview-materials">Все материалы</button>
+      </div>
+    </dialog>
     <aside id="project-panel" class="workspace-panel" aria-label="Рабочие материалы проекта">
       <div class="project-materials-head">
         <div><h2 id="project-materials-title">Материалы проекта</h2><p id="project-materials-name" class="meta"></p></div>
@@ -1854,6 +2188,7 @@
   <button data-tab="status" aria-label="Статус"><svg class="pult-icon" aria-hidden="true"><use href="#icon-activity"></use></svg><span class="shell-tooltip" aria-hidden="true">Статус</span></button>
   <button data-tab="reports" aria-label="Отчёты"><svg class="pult-icon" aria-hidden="true"><use href="#icon-files"></use></svg><span class="shell-tooltip" aria-hidden="true">Отчёты</span></button>
   <!-- desktop-tab -->
+  <button id="theme-toggle" class="icon-btn" type="button" aria-label="Светлая тема"></button>
   <button class="overview-settings overview-side-only" id="overview-settings" type="button" aria-label="Идеи, лимиты, чат" aria-controls="menu" aria-expanded="false"><svg class="pult-icon" aria-hidden="true"><use href="#icon-menu"></use></svg><span class="shell-tooltip" aria-hidden="true">Идеи, лимиты, чат</span></button>
 </nav>
 <aside id="shell-context" class="shell-context" aria-label="Контекст проекта">
@@ -2051,6 +2386,7 @@ for (const [id, tab] of [['worker-history-entry', 'worker-history'], ['worker-hi
 
 function showTab(name, { fromReport = false, restore = true } = {}) {
   if (currentTab === 'chat' && name !== 'chat') {
+    closePreview();
     preserveFocus();
     interruptRecording('Запись прервана при смене вкладки.');
   }
@@ -2083,6 +2419,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   statusLimitsLink.classList.toggle('hidden', name !== 'status');
   for (const section of document.querySelectorAll('main section')) section.classList.toggle('active', section.id === `tab-${name}`);
   syncServerMetrics();
+  if (name === 'chat') syncTopics();
   fitChatViewport();
   $('report-plan-return').classList.toggle('hidden', !fromReport);
   if (name === 'worker-history') {
@@ -3132,6 +3469,14 @@ function messageBubble(entry) {
   if (!entry.id) return n;
   const content = el('div', 'message-content');
   content.append(...n.childNodes);
+  if (entry.role === 'assistant') {
+    const author = el('div', 'author');
+    const logo = el('span', 'overview-logo');
+    logo.append(outline('navigation'));
+    author.append(logo, 'Планировщик');
+    if (Number.isFinite(Date.parse(entry.at))) author.append(el('time', '', overviewClock.format(new Date(entry.at))));
+    n.append(author);
+  }
   n.append(content);
   n.id = 'message-' + entry.id;
   n.tabIndex = -1;
@@ -3146,6 +3491,20 @@ function messageBubble(entry) {
     details.append(action('В идеи', () => {
       if (displayedChat) ideaCapture({ chat: { ...pair(selected), messageId: entry.id }, text: entry.text });
     }));
+  if (entry.role === 'assistant') {
+    const copy = action('', async () => {
+      try {
+        await navigator.clipboard.writeText(entry.text);
+        copy.title = 'Скопировано';
+        copy.replaceChildren(outline('check-circle-2'));
+      } catch { chatNotice('Не удалось скопировать ответ', true); }
+    });
+    copy.className = 'icon-btn copy-answer';
+    copy.title = 'Скопировать ответ';
+    copy.setAttribute('aria-label', copy.title);
+    copy.append(outline('files'));
+    n.append(copy);
+  }
   n.append(details);
   return n;
 }
@@ -3159,7 +3518,15 @@ function renderHistory(entries, keepStream = false) {
   if (!entries.length) msgs.append(el('div', 'empty', displayedChat?.run
     ? 'Задайте вопрос о запуске или приложите снимок.'
     : 'Спросите планировщика о проектах и планах. Он может читать и менять планы автопилота.'));
+  let previousDay;
   for (const e of entries) {
+    if (Number.isFinite(Date.parse(e.at))) {
+      const date = new Date(e.at);
+      const day = date.toDateString();
+      if (day !== previousDay) msgs.append(el('div', 'chat-day', day === new Date().toDateString()
+        ? 'Сегодня' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })));
+      previousDay = day;
+    }
     const message = messageBubble(e);
     msgs.append(message);
     if (!openMenus.has(message.id)) continue;
@@ -3169,6 +3536,7 @@ function renderHistory(entries, keepStream = false) {
     if (focusedMenu?.parentElement.id === message.id)
       [...menu.children].find(node => node.textContent === focus.textContent)?.focus({ preventScroll: true });
   }
+  if (displayedChat) showChatProofs(selected);
   if (!keepStream) streamBubble = null;
   paintSteerDraft();
   if (streamBubble) msgs.append(streamBubble);
@@ -3203,7 +3571,7 @@ function setBusy(on, available = false) {
 let suggestion = null;
 // On a computer (mouse) the field hints that a screenshot can be pasted.
 const DESKTOP = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const PLACEHOLDER = DESKTOP ? 'Сообщение… или вставьте картинку (Ctrl+V)' : 'Сообщение';
+const PLACEHOLDER = 'Сообщение…';
 if (DESKTOP) $('input').title = 'Можно вставить картинку (Ctrl+V)';
 function setSuggestion(text) {
   suggestion = text;
@@ -3211,7 +3579,7 @@ function setSuggestion(text) {
 }
 function updateSuggestion() {
   const show = Boolean(suggestion && !busy);
-  $('input').placeholder = show ? suggestion : $('input').clientWidth < 390 ? 'Сообщение' : PLACEHOLDER;
+  $('input').placeholder = show ? suggestion : PLACEHOLDER;
   $('suggest-btn').textContent = show ? `↵ ${suggestion}` : '';
   $('suggest-btn').classList.toggle('hidden', !show || Boolean($('input').value));
 }
@@ -3349,7 +3717,9 @@ function displayChatTitle() {
   workspace.classList.toggle('project-available', Boolean(project && project.projectId !== 'general'));
   syncTopics();
   const title = topicFor(selected)?.title || (selected?.projectId === 'general' ? 'Общий' : 'Переписка');
-  $('chat-title').replaceChildren(document.createTextNode(title));
+  $('chat-title').title = title;
+  const currentLink = topicFor(selected) && document.body.classList.contains('shell-compact') && overviewRail.matches;
+  $('chat-title').replaceChildren(currentLink ? chatLink(selected, title) : el('span', '', title));
   if (project?.projectId !== 'general' && project) $('chat-title').append(el('small', '', project.name));
 }
 
@@ -3444,6 +3814,7 @@ function chatLink(scope, label, messageId) {
 }
 
 async function chooseTopic(scope, { messageId, write = true, replace = false, focus = true } = {}) {
+  closePreview();
   const target = pair(scope);
   if (write) {
     const location = chatLocation(target, messageId);
@@ -3463,6 +3834,10 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   source = null;
   historyLoad++;
   selected = target;
+  ++planRead;
+  taskStrip.hidden = $('plan-preview').hidden = true;
+  $('chat-plan-body').replaceChildren();
+  $('plan-report').replaceChildren();
   clearQuestions();
   followChatEnd(false);
   browseProject = target.projectId;
@@ -3818,6 +4193,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     displayOrigin(h);
     displayDecisionDiscussion(h, scope, request);
     displayContext(h, scope);
+    if (initialize || taskStrip.hidden && !displayedChat.run) loadChatPlan(scope);
     if (busy && streamText) queuePaint();
     if (messageId) {
       const match = document.getElementById('message-' + messageId);
@@ -4566,7 +4942,10 @@ function updateSend() {
   const admission = draft?.queue?.admission;
   const journal = displayedChat?.run;
   const reason = busy ? 'В этой теме уже идёт ответ.' : journal ? admission?.discussion : admission?.execute;
-  $('send-btn').textContent = journal ? 'Спросить' : 'Отправить';
+  const sendLabel = journal ? 'Спросить' : 'Отправить';
+  $('send-btn').setAttribute('aria-label', sendLabel);
+  $('send-btn').title = sendLabel;
+  $('send-btn').textContent = journal ? sendLabel : '↑';
   $('run-forward').hidden = !journal || Boolean(journal.finishedAt || topicFor(selected)?.archived);
   $('run-forward').disabled = Boolean(blocked || !input.value.trim());
   const hasContent = Boolean(input.value.trim() || files.length);
@@ -5277,7 +5656,7 @@ $('stop-btn').addEventListener('click', async () => {
 function setShellMenu(open) {
   $('menu').classList.toggle('hidden', !open);
   const expanded = String(open);
-  for (const id of ['menu-btn', 'overview-settings']) $(id).setAttribute('aria-expanded', expanded);
+  for (const id of ['menu-btn', 'overview-settings', 'topic-settings']) $(id).setAttribute('aria-expanded', expanded);
 }
 
 function toggleShellMenu(event) {
@@ -5287,6 +5666,33 @@ function toggleShellMenu(event) {
 }
 
 $('menu-btn').addEventListener('click', toggleShellMenu);
+$('topic-settings').addEventListener('click', event => {
+  if (workspace.classList.contains('view-topics') && !workspace.classList.contains('project-topics-only')) closeTopics();
+  toggleShellMenu(event);
+  if (!$('menu').classList.contains('hidden')) $('ideas-btn').focus({ preventScroll: true });
+});
+$('topic-new').prepend(outline('write'));
+$('topic-archive').prepend(outline('archive'));
+$('topic-trash').prepend(outline('trash'));
+$('topic-settings').prepend(outline('settings'));
+$('topic-search').parentElement.prepend(outline('search'));
+$('topics-toggle').prepend(outline('menu'));
+function applyTheme(light) {
+  document.documentElement.dataset.theme = light ? 'light' : 'graphite';
+  document.querySelector('meta[name=theme-color]').content = light ? '#ffffff' : '#18181c';
+  const toggle = $('theme-toggle');
+  $('menu-theme').textContent = light ? 'Включить графитовую тему' : 'Включить светлую тему';
+  toggle.title = light ? 'Графитовая тема' : 'Светлая тема';
+  toggle.setAttribute('aria-label', toggle.title);
+  toggle.replaceChildren(outline(light ? 'moon' : 'sun'));
+}
+try { applyTheme(localStorage.getItem('workspace:theme') === 'light'); }
+catch { applyTheme(false); }
+$('menu-theme').onclick = $('theme-toggle').onclick = () => {
+  applyTheme(document.documentElement.dataset.theme !== 'light');
+  try { localStorage.setItem('workspace:theme', document.documentElement.dataset.theme); }
+  catch { /* The theme is still available for the current page. */ }
+};
 $('overview-settings').addEventListener('click', toggleShellMenu);
 document.addEventListener('click', () => setShellMenu(false));
 document.addEventListener('keydown', event => {
@@ -7418,7 +7824,7 @@ function topicRow(topic) {
   const li = el('li');
   const a = chatLink(topic, topic.title, topic.messageId);
   if (selected && keyOf(topic) === keyOf(selected)) a.setAttribute('aria-current', 'page');
-  if (topic.pinned) a.append(el('small', '', 'Закреплён'));
+  if (topic.pinned) a.title = 'Закреплён';
   if (!a.hasAttribute('aria-current') && topic.activity && readSession('read:' + keyOf(topic), '') !== topic.activity)
     a.append(el('span', 'unread', 'Новые сообщения'));
   if (topic.snippet) a.append(el('small', '', topic.snippet));
@@ -7427,12 +7833,15 @@ function topicRow(topic) {
   const marker = el('small', 'topic-draft', 'Черновик');
   marker.id = 'draft-' + draftKey;
   a.setAttribute('aria-label', Array.from(a.childNodes, node => node.textContent).join(' '));
+  a.prepend(outline(topic.pinned ? 'pin' : 'message-square'));
   a.append(marker);
   markTopicDraft(marker, draft.value?.trim() || (draft.attachments ?? draft.images)?.length);
   li.append(a);
   return li;
 }
 
+// The history activity marker is size/mtimeMs. Empty topics retain reverse creation order.
+const activityTime = topic => Number(topic.activity?.split('/')[1]) || 0;
 let topicListSignature;
 function topicGroups(node, groups) {
   const signature = JSON.stringify([groups, selected, topicView, $('topic-search').value,
@@ -7444,11 +7853,17 @@ function topicGroups(node, groups) {
   for (const project of groups) {
     const topics = project.topics.filter(t => topicView === 'archive' ? t.archived : !t.archived);
     if (!topics.length && (topicView !== 'topics' || $('topic-search').value.trim())) continue;
-    const list = el('ul', 'topic-list');
-    topics.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
-    list.append(...topics.map(topicRow));
-    if (project.projectId !== 'general' || !topics.length) node.append(el('h3', '', project.name));
-    node.append(topics.length ? list : el('p', 'meta', 'Тем пока нет'));
+    if (!topics.length) node.append(el('p', 'meta', 'Тем пока нет'));
+    const sections = topicView === 'archive' ? [['Архив', topics]] : [
+      ['Закреплено', topics.filter(t => t.pinned)],
+      ['Недавние', topics.filter(t => !t.pinned).reverse().sort((a, b) => activityTime(b) - activityTime(a))],
+    ];
+    for (const [heading, rows] of sections) {
+      if (!rows.length) continue;
+      const list = el('ul', 'topic-list');
+      list.append(...rows.map(topicRow));
+      node.append(el('h3', '', heading), list);
+    }
   }
   if (!node.childElementCount) node.append(el('p', 'meta', topicView === 'archive' ? 'Архив пуст' : 'Темы не найдены'));
   if (focused) [...node.querySelectorAll('a')].find(a => a.getAttribute('href') === focused)?.focus({ preventScroll: true });
@@ -7460,13 +7875,24 @@ async function renderTopics(quiet = false) {
   const query = $('topic-search').value.trim();
   const projectId = browseProject;
   const mode = topicView;
+  const shortcut = $('general-shortcut');
+  const general = catalog.find(p => p.projectId === 'general')?.topics.find(t => !t.archived && t.title === 'Общий');
+  const project = catalog.find(p => p.projectId === projectId);
+  shortcut.replaceChildren();
+  if (mode === 'topics' && !query && general && project && projectId !== 'general' &&
+      !project.topics.some(t => !t.archived && t.title === general.title)) {
+    const link = chatLink(general, general.title);
+    link.className = 'rail-action';
+    link.prepend(outline('messages-square'));
+    shortcut.append(link);
+  }
+  $('project-initial').textContent = project?.name.slice(0, 1) ?? '…';
   if (catalogError && !catalog.length) {
     panel.replaceChildren(el('p', 'bad', catalogError), action('Повторить', () => loadCatalog()));
     return;
   }
   if (mode === 'topics' && !query) {
-    const projects = workspace.classList.contains('project-topics-only')
-      ? catalog.filter(project => project.projectId === projectId) : catalog;
+    const projects = catalog.filter(project => project.projectId === projectId);
     topicGroups(panel, projects);
     return;
   }
@@ -7499,7 +7925,6 @@ async function renderTopics(quiet = false) {
       if (!topics.length) panel.append(el('p', 'meta', 'Корзина пуста'));
       return;
     }
-    const project = catalog.find(p => p.projectId === projectId);
     if (!project) throw new Error('Проект недоступен');
     const result = query ? await api('api/chats/search?' + new URLSearchParams({ projectId, q: query })) : project;
     if (request === listLoad) topicGroups(panel, [{ ...project, topics: result.topics }]);
@@ -7527,21 +7952,30 @@ for (const mode of ['archive', 'trash']) $('topic-' + mode).addEventListener('cl
 
 // Leave space for the conversation and the topic list beside the desktop shell.
 function topicsFit() {
-  return workspace.clientWidth >= 900;
+  return window.innerWidth >= 1174;
 }
 
 function syncTopics() {
   if (!workspace.clientWidth) return;
   const only = workspace.classList.contains('project-topics-only');
   const fits = topicsFit();
-  const inline = fits && !only && !workspace.matches('.topics-closed, .view-project');
-  const focusInTopics = $('topics-panel').contains(document.activeElement);
-  const overlay = !fits && !only && (workspace.classList.contains('view-topics') ||
+  const compact = document.body.classList.contains('shell-compact');
+  const inline = fits && !compact && !only && !workspace.matches('.topics-closed, .view-project');
+  const focus = document.activeElement;
+  const focusInTopics = $('topics-panel').contains(focus);
+  const overlay = (!fits || compact) && !only && (workspace.classList.contains('view-topics') ||
     (focusInTopics && workspace.classList.contains('topics-inline')));
+  const panel = $('topics-panel');
+  const parent = inline ? $('shell-context') : workspace;
+  if (panel.parentElement !== parent) {
+    parent.prepend(panel);
+    if (inline) parent.scrollTop = 0;
+  }
   workspace.classList.toggle('topics-inline', inline);
   workspace.classList.toggle('view-topics', only || overlay);
   $('topics-toggle').setAttribute('aria-expanded', String(inline || overlay || only));
   $('chat-main').inert = $('project-panel').inert = overlay;
+  if (focusInTopics && (overlay || inline) && focus.getClientRects().length) focus.focus({ preventScroll: true });
   if (focusInTopics && !only && !overlay && (!inline || document.activeElement === $('topic-back')))
     $('topics-toggle').focus({ preventScroll: true });
 }
@@ -7561,7 +7995,7 @@ $('topic-actions').addEventListener('toggle', fitTopicMenu);
 
 $('topics-toggle').addEventListener('click', () => {
   preserveFocus();
-  if (topicsFit()) {
+  if (topicsFit() && !document.body.classList.contains('shell-compact')) {
     resizeChatPanels(() => {
       workspace.classList.toggle('topics-closed');
       syncTopics();
@@ -7569,6 +8003,7 @@ $('topics-toggle').addEventListener('click', () => {
     if (workspace.classList.contains('topics-inline'))
       ($('topic-search').disabled ? $('topic-project') : $('topic-search')).focus();
   } else {
+    if (topicsFit()) workspace.classList.remove('topics-closed');
     workspace.classList.add('view-topics');
     syncTopics();
     $('topic-back').focus();
@@ -7580,6 +8015,9 @@ function closeTopics() {
   $('topics-toggle').focus({ preventScroll: true });
 }
 $('topic-back').addEventListener('click', closeTopics);
+workspace.addEventListener('click', event => {
+  if (event.target === workspace && workspace.matches('.view-topics:not(.project-topics-only)')) closeTopics();
+});
 $('topics-panel').addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.isComposing && workspace.matches('.view-topics:not(.project-topics-only)')) {
     event.preventDefault();
@@ -7678,7 +8116,8 @@ function busyAction(error, scope) {
 
 function refreshTopicMenu() {
   const menu = $('topic-menu');
-  menu.replaceChildren();
+  const memory = $('project-memory');
+  menu.replaceChildren(memory);
   const actions = $('topic-actions');
   actions.classList.toggle('hidden', !displayedChat);
   if (!displayedChat) return;
@@ -7813,6 +8252,8 @@ async function discardTopic(mode, { legacy = false } = {}) {
 
 /* ---------- Project materials ---------- */
 function openRight(view, options) {
+  closePreview();
+  $('topic-actions').open = false;
   if (!workspace.classList.contains('view-project')) {
     preserveFocus();
     followChatEnd(atChatEnd());
@@ -7844,6 +8285,203 @@ $('project-panel').addEventListener('keydown', event => {
   event.preventDefault();
   closeProjectMaterials();
 });
+// The chat is not a plan editor. Resolve the project's current path through its
+// own control catalogue before rendering a read-only preview.
+const preview = $('chat-plan');
+const taskStrip = $('chat-task');
+const sheetLayout = matchMedia('(max-width: 1119px)');
+let planRead = 0;
+let readingPlace;
+function closePreview() {
+  if (!preview.open) return;
+  preview.close();
+  workspace.classList.remove('plan-open');
+  taskStrip.setAttribute('aria-expanded', 'false');
+  const { top, end, id, offset, opener } = readingPlace;
+  const anchor = id && $(id);
+  if (end) toBottom();
+  else if (anchor) scroller.scrollTop += streamTop(anchor) - offset;
+  else scroller.scrollTop = top;
+  opener.focus({ preventScroll: true });
+  readingPlace = null;
+}
+
+function openPreview(event) {
+  if (preview.open) return closePreview();
+  if (!$('chat-plan-body').childElementCount) return loadChatPlan(selected);
+  const first = [...msgs.children].find(node => node.id && node.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top);
+  readingPlace = { top: scroller.scrollTop, end: atChatEnd(), id: first?.id, offset: first && streamTop(first),
+    opener: event.currentTarget };
+  workspace.classList.add('plan-open');
+  taskStrip.setAttribute('aria-expanded', 'true');
+  if (sheetLayout.matches) preview.showModal();
+  else preview.show();
+  preview.scrollTop = 0;
+  $('close-plan').focus({ preventScroll: true });
+  if (readingPlace.end) toBottom();
+  else if (first) scroller.scrollTop += streamTop(first) - readingPlace.offset;
+}
+sheetLayout.addEventListener('change', closePreview);
+$('close-plan').onclick = closePreview;
+preview.oncancel = event => { event.preventDefault(); closePreview(); };
+preview.onclick = event => {
+  if (event.target === preview && event.clientY < preview.getBoundingClientRect().top) closePreview();
+};
+document.addEventListener('keydown', event => {
+  if (preview.open && event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
+    event.preventDefault();
+    closePreview();
+  }
+});
+taskStrip.onclick = openPreview;
+$('plan-preview').onclick = openPreview;
+
+function taskBars(tasks, next) {
+  const bars = el('span', 'task-bars');
+  bars.setAttribute('aria-hidden', 'true');
+  if (tasks.length > 12) {
+    const done = tasks.filter(task => task.done).length;
+    bars.append(el('span', 'done'));
+    bars.firstChild.style.width = 100 * done / tasks.length + '%';
+  } else {
+    for (const task of tasks) bars.append(el('span', task.done ? 'done' : task === next ? 'next' : ''));
+  }
+  return bars;
+}
+
+function drawChatPlan(project, info, data) {
+  const { tasks, planPath, markdown } = data;
+  const next = tasks.find(task => !task.done);
+  const number = next ? tasks.indexOf(next) + 1 : tasks.length;
+  const status = !tasks.length ? 'Нет задач' : !next ? 'Завершён' : project.runningPlans.includes(planPath)
+    ? 'В работе' : project.active && project.status === 'paused' ? 'Пауза' : next.manual ? 'Ваш шаг' : 'Далее';
+  const count = tasks.length ? number + ' из ' + tasks.length : '';
+  const title = info.planTitle || planPath;
+  taskStrip.hidden = false;
+  taskStrip.disabled = false;
+  taskStrip.title = [title, next?.title].filter(Boolean).join(' · ');
+  taskStrip.replaceChildren(outline(next ? 'activity' : 'check-circle-2'), el('strong', '', title),
+    el('small', '', [status, count].filter(Boolean).join(' · ')), taskBars(tasks, next), outline('chevron-right'));
+  const box = $('chat-plan-body');
+  const line = el('div', 'plan-position', count && (next ? 'Задача ' : 'Выполнено ') + count);
+  line.append(el('span', '', status));
+  const list = el('ol');
+  for (const task of tasks) {
+    const row = el('li', task.done ? 'done' : task === next ? 'next' : '');
+    row.append(el('span', '', task.title));
+    if (task === next) {
+      row.setAttribute('aria-current', 'step');
+      const step = taskBodies(markdown).get(task.id)?.match(/^\s*[-*]\s+\[ \]\s+(.+)/m)?.[1];
+      if (step) row.append(el('p', '', step));
+    }
+    list.append(row);
+  }
+  const link = overviewLink('Открыть весь план', overviewPlanHash({ project: project.name, planPath,
+    taskId: next?.id }), 'list-checks');
+  box.replaceChildren(el('h3', '', title), line, taskBars(tasks, next), list, link);
+  $('plan-report').replaceChildren();
+  const report = [...msgs.querySelectorAll('.chat-proof[data-ready] + a')].at(-1);
+  if (report) $('plan-report').append(reportLink(report.hash.slice(8), report.textContent));
+}
+
+async function loadChatPlan(scope, refresh = false) {
+  const request = ++planRead;
+  const projectId = scope.projectId;
+  const available = projectId !== 'general' && !displayedChat?.run && topicFor(scope);
+  const active = () => current(scope) && request === planRead;
+  const placeholder = text => {
+    taskStrip.disabled = true;
+    taskStrip.title = text;
+    taskStrip.replaceChildren(el('span', '', text));
+    $('plan-preview').hidden = true;
+    $('chat-plan-body').replaceChildren();
+    $('plan-report').replaceChildren();
+  };
+  if (!refresh || !available) {
+    taskStrip.hidden = !available;
+    placeholder('Загрузка плана…');
+  }
+  if (!available) return;
+  try {
+    const signal = AbortSignal.timeout(10000);
+    const [projects, catalog] = await Promise.all([
+      api('api/projects', undefined, signal),
+      api('api/control?' + new URLSearchParams({ projectId }), undefined, signal),
+    ]);
+    if (!active()) return;
+    const project = projects.find(p => p.projectId === projectId);
+    if (!project || catalog.projectId !== projectId) throw new Error();
+    const path = project.runningPlans[0] ?? project.currentPlan;
+    if (!path && !catalog.plans.length) {
+      placeholder('У проекта пока нет планов');
+      taskStrip.hidden = true;
+      return;
+    }
+    const info = catalog.plans.find(p => p.planPath === path);
+    if (!info) throw new Error();
+    const data = await api('api/control?' + new URLSearchParams({ projectId, planId: info.planId }), undefined, signal);
+    if (!active()) return;
+    if (data.projectId !== projectId || data.planId !== info.planId || data.planPath !== path) throw new Error();
+    drawChatPlan(project, info, data);
+    $('plan-preview').hidden = false;
+  } catch {
+    if (!active()) return;
+    closePreview();
+    taskStrip.hidden = false;
+    placeholder('План недоступен');
+    taskStrip.disabled = false;
+    taskStrip.append(' · Повторить');
+  }
+}
+
+// A link identifies a report, never a successful deployment. The card endpoint
+// verifies membership in the selected project and takes later rollbacks into account.
+async function showChatProofs(scope) {
+  $('plan-report').replaceChildren();
+  const project = catalog.find(p => p.projectId === scope?.projectId && p.projectId !== 'general');
+  if (!project) return;
+  const links = msgs.querySelectorAll('.assistant .message-content > p > a[href^="#report="]:only-child');
+  const requests = new Map();
+  for (const link of [...links].reverse().slice(0, 6)) {
+    const id = link.hash.slice(8);
+    if (!requests.has(id)) requests.set(id, api(reportCardPath(project.name, id), undefined, AbortSignal.timeout(10000)));
+    const proof = el('span', 'chat-proof', 'Проверяю отчёт…');
+    link.prepend(outline('files'));
+    link.before(proof);
+    try {
+      const card = await requests.get(id);
+      if (!current(scope) || !proof.isConnected) return;
+      if (card.id !== id || card.status !== 'ready' || !card.data?.result) throw new Error();
+      const { result, deployments } = card.data;
+      proof.replaceChildren();
+      for (const check of result.checks) {
+        const row = el('span', check.status);
+        const [name, ...detail] = check.text.split(' · ');
+        const value = check.status === 'passed' && detail.length ? detail.join(' · ') : checkStatus[check.status];
+        row.append(outline(check.status === 'passed' ? 'check-circle-2' : 'activity'),
+          el('span', '', check.status === 'passed' ? name : check.text), el('b', '', value));
+        proof.append(row);
+      }
+      for (const item of deployments) {
+        const row = el('span');
+        row.append(outline('server'), el('span', '', item.environment + ' · ' + item.version),
+          el('b', '', deploymentStatus[item.status] ?? 'Статус неизвестен'));
+        proof.append(row);
+      }
+      if (!proof.childElementCount) proof.textContent = 'Нет данных о проверках и выкладке';
+      proof.dataset.ready = '';
+      if (!$('plan-report').childElementCount) $('plan-report').append(reportLink(id, link.textContent));
+    } catch { proof.textContent = 'Отчёт недоступен'; }
+  }
+}
+
+$('plan-preview').prepend(outline('panel-left-close'));
+$('project-plan').prepend(outline('layers'));
+$('project-memory').className = 'btn ghost';
+$('preview-memory').prepend(outline('archive'));
+$('preview-materials').prepend(outline('layers'));
+$('preview-memory').onclick = () => { closePreview(); openRight('memory'); };
+$('preview-materials').onclick = () => { closePreview(); openRight('plan'); };
 $('project-plan').addEventListener('click', () => openRight('plan'));
 $('project-memory').addEventListener('click', () => openRight('memory'));
 for (const button of workspace.querySelectorAll('[data-workspace]'))
@@ -9961,7 +10599,10 @@ function placeOverviewPicker() {
 }
 
 function setShellCompact(compact) {
-  resizeChatPanels(() => document.body.classList.toggle('shell-compact', compact));
+  resizeChatPanels(() => {
+    document.body.classList.toggle('shell-compact', compact);
+    displayChatTitle();
+  });
   const toggle = $('shell-toggle');
   const label = compact ? 'Развернуть меню' : 'Свернуть меню';
   toggle.setAttribute('aria-expanded', String(!compact));
@@ -10007,6 +10648,8 @@ function placeShellNavigation() {
     header.prepend($('shell-brand'));
   }
   $(desktop ? 'overview-settings' : 'menu-btn').after($('menu'));
+  if (!desktop) $('shell-brand').append($('theme-toggle'));
+  else $('overview-settings').before($('theme-toggle'));
   placeOverviewPicker();
   if (lostMenuFocus || focus === $('overview-settings') || focus === $('menu-btn') || $('menu').contains(focus)) {
     $(desktop ? 'overview-settings' : 'menu-btn').focus({ preventScroll: true });
@@ -10094,7 +10737,10 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (document.visibilityState === 'visible') {
     refreshPanel();
-    if (currentTab === 'chat') refreshChatQueue();
+    if (currentTab === 'chat') {
+      refreshChatQueue();
+      if (displayedChat && !preview.open) loadChatPlan(selected, true);
+    }
   }
 }, 15_000);
 

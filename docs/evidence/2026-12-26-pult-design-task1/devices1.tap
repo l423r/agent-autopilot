@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: инструкции объясняют явное ожидание и запуск без открытой вкладки
+ok 1 - инструкции объясняют явное ожидание и запуск без открытой вкладки
+  ---
+  duration_ms: 4.959561
+  type: 'test'
+  ...
+# Subtest: занятый проект, обсуждение, отмена и доставка на другое устройство · обычный запуск · 360
+not ok 2 - занятый проект, обсуждение, отмена и доставка на другое устройство · обычный запуск · 360
+  ---
+  duration_ms: 11011.27098
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/chat-queue-e2e.test.mjs:294:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#pill-text').filter({ hasText: 'работает' }) to be visible[22m
+    [2m    14 × locator resolved to hidden <span id="pill-text">работает · Гараж Task 1</span>[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    newTopic (/var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/chat-queue-e2e.test.mjs:155:68)
+    async TestContext.<anonymous> (/var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/chat-queue-e2e.test.mjs:300:21)
+  ...
+# Subtest: занятый проект, обсуждение, отмена и доставка на другое устройство · перезапуск · 768
+ok 3 - занятый проект, обсуждение, отмена и доставка на другое устройство · перезапуск · 768
+  ---
+  duration_ms: 13868.507199
+  type: 'test'
+  ...

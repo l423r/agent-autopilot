@@ -1,0 +1,38 @@
+Sat Dec 26 11:18:36 UTC 2026
+79a2accd9898969911935c0f8df7d44f2dd29f3b
+ M web/index.html
+?? docs/design/pult-trio/
+?? docs/evidence/2026-12-26-pult-design-task1/
+?? docs/plans/2026-12-26-pult-design.progress.md
+?? test/trio-chat.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+2d5c6f18073d3ccea96cf0406e4f2e5e8c1a329032baf97bdb605a6d4233360a  web/index.html
+0731fa0ac17d60cf30de765b976a8fe4be4dd94b17c6ab91c94e3ab5a9b9fd2d  test/trio-chat.test.mjs
+99c982bdfcae417c4621fd9808e7117d8465d3419fdc9defd2b6a2f2769b1be1  docs/design/pult-trio/SHA256SUMS
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TRIO_SCREENS=docs/evidence/2026-12-26-pult-design-task1 node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=headers1.tap --test-name-pattern=\^\(единая\ шапка\,\ порядок\ фокуса\ и\ меню\ по\ обе\ стороны\ 1120\ px\|Пульт\ ·\ шесть\ разделов\ при\ долгой\ загрузке\ и\ повторе\ после\ ошибки\)\$ test/unified-shell.test.mjs test/overview-navigation.test.mjs
+✔ Пульт · шесть разделов при долгой загрузке и повторе после ошибки (12807.359741ms)
+✖ единая шапка, порядок фокуса и меню по обе стороны 1120 px (11782.911116ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14302.926739
+
+✖ failing tests:
+
+test at test/unified-shell.test.mjs:130:1
+✖ единая шапка, порядок фокуса и меню по обе стороны 1120 px (11782.911116ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('banner').getByRole('heading', { name: 'Чат', exact: true, level: 1 }) to be visible[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/unified-shell.test.mjs:169:81) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('banner').getByRole('heading', { name: 'Чат', exact: true, level: 1 }) to be visible" ]
+  }
+exit=1
+Sat Dec 26 11:18:51 UTC 2026

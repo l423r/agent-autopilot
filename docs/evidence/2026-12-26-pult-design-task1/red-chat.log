@@ -1,0 +1,61 @@
+Sat Dec 26 10:57:26 UTC 2026
+79a2accd9898969911935c0f8df7d44f2dd29f3b
+ M web/index.html
+?? docs/design/pult-trio/
+?? docs/evidence/2026-12-26-pult-design-task1/
+?? docs/plans/2026-12-26-pult-design.progress.md
+?? test/trio-chat.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+f72e81862b4110cb6ae9ee20c51c27bda775c9dca87067a60cac04cf6fa69870  web/index.html
+2ba0b5e4e0d4958bec3643eece235f167a201b20d64640ea0ebba3d24d90b996  test/trio-chat.test.mjs
+99c982bdfcae417c4621fd9808e7117d8465d3419fdc9defd2b6a2f2769b1be1  docs/design/pult-trio/SHA256SUMS
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TRIO_SCREENS=docs/evidence/2026-12-26-pult-design-task1 node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=red-chat.tap --test-name-pattern=\^\(Гибридный\ чат\|Длинная\ переписка\|Занятый\ проект\) test/trio-chat.test.mjs
+✖ Гибридный чат · карточка из отчёта, план справа и снизу, касание и Escape (11121.333267ms)
+✖ Длинная переписка · возврат к сообщению, новое поручение, поток и остановка (11192.501406ms)
+✖ Занятый проект · очередь, без прав на план и без данных другого проекта (11056.084554ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34694.433145
+
+✖ failing tests:
+
+test at test/trio-chat.test.mjs:91:1
+✖ Гибридный чат · карточка из отчёта, план справа и снизу, касание и Escape (11121.333267ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#chat-task').getByText('Восстановление после сбоев Git') to be visible[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/trio-chat.test.mjs:105:61) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#chat-task').getByText('Восстановление после сбоев Git') to be visible" ]
+  }
+
+test at test/trio-chat.test.mjs:130:1
+✖ Длинная переписка · возврат к сообщению, новое поручение, поток и остановка (11192.501406ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#chat-task') to be visible[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/trio-chat.test.mjs:141:36) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#chat-task') to be visible" ]
+  }
+
+test at test/trio-chat.test.mjs:162:1
+✖ Занятый проект · очередь, без прав на план и без данных другого проекта (11056.084554ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#chat-task').getByText(/В работе/) to be visible[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/trio-chat.test.mjs:166:58) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#chat-task').getByText(/В работе/) to be visible" ]
+  }
+exit=1
+Sat Dec 26 10:58:01 UTC 2026

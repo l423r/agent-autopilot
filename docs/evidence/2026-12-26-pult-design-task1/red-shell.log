@@ -1,0 +1,42 @@
+Sat Dec 26 10:54:07 UTC 2026
+79a2accd9898969911935c0f8df7d44f2dd29f3b
+?? docs/design/pult-trio/
+?? docs/evidence/2026-12-26-pult-design-task1/
+?? docs/plans/2026-12-26-pult-design.progress.md
+?? test/trio-chat.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+47a7a1d0bd360ded0a023a34cc8c2eb53a35371c195ccfd0380ada3253f2a4b4  web/index.html
+cc18c948d3f18d54f68ef1968e35e6e414357844e240c0cbca518109fd7f970a  test/trio-chat.test.mjs
+99c982bdfcae417c4621fd9808e7117d8465d3419fdc9defd2b6a2f2769b1be1  docs/design/pult-trio/SHA256SUMS
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TRIO_SCREENS=docs/evidence/2026-12-26-pult-design-task1 node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=red-shell.tap test/trio-chat.test.mjs
+✖ Два проекта · одна панель, закрепление, поиск, черновик и оформление (6159.998848ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7375.452233
+
+✖ failing tests:
+
+test at test/trio-chat.test.mjs:21:1
+✖ Два проекта · одна панель, закрепление, поиск, черновик и оформление (6159.998848ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Приёмка/. Input:
+
+  'Общий\nЗаметки\nГараж\nМашина\nМастерская\nПриёмка'
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-5506d1e5-0bbb-4509-af3f-4d1d29b4419b/test/trio-chat.test.mjs:26:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Общий\nЗаметки\nГараж\nМашина\nМастерская\nПриёмка',
+    expected: /Приёмка/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+exit=1
+Sat Dec 26 10:54:14 UTC 2026
