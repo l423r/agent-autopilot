@@ -185,3 +185,34 @@ Combined-Release-Verified: review full rehearse f2b24de1439d984be27bacc4d4311290
 Запрос не создавался. Рабочие preflight и handoff не запускались, переключения и изменений данных не было, откат не требовался. Оба пункта открыты. Восемь итоговых документов и report-result остаются до подтверждения приёма по [процедуре передачи](../operations/2026-12-25-combined-release.md#однократная-передача-task-4). Изменён только журнал.
 
 - 2026-12-25 19:50:03 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: доверенному оператору нужно подтвердить готовность всех восьми ночных окружений с sysbox-runc на актуальной ревизии Пульта до создания запроса.
+
+## Task 4 · Повторная сверка до передачи 26 декабря
+
+На входе дерево и индекс чистые. [Общий план](2026-12-25-combined-release.md#L3) включает ночной режим восьми проектов. В более позднем [плане отдельного выпуска](2026-12-25-panel-only.md#L3) он отложен, [инструкция оператора](../operations/2026-12-25-panel-only.md#L5) прямо запрещает передачу combined. Нужен выбор одного выпуска.
+
+[Общий прогон 2384/2384](../evidence/2026-12-25-combined-task3/retry/logs/full2.log) и [пять репетиций](#раздельные-репетиции-после-итогового-прогона) относятся к прежнему допуску `f2b24de1`. Сверены [прежние входы](../evidence/2026-12-25-combined-task3/retry/final-inputs.log) и [новые входы](../evidence/2026-12-25-panel-only-task3/port-inputs.log). Помимо девяти изменений появились scripts/direct-package.mjs, scripts/panel-only-release.mjs и test/panel-only-release.test.mjs. В отдельном плане есть [ревью](../evidence/2026-12-25-panel-only-task3/review4.md), [2393/2393](../evidence/2026-12-25-panel-only-task3/full4.log) и [репетиция combined 15/15](../evidence/2026-12-25-panel-only-task3/combined.log) с версией `eb69b0ec`. [Допуск отдельного выпуска](2026-12-25-panel-only.progress.md#task-3-завершена-оператором-после-тайм-аута-26-декабря) относится к `41c888b3`. По [правилу оператора](../../scripts/operator-release.mjs#L166) для текущей общей сборки отсутствует обязательный допуск в журнале этого плана.
+
+Лог локальной сверки SHA-256 и версий через `node --input-type=module` с импортом manifest из обоих установщиков, код 0. Совпадений допуска для общего выпуска требуется ровно одно.
+
+```text
+Node v22.23.3 HEAD 7533e46cc8f99b5534cb50570cb808766fa013a9
+git diff --check: 0
+sha256sum --check --quiet docs/evidence/2026-12-25-combined-task3/retry/files.sha256.log : 0, 196 files
+combined-release manifest() eb69b0ecf7df253e36b3cc44b5d7ea4604ae4b239c6fea4944076e0f063a2aad inputs 140 matching markers 0
+combined-task3/retry/final-inputs.log named inputs 364 different 9
+scripts/combined-release.mjs
+scripts/operator-release.mjs
+scripts/service-pair.mjs
+scripts/system-curator-release.mjs
+test/chat-queue-runner.test.mjs
+test/fixtures/panel-pair.mjs
+test/unified-shell.test.mjs
+test/worker-history-ui.test.mjs
+web/index.html
+panel-only manifest() 41c888b3d58bd96168a93a1617ce5a3a97c806708e1ae87270d24dc3dc6b8a95 inputs 139 matching markers 1
+panel-only-task3/port-inputs.log named inputs 367 different 0
+```
+
+Запрос не создавался, рабочие preflight и handoff не запускались. Службы, конфигурация и данные не изменялись, откат не требовался. Оба пункта открыты, итоговые документы и отчёт ожидают подтверждения передачи. Изменён только журнал. При выборе общего выпуска до запроса потребуется актуализировать проверки и независимое ревью по [процедуре допуска](../operations/2026-12-25-combined-release.md#стенд-и-свидетельство-task-3), затем сверить с оператором точную версию, окружения, рабочую пару, резервную копию и готовность возврата.
+
+- 2026-12-26 08:00:57 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: выбрать отдельное обновление Пульта с отложенным ночным режимом или общий выпуск с ночными проверками восьми проектов после нового допуска.
