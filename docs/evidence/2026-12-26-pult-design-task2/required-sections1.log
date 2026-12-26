@@ -1,0 +1,154 @@
+Sat Dec 26 11:44:24 UTC 2026
+75d7a78ec2b635e8131616c9f0dd5b347c647d04
+ M docs/plans/2026-12-26-pult-design.progress.md
+ M web/index.html
+?? docs/evidence/2026-12-26-pult-design-task2/
+?? test/trio-plan.test.mjs
+?? test/trio-sections.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+1.64.1
+9cd63b9adfe1daf428d1b35099b793f6e5f3d7d90be782e169346d95b8acb8dd  web/index.html
+13db945c37eb86856cdd084e775764ebeafee4bd8d39ab047c4ed5657f8d9479  web/server.mjs
+99c982bdfcae417c4621fd9808e7117d8465d3419fdc9defd2b6a2f2769b1be1  docs/design/pult-trio/SHA256SUMS
+0731fa0ac17d60cf30de765b976a8fe4be4dd94b17c6ab91c94e3ab5a9b9fd2d  test/trio-chat.test.mjs
+6f50e58b59180203a265ed50c62db29f55c0a35f8ac982ee0cbae7b672728a15  test/trio-plan.test.mjs
+e47c916b1439a5168ba4d5ede33ae918d56f43dd9fe1942dc3d564ed0258d8e6  test/trio-sections.test.mjs
+e47c916b1439a5168ba4d5ede33ae918d56f43dd9fe1942dc3d564ed0258d8e6  test/trio-sections.test.mjs
+8955741bf521f8c50fc0a693dd762afcad2300d3b93b7fe6b23f159a152a0e07  test/web-workers.test.mjs
+916ca104222adc00dfdf6a5e441d013184cda80f0523b85e5acbdde53652b18c  test/web-server-metrics.test.mjs
+086e76b1c8028c57740dc71492ce55a2f19022687d4ce554e7fcea202a7822db  test/web-limits.test.mjs
+c86d4b8f12d57d87c20fb0fea838af767b96299a47e1f967a46863c4b2abfd9d  test/web-reports-flow.test.mjs
+25ecd94e06a3b3dfd8053a5806c6985f8069e5d6419403d6033d00022a8cd086  test/web-reports-ui.test.mjs
+188d08f7bd0122d745653098d876c3905fdda4aa6eb6f0b82635cb6a928bed19  test/control-access.test.mjs
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TRIO_SCREENS=docs/evidence/2026-12-26-pult-design-task2 node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=docs/evidence/2026-12-26-pult-design-task2/required-sections1.tap
+test/trio-sections.test.mjs test/web-workers.test.mjs test/web-server-metrics.test.mjs test/web-limits.test.mjs test/web-reports-flow.test.mjs test/web-reports-ui.test.mjs test/control-access.test.mjs
+✔ empty startup creates one private snapshot, repeated migration preserves it (238.233627ms)
+✔ additive migration, interrupted publish, replay, rename and offline restore keep old data intact (555.953245ms)
+✔ stable IDs isolate namesakes, runs, releases and existing task conversations (389.06021ms)
+✔ Caddy /pult/ restricts both control routes, GET is pure and only one writer wins (4656.692849ms)
+✔ control routes reject symlink substitutions, including after a valid write (4399.415871ms)
+✔ project panel opens the exact plan and linked chat, returns to the draft on desktop and phone (11223.719856ms)
+✔ Caddy protects curator settings, freezes the series and serializes owner actions (4608.706066ms)
+✔ curator dialog preserves the draft and opens from project cards, keyboard and touch (10808.83258ms)
+✔ План и ручной шаг · права, версия, чистое чтение и изоляция обсуждения и материалов (5440.433529ms)
+✔ Гость защищённого пульта не отмечает ручной шаг старым адресом (4834.647964ms)
+✔ Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска (4283.630949ms)
+✔ Статус · занятость, ожидание, три графика и остатки двух окон (6497.905803ms)
+✔ Настройки владельца · локальная тема, панель, сверка и отклонённое сохранение (7418.211759ms)
+✔ Участник без настроек исполнителей, без входа 401, отказ метрик и чужой отчёт (7037.041016ms)
+✔ Отчёт · снимки, проверки, версия и доказательства отдельно от клиентской копии (6257.796574ms)
+✔ fetchLimits: normal answer → percent and reset time of both windows (10.110114ms)
+✔ fetchLimits: 401 → error without the token (1.953606ms)
+✔ fetchLimits: not JSON → error (2.279781ms)
+✔ fetchLimits: other format → error (2.094337ms)
+✔ fetchLimits: no credentials file → error, no request (1.403495ms)
+✔ fetchLimits: network error mentioning the token → error without the token (1.330458ms)
+✔ /api/limits: cached for 60 s — two requests, one fetch (221.88064ms)
+✔ /api/limits: error → 200 { error }, other API still works (180.984718ms)
+✔ /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row (127.548121ms)
+✔ /api/limits: no state.json → the primary is active (122.296223ms)
+✔ fetchCodexLimits: newest session, last event with rate_limits (4.969854ms)
+✔ fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration (3.642965ms)
+✔ fetchCodexLimits: newest file without events → falls back to an older one (3.934134ms)
+✔ fetchCodexLimits: no directory / no events → «нет данных», no throw (2.334186ms)
+✔ /api/limits: codex account → its own row, marked as executor, no network call (120.784468ms)
+✔ Claude windows: reset offset -1 ms from now (2.716656ms)
+✔ Codex windows: reset offset -1 seconds from now (3.126715ms)
+✔ Claude windows: reset offset 0 ms from now (1.443018ms)
+✔ Codex windows: reset offset 0 seconds from now (2.656134ms)
+✔ Claude windows: reset offset 1 ms from now (1.339753ms)
+✔ Codex windows: reset offset 1 seconds from now (4.207027ms)
+✔ panel: reset window displays zero and «сброшен», unknown time stays distinct (11.535595ms)
+✔ fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC (2.835348ms)
+✔ fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw (2.828047ms)
+✔ fetchCodexLimits: invalid reset in one window preserves the valid exhausted window (3.442487ms)
+✔ fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows (4.669337ms)
+✔ fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable (4.700195ms)
+✔ fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable (2.576491ms)
+✔ three completed plans reach their project PDFs through the panel (30654.639567ms)
+✔ отчёты и чат через /pult/ при 360 px (9650.854722ms)
+✔ отчёты и чат через /pult/ при 390 px (8524.173427ms)
+✔ отчёты и чат через /pult/ при 1280 px (9205.627511ms)
+✔ Отчёт · готовность, версия выкладки и клиентская копия разделены (2840.786681ms)
+✔ server starts CPU sampling before any requests and shares the timer with live clients (359.734059ms)
+(node:3849657) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ two clients share samples, incremental history and a clean restart even at the same UTC time (356.287689ms)
+✔ polling releases live metrics while background CPU stays active and clients resume with a gap (304.493458ms)
+✔ slot counts and confirmed reasons follow /api/workers without revealing state or writing it (784.931749ms)
+✔ stale, invalid or unavailable state cannot explain a wait or hide host readings (597.977823ms)
+✔ legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait (278.599823ms)
+✔ invalid, repeated or unrelated parameters are rejected before collection without reflection (225.17683ms)
+✔ loopback Caddy requires login and allows only GET, with no change to state or the old overview (4229.599667ms)
+✔ trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate (4311.742045ms)
+✔ карточка видит запуск при завершающем слеше в каталоге проекта (303.39097ms)
+✔ worker cards preserve current and waiting runs, and commands address one version and plan (677.149548ms)
+✔ rejects invalid addresses/settings/methods without writing and applies valid settings (297.775627ms)
+✔ compatible routes preserve explicit targets and protect active repositories and stale ticks (600.007686ms)
+✔ Caddy shields the phone API from guests and forwards only the authenticated owner (4173.132504ms)
+✖ worker dashboard: live updates, addressed taps, outage and chat at 360 (10685.599314ms)
+✖ worker dashboard: live updates, addressed taps, outage and chat at 390 (9740.287709ms)
+✖ worker dashboard: live updates, addressed taps, outage and chat at 1280 (9416.03368ms)
+Отметка Task 1 в /var/tmp/autopilot/7ab6b6cf-f4a7-4e61-a639-7e163f68655e-Task_2/ap-workers-web-wuCJRm/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/7ab6b6cf-f4a7-4e61-a639-7e163f68655e-Task_2/ap-workers-web-wuCJRm/alpha/.git/index.lock': File exists.
+
+Another git process seems to be running in this repository, e.g.
+an editor opened by 'git commit'. Please make sure all processes
+are terminated then try again. If it still fails, a git process
+may have crashed in this repository earlier:
+remove the file manually to continue.
+✔ review: a failed manual commit holds the repository until addressed review (358.537278ms)
+✔ review: legacy manual tick rejects conflicting path fields before writing (163.295435ms)
+✔ owner policy cannot be widened through the dashboard, saved settings or phone (195.2655ms)
+✔ idle reasons are readable in CLI and status without disclosing private profile or paths (399.33838ms)
+✔ dashboard saves quota without pinning the light memory floor to the general default (2939.730917ms)
+✔ dashboard reloads the same owner thresholds as the dispatcher without changing state directory (261.116361ms)
+✔ Статус · очередь, статистика и возврат из истории без команды (2594.679024ms)
+ℹ tests 72
+ℹ suites 0
+ℹ pass 69
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 134172.713752
+
+✖ failing tests:
+
+test at test/web-workers.test.mjs:276:3
+✖ worker dashboard: live updates, addressed taps, outage and chat at 360 (10685.599314ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#worker-plan .tasks li').first() to be visible[22m
+  [2m    14 × locator resolved to hidden <li class="plan-action"></li>[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/web-workers.test.mjs:407:60) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#worker-plan .tasks li').first() to be visible", '    14 × locator resolved to hidden <li class="plan-action"></li>' ]
+  }
+
+test at test/web-workers.test.mjs:276:3
+✖ worker dashboard: live updates, addressed taps, outage and chat at 390 (9740.287709ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#worker-plan .tasks li').first() to be visible[22m
+  [2m    13 × locator resolved to hidden <li class="plan-action"></li>[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/web-workers.test.mjs:407:60) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#worker-plan .tasks li').first() to be visible", '    13 × locator resolved to hidden <li class="plan-action"></li>' ]
+  }
+
+test at test/web-workers.test.mjs:276:3
+✖ worker dashboard: live updates, addressed taps, outage and chat at 1280 (9416.03368ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#worker-plan .tasks li').first() to be visible[22m
+  [2m    13 × locator resolved to hidden <li class="plan-action"></li>[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/web-workers.test.mjs:407:60) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#worker-plan .tasks li').first() to be visible", '    13 × locator resolved to hidden <li class="plan-action"></li>' ]
+  }
+Sat Dec 26 11:46:39 UTC 2026
+exit=1

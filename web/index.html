@@ -277,6 +277,7 @@
   .report-wrap details + details { border-top: 1px solid var(--line); }
   #overview-results input[type=search] { width: 100%; }
   .completed-results, .monitor-project { display: grid; gap: 8px; }
+  .completed-results { gap: 0; }
   .monitor-project { margin-block: 12px; overflow-wrap: anywhere; }
   .monitor-project .overview-button { justify-self: start; }
   #result-content { overflow-wrap: anywhere; }
@@ -1566,6 +1567,277 @@
   .chat-short #chat-main { padding-bottom: 4px; }
   .chat-short #chat-task:not([hidden]) { display: none; }
   .chat-short #chat-notice, .chat-short #steer-notice { max-height: 48px; overflow: auto; }
+  /* Project pages */
+  :root { --warm: #29241e; --amber-line: #60482a; --gold: #ffcb78; }
+  [data-theme=light] { --warm: #fff7eb; --amber-line: #e6cc9d; }
+  :root:not([data-theme=light]) :is(#tab-overview,#tab-plan,#tab-status,#report-card,#tab-settings,.shell-header) {
+    --panel: #232329; --panel2: #292930; --line: #323238; --accent: #b9a2ff;
+  }
+  .shell-header { border-color: transparent; }
+  @media(min-width:1120px) {
+    .shell-header { width: min(896px, calc(100% - 64px)); margin-inline: auto; }
+    .shell-header h1 { font-size: 30px; }
+    #overview-rail #overview-projects .overview-project { min-height: 46px; border-radius: 9px; }
+  }
+  #overview-grid { display: flex; flex-direction: column; padding-top: 10px; gap: 20px; }
+  .overview-main, .overview-context { display: contents; }
+  #overview-resources { order: 4; }
+  #overview-system-monitor { order: 3; }
+  #overview-grid > :is(#overview-work,#overview-queue,#overview-results), #overview-grid :is(.overview-main,.overview-context) > div,
+  #overview-grid :is(.choice-summary,.quick-answer), #tab-plan .scroll > * {
+    max-width: 896px; width: 100%; margin-inline: auto;
+  }
+  #overview-queue { margin-top: -12px; }
+  #overview-scroll .overview-heading { margin-bottom: 8px; }
+  #overview-scroll h2 { font-size: 20px; }
+  #overview-queue h2 { font-size: 15px; color: var(--muted); }
+  #overview-grid .overview-card-work, #overview-grid .overview-card-result {
+    background: var(--box); border-color: var(--line); padding: 14px 20px;
+    display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px 12px;
+  }
+  #overview-grid :is(.overview-card-work,.overview-card-result) h3 { font-size: 15px; max-width: none; grid-row: 1; }
+  #overview-grid :is(.overview-card-work,.overview-card-result) .overview-card-head {
+    margin: 0; font-size: 13px; color: var(--muted); gap: 6px; grid-column: 1;
+  }
+  #overview-grid :is(.overview-card-work,.overview-card-result) .overview-actions {
+    margin: 0; grid-column: 2; grid-row: 1/3; gap: 6px; justify-content: flex-end;
+  }
+  #overview-grid .overview-actions .overview-button { margin: 0; font-size: 13px; }
+  #overview-grid .overview-card-work .overview-rings { display: none; }
+  #overview-grid .overview-card-work .overview-segments { grid-column: 1/-1; margin: 0; gap: 2px; }
+  #overview-grid .overview-segments span { height: 3px; }
+  #overview-grid .overview-work-meta, #overview-grid .overview-card-result p { font-size: 13px; margin: 0 !important; }
+  .work-chip { font-size: 12px; background: color-mix(in srgb,var(--ok) 10%,transparent);
+    padding: 5px 10px; color: var(--ok); border-radius: 8px; justify-self: end; }
+  .overview-card-result + .overview-card-result { margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
+  .overview-card-result:has(+ .overview-card-result) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  #overview-grid .overview-list { background: var(--box); }
+  #overview-grid .overview-row-main { font-size: 15px; }
+  #overview-decisions:has(.single-choice), .overview-card.single-choice, .single-choice .owner-action { display: contents; }
+  #overview-decisions:has(.single-choice) > .overview-heading { display: none; }
+  .quick-answer { order: 2; padding: 18px; background: var(--box); border-radius: 16px; }
+  .choice-summary { order: -1; }
+  .choice-summary, #worker-plan .owner-action, #overview-grid .overview-card-question {
+    padding: 22px 24px; background: var(--warm); border: 1px solid var(--amber-line); border-radius: 16px;
+  }
+  .choice-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .choice-line small { text-align: right; }
+  .owner-label { font-size: 13px; gap: 6px; background: color-mix(in srgb,var(--warn) 11%,transparent);
+    padding: 5px 9px; border-radius: 8px; width: fit-content; }
+  #overview-grid .choice-summary h3, #worker-plan .owner-action h3 {
+    font-size: 23px; margin: 12px 0 8px; line-height: 1.24; letter-spacing: -.035em;
+  }
+  #overview-grid .choice-summary p, #worker-plan .owner-action p { color: var(--muted); line-height: 1.5; font-size: 15px; }
+  #overview-grid .choice-summary .amber, #worker-plan .decision-actions button[type=submit] {
+    background: var(--gold); border: none; color: #342305; padding: 0 15px; font-size: 14px; min-height: 44px;
+  }
+  #tab-plan .scroll { padding-top: 10px; }
+  .plan-summary { margin-bottom: 16px; }
+  .plan-summary .worker-name { font-size: 23px; margin: 0; }
+  .plan-summary .bar { background: var(--line); height: 6px; margin-top: 8px; }
+  .plan-summary .bar div { background: var(--accent); }
+  .plan-line b, .plan-line small { color: var(--muted); font-weight: 450; margin-top: 10px; font-size: 13px; }
+  #worker-plan .timeline-heading:not(:has(+ .tasks .empty)) { display: none; }
+  #worker-plan .tasks > .task { background: var(--box); border: 1px solid var(--line); margin-top: -1px; }
+  #worker-plan .tasks > .task::before, #worker-plan .tasks > .task::after { display: none; }
+  #worker-plan .tasks > .task:not(.task + .task) { border-radius: 16px 16px 0 0; }
+  #worker-plan .tasks > .task:not(:has(+ .task)) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+  #worker-plan .task > button { padding: 15px 20px; }
+  #worker-plan .task .title { font-weight: 550; }
+  .task-number { display: block; font-size: 13px; margin-top: 4px; color: var(--muted); font-weight: 450; }
+  #worker-plan .task .box { width: 32px; height: 32px; border-radius: 10px; color: var(--accent); background: var(--tint); border: 0; }
+  #worker-plan .task.done .box { color: var(--ok); background: color-mix(in srgb,var(--ok) 10%,transparent); }
+  #worker-plan .body { padding-inline: 66px 16px; }
+  .plan-action-row { list-style: none; }
+  .plan-action { margin-block: 12px; }
+  #worker-plan .tasks > .task:has(+ .plan-action-row) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+  #overview-grid .overview-card-result .overview-actions { grid-row: 1/4; }
+  #overview-grid .overview-wait { margin-top: 6px; padding: 5px 10px; font-size: 13px; }
+  #overview-grid .overview-card-work .overview-rings { background: none; mask-image: none; }
+  #overview-grid .overview-card-work .overview-actions .primary { color: var(--accent); background: var(--tint); border-color: transparent; }
+  #overview-grid .overview-card-work .overview-actions .overview-button { font-weight: 500; }
+  #overview-grid .overview-card-result .overview-good { font-size: 12px; }
+  #overview-grid .overview-list .overview-row { padding-block: 12px; }
+  #overview-grid .overview-card-work .overview-segments { grid-row: 4; }
+  #overview-grid .overview-card-work .overview-work-subtitle { grid-column: 1/-1; }
+  #overview-grid .overview-card-result > p { grid-column: 1; }
+  #overview-grid .overview-card-work .overview-card-head { grid-row: 2; }
+  #overview-grid .overview-card-work .overview-card-head .overview-work-meta { color: var(--muted); }
+  #worker-plan .choice-card .decision-form { max-width: none; }
+  #worker-plan .choice-card fieldset { grid-template-columns: auto minmax(0,1fr); align-items: center; margin: 12px 0; }
+  .choice-card legend { position: absolute; clip-path: inset(50%); }
+  #worker-plan .choice-card .decision-choice { align-items: center; padding: 10px 12px; font-weight: 550;
+    background: var(--bg); border-color: var(--amber-line); border-radius: 12px; font-size: 14px; }
+  #worker-plan .choice-card .decision-choice:not(.custom-choice) { grid-column: 1/-1; }
+  #worker-plan .choice-card .decision-choice:has(:checked) { border-color: var(--warn); }
+  .choice-card .decision-choice .meta { font-weight: 450; }
+  .choice-card .decision-choice input { width: 19px; height: 19px; margin: 0 3px; }
+  #worker-plan .choice-card textarea { grid-column: 2; padding: 9px; min-height: 44px; }
+  #worker-plan .decision-actions { align-items: center; justify-content: space-between; }
+  #worker-plan .decision-actions button { min-height: 44px; width: auto; }
+  @media(max-width:760px) {
+    #overview-grid { gap: 15px; padding-top: 4px; }
+    #overview-grid :is(.overview-card-work,.overview-card-result) { display: flex; flex-direction: column;
+      padding: 12px; align-items: stretch; }
+    #overview-grid .overview-card-work h3, #overview-grid .overview-card-result h3 { order: -1; }
+    #overview-grid .overview-card-work .work-chip { margin-left: auto; }
+    #overview-grid .overview-heading { gap: 2px 6px; }
+    #overview-grid .overview-heading .overview-button { font-size: 12px; }
+    #overview-worker-count { position: absolute; clip-path: inset(50%); }
+    #overview-grid .overview-card-result .overview-actions { justify-content: flex-start; }
+    #overview-grid .overview-card-head { gap: 4px; }
+    #overview-grid .overview-card-head .overview-project-icon { width: 22px; height: 22px; }
+    #overview-grid .overview-card-work .overview-actions { justify-content: space-between; gap: 4px; }
+    #overview-grid .overview-card-work .overview-actions .overview-button { font-size: 12px; }
+    #overview-grid .overview-actions { align-self: stretch; }
+    #overview-grid .overview-actions .overview-button { padding-inline: 7px; }
+    #overview-scroll h2 { font-size: 17px; }
+    #overview-grid .choice-summary, #worker-plan .owner-action, #overview-grid .overview-card-question { padding: 15px; }
+    #overview-grid .choice-summary h3, #worker-plan .owner-action h3, .plan-summary .worker-name { font-size: 19px; }
+    #overview-grid .choice-summary p, #worker-plan .owner-action p { font-size: 14px; }
+    .choice-line small { font-size: 11px; }
+    .owner-label { font-size: 12px; }
+    #worker-plan .task > button { padding: 11px 12px; }
+    #worker-plan .body { padding-left: 52px; }
+    #worker-plan .choice-card .decision-choice { padding: 8px; font-size: 13px; }
+    #worker-plan .choice-card .decision-choice .meta { font-size: 12px; }
+    #worker-plan .decision-actions button, #worker-plan .decision-actions button[type=submit] {
+      padding-inline: 4px; font-size: 12px;
+    }
+  }
+
+  #rail-shortcuts { display: none; }
+  @media(min-width:1120px) {
+    body:not(.shell-compact):not(:has(#tab-chat.active,#tab-plan.active)) #rail-shortcuts {
+      display: flex; flex-direction: column; min-height: 0; overflow-y: auto; margin-top: 20px; flex: 1 0 170px;
+    }
+    #rail-shortcuts h2 { font-size: 12px; color: var(--muted); margin: 8px 12px; }
+    #rail-shortcuts .rail-action { flex: none; text-decoration: none; font-size: 14px; }
+    #rail-settings { margin-top: auto; }
+    #rail-settings[aria-current] { background: var(--tint); color: var(--accent); }
+  }
+  :is(#tab-status,#tab-reports,#tab-settings) .scroll { padding-top: 10px; }
+  :is(#tab-status,#tab-reports,#tab-settings) .scroll > * { width: 100%; max-width: 896px; margin-inline: auto; }
+  .settings-sheet { padding-bottom: 36px; overflow-wrap: anywhere; }
+  :is(.settings-sheet,#status-load) h2, #report-card-content h2, #report-card-content h3:not([hidden]) {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin: 18px 0 10px; font-size: 20px; letter-spacing: -.03em;
+  }
+  .settings-sheet > h2:first-child { margin-top: 0; }
+  .settings-sheet small, #status-load small, .metric-strip small {
+    display: block; color: var(--muted); font-size: 13px; font-weight: 450; letter-spacing: normal;
+  }
+  .settings-sheet h2 small, .deployment-badge { border-radius: 8px; font-size: 13px; font-weight: 550; padding: 5px 10px;
+    background: var(--tint); color: var(--accent); letter-spacing: normal; }
+  .settings-sheet .meta { font-size: 15px; line-height: 1.55; }
+  .settings-card, .metric-strip > div, .report-pictures a, .idle-workers {
+    border: 1px solid var(--line); background: var(--box); border-radius: 16px;
+  }
+  .setting-row, .quota-line, .setting-footer, .idle-workers {
+    display: flex; gap: 14px; align-items: center; padding: 13px 20px; font-size: 15px; font-weight: 550;
+  }
+  .setting-row + .setting-row, .quota-line + .quota-line { border-top: 1px solid var(--line); }
+  .setting-row > span, .quota-line .bar { flex: 1; min-width: 0; }
+  .setting-row small { margin-top: 4px; }
+  .setting-row svg, .idle-workers svg { width: 34px; height: 34px; padding: 8px; border-radius: 10px; color: var(--accent); background: var(--tint); }
+  .settings-sheet :is(.btn,input,select) { min-height: 44px; font-size: 14px; }
+  .settings-sheet input[type=checkbox] { width: 20px; height: 20px; min-height: 20px; }
+  .setting-row input[type=number] { width: 86px; }
+  .settings-sheet :is(input,select) { background: var(--box); padding: 8px; border: 1px solid var(--control-line); border-radius: 10px; }
+  .settings-sheet select { min-width: 64px; }
+  .setting-footer { justify-content: space-between; padding: 16px 0 0; }
+  .settings-sheet details { padding: 12px 20px; }
+  .settings-sheet summary { cursor: pointer; min-height: 44px; align-content: center; }
+  .settings-sheet details label { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; }
+  .settings-sheet details input[type=number] { width: 90px; }
+  .settings-sheet fieldset { margin-top: 8px; border-color: var(--line); min-width: 0; }
+  #settings-review { max-width: min(94vw, 520px); }
+  #settings-review .btn { margin: 5px; }
+  #status-load { --disk-ink: #72b8fa; }
+  .idle-workers { flex-wrap: wrap; align-content: center; margin: 0; gap: 8px; }
+  .settings-sheet .meta { color: var(--muted); }
+  #tab-settings .btn:not(.ghost), #tab-status .overview-button.primary, #report-card .overview-button.primary {
+    background: var(--accent); color: var(--ink); border-color: transparent; font-weight: 550;
+  }
+  #report-card-content h3 button { color: var(--accent); font-size: 14px; border: 0; background: transparent; }
+  #report-card-content > ul:has(> li:only-child) { list-style: none; padding: 0; max-width: none; }
+  #report-card-content > .report-state + ul { color: var(--muted); margin: 6px 0 16px; }
+  #report-card-content > details { padding-inline: 16px; background: var(--box); border-radius: 12px; margin-block: 6px; }
+  #report-card-content > details[open] { padding-bottom: 12px; }
+  #status-queue-link { font-weight: 550; }
+  #tab-status #workers-title { font-size: 20px; margin: 0; }
+  #workers-active .worker-card { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 0; }
+  #workers-active h3 { width: 100%; font-size: 15px; }
+  #workers-active .worker-card p { margin: 0; font-size: 13px; }
+  #workers-active .worker-card > p:first-of-type { width: 100%; }
+  #workers-active .worker-card > .worker-actions { margin-top: 0; }
+  #workers-active .queue-group[open] { flex-basis: 100%; }
+  #workers-active .queue-group summary { font-size: 13px; }
+  #workers-active .worker-actions button { padding-inline: 9px; font-size: 13px; }
+  #workers-active:has(.idle-workers) { grid-template-columns: minmax(0,1fr); gap: 0; }
+  #workers-active:has(.idle-workers) .worker-card { border-radius: 16px 16px 0 0; }
+  #workers-active .worker-card + .idle-workers { border-radius: 0 0 16px 16px; border-top: 0; }
+  @media(min-width:761px) {
+    #workers-active:has(.idle-workers) .worker-card { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 12px; padding: 12px 20px; }
+    #workers-active .worker-card > :is(h3,p) { grid-column: 1; }
+    #workers-active:has(.idle-workers) .worker-card > .worker-actions { grid-column: 2; grid-row: 1/3; justify-content: flex-end; max-width: 380px; }
+    #workers-active:has(.idle-workers) .queue-group { grid-column: 2; grid-row: 3/5; }
+    #workers-active:has(.idle-workers) .queue-group[open] { grid-column: 1/-1; grid-row: auto; }
+  }
+  .idle-workers #workers-reason { margin: 0; }
+  #workers-active .worker-card { background: var(--box); border: 1px solid var(--line); border-radius: 16px; }
+  .metric-strip { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+  .metric-strip > div { padding: 17px 20px; overflow-wrap: anywhere; }
+  .metric-strip b { display: block; font-size: 23px; margin-top: 6px; letter-spacing: -.03em; }
+  .metric-strip canvas { width: 100%; height: 50px; display: block; margin-top: 8px; }
+  .quota-line { min-height: 50px; }
+  .quota-line b:first-child { min-width: 76px; }
+  .quota-line .bar { height: 6px; background: var(--line); margin: 0; }
+  .quota-line .bar div { background: var(--ok); }
+  #load-note:empty { display: none; }
+  #status-remaining { margin-bottom: 16px; }
+  #report-card-content { background: transparent; padding: 0; border: 0; }
+  #report-card-content > .report-state { font-size: 13px; }
+  .report-pictures:not([hidden]) { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 14px; }
+  .report-pictures a { display: flex; flex-direction: column-reverse; gap: 8px; padding: 12px; color: var(--muted);
+    font-size: 13px; text-decoration: none; }
+  .report-pictures a:only-child { grid-column: 1/-1; }
+  .report-pictures .report-image { height: 124px; margin: 0; background: var(--rail); }
+  .deployment-badge[data-status=confirmed] { color: var(--ok); background: color-mix(in srgb,var(--ok) 10%, transparent); }
+  .report-checks .failed b, .deployment-badge[data-status=failed] { color: var(--bad); }
+  .report-checks .skipped b { color: var(--warn); }
+  @media(max-width:1119px) { #settings-sidebar { display: none; } }
+  @media(max-width:760px) {
+    .settings-sheet h2, #status-load h2, #report-card-content h2, #report-card-content h3:not([hidden]) { font-size: 17px; }
+    .setting-row, .quota-line, .idle-workers { padding: 12px; font-size: 14px; gap: 9px; }
+    .setting-row svg, .idle-workers svg { width: 28px; height: 28px; padding: 6px; }
+    .setting-row small, .settings-sheet small, #status-load small { font-size: 12px; }
+    .settings-sheet .btn, .settings-sheet .meta { font-size: 13px; }
+    .settings-sheet .btn { padding-inline: 9px; }
+    .metric-strip { gap: 6px; }
+    .report-checks { grid-template-columns: minmax(0,1.5fr) repeat(2,minmax(0,1fr)); }
+    .metric-strip > div { border-radius: 10px; padding: 10px 7px; }
+    .metric-strip small, #status-load .metric-strip small { font-size: 11px; }
+    .metric-strip b { font-size: 16px; }
+    .metric-strip canvas { height: 32px; }
+    .report-checks b { font-size: 14px; }
+    #tab-status #workers-title { font-size: 17px; }
+    #tab-status #status-links { margin-block: 4px 8px; }
+    #workers-active .queue-group:not([open]) summary { width: 44px; height: 44px; text-align: center;
+      list-style: none; font-size: 0; background: var(--tint); border-radius: 10px; }
+    #workers-active .queue-group:not([open]) summary::before { content: '•••'; color: var(--accent); font-size: 14px; }
+    #workers-active .queue-group { margin-left: auto; }
+    #workers-active .idle-workers { padding: 10px; gap: 4px 8px; }
+    #workers-active .idle-workers #workers-reason { flex-basis: 100%; }
+    .quota-line { min-height: 42px; padding-block: 10px; }
+    #status-load h2 { margin: 12px 0 6px; }
+    .settings-sheet > h2:first-child { margin-top: 0; }
+    #report-card-content .report-toolbar { margin-block: 10px; }
+    .report-pictures:not([hidden]) { gap: 6px; }
+    .report-pictures a { padding: 8px; font-size: 11px; }
+    .report-pictures .report-image { height: 98px; }
+  }
+
 </style>
 <link rel="stylesheet" href="./worker-history-view.css">
 </head>
@@ -1696,6 +1968,7 @@
       <button id="ideas-btn">Входящие идеи</button>
       <button id="draft-idea-btn" hidden>Черновик в идеи</button>
       <button id="limits-btn">Лимиты</button>
+      <button id="menu-settings" type="button">Настройки</button>
       <button id="menu-theme" type="button"></button>
       <button id="reset-btn">Новый разговор</button>
     </div>
@@ -1727,7 +2000,7 @@
         <div class="overview-main">
           <div id="overview-work">
             <div class="overview-heading">
-              <h2>Сейчас</h2>
+              <h2>Работа и очередь</h2>
               <span class="overview-meta" id="overview-worker-count"></span>
               <a class="overview-button text" id="worker-history-entry" href="#tab=worker-history">История работы</a>
             </div>
@@ -2097,6 +2370,20 @@
     </div>
   </section>
 
+  <section id="tab-settings" aria-label="Настройки">
+    <div class="scroll"><div class="settings-sheet">
+      <h2>Интерфейс</h2>
+      <div class="settings-card">
+        <div class="setting-row"><span>Тема<small>Для этого устройства</small></span><button class="btn ghost" type="button" id="settings-theme">Сменить</button></div>
+        <div class="setting-row" id="settings-sidebar"><span>Боковая панель<small>На компьютере</small></span><button type="button" class="btn ghost" id="settings-compact"></button></div>
+      </div>
+      <h2>Автопилот <small>Все проекты</small></h2>
+      <div id="settings-policy"></div>
+      <p class="meta" role="status" id="settings-message"></p>
+      <dialog id="settings-review" aria-label="Проверка изменений"></dialog>
+    </div></div>
+  </section>
+
   <section id="tab-status">
     <div class="scroll">
       <div class="now" id="now" role="status" aria-live="polite">
@@ -2132,6 +2419,16 @@
         <p class="note" role="status" id="workers-note"></p>
         <div class="worker-grid" id="workers-active"></div>
         <div id="workers-questions"></div>
+        <div id="status-load">
+          <h2>Сервер <small>Последние 5 минут</small></h2>
+          <div class="metric-strip">
+            <div><small>Процессор</small><b id="load-cpu">…</b><canvas aria-hidden="true"></canvas></div>
+            <div><small>Память</small><b id="load-memory">…</b><canvas aria-hidden="true"></canvas></div>
+            <div><small>Диск занят</small><b id="load-disk">…</b><canvas aria-hidden="true"></canvas></div>
+          </div>
+          <p class="meta" id="load-note"></p>
+          <div id="status-remaining"></div>
+        </div>
         <div class="worker-actions" id="worker-global">
           <button type="button" class="btn ghost" id="workers-pause">Пауза всех</button>
           <button type="button" class="btn ghost" id="workers-resume">Продолжить все</button>
@@ -2204,6 +2501,13 @@
       <div id="overview-project-links"></div>
     </div>
   </div>
+  <div id="rail-shortcuts">
+    <h2>Быстрый доступ</h2>
+    <a class="rail-action" href="#tab=status&amp;target=queue">Очередь</a>
+    <a class="rail-action" aria-label="Лимиты учётных записей" href="#tab=limits">Лимиты</a>
+    <button class="rail-action" type="button" id="rail-materials">Материалы</button>
+    <a class="rail-action" href="#tab=settings" id="rail-settings">Настройки</a>
+  </div>
   <div id="plan-rail"><div id="plan-picker"></div></div>
 </aside>
 <dialog id="overview-filter-dialog" aria-labelledby="overview-filter-title">
@@ -2273,7 +2577,7 @@ async function api(path, body, signal) {
 /* ---------- Tabs ---------- */
 let currentTab = 'overview';
 let renderedAddress;
-const tabs = new Set(['overview', 'worker-history', 'chat', 'plan', 'reports', 'status', 'limits']);
+const tabs = new Set(['overview', 'worker-history', 'chat', 'plan', 'reports', 'status', 'limits', 'settings']);
 if (document.querySelector('[data-tab="desktop"]')) tabs.add('desktop');
 let mountedDesktop;
 const tabHash = (tab, params = {}) => '#' + new URLSearchParams({ tab, ...params });
@@ -2300,6 +2604,7 @@ async function showLocation() {
   if (address === renderedAddress) return;
   if ($('decision-dialog').open) $('decision-dialog').close();
   if (planDialog.open) planDialog.close();
+  if ($('settings-review').open) $('settings-review').close();
   if ($('plan-actions').open) $('plan-actions').close();
   if ($('queue-confirm').open) $('queue-confirm').close('cancel');
   renderedAddress = address;
@@ -2409,7 +2714,9 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     if (active) button.setAttribute('aria-current', name === 'limits' ? 'location' : 'page');
     else button.removeAttribute('aria-current');
   }
-  $('section-title').textContent = name === 'limits' ? $('limits-btn').textContent
+  if (name === 'settings') $('rail-settings').setAttribute('aria-current', 'page');
+  else $('rail-settings').removeAttribute('aria-current');
+  $('section-title').textContent = name === 'settings' ? 'Настройки' : name === 'limits' ? $('limits-btn').textContent
     : name === 'worker-history' ? 'История работы' : $('shell-nav').querySelector('[aria-current]').getAttribute('aria-label');
   const overview = name === 'overview';
   for (const id of ['overview-state', 'overview-time', 'overview-header-actions']) $(id).classList.toggle('hidden', !overview);
@@ -2435,6 +2742,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'chat' && restore) showChatMain();
   if (name === 'plan') return loadPlan();
   if (name === 'reports') return openReports();
+  if (name === 'settings') return openSettings();
   if (name === 'status') return loadStatus();
   if (name === 'overview') {
     metricsBack.classList.add('hidden');
@@ -2754,6 +3062,7 @@ async function loadNow() {
   renderNow(view);
   setStatusOffline(failed || !navigator.onLine);
   if (!failed) renderWorkers(view.workers);
+  if (currentTab === 'status') syncServerMetrics();
 }
 
 function setStatusOffline(offline) {
@@ -2784,6 +3093,12 @@ function renderRunStats(stats, runStats) {
 let statusRequest = 0;
 async function loadStatus() {
   const request = ++statusRequest;
+  if (currentTab === 'status') {
+    const current = () => request === statusRequest && currentTab === 'status';
+    api('api/overview', undefined, AbortSignal.timeout(10000)).then(view => {
+      if (current()) statusLimits(view.limits);
+    }).catch(() => { if (current()) statusLimits(); });
+  }
   await Promise.all([
     loadQueueView(),
     loadNow(),
@@ -2949,7 +3264,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     planHeading(panel, title, context, data, catalogProject, info);
     context.historyOpen = historyOpen;
     context.slot = keepResponse ? previousSlot : el('div', 'plan-action');
-    panel.querySelector('.plan-summary').after(context.slot);
+
     if (state.attention?.reason === 'manual' && view?.canRespond && state.attention.planHash === data.planHash) {
       context.manual = state.attention;
       context.slot.append(manualCard(state.attention, version));
@@ -2958,6 +3273,8 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       overviewLink('К отложенным вопросам', tabHash('status'), 'arrow-right', 'text', true));
     panel.append(tasks);
     renderTasks(tasks, data, new Set(opened), context);
+    const slotTask = [...tasks.children].find(n => n.dataset.id === state.attention?.taskId);
+    if (context.slot.hasChildNodes()) placePlanAction(tasks, slotTask, context.slot);
     if (refreshing) {
       for (const node of tasks.querySelectorAll('.plan-tech')) node.open = expanded.includes(node.closest('[data-id]').dataset.id);
       panel.parentElement.scrollTop = top;
@@ -2981,7 +3298,8 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
         const link = notice.querySelector('a');
         notice.replaceChildren(...(link ? [link] : []));
       }
-      tasks.prepend(notice);
+      if (attention.reason === 'question' && data.projectId) tasks.append(notice);
+      else tasks.prepend(notice);
     }
     if (refreshing || !new URLSearchParams(location.hash.slice(1)).has('plan')) return;
     const focusStep = attention?.questionStep ?? step;
@@ -2995,12 +3313,18 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       } else stepRow.querySelector('input')?.focus();
     } else {
       if (step && target) tasks.prepend(el('li', 'note', 'Уже решено'));
-      focusTitle();
+      const row = target && [...tasks.children].find(n => n.dataset.id === taskId);
+      const viewport = panel.parentElement.getBoundingClientRect();
+      if (row && row.getBoundingClientRect().top > viewport.top + viewport.height / 2) {
+        row.firstElementChild.focus({ preventScroll: true });
+        row.scrollIntoView({ block: 'start' });
+        context.followQuestion = slotTask === row;
+      } else focusTitle();
     }
   } catch (error) {
     if (!current()) return;
     panel.replaceChildren(title, close, tasks);
-    const notice = el('li', 'note bad', error.status === 404 && (step || decision) ? 'Уже решено' : error.message);
+    const notice = el('li', 'note bad', error.status === 404 ? 'План не найден' : error.message);
     if ((!error.status || error.status >= 500) && !$('plan-load-state').querySelector('button'))
       notice.append(' ', action('Повторить загрузку', loadPlan));
     tasks.replaceChildren(notice);
@@ -3056,7 +3380,10 @@ function workerCard(plan, run, commandsOpen) {
     const controls = el('div', 'worker-actions');
     if (run) {
       const details = el('details', 'queue-group');
-      details.append(el('summary', '', 'Позиция в очереди'), controls);
+      const position = el('summary', '', 'Позиция в очереди');
+      position.setAttribute('aria-label', 'Позиция в очереди');
+      position.title = 'Позиция в очереди';
+      details.append(position, controls);
       card.append(details);
     } else card.append(queueControls('Управление очередью', controls, commandsOpen));
     const priority = el('select', '');
@@ -3130,12 +3457,19 @@ function renderWorkers(view) {
   $('workers-resume').disabled = !view.paused;
   const queued = view.queue.map((id, i) => ({ ...plans.get(id), n: i + 1 }));
   const expanded = new Set([...$('workers-active').querySelectorAll('details[open]')].map(d => d.parentElement.dataset.planId));
+  $('workers-summary').append($('workers-reason'));
   $('workers-active').replaceChildren(...view.active.map(run => {
     const plan = queued.find(p => p.planId === run.planId) ?? plans.get(run.planId);
     const node = workerCard(plan, run);
     if (plan.n && expanded.has(run.planId)) node.querySelector('details').open = true;
     return node;
   }));
+  if (view.active.length < view.count) {
+    const idle = el('div', 'idle-workers');
+    idle.append(outline('moon'), el('b', '', 'Ожидает · ' + (view.count - view.active.length) + ' из ' + view.count));
+    idle.append($('workers-reason'));
+    $('workers-active').append(idle);
+  }
   const extra = view.plans.filter(p => !p.queued && !activePlan(p.planId)
     && (p.question || p.retry || p.review || p.status === 'halted' || p.status === 'auth' || p.planId === view.standalonePlanId));
   const pending = queued.filter(p => !activePlan(p.planId));
@@ -3188,8 +3522,10 @@ $('workers-resume').addEventListener('click', event => workerAction({ type: 'res
 $('workers-settings').addEventListener('toggle', event => {
   if (!event.currentTarget.open || !workerView) return;
   const form = $('workers-settings-form');
-  const { version, settings, plans } = workerView;
-  settingsVersion = version;
+  settingsVersion = workerView.version;
+  settingsFields(form, workerView);
+});
+function settingsFields(form, { settings, plans }, page = false) {
   form.replaceChildren();
   for (const [key, text] of Object.entries(workerSettingLabels)) {
     const input = el('input', '');
@@ -3225,20 +3561,53 @@ $('workers-settings').addEventListener('toggle', event => {
     option.append(input);
     projects.append(option);
   }
+  if (page) {
+    const advanced = el('details', 'settings-card');
+    advanced.append(el('summary', '', 'Ограничения запуска'));
+    const controls = el('div', 'settings-card');
+    const count = el('select');
+    count.name = 'count';
+    for (const n of [1, 2]) count.add(new Option(n, n, settings.count === n, settings.count === n));
+    form.elements.count.parentElement.remove();
+    const memory = form.elements.minMemoryMiB;
+    for (const [field, title, detail, icon] of [
+      [count, 'Исполнители', 'Максимум одновременно', 'activity'],
+      [observe, 'Наблюдать за вторым местом', 'Оценивать доступность без запуска', 'search'],
+      [memory, 'Свободная память', settings.lightMemoryMiB == null ? 'Для второго места, МиБ' :
+        'Для пары лёгких задач, МиБ', 'server'],
+    ]) {
+      field.parentElement?.remove();
+      const line = el('label', 'setting-row');
+      const name = el('span', '', title);
+      name.append(el('small', '', detail));
+      line.append(outline(icon), name, field);
+      controls.append(line);
+    }
+    advanced.append(...form.children, projects);
+    const footer = el('div', 'setting-footer');
+    const check = el('button', 'btn', 'Проверить изменения');
+    check.type = 'submit';
+    footer.append(el('small', '', 'Только для владельца'), check);
+    form.append(controls, footer, el('h2', '', 'Дополнительно'), advanced);
+    return;
+  }
   const submit = el('button', 'btn', 'Сохранить настройки');
   submit.type = 'submit';
   form.append(projects, submit);
-});
-$('workers-settings-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const data = new FormData(event.currentTarget);
+}
+function settingsValues(form) {
+  const data = new FormData(form);
   const settings = { observe: data.has('observe'), projects: data.getAll('projects') };
   for (const key of Object.keys(workerSettingLabels)) {
     // An unchanged general default must not become an explicit light-pair floor.
-    if (key === 'minMemoryMiB' && data.get(key) === event.currentTarget.elements[key].defaultValue) continue;
+    if (key === 'minMemoryMiB' && data.get(key) === form.elements[key].defaultValue) continue;
     settings[key] = Number(data.get(key));
   }
-  workerAction({ type: 'settings', settings }, event.submitter, settingsVersion);
+  return settings;
+}
+$('workers-settings-form').addEventListener('submit', event => {
+  event.preventDefault();
+  workerAction({ type: 'settings', settings: settingsValues(event.currentTarget) }, event.submitter, settingsVersion);
 });
 
 /* ---------- Chat ---------- */
@@ -5706,6 +6075,90 @@ $('reset-btn').addEventListener('click', async () => {
   discardTopic('clear', { legacy: true });
 });
 
+$('menu-settings').onclick = () => goToTab('settings');
+$('rail-materials').onclick = async () => {
+  if (overviewProject) await navigate(tabHash('chat', { project: overviewProject }));
+  else await goToTab('chat');
+  if (currentTab === 'chat' && selected) openRight('plan');
+};
+for (const [i, name] of ['list-checks', 'activity', 'files', 'settings'].entries())
+  $('rail-shortcuts').querySelectorAll('.rail-action')[i].prepend(outline(name));
+$('settings-theme').onclick = () => $('theme-toggle').click();
+$('settings-compact').onclick = () => $('shell-toggle').click();
+$('settings-theme').parentElement.prepend(outline('moon'));
+$('settings-sidebar').prepend(outline('panel-left-close'));
+
+let settingsRequest = 0;
+async function openSettings() {
+  const request = ++settingsRequest;
+  const current = () => currentTab === 'settings' && request === settingsRequest;
+  const policy = $('settings-policy');
+  const message = $('settings-message');
+  const dialog = $('settings-review');
+  const reload = () => workerButton('Загрузить заново', openSettings);
+  $('settings-compact').textContent = document.body.classList.contains('shell-compact') ? 'Развернуть' : 'Свернуть';
+  policy.replaceChildren(el('p', 'meta', 'Загружаю параметры…'));
+  message.replaceChildren();
+  try {
+    const access = await api('api/overview', undefined, AbortSignal.timeout(10000));
+    if (!current()) return;
+    if (!access.canRespond) return policy.replaceChildren(el('p', 'meta', 'Только для владельца Пульта'));
+    const view = await api('api/workers', undefined, AbortSignal.timeout(10000));
+    if (!current()) return;
+    if (!view?.settings) return policy.replaceChildren(el('p', 'meta', 'Настройки исполнителей пока недоступны.'), reload());
+    const form = el('form');
+    settingsFields(form, view, true);
+    const check = form.querySelector('button[type=submit]');
+    const initial = settingsValues(form);
+    const names = new Map(view.plans.map(p => [p.projectDir, p.project]));
+    const format = value => Array.isArray(value) ? value.map(p => names.get(p) ?? 'Проект вне очереди').join(', ') || 'нет'
+      : typeof value === 'boolean' ? value ? 'да' : 'нет' : String(value);
+    const scope = 'Изменения вступят в силу при следующем назначении. Запущенные задачи продолжат работу.';
+    policy.replaceChildren(el('p', 'meta', scope), form);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (check.disabled || !current() || dialog.open) return;
+      const settings = settingsValues(form);
+      const changes = [];
+      for (const [key, value] of Object.entries(settings)) {
+        const old = initial[key] ?? view.settings.lightMemoryMiB ?? view.settings[key];
+        if (JSON.stringify(value) === JSON.stringify(old)) continue;
+        const label = key === 'observe' ? 'Наблюдение' : key === 'projects' ? 'Допущенные проекты' : workerSettingLabels[key];
+        changes.push(el('p', '', label + ' · ' + format(old) + ' → ' + format(value)));
+      }
+      if (!changes.length) {
+        message.textContent = 'Нет изменений';
+        return;
+      }
+      const save = workerButton('Сохранить настройки', async () => {
+        if (save.disabled || !current() || !dialog.open) return;
+        save.disabled = check.disabled = true;
+        dialog.close();
+        form.inert = true;
+        message.textContent = 'Сохраняю…';
+        try {
+          const access = await api('api/overview', undefined, AbortSignal.timeout(10000));
+          if (!current()) return;
+          if (!access.canRespond) throw Object.assign(new Error('Нет доступа'), { status: 403 });
+          await api('api/workers/command', { version: view.version, type: 'settings', settings }, AbortSignal.timeout(15000));
+          if (!current()) return;
+          message.replaceChildren('Настройки сохранены. ', reload());
+        } catch (error) {
+          if (!current()) return;
+          if (error.status === 401 || error.status === 403) policy.replaceChildren();
+          message.replaceChildren(error.status ? error.message + ' ' : 'Сохранение не подтверждено. Сверьте параметры. ', reload());
+        }
+      });
+      save.classList.remove('ghost');
+      dialog.replaceChildren(el('h2', '', 'Изменения для всех проектов'), ...changes, el('p', 'meta', scope),
+        workerButton('Вернуться', () => dialog.close()), save);
+      dialog.showModal();
+    });
+  } catch {
+    if (current()) policy.replaceChildren(el('p', 'meta', 'Не удалось прочитать параметры.'), reload());
+  }
+}
+
 /* ---------- Limits ---------- */
 // «сегодня 20:20» or «28.10 06:00», in the phone's time zone.
 function resetText(iso) {
@@ -5909,7 +6362,27 @@ async function overviewAction(card, ref) {
     opener.className = 'overview-button text';
     opener.setAttribute('aria-label', 'Развернуть форму ответа');
     opener.replaceChildren(outline('arrow-up-right'), el('span', '', 'Развернуть форму'));
-    actions.querySelector('a').className = 'overview-button text';
+    const link = actions.querySelector('a');
+    link.className = 'overview-button text';
+    // Keep the quick reply available below the summary for a single choice.
+    if (pending.kind === 'choice' && overviewView.decisions.items.length === 1 && !pending.stale) {
+      card.classList.add('single-choice');
+      const hero = el('div', 'choice-summary');
+      const queue = overviewView.queue.items.find(p => p.planId === planId);
+      const task = ref.taskId.replace(/^Task /, 'Задача ');
+      const line = el('div', 'choice-line');
+      line.append(action.querySelector('.owner-label'), el('small', 'overview-meta',
+        [ref.project, task + (queue?.total ? ' из ' + queue.total : '')].join(' · ')));
+      link.className = 'overview-button amber';
+      link.replaceChildren('Выбрать вариант', outline('arrow-right'));
+      hero.append(line, action.querySelector('h3'), el('p', '', pending.reason + ' ' + pending.consequence), link);
+      const quick = el('div', 'quick-answer');
+      quick.append(el('h3', '', 'Ответить здесь · ' + ref.project), ...action.childNodes);
+      action.append(hero, quick);
+      quick.append(opener);
+      actions.remove();
+      card.querySelector('.overview-card-head').remove();
+    }
   } catch { /* The original link and dialog remain available. */ }
 }
 
@@ -5934,7 +6407,7 @@ decisionDialog.addEventListener('close', () => {
   const { button, taskHeader, address } = decisionOpener;
   decisionOpener = null;
   if (address !== renderedAddress) return;
-  const inlineForm = button.closest('.overview-card-question, #worker-plan')?.querySelector('.owner-action > .decision-form');
+  const inlineForm = button.closest('.overview-card-question, #worker-plan')?.querySelector('.owner-action .decision-form');
   inlineForm?.restoreDraft();
   const replacement = button.dataset.decisionId && document.querySelector(
     'section.active [data-decision-id="' + CSS.escape(button.dataset.decisionId) + '"]');
@@ -6017,6 +6490,8 @@ async function loadDecision(ref, opening, proposal) {
 const savingDecisions = new Set();
 function renderDecisionForm(content, status, scope, pending, ref, current, proposal, buttons) {
   const inline = content !== $('decision-content');
+  const choiceCard = inline && pending.kind === 'choice';
+  if (choiceCard) content.classList.add('choice-card');
   const form = el('form', 'decision-form');
   const options = el('fieldset');
   options.append(el('legend', '', 'Ответ на вопрос'));
@@ -6038,6 +6513,7 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
   pending.alternatives?.forEach((item, index) => addChoice(String(index),
     'Альтернатива · ' + item.text, item.consequence));
   const custom = addChoice('custom', 'Свой ответ');
+  if (choiceCard) custom.parentElement.classList.add('custom-choice');
   const response = el('textarea');
   response.setAttribute('aria-label', 'Свой ответ');
   response.maxLength = 4000;
@@ -6055,6 +6531,14 @@ function renderDecisionForm(content, status, scope, pending, ref, current, propo
   save.type = 'submit';
   const discuss = workerButton('Обсудить с планировщиком', openDiscussion);
   const defer = workerButton('Отложить', () => submit('defer'));
+  if (choiceCard) {
+    for (const [button, short] of [[save, 'Подтвердить ответ'], [discuss, 'Обсудить']]) {
+      button.setAttribute('aria-label', button.textContent);
+      button.textContent = short;
+    }
+    response.rows = 1;
+    response.placeholder = 'Свой ответ';
+  }
   const quick = pending.kind === 'check' || pending.kind === 'external';
   if (quick) {
     const label = pending.kind === 'check' ? 'Всё работает' : 'Подтверждаю выполнение';
@@ -6229,6 +6713,17 @@ function refreshDecisionViews(planId) {
   else if (currentTab === 'plan') loadPlan();
 }
 
+// The first action precedes the list. Later questions follow the completed tasks.
+function placePlanAction(list, task, slot) {
+  if (!task || task === list.querySelector(':scope > .task')) {
+    if (slot.nextElementSibling !== list) list.before(slot);
+  } else {
+    const item = el('li', 'plan-action-row');
+    item.append(slot);
+    task.before(item);
+  }
+}
+
 async function showDecisionHistory(row, scope, list, ctx) {
   try {
     const { pending, history } = await api('api/decisions?' + new URLSearchParams(scope));
@@ -6236,9 +6731,24 @@ async function showDecisionHistory(row, scope, list, ctx) {
     if (ctx?.slot && !ctx.slot.querySelector('.owner-action.manual')) {
       const key = pending && !pending.deferred ? JSON.stringify(pending) : '';
       if (ctx.slot.decisionKey !== key && (key || ctx.slot.decisionKey)) {
+        ctx.slot.closest('.plan-action-row')?.remove();
         ctx.slot.decisionKey = key;
         ctx.slot.replaceChildren(...(key ? [ownerCard(scope, pending, { project: ctx.project, plan: ctx.plan,
           taskId: pending.taskId, decisionId: pending.id })] : []));
+        if (key) {
+          const label = ctx.slot.querySelector('.owner-label');
+          const line = el('div', 'choice-line');
+          label.before(line);
+          const tasks = [...list.children].filter(n => n.dataset.id);
+          const index = tasks.findIndex(n => n.dataset.id === pending.taskId);
+          line.append(label, el('small', 'overview-meta', index < 0 ? pending.taskId :
+            'Задача ' + (index + 1) + ' из ' + tasks.length));
+          placePlanAction(list, tasks[index], ctx.slot);
+          if (ctx.followQuestion && tasks[index]?.firstElementChild === document.activeElement) {
+            ctx.slot.scrollIntoView({ block: 'start' });
+            ctx.followQuestion = false;
+          }
+        } else ctx.slot.remove();
       }
     }
     const reply = list.querySelector(':scope > .task > .task-decision');
@@ -6322,7 +6832,7 @@ function renderTasks(list, p, open, ctx) {
   const current = p.tasks.find(t => !t.done);
   list.replaceChildren();
   let phase;
-  for (const t of p.tasks) {
+  for (const [taskIndex, t] of p.tasks.entries()) {
     if (t.phase && t.phase !== phase) { phase = t.phase; list.append(el('li', 'phase', phase)); }
     const li = el('li', `task${t.done ? ' done' : ''}`);
     li.dataset.id = t.id;
@@ -6341,6 +6851,7 @@ function renderTasks(list, p, open, ctx) {
       : time || (!ctx?.timeline ? t.checked + '/' + t.boxes + ' шагов' + (t.manual ? ' · вручную' : t.model ? ' · ' + t.model : '') : '');
     head.setAttribute('aria-label', t.id + ': ' + t.title + (t.done ? ', выполнено' : '') + (meta ? ', ' + meta : ''));
     head.setAttribute('aria-expanded', 'false');
+    if (ctx?.timeline) title.append(el('small', 'task-number', 'Задача ' + (taskIndex + 1) + (t.done ? ' · Готово' : '')));
     head.append(mark, title);
     if (time && time !== meta) head.append(el('span', 'meta', time));
     if (meta) head.append(el('span', 'meta', meta));
@@ -6529,6 +7040,7 @@ function planState(project, info, view) {
     label = 'Готово';
     group = 'Завершённые';
   } else if (running || project.runningPlans?.includes(info.planPath)) label = 'В работе';
+  else if (attention?.reason === 'manual') label = 'Ручной шаг';
   else if (attention) label = attention.kind === 'check' ? 'Нужна проверка'
     : attention.kind === 'external' ? 'Нужно действие' : attention.reason === 'question' ? 'Нужен ответ' : 'Нужно внимание';
   else if (waiting) label = 'Отложено';
@@ -6624,7 +7136,12 @@ function planHeading(panel, title, ctx, data, project, info) {
     const counts = el('div', 'plan-line');
     counts.append(el('b', '', 'Готово ' + done + ' из ' + total + ' задач'),
       el('small', '', Math.round(100 * done / total) + '%'));
-    heading.append(counts, progressBar(done, total));
+    const bar = progressBar(done, total);
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-label', 'Завершено задач');
+    bar.setAttribute('aria-valuenow', done);
+    bar.setAttribute('aria-valuemax', total);
+    heading.append(counts, bar);
   }
   panel.prepend(heading);
   const work = el('h3', 'timeline-heading', 'Ход работы');
@@ -7328,13 +7845,27 @@ function renderReportCard(project, card) {
     return;
   }
   const { result, deployments, runs, journal } = card.data;
+  if (deployments.length === 1 && deployments[0].version.length <= 32)
+    node.firstElementChild.append(' · ' + deployments[0].environment + ' · ' + deployments[0].version);
   const imported = card.source === 'import';
   const state = imported ? 'Импорт завершённого плана' : result?.results.length ? 'Разработка завершена' : 'План завершён';
   node.append(el('p', 'report-state', state));
   if (result?.results.length) node.append(reportItems(result.results.map(item => item.text)));
   else node.append(el('p', 'meta', 'Подтверждённых результатов пока нет.'));
-  node.append(el('h3', '', 'Что дальше'), result?.nextSteps.length
-    ? reportItems(result.nextSteps) : el('p', 'meta', 'Следующие действия не указаны.'));
+  if (result?.nextSteps.length) node.append(el('h3', '', 'Что дальше'), reportItems(result.nextSteps));
+  if (result?.checks.length) {
+    const strip = el('div', 'metric-strip report-checks');
+    for (const check of result.checks.slice(0, 3)) {
+      const [name, ...detail] = check.text.split(' · ');
+      const cell = el('div', check.status);
+      const value = check.status === 'passed' && detail.length ? detail.join(' · ') : checkStatus[check.status];
+      cell.append(el('small', '', check.status === 'passed' ? name : check.text), el('b', '', value));
+      strip.append(cell);
+    }
+    node.append(strip);
+  }
+  const pictures = el('div', 'report-pictures');
+
   const actions = el('div', 'report-toolbar');
   const projectId = reportProjects.find(item => item.name === project)?.projectId;
   if (projectId && card.planId) actions.append(resultLink({ projectId, planId: card.planId, reportId: card.id }, 'primary'));
@@ -7357,6 +7888,18 @@ function renderReportCard(project, card) {
         openVisual(scope, ref);
       });
     }
+  }
+  if (deployments.length) {
+    const badge = el('span', 'deployment-badge');
+    const states = new Set(deployments.map(d => d.status));
+    const status = states.size === 1 ? deployments[0].status : 'mixed';
+    badge.dataset.status = status;
+    badge.textContent = ({ confirmed: 'Установлено', 'rolled-back': 'Откат', failed: 'Ошибка выкладки',
+      mixed: 'Разные статусы', unconfirmed: 'Нет подтверждения' })[status] ?? 'Статус неизвестен';
+    badge.setAttribute('aria-hidden', 'true');
+    node.querySelector('h2').append(badge);
+    if (deployments.some(item => item.status === 'unconfirmed'))
+      node.append(el('p', 'meta', 'Запрос на выкладку сам по себе не подтверждает установку.'));
   }
   const withEvidence = deployments.filter(item => item.evidence.length);
   if (withEvidence.length) node.append(reportDetails('Подтверждения выкладок', deploymentList(withEvidence)));
@@ -7383,11 +7926,32 @@ function renderReportCard(project, card) {
       a.rel = 'noopener noreferrer';
       a.append(image);
       frame.append(a);
+      if (pictures.childElementCount < 2) {
+        const preview = a.cloneNode(true);
+        const thumb = preview.querySelector('img');
+        thumb.loading = 'eager';
+        thumb.alt = '';
+        thumb.addEventListener('error', () => preview.replaceWith(el('p', 'meta', text + ' · снимок недоступен')));
+        pictures.append(preview);
+      }
       return frame;
     });
     materials.className = 'report-materials';
-    node.append(reportDetails('Снимки и ссылки', materials));
+    const details = reportDetails('Снимки и ссылки', materials);
+    node.append(details);
+    if (pictures.childElementCount) {
+      const header = el('h3', '', 'Снимки интерфейса');
+      const more = workerButton('Смотреть', () => {
+        details.open = true;
+        details.firstElementChild.focus();
+      });
+      header.append(more);
+      node.querySelector('.report-toolbar').after(header, pictures);
+      details.addEventListener('toggle', () => { header.hidden = pictures.hidden = details.open; });
+    }
   }
+  if (!result?.nextSteps.length)
+    node.append(el('h3', '', 'Что дальше'), el('p', 'meta', 'Следующие действия не указаны.'));
   node.append(reportDetails('Статистика запусков', reportStats(runs)));
 }
 
@@ -9566,10 +10130,11 @@ function workCard(run) {
   card.dataset.runId = run.runId ?? run.planId;
   const rings = el('div', 'overview-rings');
   rings.setAttribute('aria-hidden', 'true');
-  rings.append(outline('navigation'));
+  rings.append(outline('git-fork'));
   const details = run.taskProgress;
   const title = details?.currentAction || run.taskTitle || run.planTitle;
-  card.append(rings, overviewIdentity(run, el('span', 'overview-meta', '/ ' + run.planTitle)), el('h3', '', title));
+  const identity = overviewIdentity(run, title !== run.planTitle && el('span', 'overview-meta', '/ ' + run.planTitle));
+  card.append(rings, identity, el('h3', '', title));
   const progress = runDetails(run.runProgress);
   if (progress) card.append(el('p', 'overview-work-subtitle', progress));
   if (details?.lastResult) card.append(el('p', 'overview-work-subtitle', details.lastResult));
@@ -9593,7 +10158,8 @@ function workCard(run) {
     actions.append(ask);
   } else actions.append(overviewLink('Чат', tabHash('chat', { project: run.project }), 'message-square'));
   if (overviewView.version != null) actions.append(overviewControl(run.pauseAfterTask, run));
-  card.append(meta, bar);
+  identity.append(meta, el('span', 'work-chip', 'В работе'));
+  card.append(bar);
   const activityAt = Date.parse(details?.reportedAt ?? run.lastOutputAt);
   if (Number.isFinite(activityAt)) {
     const activity = (details?.reportedAt ? 'Отчёт о шаге в ' : 'Последняя активность в ') + overviewClock.format(activityAt);
@@ -9875,7 +10441,9 @@ function renderOverviewResults({ completed, results, generatedAt }) {
     writeSession('completed-search', search.value);
     paint();
   });
-  box.replaceChildren(overviewHeading('Завершённые'), labeled('Поиск завершённых планов', search), rows);
+  const heading = overviewHeading('Недавние результаты', overviewLink('Все отчёты', tabHash('reports'), 'arrow-right', 'text', true));
+  heading.querySelector('h2').setAttribute('aria-label', 'Завершённые');
+  box.replaceChildren(heading, rows, labeled('Поиск завершённых планов', search));
   paint();
 }
 
@@ -9983,7 +10551,37 @@ function drawMetricChart(canvas, end, maximum, series) {
   }
 }
 
+function statusLimits(limits) {
+  const account = limits?.items?.find(a => a.active);
+  const root = $('status-remaining');
+  const title = el('h2', '', ['Лимиты', account?.name].filter(Boolean).join(' '));
+  title.append(el('small', '', account?.freshness === 'stale' ? 'Остаток · устарело' : 'Остаток'));
+  root.replaceChildren(title);
+  if (!account) return root.append(el('p', 'meta', 'Нет данных о лимитах'));
+  const box = el('div', 'settings-card');
+  for (const [label, period] of [['5 часов', account.fiveHour], ['Неделя', account.week]]) {
+    const n = period?.remainingPercent;
+    const valid = Number.isFinite(n) && n >= 0 && n <= 100;
+    const row = el('div', 'quota-line');
+    row.append(el('b', '', label), progressBar(valid ? n : 0, 100), el('b', '', valid ? n + '%' : 'Нет данных'));
+    box.append(row);
+  }
+  root.append(box);
+}
+const diskUsage = p => p.disk?.totalBytes > 0 && Number.isFinite(p.disk.availableBytes)
+  ? 100 * (1 - p.disk.availableBytes / p.disk.totalBytes) : null;
+function statusCharts() {
+  if (currentTab !== 'status') return;
+  const end = serverMetrics.points.at(-1)?.at;
+  const [cpu, memory, disk] = $('status-load').querySelectorAll('canvas');
+  drawMetricChart(cpu, end, 100, [[p => p.cpuPercent, '--accent', []]]);
+  drawMetricChart(memory, end, 100, [[p => p.memory?.totalBytes > 0 ? 100 * usedMemory(p.memory) / p.memory.totalBytes : null, '--ok', []]]);
+  drawMetricChart(disk, end, 100, [[diskUsage, '--disk-ink', []]]);
+}
+new ResizeObserver(statusCharts).observe($('status-load'));
+
 function renderMetricCharts() {
+  statusCharts();
   if (!$('server-metrics-details').open) return;
   const end = serverMetrics.points.at(-1)?.at;
   const accent = '--accent';
@@ -10000,6 +10598,9 @@ function renderMetricCharts() {
 
 function renderServerMetrics(point, workers) {
   const { at, cpuPercent, memory, disk, swap, network, loadPerCpu } = point;
+  $('load-cpu').textContent = metricValue(cpuPercent, ' %');
+  $('load-memory').textContent = metricValue(memory ? Math.round(10 * usedMemory(memory) / metricGiB) / 10 : null, ' ГиБ');
+  $('load-disk').textContent = metricValue(diskUsage(point), ' %');
   $('server-metrics-cpu').textContent = metricValue(cpuPercent, ' %');
   $('server-metrics-memory').textContent = metricPair(usedMemory(memory), memory?.totalBytes);
   $('server-metrics-disk').textContent = metricValue(disk ? disk.availableBytes / metricGiB : null, ' ГиБ');
@@ -10070,14 +10671,14 @@ const limitsBack = overviewLink('К статусу', tabHash('status'), null, 'g
 $('limits').before(limitsBack);
 
 function serverMetricsVisible() {
-  return currentTab === 'overview' && document.visibilityState === 'visible';
+  return (currentTab === 'overview' || currentTab === 'status' && workerView) && document.visibilityState === 'visible';
 }
 
 function updateMetricsFreshness() {
   clearTimeout(serverMetrics.stale);
   if (serverMetrics.sampled == null) return;
   const remaining = metricsStaleAfter - (performance.now() - serverMetrics.sampled);
-  $('server-metrics-message').textContent = remaining <= 0 ? 'Данные устарели' : '';
+  $('load-note').textContent = $('server-metrics-message').textContent = remaining <= 0 ? 'Данные устарели' : '';
   if (remaining > 0) serverMetrics.stale = setTimeout(updateMetricsFreshness, remaining);
 }
 
@@ -10107,7 +10708,7 @@ async function pollServerMetrics() {
     }
     renderServerMetrics(data.latest, data.workers);
   } catch {
-    if (current() && serverMetrics.sampled == null) $('server-metrics-message').textContent = 'Показатели сервера недоступны';
+    if (current() && serverMetrics.sampled == null) $('load-note').textContent = $('server-metrics-message').textContent = 'Показатели сервера недоступны';
   } finally {
     if (current()) {
       serverMetrics.request = null;
@@ -10603,6 +11204,7 @@ function setShellCompact(compact) {
     document.body.classList.toggle('shell-compact', compact);
     displayChatTitle();
   });
+  $('settings-compact').textContent = compact ? 'Развернуть' : 'Свернуть';
   const toggle = $('shell-toggle');
   const label = compact ? 'Развернуть меню' : 'Свернуть меню';
   toggle.setAttribute('aria-expanded', String(!compact));
@@ -10659,7 +11261,7 @@ function placeShellNavigation() {
     const target = !dialogOpen && focus.getClientRects().length ? focus : $(filter);
     target.focus({ preventScroll: true });
   } else if (!desktop && focus === $('shell-toggle')) {
-    nav.querySelector('[aria-current]').focus({ preventScroll: true });
+    (nav.querySelector('[aria-current]') ?? $('menu-btn')).focus({ preventScroll: true });
   } else if (focus.getClientRects().length) {
     focus.focus({ preventScroll: true });
   }

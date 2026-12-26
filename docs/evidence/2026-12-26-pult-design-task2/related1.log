@@ -1,0 +1,107 @@
+Sat Dec 26 11:47:59 UTC 2026
+75d7a78ec2b635e8131616c9f0dd5b347c647d04
+ M docs/plans/2026-12-26-pult-design.progress.md
+ M web/index.html
+?? docs/evidence/2026-12-26-pult-design-task2/
+?? test/trio-plan.test.mjs
+?? test/trio-sections.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+1.64.1
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TRIO_SCREENS=docs/evidence/2026-12-26-pult-design-task2 node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=docs/evidence/2026-12-26-pult-design-task2/related1.tap
+--test-name-pattern=\^\(worker\ dashboard:\ live\ updates\,\ addressed\ taps\,\ outage\ and\ chat\ at\ \(360\|390\|1280\)\|Статус\ ·\ занятость\|Отчёт\ ·\ снимки\|Настройки\|Участник\ без\|Длинный\ план\|Обзор\ →\ адресный\) test/web-workers.test.mjs test/trio-sections.test.mjs test/trio-plan.test.mjs
+✔ Обзор → адресный выбор и подтверждение · 1440 (8787.185688ms)
+✔ Обзор → адресный выбор и подтверждение · 390 (8225.906566ms)
+✔ Длинный план · переход к задаче, обсуждение в её проекте и удалённый план (7238.193135ms)
+✖ Статус · занятость, ожидание, три графика и остатки двух окон (7401.369494ms)
+✔ Настройки владельца · локальная тема, панель, сверка и отклонённое сохранение (8077.098788ms)
+✔ Участник без настроек исполнителей, без входа 401, отказ метрик и чужой отчёт (6331.146157ms)
+✖ Отчёт · снимки, проверки, версия и доказательства отдельно от клиентской копии (7585.304429ms)
+✔ Настройки · отмена просмотра, подтверждение и чтение сохранённого значения (6518.878136ms)
+✖ worker dashboard: live updates, addressed taps, outage and chat at 360 (10884.356803ms)
+✖ worker dashboard: live updates, addressed taps, outage and chat at 390 (9745.236389ms)
+✖ worker dashboard: live updates, addressed taps, outage and chat at 1280 (9506.314296ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 6
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80451.787578
+
+✖ failing tests:
+
+test at test/trio-sections.test.mjs:35:1
+✖ Статус · занятость, ожидание, три графика и остатки двух окон (7401.369494ms)
+  AssertionError [ERR_ASSERTION]: Остатки за неделю перекрыты навигацией
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/trio-sections.test.mjs:71:10)
+      at runNextTicks (node:internal/process/task_queues:64:5)
+      at process.processImmediate (node:internal/timers:452:9)
+      at process.callbackTrampoline (node:internal/async_hooks:130:17)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/trio-sections.test.mjs:134:1
+✖ Отчёт · снимки, проверки, версия и доказательства отдельно от клиентской копии (7585.304429ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'Без подтверждения'
+  - 'Нет подтверждения'
+
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/trio-sections.test.mjs:174:12)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Без подтверждения',
+    expected: 'Нет подтверждения',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/web-workers.test.mjs:276:3
+✖ worker dashboard: live updates, addressed taps, outage and chat at 360 (10884.356803ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#worker-plan .tasks li').first() to be visible[22m
+  [2m    13 × locator resolved to hidden <li class="plan-action"></li>[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/web-workers.test.mjs:407:60) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#worker-plan .tasks li').first() to be visible", '    13 × locator resolved to hidden <li class="plan-action"></li>' ]
+  }
+
+test at test/web-workers.test.mjs:276:3
+✖ worker dashboard: live updates, addressed taps, outage and chat at 390 (9745.236389ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#worker-plan .tasks li').first() to be visible[22m
+  [2m    13 × locator resolved to hidden <li class="plan-action"></li>[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/web-workers.test.mjs:407:60) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#worker-plan .tasks li').first() to be visible", '    13 × locator resolved to hidden <li class="plan-action"></li>' ]
+  }
+
+test at test/web-workers.test.mjs:276:3
+✖ worker dashboard: live updates, addressed taps, outage and chat at 1280 (9506.314296ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#worker-plan .tasks li').first() to be visible[22m
+  [2m    14 × locator resolved to hidden <li class="plan-action"></li>[22m
+
+      at TestContext.<anonymous> (/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/web-workers.test.mjs:407:60) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#worker-plan .tasks li').first() to be visible", '    14 × locator resolved to hidden <li class="plan-action"></li>' ]
+  }
+Sat Dec 26 11:49:20 UTC 2026
+exit=1

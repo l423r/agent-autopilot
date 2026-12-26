@@ -1,0 +1,133 @@
+Sat Dec 26 12:03:18 UTC 2026
+75d7a78ec2b635e8131616c9f0dd5b347c647d04
+ M docs/plans/2026-12-26-pult-design.progress.md
+ M web/index.html
+?? docs/evidence/2026-12-26-pult-design-task2/
+?? test/trio-plan.test.mjs
+?? test/trio-sections.test.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+1.64.1
+b43a06a6a24af9a7635d47b22f33b6efaef71358fc82eb55bfb4c6ea1db60ad5  web/index.html
+13db945c37eb86856cdd084e775764ebeafee4bd8d39ab047c4ed5657f8d9479  web/server.mjs
+99c982bdfcae417c4621fd9808e7117d8465d3419fdc9defd2b6a2f2769b1be1  docs/design/pult-trio/SHA256SUMS
+0731fa0ac17d60cf30de765b976a8fe4be4dd94b17c6ab91c94e3ab5a9b9fd2d  test/trio-chat.test.mjs
+6f50e58b59180203a265ed50c62db29f55c0a35f8ac982ee0cbae7b672728a15  test/trio-plan.test.mjs
+417e3e02cba39af5fa90b4229097b412c5f555d41a96d3fe6e652a0034a52fa2  test/trio-sections.test.mjs
+417e3e02cba39af5fa90b4229097b412c5f555d41a96d3fe6e652a0034a52fa2  test/trio-sections.test.mjs
+8955741bf521f8c50fc0a693dd762afcad2300d3b93b7fe6b23f159a152a0e07  test/web-workers.test.mjs
+916ca104222adc00dfdf6a5e441d013184cda80f0523b85e5acbdde53652b18c  test/web-server-metrics.test.mjs
+086e76b1c8028c57740dc71492ce55a2f19022687d4ce554e7fcea202a7822db  test/web-limits.test.mjs
+c86d4b8f12d57d87c20fb0fea838af767b96299a47e1f967a46863c4b2abfd9d  test/web-reports-flow.test.mjs
+25ecd94e06a3b3dfd8053a5806c6985f8069e5d6419403d6033d00022a8cd086  test/web-reports-ui.test.mjs
+188d08f7bd0122d745653098d876c3905fdda4aa6eb6f0b82635cb6a928bed19  test/control-access.test.mjs
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TRIO_SCREENS=docs/evidence/2026-12-26-pult-design-task2 node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=docs/evidence/2026-12-26-pult-design-task2/required-sections2.tap
+test/trio-sections.test.mjs test/web-workers.test.mjs test/web-server-metrics.test.mjs test/web-limits.test.mjs test/web-reports-flow.test.mjs test/web-reports-ui.test.mjs test/control-access.test.mjs
+✔ empty startup creates one private snapshot, repeated migration preserves it (216.673034ms)
+✔ additive migration, interrupted publish, replay, rename and offline restore keep old data intact (522.743203ms)
+✔ stable IDs isolate namesakes, runs, releases and existing task conversations (372.439094ms)
+✔ Caddy /pult/ restricts both control routes, GET is pure and only one writer wins (4344.569502ms)
+✔ control routes reject symlink substitutions, including after a valid write (4810.293953ms)
+✔ project panel opens the exact plan and linked chat, returns to the draft on desktop and phone (11438.48263ms)
+✔ Caddy protects curator settings, freezes the series and serializes owner actions (4507.645954ms)
+✔ curator dialog preserves the draft and opens from project cards, keyboard and touch (11071.113768ms)
+✔ План и ручной шаг · права, версия, чистое чтение и изоляция обсуждения и материалов (4779.084883ms)
+✔ Гость защищённого пульта не отмечает ручной шаг старым адресом (4406.315813ms)
+✔ Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска (4299.7266ms)
+✔ Статус · занятость, ожидание, три графика и остатки двух окон (6129.77258ms)
+✔ Настройки владельца · локальная тема, панель, сверка и отклонённое сохранение (8363.027941ms)
+✔ Участник без настроек исполнителей, без входа 401, отказ метрик и чужой отчёт (6468.508036ms)
+✔ Отчёт · снимки, проверки, версия и доказательства отдельно от клиентской копии (7260.652296ms)
+✔ Настройки · отмена просмотра, подтверждение и чтение сохранённого значения (7536.928882ms)
+✔ fetchLimits: normal answer → percent and reset time of both windows (11.618437ms)
+✔ fetchLimits: 401 → error without the token (2.089618ms)
+✔ fetchLimits: not JSON → error (2.330159ms)
+✔ fetchLimits: other format → error (2.140248ms)
+✔ fetchLimits: no credentials file → error, no request (1.432882ms)
+✔ fetchLimits: network error mentioning the token → error without the token (1.36784ms)
+✔ /api/limits: cached for 60 s — two requests, one fetch (228.547766ms)
+✔ /api/limits: error → 200 { error }, other API still works (231.440956ms)
+✔ /api/limits: per account, the active one from state.json is marked; missing credentials of the spare → error row (217.159625ms)
+✔ /api/limits: no state.json → the primary is active (128.556124ms)
+✔ fetchCodexLimits: newest session, last event with rate_limits (8.56837ms)
+✔ fetchCodexLimits: weekly-only primary and reversed windows are labelled by duration (4.727563ms)
+✔ fetchCodexLimits: newest file without events → falls back to an older one (3.75088ms)
+✔ fetchCodexLimits: no directory / no events → «нет данных», no throw (2.079261ms)
+✔ /api/limits: codex account → its own row, marked as executor, no network call (153.112362ms)
+✔ Claude windows: reset offset -1 ms from now (2.332888ms)
+✔ Codex windows: reset offset -1 seconds from now (2.376485ms)
+✔ Claude windows: reset offset 0 ms from now (1.294945ms)
+✔ Codex windows: reset offset 0 seconds from now (2.299556ms)
+✔ Claude windows: reset offset 1 ms from now (1.332486ms)
+✔ Codex windows: reset offset 1 seconds from now (2.173716ms)
+✔ panel: reset window displays zero and «сброшен», unknown time stays distinct (10.661917ms)
+✔ fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=UTC (2.310106ms)
+✔ fetchCodexLimits: synthetic 12:24 PM refusal window keeps 13:24 UTC in TZ=Europe/Warsaw (2.115981ms)
+✔ fetchCodexLimits: invalid reset in one window preserves the valid exhausted window (2.203391ms)
+✔ fetchCodexLimits: a newer expired or invalid snapshot does not resurrect older exhausted windows (2.368545ms)
+✔ fetchCodexLimits: reset milliseconds instead of seconds is unknown, adjacent valid window remains usable (1.820524ms)
+✔ fetchCodexLimits: reset more than eight days ahead is unknown, adjacent valid window remains usable (1.826731ms)
+✖ three completed plans reach their project PDFs through the panel (9718.724672ms)
+✔ отчёты и чат через /pult/ при 360 px (8856.725911ms)
+✔ отчёты и чат через /pult/ при 390 px (8904.840815ms)
+✔ отчёты и чат через /pult/ при 1280 px (9725.199833ms)
+✔ Отчёт · готовность, версия выкладки и клиентская копия разделены (2638.233151ms)
+✔ server starts CPU sampling before any requests and shares the timer with live clients (302.839262ms)
+(node:3918474) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ two clients share samples, incremental history and a clean restart even at the same UTC time (281.033079ms)
+✔ polling releases live metrics while background CPU stays active and clients resume with a gap (208.408593ms)
+✔ slot counts and confirmed reasons follow /api/workers without revealing state or writing it (541.632593ms)
+✔ stale, invalid or unavailable state cannot explain a wait or hide host readings (314.185013ms)
+✔ legacy heartbeat distinguishes a running job, a confirmed limit and an unexplained wait (159.886468ms)
+✔ invalid, repeated or unrelated parameters are rejected before collection without reflection (158.881754ms)
+✔ loopback Caddy requires login and allows only GET, with no change to state or the old overview (4363.979673ms)
+✔ trusted Caddy socket shares metrics with both overview roles and keeps curator privileges separate (4316.192486ms)
+✔ карточка видит запуск при завершающем слеше в каталоге проекта (327.046151ms)
+✔ worker cards preserve current and waiting runs, and commands address one version and plan (603.528726ms)
+✔ rejects invalid addresses/settings/methods without writing and applies valid settings (306.794495ms)
+✔ compatible routes preserve explicit targets and protect active repositories and stale ticks (512.914076ms)
+✔ Caddy shields the phone API from guests and forwards only the authenticated owner (4360.464481ms)
+✔ worker dashboard: live updates, addressed taps, outage and chat at 360 (7299.228858ms)
+✔ worker dashboard: live updates, addressed taps, outage and chat at 390 (6781.797497ms)
+✔ worker dashboard: live updates, addressed taps, outage and chat at 1280 (5533.092007ms)
+Отметка Task 1 в /var/tmp/autopilot/7ab6b6cf-f4a7-4e61-a639-7e163f68655e-Task_2/ap-workers-web-33P0Dy/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/7ab6b6cf-f4a7-4e61-a639-7e163f68655e-Task_2/ap-workers-web-33P0Dy/alpha/.git/index.lock': File exists.
+
+Another git process seems to be running in this repository, e.g.
+an editor opened by 'git commit'. Please make sure all processes
+are terminated then try again. If it still fails, a git process
+may have crashed in this repository earlier:
+remove the file manually to continue.
+✔ review: a failed manual commit holds the repository until addressed review (389.284844ms)
+✔ review: legacy manual tick rejects conflicting path fields before writing (151.720273ms)
+✔ owner policy cannot be widened through the dashboard, saved settings or phone (185.48573ms)
+✔ idle reasons are readable in CLI and status without disclosing private profile or paths (403.122895ms)
+✔ dashboard saves quota without pinning the light memory floor to the general default (2795.798236ms)
+✔ dashboard reloads the same owner thresholds as the dispatcher without changing state directory (199.257298ms)
+✔ Статус · очередь, статистика и возврат из истории без команды (2365.324922ms)
+ℹ tests 73
+ℹ suites 0
+ℹ pass 72
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 97457.269098
+
+✖ failing tests:
+
+test at test/web-reports-flow.test.mjs:128:1
+✖ three completed plans reach their project PDFs through the panel (9718.724672ms)
+  AssertionError [ERR_ASSERTION]: 360 px: следующее действие видно на первом экране
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/web-reports-flow.test.mjs:246:12)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+Sat Dec 26 12:04:56 UTC 2026
+exit=1

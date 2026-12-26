@@ -1,0 +1,147 @@
+TAP version 13
+# Subtest: Обзор, Статус и План открывают один адресный диалог, Escape возвращает фокус
+ok 1 - Обзор, Статус и План открывают один адресный диалог, Escape возвращает фокус
+  ---
+  duration_ms: 8482.400323
+  type: 'test'
+  ...
+# Subtest: явный выбор, повтор той же отправки при обрыве связи и конфликт с другим ответом
+ok 2 - явный выбор, повтор той же отправки при обрыве связи и конфликт с другим ответом
+  ---
+  duration_ms: 8376.451779
+  type: 'test'
+  ...
+# Subtest: опрос сохраняет ввод и фокус, отложенный вопрос возвращается, история и состояние видны после ответа
+ok 3 - опрос сохраняет ввод и фокус, отложенный вопрос возвращается, история и состояние видны после ответа
+  ---
+  duration_ms: 10908.971346
+  type: 'test'
+  ...
+# Subtest: вопрос отложен на телефоне, старое окно ПК сохраняет ввод без возобновления
+ok 4 - вопрос отложен на телефоне, старое окно ПК сохраняет ввод без возобновления
+  ---
+  duration_ms: 6411.716968
+  type: 'test'
+  ...
+# Subtest: устаревшее имя из ссылки не меняет проект в плане и диалоге ответа
+ok 5 - устаревшее имя из ссылки не меняет проект в плане и диалоге ответа
+  ---
+  duration_ms: 6126.260769
+  type: 'test'
+  ...
+# Subtest: ссылка на шаг отложенного вопроса не сообщает о принятом решении
+ok 6 - ссылка на шаг отложенного вопроса не сообщает о принятом решении
+  ---
+  duration_ms: 6577.761607
+  type: 'test'
+  ...
+# Subtest: Длительность берётся из завершённых запусков только выбранного плана
+ok 7 - Длительность берётся из завершённых запусков только выбранного плана
+  ---
+  duration_ms: 11718.328448
+  type: 'test'
+  ...
+# Subtest: Карточка в плане и обзоре · check
+not ok 8 - Карточка в плане и обзоре · check
+  ---
+  duration_ms: 6196.539786
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/decision-ui.test.mjs:303:43'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(await card.evaluate(node => !!(node.compareDocumentPosition(document.querySelector('#worker-plan > .tasks')) & 4)))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/decision-ui.test.mjs:327:14)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Карточка в плане и обзоре · external
+not ok 9 - Карточка в плане и обзоре · external
+  ---
+  duration_ms: 5430.277685
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/decision-ui.test.mjs:303:43'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(await card.evaluate(node => !!(node.compareDocumentPosition(document.querySelector('#worker-plan > .tasks')) & 4)))
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7ab6b6cf-f4a7-4e61-a639-7e163f68655e/test/decision-ui.test.mjs:327:14)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Выбор над задачами сохраняет черновик при обновлении без автоответа
+ok 10 - Выбор над задачами сохраняет черновик при обновлении без автоответа
+  ---
+  duration_ms: 6822.934858
+  type: 'test'
+  ...
+# Subtest: Ручной шаг из обзора отмечается один раз и сменяется следующим
+ok 11 - Ручной шаг из обзора отмечается один раз и сменяется следующим
+  ---
+  duration_ms: 6040.784546
+  type: 'test'
+  ...
+# Subtest: Обновление другой задачи сохраняет фокус ответа и адрес обсуждения из обзора
+ok 12 - Обновление другой задачи сохраняет фокус ответа и адрес обсуждения из обзора
+  ---
+  duration_ms: 9102.476352
+  type: 'test'
+  ...
+# Subtest: OpenDesign · один ответ из Обзора, ссылка к шагу и возврат без потери черновика
+ok 13 - OpenDesign · один ответ из Обзора, ссылка к шагу и возврат без потери черновика
+  ---
+  duration_ms: 8122.31223
+  type: 'test'
+  ...
+# Subtest: OpenDesign · повтор чтения вопроса сохраняет тот же диалог и не отправляет ответ
+ok 14 - OpenDesign · повтор чтения вопроса сохраняет тот же диалог и не отправляет ответ
+  ---
+  duration_ms: 6432.661149
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 15 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 5729.591626
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 16 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 5760.851954
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 17 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 6655.631578
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 18 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 7968.059423
+  type: 'test'
+  ...
