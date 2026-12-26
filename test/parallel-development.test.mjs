@@ -53,7 +53,7 @@ date +%s%3N > "../end-$name"
 while test -f "../after-$name"; do sleep 0.02; done
 `;
 
-function development(t, names, { memoryMiB = 6656, count = 2, conflict = false } = {}) {
+function development(t, names, { memoryMiB = 6656, count = 2, conflict = false, benchmark = false } = {}) {
   const f = fixture(t, names, { maxAttempts: 1, pushAfterTask: false }, memoryMiB * 1024, '/var/tmp');
   const state = f.state();
   assert.deepEqual(state.runs, {});
@@ -65,6 +65,11 @@ function development(t, names, { memoryMiB = 6656, count = 2, conflict = false }
 import assert from 'node:assert/strict';
 import { add } from './add.mjs';
 test('addition-${name}', () => assert.equal(add(3, 2), 5));
+${benchmark ? `test('signed pairs', () => {
+  for (let a = -1024; a < 1024; a++)
+    for (let b = -1024; b < 1024; b++)
+      assert.equal(BigInt(add(a, b)), BigInt(a) + BigInt(b));
+});` : ''}
 `);
     git(projectDir, 'add', '.');
     git(projectDir, 'commit', '-qm', 'baseline');
@@ -224,7 +229,7 @@ function verifyPair(f, names, parallel) {
   }
   const overlapMs = overlap(...intervals), workMs = overlap(...work);
   assert.equal(overlapMs > 0, parallel);
-  assert.equal(workMs > 0, parallel);
+  assert.equal(workMs > 0, parallel, JSON.stringify({ intervals, work, overlapMs, workMs }));
   return { runIds: runs.map(r => r.runId), intervals, work, overlapMs, workMs,
     errors: runs.filter(r => r.result !== 'ok').length };
 }
@@ -287,11 +292,13 @@ for (const ramGiB of [4, 8]) {
       const scenario = { ramGiB, memoryMiB, order: names.join('') };
       for (let round = 1; round <= 3; round++) {
         for (const count of (round % 2 ? [1, 2] : [2, 1])) {
-          const f = development(t, names, { memoryMiB, count });
+          // Keep the work longer than process startup jitter, without a sleep or rendezvous.
+          const f = development(t, names, { memoryMiB, count, benchmark: true });
           const reason = count === 1 ? 'full' : memoryMiB < 3072 ? 'development-memory' : null;
           predict(f, f.state(), monitor(memoryMiB), reason);
           const measurements = await measure(f);
           const evidence = verifyPair(f, names, !reason);
+          for (const run of f.runs()) assert.match(read(run.reports.log), /^ok 2 - signed pairs$/m);
           samples[count].push(measurements.elapsedMs);
           t.diagnostic(JSON.stringify({ ...scenario, round, count, reason, ...measurements, ...evidence }));
         }

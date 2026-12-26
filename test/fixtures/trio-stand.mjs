@@ -25,7 +25,7 @@ const installed = join(home, 'panel'), dir = join(home, 'trio');
 const next = join(installed, 'next'), index = join(next, 'web/index.html');
 const source = join(home, 'candidate.html');
 const base = '47a7a1d0bd360ded0a023a34cc8c2eb53a35371c195ccfd0380ada3253f2a4b4';
-const version = 'c30a8fc6c7fdba4bc2953e241313f3ec17dffd8f6e772774613f6e40fd0a3bbb';
+const version = 'ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9';
 const versions = {
   previous: 'c8c27d5bbca3a9f57bcab82991ad7e56dd3e03fa1d0548ec429cfc2bd2135938',
   next: '4d46e6eccfc7ed90f20a8d5319b11b8f602fb66e244fb8dbd69d2a9953d4d92b',

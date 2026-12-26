@@ -4249,10 +4249,13 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   showChatMain(false);
   restoreComposer(target);
   const draft = stateFor(target);
+  const previousFocus = document.activeElement;
   await loadHistory({ scope: target, initialize: true, messageId, top: draft.top });
   if (!current(target)) return;
   if (displayedChat) connect(target);
+  // A slow history response must not steal the user's next keystroke.
   if (focus && draft.edited && !messageId && currentTab === 'chat' &&
+      (document.activeElement === previousFocus || document.activeElement === document.body) &&
       !workspace.matches('.view-topics, .view-project') && !topicModal.open)
     input.focus({ preventScroll: true });
   renderTopics();

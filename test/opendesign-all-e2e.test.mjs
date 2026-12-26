@@ -493,10 +493,23 @@ test('Новая тема и корзина', async t => {
   await one('#workspace-dialog').waitFor({ state: 'hidden' });
   await one('#topics-toggle').press('Enter');
   await one('#topic-trash').press('Enter');
+  // Let the keyboard user move to the topic switcher while history is in flight.
+  const restored = new URL(created).searchParams.get('chatId');
+  const endpoint = name => u => u.pathname === '/pult/api/' + name && u.searchParams.get('chatId') === restored;
+  await p.route(endpoint('history'), async route => {
+    await one('#topics-toggle:focus').waitFor();
+    await route.continue();
+  }, { times: 1 });
   await enter('trash', btn('Восстановить'));
   await p.waitForURL(created);
   await one('#chat-title').getByText(/Сезонные скидки/).waitFor();
-  await one('#topics-toggle').press('Enter');
+  const toggle = one('#topics-toggle');
+  const connected = p.waitForRequest(req => endpoint('events')(new URL(req.url())));
+  await toggle.focus();
+  await connected;
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'topics-toggle');
+  await p.keyboard.press('Enter');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
   await p.getByRole('link', { name: title, exact: true }).press('Enter');
   await p.waitForURL(u => u.searchParams.get('chatId') === chatId);
   assert.equal(await one('#input').inputValue(), draft);
