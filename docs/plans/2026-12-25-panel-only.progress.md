@@ -93,3 +93,31 @@
 - fallback 8d27252f155b4dbf5668b220429c6e09d8caee11822e53b6280978d12cc5e5c1
 
 Panel-Only-Verified: review full rehearse 41c888b3d58bd96168a93a1617ce5a3a97c806708e1ae87270d24dc3dc6b8a95
+
+## Task 4 · Сверка перед отдельной установкой 26 декабря
+
+На входе HEAD и локальная ссылка origin/main совпали на `71cdc3915d9a8488a47d83eaed5543a908abb99e`, дерево и индекс чистые. После 7533e46 изменился только [журнал общего выпуска](2026-12-25-combined-release.progress.md#L218). В нём открыт вопрос о выборе выпуска. [Общий план](2026-12-25-combined-release.md#L3) включает ночной режим восьми проектов. [Более позднее разрешение](2026-12-25-panel-only.md#L3) ограничено двумя службами Пульта с отложенным ночным режимом. [Установщик](../../scripts/operator-release.mjs#L59) требует выключенных расписаний. Общая передача исключена, прежний вопрос о восьми средах оставлен открытым.
+
+Локальная сверка свидетельств Task 3 на Node v22.23.3, без повторного запуска тестов. Результаты команд в изоляции, без адресов и закрытых входов.
+
+```text
+git diff --check → 0
+node --input-type=module (manifest, SHA-256, TAP, сравнение JSON) → 0
+panel-only 41c888b3d58bd96168a93a1617ce5a3a97c806708e1ae87270d24dc3dc6b8a95, 139 inputs, 1 marker
+port-inputs.log 367/367
+code + tests 03ae5513d4f1c90cfb1344ee23718fbe79b476e289561f3ecf08c2a0b28055e6
+node_modules 9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f
+full4 2393/2393, fail 0, cancelled 0, skipped 0, todo 0, exit 0
+run-chat 6/6, worker-history 8/8, result-acceptance 9/9, nightly 5/5, combined 15/15, panel-only 9/9, rehearsed
+preflight4 = preflight-recovered = rehearse-recovered (кроме фазы), fixture=false
+sha256sum --check --quiet docs/evidence/2026-12-25-panel-only-task3/files.sha256.log → 1, review4.md
+head -c 4732 review4.md | sha256sum → 4f2d550e4ba786c8e6e5b0283f6f38fbe83dd56a9e4f673a96c819b51b8f30eb
+sha256sum --check --quiet docs/evidence/2026-12-25-panel-only-task3/review4.sha256.log → 0, 7/7
+git ls-remote origin refs/heads/main → 128, transport not allowed
+```
+
+[Первая опись](../evidence/2026-12-25-panel-only-task3/files.sha256.log) совпала для 402 из 403 файлов. Сумма оставшегося review4.md точно совпала с первыми 4732 байтами до раздела [независимого ревью](../evidence/2026-12-25-panel-only-task3/review4.md#новое-независимое-ревью-перед-полным-прогоном). [Итоговая опись](../evidence/2026-12-25-panel-only-task3/review4.sha256.log) подтверждает весь файл с заключением. [Полный TMPDIR=/var/tmp TZ=UTC npm test](../evidence/2026-12-25-panel-only-task3/full4.log) содержит по одному прохождению каждого из [11 условных и 9 новых сценариев](../evidence/2026-12-25-panel-only-task3/coverage4.log). Версия, предшественник и три хеша [preflight](../evidence/2026-12-25-panel-only-task3/preflight-recovered.log) и [репетиции](../evidence/2026-12-25-panel-only-task3/rehearse-recovered.log) совпали с допуском выше. Коды 0 этих двух восстановленных команд зафиксированы оператором в Task 3.
+
+По [инструкции до запроса](../operations/2026-12-25-panel-only.md#до-запроса) нужна внешняя сверка на текущей ревизии. Локальная ссылка не подтверждает удалённую ветку. В назначении нет подтверждения проверки рабочих служб, данных, пауз, отключённых расписаний, независимой копии, готовности возврата и отсутствия других передач. Запрос не создавался, рабочие preflight и handoff не запускались. Службы, конфигурация и данные не менялись, откат не требовался. Оба пункта открыты. [Передача и итоговый документ](../operations/2026-12-25-panel-only.md#однократная-передача) ожидают оператора. Изменён только журнал.
+
+- 2026-12-26 08:04:14 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: доверенному оператору нужно до запроса сверить актуальную удалённую ветку и рабочую пару, подтвердить готовность отдельной установки Пульта и возврата без включения ночных проверок.
