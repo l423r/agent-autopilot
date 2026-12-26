@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+const root = process.env.BASELINE || process.cwd();
+const { fixture, git, read } = await import(root + '/test/fixtures/parallel.mjs');
+const api = root + '/lib/recovery-resume.mjs';
+const recover = existsSync(api) && (await import(api)).runRecoveryChecks;
+const sha = data => createHash('sha256').update(data).digest('hex');
+const stages = [3,0,2393,6,8,9,5,15,9].map((n,i) => ({
+  kind: ['targeted','review','full'][i] || 'rehearsal',
+  command: ['targeted','review','full'][i] || 'R' + (i-2),
+  ...(n && {names: Array.from({length:n}, (_,j) => 'scenario '+(j+1))})
+}));
+function tap(names) {
+  return ['TAP version 13', ...names.map((s,i) => 'ok '+(i+1)+' - '+s),
+    '1..'+names.length, '# tests '+names.length, '# suites 0', '# pass '+names.length,
+    '# fail 0','# cancelled 0','# skipped 0','# todo 0',''].join('\n');
+}
+test('ten files and one interrupted stage across separate assignments and a local bare remote', async t => {
+  const f = fixture(t,['a'],{pushAfterTask:true,retryMinutes:0,iterationTimeoutMinutes:1});
+  f.put('a/owner','local');
+  const bare = f.connect('a');
+  const base = git(bare,'rev-parse','main');
+  assert.equal(git(bare,'rev-parse','--is-bare-repository'),'true');
+  const material = 'synthetic input for isolated test';
+  const grant = {planPath:'plan.md',taskId:'Task 1',planHash:sha(read(f.path('a/plan.md'))),
+    files:{'combined-base/input':sha(material)}};
+  f.cfg.projects[0].recoveryChecks = [grant];
+  f.put('config.json',JSON.stringify(f.cfg));
+  const folder = join(f.cfg.stateDir,'workers/operator',f.state().queue[0],'Task_1');
+  mkdirSync(join(folder,'combined-base'),{recursive:true,mode:0o700});
+  writeFileSync(join(folder,'combined-base/input'),material,{mode:0o600});
+  writeFileSync(join(folder,'operator-ready'),'',{mode:0o600});
+  const data = {'progress.md':'partial\n', staged:'index\n'};
+  for(let i=1;i<=8;i++) data['draft'+i]='draft '+i+'\n';
+  f.put('fake',`#!/bin/sh
+set -eu
+echo partial > progress.md
+echo index > staged
+git add staged
+for i in 1 2 3 4 5 6 7 8; do echo "draft $i" > "draft$i"; done
+touch "$(dirname "$0")/first"
+exec sleep 30
+`);
+  const pilot=f.start('once'); pilot.exit.then(code=>{ if(!existsSync(f.path('first'))) t.diagnostic(JSON.stringify({code,output:pilot.output.slice(0,800),runs:f.runs().map(r=>[r.result,r.blocker]),wait:f.state().waitReason})); });
+  await f.wait(()=>existsSync(f.path('first')));
+  const [first] = f.runs();
+  const calls = [];
+  const fingerprint = () => ({source:sha('s'),version:sha('v'),environment:sha('e'),dependencies:sha('d')});
+  async function execute(stage) {
+    calls.push(stage.command);
+    if(calls.length===9) return {exitCode:null};
+    return {exitCode:0,...(stage.kind==='review'?{approved:true,sessionId:randomUUID()}:{tap:tap(stage.names)})};
+  }
+  const io = {stages,execute,fingerprint,quota:()=>true};
+  if(recover) {
+    const stopped=await recover(f.cfg,first.runId,io);
+    assert.deepEqual([stopped.phase,stopped.completed,stopped.launches,stopped.tests],['interrupted',8,9,2393]);
+    t.diagnostic(JSON.stringify(stopped));
+  } else for(const stage of stages) await execute(stage);
+  const started=performance.now();
+  process.kill(first.process.pid,'SIGKILL');
+  await f.wait(()=>f.runs()[0].finishedAt);
+  const prior=f.runs()[0];
+  assert.equal(git(f.path('a'),'rev-parse','HEAD'),base);
+  assert.equal(git(bare,'rev-parse','main'),base);
+  assert.equal(read(f.path('a/owner')),'local');
+  assert.ok(!existsSync(f.path('sent')));
+  for(const name in data) assert.ok(!existsSync(f.path('a/'+name)));
+  t.diagnostic(JSON.stringify({calls,blocked:Object.keys(f.state().blocks).length,blocker:prior.blocker,
+    checkpoint:prior.checkpoint?.checks,msUntilStop:performance.now()-started}));
+  assert.equal(Object.keys(f.state().blocks).length,0,'unexpected repository lock after crash');
+  assert.deepEqual(prior.checkpoint.checks,{completed:8,tests:2393,launches:9});
+  f.put('fake',`#!/bin/sh
+set -eu
+d=$(dirname "$0")
+touch "$d/second"
+while ! test -f "$d/finish"; do sleep 0.02; done
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo finished >> progress.md
+git add .
+git commit -qm completed
+`);
+  const second=f.start('once');
+  await f.wait(()=>existsSync(f.path('second')));
+  const next=f.runs()[1];
+  assert.notEqual(next.runId,first.runId);
+  assert.equal(next.resumeOf,first.runId);
+  assert.equal(next.attempt,2);
+  assert.equal(sha(readFileSync(join(next.tmpDir,'combined-base/input'))),sha(material));
+  for (const [file,bytes] of Object.entries(data)) assert.equal(read(join(next.reports.checkout,file)),bytes);
+  assert.equal(git(next.reports.checkout,'show',':staged'),'index');
+  const cold=process.env.CONTROL==='changed';
+  if(cold) io.fingerprint=()=>({...fingerprint(),version:sha('changed')});
+  const start=performance.now();
+  const done=await recover(f.cfg,next.runId,io);
+  const afterMs=performance.now()-start;
+  assert.equal(done.phase,'complete');
+  assert.equal(done.tests,2393);
+  assert.equal(done.launches,cold?9:10);
+  assert.deepEqual(await recover(f.cfg,next.runId,io),done);
+  const all=stages.map(s=>s.command);
+  assert.deepEqual(calls,all.concat(cold?all:['R6']));
+  const {record}=JSON.parse(read(join(f.cfg.stateDir,'workers/resume',first.runId,'checks.json')));
+  assert.deepEqual(record.passed.map(p=>p.tests ?? 'review'),[3,'review',2393,6,8,9,5,15,9]);
+  t.diagnostic(JSON.stringify({cold,calls,afterMs,done,counts:record.passed.map(p=>p.tests ?? 'review')}));
+  f.put('finish');
+  await second.success();
+  const result=f.runs()[1];
+  assert.equal(result.pushStatus,'sent');
+  await f.start('once').success();
+  assert.equal(f.runs().length,2);
+  assert.equal(read(f.path('sent')),'a\n');
+  assert.equal(git(bare,'rev-parse','main'),result.commit);
+  assert.equal(git(bare,'rev-parse','main^'),base);
+  assert.equal(git(f.path('a'),'rev-parse','HEAD'),result.commit);
+  assert.equal(read(f.path('a/owner')),'local');
+  assert.ok(!existsSync(folder));
+  data['progress.md']+='finished\n';
+  for(const [file,bytes] of Object.entries(data)) {
+    assert.equal(read(f.path('a/'+file)),bytes);
+    assert.equal(git(bare,'show','main:'+file),bytes.trim());
+  }
+  t.diagnostic(JSON.stringify({assignments:2,files:10,ownerPreserved:true,deliveries:1,commits:1,
+    recoveredMs:performance.now()-started}));
+});

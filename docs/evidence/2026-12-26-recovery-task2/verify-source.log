@@ -1,0 +1,65 @@
+from pathlib import Path
+import collections, json, re, subprocess, hashlib, sys
+e=Path('docs/evidence/2026-12-26-recovery-task2')
+def log(label):
+    text=(e/(label+'.log')).read_text()
+    return ''.join(json.loads(s) for s in text.splitlines()) if text.startswith('"') else text
+def checks(label, names):
+    text=log(label)
+    found=re.findall(r'^✔ (.*) \([0-9.]+ms\)$',text,re.M)
+    assert collections.Counter(found)==collections.Counter(names), (label,set(names)-set(found),set(found)-set(names))
+    n=len(names)
+    assert n>0 and text.endswith('exit=0\n')
+    assert (f'ℹ tests {n}\nℹ suites 0\nℹ pass {n}\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n') in text
+    assert text.splitlines()[1:8]==log('inventory').splitlines()[1:8]
+    print(label,n,'names and counts verified, exit 0, duration_ms',re.search('ℹ duration_ms ([0-9.]+)',text)[1])
+    return [json.loads(s[2:]) for s in text.splitlines() if s.startswith('ℹ {')]
+def names(file):
+    return re.findall(r"^ *test\('([^']+)',",Path(f'test/{file}.test.mjs').read_text(),re.M)
+def stage(label):
+    data=log(label)
+    assert hashlib.sha256((e/'bench-source.log').read_bytes()).hexdigest() in data
+    return [json.loads(s[2:]) for s in data.splitlines() if s.startswith('ℹ {')]
+assert log('inventory').endswith('exit=0\n')
+assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==log('inventory').splitlines()[1]
+if sys.argv[1]=='bench':
+    first=['targeted','review','full','R1','R2','R3','R4','R5','R6']
+    old,=stage('bench-old-deps')
+    assert old['calls']==first and old['blocked']==1 and old['blocker']=='conflict' and log('bench-old-deps').endswith('exit=1\n')
+    print('before Task 1: conflict after',len(first),'calls, no automatic continuation')
+    for label,repeat in [('bench-current',['R6']),('bench-control',first)]:
+        rows=checks(label,['ten files and one interrupted stage across separate assignments and a local bare remote'])
+        assert rows==stage(label)
+        stop,first_run,second,end=rows
+        assert first_run['calls']==first and first_run['blocked']==0
+        assert first_run['checkpoint']==dict(completed=8,launches=9,tests=2393)
+        assert stop['phase']=='interrupted' and second['done']['phase']=='complete'
+        assert second['calls']==first+repeat and second['counts']==[3,'review',2393,6,8,9,5,15,9]
+        assert end['files']==10 and end['ownerPreserved'] and end['deliveries']==end['commits']==1 and end['assignments']==2
+        print('after restart',len(repeat),'requests',round(second['afterMs'],3),'ms, including restart and delivery',round(end['recoveredMs'],3),'ms')
+    olddir=Path('docs/evidence/2026-12-25-panel-only-task3')
+    times=[]
+    for f,n,p in zip(['full4','run-chat','worker-history','result-acceptance','nightly','combined','panel-only','rehearse-recovered'],[2393,6,8,9,5,15,9,9],[2393,6,8,9,5,15,5,9]):
+        data=(olddir/(f+'.log')).read_text()
+        if data.startswith('"'): data=''.join(json.loads(s) for s in data.splitlines())
+        assert f'# tests {n}\n# suites 0\n# pass {p}\n# fail {n-p}\n# cancelled 0\n# skipped 0\n# todo 0\n' in data, f
+        ms=float(re.findall('^# duration_ms ([0-9.]+)',data,re.M)[-1])
+        times.append(ms)
+        print(f,p,'/',n,'historical TAP duration_ms',ms)
+    print('historical full plus five successful rehearsals (not a measured saving), seconds',round(sum(times[:6])/1000,3))
+if sys.argv[1]=='resume':
+    expected=names('recovery-resume')+['no automatic write after '+s for s in ['owner','index','revision','unknown commit','path','legacy','pause']]
+    assert len(expected)==27
+    checks('interrupted-targets',names('recovery-resume')[-5:])
+    for i in [1,2,3]:
+        checks('stable-'+str(i),expected)
+if sys.argv[1]=='web':
+    expected=names('web-workers')+names('panel-only-release')+['worker dashboard: live updates, addressed taps, outage and chat at '+str(w) for w in [360,390,1280]]
+    assert len(expected)==27
+    info,=checks('web-pair',expected)
+    assert info['fixture']==False and info['version']==log('inventory').splitlines()[-2].split()[-1]
+    assert info['versions']['previous']==log('inventory').splitlines()[-2].split()[1] and len(set(info['versions'].values()))==3
+    print('panel-only fixture=false, version and previous match inventory, three distinct trees')
+    images={f'{w}-{s}.png' for w in [360,390,1280] for s in ['active','paused','error','idle','offline']+(['queue-open','queue-closed'] if w!=1280 else [])}
+    assert images=={p.name for p in (e/'web-pair').glob('*.png')}
+    print(len(images),'screenshots')

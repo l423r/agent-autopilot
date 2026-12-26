@@ -1,0 +1,105 @@
+--- run ---
+set -eu
+export D="$TMPDIR"
+test -f "$D/operator-ready" && test ! -s "$D/operator-ready" && test ! -L "$D/operator-ready" && test "$(stat -c %a "$D/operator-ready")" = 600 || exit 3
+test "$AUTOPILOT_TEST_PROGRESS_DIR" = "$D"
+log=docs/evidence/2026-12-26-recovery-task2/$1.log
+test ! -e "$log"
+set +e
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash "$D/task2/inside" "$@" > "$log" 2>&1
+rc=$?
+printf 'exit=%s\n' "$rc" >> "$log"
+tail -17 "$log" | cut -c1-400
+exit "$rc"
+
+--- inside ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+test -z "$(ip route show default)"
+exec 8<"$PWD"
+exec 9<"$D"
+mount -t tmpfs -o size=6G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+mkdir -m 700 "$D"
+mount --no-canonicalize --bind /proc/self/fd/9 "$D"
+exec 9<&-
+for x in panel-base nightly-base combined-base; do
+  mount --bind "$D/$x" "$D/$x"
+  mount -o remount,bind,ro "$D/$x"
+done
+cp -a "$D/panel-base" /var/tmp/panel-base
+install -m 600 "$D/panel-base.json" /var/tmp/panel-base.json
+cmp "$D/panel-base.json" /var/tmp/panel-base.json
+diff -qr "$D/panel-base" /var/tmp/panel-base
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin \
+ PANEL_BASE_TEST=1 PANEL_BASE_DIR="$D/panel-base" NIGHTLY_BASE_DIR="$D/nightly-base" RUN_CHAT_BASE_DIR="$D/nightly-base" WORKER_HISTORY_BASE_DIR="$D/nightly-base" RESULT_ACCEPTANCE_BASE_DIR="$D/nightly-base" COMBINED_BASE_DIR="$D/combined-base" \
+ AUTOPILOT_TEST_PROGRESS_REPORTER="$AUTOPILOT_TEST_PROGRESS_REPORTER" AUTOPILOT_TEST_PROGRESS_DIR="$AUTOPILOT_TEST_PROGRESS_DIR" AUTOPILOT_TEST_KIND=targeted AUTOPILOT_RUN_ID="$AUTOPILOT_RUN_ID" \
+ setsid -w taskset -c 0-2 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' bash "$D/task2/test" "$@"
+
+--- test ---
+set -euo pipefail
+name=$1; shift
+date -u; git rev-parse HEAD; git status --porcelain --untracked-files=all -- ':!docs/evidence/2026-12-26-recovery-task2'
+echo "Working changes outside Task 2 evidence listed above. Linux, new private PID+IPC+mount+network, loopback and dummy, no default route, Xvfb 1440x900, HOME=/tmp/home TMPDIR=/var/tmp (new tmpfs) TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, 3 CPUs, operator-ready, PANEL_BASE_TEST=1, panel/nightly/combined bases, AUTOPILOT_TEST_KIND=targeted"
+node -v; git --version
+echo 'SHA256 source and dependencies:'
+git ls-files -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+test "$(stat -c %a /var/tmp/panel-base)" = 700
+test "$(stat -c %a /var/tmp/panel-base.json)" = 600
+W="$AUTOPILOT_TEST_PROGRESS_DIR/task2"
+if test "$name" = bench-old-deps; then source "$W/before"; fi
+if test "$name" = bench-control; then export CONTROL=changed; fi
+case "$name" in
+  inventory*) echo 'TZ=UTC node --input-type=module < probe.mjs'; node --input-type=module < "$W/probe.mjs"; exit;;
+  web*) chromium --version; caddy version; export WORKER_SCREENSHOTS="$PWD/docs/evidence/2026-12-26-recovery-task2/$name"; mkdir "$WORKER_SCREENSHOTS"; echo 'WORKER_SCREENSHOTS enabled';;
+  bench*) cp "$W/bench.test.mjs" /var/tmp/bench.test.mjs; sha256sum /var/tmp/bench.test.mjs;;
+esac
+printf '%s' 'TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER"'
+printf ' %q' "$@"; echo
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" "$@"
+
+--- before ---
+export BASELINE=/var/tmp/old
+base=$(git rev-parse 1bb3279)
+echo "Dispatcher before Task 1: $base"
+mkdir "$BASELINE"
+git ls-tree -r --name-only "$base" -- lib scripts web autopilot.mjs package.json prompt.md prompt-codex.md planner-task-prompt.md test/fixtures/parallel.mjs | while read -r p; do
+  mkdir -p "$BASELINE/$(dirname "$p")"
+  git show "$base:$p" > "$BASELINE/$p"
+done
+git -C "$BASELINE" init -q
+git -C "$BASELINE" rev-parse --git-common-dir
+mkdir "$BASELINE/node_modules"
+mount --bind "$PWD/node_modules" "$BASELINE/node_modules"
+mount -o remount,bind,ro "$BASELINE/node_modules"
+(cd "$BASELINE" && node --input-type=module -e 'await import("./lib/desktop-control.mjs")')
+
+--- probe.mjs ---
+import {mkdtempSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import assert from 'node:assert/strict'
+import {fileHashes,digest} from './scripts/git-isolation-release.mjs'
+const home=()=>mkdtempSync(tmpdir()+'/probe-')
+for(const name of ['panel-update','nightly','run-chat','worker-history','result-acceptance','combined','panel-only']){
+ const api=await import('./scripts/'+name+'-release.mjs')
+ const old=api.previousFixture(home())
+ const m=api.manifest()
+ const pin=name==='panel-update'?m.installed:m.previous
+ assert(old.fixture!==true && old.hash===pin && digest(old.path)===pin,name)
+ if(name==='panel-update'){
+  const inv=JSON.parse(readFileSync(tmpdir()+'/panel-base.json'))
+  assert(inv.hash===old.hash && JSON.stringify(Object.entries(inv.files).sort())===JSON.stringify(Object.entries(fileHashes(old.path)).sort()))
+ }
+ console.log(name,old.hash,Object.keys(fileHashes(old.path)).length,'verified',m.version)
+}

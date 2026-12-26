@@ -1,0 +1,45 @@
+Sat Dec 26 19:08:50 UTC 2026
+dc761ba1ee49d3b13a7a1930361edcefe79333ce
+Working changes outside Task 2 evidence listed above. Linux, new private PID+IPC+mount+network, loopback and dummy, no default route, Xvfb 1440x900, HOME=/tmp/home TMPDIR=/var/tmp (new tmpfs) TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022, 3 CPUs, operator-ready, PANEL_BASE_TEST=1, panel/nightly/combined bases, AUTOPILOT_TEST_KIND=targeted
+v22.23.3
+git version 2.43.0
+SHA256 source and dependencies:
+78d53d4fa4596d3b068a173b6efe7fd89e89a3b300c588fbed4d6c4b039e6e72  -
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+TZ=UTC node --test --test-concurrency=2 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" test/recovery-resume.test.mjs
+✔ timeout preserves uncommitted files, index and journal, restart continues once without a chat lock (4296.94019ms)
+✔ 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once (3190.467272ms)
+✔ operator wait costs no attempts, verified private inputs survive yield and disappear after confirmation (3816.658827ms)
+✔ restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle (4313.972906ms)
+✔ incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite (2912.686347ms)
+✔ release request during interrupted execution is status-only, never an automatic retry (2164.294935ms)
+✔ operator lease protects inputs through a stopped executor (1057.145796ms)
+✔ fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full (3399.588451ms)
+✔ closed inputs cannot reach the journal delivery, public progress or executor log (1245.4466ms)
+✔ exhaustion preserves the snapshot, only owner retries, forged runId and path rejected (4141.853479ms)
+✔ no automatic write after owner (2645.961162ms)
+✔ no automatic write after index (2646.948143ms)
+✔ no automatic write after revision (2759.255765ms)
+✔ no automatic write after unknown commit (2737.094968ms)
+✔ no automatic write after path (2639.442424ms)
+✔ no automatic write after legacy (2425.943542ms)
+✔ no automatic write after pause (2199.761627ms)
+✔ two workers keep separate resources during timeout and restart (2944.830727ms)
+✔ conflicting HTML edits keep both versions and identify the conflicting file (1094.783985ms)
+✔ lost and substituted operator input waits without consuming a retry or trusting a forged marker (5551.093725ms)
+✔ same failure twice stops with a diagnosis even with budget left (4248.439118ms)
+✔ the last safe step boundary frees a worker before its hard timeout (4824.428186ms)
+✔ daemon crash stops the verified writer and continues its registered checkout after restart (3288.893641ms)
+✔ resumed delivery requires both live tips after acceptance and never retries a lost reply (4597.020042ms)
+✔ operator proof summary follows the assigned run and contains only counters (1654.769954ms)
+✔ restart during a displaced Git file restores the original and releases only the transaction lock (1726.393142ms)
+✔ installed local dependency links are bound to their target and cannot escape checkout (2075.594049ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80993.249891
+exit=0
