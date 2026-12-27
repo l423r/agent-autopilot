@@ -116,7 +116,7 @@ export function checkPackage(dir, fixtureTree) {
   return { id: r.id, preserved: identity.preserved };
 }
 
-const desktop = '<button data-tab="desktop" aria-label="Рабочий стол"><svg class="pult-icon" aria-hidden="true"><use href="#icon-desktop"></use></svg><span class="shell-tooltip" aria-hidden="true">Рабочий стол</span></button>';
+export const desktop = '<button data-tab="desktop" aria-label="Рабочий стол"><svg class="pult-icon" aria-hidden="true"><use href="#icon-desktop"></use></svg><span class="shell-tooltip" aria-hidden="true">Рабочий стол</span></button>';
 async function probe(url, html) {
   const get = path => fetch(url + path, { redirect: 'error', signal: AbortSignal.timeout(5000) });
   const result = await get('');
@@ -133,15 +133,34 @@ async function probe(url, html) {
 // Use the same directory lock as service-pair. Do not write to its journal.
 export async function release(mode, options) {
   check(['preflight', 'apply', 'status', 'rollback'].includes(mode), 'invalid-mode');
-  const fd = openSync(options.installed, 'r');
+  return locked(options.installed, () => transact(mode, options));
+}
+
+// A permanent successor owns a separate receipt. Reuse the normal inode,
+// propagation, package and API checks and the exact same unmount path.
+export function withPredecessor(options, action) {
+  return locked(options.installed, () => action({
+    status: () => transact('status', options),
+    mounted: () => !!mount(join(options.installed, 'next', page)),
+    async retire(before, confirm) {
+      const current = await transact('status', options);
+      check(current.phase === 'applied' && current.active === version && same(current, before), 'wrong-release');
+      confirm();
+      return transact('rollback', options, true);
+    },
+  }));
+}
+
+async function locked(installed, action) {
+  const fd = openSync(installed, 'r');
   try {
     try { execFileSync('/usr/bin/flock', ['-xn', '3'], { stdio: ['ignore', 'ignore', 'ignore', fd] }); }
     catch { throw Error('release-busy'); }
-    return await transact(mode, options);
+    return await action();
   } finally { closeSync(fd); }
 }
 
-async function transact(mode, { installed, dir, source, url, runtime, approve, tree }) {
+async function transact(mode, { installed, dir, source, url, runtime, approve, tree }, preserveReceipt = false) {
   const index = join(installed, 'next', page), backup = join(dir, 'backup.html'), file = join(dir, 'index.html');
   const { id: installId, preserved } = checkPackage(installed, tree);
   const processes = runtime();
@@ -150,7 +169,7 @@ async function transact(mode, { installed, dir, source, url, runtime, approve, t
   let receipt;
   function save(phase, active, extra) {
     receipt = { ...receipt, ...extra, phase, active, at: new Date().toISOString() };
-    writeJsonAtomic(dir, 'receipt.json', receipt);
+    if (!preserveReceipt) writeJsonAtomic(dir, 'receipt.json', receipt);
     return receipt;
   }
   function ownMount() {

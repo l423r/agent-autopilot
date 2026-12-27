@@ -16,7 +16,7 @@ import { caddy } from './caddy.mjs';
 import { assignNext } from '../../lib/queue.mjs';
 import { build, release } from '../../scripts/trio-release.mjs';
 
-const scenario = process.argv[2];
+const scenario = process.argv[1]?.endsWith('/trio-stand.mjs') && process.argv[2];
 const home = tmpdir();
 const revision = '7533e46cc8f99b5534cb50570cb808766fa013a9';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -32,10 +32,11 @@ const versions = {
   fallback: '8d27252f155b4dbf5668b220429c6e09d8caee11822e53b6280978d12cc5e5c1',
 };
 
-function setup() {
+export function setup() {
   const prior = previousFixture(home);
-  assert.equal(prior.fixture, true);
+  if (scenario) assert.equal(prior.fixture, true);
   mkdirSync(installed, { mode: 0o700 });
+  if (!prior.fixture) cpSync(prior.path, join(installed, 'previous'), { recursive: true });
   cpSync(prior.path, next, { recursive: true });
   const git = (...args) => execFileSync('git', args, { maxBuffer: 8 * 1024 * 1024 });
   const files = git('ls-tree', '-r', '--name-only', revision, '--', 'lib', 'web').toString().trim().split('\n');
@@ -55,7 +56,7 @@ function setup() {
   }
   const actual = fileHashes(next);
   assert.equal(sha(JSON.stringify({ ...actual, ...m.preserved })), versions.next);
-  writeJsonAtomic(installed, 'manifest.json', { ...m, versions, fixture: true });
+  writeJsonAtomic(installed, 'manifest.json', { ...m, versions, fixture: prior.fixture });
   writeJsonAtomic(installed, 'receipt.json', { id: 'temporary', phase: 'applied', version: build,
     active: versions.next, versions, manifest: hash(join(installed, 'manifest.json')) });
   writeAtomic(installed, 'opened', 'temporary');
@@ -63,7 +64,7 @@ function setup() {
   writeAtomic(home, 'candidate.html', git('show', 'b35f24836a872013564660709b6a9fb804df004b:web/index.html'));
   assert.equal(hash(index), base);
   assert.equal(hash(source), version);
-  return sha(JSON.stringify(actual));
+  return prior.fixture ? sha(JSON.stringify(actual)) : undefined;
 }
 
 // Node's default discovery also loads fixture modules without a scenario.
