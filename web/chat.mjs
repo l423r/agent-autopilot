@@ -425,9 +425,14 @@ function fileChat({
     running = true;
     discussion = new AbortController();
     const { signal } = discussion;
-    return answer(signal).catch(() => null).then(reply => {
+    let reason = 'Не удалось получить ответ без изменений.';
+    return answer(signal).catch(error => {
+      if (error?.providerStatus === 429) reason = 'Достигнут лимит модели.';
+      if ([401, 403].includes(error?.providerStatus)) reason = 'Модель отклонила запрос. Проверьте вход и доступ.';
+      if (error?.name === 'TimeoutError') reason = 'Модель не ответила вовремя.';
+    }).then(reply => {
       const failure = signal.aborted ? 'Остановлено кнопкой «Стоп».'
-        : !reply ? 'Не удалось получить ответ без изменений. Сообщение сохранено в истории.' : null;
+        : !reply ? reason + ' Вопрос сохранён в истории. Верните его в черновик и повторите позже.' : null;
       const error = failure && images.length ? failure + ' Получение изображения моделью не подтверждено.' : failure;
       const source = evidence ? { source: 'journal', evidence } : {};
       guard(() => append(error ? 'error' : 'assistant', error ?? reply, { mode: 'discussion', ...source }));

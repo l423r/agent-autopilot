@@ -1447,7 +1447,15 @@
   #composer .attach::after { content: 'Прикрепить'; font-size: 13px; }
   #voice-mic { margin-left: auto; }
   #composer #send-btn { margin-left: 0; }
-  #composer #send-btn[aria-label="Отправить"] { min-width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  #composer #discuss-btn { background: var(--primary); border-color: var(--primary-line); gap: 4px; }
+  #composer:has(#discuss-btn:not([hidden])) { row-gap: 6px; }
+  #composer:has(#discuss-btn:not([hidden])) #chat-mode { order: 3; }
+  #composer:has(#send-btn:not(.hidden)) #chat-mode:has(#discuss-btn:not([hidden])) { flex-basis: auto; }
+  #composer:has(#discuss-btn:not([hidden])) #chat-mode-notice { font-size: 13px; color: var(--muted); }
+  #composer:has(#discuss-btn:not([hidden])) #send-btn {
+    order: 4; font-size: 14px; padding-inline: 9px; background: var(--panel2); color: var(--text); border-color: var(--control-line);
+  }
+  #composer:not(:has(#discuss-btn:not([hidden]))) #send-btn[aria-label="Отправить"] { min-width: 44px; height: 44px; padding: 0; border-radius: 50%;
     font-size: 21px; line-height: 1; color: var(--ink); background: var(--accent); border: 4px solid var(--box); }
   #send-btn[aria-label="Отправить"]:disabled { opacity: .8; }
   .chat-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
@@ -1525,13 +1533,19 @@
     .chat-proof > span + span { border: 0; }
     .chat-proof b { grid-column: 3; font-size: 14px; }
     #composer { gap: 0; padding: 3px 4px; border-radius: 18px; }
+    #composer:has(#send-btn:not(.hidden)) #chat-mode:has(#discuss-btn:not([hidden])) {
+      flex: 1 0 calc(100% - 180px); margin-right: 6px;
+    }
+    #composer:has(#send-btn:not(.hidden)) #discuss-btn span { display: none; }
+    #composer #discuss-btn { flex: 1; }
+    #composer:has(#discuss-btn:not([hidden])) #input { min-width: 180px; }
     #composer:has(#chat-mode:not([hidden])) #input:focus-visible { outline-offset: -2px; padding-inline: 7px; }
     #composer .attach::after { content: none; }
     #composer .attach { padding: 0; }
     body:not(.chat-short) #chat-main:not(:has(.run-summary)) #composer:not(.queue-next):has(#stop-btn.hidden) #input {
       flex-basis: 0; order: 1; padding-inline: 2px;
     }
-    #composer:has(#stop-btn.hidden) :is(#voice-mic, #send-btn) { order: 2; }
+    #composer:has(#stop-btn.hidden) #voice-mic, #composer:has(#stop-btn.hidden):has(#discuss-btn[hidden]) #send-btn { order: 2; }
   }
   @media (max-width: 760px) {
     body:has(#tab-chat.active:not(.view-project)) .shell-header { border-color: transparent; }
@@ -2223,7 +2237,7 @@
         <div id="chat-mode-notice" role="status"></div>
         <div class="workspace-actions">
           <button id="run-forward" class="btn ghost" type="button" hidden>Передать исполнителю</button>
-          <button id="discuss-btn" class="btn ghost" type="button" aria-describedby="chat-mode-notice" hidden>Обсудить без изменений</button>
+          <button id="discuss-btn" class="btn ghost" type="button" aria-describedby="chat-mode-notice" hidden aria-label="Обсудить без изменений">Обсудить<span>без изменений</span></button>
           <button id="queue-btn" class="btn ghost" type="button" hidden>В очередь</button>
           <button id="queue-retry" class="btn ghost" type="button" hidden>Сверить ожидание</button>
         </div>
@@ -3866,6 +3880,19 @@ function messageBubble(entry) {
   wrapMessage(n, entry.at);
   n.id = 'message-' + entry.id;
   n.tabIndex = -1;
+  if (entry.mode === 'discussion' && entry.role === 'error' && entry.runId) {
+    const scope = selected;
+    const question = renderedEntries.find(row => row.runId === entry.runId && row.mode === 'discussion' && row.role === 'user');
+    if (question) n.append(action('Вернуть вопрос в черновик', () => {
+      if (!current(scope)) return;
+      const draft = stateFor(scope);
+      if (draft.sending || draft.queueRequest || draft.value || draft.attachments.length)
+        return chatNotice('Сначала освободите черновик. Вопрос сохранён в истории.', true);
+      restoreQueueDraft(scope, { text: question.text, images: question.images ?? [] }, true);
+      saveDraft(scope);
+      chatNotice('Вопрос возвращён. Проверьте его перед отправкой.');
+    }));
+  }
   if (displayedChat?.run) return n;
   const details = el('details', 'message-actions');
   const summary = el('summary', '', '⋯');
@@ -3903,7 +3930,7 @@ function renderHistory(entries, keepStream = false) {
   msgs.replaceChildren();
   if (!entries.length) msgs.append(el('div', 'empty', displayedChat?.run
     ? 'Задайте вопрос о запуске или приложите снимок.'
-    : 'Спросите планировщика о проектах и планах. Он может читать и менять планы автопилота.'));
+    : 'Задайте вопрос без изменений или отправьте поручение. Планировщик сможет изменить проект только по поручению.'));
   let previousDay;
   for (const e of entries) {
     if (Number.isFinite(Date.parse(e.at))) {
@@ -5335,17 +5362,19 @@ function updateSend() {
   const reason = busy ? 'В этой теме уже идёт ответ.' : journal ? admission?.discussion : admission?.execute;
   const sendLabel = journal ? 'Спросить' : 'Отправить';
   $('send-btn').setAttribute('aria-label', sendLabel);
-  $('send-btn').title = sendLabel;
-  $('send-btn').textContent = journal ? sendLabel : '↑';
+  $('send-btn').title = journal ? sendLabel : 'Отправить поручение с правом изменений';
+  $('send-btn').setAttribute('aria-description', $('send-btn').title);
+  $('queue-btn').title = 'Поставить поручение с правом изменений в очередь';
   $('run-forward').hidden = !journal || Boolean(journal.finishedAt || topicFor(selected)?.archived);
   $('run-forward').disabled = Boolean(blocked || !input.value.trim());
   const hasContent = Boolean(input.value.trim() || files.length);
   $('send-btn').classList.toggle('hidden', Boolean(reason));
   $('send-btn').disabled = Boolean(blocked || reason || !hasContent);
   const checking = Boolean(draft?.queueRequest);
-  const canDiscuss = Boolean(!journal && reason && displayedChat && admission && !busy && !checking && !admission.discussion);
+  const canDiscuss = Boolean(!journal && displayedChat && !busy && !checking && admission?.discussion === null);
+  $('send-btn').textContent = journal ? sendLabel : canDiscuss ? 'Отправить поручение' : '↑';
   $('discuss-btn').hidden = !canDiscuss;
-  $('discuss-btn').disabled = Boolean(blocked || files.length || !input.value.trim());
+  $('discuss-btn').disabled = Boolean(blocked || !hasContent);
   $('queue-btn').hidden = checking || !(reason && displayedChat && admission?.canQueue);
   $('composer').classList.toggle('queue-next', busy && !$('queue-btn').hidden);
   $('queue-btn').disabled = Boolean(blocked || !hasContent);
@@ -5356,17 +5385,16 @@ function updateSend() {
     : journal?.result === 'needs-decision'
     ? 'Переписка с помощником не закроет вопрос исполнителя.'
     : reason ? '' : 'Текст и снимки получит помощник по журналу. Задача не изменится.';
-  const detail = journal ? journalNotice : canDiscuss
-    ? 'Обсуждение использует ревизию, время и сводку по файлам Git. Только текст, без действий.'
-    : reason && !busy && admission?.discussion && admission.discussion !== reason && selected?.projectId !== 'general'
-      ? admission.discussion : '';
-  const notices = [reason, checking ? 'Сверка по исходному запросу.' : detail].filter(Boolean);
+  const detail = journal ? journalNotice : !busy && admission?.discussion !== reason
+    ? admission?.discussion : '';
+  const notices = [reason, canDiscuss && reason && 'Вопросы доступны.',
+    checking ? 'Сверка по исходному запросу.' : detail].filter(Boolean);
   const modeNotice = notices.join(' ');
   if ($('chat-mode-notice').dataset.notice !== modeNotice) {
     $('chat-mode-notice').dataset.notice = modeNotice;
     $('chat-mode-notice').replaceChildren(...notices.map(text => el('span', '', text)));
   }
-  $('chat-mode').hidden = !displayedChat || !(journal || reason || checking);
+  $('chat-mode').hidden = !displayedChat || !(journal || reason || checking || canDiscuss);
   $('steer-btn').disabled = !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
   $('stop-btn').disabled = !runId;
   const notice = draft?.steerNotice;
@@ -5619,7 +5647,7 @@ async function sendMessage(mode = displayedChat?.run ? 'discussion' : 'execute')
   if ((!text && !images.length) || sent.some(a => a.state !== 'ready') || draft.sending) return;
   const signature = JSON.stringify(mode === 'execute' ? [text, images] : [mode, text, images]);
   const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();
-  draft.request = { id: requestId, signature };
+  draft.request = { id: requestId, signature, mode };
   draft.sending = true;
   saveDraft(scope);
   updateSend();
@@ -6033,7 +6061,11 @@ input.addEventListener('keydown', ev => {
   ev.preventDefault();
   if (ev.repeat) return;
   if (busy) sendSteer();
-  else $('composer').requestSubmit();
+  else if (displayedChat && !displayedChat.run &&
+    (stateFor(selected).request?.mode ?? renderedEntries.at(-1)?.mode) === 'discussion') {
+    if (!$('discuss-btn').hidden) $('discuss-btn').click();
+    else chatNotice('Обсуждение недоступно. Вопрос остался в черновике.', true);
+  } else $('composer').requestSubmit();
 });
 
 $('stop-btn').addEventListener('click', async () => {

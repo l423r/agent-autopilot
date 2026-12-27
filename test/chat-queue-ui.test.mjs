@@ -10,9 +10,11 @@ import { workspace, button, input, history, hasPath } from './fixtures/chat-stee
 const queued = (page, text) => page.locator('#chat-queue').getByText(text, { exact: true });
 const available = (page, text) => page.locator('#chat-mode-notice').getByText(text, { exact: true });
 const queuePosts = w => w.posts.filter(r => hasPath(r, 'chat/queue'));
-const image = PNG.sync.write(new PNG({ width: 2, height: 2 }));
+const sample = new PNG({ width: 48, height: 48 });
+sample.data.fill(Buffer.from([40, 135, 174, 255]));
+const image = PNG.sync.write(sample);
 
-async function setup(t, { capacity = { slots: 2 }, scenario = 'gate', busy = true } = {}) {
+async function setup(t, { capacity = { slots: 2 }, scenario = 'gate', busy = true, rejectFirst = false } = {}) {
   let stateDir;
   const w = await workspace(t, scenario, async (cfg, options) => {
     stateDir = cfg.stateDir;
@@ -23,10 +25,16 @@ async function setup(t, { capacity = { slots: 2 }, scenario = 'gate', busy = tru
     const server = await startServer(cfg, {
       ...options, chatCapacity: () => capacity, queueIntervalMs: 200,
       chatRetention: { now: () => Date.parse('2026-12-23T03:00:00Z') },
-      discussion: { apiKey: 'fixture', model: 'fixture', fetch: async () => Response.json({
-        status: 'completed', output: [{ type: 'message', role: 'assistant',
-          content: [{ type: 'output_text', text: 'Тестовое обсуждение' }] }],
-      }) },
+      discussion: { apiKey: 'fixture', model: 'fixture', fetch: async () => {
+        if (rejectFirst) {
+          rejectFirst = false;
+          return new Response(null, { status: 429 });
+        }
+        return Response.json({
+          status: 'completed', output: [{ type: 'message', role: 'assistant',
+            content: [{ type: 'output_text', text: 'Тестовое обсуждение' }] }],
+        });
+      } },
     });
     if (busy) saveState(stateDir, { ...loadState(stateDir), status: 'running' });
     return server;
@@ -191,7 +199,9 @@ test('причина квоты сменяется активным ответо
   w.change({ accountLimits: { test: '2099-01-01T00:00:00.000Z' } });
   const page = await w.tab(w.scope);
   await available(page, 'Недостаточно квоты для ответа').waitFor();
-  assert.equal(await button(page, 'Обсудить без изменений').count(), 0);
+  await button(page, 'Обсудить без изменений').waitFor();
+  assert.equal(await button(page, 'Отправить').count(), 0);
+  assert.equal(w.posts.some(r => hasPath(r, 'chat') || hasPath(r, 'chat/discussion')), false);
   w.change({ accountLimits: {} });
   await resume(page);
   await button(page, 'Отправить').waitFor();
@@ -221,4 +231,46 @@ test('причина квоты сменяется активным ответо
   await button(page, 'Стоп').click();
   await button(page, 'Стоп').waitFor({ state: 'hidden' });
   assert.equal(w.posts.filter(r => hasPath(r, 'stop')).length, 1);
+});
+
+test('свободная тема и Общий позволяют обсудить снимок и вернуть вопрос после отказа', { timeout: 30000 }, async t => {
+  const w = await setup(t, { busy: false, rejectFirst: true });
+  for (const [scope, mobile] of [[w.scope, false], [w.common, true]]) {
+    const page = await w.tab(scope, { mobile });
+    const discuss = button(page, 'Обсудить без изменений');
+    await input(page).fill('Проверь снимок');
+    await page.locator('#file-input').setInputFiles({ name: 'образец.png', mimeType: 'image/png', buffer: image });
+    await page.locator('#pending .ready img').waitFor();
+    await button(page, 'Отправить').waitFor();
+    await screenshot(page, mobile ? 'common-question' : 'free-question');
+    assert.ok(await discuss.isVisible());
+    assert.ok((await input(page).boundingBox()).width >= 180);
+    assert.ok(await page.locator('#composer').evaluate(n => n.scrollWidth <= n.clientWidth));
+    assert.ok(await discuss.isEnabled());
+    const ask = await discuss.boundingBox();
+    const write = await button(page, 'Отправить').boundingBox();
+    assert.ok(ask.x + ask.width < write.x, 'Кнопка вопроса слева с отступом от поручения');
+    await discuss.click();
+    if (!mobile) {
+      await page.locator('#msgs').getByText(/лимит модели/).waitFor();
+      await button(page, 'Вернуть вопрос в черновик').click();
+      assert.equal(await input(page).inputValue(), 'Проверь снимок');
+      assert.equal(await page.locator('#pending .ready img').count(), 1);
+      await discuss.click();
+    }
+    await history(page, 'Тестовое обсуждение').waitFor();
+    assert.equal(await input(page).inputValue(), '');
+    const posts = w.posts.filter(r => hasPath(r, 'chat/discussion')).map(r => r.postDataJSON())
+      .filter(body => body.chatId === scope.chatId);
+    assert.equal(posts.length, mobile ? 1 : 2);
+    assert.equal(posts[0].images.length, 1);
+    assert.deepEqual(posts.at(-1).images, posts[0].images);
+    assert.equal(new Set(posts.map(row => row.requestId)).size, posts.length);
+    assert.ok(posts.every(row => row.mode === 'discussion' && row.projectId === scope.projectId));
+    await input(page).fill('А теперь?');
+    await input(page).press('Enter');
+    await history(page, 'А теперь?').waitFor();
+    assert.equal(w.posts.at(-1).postDataJSON().mode, 'discussion');
+    assert.equal(w.posts.some(r => hasPath(r, 'chat') || hasPath(r, 'chat/queue')), false);
+  }
 });

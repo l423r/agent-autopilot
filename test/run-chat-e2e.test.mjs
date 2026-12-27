@@ -184,10 +184,6 @@ test('Два проекта без видео · вопрос, снимок, л�
   quota(100);
   assert.deepEqual(await open(a.projectId, first.runId), one);
   assert.equal((await history(one)).run.tests.completed, 1);
-  await ask(one, 'Как идёт проверка?', [], 409);
-  await ask(two, 'Что проверить на снимке?', [id], 409);
-  assert.equal(calls.length, 0);
-  quota(11);
   const progress = await ask(one, 'Как идёт проверка?');
   assert.equal(progress.evidence.tests.total, undefined);
   assert.equal(progress.evidence.tests.completed, 1);
@@ -196,6 +192,8 @@ test('Два проекта без видео · вопрос, снимок, л�
   const clarification = await ask(two, 'Что проверить на снимке?', [id]);
   assert.match(clarification.text, /Цена со скидкой.*Уточните/);
   assert.equal(calls[1].image.image_url, 'data:image/png;base64,' + png.toString('base64'));
+  assert.equal(calls.length, 2);
+  quota(11);
   assert.equal(live().length, 2);
   assert.equal(f.runs().length, 2);
   assert.equal(existsSync(path('state/web/message-queue/queue.json')), false);

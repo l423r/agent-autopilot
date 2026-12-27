@@ -20,12 +20,13 @@ import { memoryRoutes } from './memory-routes.mjs';
 import { digest } from '../lib/memory-store.mjs';
 import { validMessage } from './chat-queue.mjs';
 import { runSnapshot, runState } from './run-chat.mjs';
-import { prepareDiscussion } from './chat-discussion.mjs';
+import { discussionProvider, prepareDiscussion } from './chat-discussion.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, matchesImage, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
 
 const unknownWriter = run => run.mode !== 'discussion' && !run.locks;
 const BUSY = 'Проект занят. Выберите «Обсудить без изменений» или «В очередь».';
+const MAX_DISCUSSIONS = 2;
 const MAX_TEXT = 20_000;
 const MAX_IMAGES = 5;
 const HEARTBEAT_MS = 25_000;
@@ -246,20 +247,27 @@ async function openRoutes(cfg, dir, {
     const workers = loadWorkerState(cfg.stateDir);
     if (workers?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
     const state = loadState(cfg.stateDir);
-    const runs = workers ? Object.values(workers.runs).filter(r => !r.finishedAt) : [state.run].filter(Boolean);
-    const replies = [...active.values()];
-    if (chat.chatId && active.has(chat.chatId)) fail(409, 'В этой теме уже идёт ответ. Дождитесь его или выберите «В очередь».');
-    let locks;
-    if (mode === 'execute') {
-      if (replies.some(r => r.projectId === chat.projectId && r.mode !== 'discussion'))
-        fail(409, chat.projectDir ? BUSY : 'Планировщик ещё отвечает в этом проекте');
-      // Legacy state can report a running task before its run record
-      // appears. Keep the whole active repository reserved in that gap.
-      const writes = !workers && !state.run && state.status === 'running' ? [effectiveConfig(cfg)] : runs;
-      if (queued && !chat.projectDir && (writes.length || replies.some(r => r.mode !== 'discussion')
-        || (workers && heldResources(workers, policy).length))) fail(409, BUSY);
-      locks = checkResources(chat, policy, workers, writes, replies);
+    if (chat.chatId && active.has(chat.chatId))
+      fail(409, 'В этой теме уже идёт ответ. Дождитесь его или откройте другую тему.');
+    const account = chatAccount().name;
+    if (state.status === 'auth' || state.accountAuth?.includes(account)) fail(409, 'Требуется вход в учётную запись');
+    const replies = [...active.values()].filter(r => r.mode !== 'discussion');
+    // Bound actual in-flight HTTP requests independently of agent slots,
+    // repository locks, background jobs and quota estimates.
+    if (mode === 'discussion') {
+      if (active.size - replies.length >= MAX_DISCUSSIONS)
+        fail(409, 'Уже идут два обсуждения. Повторите вопрос после одного из ответов.');
+      return { mode };
     }
+    const runs = workers ? Object.values(workers.runs).filter(r => !r.finishedAt) : [state.run].filter(Boolean);
+    if (replies.some(r => r.projectId === chat.projectId))
+      fail(409, chat.projectDir ? BUSY : 'Планировщик ещё отвечает в этом проекте');
+    // Legacy state can report a running task before its run record
+    // appears. Keep the whole active repository reserved in that gap.
+    const writes = !workers && !state.run && state.status === 'running' ? [effectiveConfig(cfg)] : runs;
+    if (queued && !chat.projectDir && (writes.length || replies.length
+      || (workers && heldResources(workers, policy).length))) fail(409, BUSY);
+    const locks = checkResources(chat, policy, workers, writes, replies);
     const { slots } = capacity(policy, workers);
     // Only user replies have separate capacity. Even unscoped background
     // requests must share slots and quota with the dispatcher.
@@ -267,19 +275,18 @@ async function openRoutes(cfg, dir, {
     if (!slots || reservations.length >= Math.min(slots, 2)) fail(409, 'Нет свободных ресурсов для ответа');
     if (queued && state.waitReason === 'limit' && (!state.nextAttemptAt || Date.parse(state.nextAttemptAt) > Date.now()))
       fail(409, 'Недостаточно квоты для ответа');
-    const account = chatAccount().name;
-    if (state.status === 'auth' || state.accountAuth?.includes(account)) fail(409, 'Требуется вход в учётную запись');
     const available = availableAccounts(policy, state, reservations, new Date(), workerSettings(policy, workers));
     if (!available('normal').some(a => a.name === account)) fail(409, 'Недостаточно квоты для ответа');
     return { locks, account, mode };
   }
 
+  const channel = () => discussionProvider(discussion, currentPolicy(), chatAccount());
+
   function blocker(chat, mode, queued = false) {
     if (chat.archived) return 'Тема в архиве.';
     if (chat.workerRun && mode !== 'discussion') return 'В этой теме доступно только обсуждение по журналу.';
-    if (mode === 'discussion' && (!chat.projectDir || !discussion?.apiKey?.trim() || !discussion.model?.trim()))
-      return 'Обсуждение без изменений недоступно.';
     try {
+      if (mode === 'discussion') channel();
       admit(chat, true, mode, queued);
       if (queued && mode === 'execute') requireModel(chat);
       return null;
@@ -330,8 +337,7 @@ async function openRoutes(cfg, dir, {
     }
     const mode = field('mode') === undefined ? (chat.workerRun ? 'discussion' : 'execute') : field('mode');
     if (chat.workerRun && mode === 'execute') fail(409, 'В этой теме доступно только обсуждение по журналу.');
-    if ((discussionOnly && mode !== 'discussion') || !['execute', 'discussion'].includes(mode)
-      || (mode === 'discussion' && !chat.projectDir))
+    if ((discussionOnly && mode !== 'discussion') || !['execute', 'discussion'].includes(mode))
       fail(400, 'Неизвестный или недоступный режим сообщения');
     if (field('runId') !== undefined) fail(400, 'Для уточнения используйте отдельную операцию');
     const requestId = field('requestId');
@@ -389,9 +395,8 @@ async function openRoutes(cfg, dir, {
     const reservation = admit(chat, true, mode, queued);
     let answer, extra, evidence;
     if (mode === 'discussion') {
-      if (paths.length && !chat.workerRun) fail(400, 'Обсуждение без изменений принимает только текст. Вложения остались в черновике.');
       if (chat.workerRun) evidence = runSnapshot(currentPolicy(), chat, chat.workerRun, now());
-      answer = prepareDiscussion(discussion, chat, text, now, evidence, paths);
+      answer = prepareDiscussion(channel(), chat, text, now, evidence, paths);
     } else {
       if (queued) requireModel(chat);
       const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;

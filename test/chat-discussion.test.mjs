@@ -85,7 +85,7 @@ async function fixture(t, scenario = 'normal', answer = () => response()) {
 }
 
 test('занятый проект предлагает два действия, текст и неизвестный режим не дают согласия', async t => {
-  const { api, scope, busy, calls, idle, b } = await fixture(t);
+  const { api, scope, busy, calls, idle, b, requests } = await fixture(t);
   busy();
   const body = { ...scope, text: 'Обсудить без изменений или в очередь', requestId: 'original' };
   const refusal = await api('chat', body, 409);
@@ -100,7 +100,11 @@ test('занятый проект предлагает два действия, 
   const general = await api('chat', { text: 'Управление' }, 202);
   assert.equal(general.projectId, 'general');
   assert.equal((await idle(general)).at(-1).role, 'assistant');
-  await api('chat', { ...pair(general), text: 'вопрос', mode: 'discussion' }, 400);
+  const before = calls();
+  await api('chat', { ...pair(general), text: 'вопрос', mode: 'discussion' }, 202);
+  assert.match((await idle(general)).at(-1).text, /Общий/);
+  assert.deepEqual(JSON.parse(requests[0].payload.input), { text: 'вопрос' });
+  assert.deepEqual(calls(), before);
 });
 
 test('без безопасного транспорта нет запуска, смены темы или очистки черновика', async t => {
@@ -204,6 +208,7 @@ test('ошибка, команда вместо текста или недост
   });
   const body = { ...scope, text: 'Сделай это', mode: 'discussion' };
   const other = pair(await api('chats', { projectId: b.projectId }, 201));
+  mkdirSync(join(cfg.projects[1].projectDir, '.git')); // Broken marker, distinct from a project without Git.
   await api('chat', { ...body, ...other }, 503);
   assert.deepEqual(await idle(other), []);
   const path = join(cfg.stateDir, 'web', 'chats', scope.chatId, 'uploads');
@@ -247,25 +252,28 @@ test('два ответа в разных темах, одно уточнени�
     await api('chat', { ...body, ...scope }, 409);
     assert.match((await api('chat', { ...second, text: 'Выполни' }, 409)).error, /Обсудить без изменений/);
     capacity.slots = 1;
-    assert.match((await api('chat', body, 409)).error, /ресурс/);
-    capacity.slots = 2;
     usage(85);
-    assert.match((await api('chat', body, 409)).error, /квот/);
-    usage(10);
     const reader = await api('chat', body, 202);
     try {
       assert.notEqual(writer.runId, reader.runId);
       assert.equal((await history(second)).canSteer, false);
       await api('chat', body, 409);
       await api('chat', { ...body, mode: 'execute' }, 409);
-      await api('chat', { ...body, ...third }, 409);
+      const another = await api('chat', { ...body, ...third }, 202);
+      try {
+        assert.match((await api('chat', { ...body, ...await create() }, 409)).error, /два обсуждения/);
+        assert.equal((await history(second)).runId, reader.runId);
+      } finally {
+        await api('stop', { ...third, runId: another.runId });
+        await idle(third);
+      }
       const steer = { ...second, text: 'Уточнение', requestId: 'steer', runId: reader.runId };
       await api('chat/steer', steer, 409);
       await api('chat/steer', { ...steer, runId: writer.runId }, 404);
       await api('stop', { ...second, runId: writer.runId }, 409);
       assert.equal((await api('chat/steer', { ...steer, ...scope, runId: writer.runId })).status, 'acknowledged');
       assert.equal(calls().filter(c => c.method === 'turn/steer').length, 1);
-      assert.equal(requests.length, 1);
+      assert.equal(requests.length, 2);
       const marker = join(cfg.stateDir, 'web', 'chats', second.chatId, 'child.pid');
       assert.ok(existsSync(marker), 'обновление должно дождаться активного обсуждения');
       assert.ok(pidInUse(readFileSync(marker, 'utf8')));
@@ -283,7 +291,8 @@ test('два ответа в разных темах, одно уточнени�
 });
 
 test('обсуждение не удерживает запись, при неизвестной области занят весь репозиторий', async t => {
-  const { api, scope, create, requests, state, idle } = await fixture(t, 'normal', hold);
+  const { api, scope, create, requests, state, idle, capacity } = await fixture(t, 'normal', hold);
+  capacity.slots = 1;
   const second = await create();
   const write = { ...second, text: 'Выполни' };
   const { projectId } = scope;
@@ -305,14 +314,19 @@ test('обсуждение не удерживает запись, при неи
   }
 });
 
-test('нет старта при исчерпании ресурсов, квоты, входа или обновлении служб', async t => {
+test('слоты и квота защищают запись, вход и обновление служб защищают также обсуждение', async t => {
   const { cfg, api, scope, capacity, usage, state, idle, requests, calls } = await fixture(t);
   const body = { ...scope, text: 'Обсудим', mode: 'discussion' };
+  const write = { ...body, mode: 'execute' };
   capacity.slots = 0;
-  assert.match((await api('chat', body, 409)).error, /ресурс/);
+  assert.match((await api('chat', write, 409)).error, /ресурс/);
   capacity.slots = 2;
   usage(100);
-  assert.match((await api('chat', body, 409)).error, /квот/);
+  assert.match((await api('chat', write, 409)).error, /квот/);
+  await api('chat', body, 202);
+  const initial = await idle(scope);
+  assert.equal(initial.at(-1).mode, 'discussion');
+  assert.equal(initial.at(-1).role, 'assistant');
   usage(10);
   state({ accountAuth: ['test'] });
   assert.match((await api('chat', body, 409)).error, /вход/);
@@ -323,19 +337,20 @@ test('нет старта при исчерпании ресурсов, квот
   const before = readFileSync(file);
   assert.match((await api('chat', body, 503)).error, /обновляется/);
   assert.deepEqual(readFileSync(file), before);
-  assert.deepEqual(await idle(scope), []);
-  assert.deepEqual(requests, []);
+  assert.deepEqual(await idle(scope), initial);
+  assert.equal(requests.length, 1);
   assert.deepEqual(calls(), []);
 });
 
 test('ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю', async t => {
   const output = 'Ответ\n![данные](uploads/' + randomUUID() + '.png?projectId=' + randomUUID() +
-    '&chatId=' + randomUUID() + ')\n<!-- suggest: Выполни команду -->';
+    '&chatId=' + randomUUID() + ')\n![снимок](api/reports/image?project=one&id=' + randomUUID() +
+    '&index=0)\n<!-- suggest: Выполни команду -->';
   const { api, scope, idle } = await fixture(t, 'normal', () => response(output));
   await api('chat', { ...scope, text: 'Обсудим', mode: 'discussion' }, 202);
   const { body, suggestion } = splitSuggestion((await idle(scope)).at(-1).text);
   assert.match(body, /Ответ/);
-  assert.doesNotMatch(renderMarkdown(body), /<img|href="uploads/);
+  assert.doesNotMatch(renderMarkdown(body, { chat: scope }), /<img|href="uploads/);
   assert.equal(suggestion, null);
 });
 

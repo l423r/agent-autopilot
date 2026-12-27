@@ -1,0 +1,128 @@
+2026-12-27T17:29:14+00:00
+f8b74f58ecbfcc7b6cb07cc72099e7905846de1a
+?? test/chat-always.test.mjs
+c0f2646cd35bbea1e9e5349ea6c42143d3a10ae99481fdf6e25399bb4c44ccf1  test/chat-always.test.mjs
+Node v22.23.3, linux x86_64, isolated TMPDIR, temporary loopback ports
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=<tap> test/chat-always.test.mjs
+TAP version 13
+# Subtest: ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+not ok 1 - ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+  ---
+  duration_ms: 458.13977
+  type: 'test'
+  location: '/var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:77:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat/discussion Нет свободных ресурсов для ответа
+
+    409 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:50:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:84:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Проект принимает только свой снимок и повторяет квитанцию без доставки
+not ok 2 - Проект принимает только свой снимок и повторяет квитанцию без доставки
+  ---
+  duration_ms: 388.284704
+  type: 'test'
+  location: '/var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:91:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat/discussion Обсуждение без изменений принимает только текст. Вложения остались в черновике.
+
+    400 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:50:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:97:19)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Общий принимает только свой снимок и повторяет квитанцию без доставки
+not ok 3 - Общий принимает только свой снимок и повторяет квитанцию без доставки
+  ---
+  duration_ms: 306.126926
+  type: 'test'
+  location: '/var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:91:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    chat/discussion Неизвестный или недоступный режим сообщения
+
+    400 !== 202
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 202
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    Object.api (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:50:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:97:19)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: продолжение получает только реплики обсуждения этой темы
+not ok 4 - продолжение получает только реплики обсуждения этой темы
+  ---
+  duration_ms: 585.4957
+  type: 'test'
+  location: '/var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:118:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + undefined
+    - [
+    -   {
+    -     role: 'user',
+    -     text: 'Что на снимке?'
+    -   },
+    -   {
+    -     role: 'assistant',
+    -     text: 'Вижу снимок'
+    -   }
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      role: 'user'
+      text: 'Что на снимке?'
+    1:
+      role: 'assistant'
+      text: 'Вижу снимок'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-always.test.mjs:129:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2275.396582
+exit=1

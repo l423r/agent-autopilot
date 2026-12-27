@@ -1,0 +1,47 @@
+2026-12-27T17:34:47+00:00
+f8b74f58ecbfcc7b6cb07cc72099e7905846de1a
+ M web/chat-discussion.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+?? test/chat-always.test.mjs
+274e07d0ff8177215f2e45012f60c7b69c38fb73d6e36b9f17829b557ebcfa16  test/chat-always.test.mjs
+7ca4791adbe2710ebbad8bfa9609a70b02b3d24f7cd042a8fd7fc29d4380a784  web/chat-discussion.mjs
+8a0568d632d4bd210b9d73996a33985d593db86f258f6bfb1a987bdd95ccd6c1  web/chat-routes.mjs
+5ffa67dc846957bb841f4b705b4a11c33975786a16912bffcbe88ab4934193c6  web/chat.mjs
+Node v22.23.3, linux x86_64, isolated TMPDIR, temporary loopback ports
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=<tap> --test-name-pattern=оба\ исполнителя\|реальный\ отказ\|вход\ владельца\|ноль\ рабочих test/chat-always.test.mjs
+TAP version 13
+# Subtest: ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+ok 1 - ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+  ---
+  duration_ms: 596.822897
+  type: 'test'
+  ...
+# Subtest: оба исполнителя заняты до и после ответов двух проектов при нуле прогнозных мест
+ok 2 - оба исполнителя заняты до и после ответов двух проектов при нуле прогнозных мест
+  ---
+  duration_ms: 638.51349
+  type: 'test'
+  ...
+# Subtest: реальный отказ канала сохраняет снимок, объясняет повтор и не отправляет повторно сам
+ok 3 - реальный отказ канала сохраняет снимок, объясняет повтор и не отправляет повторно сам
+  ---
+  duration_ms: 345.234837
+  type: 'test'
+  ...
+# Subtest: вход владельца и участника обязателен, после удаления проекта вопрос не принимается
+ok 4 - вход владельца и участника обязателен, после удаления проекта вопрос не принимается
+  ---
+  duration_ms: 3888.111708
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5914.213331
+exit=0

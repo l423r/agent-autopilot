@@ -1,0 +1,79 @@
+2026-12-27T17:35:28+00:00
+f8b74f58ecbfcc7b6cb07cc72099e7905846de1a
+ M test/chat-discussion.test.mjs
+ M test/run-chat-e2e.test.mjs
+ M test/run-chat.test.mjs
+ M web/chat-discussion.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+?? test/chat-always.test.mjs
+274e07d0ff8177215f2e45012f60c7b69c38fb73d6e36b9f17829b557ebcfa16  test/chat-always.test.mjs
+4ec8449563d3ca68bb3b0fb1d950c50d4ff58f02cfed76295653a32b694eba89  test/chat-discussion.test.mjs
+18734cff9f54f135501c262bf5a6ba4bed0bd76c228fefd3610688132ab2b177  test/run-chat-e2e.test.mjs
+7e35d63a6755daf456b039e50851d5ca7a71715df9d1e702a83c158344a60a7f  test/run-chat.test.mjs
+7ca4791adbe2710ebbad8bfa9609a70b02b3d24f7cd042a8fd7fc29d4380a784  web/chat-discussion.mjs
+8a0568d632d4bd210b9d73996a33985d593db86f258f6bfb1a987bdd95ccd6c1  web/chat-routes.mjs
+5ffa67dc846957bb841f4b705b4a11c33975786a16912bffcbe88ab4934193c6  web/chat.mjs
+Node v22.23.3, linux x86_64, isolated TMPDIR, temporary loopback ports
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=<tap> --test-name-pattern=занятый\ проект\|без\ безопасного\|два\ ответа\|обсуждение\ не\ удерживает\|слоты\ и\ квота\|при\ лимите\ есть\|Два\ проекта\ без\ видео test/chat-discussion.test.mjs test/run-chat.test.mjs test/run-chat-e2e.test.mjs
+TAP version 13
+# Subtest: занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+ok 1 - занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+  ---
+  duration_ms: 960.149176
+  type: 'test'
+  ...
+# Subtest: без безопасного транспорта нет запуска, смены темы или очистки черновика
+ok 2 - без безопасного транспорта нет запуска, смены темы или очистки черновика
+  ---
+  duration_ms: 528.674176
+  type: 'test'
+  ...
+# Subtest: два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+ok 3 - два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+  ---
+  duration_ms: 1084.706551
+  type: 'test'
+  ...
+# Subtest: обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+ok 4 - обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+  ---
+  duration_ms: 614.004071
+  type: 'test'
+  ...
+# Subtest: слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+ok 5 - слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+  ---
+  duration_ms: 436.413724
+  type: 'test'
+  ...
+# Subtest: Два проекта без видео · вопрос, снимок, лимит, решение, повтор и смена задачи
+ok 6 - Два проекта без видео · вопрос, снимок, лимит, решение, повтор и смена задачи
+  ---
+  duration_ms: 9977.475979
+  type: 'test'
+  ...
+# Форма · учебный TAP\\nTAP version 13\\n\# Subtest: Заполнение\\nok 1 - Заполнение\\n  ---\\n  duration_ms: 1.554571\\n  type: 'test'\\n  ...\\n\# Subtest: Сохранение\\nok 2 - Сохранение\\n  ---\\n  duration_ms: 1186.970355\\n  type: 'test'\\n  ...\\n1..2\\n\# tests 2\\n\# suites 0\\n\# pass 2\\n\# fail 0\\n\# cancelled 0\\n\# skipped 0\\n\# todo 0\\n\# duration_ms 1426.522762\\n
+# Форма · Task 1 · TAP и журнал совпали, прошло 2, ошибок 0
+# Каталог · учебный TAP\\nTAP version 13\\n\# Subtest: Заполнение\\nok 1 - Заполнение\\n  ---\\n  duration_ms: 8.547842\\n  type: 'test'\\n  ...\\n\# Subtest: Цена со скидкой\\nnot ok 2 - Цена со скидкой\\n  ---\\n  duration_ms: 0.551004\\n  type: 'test'\\n  location: '/var/tmp/autopilot/050378f4-5885-45b4-a641-633e08ec0068-Task_1/ap-dispatch-il1SxM/checks.mjs:6:59'\\n  failureType: 'testCodeFailure'\\n  error: 'private-detail'\\n  code: 'ERR_TEST_FAILURE'\\n  stack: |-\\n    TestContext.<anonymous> (file:///var/tmp/autopilot/050378f4-5885-45b4-a641-633e08ec0068-Task_1/ap-dispatch-il1SxM/checks.mjs:8:15)\\n    Test.runInAsyncScope (node:async_hooks:214:14)\\n    Test.run (node:internal/test_runner/test:1047:25)\\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\\n    Test.postRun (node:internal/test_runner/test:1173:19)\\n    Test.run (node:internal/test_runner/test:1101:12)\\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\\n  ...\\n\# Subtest: Сохранение\\nok 3 - Сохранение\\n  ---\\n  duration_ms: 898.284325\\n  type: 'test'\\n  ...\\n1..3\\n\# tests 3\\n\# suites 0\\n\# pass 2\\n\# fail 1\\n\# cancelled 0\\n\# skipped 0\\n\# todo 0\\n\# duration_ms 1077.264837\\n
+# Каталог · Task 1 · TAP и журнал совпали, прошло 2, ошибок 1
+# next · учебный TAP\\nTAP version 13\\n\# Subtest: Заполнение\\nok 1 - Заполнение\\n  ---\\n  duration_ms: 1.719037\\n  type: 'test'\\n  ...\\n\# Subtest: Сохранение\\nok 2 - Сохранение\\n  ---\\n  duration_ms: 0.455905\\n  type: 'test'\\n  ...\\n1..2\\n\# tests 2\\n\# suites 0\\n\# pass 2\\n\# fail 0\\n\# cancelled 0\\n\# skipped 0\\n\# todo 0\\n\# duration_ms 175.179417\\n
+# next · Task 2 · TAP и журнал совпали, прошло 2, ошибок 0
+# retry · учебный TAP\\nTAP version 13\\n\# Subtest: Заполнение\\nok 1 - Заполнение\\n  ---\\n  duration_ms: 1.532794\\n  type: 'test'\\n  ...\\n\# Subtest: Цена со скидкой\\nok 2 - Цена со скидкой\\n  ---\\n  duration_ms: 0.749949\\n  type: 'test'\\n  ...\\n\# Subtest: Сохранение\\nok 3 - Сохранение\\n  ---\\n  duration_ms: 0.421465\\n  type: 'test'\\n  ...\\n1..3\\n\# tests 3\\n\# suites 0\\n\# pass 3\\n\# fail 0\\n\# cancelled 0\\n\# skipped 0\\n\# todo 0\\n\# duration_ms 191.816886\\n
+# retry · Task 1 · TAP и журнал совпали, прошло 3, ошибок 0
+# Subtest: при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+ok 7 - при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+  ---
+  duration_ms: 5219.82926
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11605.446019
+exit=0

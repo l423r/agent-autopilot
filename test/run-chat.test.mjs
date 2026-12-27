@@ -182,10 +182,9 @@ test('при лимите есть сводка, вопрос читает св�
   const question = { ...pair(topic), text: 'Сколько тестов прошло?', version: (await history(topic)).version, requestId: 'ask' };
   const view = 'api/run-chat' + query(key);
   assert.equal((await api(view)).run.tests, undefined);
-  await api('api/chat/discussion', { ...question, mode: 'discussion' }, 409);
+  assert.equal((await api('api/chat/queue' + query(pair(topic)))).admission.discussion, null);
   assert.equal(calls.length, 0);
   assert.deepEqual((await history(topic)).entries, []);
-  quota(10);
   const at = Date.now();
   const testRecord = { runId: key.runId, id: randomUUID(), kind: 'targeted', state: 'finished',
     startedAt: at, updatedAt: at, counts: { passed: 4, failed: 1, skipped: 0, cancelled: 0, todo: 0 },

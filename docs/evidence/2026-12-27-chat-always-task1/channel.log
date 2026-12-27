@@ -1,0 +1,259 @@
+2026-12-27T17:41:34+00:00
+f8b74f58ecbfcc7b6cb07cc72099e7905846de1a
+ M README.md
+ M docs/project-chats-result.md
+ M test/chat-discussion.test.mjs
+ M test/chat-queue-ui.test.mjs
+ M test/run-chat-e2e.test.mjs
+ M test/run-chat.test.mjs
+ M web/chat-discussion.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/index.html
+?? test/chat-always.test.mjs
+30b636df4aedd834f564ae09aef625989d7898b07dae3a79b84e0f5fc87bacfd  README.md
+434a3390b0a2ec98f4ad4ba154abf05b98f8100b97f112c5d4d1bb1aa0c09a78  docs/project-chats-result.md
+6a9ab96b9d7688f6c825704b0874f7d88f14d9d55f54be9726355d6d21a47ce3  test/chat-always.test.mjs
+6cf24ecfbfb7f1ee26ab71986796126fe1bb05e035bff7ab24d1640bc1e7d925  test/chat-discussion.test.mjs
+a982fe96062fdcea9bcc8647070786f1cf2b237d0c960257e7d2b0603d9320bd  test/chat-queue-ui.test.mjs
+18734cff9f54f135501c262bf5a6ba4bed0bd76c228fefd3610688132ab2b177  test/run-chat-e2e.test.mjs
+7e35d63a6755daf456b039e50851d5ca7a71715df9d1e702a83c158344a60a7f  test/run-chat.test.mjs
+6e7d9ec395725d42eac6c2f2d917631eadc62587ace9b41c7d3641763be6b12f  web/chat-discussion.mjs
+8a0568d632d4bd210b9d73996a33985d593db86f258f6bfb1a987bdd95ccd6c1  web/chat-routes.mjs
+5ffa67dc846957bb841f4b705b4a11c33975786a16912bffcbe88ab4934193c6  web/chat.mjs
+7c41283184b9680950ecb7ad51f4b75c8b2607c7d02c5e524209983008c68e8f  web/index.html
+Node v22.23.3, linux x86_64, isolated TMPDIR, temporary loopback ports
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=<tap> test/chat-always.test.mjs test/chat-discussion.test.mjs test/chat-scope.test.mjs
+TAP version 13
+# Subtest: ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+ok 1 - ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+  ---
+  duration_ms: 656.647981
+  type: 'test'
+  ...
+# Subtest: Проект принимает только свой снимок и повторяет квитанцию без доставки
+ok 2 - Проект принимает только свой снимок и повторяет квитанцию без доставки
+  ---
+  duration_ms: 633.378068
+  type: 'test'
+  ...
+# Subtest: Общий принимает только свой снимок и повторяет квитанцию без доставки
+ok 3 - Общий принимает только свой снимок и повторяет квитанцию без доставки
+  ---
+  duration_ms: 618.497325
+  type: 'test'
+  ...
+# Subtest: продолжение получает только реплики обсуждения этой темы
+ok 4 - продолжение получает только реплики обсуждения этой темы
+  ---
+  duration_ms: 594.707354
+  type: 'test'
+  ...
+# Subtest: подписка Codex без API-ключа, без инструментов и без запасного исполнителя
+ok 5 - подписка Codex без API-ключа, без инструментов и без запасного исполнителя
+  ---
+  duration_ms: 637.614932
+  type: 'test'
+  ...
+# Subtest: оба исполнителя заняты до и после ответов двух проектов при нуле прогнозных мест
+ok 6 - оба исполнителя заняты до и после ответов двух проектов при нуле прогнозных мест
+  ---
+  duration_ms: 688.651723
+  type: 'test'
+  ...
+# Subtest: реальный отказ канала сохраняет снимок, объясняет повтор и не отправляет повторно сам
+ok 7 - реальный отказ канала сохраняет снимок, объясняет повтор и не отправляет повторно сам
+  ---
+  duration_ms: 337.196373
+  type: 'test'
+  ...
+# Subtest: вход владельца и участника обязателен, после удаления проекта вопрос не принимается
+ok 8 - вход владельца и участника обязателен, после удаления проекта вопрос не принимается
+  ---
+  duration_ms: 3980.951521
+  type: 'test'
+  ...
+# Subtest: в проекте без Git или до первого коммита доступен вопрос только с названием проекта
+ok 9 - в проекте без Git или до первого коммита доступен вопрос только с названием проекта
+  ---
+  duration_ms: 418.962868
+  type: 'test'
+  ...
+# Subtest: занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+ok 10 - занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+  ---
+  duration_ms: 1046.90512
+  type: 'test'
+  ...
+# Subtest: без безопасного транспорта нет запуска, смены темы или очистки черновика
+ok 11 - без безопасного транспорта нет запуска, смены темы или очистки черновика
+  ---
+  duration_ms: 551.019471
+  type: 'test'
+  ...
+# Subtest: обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+ok 12 - обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+  ---
+  duration_ms: 444.599385
+  type: 'test'
+  ...
+# Subtest: привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+ok 13 - привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+  ---
+  duration_ms: 1631.760262
+  type: 'test'
+  ...
+# Subtest: ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+ok 14 - ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+  ---
+  duration_ms: 598.405535
+  type: 'test'
+  ...
+# Subtest: подмена Git другой темой и данные доступа не попадают в запрос модели
+ok 15 - подмена Git другой темой и данные доступа не попадают в запрос модели
+  ---
+  duration_ms: 333.143403
+  type: 'test'
+  ...
+# Subtest: два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+ok 16 - два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+  ---
+  duration_ms: 1219.67085
+  type: 'test'
+  ...
+# Subtest: обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+ok 17 - обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+  ---
+  duration_ms: 680.96165
+  type: 'test'
+  ...
+# Subtest: слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+ok 18 - слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+  ---
+  duration_ms: 483.99059
+  type: 'test'
+  ...
+# Subtest: ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+ok 19 - ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+  ---
+  duration_ms: 277.949705
+  type: 'test'
+  ...
+# Subtest: обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+ok 20 - обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+  ---
+  duration_ms: 4116.926093
+  type: 'test'
+  ...
+# Subtest: only an absent pair selects Общий, reset retires the old ID and keeps old files
+ok 21 - only an absent pair selects Общий, reset retires the old ID and keeps old files
+  ---
+  duration_ms: 639.877968
+  type: 'test'
+  ...
+# Subtest: two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+ok 22 - two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+  ---
+  duration_ms: 1350.319065
+  type: 'test'
+  ...
+# Subtest: project context, mentions and resume are independent of active plan and restart
+ok 23 - project context, mentions and resume are independent of active plan and restart
+  ---
+  duration_ms: 1102.170679
+  type: 'test'
+  ...
+# Subtest: uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+ok 24 - uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+  ---
+  duration_ms: 1137.691191
+  type: 'test'
+  ...
+# Subtest: resource limits, quota and executor reservations prevent conflicting starts
+ok 25 - resource limits, quota and executor reservations prevent conflicting starts
+  ---
+  duration_ms: 738.985717
+  type: 'test'
+  ...
+# Subtest: late reply after disconnect stays in its topic and old request IDs survive the page limit
+ok 26 - late reply after disconnect stays in its topic and old request IDs survive the page limit
+  ---
+  duration_ms: 988.582681
+  type: 'test'
+  ...
+# Subtest: project chat has independent capacity and retains host, quota and repository guards
+ok 27 - project chat has independent capacity and retains host, quota and repository guards
+  ---
+  duration_ms: 727.840077
+  type: 'test'
+  ...
+# Subtest: interactive replies require a valid login and respect account limits
+ok 28 - interactive replies require a valid login and respect account limits
+  ---
+  duration_ms: 345.367526
+  type: 'test'
+  ...
+# Subtest: two busy workers allow an independent reply but no background reservations
+ok 29 - two busy workers allow an independent reply but no background reservations
+  ---
+  duration_ms: 814.947701
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+ok 30 - Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+  ---
+  duration_ms: 4790.053315
+  type: 'test'
+  ...
+# Subtest: reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+ok 31 - reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+  ---
+  duration_ms: 334.659743
+  type: 'test'
+  ...
+# Subtest: symlink or hard link cannot serve, attach, publish or overwrite another chat file
+ok 32 - symlink or hard link cannot serve, attach, publish or overwrite another chat file
+  ---
+  duration_ms: 330.81344
+  type: 'test'
+  ...
+# Subtest: a second server must not mistake a live topic for an orphan
+ok 33 - a second server must not mistake a live topic for an orphan
+  ---
+  duration_ms: 467.453397
+  type: 'test'
+  ...
+# Subtest: legacy stop cannot ignore a stale run ID in the query string
+ok 34 - legacy stop cannot ignore a stale run ID in the query string
+  ---
+  duration_ms: 438.771239
+  type: 'test'
+  ...
+# Subtest: a substituted web root cannot receive images or chat history during migration
+ok 35 - a substituted web root cannot receive images or chat history during migration
+  ---
+  duration_ms: 18.327532
+  type: 'test'
+  ...
+# Subtest: dispatcher locks and normal quota apply without changing the queue or active plan
+ok 36 - dispatcher locks and normal quota apply without changing the queue or active plan
+  ---
+  duration_ms: 558.110732
+  type: 'test'
+  ...
+# Subtest: a live PID outside the server cannot be reset or overwritten
+ok 37 - a live PID outside the server cannot be reset or overwritten
+  ---
+  duration_ms: 305.878759
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24836.26312
+exit=0

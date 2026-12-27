@@ -1,0 +1,78 @@
+2026-12-27T17:39:15+00:00
+f8b74f58ecbfcc7b6cb07cc72099e7905846de1a
+ M test/chat-discussion.test.mjs
+ M test/chat-queue-ui.test.mjs
+ M test/run-chat-e2e.test.mjs
+ M test/run-chat.test.mjs
+ M web/chat-discussion.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/index.html
+?? test/chat-always.test.mjs
+6a9ab96b9d7688f6c825704b0874f7d88f14d9d55f54be9726355d6d21a47ce3  test/chat-always.test.mjs
+6cf24ecfbfb7f1ee26ab71986796126fe1bb05e035bff7ab24d1640bc1e7d925  test/chat-discussion.test.mjs
+ddac570d0673be8f2c02f6e59c6b9c13aca32e1142a802920da99ee5f5971353  test/chat-queue-ui.test.mjs
+18734cff9f54f135501c262bf5a6ba4bed0bd76c228fefd3610688132ab2b177  test/run-chat-e2e.test.mjs
+7e35d63a6755daf456b039e50851d5ca7a71715df9d1e702a83c158344a60a7f  test/run-chat.test.mjs
+8bededb9704221fe5c77836de240d96592546eff8676a4108514c0f2fedaacec  web/chat-discussion.mjs
+8a0568d632d4bd210b9d73996a33985d593db86f258f6bfb1a987bdd95ccd6c1  web/chat-routes.mjs
+5ffa67dc846957bb841f4b705b4a11c33975786a16912bffcbe88ab4934193c6  web/chat.mjs
+c068860587c1c0d0229530fcb95cea7671838cf29d25923eb901673ab734761b  web/index.html
+Node v22.23.3, linux x86_64, isolated TMPDIR, temporary loopback ports
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=<tap> --test-name-pattern=свободная\ тема\ и\ Общий\|ответ\ обсуждения\ не\ загружает test/chat-queue-ui.test.mjs test/chat-discussion.test.mjs
+TAP version 13
+# Subtest: ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+not ok 1 - ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+  ---
+  duration_ms: 718.174655
+  type: 'test'
+  location: '/var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-discussion.test.mjs:345:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /<img|href="uploads/. Input:
+
+    '<p>Обсуждение без изменений · 7fd7bdd09cf3d576100492e76e742c979933e14c · 2026-12-21T11:00:00.000Z</p><p>Ответ<br>![данные](uploads /79d10951-aa8d-4b98-ad62-693b3b846572.png?projectId=f8e17f7c-b44c-42a8-a8b7-78430996c683&amp;chatId=686a1d88-5d53-43e2-9026-e0f95089ba6d)<br><a href="api/reports/image?project=one&amp;id=0b10d3b9-53e1-429f-bdce-d10f24d70ad8&amp;index=0" target="_blank" rel="noopener"><img src="api/reports/image?project=one&amp;id=0b10d3b9-53e1-429f-bdce-d10f24d70ad8&amp;index=0" alt="снимок" loading="lazy"></a></p>'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '<p>Обсуждение без изменений · 7fd7bdd09cf3d576100492e76e742c979933e14c · 2026-12-21T11:00:00.000Z</p><p>Ответ<br>![данные](uploads /79d10951-aa8d-4b98-ad62-693b3b846572.png?projectId=f8e17f7c-b44c-42a8-a8b7-78430996c683&amp;chatId=686a1d88-5d53-43e2-9026-e0f95089ba6d)<br><a href="api/reports/image?project=one&amp;id=0b10d3b9-53e1-429f-bdce-d10f24d70ad8&amp;index=0" target="_blank" rel="noopener"><img src="api/reports/image?project=one&amp;id=0b10d3b9-53e1-429f-bdce-d10f24d70ad8&amp;index=0" alt="снимок" loading="lazy"></a></p>'
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-discussion.test.mjs:353:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: свободная тема и Общий позволяют обсудить снимок и вернуть вопрос после отказа
+not ok 2 - свободная тема и Общий позволяют обсудить снимок и вернуть вопрос после отказа
+  ---
+  duration_ms: 9369.128969
+  type: 'test'
+  location: '/var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-queue-ui.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok((await input(page).boundingBox()).width >= 180)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-050378f4-5885-45b4-a641-633e08ec0068/test/chat-queue-ui.test.mjs:245:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10996.069174
+exit=1
