@@ -294,3 +294,119 @@ Ruling: `41c888b3` обозначает сборку, для Git берём `753
 При проверке ссылок временный тест сначала требовал обычный файл для ссылки на каталог эталонов. Для ссылок с завершающим слешем проверено наличие непустого каталога. Повтор `python3 "$D/accept.py"` прошёл с кодом 0. Сверены версии, единственное изменение отметки, сохранность начала журнала и локальные цели ссылок. Два внешних адреса сверены по записям Task 5.
 
 При проверке индекса от базы обнаружен конечный пробел строки версии Chromium в новом логе. Строка сохранена в JSON-кавычках с исходным пробелом. Логи полных запусков не менялись.
+
+### Task 8 · Сверка исправлений и запрос оператору
+
+Исходный HEAD `4e2881451282bae88497b8c7b6adef2191e1438d` чистый. По сравнению с [ревизией ревью](../evidence/2026-12-26-pult-design-task7/review.md) `cf7a9e7` изменились только документы. Сверены две описи эталонов, исходники, зависимости, [репетиция на исходной базе](../evidence/2026-12-26-pult-design-task6/retry/rehearse.log) и SHA256 декодированного [полного TAP](../evidence/2026-12-26-recovery-task3/full-reconcile.log). [Команда и среда](../evidence/2026-12-26-recovery-task3/environment.log) проверены в [Task 7](../evidence/2026-12-26-pult-design-task7/verify.log). В том прогоне 2488/2488, код 0. Повторного запуска не было.
+
+В поставке изменён только [HTML](../../web/index.html) до `ffd1a552`. [Первая квитанция](../evidence/2026-12-26-pult-design-task5/receipt.json) подтверждает `8cadabe1` на 26 декабря 16:08 UTC, текущее состояние по ней неизвестно. Разрешение на исправления соответствует назначению. Оператору остаётся подтвердить его актуальность и допуск точной версии на хосте. [Установщик](../../scripts/trio-release.mjs#L309) работает только у оператора и [блокирует установку поверх подключения](../../scripts/trio-release.mjs#L201).
+
+27 декабря в 00:15:05 UTC в исходном TMPDIR создан один закрытый `release-request` с назначением и HEAD, рядом переданы контрольные суммы и порядок Task 5. В 00:30:17 UTC маркер совпал с назначением, ответа, актуальных хешей хоста, квитанции и рабочих снимков за 15 минут не поступило. Приём запроса неизвестен. Состояние исправлений в рабочем [Пульте](https://141-11-228-55.sslip.io/pult/) — `unconfirmed`. Из изоляции установка и откат не выполнялись. Без ответа оператора нельзя подтвердить состояние служб, резервной копии, входа и шести разделов на ПК и телефоне. Изменён только журнал.
+
+При продолжении сверить только исходный запрос на ревизию `4e288145`, активный HTML и квитанции по версиям. Не повторять передачу или применение при неизвестном исходе. При совпадении подтвердить работу без переустановки. [Границы поставки и возврата](../trio-preview.md#границы-поставки).
+
+<details>
+<summary>Локальная сверка Task 8 · git diff, sha256sum и проверка сохранённых результатов в Node</summary>
+
+```text
+Sun Dec 27 00:14:38 UTC 2026
+4e2881451282bae88497b8c7b6adef2191e1438d
+git status --porcelain=v1: clean
+v22.23.3
+Python 3.12.3
+Linux 6.8.0-88-generic x86_64
+docs/evidence/2026-12-26-pult-design-task7/review.md
+docs/evidence/2026-12-26-pult-design-task7/verify.log
+docs/plans/2026-12-26-pult-design.md
+docs/plans/2026-12-26-pult-design.progress.md
+git diff --check (working tree and plan baseline): OK
+SHA256SUMS: OK
+hybrid.html: OK
+suite.html: OK
+combo1440chat.png: OK
+combo1440plan.png: OK
+combo390chat.png: OK
+combo390plan.png: OK
+home1440.png: OK
+home390.png: OK
+plan1440.png: OK
+plan390.png: OK
+reports1440.png: OK
+reports390.png: OK
+settings1440.png: OK
+settings390.png: OK
+status1440.png: OK
+status390.png: OK
+SHA256SUMS: OK
+hybrid.html: OK
+suite.html: OK
+combo1440chat.png: OK
+combo1440plan.png: OK
+combo390chat.png: OK
+combo390plan.png: OK
+home1440.png: OK
+home390.png: OK
+plan1440.png: OK
+plan390.png: OK
+reports1440.png: OK
+reports390.png: OK
+settings1440.png: OK
+settings390.png: OK
+status1440.png: OK
+status390.png: OK
+check.log: OK
+data2.log: OK
+direct-plan.log: OK
+inputs.log: OK
+operator.log: OK
+settings-1440.png: OK
+settings-390.png: OK
+settings-loaded-1440.png: OK
+settings-loaded-390.png: OK
+receipt.json: OK
+Task 6 retry manifest: OK
+ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9  web/index.html
+13db945c37eb86856cdd084e775764ebeafee4bd8d39ab047c4ed5657f8d9479  web/server.mjs
+810d0aeb830f3ab4a7a37dde2fa0550e423a13de066bccbb85a49748617ac719  scripts/trio-release.mjs
+bd0a16f56731fe57c45ba649a44aa05fd150de79809ef3628e66510ab16e1032  scripts/trio-mount.py
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+source 41367ee9e69079dbc3ce98123d852304e9668f676853fa71018f847cb2899d6f  -
+dependencies 9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+Owner approval for corrections: assignment match. Current validity and host grant require operator.
+Task 1 done
+Task 2 done
+Task 3 done
+Task 4 done
+Task 5 done
+Task 6 done
+Task 7 done
+Task 8 open
+Last confirmed 2026-12-26T16:08:10.863Z f2b64f99d4a1a7940593c6ca7c618eb0290709bf 8cadabe1839dfbedc54eb6299ee3ad7497805aeaab70bb08a48c9d0cb77ae598
+Changed: web/index.html ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9 with desktop-tab 8cce8d5a2168d6ff1fdaf329da68a24201d9b7083217382ce63c40376cb5ecdc
+Rehearsal verified {
+  phase: 'rehearsed',
+  build: '41c888b3d58bd96168a93a1617ce5a3a97c806708e1ae87270d24dc3dc6b8a95',
+  scenario: 'switch',
+  active: '47a7a1d0bd360ded0a023a34cc8c2eb53a35371c195ccfd0380ada3253f2a4b4',
+  version: 'ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9',
+  restart: false
+}
+Full TAP verified, no rerun b5ca9a1a32bb87dccfa2d9e345b919ccd9c7c521eb7bbc4ac135377a64be6dd8 1..2463
+# tests 2488
+# suites 0
+# pass 2488
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2712479.412554
+Sun Dec 27 00:03:27 UTC 2026
+exit=0
+
+Sun Dec 27 00:14:39 UTC 2026
+exit=0
+```
+
+</details>
+
+- 2026-12-27 00:30 UTC Task 8: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: оператору хоста сверить исход единственного запроса, передать актуальный хеш страницы, статус, квитанцию и результаты проверки Пульта без повторной передачи.
