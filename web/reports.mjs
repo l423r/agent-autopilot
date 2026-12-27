@@ -64,7 +64,7 @@ export function availability(project, reports, deployments) {
 
 // Apply the same later rollback evidence as the report card, once per project.
 export function overviewReports(cfg, project) {
-  const reports = projectReports(cfg, project.projectDir);
+  const reports = projectReports(cfg, project.projectDir, { deploymentsOnly: true });
   const latest = availability(project, reports, reports.flatMap(r => r.data?.deployments ?? []));
   return reports.map(r => ({
     ...metadata(r),

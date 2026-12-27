@@ -59,7 +59,8 @@ function setup() {
   writeJsonAtomic(installed, 'receipt.json', { id: 'temporary', phase: 'applied', version: build,
     active: versions.next, versions, manifest: hash(join(installed, 'manifest.json')) });
   writeAtomic(installed, 'opened', 'temporary');
-  writeAtomic(home, 'candidate.html', readFileSync('web/index.html'));
+  // Exercise the pinned historical release even after the working page changes.
+  writeAtomic(home, 'candidate.html', git('show', 'b35f24836a872013564660709b6a9fb804df004b:web/index.html'));
   assert.equal(hash(index), base);
   assert.equal(hash(source), version);
   return sha(JSON.stringify(actual));

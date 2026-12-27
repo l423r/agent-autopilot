@@ -2740,6 +2740,8 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     back.href = withChatContext(tabHash(history.state?.fromStatus ? 'status' : 'overview'));
     return workerHistory.enter();
   }
+  // Start the form before the background reads for the rail and header.
+  const settings = name === 'settings' && openSettings();
   if (!overview) {
     loadShellProjects();
     if (name !== 'status' && (leavingOverview || !nowRequest)) loadNow();
@@ -2747,7 +2749,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (name === 'chat' && restore) showChatMain();
   if (name === 'plan') return loadPlan();
   if (name === 'reports') return openReports();
-  if (name === 'settings') return openSettings();
+  if (name === 'settings') return settings;
   if (name === 'status') return loadStatus();
   if (name === 'overview') {
     metricsBack.classList.add('hidden');
@@ -3100,7 +3102,7 @@ async function loadStatus() {
   const request = ++statusRequest;
   if (currentTab === 'status') {
     const current = () => request === statusRequest && currentTab === 'status';
-    api('api/overview', undefined, AbortSignal.timeout(10000)).then(view => {
+    readOverview(AbortSignal.timeout(10000)).then(view => {
       if (current()) statusLimits(view.limits);
     }).catch(() => { if (current()) statusLimits(); });
   }
@@ -3431,7 +3433,12 @@ async function restoreDecision(plan, button) {
 function renderWorkers(view) {
   $('workers-summary').classList.toggle('hidden', !view);
   $('workers-panel').classList.toggle('hidden', !view);
-  $('status-settings-link').classList.toggle('hidden', !view);
+  $('status-settings-link').classList.toggle('hidden', !view?.settings);
+  $('workers-settings').hidden = !view?.settings;
+  if (!view?.settings) {
+    $('workers-settings').open = false;
+    $('workers-settings-form').replaceChildren();
+  }
   for (const id of ['now', 'legacy-next', 'pause-btn', 'resume-btn']) $(id).classList.toggle('hidden', Boolean(view));
   if (!view) {
     workerView = null;
@@ -3525,7 +3532,7 @@ const workerSettingLabels = {
 $('workers-pause').addEventListener('click', event => workerAction({ type: 'pause-all' }, event.currentTarget));
 $('workers-resume').addEventListener('click', event => workerAction({ type: 'resume-all' }, event.currentTarget));
 $('workers-settings').addEventListener('toggle', event => {
-  if (!event.currentTarget.open || !workerView) return;
+  if (!event.currentTarget.open || !workerView?.settings) return;
   const form = $('workers-settings-form');
   settingsVersion = workerView.version;
   settingsFields(form, workerView);
@@ -6115,11 +6122,9 @@ async function openSettings() {
   policy.replaceChildren(el('p', 'meta', 'Загружаю параметры…'));
   message.replaceChildren();
   try {
-    const access = await api('api/overview', undefined, AbortSignal.timeout(10000));
-    if (!current()) return;
-    if (!access.canRespond) return policy.replaceChildren(el('p', 'meta', 'Только для владельца Пульта'));
     const view = await api('api/workers', undefined, AbortSignal.timeout(10000));
     if (!current()) return;
+    if (view && !view.canConfigure) return policy.replaceChildren(el('p', 'meta', 'Только для владельца Пульта'));
     if (!view?.settings) return policy.replaceChildren(el('p', 'meta', 'Настройки исполнителей пока недоступны.'), reload());
     const form = el('form');
     settingsFields(form, view, true);
@@ -6152,9 +6157,6 @@ async function openSettings() {
         form.inert = true;
         message.textContent = 'Сохраняю…';
         try {
-          const access = await api('api/overview', undefined, AbortSignal.timeout(10000));
-          if (!current()) return;
-          if (!access.canRespond) throw Object.assign(new Error('Нет доступа'), { status: 403 });
           await api('api/workers/command', { version: view.version, type: 'settings', settings }, AbortSignal.timeout(15000));
           if (!current()) return;
           message.replaceChildren('Настройки сохранены. ', reload());
@@ -7183,7 +7185,7 @@ async function loadPlan() {
   let catalogError;
   const [projects, view] = await Promise.all([
     api('api/projects').catch(error => { catalogError = error; }),
-    api('api/overview').catch(() => null),
+    readOverview().catch(() => null),
   ]);
   if (!current()) return;
   if (catalogError) {
@@ -9971,7 +9973,7 @@ const overviewSkip = { ...workerStates, ...PROJECT_WAIT, missing: 'План не
 const overviewResult = { ready: 'Отчёт готов', pending: 'Отчёт готовится', error: 'Ошибка сборки отчёта', plan: 'План выполнен' };
 let overviewProject = readSession('overview-project', '');
 let overviewAll;
-let shellProjectsRequest;
+let pendingOverview;
 let overviewView;
 let overviewRequest = 0;
 let overviewReady = false;
@@ -11009,6 +11011,7 @@ function paintOverview(all, view) {
 }
 
 function overviewOffline() {
+  pendingOverview = null;
   ++overviewRequest;
   overviewReady = false;
   updateOverviewControls();
@@ -11019,7 +11022,7 @@ function overviewOffline() {
     action('Повторить загрузку', () => openOverview()));
 }
 
-async function openOverview({ entering = false } = {}) {
+async function openOverview({ entering = false, refresh = false } = {}) {
   const request = ++overviewRequest;
   if (entering) $('overview-results').resultStamp = null;
   if (!overviewView || entering) {
@@ -11033,7 +11036,9 @@ async function openOverview({ entering = false } = {}) {
   const current = () => request === overviewRequest && currentTab === 'overview';
   const signal = AbortSignal.timeout(12000);
   try {
-    const all = await api('api/overview', undefined, signal);
+    // Explicit retries and post-command reads must supersede any old poll.
+    if (!entering && !refresh) pendingOverview = null;
+    const all = await readOverview(signal);
     if (!current()) return;
     validateOverviewProject(all);
     const view = overviewProject
@@ -11148,7 +11153,7 @@ function focusStatusTarget(target, planId, taskId) {
     if (question?.dataset.taskId === (taskId ?? '')) node = question;
   } else if (target === 'stats') {
     node = $('status-stats');
-  } else if (target === 'settings' && visibleWorkerStatus) {
+  } else if (target === 'settings' && visibleWorkerStatus && workerView?.settings) {
     $('workers-settings').open = true;
     node = $('workers-settings').querySelector('summary');
   } else if (target === 'queue') {
@@ -11188,20 +11193,24 @@ async function openProjectFromOverview(name, address) {
   $('topic-new').focus();
 }
 
+// Share only concurrent reads in this tab. The next poll always goes to the
+// server, and an older completion cannot clear a newer request.
+function readOverview(signal = AbortSignal.timeout(12000)) {
+  if (pendingOverview) return pendingOverview;
+  const request = api('api/overview', undefined, signal).finally(() => {
+    if (pendingOverview === request) pendingOverview = null;
+  });
+  pendingOverview = request;
+  return request;
+}
+
 async function loadShellProjects() {
-  if (overviewAll || shellProjectsRequest) return;
-  shellProjectsRequest = api('api/overview', undefined, AbortSignal.timeout(12000));
-  try {
-    const all = await shellProjectsRequest;
-    if (overviewAll) return;
-    overviewAll = all;
-    validateOverviewProject(all);
-    renderOverviewProjects();
-  } catch {
-    // The Overview retry controls remain available if the initial read fails.
-  } finally {
-    shellProjectsRequest = null;
-  }
+  if (overviewAll) return;
+  const all = await readOverview(AbortSignal.timeout(currentTab === 'status' ? 10000 : 12000)).catch(() => null);
+  if (!all || overviewAll) return;
+  overviewAll = all;
+  validateOverviewProject(all);
+  renderOverviewProjects();
 }
 
 const overviewRail = matchMedia('(min-width: 1120px)');
@@ -11327,7 +11336,7 @@ window.addEventListener('online', () => {
 });
 function refreshPanel() {
   if (currentTab === 'worker-history') return; // History refreshes its own data and CPU archive.
-  if (currentTab === 'overview') openOverview();
+  if (currentTab === 'overview') openOverview({ refresh: true });
   else {
     loadStatus();
     loadShellProjects();
@@ -11340,6 +11349,7 @@ document.addEventListener('visibilitychange', () => {
   syncServerMetrics();
   if (document.visibilityState !== 'visible') {
     interruptRecording('Запись прервана при смене вкладки.');
+    pendingOverview = null;
     ++overviewRequest;
     overviewReady = false;
     updateOverviewControls();

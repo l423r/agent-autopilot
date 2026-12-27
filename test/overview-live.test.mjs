@@ -376,3 +376,24 @@ test('устаревшая общая пауза до импорта не упр
   assert.equal(state().version, version);
   assert.equal(posts.length, 1);
 });
+
+test('Переход по ссылке на план и цикл 15 с не дублируют общий запрос', async t => {
+  const { page } = await fixture(t);
+  const counts = { plan: 0, overview: 0, tick: 0 };
+  let stage = 'plan';
+  page.on('request', r => { if (r.url().endsWith('/api/overview')) counts[stage]++; });
+  const url = new URL(page.url());
+  url.hash = new URLSearchParams({ tab: 'plan', project: 'Альфа', plan: 'plan.md' });
+  url.search = '?from=speed';
+  await page.goto(url.href);
+  await page.locator('#worker-plan .task').first().waitFor();
+  stage = 'overview';
+  await page.locator('[data-tab=overview]').click();
+  await page.locator('#overview-grid .overview-card-work').first().waitFor();
+  stage = 'tick';
+  const response = page.waitForResponse('**/api/overview');
+  await tick(page);
+  await (await response).finished();
+  console.log('GET /api/overview', counts);
+  assert.deepEqual(counts, { plan: 1, overview: 1, tick: 1 });
+});

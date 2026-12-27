@@ -405,6 +405,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   function panelWorkers(req, policy) {
     const workers = workerContext(policy, undefined, undefined, runReader(req));
     for (const run of workers?.active ?? []) run.taskProgress = publicSteps(run.taskProgress);
+    if (workers && proxyConfig?.proxySocket) {
+      if (req.panelIdentity()?.owner) workers.canConfigure = true;
+      else delete workers.settings;
+    }
     return workers;
   }
 
@@ -554,7 +558,11 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
         return sendJson(res, 415, { error: 'Нужен запрос application/json' });
       const command = await readJson(req);
-      sendJson(res, 200, controlWorkers(command?.type === 'settings' ? currentPolicy() : cfg, command, {
+      const settings = command?.type === 'settings';
+      const policy = settings ? currentPolicy() : cfg;
+      if (settings && proxyConfig?.proxySocket && (!confirmOwner() || req.headers.origin !== proxyConfig.proxyOrigin))
+        return sendJson(res, 403, { error: 'Нужен вход владельца' });
+      sendJson(res, 200, controlWorkers(policy, command, {
         confirmOwner: () => !!confirmOwner() && req.headers.origin === proxyConfig.proxyOrigin,
       }));
     },

@@ -608,3 +608,38 @@ test('Статус · очередь, статистика и возврат и�
   await page.locator('#workers-offline').waitFor({ state: 'hidden' });
   assert.deepEqual(changes, []);
 });
+
+test('Настройки Пульта проверяют владельца при записи и не передают права соседнему клиенту', async t => {
+  const { panel } = await import('./fixtures/system-curator-panel.mjs');
+  const { cfg, url, origin, authorization, guestAuthorization, tcp, state } = await panel(t);
+  const get = async auth => {
+    const res = await fetch(url + 'api/workers', { headers: { authorization: auth } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    return res.json();
+  };
+  const before = state();
+  const body = { type: 'settings', version: before.version, settings: { observe: true } };
+  const save = (auth, source = origin, data = body) => fetch(url + 'api/workers/command', {
+    method: 'POST', headers: { authorization: auth, Origin: source, 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  assert.equal((await fetch(url + 'api/workers')).status, 401);
+  assert.equal((await save('')).status, 401);
+  assert.equal((await save(guestAuthorization)).status, 403);
+  assert.equal((await save(authorization, 'https://other.invalid')).status, 403);
+  assert.equal((await post(tcp.slice(0, -1), body)).status, 403);
+  const [owner, reader] = await Promise.all([get(authorization), get(guestAuthorization)]);
+  assert.equal(owner.canConfigure, true);
+  assert.equal(owner.settings.count, 1);
+  assert.equal(reader.canConfigure, undefined);
+  assert.equal(reader.settings, undefined);
+  assert.equal((await save(authorization, origin, { ...body, settings: { projects: ['/foreign'] } })).status, 400);
+  cfg.reloadWorkers = () => ({ ...cfg, systemCurator: { ...cfg.systemCurator, owner: 'other' } });
+  assert.equal((await get(authorization)).canConfigure, undefined);
+  assert.equal((await save(authorization)).status, 403);
+  assert.deepEqual(state(), before);
+  delete cfg.reloadWorkers;
+  assert.equal((await save(authorization)).status, 200);
+  assert.equal(state().settings.observe, true);
+});

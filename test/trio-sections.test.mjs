@@ -200,3 +200,124 @@ test('Настройки · отмена просмотра, подтвержд�
   await count.waitFor();
   assert.equal(await count.inputValue(), '1');
 });
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test('Быстрые настройки · десять открытий при ' + width + ' px', async t => {
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { workload } = await import('../scripts/overview-speed.mjs');
+    const root = mkdtempSync(join(tmpdir(), 'settings-speed-'));
+    t.after(() => rmSync(root, { force: true, recursive: true }));
+    const cfg = await workload(root);
+    const { url, authorization } = await panel(t, { instance: { cfg, path: file => join(root, file) } });
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium' });
+    t.after(() => browser.close());
+    const mobile = width === 390;
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: mobile, extraHTTPHeaders: { authorization } });
+    page.setDefaultTimeout(7500);
+    const errors = [], requests = [], times = [];
+    let settingsReads = 0;
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', r => {
+      if (/\/api\/(overview|workers)$/.test(r.url())) requests.push(r.url().split('/').at(-1));
+    });
+    const count = page.locator('#settings-policy select[name=count]');
+    const input = page.locator('#input');
+    const chat = page.locator('[data-tab=chat]');
+    const home = page.locator('[data-tab=overview]');
+    const snap = async name => {
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await page.locator('section.active .scroll').first().evaluate(s => s.scrollWidth <= s.clientWidth));
+      if (process.env.SPEED_SCREENS) await page.screenshot({ path: join(process.env.SPEED_SCREENS, name + '.png') });
+    };
+    await page.goto(url + '#tab=chat');
+    await input.fill('Черновик для проверки');
+    await page.locator('#overview-projects button').first().waitFor({ state: 'attached' });
+    requests.length = 0;
+    for (let i = 0; i < 10; i++) {
+      if (i % 3 === 1) {
+        const response = page.waitForResponse('**/api/overview');
+        await home.click();
+        await (await response).finished();
+        await page.locator('#overview-grid .overview-card-work').first().waitFor();
+        if (i === 1) await snap('home' + width);
+      }
+      if (i % 3 === 2) {
+        await page.goto(url + '#' + new URLSearchParams({ tab: 'plan', project: cfg.projects[0].name, plan: cfg.planPath }));
+        await page.locator('#worker-plan .task').first().waitFor();
+      }
+      const start = performance.now();
+      const index = requests.length;
+      if (mobile) {
+        await page.locator('#menu-btn').tap();
+        await page.locator('#menu-settings').tap();
+      } else {
+        await page.locator('#overview-settings').press('Enter');
+        await page.locator('#menu-settings').press('Enter');
+      }
+      await count.waitFor();
+      assert.equal(await count.inputValue(), '2');
+      times.push(Math.round(performance.now() - start));
+      settingsReads += requests.slice(index).filter(x => x === 'overview').length;
+      if (i === 0) {
+        await snap('settings' + width);
+        await count.focus();
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(() => document.activeElement.name), 'observe');
+      }
+      if (i === 4) await page.locator('#settings-theme').click();
+      if (i === 5 && mobile) {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await snap('settings-light360');
+        await page.setViewportSize({ width, height });
+      }
+      await page.goBack();
+      if (i % 3 === 0) await input.waitFor();
+      else await chat.click();
+      await page.locator('#tab-chat.active #input:enabled').waitFor();
+      assert.equal(await input.inputValue(), 'Черновик для проверки');
+    }
+    const p95 = times.toSorted((a, b) => a - b)[Math.ceil(.95 * times.length) - 1];
+    console.log(JSON.stringify({ width, times, p95, settingsReads, requests }));
+    assert.equal(requests.filter(x => x === 'workers').length, 10);
+    assert.equal(settingsReads, 0);
+    assert.ok(p95 <= 2000, 'Открытие формы дольше 2 с');
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('Настройки не ждут Обзора, восстанавливаются после сбоя и игнорируют запоздалый ответ', async t => {
+  const { page, url } = await setup(t);
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/overview', async route => { await held; await route.continue(); });
+  const count = page.locator('#settings-policy select[name=count]');
+  try {
+    await page.goto(url + '#tab=settings');
+    await count.waitFor();
+  } finally { release(); }
+  await page.route('**/api/workers', r => r.fulfill({ status: 503, json: {} }), { times: 1 });
+  await page.reload();
+  await page.getByText('Не удалось прочитать параметры.').waitFor();
+  let resume, started;
+  const ready = new Promise(resolve => { started = resolve; });
+  const slow = new Promise(resolve => { resume = resolve; });
+  await page.route('**/api/workers', async route => {
+    const response = await route.fetch();
+    started();
+    await slow;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  await page.getByRole('button', { name: 'Загрузить заново' }).click();
+  await ready;
+  await page.locator('[data-tab=chat]').click();
+  await page.goBack();
+  await count.selectOption('1');
+  const box = await count.boundingBox();
+  const late = page.waitForResponse('**/api/workers');
+  resume();
+  await (await late).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await count.inputValue(), '1');
+  assert.deepEqual(await count.boundingBox(), box);
+});
