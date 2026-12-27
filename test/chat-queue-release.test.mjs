@@ -61,7 +61,7 @@ test('reproducible client, server, transport and dispatcher, immutable previous 
   for (const name of ['web/index.html', 'web/server.mjs', 'web/chat-routes.mjs', 'web/chat.mjs',
     'web/codex-transport.mjs', 'web/chat-discussion.mjs', 'web/chat-queue.mjs', 'lib/dispatcher.mjs',
     'lib/worker-resources.mjs', 'lib/queue.mjs', 'lib/git-recovery.mjs', 'lib/git-delivery.mjs', 'lib/plan-intake.mjs',
-    'lib/worker-panel.mjs', 'lib/worker-transfer.mjs', 'lib/worker-controls.mjs', 'lib/runner.mjs',
+    'lib/worker-panel.mjs', 'lib/worker-transfer.mjs', 'lib/worker-controls.mjs', 'lib/runner.mjs', 'lib/classify.mjs',
     'lib/system-curator-git.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',
     'web/system-curator.mjs', 'autopilot.mjs', script]) {
     assert.ok(m.inputs[name], name);

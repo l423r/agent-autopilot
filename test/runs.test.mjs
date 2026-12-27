@@ -140,3 +140,18 @@ test('summarizeRuns normalizes history and counts each attempt once', () => {
   assert.equal(byModel['standard (gpt-6.1-sol / medium)'].runs, 1);
   assert.equal(Object.values(byModel).reduce((sum, group) => sum + group.runs, 0), lines.length);
 });
+
+test('usageOf never accepts text or invalid numbers as token counts', () => {
+  const partial = '{"type":"turn.completed","usage":{"input_tokens":10}}\n{"type":"turn.completed"}';
+  assert.equal(usageOf(partial, 'codex').tokens, null);
+  for (const executor of ['claude', 'codex']) {
+    const type = executor === 'codex' ? 'turn.completed' : 'result';
+    for (const bad of ['operator-only-test-material', -5, 0.1, {}, 2 ** 53, null, undefined]) {
+      const usage = { input_tokens: bad, output_tokens: 4, cached_input_tokens: bad, cache_read_input_tokens: bad };
+      const result = usageOf(JSON.stringify({ type, usage }), executor);
+      assert.equal(result.tokens.output, 4);
+      assert.equal(result.tokens.input, null);
+      assert.equal(result.tokens.cacheRead, null);
+    }
+  }
+});

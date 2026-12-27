@@ -95,6 +95,9 @@ test('two Task 7 workers without desktop, redirected TAP, retry and persisted fi
   assert.notEqual(first.id, b.runProgress.tests.id);
   const privateState = f.state();
   const run = privateState.runs[a.runId];
+  const operatorState = structuredClone(privateState);
+  operatorState.runs[a.runId].reports.operator = 'a'.repeat(64);
+  assert.equal(runProgress(f.cfg, operatorState, run).tests.firstFailure.name, 'Тест с ошибкой');
   privateState.decisions = [{ planId: run.planId, taskId: run.taskId, planHash: run.planHash, answer: 'public error' }];
   const privateView = runProgress(f.cfg, privateState, run);
   assert.equal(privateView.tests.firstFailure.name, 'Тест с ошибкой');

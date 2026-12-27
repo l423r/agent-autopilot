@@ -186,6 +186,18 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     return r;
   }
 
+  // The refusal is already durable. An unreadable gate must stay closed
+  // for inspection without making systemd restart a refused installation.
+  function finishRefusal(dir, cfg, r) {
+    try { return releaseGate(dir, cfg, r); }
+    catch (error) {
+      const gateFailure = failure('release-gate', error);
+      if (same(r.gateFailure, gateFailure)) return r;
+      try { return record(dir, 'refused', { gateFailure }); }
+      catch { return { ...r, gateFailure }; }
+    }
+  }
+
   // The operator must be able to return from a broken new API.
   // Normal status and post-start verification always require full health.
   async function checkSource(io, key, returning) {
@@ -223,7 +235,8 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
     const { cfg } = io, state = () => loadWorkerState(cfg.stateDir);
     let r = status(dir);
     if (r.phase === 'rollback-failed') return r; // The failed return still owns the gate.
-    if (['applied', 'rolled-back', 'refused'].includes(r.phase)) return releaseGate(dir, cfg, r);
+    if (r.phase === 'refused') return finishRefusal(dir, cfg, r);
+    if (['applied', 'rolled-back'].includes(r.phase)) return releaseGate(dir, cfg, r);
     let stage = r.phase;
     const guarded = () => {
       const s = state();
@@ -314,7 +327,7 @@ export function servicePair({ name, script, planPath, finalTask, proof, journal,
       guarded();
       check(drained(state(), r.runId), 'busy');
     } catch (error) {
-      return releaseGate(dir, cfg, record(dir, 'refused', { reason: reason(error), failure: failure(stage, error) }));
+      return finishRefusal(dir, cfg, record(dir, 'refused', { reason: reason(error), failure: failure(stage, error) }));
     }
     record(dir, 'switching', { active: null });
     try {

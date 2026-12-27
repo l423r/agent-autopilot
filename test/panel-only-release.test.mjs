@@ -348,3 +348,25 @@ test('panel-only busy chat then killed switching process restores once and never
   assert.ok(!b.state().policyGuard);
   assert.equal(b.state().paused, true);
 });
+
+test('panel-only durable refusal survives an unreadable gate without retrying delivery', async t => {
+  const b = await stand(t);
+  const state = join(b.cfg.stateDir, 'workers/state.json');
+  const before = read(state);
+  let attempts = 0;
+  b.io.confirmed = () => {
+    attempts++;
+    writeFileSync(state, 'invalid');
+    throw Error('unconfirmed-run');
+  };
+  b.io.stop = assert.fail;
+  try {
+    const refused = await b.advance();
+    assert.equal(refused.phase, 'refused');
+    assert.equal(refused.reason, 'unconfirmed-run');
+    assert.equal(refused.gateFailure.stage, 'release-gate');
+    assert.deepEqual(await b.advance(), refused);
+    assert.equal(read(state), 'invalid');
+    assert.equal(attempts, 1);
+  } finally { writeFileSync(state, before); }
+});

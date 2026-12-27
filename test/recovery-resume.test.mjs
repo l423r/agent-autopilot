@@ -3,7 +3,7 @@ import * as recovery from '../lib/recovery-resume.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { controlWorkers } from '../lib/worker-controls.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixture, git, read } from './fixtures/parallel.mjs';
 import { heldResources } from '../lib/worker-resources.mjs';
@@ -108,15 +108,15 @@ echo '{"type":"needs-decision","question":"Продолжать?"}' >> "$AUTOPIL
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const secret = 'operator-only-test-material';
-function provision(f) {
+function provision(f, input = secret) {
   const grant = { planPath: 'plan.md', taskId: 'Task 1', planHash: sha(read(f.path('a/plan.md'))),
-    files: { 'combined-base/input': sha(secret) } };
+    files: { 'combined-base/input': sha(input) } };
   f.cfg.projects[0].recoveryChecks = [grant];
   f.put('config.json', JSON.stringify(f.cfg));
   const folder = join(f.cfg.stateDir, 'workers/operator', f.state().queue[0], 'Task_1');
   mkdirSync(join(folder, 'combined-base'), { recursive: true, mode: 0o700 });
   const put = (path, data) => writeFileSync(join(folder, path), data, { mode: 0o600 });
-  const ready = () => { put('combined-base/input', secret); put('operator-ready', ''); };
+  const ready = () => { put('combined-base/input', input); put('operator-ready', ''); };
   return { folder, ready, grant };
 }
 
@@ -288,6 +288,7 @@ test('closed inputs cannot reach the journal delivery, public progress or execut
   f.put('fake', `#!/bin/sh
 set -eu
 cat "$TMPDIR/combined-base/input"
+echo '{"type":"result","usage":{"input_tokens":"${secret}"}}'
 echo '{"type":"start","step":1,"text":"${secret}"}' >> "$AUTOPILOT_STEP_REPORT"
 cp "$TMPDIR/combined-base/input" renamed
 sed -i 's/\\[ \\]/[x]/' plan.md
@@ -298,6 +299,7 @@ git commit -qm done
   await f.start('once').success();
   const [r] = f.runs();
   assert.ok(!read(r.reports.log).includes(secret));
+  assert.ok(!read(join(f.cfg.logDir, 'runs.jsonl')).includes(secret));
   assert.ok(!JSON.stringify(f.state()).includes(secret));
   assert.ok(r.blocker);
   assert.equal(git(f.bare, 'rev-parse', 'main'), f.head);
@@ -324,13 +326,19 @@ test('exhaustion preserves the snapshot, only owner retries, forged runId and pa
   assert.equal(f.runs()[1].pushStatus, 'sent');
 });
 
-for (const mode of ['owner', 'index', 'revision', 'unknown commit', 'path', 'legacy', 'pause']) {
+for (const mode of ['owner', 'index', 'revision', 'unknown commit', 'ignored dependency', 'linked dependency', 'path', 'legacy', 'pause']) {
   test('no automatic write after ' + mode, async t => {
-    const f = interrupted(t);
+    const f = interrupted(t, mode.endsWith('dependency')
+      ? 'echo node_modules/ > .gitignore; mkdir node_modules; echo first > node_modules/tool.js' : '');
     await f.start('once').success();
     const [r] = f.runs();
     assert.ok(r.checkpoint);
     const tree = r.reports.checkout;
+    if (mode.endsWith('dependency')) {
+      assert.equal(git(tree, 'check-ignore', 'node_modules/tool.js'), 'node_modules/tool.js');
+      if (mode === 'linked dependency') linkSync(join(tree, 'node_modules/tool.js'), f.path('outside'));
+      else writeFileSync(join(tree, 'node_modules/tool.js'), 'other\n');
+    }
     if (mode === 'owner') f.put('a/owner', 'second edit');
     if (mode === 'index') git(f.path('a'), 'add', 'owner');
     if (mode === 'revision') git(f.path('a'), 'commit', '-qm', 'unknown', '--allow-empty');
@@ -569,3 +577,186 @@ test('installed local dependency links are bound to their target and cannot esca
   symlinkSync(f.path('a/owner'), bin);
   await assert.rejects(f.perform(io), /Unverified/);
 });
+
+test('resumed delivery pins the object even with a branch named after the commit', async t => {
+  const f = interrupted(t);
+  await f.start('once').success();
+  f.put('fake', finish + 'git update-ref "refs/heads/$(git rev-parse HEAD)" HEAD^\n');
+  f.put('bin/git', read(f.path('bin/git')).replace('for spec do :; done',
+    'for spec do :; done\necho "$spec" > ../source'));
+  await f.start('once').success();
+  const [, next] = f.runs();
+  assert.ok(next.resumeOf && next.commit);
+  assert.equal(read(f.path('source')).trim(), next.commit + '^{commit}:refs/heads/main');
+  assert.equal(git(f.bare, 'rev-parse', 'main'), next.commit);
+  assert.equal(read(f.path('sent')), 'a\n');
+});
+
+for (const channel of ['commit message', 'filename', 'filename without trailing newline', 'question', 'question without trailing newline']) {
+  test('private input blocked in ' + channel, async t => {
+    const f = interrupted(t);
+    const input = channel.startsWith('question') ? JSON.stringify({ value: secret }) : secret;
+    provision(f, channel.endsWith('newline') ? input + '\n' : input).ready();
+    const question = JSON.stringify({ type: 'needs-decision', question: 'Проверить ' + input + '?' });
+    f.put('fake', `#!/bin/sh
+set -eu
+echo done > progress.md
+${channel.startsWith('question') ? '' : "sed -i 's/\\[ \\]/[x]/' plan.md"}
+${channel.startsWith('filename') ? 'echo note > "$(cat "$TMPDIR/combined-base/input")"' : ''}
+git add .
+git commit -q ${channel === 'commit message' ? '-F "$TMPDIR/combined-base/input"' : '-m done'}
+${channel.startsWith('question') ? "echo '" + question + "' >> \"$AUTOPILOT_STEP_REPORT\"" : ''}
+`);
+    await f.start('once').success();
+    const [run] = f.runs();
+    assert.ok(!JSON.stringify(f.state()).includes(secret));
+    assert.ok(run.blocker);
+    assert.equal(git(f.bare, 'rev-parse', 'main'), f.head);
+    assert.equal(git(f.path('a'), 'rev-parse', 'HEAD'), f.head);
+    assert.ok(!existsSync(f.path('sent')));
+  });
+}
+
+for (const mode of ['exclusive task', 'release request']) {
+  test('no early checkpoint during ' + mode, async t => {
+    const f = fixture(t, ['a'], { iterationTimeoutMinutes: 0.075 });
+    const exclusive = mode === 'exclusive task';
+    f.put('a/plan.md', '### Task 1: Work\n- [ ] first\n- [ ] ' + (exclusive ? 'systemctl' : 'second') + '\n');
+    git(f.path('a'), 'commit', '-qam', 'two steps');
+    f.put('a/local', 'local');
+    f.put('fake', `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+${exclusive ? 'test -z "${AUTOPILOT_CHECKPOINT_AT:-}" || touch "$d/offered"' : 'touch "$TMPDIR/release-request"'}
+echo '{"type":"start","step":1,"text":"Проверяю файлы"}' >> "$AUTOPILOT_STEP_REPORT"
+sleep 3.75
+echo '{"type":"done","step":1,"text":"Файлы проверены"}' >> "$AUTOPILOT_STEP_REPORT"
+exec sleep 30
+`);
+    await f.start('once').success();
+    const [r] = f.runs();
+    assert.equal(r.taskProgress.completed, 1);
+    assert.equal(r.result, 'timeout');
+    assert.ok(!r.checkpoint && !existsSync(f.path('offered')));
+    if (!exclusive) assert.equal(r.blocker, 'unknown');
+  });
+}
+
+for (const kind of ['auth', 'limit']) {
+  test('resumed task keeps its checkpoint and budget on ' + kind, async t => {
+    const f = interrupted(t, '', { [kind + 'Patterns']: ['REFUSAL'] });
+    await f.start('once').success();
+    f.put('fake', '#!/bin/sh\necho REFUSAL\nexit 1\n');
+    await f.start('once').success();
+    const [prior, refused] = f.runs();
+    assert.equal(refused.result, kind);
+    assert.equal(refused.resumeOf, prior.runId);
+    assert.deepEqual(f.state().blocks, {});
+    assert.equal(f.state().plans[prior.planId].attempts[prior.taskId], 1);
+    assert.equal(f.state().plans[prior.planId].status, 'idle');
+    assert.equal(f.state().plans[prior.planId].resumeOf, refused.runId);
+    assert.ok(refused.checkpoint);
+    assert.equal(read(join(refused.reports.checkout, 'draft')), 'draft\n');
+    assert.equal(git(f.bare, 'rev-parse', 'main'), f.head);
+  });
+}
+
+test('failed exit after release request cannot reopen the task or erase the request', async t => {
+  const f = interrupted(t);
+  f.put('fake', '#!/bin/sh\ntouch "$TMPDIR/release-request"\nexit 1\n');
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(run.result, 'error');
+  assert.equal(run.blocker, 'unknown');
+  assert.ok(existsSync(join(run.tmpDir, 'release-request')));
+  await f.start('once').success();
+  assert.equal(f.runs().length, 1);
+});
+
+test('checkpoint preserves a port reserved by the task scope', async t => {
+  const f = fixture(t, ['a'], { iterationTimeoutMinutes: 0.015, retryMinutes: 0 });
+  f.put('a/plan.md', '### Task 1: Work\n<!-- workload: light -->\n- [ ] check 127.0.0.1:8123\n');
+  git(f.path('a'), 'commit', '-qam', 'port');
+  f.put('a/local', 'local');
+  f.put('fake', '#!/bin/sh\necho partial >> progress.md\necho staged > staged\ngit add staged\necho draft > draft\nexec sleep 30\n');
+  await f.start('once').success();
+  const [first] = f.runs();
+  assert.ok(first.locks.resources.includes('port:8123'));
+  assert.ok(first.checkpoint);
+  f.put('fake', finish);
+  await f.start('once').success();
+  const [, next] = f.runs();
+  assert.equal(next.resumeOf, first.runId);
+  assert.deepEqual(next.locks, first.locks);
+  assert.equal(read(f.path('a/progress.md')), 'partial\nfinished\n');
+});
+
+for (const mode of ['ambiguous name', 'lost reply', 'different tips', 'diverged before start']) {
+  test('first operator delivery protects against ' + mode, async t => {
+    const f = interrupted(t);
+    provision(f).ready();
+    const repo = f.path('a');
+    if (mode === 'different tips' || mode === 'diverged before start') {
+      git(repo, 'clone', '-q', '--bare', '.', f.path('read.git'));
+      git(repo, 'config', 'remote.origin.pushurl', f.bare);
+      git(repo, 'config', 'remote.origin.url', f.path('read.git'));
+      if (mode === 'diverged before start') {
+        const other = git(repo, 'commit-tree', 'HEAD^{tree}', '-m', 'unknown');
+        git(f.path('read.git'), 'fetch', '-q', repo, other);
+        git(f.path('read.git'), 'update-ref', 'refs/heads/main', other);
+      }
+    }
+    const script = read(f.path('bin/git')).replace('for spec do :; done',
+      'for spec do :; done\necho "$spec" >> ../source');
+    f.put('bin/git', mode === 'lost reply' ? script.replace('exec /usr/bin/git -C', 'exit 128\nexec /usr/bin/git -C') : script);
+    f.put('fake', `#!/bin/sh
+set -eu
+touch "$(dirname "$0")/called"
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo done > progress.md
+git add .
+git commit -qm completed
+${mode === 'ambiguous name' ? 'git update-ref "refs/heads/$(git rev-parse HEAD)" HEAD^' : ''}
+`);
+    await f.start('once').success();
+    const [run] = f.runs();
+    if (mode === 'diverged before start') {
+      assert.ok(!existsSync(f.path('called')) && !existsSync(f.path('sent')));
+      assert.equal(run.blocker, 'upstream');
+      return;
+    }
+    assert.ok(run.reports.operator && run.commit && !run.resumeOf);
+    assert.equal(read(f.path('sent')), 'a\n');
+    if (mode === 'lost reply') assert.equal(run.blocker, 'unknown');
+    if (mode === 'different tips') assert.equal(run.blocker, 'upstream');
+    if (mode === 'ambiguous name') {
+      assert.equal(read(f.path('source')).trim(), run.commit + '^{commit}:refs/heads/main');
+      assert.equal(run.pushStatus, 'sent');
+    }
+    assert.equal(git(f.bare, 'rev-parse', 'main'), mode === 'lost reply' ? f.head : run.commit);
+  });
+}
+
+for (const mode of ['invalid path', 'short value']) {
+  test('operator material never appears in diagnostics or journal for ' + mode, async t => {
+    const f = interrupted(t);
+    const value = mode === 'invalid path' ? secret : 'X7-abc';
+    provision(f, value).ready();
+    f.put('fake', `#!/bin/sh
+set -eu
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo done > progress.md
+value=$(cat "$TMPDIR/combined-base/input")
+${mode === 'invalid path' ? 'ln -s plan.md "$value"' : 'echo "details: $value" >> progress.md'}
+git add .
+git commit -qm completed
+`);
+    await f.start('once').success();
+    const [r] = f.runs();
+    assert.ok(!JSON.stringify(f.state()).includes(value));
+    assert.ok(r.blocker);
+    assert.equal(git(f.bare, 'rev-parse', 'main'), f.head);
+    assert.equal(git(f.path('a'), 'rev-parse', 'HEAD'), f.head);
+    assert.ok(!existsSync(f.path('sent')));
+  });
+}

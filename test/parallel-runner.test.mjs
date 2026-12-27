@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
@@ -1421,4 +1421,116 @@ test('33bafb1 → 6d664d6 stops before fc877c5, another repository finishes', as
   assert.equal(a.process, null);
   assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.head);
   assert.equal(b.pushStatus, 'sent');
+});
+
+async function checkpointPanel(t) {
+  const f = panelFixture(t, ['panel'], { retryMinutes: 0 });
+  const sha = value => createHash('sha256').update(value).digest('hex');
+  const material = 'operator-only-test-material';
+  const grant = { planPath: 'plan.md', taskId: 'Task 1', planHash: sha(read(f.path('panel/plan.md'))),
+    files: { 'combined-base/input': sha(material) } };
+  f.cfg.projects[0].recoveryChecks = [grant];
+  f.put('config.json', JSON.stringify(f.cfg));
+  const folder = join(f.cfg.stateDir, 'workers/operator', f.state().queue[0], 'Task_1');
+  mkdirSync(join(folder, 'combined-base'), { recursive: true, mode: 0o700 });
+  writeFileSync(join(folder, 'combined-base/input'), material, { mode: 0o600 });
+  writeFileSync(join(folder, 'operator-ready'), '', { mode: 0o600 });
+  const script = read(f.path('fake'));
+  f.put('fake', `#!/bin/sh
+set -eu
+test -s "$TMPDIR/combined-base/input"
+echo partial > web/server.mjs
+echo '{"type":"checkpoint"}' >> "$AUTOPILOT_STEP_REPORT"
+`);
+  await f.start('once').success();
+  const [first] = f.runs();
+  assert.equal(first.profile.kind, 'panel');
+  assert.ok(first.reports.operator && first.checkpoint);
+  assert.equal(first.reports.checkout, first.profile.worktree);
+  assert.equal(read(f.path('panel/web/server.mjs')), 'original\n');
+  return { f, first, folder, script };
+}
+
+test('limited panel keeps operator inputs and path restrictions over a checkpoint', async t => {
+  const { f, first, folder, script } = await checkpointPanel(t);
+  f.put('fake', script.replace('echo changed > web/server.mjs',
+    'test -s "$TMPDIR/combined-base/input" && grep -q partial web/server.mjs || exit 1\n  echo changed > web/server.mjs'));
+  await f.start('once').success();
+  const [, next] = f.runs();
+  assert.equal(next.resumeOf, first.runId);
+  assert.deepEqual(next.profile, first.profile);
+  assert.deepEqual(next.profile.paths, ['web/server.mjs']);
+  assert.equal(f.state().plans[first.planId].status, 'done');
+  assert.equal(read(f.path('panel/web/server.mjs')), 'changed\n');
+  assert.equal(f.g('show', ':other'), 'staged');
+  assert.equal(read(f.path('panel/other')), 'unstaged\n');
+  assert.ok(!existsSync(folder) && !existsSync(first.reports.checkout));
+});
+
+test('limited panel blocks a damaged checkpoint without a reservation loop', async t => {
+  const { f, first, folder } = await checkpointPanel(t);
+  const draft = join(first.reports.checkout, 'web/server.mjs');
+  linkSync(draft, f.path('evidence/linked'));
+  f.put('fake', '#!/bin/sh\ntouch "$(dirname "$0")/called"\n');
+  const attempt = f.start('once');
+  await f.wait(() => f.runs().length === 2);
+  await attempt.success();
+  const [, next] = f.runs();
+  assert.equal(f.state().blocks[first.planId], next.runId);
+  assert.ok(!next.process && !existsSync(f.path('called')));
+  assert.equal(read(draft), 'partial\n');
+  assert.equal(read(f.path('panel/web/server.mjs')), 'original\n');
+  assert.ok(existsSync(folder) && existsSync(join(f.cfg.stateDir, 'workers/resume', first.runId + '.json')));
+});
+
+test('limited panel never integrates a commit after a crash before process registration', async t => {
+  const { f, first, folder } = await checkpointPanel(t);
+  f.put('fake', '#!/bin/sh\ntouch "$(dirname "$0")/started"\nexec sleep 30\n');
+  const worker = f.start('once');
+  await f.wait(() => existsSync(f.path('started')));
+  worker.child.kill('SIGKILL');
+  assert.equal(await worker.exit, 'SIGKILL');
+  const [, run] = f.runs();
+  process.kill(run.process.pid, 'SIGKILL');
+  // Model the durable snapshot between preparing the inputs and recording
+  // a PID. A commit appearing while the dispatcher is down has no owner.
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => { s.runs[run.runId].process = null; });
+  const dir = first.reports.checkout;
+  const plan = read(join(dir, 'plan.md'));
+  writeFileSync(join(dir, 'plan.md'), plan.replace('[ ]', '[x]'));
+  writeFileSync(join(dir, 'progress.md'), 'unverified\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-qm', 'unknown');
+  const unknown = git(dir, 'rev-parse', 'HEAD');
+  await f.start('once').success();
+  assert.equal(f.g('rev-parse', 'HEAD'), f.base);
+  assert.equal(f.g('show', ':other'), 'staged');
+  assert.equal(read(f.path('panel/other')), 'unstaged\n');
+  assert.equal(git(dir, 'rev-parse', 'HEAD'), unknown);
+  assert.equal(f.state().blocks[run.planId], run.runId);
+  assert.ok(existsSync(folder));
+});
+
+test('dispatcher accounts for all Codex turns across long output and ignores stderr', async t => {
+  for (const complete of [true, false]) {
+    const f = fixture(t, ['a'], { executor: 'codex', codexOnly: true, accounts: [{ name: 'local', kind: 'codex' }] });
+    f.cfg.accounts[0].codexHome = f.path('home');
+    mkdirSync(f.path('home/sessions'), { recursive: true });
+    f.put('home/sessions/usage.jsonl', JSON.stringify({ timestamp: new Date().toISOString(),
+      type: 'token_count', rate_limits: { primary: { window_minutes: 10080, used_percent: 11 } } }));
+    f.put('config.json', JSON.stringify(f.cfg));
+    f.put('fake', `#!/usr/bin/env node
+const turn = n => JSON.stringify({ type: 'turn.completed', usage: n ? { input_tokens:n, output_tokens:1, cached_input_tokens:0 } : undefined });
+console.log(turn(${complete ? 10 : 0}));
+console.log('x'.repeat(80000));
+console.error(turn(99));
+console.log(turn(4));
+`);
+    await f.start('once').success();
+    const [run] = f.runs();
+    assert.equal(run.executor, 'codex');
+    const row = JSON.parse(read(join(f.cfg.logDir, 'runs.jsonl')));
+    assert.equal(row.runId, run.runId);
+    assert.deepEqual(row.tokens, complete ? { input: 14, output: 2, cacheRead: 0, cacheWrite: null } : null);
+  }
 });

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { PNG } from 'pngjs';
 import { pairBench } from './fixtures/panel-pair.mjs';
 import { recordAssignment, updateRun, updateWorkerState } from '../lib/worker-state.mjs';
+import { withStateLock } from '../lib/state-files.mjs';
 import { openChatStore } from '../web/chat.mjs';
 import { listAccounts } from '../lib/accounts.mjs';
 import assert from 'node:assert/strict';
@@ -95,7 +96,7 @@ test('one manifest covers both services, owner edits, the previous copy and the 
 const json = file => JSON.parse(read(file));
 const query = scope => '?' + new URLSearchParams(scope);
 
-async function bench(t) {
+async function bench(t, { reconcileFirst = false } = {}) {
   const release = await api();
   const { cfg, path, state, config, dir, planId, revision, before, io, starts, advance, inspect, request } =
     await pairBench(t, release);
@@ -105,17 +106,32 @@ async function bench(t) {
   const store = () => openChatStore({ cfg, dir: path('state/web'), currentAccount: () => listAccounts(cfg)[0] });
   const message = { ...scope, version: chatId, requestId: randomUUID(), text: 'Учебное поручение', mode: 'execute' };
   const queue = store().queue;
-  const sent = queue.enqueue(message);
-  let deliveries = 0;
-  // Simulate only the executor. Real queue code reserves the ID and
-  // reconciles the persisted reply after the chat process is gone.
-  queue.dispatch((chat, row) => id => {
-    deliveries++;
-    const entries = [{ role: 'user', text: row.text, requestId: row.requestId }, { role: 'assistant', text: 'Готово' }];
-    writeFileSync(join(chat.dir, 'history.jsonl'), entries.map(entry => JSON.stringify({ ...entry, runId: id })).join('\n') + '\n');
-  }, () => {});
-  queue.finish(queue.list(scope)[0].runId);
-  assert.equal(queue.state(scope).receipts[0].status, 'completed');
+  let deliveries = 0, launchedId;
+  // Match the server's lock order. Publish the synthetic answer and capture
+  // the actual run before another dispatcher can reconcile it.
+  const sent = withStateLock(cfg.stateDir, () => {
+    const receipt = queue.enqueue(message);
+    queue.dispatch((chat, row) => id => {
+      deliveries++;
+      launchedId = id;
+      const entries = [{ role: 'user', text: row.text, requestId: row.requestId }, { role: 'assistant', text: 'Готово' }];
+      writeFileSync(join(chat.dir, 'history.jsonl'), entries.map(entry => JSON.stringify({ ...entry, runId: id })).join('\n') + '\n');
+    }, () => {});
+    assert.ok(launchedId);
+    assert.equal(queue.list(scope)[0].runId, launchedId);
+    return receipt;
+  });
+  if (reconcileFirst) {
+    // A server tick can reconcile the reply before the executor reports its exit.
+    withStateLock(cfg.stateDir, () => store().queue.dispatch(() => () => { deliveries++; }, () => {}));
+    assert.equal(queue.state(scope).receipts[0].status, 'completed');
+  }
+  queue.finish(launchedId);
+  const { receipts } = queue.state(scope);
+  assert.equal(receipts.length, 1);
+  assert.equal(receipts[0].runId, launchedId);
+  assert.equal(receipts[0].status, 'completed');
+  assert.equal(deliveries, 1);
   function preserved(folder) {
     assert.equal(read(join(dir, folder, 'config.json')), read(config));
     assert.deepEqual(json(join(dir, folder, 'workers/state.json')).queue, before.queue);
@@ -193,7 +209,7 @@ test('drains tasks and chats, probes the correct run, preserves links and upload
 });
 
 test('failure between service starts restores the guarded pair once and preserves receipts', async t => {
-  const b = await bench(t);
+  const b = await bench(t, { reconcileFirst: true });
   b.io.partial = true;
   const returned = await b.advance();
   assert.equal(returned.phase, 'rolled-back', returned.rollbackReason ?? returned.reason);

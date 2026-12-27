@@ -28,7 +28,10 @@ async function fixture(t, { empty = false, archive = 'Архив' } = {}) {
   const other = empty ? null : put(projects[1], 'archive', 'Опись');
   const cfg = { projectDir: root, planPath: 'plans/main.md', ...main, projects, stateDir, autopilotDir: root,
     logDir: join(root, 'logs') };
-  const server = await startServer(cfg, { port: 0, limitsFetch: () => assert.fail('Unexpected usage request') });
+  // Keep the CPU archive in one minute while comparing the entire state directory.
+  const metricsTime = Date.now();
+  const server = await startServer(cfg, { port: 0, metricsOptions: { wallNow: () => metricsTime },
+    limitsFetch: () => assert.fail('Unexpected usage request') });
   t.after(() => server.close());
   const { origin, authorization } = await caddy(t, { root, base: 'http://127.0.0.1:' + server.port });
   const url = origin + '/pult/';
