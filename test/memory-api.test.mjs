@@ -430,6 +430,11 @@ test('owner note filters, policy, source scope, protected operations and stale w
   await change({ id, action: 'confirm' }, 404);
   await change({ id, action: 'note-edit', text: 'Решили удалить таблицы' }, 400);
   await change({ id, action: 'note-edit', text: 'База данных: пароль 123' }, 400);
+  for (const text of ['База данных: SQLite, не запоминай', 'База данных: OTP 1234', 'База данных: PIN-код 1234', 'База данных: принято решение перейти на PostgreSQL',
+    'База данных: SQLite, давай перейдём на PostgreSQL',
+    'База данных: SQLite, стоит перейти на PostgreSQL',
+    'База данных: SQLite, лучше заменить на PostgreSQL',
+    'База данных: SQLite, требуется перейти на PostgreSQL', 'База данных: SQLite, сделай резервную копию']) await change({ id, action: 'note-edit', text }, 400);
   await change({ id, action: 'note-edit', text: 'База данных: MariaDB', source }, 400);
   await change({ id, action: 'note-edit', text: 'База данных: MariaDB' });
   assert.equal((await request('', undefined, query)).cards.length, 0);
@@ -443,8 +448,16 @@ test('owner note filters, policy, source scope, protected operations and stale w
   const list = await request('', undefined, { projectId: b.projectId, scope: 'global', include: 'all' });
   assert.equal(list.cards[0].text, 'Отвечай кратко');
   for (const value of [scope.projectId, scope.chatId, source.version]) assert.ok(!JSON.stringify(list).includes(value));
+  const address = { projectId: b.projectId, scope: 'global' };
+  const backup = await request('/export', undefined, address);
+  for (const value of [scope.projectId, scope.chatId, source.version]) assert.ok(!JSON.stringify(backup).includes(value));
+  const removed = await request('', { action: 'note-delete', id: list.cards[0].id, version: list.version }, address);
+  await request('/restore', { backup: { ...backup, seal: 'invalid' }, version: removed.version }, address, 400);
+  await request('/restore', { backup, version: removed.version }, address);
+  assert.deepEqual(global.backup().automatic.notes[0].sources, [source]);
   const general = await request('', undefined, { projectId: 'general', scope: 'global', include: 'all' });
-  assert.deepEqual(general, list);
+  assert.deepEqual(general.cards, list.cards);
+  assert.equal(general.version, global.backup().version);
   await request('', { action: 'create', source: { kind: 'document', path: 'README.md' } },
     { projectId: 'general', scope: 'global' }, 404);
   await request('', undefined, { projectId: 'general', scope: 'project', include: 'all' }, 404);

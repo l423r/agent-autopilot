@@ -1,0 +1,362 @@
+--- runner.py ---
+import sys,os,subprocess,re,time
+from pathlib import Path
+d=Path(os.environ['D'])
+key=os.environ['key']
+assert re.fullmatch('[a-z0-9-]+',key)
+base=d/('data-'+key)
+os.umask(0)
+base.mkdir(mode=0o1777)
+os.umask(0o077)
+cg=Path('/sys/fs/cgroup')/('pult-test-'+str(os.getpid()))
+cg.mkdir()
+def setval(key,val): (cg/key).write_text(str(val))
+def enter():setval('cgroup.procs',os.getpid())
+try:
+ setval('memory.max',3758096384)
+ setval('memory.high',3221225472)
+ setval('memory.swap.max',0)
+ setval('memory.oom.group',1)
+ p=subprocess.Popen(sys.argv[1:],preexec_fn=enter)
+ with (d/(key+'.rss')).open('x') as out:
+  print('UTC cgroupBytes TAPBytes SpecBytes maxRSSKiB pid process testFile',file=out)
+  while p.poll() is None:
+   top=(0,'-','-','-')
+   for pid in (cg/'cgroup.procs').read_text().split():
+    try:
+     proc=Path('/proc')/pid
+     rss=int((proc/'statm').read_text().split()[1])*4
+     args=(proc/'cmdline').read_bytes().split(b'\0')
+     name=next((x.split(b'/')[-1].decode() for x in args if re.fullmatch(rb'(?:.*/)?[a-zA-Z0-9.-]+\.test\.mjs',x)),'-')
+     top=max(top,(rss,pid,(proc/'comm').read_text().strip(),name))
+     if pid==str(p.pid):spec=proc/'root/tmp/progress.spec'
+    except OSError:pass
+   try:size=spec.stat().st_size
+   except (NameError,OSError):size=0
+   print(time.strftime('%H:%M:%S',time.gmtime()),(cg/'memory.current').read_text().strip(),os.fstat(1).st_size,size,*top,file=out,flush=True)
+   time.sleep(2)
+  print('peak bytes',(cg/'memory.peak').read_text().strip(),(cg/'memory.events').read_text(),file=out)
+ sys.exit(p.returncode if p.returncode>=0 else 128-p.returncode)
+finally:
+ for i in range(50):
+  try:cg.rmdir();break
+  except OSError:time.sleep(.1)
+--- go ---
+set -u
+export D=$TMPDIR
+for i in {1..90}; do test -e "$D/operator-ready" && break; sleep 1; done
+(cd "$D" && sha256sum -c deb-hashes) || exit 2
+test -f "$D/operator-ready" && test ! -s "$D/operator-ready" && test ! -L "$D/operator-ready" && test "$(stat -c %a "$D/operator-ready")" = 600 || exit 3
+test "$AUTOPILOT_TEST_PROGRESS_DIR" = "$D" || exit 4
+test ! -e "$D/$1.out" || exit 5
+export key=$1
+file="$D/$1.out"
+shift
+umask 077
+python3 "$D/runner.py" unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash "$D/inside" "$@" > "$file" 2>&1
+rc=$?
+date -u >> "$file"
+echo exit=$rc >> "$file"
+tail -10 "$file" |cut -c1-160
+exit "$rc"
+--- inside ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$D/x11/usr:/usr" /usr
+exec 8<"$PWD"
+exec 9<"$D"
+mount --bind "$D/data-$key" /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+mkdir -m 700 "$D"
+mount --no-canonicalize --bind /proc/self/fd/9 "$D"
+exec 9<&-
+for x in panel-base nightly-base combined-base; do
+ mount --bind "$D/$x" "$D/$x"
+ mount -o remount,bind,ro "$D/$x"
+done
+cp -a "$D/panel-base" /var/tmp/panel-base
+install -m 600 "$D/panel-base.json" /var/tmp/panel-base.json
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin \
+ PANEL_BASE_TEST=1 PANEL_BASE_DIR="$D/panel-base" NIGHTLY_BASE_DIR="$D/nightly-base" RUN_CHAT_BASE_DIR="$D/nightly-base" WORKER_HISTORY_BASE_DIR="$D/nightly-base" RESULT_ACCEPTANCE_BASE_DIR="$D/nightly-base" COMBINED_BASE_DIR="$D/combined-base" \
+ D="$D" AUTOPILOT_TEST_PROGRESS_DIR="$AUTOPILOT_TEST_PROGRESS_DIR" AUTOPILOT_TEST_PROGRESS_REPORTER="$AUTOPILOT_TEST_PROGRESS_REPORTER" AUTOPILOT_RUN_ID="$AUTOPILOT_RUN_ID" \
+ setsid -w taskset -c 0-1 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp -noreset' bash "$D/do" "$@"
+--- do ---
+set -euo pipefail
+date -u
+git rev-parse HEAD
+git status --porcelain --untracked-files=normal
+git diff HEAD -- lib web test scripts | sha256sum
+git diff HEAD --name-only -z -- lib web test scripts | xargs -0 -r sha256sum
+echo 'Linux, private PID+IPC+mount+network, Xvfb -noreset, isolated HOME, TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file umask 022'
+ip -br addr
+ip route
+test -z "$(ip route show default)"
+xdpyinfo | grep dimensions
+xdotool version
+xsetroot -solid navy
+chromium --version
+node -v
+npm -v
+git --version
+caddy version
+nproc
+stat -c "private %a %n" /var/tmp
+test "$(stat -c %a /var/tmp)" = 1777
+setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs test -x /var/tmp
+for x in openbox xprop dbus-daemon Xvfb x11vnc; do command -v "$x"; done
+echo "private cgroup memory.max=3758096384 memory.high=3221225472 swap.max=0, disk /var/tmp, CPU 0-1"
+(cd "$D"; sha256sum runner.py go inside do probe node-test-progress.mjs debs/*.deb panel-base.json)
+git ls-files -z -- lib web test scripts systemd package.json package-lock.json autopilot.mjs claude-settings.json '*.md' ':!docs' | sort -z | xargs -0 sha256sum | sha256sum
+find node_modules -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
+sha256sum web/index.html web/server.mjs scripts/trio-release.mjs scripts/trio-mount.py package-lock.json
+test "$(stat -c %a /var/tmp/panel-base)" = 700
+test "$(stat -c %a /var/tmp/panel-base.json)" = 600
+diff -qr /var/tmp/panel-base "$D/panel-base"
+cmp /var/tmp/panel-base.json "$D/panel-base.json"
+echo 'PANEL_BASE_TEST=1, PANEL_BASE_DIR=$D/panel-base, NIGHTLY_BASE_DIR=RUN_CHAT_BASE_DIR=WORKER_HISTORY_BASE_DIR=RESULT_ACCEPTANCE_BASE_DIR=$D/nightly-base, COMBINED_BASE_DIR=$D/combined-base'
+node --input-type=module < "$D/probe"
+git ls-files --others --exclude-standard -- scripts test | xargs -r sha256sum
+sha256sum lib/report-events.mjs web/reports.mjs
+kind=$1
+shift
+export AUTOPILOT_TEST_KIND=$kind
+report=(--test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/tmp/progress.spec)
+case "$kind" in
+ cli) echo "TZ=UTC node $*"; TZ=UTC node "$@" ;;
+ ready) echo "verified" ;;
+ full) echo 'AUTOPILOT_TEST_KIND=full TMPDIR=/var/tmp TZ=UTC npm test -- --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/tmp/progress.spec'
+ TMPDIR=/var/tmp TZ=UTC npm test -- "${report[@]}" ;;
+ targeted) key=$(basename "$(findmnt -no FSROOT /var/tmp)")
+ mkdir -p "$D/screens-$key"
+ export MEMORY_UI_SCREENS="$D/screens-$key"
+ echo 'MEMORY_UI_SCREENS=$D/screens-$key'
+ printf 'AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-concurrency=1 '; printf ' %q' "${report[@]}" "$@"; echo
+ TZ=UTC node --test --test-concurrency=1 "${report[@]}" "$@" ;;
+esac
+--- probe ---
+import {mkdtempSync,readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {fileHashes,digest} from './scripts/git-isolation-release.mjs'
+for (const name of ['panel-update','nightly','run-chat','worker-history','result-acceptance','combined','panel-only']){
+ const api=await import('./scripts/'+name+'-release.mjs')
+ const old=api.previousFixture(mkdtempSync('/var/tmp/sample-'))
+ const m=api.manifest()
+ const pin=name==='panel-update'?m.installed:m.previous
+ assert(old.fixture!==true && old.hash===pin && digest(old.path)===pin,name)
+ if(name==='panel-update'){
+  const inv=JSON.parse(readFileSync('/var/tmp/panel-base.json'))
+  assert.equal(inv.hash,old.hash)
+  assert.deepEqual(inv.files,fileHashes(old.path))
+ }
+ console.log(name,old.hash,Object.keys(fileHashes(old.path)).length,'verified',m.version)
+}
+--- repeat ---
+set -eu
+export D=$TMPDIR
+pattern=$(python3 - "$@" <<'PY'
+import os,re,sys
+from pathlib import Path
+d=Path(os.environ['D'])
+names=[name for arg in sys.argv[2:] for name in re.findall('^not ok [0-9]+ - (.+)$',(d/(arg+'.out')).read_text(),re.M)]
+assert names
+print('^('+'|'.join(map(re.escape,dict.fromkeys(names)))+')$')
+PY
+)
+files=$(for name in "${@:2}";do grep 'location: ' "$D/$name.out";done | sed -E "s#.*(/test/[^:]+):[0-9]+:.*#\1#" | cut -c2- |sort -u)
+exec setsid -w bash "$D/go" "$1" targeted --test-name-pattern="$pattern" $files
+--- groups ---
+set -eu
+export D=$TMPDIR
+check() {
+ name=$1
+ shift
+ echo "START $name"
+ bash "$D/go" "$prefix-$name" targeted "$@"
+}
+prefix=$1
+shift
+for group in "$@"; do
+ case "$group" in
+ store) check store test/memory-store.test.mjs test/memory-import.test.mjs test/memory-budget.test.mjs ;;
+ api) check api test/memory-api.test.mjs test/control-access.test.mjs ;;
+ extract) check extract test/chat-compaction.test.mjs test/memory-extraction.test.mjs ;;
+ discuss) check discuss test/chat-discussion.test.mjs test/run-chat.test.mjs test/memory-context.test.mjs ;;
+ actions) check actions test/memory-actions.test.mjs test/memory-api.test.mjs test/memory-context.test.mjs ;;
+ reports) check reports test/web-reports.test.mjs test/web-reports-flow.test.mjs ;;
+ stand) check stand test/memory-chat-e2e.test.mjs ;;
+ ui) check ui test/memory-ui.test.mjs ;;
+ adjacent) check adjacent test/chat-steer-api.test.mjs test/chat-queue-runner.test.mjs test/chat-branch.test.mjs test/chat-continue.test.mjs test/chat-trash.test.mjs test/report-events.test.mjs test/report-pdf.test.mjs ;;
+ visual) check visual test/trio-visual.test.mjs ;;
+ *) exit 5 ;;
+ esac
+done
+--- verify.py ---
+from collections import Counter
+import json,re,hashlib,sys,subprocess
+from pathlib import Path
+d=Path(__file__).parent
+e=Path('docs/evidence')
+def git(*args):return subprocess.check_output(['git',*args])
+def sha(b):return hashlib.sha256(b).hexdigest()
+def history(name):
+ data=(e/name).read_text()
+ if data.startswith('"'): data=''.join(map(json.loads,data.splitlines()))
+ return names(data)
+def names(data):return Counter(re.findall('^ *ok [0-9]+ - (.+)$',data,re.M))
+baseline=history('2026-12-27-chat-always-task3/complete.log')
+conditional=history('2026-12-25-panel-only-task2/legacy.log')
+assert baseline.total()==2589 and conditional.total()==11 and conditional<=baseline
+new=Counter()
+for line in git('diff','-U0','c98f293','--','test').decode().splitlines():
+ if not re.search(r'^[+-].*\btest\(',line):continue
+ direct=re.match(r"^\+test\('([^']+)',",line)
+ if direct:new[direct[1]]+=1
+ elif line.startswith("+for (const dirty of [true, false]) test('1400ad1 error keeps the journal private across restart, dirty=' + dirty,"):
+  new.update(['1400ad1 error keeps the journal private across restart, dirty='+value for value in ('true','false')])
+ elif line.startswith("+for (const phase of ['before', 'after']) test('dispatcher dies ' + phase + ' private journal publication',"):
+  new.update(['dispatcher dies '+value+' private journal publication' for value in ('before','after')])
+ elif line.startswith("+  test('Гонка ПК и телефона ' + run,"):new.update('Гонка ПК и телефона '+str(i) for i in [1,2,3])
+ elif line.startswith("+  test('Память в браузере · ' + width + ' px',"):new.update('Память в браузере · '+str(w)+' px' for w in [1440,390,360])
+ else:raise ValueError(line)
+assert not new & baseline
+expected=baseline+new
+diff=sha(git('diff','HEAD','--','lib','web','test','scripts'))
+print('HEAD',git('rev-parse','HEAD').decode().strip(),'diff lib web test scripts',diff)
+print('baseline',baseline.total(),'conditional',conditional.total(),'added',new.total(),'required',expected.total())
+def inputs(data):
+ return re.findall('^(?:[a-f0-9]{64}  .+|.+ verified [a-f0-9]{64}|Linux, .+|PANEL_BASE_TEST=1,.+)$',data,re.M)
+reference=None
+for key in sys.argv[1:]:
+ data=(d/(key+'.out')).read_text()
+ rss=(d/(key+'.rss')).read_text()
+ actual=names(data)
+ if not reference:reference=inputs(data)
+ assert reference==inputs(data),key
+ assert diff+'  -' in data and len(re.findall(' verified [0-9a-f]{64}',data))==7
+ print(key,'executed',actual.total(),'raw SHA256',sha(data.encode()))
+ assert data.endswith('exit=0\n') and data.count('\nTAP version 13\n')==1
+ assert re.findall('^# (?:tests|pass|fail|cancelled|skipped|todo) (\\d+)$',data,re.M)==[str(actual.total())]*2+['0']*4
+ assert actual and actual<=expected and not re.search('^ *not ok ',data,re.M),(key,actual-expected)
+ assert 'oom_kill 0' in rss
+ print('exit=0, no failures, cancellations, skips or todo, peak bytes',re.search('peak bytes (\\d+)',rss)[1])
+ if key.startswith('full'):
+  assert actual==expected,(expected-actual,actual-expected)
+  for group,counts in [('conditional',conditional),('added',new)]:
+   for name in counts:print(group,actual[name],name)
+  print('All names and multiplicities match in one complete run.')
+--- save.py ---
+from pathlib import Path
+import sys,hashlib,json
+d=Path(__file__).parent
+e=Path('docs/evidence/2026-12-27-chat-memory-task5')
+e.mkdir(exist_ok=True)
+for key in sys.argv[1:]:
+ for ext,base in [('out',key),('rss',key+'-memory')]:
+  data=(d/(key+'.'+ext)).read_bytes()
+  assert b'\x00' not in data and (ext!='out' or b'\nexit=' in data[-15:])
+  parts=[bytearray()]
+  for line in data.splitlines(keepends=True):
+   row=(json.dumps(line.decode(),ensure_ascii=False)+'\n').encode()
+   assert len(row)<=1048576
+   if len(parts[-1])+len(row)>1048576: parts.append(bytearray())
+   parts[-1].extend(row)
+  assert b''.join(json.loads(line).encode() for part in parts for line in part.splitlines())==data
+  for i,part in enumerate(parts):
+   dest=e/(base+('' if len(parts)==1 else '-%02d'%(i+1))+'.log')
+   if dest.exists(): assert dest.read_bytes()==part
+   else:dest.write_bytes(part)
+   print(dest.name,len(part),hashlib.sha256(part).hexdigest())
+
+--- final-groups ---
+set -eu
+export D=$TMPDIR
+bash "$D/go" final-packages targeted test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs
+bash "$D/groups" final extract actions api stand ui store discuss reports adjacent visual
+
+--- checked-groups ---
+set -eu
+export D=$TMPDIR
+bash "$D/go" checked-packages targeted test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs
+bash "$D/groups" checked extract actions api stand ui store discuss reports adjacent visual
+
+--- verified-groups ---
+set -eu
+export D=$TMPDIR
+bash "$D/go" verified-packages targeted test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs
+bash "$D/groups" verified extract actions api stand ui store discuss reports adjacent visual
+--- candidate-groups ---
+set -eu
+export D=$TMPDIR
+bash "$D/go" candidate-packages targeted test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs
+bash "$D/groups" candidate extract actions api stand ui store discuss reports adjacent visual
+
+--- repeat-groups ---
+set -eu
+export D=$TMPDIR
+bash "$D/go" repeat-packages targeted test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs
+bash "$D/groups" repeat extract actions api stand ui store discuss reports adjacent visual
+
+--- inventory.py ---
+from collections import Counter
+import json,re,hashlib,sys,subprocess
+from pathlib import Path
+d=Path(__file__).parent
+e=Path('docs/evidence')
+def git(*args):return subprocess.check_output(['git',*args])
+def sha(b):return hashlib.sha256(b).hexdigest()
+def history(name):
+ data=(e/name).read_text()
+ if data.startswith('"'): data=''.join(map(json.loads,data.splitlines()))
+ return names(data)
+def names(data):return Counter(re.findall('^ *ok [0-9]+ - (.+)$',data,re.M))
+baseline=history('2026-12-27-chat-always-task3/complete.log')
+conditional=history('2026-12-25-panel-only-task2/legacy.log')
+assert baseline.total()==2589 and conditional.total()==11 and conditional<=baseline
+new=Counter()
+for line in git('diff','-U0','c98f293','--','test','*.test.*').decode().splitlines():
+ if not re.search(r'^[+-].*\btest\(',line):continue
+ direct=re.match(r"^\+test\('([^']+)',",line)
+ if direct:new[direct[1]]+=1
+ elif line.startswith("+for (const dirty of [true, false]) test('1400ad1 error keeps the journal private across restart, dirty=' + dirty,"):
+  new.update(['1400ad1 error keeps the journal private across restart, dirty='+value for value in ('true','false')])
+ elif line.startswith("+for (const phase of ['before', 'after']) test('dispatcher dies ' + phase + ' private journal publication',"):
+  new.update(['dispatcher dies '+value+' private journal publication' for value in ('before','after')])
+ elif line.startswith("+  test('Гонка ПК и телефона ' + run,"):new.update('Гонка ПК и телефона '+str(i) for i in [1,2,3])
+ elif line.startswith("+  test('Память в браузере · ' + width + ' px',"):new.update('Память в браузере · '+str(w)+' px' for w in [1440,390,360])
+ else:raise ValueError(line)
+assert not new & baseline
+expected=baseline+new
+diff=sha(git('diff','HEAD','--','lib','web','test','scripts'))
+print('HEAD',git('rev-parse','HEAD').decode().strip(),'diff lib web test scripts',diff)
+print('baseline',baseline.total(),'conditional',conditional.total(),'added',new.total(),'required',expected.total())
+def inputs(data):
+ return re.findall('^(?:[a-f0-9]{64}  .+|.+ verified [a-f0-9]{64}|Linux, .+|PANEL_BASE_TEST=1,.+)$',data,re.M)
+reference=None
+for key in sys.argv[1:]:
+ data=(d/(key+'.out')).read_text()
+ rss=(d/(key+'.rss')).read_text()
+ actual=names(data)
+ if not reference:reference=inputs(data)
+ assert reference==inputs(data),key
+ assert diff+'  -' in data and len(re.findall(' verified [0-9a-f]{64}',data))==7
+ print(key,'executed',actual.total(),'raw SHA256',sha(data.encode()))
+ assert data.endswith('exit=0\n') and data.count('\nTAP version 13\n')==1
+ assert re.findall('^# (?:tests|pass|fail|cancelled|skipped|todo) (\\d+)$',data,re.M)==[str(actual.total())]*2+['0']*4
+ assert actual and actual<=expected and not re.search('^ *not ok ',data,re.M),(key,actual-expected)
+ assert 'oom_kill 0' in rss
+ print('exit=0, no failures, cancellations, skips or todo, peak bytes',re.search('peak bytes (\\d+)',rss)[1])
+ if key.startswith('full'):
+  assert actual==expected,(expected-actual,actual-expected)
+  for group,counts in [('conditional',conditional),('added',new)]:
+   for name in counts:print(group,actual[name],name)
+  print('All names and multiplicities match in one complete run.')

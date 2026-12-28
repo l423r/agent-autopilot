@@ -3921,6 +3921,7 @@ function messageBubble(entry) {
     }));
   }
   if (displayedChat?.run) return n;
+  if (entry.memoryNotice) n.append(el('p', 'meta', entry.memoryNotice));
   for (const [i, match] of (entry.memoryMatches ?? []).entries()) {
     const scope = match.projectId === 'global' ? 'global' : 'project';
     const button = action((scope === 'global' ? 'Общая запись' : 'Запись проекта') + ' ' + (i + 1),
@@ -5422,7 +5423,7 @@ function updateSend() {
   const admission = draft?.queue?.admission;
   const journal = displayedChat?.run;
   const local = !journal && !files.length &&
-    /^(запомни|найди в памяти|покажи память|источник памяти|уточни в памяти|объедини в памяти|закрепи в памяти|забудь|(?:вы|в)ключи автосохранение памяти|не запоминай$)(?:[,:]?\s+|$)/iu.test(input.value.trim());
+    /^(запомни|найди в памяти|покажи память|источник памяти|уточни в памяти|объедини в памяти|закрепи в памяти|забудь|(?:вы|в)ключи автосохранение памяти|не\s+запоминай[.,:!]?$)(?:[,:]?\s+|:?$)/iu.test(input.value.trim());
   const reason = busy ? 'В этой теме уже идёт ответ.' : local ? null : journal ? admission?.discussion : admission?.execute;
   const sendLabel = journal ? 'Спросить' : 'Отправить';
   $('send-btn').setAttribute('aria-label', sendLabel);
@@ -9899,10 +9900,18 @@ function openMemory(node, project, options = {}) {
       if (filter.value === 'pinned') query.pinned = 'true';
       const areas = general ? ['global'] : ['project', 'global'];
       const [data, ...budgets] = await Promise.all([api(memoryPath('', query)),
-        ...areas.map(scope => api(memoryPath('/budget', { ...address, scope })))]);
+        ...areas.map(scope => api(memoryPath('/budget', { ...address, scope })).catch(error => {
+          if (error.status === 409) return null;
+          throw error;
+        }))]);
       if (filter.value === 'used' && data.cards) data.cards = data.cards.filter(card => used.has(card.id));
       if (revision !== request || !node.isConnected) return;
-      if (data.damaged) throw new Error('Память повреждена. Восстановите её из копии.');
+      if (data.damaged) {
+        status(message, 'Память повреждена. Восстановите её из копии.', true);
+        tools.append(action('Повторить', load),
+          action('Восстановить из копии', () => restoreMemory(address, data.version, load)));
+        return;
+      }
       status(message);
       const { version } = data;
       const refresh = () => { id = null; load(); };
@@ -9926,7 +9935,6 @@ function openMemory(node, project, options = {}) {
         } finally { button.disabled = false; }
       };
       for (const [i, area] of areas.entries()) {
-        const { used, limit, enabled, version } = budgets[i];
         const local = area === 'project';
         const label = local ? 'Проект' : 'Общие предпочтения';
         const box = el('div', 'memory-area' + (area === address.scope ? ' active' : ''));
@@ -9939,6 +9947,12 @@ function openMemory(node, project, options = {}) {
             usage.querySelector('button[aria-pressed="true"]')?.focus({ preventScroll: true });
         });
         select.setAttribute('aria-pressed', String(area === address.scope));
+        if (!budgets[i]) {
+          box.append(select, el('span', 'meta', 'Память повреждена'));
+          usage.append(box);
+          continue;
+        }
+        const { used, limit, enabled, version } = budgets[i];
         const bar = el('progress');
         bar.max = Math.max(1, limit);
         bar.value = used;
@@ -10021,7 +10035,7 @@ function openMemory(node, project, options = {}) {
           for (const [i, source] of card.sources.entries()) {
             if (i) node.append(' · ', memorySource(source, card.states[i].available));
           }
-          if (budgets[areas.indexOf(address.scope)].suggested.includes(card.id))
+          if (budgets[areas.indexOf(address.scope)]?.suggested.includes(card.id))
             node.append(el('p', 'meta', 'Источник устарел. Проверьте, нужна ли заметка.'));
           const controls = el('div', 'workspace-actions');
           controls.append(action('Исправить', () => {
@@ -10090,7 +10104,7 @@ function openMemory(node, project, options = {}) {
       if (revision === request) {
         status(message, error.message, true);
         tools.append(action('Повторить', load), action('Все карточки', () => { id = null; load(); }),
-          action('Восстановить из копии', () => restoreMemory(address, undefined, load)));
+          action('Обновить область', () => { q.value = ''; id = null; load(); }));
       }
     }
   }
@@ -10187,7 +10201,7 @@ function restoreMemory(address, version, refresh) {
     labeled('Копия JSON', file),
   ], 'Восстановить память', async () => {
     const snapshot = file.files[0];
-    if (!snapshot || snapshot.size > 17 * 1024 * 1024) throw new Error('Выберите файл копии памяти до 17 МиБ');
+    if (!snapshot || snapshot.size > 22 * 1024 * 1024) throw new Error('Выберите файл копии памяти до 22 МиБ');
     let backup;
     try { backup = JSON.parse(await snapshot.text()); }
     catch { throw new Error('Копия должна содержать JSON'); }

@@ -93,6 +93,8 @@ test('opt out before analysis, including previous exchange and a toggle during p
   const f = setup(t);
   f.turn(fact);
   f.turn('Не запоминай');
+  f.turn('База данных: MariaDB');
+  f.turn('Не запоминай:');
   f.turn('В проекте используется Redis, не запоминай');
   f.turn('Формат дат: ISO');
   const selection = f.analyze();
@@ -139,6 +141,14 @@ test('owner commands work locally in both modes, resolve ambiguity and never acc
   const notes = () => f.db().backup().automatic.notes;
   assert.equal(notes().length, 1);
   const { id } = notes()[0];
+  for (const unsafe of ['Я использую одноразовый код из СМС 1234', 'В проекте используется OTP 1234',
+    'База данных: SQLite, давай перейдём на PostgreSQL',
+    'База данных: SQLite, стоит перейти на PostgreSQL',
+    'База данных: SQLite, лучше заменить на PostgreSQL',
+    'База данных: SQLite, требуется перейти на PostgreSQL'])
+    assert.match((await f.send('Запомни: ' + unsafe)).text, /Не сохранено/);
+  await f.send('Уточни в памяти: ' + id + ' = База данных: SQLite, не запоминай');
+  assert.equal(notes()[0].text, fact);
   const found = await f.send('Найди в памяти: SQLite', { mode: 'execute' });
   assert.equal(found.memoryMatches[0].id, id);
   assert.ok((await f.send('Источник памяти: ' + id)).memoryMatches[0].id === id);
@@ -204,4 +214,70 @@ test('disabled at admission stays excluded after re-enabling, including a standa
   const analysis = extraction({ cfg: f.cfg, topic: f.scope, dir: chat.dir, author: f.author, entries,
     message: id => chat.message(id), provider: () => { throw Error('unexpected'); }, following: chat.latest() });
   assert.equal(analysis, undefined);
+});
+
+test('private model questions stay private across pages, SSE reconnect and answer submission', async t => {
+  const f = await client(t);
+  const guest = { authorization: f.proxy.guestAuthorization };
+  const runId = randomUUID();
+  const questionId = randomUUID();
+  const q = { runId, questionId, title: fact, options: ['SQLite'], status: 'open' };
+  const rows = [
+    { id: 'start', runId, role: 'user', text: 'Уточни', memoryKey: 'key', memory: { used: [{}] } },
+    { questionGroup: { ...f.scope, runId, questions: [q] } },
+    { id: 'finish', runId, role: 'assistant', privateReply: true, text: fact },
+  ];
+  writeFileSync(f.path('history.jsonl'), rows.map(row => JSON.stringify(row)).join('\n') + '\n');
+  await f.proxy.restart();
+  const base = f.proxy.url + 'api/';
+  const query = '?' + new URLSearchParams(f.scope);
+  const owner = await f.history();
+  assert.deepEqual(owner.questions, [q]);
+  assert.doesNotMatch(JSON.stringify(await f.history(guest)), /SQLite/);
+  const earlier = await fetch(base + 'history' + query + '&before=finish', { headers: guest });
+  assert.deepEqual((await earlier.json()).questions, []);
+  for (const [headers, expected] of [[guest, []], [{ authorization: f.proxy.authorization }, [q]]]) {
+    const stream = await fetch(base + 'events' + query, { headers, signal: AbortSignal.timeout(4000) });
+    const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+    let data = '';
+    try {
+      while (!data.includes('\n\n')) {
+        const { done, value } = await reader.read();
+        assert.ok(!done);
+        data += value;
+      }
+    }
+    finally { await reader.cancel(); }
+    assert.deepEqual(JSON.parse(data.split('data: ')[1].split('\n')[0]).questions, expected);
+  }
+  for (const route of ['chat/steer', 'chat']) {
+    const res = await fetch(base + route, { method: 'POST',
+      headers: { ...guest, origin: f.proxy.origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ ...f.scope, requestId: randomUUID(), answer: { questionId, optionIndex: 0 },
+        ...(route === 'chat' ? { version: owner.version } : { runId }) }) });
+    assert.doesNotMatch(await res.text(), /SQLite/);
+    assert.ok([403, 409].includes(res.status));
+  }
+  assert.deepEqual((await f.history()).questions, [q]);
+  const draft = authorization => fetch(base + 'chat/steer', { method: 'POST',
+    headers: { authorization, origin: f.proxy.origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ ...f.scope, runId, requestId: 'draft', answer: { questionId, optionIndex: 0 } }) });
+  const ownDraft = await draft(f.proxy.authorization);
+  assert.equal(ownDraft.status, 409);
+  assert.match(await ownDraft.text(), /SQLite/);
+  const retry = await draft(guest.authorization);
+  assert.doesNotMatch(await retry.text(), /SQLite/);
+});
+
+test('deleted manual decisions and their earlier versions stay out of automatic extraction', t => {
+  const f = setup(t);
+  const revised = 'База данных: PostgreSQL';
+  f.turn(fact);
+  f.turn(revised);
+  const { card: { id } } = f.change({ action: 'create', type: 'decision', topic: 'Среда', text: fact });
+  f.change({ action: 'replace', id, text: revised });
+  f.change({ action: 'confirm', id });
+  f.change({ action: 'delete', id });
+  assert.equal(f.analyze(), undefined);
+  assert.doesNotMatch(JSON.stringify(f.db().backup()), /SQLite|PostgreSQL/);
 });

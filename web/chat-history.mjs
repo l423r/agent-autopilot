@@ -1,5 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
-import { decodeDiscussion } from '../lib/memory-sources.mjs';
+import { decodeDiscussion, standaloneOptOut } from '../lib/memory-sources.mjs';
 import { digest } from '../lib/memory-store.mjs';
 
 export function questionGroup({ projectId, chatId }, runId, { itemId, start, end, questions }) {
@@ -83,11 +83,12 @@ export function chatHistory(file) {
 
   // Read through the first user message of each requested turn. Only
   // original records within the topic are actionable, never a copied prefix.
-  function questions(topic, entries) {
+  function questions(topic, entries, includePrivate = true) {
     const runs = entries && new Set(entries.map(e => e.runId).filter(Boolean));
     if (!topic || runs?.size === 0) return [];
     let latest;
     const groups = [];
+    const publicRuns = new Set();
     const answers = new Map();
     const accepted = new Set(), failed = new Set();
     for (const entry of newest(true)) {
@@ -111,9 +112,10 @@ export function chatHistory(file) {
           status: ['queued', 'pending'].includes(status) ? 'sending' : status });
       }
       if (entry.role !== 'user' || entry.kind === 'steer') continue;
+      if (!entry.memoryKey && !entry.privateReply) publicRuns.add(entry.runId);
       if (!runs || (runs.delete(entry.runId) && !runs.size)) break;
     }
-    return groups.reverse().flatMap(group => group.questions.map(q => {
+    return groups.reverse().filter(group => includePrivate || publicRuns.has(group.runId)).flatMap(group => group.questions.map(q => {
       const result = { ...q, ...answers.get(q.questionId) };
       if ((topic.archived || group.runId !== latest) && ['open', 'not_sent'].includes(result.status))
         result.status = 'stale';
@@ -138,17 +140,22 @@ export function chatHistory(file) {
   // discussion rows as well. Never materialize the entire JSONL.
   function discussionRows() {
     const rows = [];
-    let through;
+    let through, next;
     for (const row of newest()) {
       if (row.id === through) break;
       if (row.mode === 'discussion' && row.role === 'user') through ??= row.discussionThrough;
+      // A standalone refusal in another mode may fall outside the retained
+      // window. Keep its author on the preceding reply only in this view.
+      if (row.mode === 'discussion' && row.role === 'assistant' && next?.role === 'user' &&
+          standaloneOptOut(next.text)) row.optOutAuthor = next.memoryAuthor;
+      next = row;
       if (rows.length < 25 || row.mode === 'discussion') rows.push(row);
       if (rows.length === 50) break;
     }
     return { rows: rows.reverse(), through };
   }
 
-  function page(before, topic) {
+  function page(before, topic, includePrivate) {
     const entries = [];
     let more = false;
     let bytes = 0;
@@ -168,7 +175,7 @@ export function chatHistory(file) {
     if (before !== undefined) throw Object.assign(new Error('Сообщение не найдено'), { status: 404 });
     // The question records can precede the final text or follow the
     // opening message. Charge them once per turn represented on this page.
-    let items = questions(topic, entries);
+    let items = questions(topic, entries, includePrivate);
     if (items.length) {
       const sizes = new Map();
       for (const q of items)

@@ -451,13 +451,50 @@ test('automatic memory canary never appears in report results, customer data or 
   const db = memoryStore(cfg.stateDir, projectId, { owner: 'fixture', sourceState: () => ({ available: true, version: 'v1' }) });
   assert.equal(db.remember({ type: 'fact', topic: 'Среда', text: marker, source: {
     kind: 'message', chatId: randomUUID(), projectId, messageId: 'original', version: 'v1' } }, 'empty').saved, true);
-  const a = finish(main, first, { results: [{ key: 'main', text: 'Фото' }, { key: 'hidden', text: marker }],
+  const old = 'База данных: SQLite';
+  const removed = 'База данных: PostgreSQL';
+  const saved = db.remember({ type: 'fact', topic: 'база данных', text: old, source: {
+    kind: 'message', chatId: randomUUID(), projectId, messageId: 'old', version: 'v1' } }, db.backup().version);
+  const edited = db.change({ action: 'note-edit', id: saved.id, text: removed, version: saved.version });
+  const deleted = db.change({ action: 'note-delete', id: saved.id, version: edited.version });
+  const manual = 'База данных: MariaDB';
+  const proposal = db.change({ action: 'create', type: 'decision', topic: 'Среда', text: manual, version: deleted.version });
+  const confirmed = db.change({ action: 'confirm', id: proposal.card.id, version: proposal.version });
+  db.change({ action: 'delete', id: proposal.card.id, version: confirmed.version });
+  const a = finish(main, first, { results: [{ key: 'main', text: 'Фото' }, { key: 'hidden', text: marker },
+    { key: 'old', text: old }, { key: 'manual', text: manual }, { key: 'deleted', text: 'Прежняя запись ' + removed }],
     nextSteps: [marker], findings: [marker], checks: [{ text: marker, status: 'passed' }],
-    client: { results: ['Фото', 'Внутреннее ' + marker], nextSteps: [marker] } });
+    client: { results: ['Фото', 'Внутреннее ' + marker, old, manual], nextSteps: [marker, 'Справка ' + removed] } });
   const card = await ok(get('/card?project=A&id=' + a.id));
   assert.deepEqual(card.data.result.client, { results: ['Фото'], nextSteps: [] });
-  assert.doesNotMatch(JSON.stringify(card), /MEMORY-CANARY/);
+  assert.doesNotMatch(JSON.stringify(card), /MEMORY-CANARY|SQLite|PostgreSQL|MariaDB/);
   const summary = await ok(get('/summary?' + period));
-  assert.doesNotMatch(JSON.stringify(summary), /MEMORY-CANARY/);
+  assert.doesNotMatch(JSON.stringify(summary), /MEMORY-CANARY|SQLite|PostgreSQL|MariaDB/);
   assert.match(JSON.stringify(summary), /Фото/);
+});
+
+test('private proposals and automatic facts stay out of visuals and reports on damaged storage', async t => {
+  const { cfg, main } = await fixture(t);
+  const { memoryStore } = await import('../lib/memory-store.mjs');
+  const { memoryProject, protectClient } = await import('../lib/memory-sources.mjs');
+  cfg.systemCurator = { owner: 'fixture' };
+  const { projectId } = memoryProject(cfg, main);
+  const db = memoryStore(cfg.stateDir, projectId, { owner: 'fixture', sourceState: () => ({ available: true, version: 'v1' }) });
+  const source = { kind: 'message', chatId: randomUUID(), projectId, messageId: 'm', version: 'v1' };
+  const first = db.remember({ type: 'fact', topic: 'Среда', text: 'MEMORY-CANARY', source }, 'empty');
+  db.propose([{ type: 'decision', topic: 'Проект', text: 'PRIVATE-PROPOSAL', source }], first.version);
+  const report = () => ({ result: { results: [{ key: 'main', text: 'PRIVATE-PROPOSAL' }],
+    links: [{ text: 'Фото', href: 'shot.png' }], visuals: [{ page: 'MEMORY-CANARY', width: 390, after: 0, build: 'main' }],
+    client: { results: ['Фото'], nextSteps: [] } } });
+  const draft = { result: { results: [], client: { results: ['Фото', 'MEMORY-CANARY'], nextSteps: [] } } };
+  protectClient(cfg, main, draft);
+  assert.deepEqual(draft.result.client.results, ['Фото']);
+  const data = report();
+  protectClient(cfg, main, data);
+  assert.doesNotMatch(JSON.stringify(data), /MEMORY-CANARY|PRIVATE-PROPOSAL/);
+  writeFileSync(join(cfg.stateDir, 'memory', 'global.json'), '{');
+  const damaged = report();
+  protectClient(cfg, main, damaged);
+  assert.doesNotMatch(JSON.stringify(damaged), /MEMORY-CANARY|PRIVATE-PROPOSAL/);
+  assert.deepEqual(damaged.result?.client?.results ?? [], []);
 });

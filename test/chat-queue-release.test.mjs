@@ -51,6 +51,19 @@ test('reproducible client, server, transport and dispatcher, immutable previous 
   checkDesktopDeps(old.path);
   const m = build(dir, old);
   for (const key of ['previous', 'next']) checkDesktopDeps(join(dir, key));
+  const { memoryStore } = await import(join(dir, 'next/lib/memory-store.mjs'));
+  const { importMemory } = await import(join(dir, 'next/lib/memory-import.mjs'));
+  const projectId = randomUUID(), chatId = randomUUID();
+  const project = { projectId, projectDir: home };
+  const db = memoryStore(home, projectId, { owner: 'fixture' });
+  const source = { kind: 'message', projectId, chatId, messageId: 'original' };
+  const message = () => ({ role: 'user', text: 'Тестовое предложение' });
+  const input = { sources: [source], version: 'empty' };
+  const preview = importMemory(home, db, project, message, input, false);
+  assert.equal(preview.candidates.length, 1);
+  const selected = [preview.candidates[0].key];
+  assert.equal(importMemory(home, db, project, message, { ...input, selected }, true).added.length, 1);
+  assert.equal(db.backup().cards[0].status, 'proposal');
   assert.equal(m.version, manifest().version);
   const forged = structuredClone(m);
   forged.inputs['lib/dispatcher.mjs'] = '0'.repeat(64);
@@ -59,7 +72,7 @@ test('reproducible client, server, transport and dispatcher, immutable previous 
   assert.match(m.version, /^[a-f0-9]{64}$/);
   assert.equal(m.previousHtml, '89a428040a3951d460c4b39e15e243bd4f349ae9b2ea13e11d70906c4757a8ce');
   for (const name of ['web/index.html', 'web/server.mjs', 'web/chat-routes.mjs', 'web/chat.mjs',
-    'web/codex-transport.mjs', 'web/chat-discussion.mjs', 'web/chat-queue.mjs', 'lib/dispatcher.mjs',
+    'lib/memory-import.mjs', 'web/report-pdf.mjs', 'web/codex-transport.mjs', 'web/chat-discussion.mjs', 'web/chat-queue.mjs', 'lib/dispatcher.mjs',
     'lib/worker-resources.mjs', 'lib/queue.mjs', 'lib/git-recovery.mjs', 'lib/git-delivery.mjs', 'lib/plan-intake.mjs',
     'lib/worker-panel.mjs', 'lib/worker-transfer.mjs', 'lib/worker-controls.mjs', 'lib/runner.mjs', 'lib/classify.mjs',
     'lib/system-curator-git.mjs', 'lib/system-curator-recovery.mjs', 'scripts/system-curator.mjs',

@@ -54,12 +54,29 @@ test('UTF-8 text and section boundaries include every byte of persisted metadata
   assert.equal(small.budget().used, used);
   assert.equal(small.remember(second.note, exact.budget().version).saved, false);
   assert.equal(exact.backup().automatic.notes.length, 1);
+  const off = exact.change({ action: 'autosave', enabled: false, version: exact.budget().version });
+  assert.equal(exact.budget().enabled, false);
+  assert.equal(exact.budget().used, used);
+  assert.match(exact.remember(second.note, off.version).reason, /запрещено/);
+  const copy = exact.exportBackup();
+  const on = exact.change({ action: 'autosave', enabled: true, version: off.version });
+  assert.equal(exact.budget().enabled, true);
+  exact.restore(copy, on.version, true);
+  assert.equal(exact.budget().enabled, false);
+  assert.equal(exact.backup().automatic.notes.length, 1);
   assert.equal(open({ projectBytes: -1 }).budget().limit, 100000);
   assert.equal(open({ projectBytes: 0 }).budget().limit, 0);
 });
 
 test('owner preferences accept only grounded messages, project sources and text limits are isolated', t => {
   const { open, note, source } = fixture(t);
+  const tiny = open({ projectBytes: 1 });
+  const off = tiny.change({ action: 'autosave', enabled: false, version: 'empty' });
+  assert.equal(tiny.budget().used, 0);
+  assert.equal(open().budget().enabled, false);
+  assert.match(open().remember(note, off.version).reason, /запрещено/);
+  tiny.change({ action: 'autosave', enabled: true, version: off.version });
+  assert.equal(open().budget().enabled, true);
   const global = open({ globalBytes: 1200, noteBytes: 4 }, 'global');
   assert.equal(global.budget().limit, 1200);
   const pref = { ...note, type: 'preference', text: 'Да' };

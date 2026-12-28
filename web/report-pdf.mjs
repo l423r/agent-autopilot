@@ -50,7 +50,7 @@ function draft(cfg, project, report, item) {
   const text = [project.name, results, nextSteps].filter(Boolean).join('\n');
   const copy = { result: { results: report.data.result?.results ?? [], client: { results: [text], nextSteps: [] } } };
   protectClient(cfg, report, copy);
-  if (!copy.result.client.results.length || internalText(text))
+  if (!copy.result?.client.results.length || internalText(text))
     invalid('Уберите разметку, пути, адреса, служебные и личные данные из текста для заказчика.');
   const images = item.images.map(index => {
     const image = reportImage(project, report, index);

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { join } from 'node:path';
-import { digest, forgottenFilter, normalized, readLocalFile } from '../lib/memory-store.mjs';
-import { classifyMemory, projectMemory, sensitive, validNoteEdit } from '../lib/memory-sources.mjs';
+import { autosaveDisabled, digest, forgottenFilter, normalized, readLocalFile } from '../lib/memory-store.mjs';
+import { classifyMemory, projectMemory, sensitive, standaloneOptOut, validNoteEdit } from '../lib/memory-sources.mjs';
 import { writeJsonAtomic } from '../lib/state-files.mjs';
 import { requestText } from './chat-discussion.mjs';
 
@@ -33,8 +33,8 @@ function candidates(entries, topic, author, mode, cfg, following) {
         (question.mode ?? 'execute') !== mode || question.images?.length) continue;
     const exchange = entries.slice(start, i);
     const next = entries[i + 1] ?? following;
-    if (exchange.some(row => optOut(row.text)) || (next?.memoryAuthor === author &&
-        /^не запоминай[.!]?$/iu.test(next.text.trim()))) continue;
+    if (answer.optOutAuthor === author || exchange.some(row => optOut(row.text)) || (next?.memoryAuthor === author &&
+        standaloneOptOut(next.text))) continue;
     for (const entry of exchange.reverse()) {
       if (entry.memoryAuthor !== author || (entry.kind && entry.status !== 'acknowledged')) continue;
       const item = candidate(entry, topic, cfg);
@@ -58,9 +58,9 @@ function extractionPolicy(cfg, topic) {
   return item => {
     const scope = item.global ? 'global' : topic.projectId;
     if (!cache.has(scope)) {
-      const section = projectMemory(cfg, { projectId: scope }).backup().automatic;
-      const hidden = forgottenFilter(section?.forgotten);
-      cache.set(scope, text => !section?.disabled && !hidden(text));
+      const db = projectMemory(cfg, { projectId: scope }).backup();
+      const hidden = forgottenFilter(db.automatic?.forgotten);
+      cache.set(scope, text => !autosaveDisabled(db) && !hidden(text));
     }
     return cache.get(scope)(item.text);
   };
@@ -117,6 +117,7 @@ export function extraction({ cfg, topic, dir, entries, author, provider, message
     return { keep: [] };
   }
   function save(result) {
+    let notice;
     try {
       const current = policy();
       if (!current || !result) return;
@@ -132,6 +133,8 @@ export function extraction({ cfg, topic, dir, entries, author, provider, message
         const old = conflicting(snapshot, item);
         if (!proposal && !old) {
           const outcome = db.remember(item, snapshot.version);
+          if (!outcome.saved && /^(Недостаточно места|Лимит текста)/u.test(outcome.reason))
+            notice = 'Автозаметка не сохранена. ' + outcome.reason;
           // Version conflicts cannot normally arise inside the shared
           // state transaction. Never replay a stale selection over an edit.
           if (!outcome.saved && outcome.reason && db.backup().version !== snapshot.version) break;
@@ -155,6 +158,7 @@ export function extraction({ cfg, topic, dir, entries, author, provider, message
         }
       }
     } catch { /* A missing or full memory store must not interrupt compaction. */ }
+    return notice;
   }
   return { analyze, save };
 }
@@ -197,10 +201,10 @@ export function memoryReviews(cfg, chat) {
 // Recognition is deliberately confined to a whole user request. A model,
 // quoted answer, attachment, or restored queue row cannot invoke these actions.
 export function memoryCommand(text) {
-  const match = /^(запомни|найди в памяти|покажи память|источник памяти|уточни в памяти|объедини в памяти|закрепи в памяти|забудь|(?:вы|в)ключи автосохранение памяти|не запоминай)(?:[,:]?\s+|[:]?\s*$)(.*)$/isu.exec(text);
+  if (standaloneOptOut(text)) return { op: 'не запоминай', query: '' };
+  const match = /^(запомни|найди в памяти|покажи память|источник памяти|уточни в памяти|объедини в памяти|закрепи в памяти|забудь|(?:вы|в)ключи автосохранение памяти)(?:[,:]?\s+|[:]?\s*$)(.*)$/isu.exec(text);
   if (!match) return;
   const op = match[1].toLowerCase();
-  if (op === 'не запоминай' && match[2]) return;
   return { op, query: match[2].trim() };
 }
 

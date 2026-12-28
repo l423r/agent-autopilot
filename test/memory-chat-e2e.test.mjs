@@ -187,6 +187,11 @@ test('Пустой отбор, переполнение, ошибка модел
     const milliseconds = await elapsed(async () => {
       const result = await send(scope, 'Вопрос после сворачивания');
       assert.equal(result.entries.length, 8);
+      const notice = result.entries.at(-2).memoryNotice;
+      if (outcome === 'select') {
+        assert.match(notice ?? '', /Недостаточно места/);
+        assert.equal((await s.history(scope, 'guest')).entries.at(-2).memoryNotice, undefined);
+      } else assert.equal(notice, undefined);
       assert.equal(result.entries.at(-1).role, 'assistant');
     });
     assert.equal(calls.analysis.length, beforeAnalysis + 1);

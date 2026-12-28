@@ -88,7 +88,7 @@ export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBo
     }),
     'GET /api/memory/budget': route(db => db.budget()),
     'GET /api/memory/export': route(db => db.exportBackup()),
-    'POST /api/memory/restore': route((db, body) => db.restore(body.backup, body.version, true), MAX_MEMORY_BYTES + 65536),
+    'POST /api/memory/restore': route((db, body) => db.restore(body.backup, body.version, true), Math.ceil(MAX_MEMORY_BYTES * 4 / 3) + 65536),
     'POST /api/memory/git/preview': route((db, body) => db.git(body, false)),
     'POST /api/memory/git/commit': route((db, body) => db.git(body, true)),
   };

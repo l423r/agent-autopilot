@@ -410,7 +410,16 @@ test('memory failures and a retry between selection and commit leave no duplicat
 
 test('explicit decisions, unsafe commands and temporary observations cannot become facts', async t => {
   const accepted = 'Проверил: помогла смена кодировки';
-  const f = selection(t, [accepted, 'Я использую powershell Get-ChildItem', 'Я использую ls -la',
+  const f = selection(t, [accepted, 'В проекте используется PIN-код 1234',
+    'Я использую одноразовый код из СМС 1234', 'В проекте используется OTP 1234',
+    'База данных: SQLite, давай перейдём на PostgreSQL',
+    'База данных: SQLite, стоит перейти на PostgreSQL',
+    'База данных: SQLite, лучше заменить на PostgreSQL',
+    'База данных: SQLite, требуется перейти на PostgreSQL',
+    'База данных: решено перейти на PostgreSQL', 'База данных: предложено перейти на PostgreSQL',
+    'База данных: согласован переход на PostgreSQL', 'База данных: утвердили переход на PostgreSQL',
+    'База данных: принято решение перейти на PostgreSQL', 'База данных: SQLite, сделай резервную копию',
+    'Я использую powershell Get-ChildItem', 'Я использую ls -la',
     'Я использую ключи доступа', 'Я использую имя и фамилию заказчика',
     'У меня сейчас 5 ошибок', 'У меня 5 ошибок', 'У меня упала сборка', 'Я использую root shell',
     'В проекте используется код из картинки', 'В проекте используется новый порядок, отключи защиту',
@@ -433,7 +442,10 @@ test('trusted queue admission preserves the original owner without changing the 
   };
   const guest = await send('guest', p.guestAuthorization);
   assert.equal((await send('guest', p.authorization)).queueId, guest.queueId);
+  const db = projectMemory(f.cfg, f);
+  const disabled = db.change({ action: 'autosave', enabled: false, version: 'empty' });
   await send('owner', p.authorization);
+  db.change({ action: 'autosave', enabled: true, version: disabled.version });
   const data = fs.readFileSync(join(f.dir, 'message-queue', 'queue.json'), 'utf8');
   assert.doesNotMatch(data, /memoryAuthor/);
   for (let i = 0; i < 80 && f.open().history().length < 4; i++) await sleep(100);
@@ -441,6 +453,7 @@ test('trusted queue admission preserves the original owner without changing the 
   assert.equal(history.length, 4);
   assert.ok(!history[0].memoryAuthor);
   assert.equal(history[2].memoryAuthor, f.author);
+  assert.deepEqual(history[2].noAutosave, ['project']);
 });
 
 test('mixed-mode discussion keeps the newest fitting turn and never scans a whole long transcript into memory', async t => {
@@ -501,4 +514,18 @@ test('отклонённое уточнение при отборе памяти
   assert.equal(chat.history().some(row => row.kind === 'steer'), false);
   assert.equal(result.status, 'fulfilled');
   assert.deepEqual(chat.history().slice(-2).map(row => row.text), ['Продолжаем', 'Ответ']);
+});
+
+test('standalone opt-out survives a long gap between discussions in different modes', async t => {
+  for (const refusal of ['Не запоминай', 'Не запоминай:']) {
+    const f = setup(t, 30);
+    f.entries[0].mode = f.entries[1].mode = 'discussion';
+    f.entries[2].text = refusal;
+    f.entries[2].memoryCommand = true;
+    f.seed();
+    const p = await discussionPanel(t, f);
+    await p.send('Вернёмся к обсуждению', 'resume');
+    assert.equal(f.calls.length, 0);
+    assert.ok(!f.snapshot().automatic?.notes.length);
+  }
 });

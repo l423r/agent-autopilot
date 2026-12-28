@@ -18,7 +18,7 @@ import { chatVersion as version } from './chat-history.mjs';
 import { voiceRoutes } from './voice-routes.mjs';
 import { chatMemoryContext } from '../lib/memory-context.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
-import { digest, readLocalFile } from '../lib/memory-store.mjs';
+import { autosaveDisabled, digest, memoryStore, readLocalFile } from '../lib/memory-store.mjs';
 import { validMessage } from './chat-queue.mjs';
 import { runSnapshot, runState } from './run-chat.mjs';
 import { memoryCommand, memoryReviews } from './chat-memory.mjs';
@@ -343,25 +343,37 @@ async function openRoutes(cfg, dir, {
   }
 
   // The rollback reader requires the exact historical queue schema. Keep
-  // only fingerprints of owner admissions, bound to server-generated IDs.
+  // only fingerprints of owner admissions and the two opt-out bits.
+  function disabledScopes(chat, author) {
+    if (!author) return [];
+    return ['project', 'global'].filter(scope => {
+      if (scope === 'project' && !chat.projectDir) return false;
+      try {
+        return autosaveDisabled(memoryStore(cfg.stateDir, scope === 'global' ? scope : chat.projectId,
+          { owner: cfg.systemCurator.owner }).backup());
+      } catch { return true; }
+    });
+  }
   const queueAuthors = 'memory-queue.json';
   function proofs(chat) {
     try {
       const data = JSON.parse(readLocalFile(join(chat.dir, queueAuthors), 8192) ?? '[]');
-      if (Array.isArray(data) && data.length <= 64 && data.every(v => /^[a-f0-9]{64}$/.test(v))) return data;
+      if (Array.isArray(data) && data.length <= 64 && data.every(v => typeof v === 'string' && /^[a-f0-9]{64}p?g?$/.test(v))) return data;
     } catch { /* Missing proof disables learning, never the queued turn. */ }
     return [];
   }
   const proof = (author, row) => digest(JSON.stringify([author, row.projectId, row.chatId, row.queueId]));
   function enqueue(chat, message, author) {
+    const disabled = disabledScopes(chat, author);
     return withStateLock(dir, () => {
       const first = author && !store.queue.has(chat, message.requestId);
       const row = store.queue.enqueue({ ...address(chat), ...message });
       if (first) {
         try {
           const active = new Set(store.queue.list(chat).map(item => proof(author, item)));
-          const keys = proofs(chat).filter(key => active.has(key));
-          writeAtomic(chat.dir, queueAuthors, JSON.stringify([...keys, proof(author, row)]));
+          const keys = proofs(chat).filter(key => active.has(key.slice(0, 64)));
+          const key = proof(author, row) + (disabled.includes('project') ? 'p' : '') + (disabled.includes('global') ? 'g' : '');
+          writeAtomic(chat.dir, queueAuthors, JSON.stringify([...keys, key]));
         } catch { /* The queue already accepted the message. */ }
       }
       return row;
@@ -421,7 +433,7 @@ async function openRoutes(cfg, dir, {
     }
     if (requestId && store.queue.has(chat, requestId)) fail(409, 'Идентификатор уже использован для ожидания');
     checkVersion(chat, field('version'));
-    if (body.answer) text = chat.answerText(body.answer);
+    if (body.answer) text = chat.answerText(body.answer, memoryAuthor);
     const runId = randomUUID();
     if (command) {
       withStateLock(cfg.stateDir, () => {
@@ -458,8 +470,10 @@ async function openRoutes(cfg, dir, {
   function prepare(chat, message, queued = true, legacy = false) {
     const { text, images, requestId, mode, questionAnswer } = message;
     const owner = cfg.systemCurator?.owner && digest(cfg.systemCurator.owner);
-    const memoryAuthor = !queued ? message.memoryAuthor
-      : owner && proofs(chat).includes(proof(owner, message)) ? owner : undefined;
+    const key = queued && owner && proof(owner, message);
+    const admission = key && proofs(chat).find(value => value.slice(0, 64) === key);
+    const memoryAuthor = queued ? (admission ? owner : undefined) : message.memoryAuthor;
+    const disabled = admission ? [...admission.slice(64)].map(bit => bit === 'p' ? 'project' : 'global') : [];
     if (chat.archived) fail(409, 'Тема в архиве.');
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
     const reservation = admit(chat, true, mode, queued);
@@ -476,12 +490,12 @@ async function openRoutes(cfg, dir, {
       extra = [context(queued ? currentPolicy() : cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
     }
     return runId => launch(chat, { ...reservation, runId, legacy, projectId: chat.projectId, text: '' },
-      { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, window, questionAnswer });
+      { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, disabled, window, questionAnswer });
   }
 
   const notify = row => broadcast(row, { type: 'queue' });
 
-  function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, window, questionAnswer }) {
+  function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, disabled, window, questionAnswer }) {
     const { runId } = run;
     const writer = run.mode === 'execute' && (queued || run.locks);
     const emit = event => {
@@ -492,12 +506,12 @@ async function openRoutes(cfg, dir, {
     if (run.mode === 'discussion') {
       withStateLock(cfg.stateDir, () => {
         if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
-        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence, images, memoryAuthor, window });
+        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence, images, memoryAuthor, disabled, window });
       });
       run.stop = chat.stop;
     } else {
       if (writer) setChatWriter(cfg.stateDir, runId, run.locks ?? { all: true });
-      try { done = chat.start(text, emit, { id: runId, requestId, extra, images, questionAnswer, memoryAuthor }); }
+      try { done = chat.start(text, emit, { id: runId, requestId, extra, images, questionAnswer, memoryAuthor, disabled }); }
       catch (error) {
         if (writer) setChatWriter(cfg.stateDir, runId);
         throw error;
@@ -546,14 +560,15 @@ async function openRoutes(cfg, dir, {
     const { chat } = resolveChat(req, body);
     if (chat.workerRun) fail(409, 'Прямая доставка фоновому исполнителю недоступна.');
     const current = active.get(chat.chatId);
-    if (current && chat.privateReply() && !memoryAuthorFor(req)) fail(403, 'Нет доступа');
+    const author = memoryAuthorFor(req);
+    if (current && chat.privateReply() && !author) fail(403, 'Нет доступа');
     if (current?.runId !== runId && [...active.values()].some(run => run.runId === runId)) fail(404);
     if (body.answer !== undefined && (!body.answer || body.text !== undefined)) fail(400, 'Проверьте ответ на вопрос');
     const result = await chat.clarify(runId, text, requestId, entry => {
       const question = entry.answer && chat.questions().find(q => q.questionId === entry.answer.questionId);
       const { memoryAuthor, noAutosave, ...visible } = entry;
       broadcast(chat, { type: 'steer', runId, entry: visible, question, version: version(chat) });
-    }, body.answer, memoryAuthorFor(req));
+    }, body.answer, author, disabledScopes(chat, author));
     text = result.text ?? text;
     const data = { ...address(chat), runId, requestId, messageId: result.id, status: result.status, answer: body.answer };
     if (result.status === 'acknowledged') return sendJson(res, 200, data);
@@ -575,7 +590,7 @@ async function openRoutes(cfg, dir, {
       'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
     });
     res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
-      text: chat.privateReply() && !ownerHistory(req) ? '' : run?.text ?? '', questions: chat.questions() }));
+      text: chat.privateReply() && !ownerHistory(req) ? '' : run?.text ?? '', questions: chat.questions(!!ownerHistory(req)) }));
     const group = clients.get(chat.chatId) ?? new Map();
     clients.set(chat.chatId, group);
     group.set(res, { chat, req });
@@ -740,14 +755,16 @@ async function openRoutes(cfg, dir, {
     'GET /api/history': (req, res) => {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
       const before = fields(req)('before');
-      const { entries, nextBefore, questions } = chat.page(before);
-      const owner = ownerHistory(req);
+      const owner = !!ownerHistory(req);
+      const { entries, nextBefore, questions } = chat.page(before, owner);
       for (const entry of entries) {
         if (!owner) {
           if (entry.memoryCommand || entry.privateReply) {
             entry.text = 'Действие владельца с памятью';
             delete entry.proposalSource;
+            delete entry.answer;
           }
+          delete entry.memoryNotice;
           delete entry.memoryMatches;
           delete entry.memory;
           delete entry.memoryKey;

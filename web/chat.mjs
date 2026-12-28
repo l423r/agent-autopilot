@@ -297,8 +297,8 @@ function fileChat({
   }
 
   function append(role, text, fields = {}) {
-    if (role === 'user' && !fields.kind) privateReply = !!(cfg.systemCurator?.owner && fields.memoryKey);
-    const entry = { id: randomUUID(), runId, role, text, ...(role === 'assistant' && privateReply && { privateReply }), ...fields, at: new Date().toISOString() };
+    if (role === 'user' && !fields.kind) privateReply = !!(fields.privateReply || (cfg.systemCurator?.owner && fields.memoryKey));
+    const entry = { id: randomUUID(), runId, role, text, ...((role === 'assistant' || fields.kind === 'steer') && privateReply && { privateReply }), ...fields, at: new Date().toISOString() };
     if (role === 'user' && entry.mode !== 'discussion' && topic && topic.projectId !== GENERAL.projectId &&
         /^запомни[,:]?\s+\S/iu.test(text) && !sensitive(text)) {
       entry.proposalSource = { kind: 'message', projectId: topic.projectId, chatId: topic.chatId, messageId: entry.id };
@@ -340,7 +340,7 @@ function fileChat({
 
   // Only indices and the user's own words cross the trust boundary.
   // Never take a question title, option label or transport command from the client.
-  function answerText(answer, expectedRun) {
+  function answerText(answer, expectedRun, memoryAuthor) {
     function fail(status, message) { throw Object.assign(new Error(message), { status }); }
     if (typeof answer.questionId !== 'string' || !answer.questionId) fail(400, 'Проверьте ответ на вопрос');
     const custom = answer.optionIndex === undefined;
@@ -348,7 +348,9 @@ function fileChat({
     const words = custom ? answer.text : answer.comment === undefined ? '' : answer.comment;
     if (Object.keys(answer).some(k => !keys.includes(k)) || typeof words !== 'string' ||
         words.includes('\0') || (custom && !words.trim())) fail(400, 'Проверьте текст ответа');
-    const q = questions(topic).find(q => q.questionId === answer.questionId);
+    const matches = q => q.questionId === answer.questionId;
+    const visible = questions(topic, undefined, false).find(matches);
+    const q = visible ?? (memoryAuthor && questions(topic).find(matches));
     if (!q || (expectedRun && expectedRun !== q.runId)) fail(409, 'Вопрос устарел или запуск сменился.');
     if (!['open', 'not_sent'].includes(q.status)) fail(409, 'Проверьте состояние ответа в истории.');
     if (!custom && (!Number.isInteger(answer.optionIndex) || !q.options[answer.optionIndex]))
@@ -357,32 +359,37 @@ function fileChat({
       q.options[answer.optionIndex] + (words.trim() ? '\nКомментарий: ' + words.trim() : '');
     const text = 'Вопрос агента: ' + q.title + '\n' + reply;
     if (text.length > 20_000) fail(400, 'Сократите ответ на вопрос');
-    return text;
+    return { text, privateReply: !visible };
   }
 
   // Capture this turn's channel before waiting. A queued request must never
   // follow the mutable transport reference into another answer.
-  function clarify(expectedRun, text, requestId, notify, answer, memoryAuthor) {
+  function clarify(expectedRun, text, requestId, notify, answer, memoryAuthor, disabled) {
     const channel = transport;
     const before = steerTail;
     const { previous, entry } = guard(() => {
       for (const saved of steers(expectedRun)) {
         if (saved.requestId !== requestId) continue;
+        if (!memoryAuthor && (saved.privateReply || saved.memoryKey))
+          throw Object.assign(new Error('Нет доступа'), { status: 403 });
         if (!isDeepStrictEqual(saved.answer, answer) || (!answer && saved.text !== text))
           throw Object.assign(new Error('Идентификатор уже использован для другого уточнения'), { status: 409 });
         return { previous: saved };
       }
-      if (answer) text = answerText(answer, expectedRun);
+      const replyTo = answer && answerText(answer, expectedRun, memoryAuthor);
+      if (replyTo) text = replyTo.text;
       if ((discussion || analyzing) && expectedRun === runId)
         return { previous: { status: 'not_sent', reason: 'STEER_UNAVAILABLE' } };
       if (expectedRun !== runId || !running || stopped || channel?.ended()) {
         const draft = { status: 'not_sent', reason: 'ENDED', text };
         // No visible user turn or replayable command after the turn closed.
-        if (answer) record({ questionDraft: { ...draft, kind: 'steer', runId: expectedRun, requestId, answer } });
+        if (answer) record({ questionDraft: { ...draft, kind: 'steer', runId: expectedRun, requestId, answer,
+          ...(replyTo.privateReply && { privateReply: true }) } });
         return { previous: draft };
       }
+      const noAutosave = [...new Set([...(question?.noAutosave ?? []), ...(disabled ?? [])])];
       return { entry: append('user', text, {
-        kind: 'steer', ...(question?.noAutosave && { noAutosave: question.noAutosave }), ...(memoryAuthor && { memoryAuthor }), ...(answer && { answer }),
+        kind: 'steer', ...(noAutosave.length && { noAutosave }), ...(memoryAuthor && { memoryAuthor }), ...(answer && { answer }),
         sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
       }) };
     });
@@ -457,8 +464,7 @@ function fileChat({
         if (signal.aborted || history(1)[0]?.id !== previous)
           throw Object.assign(new Error('Переписка изменилась. Проверьте черновик.'), { status: 409 });
         check?.();
-        analysis.save(result);
-        pending = launch();
+        pending = launch(analysis.save(result));
       }))).finally(() => {
         analyzing = null;
         if (!pending) {
@@ -471,19 +477,20 @@ function fileChat({
 
   // Kept outside start/answer so neither a saved session, a compaction,
   // steering nor a CLI compatibility retry can turn this into a write.
-  function memoryFields(memory = {}) {
-    return { ...(memory.noAutosave && { noAutosave: memory.noAutosave }),
+  function memoryFields(memory = {}, disabled = [], memoryNotice) {
+    const noAutosave = [...new Set([...(memory.noAutosave ?? []), ...disabled])];
+    return { ...(noAutosave.length && { noAutosave }), ...(memoryNotice && { memoryNotice }),
       ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) };
   }
 
-  function discuss(text, emit, { id, requestId, answer, evidence, images = [], window, memoryAuthor }) {
+  function discuss(text, emit, { id, requestId, answer, evidence, images = [], window, memoryAuthor, disabled }) {
     if (running) throw new Error('busy');
     let done;
     guard(() => {
       requireIdle(dir);
       runId = id;
-      const launch = () => {
-        append('user', text, { mode: 'discussion', memoryAuthor, ...memoryFields(window?.memory), discussionThrough: window?.through,
+      const launch = memoryNotice => {
+        append('user', text, { mode: 'discussion', memoryAuthor, ...memoryFields(window?.memory, disabled, memoryNotice), discussionThrough: window?.through,
           requestId, ...(images.length && { images }) });
         running = true;
         return respond(emit, answer, evidence, images);
@@ -526,14 +533,15 @@ function fileChat({
   }
 
   // `extra` goes to the planner after the text but not into history; `images` (upload ids) go into history.
-  function start(text, onEvent, { extra, images, requestId, questionAnswer, memoryAuthor, id = randomUUID() } = {}) {
+  function start(text, onEvent, { extra, images, requestId, questionAnswer, memoryAuthor, disabled, id = randomUUID() } = {}) {
     if (running) throw new Error('busy');
     let done;
     // Serialize the synchronous start through PID publication with migration and rollback.
     const begin = () => guard(() => {
       requireIdle(dir);
       // Recheck under the same topic lock as the durable user message.
-      if (questionAnswer && answerText(questionAnswer) !== text)
+      const replyTo = questionAnswer && answerText(questionAnswer, undefined, memoryAuthor);
+      if (replyTo && replyTo.text !== text)
         throw Object.assign(new Error('Вопрос изменился'), { status: 409 });
       runId = id;
       sequence = steerTokens = 0;
@@ -562,15 +570,15 @@ function fileChat({
         systemPrompt, input: [memory.prompt, text, extra].filter(Boolean).join('\n\n'), now,
         beforeSummary: (entries, following) => analyze(entries, memoryAuthor, 'execute', following) });
       const measuredWindow = saved?.modelKey === modelKey() ? saved.usage?.windowTokens : null;
-      function launch(prepared) {
+      function launch(prepared, memoryNotice) {
         question = append('user', text, { memoryAuthor, ...(questionAnswer && { answer: questionAnswer }), ...(images?.length && { images }), ...(requestId && { requestId }),
-          ...memoryFields(memory) });
+          ...(replyTo?.privateReply && { privateReply: true }), ...memoryFields(memory, disabled, memoryNotice) });
         running = true;
         stopped = false;
         return answer(text, onEvent, extra, images, { ...prepared, key, memory, systemPrompt, measuredWindow, env, profile })
           .finally(() => { running = false; });
       }
-      done = context.analysis ? defer(context.analysis, () => launch(context.finish()), () => {
+      done = context.analysis ? defer(context.analysis, notice => launch(context.finish(), notice), () => {
         const current = chatMemoryContext(cfg, project, topic.title + '\n' + text, memoryAuthor);
         // No data to revoke in an empty prompt. A fresh, compacted turn
         // can still run, and the changed author cannot save the selection.
@@ -749,7 +757,7 @@ function fileChat({
       error = `${engine} завершился без ответа: ${spawnError?.message ?? (stderr.trim() || 'без вывода')}`;
     }
     if (error) {
-      if (memory.info?.used.length && !stopped) error = 'Не удалось получить ответ модели.';
+      if ((privateReply || memory.info?.used.length) && !stopped) error = 'Не удалось получить ответ модели.';
       // No init means the session could not even start (bad --resume, login): begin anew next time.
       if (!initSeen && !stopped) {
         rmSync(sessionFile, { force: true });
@@ -787,9 +795,9 @@ function fileChat({
   return {
     privateReply: () => privateReply, busy: () => running, history: () => guard(() => history()), latest: () => guard(() => history(1)[0]),
     meter: () => guard(displayMeter),
-    answerText: answer => guard(() => answerText(answer)),
-    questions: () => guard(() => questions(topic)),
-    page: before => guard(() => page(before, topic)),
+    answerText: (answer, author) => guard(() => answerText(answer, undefined, author).text),
+    questions: includePrivate => guard(() => questions(topic, undefined, includePrivate)),
+    page: (before, includePrivate) => guard(() => page(before, topic, includePrivate)),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
     discussionRows: () => guard(discussionRows),

@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -69,7 +70,7 @@ async function browserStand(t, width) {
   }
   await page.goto(proxy.url + '?' + new URLSearchParams(scope));
   await messages.locator('.empty').waitFor();
-  return { page, content, dialog, area, search, card, input, messages, message, focus, send, screen };
+  return { f, scope, proxy, page, content, dialog, area, search, card, input, messages, message, focus, send, screen };
 }
 
 for (const width of [1440, 390, 360]) {
@@ -108,6 +109,12 @@ for (const width of [1440, 390, 360]) {
     await back.press('Escape');
     await focus(page.locator('#topic-actions summary'));
 
+    await input.fill('Не запоминай:');
+    assert.ok(await page.locator('#send-btn').isVisible());
+    assert.equal(await page.locator('#send-btn').textContent(), 'Память');
+    assert.equal(await page.locator('#queue-btn').isVisible(), false);
+    await page.locator('#send-btn').press('Enter');
+    await message('Предыдущий обмен исключён из отбора.').waitFor();
     await send('Не запоминай', 'Предыдущий обмен исключён из отбора.');
     await send('Выключи автосохранение памяти', 'Автосохранение в проекте выключено.');
     await send('Запомни: ' + fact, 'Заметка сохранена.');
@@ -247,3 +254,42 @@ for (const width of [1440, 390, 360]) {
     assert.ok(await input.isVisible());
   });
 }
+
+test('Восстановление повреждённой области из подписанной копии проверяет версию', async t => {
+  const { f, scope, proxy, page, content, dialog, send, card, screen } = await browserStand(t, 390);
+  await send('Запомни: ' + fact, 'Заметка сохранена.');
+  await send('Запомни: Отвечай кратко', 'Заметка сохранена.');
+  const backup = await page.request.get(proxy.url + 'api/memory/export?' + new URLSearchParams(scope));
+  assert.equal(backup.status(), 200);
+  const buffer = await backup.body();
+  const file = name => join(f.cfg.stateDir, 'memory', name + '.json');
+  const global = readFileSync(file('global'));
+  const local = file(f.projectId);
+  writeFileSync(local, '{');
+  await page.locator('#topic-actions summary').press('Enter');
+  await page.locator('#project-memory').press('Enter');
+  const restore = button(content, 'Восстановить из копии');
+  await restore.waitFor();
+  await screen('damaged', content);
+  async function submit(stale) {
+    await restore.click();
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'memory.json', mimeType: 'application/json', buffer });
+    if (stale) writeFileSync(local, '{{');
+    const pending = page.waitForResponse(r => r.url().includes('api/memory/restore'));
+    await button(dialog, 'Восстановить память').click();
+    assert.equal((await pending).status(), stale ? 409 : 200);
+  }
+  await submit(true);
+  assert.equal(readFileSync(local, 'utf8'), '{{');
+  await button(dialog, 'Отмена').click();
+  await button(content, 'Повторить').click();
+  await submit(false);
+  await card(fact).waitFor();
+  writeFileSync(local, '{');
+  await button(content, 'Общие предпочтения').click();
+  await card('Отвечай кратко').waitFor();
+  await button(content, 'Проект').click();
+  await submit(false);
+  await card(fact).waitFor();
+  assert.deepEqual(readFileSync(file('global')), global);
+});
