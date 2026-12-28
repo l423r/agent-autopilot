@@ -548,3 +548,126 @@ exit=0
 </details>
 
 - 2026-12-28 07:31 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: оператору сверить приём единственного запроса от 07:16 UTC, квитанцию и фактическую версию веб-службы, передать результаты проверок без повторной установки.
+
+### Task 4 · Проверка результата исходной передачи · 28 декабря 2026, 14:01 UTC
+
+В чистом изолированном дереве `d05fa3184b80a606edfcb08932607417011adc1d` проверены материалы [передачи от 07:16 UTC](#task-4--повторная-сверка-и-однократная-передача--28-декабря-2026). В задании нет ответа оператора `release-result.json`, квитанции постоянной установки или результатов проверки служб. [Статус от 27 декабря](../evidence/2026-12-26-pult-design-task8/retry-status.json) подтверждает только прежнее временное подключение `ffd1a552` на момент той проверки. [Пульт](https://141-11-228-55.sslip.io/pult/) без входа вернул HTTP 401. По этому ответу нельзя установить версию страницы или проверить вход владельца.
+
+Локально сверены [ревью](../evidence/2026-12-27-pult-speed-task3/resume-review.md), [полный лог](../evidence/2026-12-27-pult-speed-task3/full-resume.log), [описи](../evidence/2026-12-27-pult-speed-task3/pass-inventory.log) и [репетиция](../evidence/2026-12-27-pult-speed-task3/pass-rehearse.log). Итог Task 3 на `39dcec3` — 2524/2524, обе описи по 279 файлов совпали. В текущем HEAD отличаются исходники web/index.html, web/server.mjs и lib/report-events.mjs. Этот HEAD в поставку не включён. Тесты заново не запускались.
+
+Результат установки остаётся `unconfirmed`. [Команды рабочего статуса](../operations/2026-12-27-pult-speed.md#проверка-и-восстановление) доступны [только оператору](../../scripts/pult-speed-release.mjs#L371). Передачу не повторял, установку, перезапуск и откат не запускал. Изменён только журнал. Для продолжения нужны квитанция исходной операции и сверка фактического пути запуска, хешей и состояния обеих служб. Открыты проверки резерва, сохранности сессий, допуска и времени ответа прежнего Обзора, повторного запуска веб-службы, доступа с входом, замеров и интерфейса на ПК и телефоне.
+
+<details>
+<summary>Команды и полный вывод сверки в изолированном дереве</summary>
+
+```bash
+python3 - <<'PY'
+import os, subprocess as sp, json, hashlib, re, platform, datetime
+from pathlib import Path
+def git(*a): return sp.check_output(['git', *a])
+def sha(b): return hashlib.sha256(b).hexdigest()
+rev=git('rev-parse','39dcec3').decode().strip()
+def source(path): return git('show',rev+':'+path)
+e=Path('docs/evidence/2026-12-27-pult-speed-task3')
+print(datetime.datetime.now(datetime.timezone.utc).isoformat(), platform.system(), platform.machine(), platform.python_version(), sp.check_output(['node','-v']).decode().strip(), sp.check_output(['git','--version']).decode().strip())
+print('HEAD',git('rev-parse','HEAD').decode().strip(),'working changes', len(git('status','--porcelain')))
+print('release',rev)
+assert not git('diff',rev,'--',str(e),'docs/operations/2026-12-27-pult-speed.md','docs/plans/2026-12-27-pult-speed.md')
+delta=sha(git('diff','8be3d02',rev,'--','lib','web','test','scripts'))
+def raw(log): return ''.join(json.loads(s) for s in (e/log).read_text().splitlines()).encode()
+tap=raw('full-resume.log')
+print('review diff',delta,'decoded TAP',sha(tap))
+assert delta in (e/'resume-review.md').read_text() and delta.encode() in tap
+assert sha(tap)=='365d312812140eab8a1a99c7276429a0802b50971baee8707fcbfd3a740ef595'
+print(tap.decode().rsplit('1..2499',1)[1].strip())
+assert tap.endswith(b'exit=0\n') and 'full-resume passed 2524 names and multiplicities verified' in (e/'full-resume-counts.log').read_text()
+inventory=(e/'pass-inventory.log').read_text()
+for h,path in re.findall(r'^([0-9a-f]{64})  ((?:scripts/|test/|web/|package-lock)[^\n]+)$',inventory+'\n'+tap.decode(),re.M):
+ assert sha(source(path))==h
+local=dict(re.findall(r"'([^']+)': '([a-f0-9]{64})'",source('scripts/direct-package.mjs').decode().split('const local = {')[1].split('};')[0]))
+n,f={},{}
+for x,y,k in re.findall(r'^([a-f0-9]{64}|@preserved) (=|[a-f0-9]{64}) (\S+)$',inventory,re.M):
+ n[k]=local[k] if x=='@preserved' else x
+ f[k]=n[k] if y=='=' else y
+stand=next(json.loads(line) for line in raw('pass-rehearse.log').splitlines() if line.startswith(b'{"phase"'))
+assert stand['phase']=='rehearsed'
+for label,files in [('next',n),('fallback',f)]:
+ h=sha(json.dumps(files,separators=(',',':')).encode())
+ print(label,len(files),h)
+ assert len(files)==279 and h==stand[label]['digest'] and label+' '+h in inventory
+paths=[k for k in n if n[k]!=f[k]]
+assert len(paths)==4
+for k in paths:
+ data=source(k)
+ same=data==Path(k).read_bytes()
+ if k=='web/index.html':
+  fds=[]
+  for r in [rev,'0ac1bc1','f8b74f5']:
+   fd=os.memfd_create('html'); os.write(fd,git('show',r+':'+k)); fds.append(fd)
+  data=sp.check_output(['git','merge-file','-p',*['/proc/self/fd/'+str(fd) for fd in fds]],pass_fds=fds)
+ assert sha(data)==n[k]
+ print(k,'package',n[k],'source equals HEAD',same)
+prior=json.loads(Path('docs/evidence/2026-12-26-pult-design-task8/retry-status.json').read_text())
+print('previous',prior['phase'],prior['at'],prior['active'])
+assert prior['active']==f['web/index.html']
+print('task4 evidence directory',Path('docs/evidence/2026-12-27-pult-speed-task4').exists())
+print('release-result.json in assignment', (Path(os.environ['TMPDIR'])/'release-result.json').exists())
+PY
+```
+
+```text
+2026-12-28T14:01:23.710367+00:00 Linux x86_64 3.12.3 v22.23.3 git version 2.43.0
+HEAD d05fa3184b80a606edfcb08932607417011adc1d working changes 0
+release 39dcec39086460f7159c78785f1cdedc3fdced78
+review diff 54c1667d1a0ba7226203a2b3d2adf80806e4d7270842e817697ea1a114f94a6a decoded TAP 365d312812140eab8a1a99c7276429a0802b50971baee8707fcbfd3a740ef595
+# tests 2524
+# suites 0
+# pass 2524
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5679622.118966
+Mon Dec 28 00:33:02 UTC 2026
+exit=0
+next 279 99b913b12a43bc33f2e7427e960fa8bd2193fa5a81baa8f9d4829ab13879be56
+fallback 279 fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+lib/report-events.mjs package d687c233473a57d73ac440781f303c195a72501a9ee23203ebc14e816b50e52f source equals HEAD False
+web/index.html package 2051efdf4da34a4979219e7e47a2660b359e4da63b1dbbb838ee473a37bbee0b source equals HEAD False
+web/reports.mjs package 495481bbe3de14fcc98747277885c61b3f0dda29a39ba4b38ddedbbed35debad source equals HEAD True
+web/server.mjs package d126f43322e0a2a322014e92ba4041def989bb458f977a354c2d97af146a541e source equals HEAD False
+previous applied 2026-12-27T08:37:40.502Z ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9
+task4 evidence directory False
+release-result.json in assignment False
+exit=0
+```
+
+```bash
+date -u
+curl -q -sS --max-time 12 --output /dev/null --write-out 'HTTP %{response_code} time_total=%{time_total}\n' https://141-11-228-55.sslip.io/pult/
+```
+
+```text
+Mon Dec 28 14:01:30 UTC 2026
+HTTP 401 time_total=0.068858
+exit=0
+```
+
+```bash
+date -u
+find . "$TMPDIR" -type f \( -name '*receipt*.json' -o -name 'release-result.json' -o -name '*status*.json' -o -name '*pult-speed*operator*' -o -path '*/2026-12-27-pult-speed-task4/*' \) -print | sort
+git status --porcelain
+```
+
+```text
+Mon Dec 28 14:01:45 UTC 2026
+./docs/evidence/2026-12-21-chat-queue-task8/receipt.json
+./docs/evidence/2026-12-26-pult-design-task5/receipt.json
+./docs/evidence/2026-12-26-pult-design-task8/retry-status.json
+./docs/evidence/2026-12-26-pult-design-task8/status-confirm.json
+exit=0
+```
+
+</details>
+
+- 2026-12-28 14:02 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: оператору хоста передать в задание обезличенную квитанцию запроса от 07:16 UTC и фактический статус обеих служб с путём и хешем работающего пакета без повторной установки.
