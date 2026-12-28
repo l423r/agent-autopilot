@@ -1,0 +1,158 @@
+2026-12-28T00:41:51+00:00
+39dcec39086460f7159c78785f1cdedc3fdced78
+v22.23.3
+AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-budget.spec" --test-reporter=tap --test-reporter-destination=stdout test/memory-budget.test.mjs
+d7642281b43975222eb8a736a29d927113373bdf65e6c1396514f86166d857dd  test/memory-budget.test.mjs
+2f44bbe70da2af87e4854492a26092c9c6f4aab4e539b114d3baac256e655a1d  lib/memory-context.mjs
+cd0a5c08ebed391291cf76d7d03a20125590cd26903e6d84e201a53971b5374c  lib/memory-sources.mjs
+60aa8b40bb0680b0212e91c0ea6b8c7528e3c6d85e410d2a2d0e95e8e5f360e5  lib/memory-store.mjs
+8b0b2662804e2702da62b0043c72eb2c5800dc1b12ca2917df186f5ca9dd84fe  test/control-e2e.test.mjs
+fd20c2d2db4da9813f71202d265d885caf24a9a26991580688e6b97c79cb13f7  test/fixtures/system-curator-panel.mjs
+fbc777cd40aa5dc4d28f3ead72fb83c2d6ebead3f342ace4dc99f3e4f92a39af  test/memory-api.test.mjs
+8c810db24d323c3d32bad8a473dba3d41a6faf2f1147add29b268a13f20f1a13  test/memory-import.test.mjs
+a0cd177682c1590761c2a6784971fd551c347a624e3f495aa5bdd8c7b7b162f4  test/memory-store.test.mjs
+2c7a5116b746fdecd4ba57b4ccbd016c64c11e61310ab7ed2cba6aa36c824727  test/project-workspace.test.mjs
+2571c916bd408bf4b01202569bb11a19f0bc15bbf086ba73bb1ccdd7ef4a4bea  web/memory-routes.mjs
+TAP version 13
+# Subtest: UTF-8 text and section boundaries include every byte of persisted metadata
+not ok 1 - UTF-8 text and section boundaries include every byte of persisted metadata
+  ---
+  duration_ms: 15.915704
+  type: 'test'
+  location: '/var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:25:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    undefined !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:28:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: owner preferences accept only grounded messages, project sources and text limits are isolated
+not ok 2 - owner preferences accept only grounded messages, project sources and text limits are isolated
+  ---
+  duration_ms: 9.386514
+  type: 'test'
+  location: '/var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    50000 !== 1200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1200
+  actual: 50000
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:64:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 80 percent merges only exact equivalents, retains all sources and suggests only stale unpinned notes
+not ok 3 - 80 percent merges only exact equivalents, retains all sources and suggests only stale unpinned notes
+  ---
+  duration_ms: 88.497927
+  type: 'test'
+  location: '/var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:75:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+
+    undefined !== []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:94:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: replays, quota skips and failed atomic writes leave no operation journal or queue behind
+not ok 4 - replays, quota skips and failed atomic writes leave no operation journal or queue behind
+  ---
+  duration_ms: 28.770468
+  type: 'test'
+  location: '/var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:107:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:115:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: independent processes serialize automatic writers and a stale retry cannot overwrite the winner
+ok 5 - independent processes serialize automatic writers and a stale retry cannot overwrite the winner
+  ---
+  duration_ms: 148.251157
+  type: 'test'
+  ...
+# Subtest: 16 MiB ceiling survives a full legacy file and an oversized or damaged input without truncation
+not ok 6 - 16 MiB ceiling survives a full legacy file and an oversized or damaged input without truncation
+  ---
+  duration_ms: 1971.522702
+  type: 'test'
+  location: '/var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /места/. Input:
+
+    'Автозаметка не сохранена'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Автозаметка не сохранена'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-budget.test.mjs:171:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 1
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2542.025261
+exit=1

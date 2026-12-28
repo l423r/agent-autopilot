@@ -1,0 +1,54 @@
+2026-12-28T00:36:58+00:00
+39dcec39086460f7159c78785f1cdedc3fdced78
+v22.23.3
+AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/dev/null --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='versioned backup|two writers|large backups|Caddy /pult/' test/memory-store.test.mjs test/memory-api.test.mjs
+TAP version 13
+# Subtest: Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+ok 1 - Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+  ---
+  duration_ms: 5306.332003
+  type: 'test'
+  ...
+# Subtest: large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+ok 2 - large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+  ---
+  duration_ms: 1365.992428
+  type: 'test'
+  ...
+# Subtest: two writers cannot overwrite each other, including after restore
+ok 3 - two writers cannot overwrite each other, including after restore
+  ---
+  duration_ms: 101.55629
+  type: 'test'
+  ...
+# Subtest: versioned backup restores revisions, repeated import is idempotent, corruption fails closed
+ok 4 - versioned backup restores revisions, repeated import is idempotent, corruption fails closed
+  ---
+  duration_ms: 157.369757
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7165.948031
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: EINVAL: invalid argument, fsync
+Emitted 'error' event on WriteStream instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  errno: -22,
+  code: 'EINVAL',
+  syscall: 'fsync'
+}
+
+Node.js v22.23.3
+exit=1

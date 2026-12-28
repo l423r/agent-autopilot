@@ -116,3 +116,56 @@ test('global memory accepts only explicitly selected preferences, rejects forged
   symlinkSync(alias, file);
   assert.throws(() => db.backup(), { status: 404 });
 });
+
+test('legacy history survives automatic notes and restore, proposals cannot become automatic or public', async t => {
+  const { db, change, file, projectId } = await fixture(t);
+  const { memoryStore, digest } = await import('../lib/memory-store.mjs');
+  const { card: { id } } = change(add);
+  change({ action: 'confirm', id });
+  change({ action: 'pin', id, pinned: true });
+  const legacy = db.backup();
+  const original = readFileSync(file);
+  const source = { kind: 'message', chatId: randomUUID(), messageId: 'legacy-1', projectId, version: 'v1' };
+  const open = owner => memoryStore(join(file, '../..'), projectId, {
+    owner, sourceState: () => ({ available: true, version: 'v1' }),
+  });
+  const store = open('owner');
+  assert.deepEqual(store.backup(), legacy);
+  assert.deepEqual(readFileSync(file), original);
+  const note = { type: 'fact', topic: 'Среда', text: 'Есть стенд', source };
+  const input = { ...note, type: 'decision' };
+  const { version, added } = store.propose([input], legacy.version);
+  for (const data of [note, { ...note, text: rule.text }, input, { ...note, status: 'confirmed' }])
+    assert.equal(store.remember(data, version).saved, false);
+  assert.equal(store.backup().version, version);
+  const saved = store.remember({ ...note, text: 'Стенд работает локально' }, version);
+  assert.equal(saved.saved, true);
+  const backup = open('owner').backup();
+  assert.equal(backup.schema, 2);
+  assert.deepEqual(backup.cards[0], legacy.cards[0]);
+  assert.equal(backup.cards[1].status, 'proposal');
+  assert.equal(backup.automatic.notes[0].origin, 'automatic');
+  assert.deepEqual(backup.automatic.notes[0].sources, [source]);
+  assert.deepEqual(store.context().cards.map(c => c.id), [id]);
+  const target = { version: saved.version, id: saved.id };
+  assert.throws(() => store.change({ ...target, action: 'confirm' }), { status: 404 });
+  assert.throws(() => store.git(target, false), { status: 404 });
+  assert.throws(() => store.change({ ...target, id: added[0], action: 'replace', ...note }), { status: 400 });
+  assert.throws(() => open('guest').backup(), { status: 403 });
+  const forged = structuredClone(backup);
+  forged.cards[1].status = 'confirmed';
+  delete forged.checksum;
+  forged.checksum = digest(JSON.stringify(forged));
+  assert.throws(() => store.restore(forged, saved.version), { status: 400 });
+  const reverted = store.restore(legacy, saved.version);
+  assert.deepEqual(store.backup().cards, legacy.cards);
+  const restored = store.restore(JSON.parse(JSON.stringify(backup)), reverted.version);
+  assert.deepEqual(store.backup().automatic, backup.automatic);
+  assert.deepEqual(store.restore(backup, restored.version), restored);
+  writeFileSync(file, '{broken');
+  const damaged = store.list();
+  assert.equal(store.remember(note, damaged.version).saved, false);
+  assert.equal(readFileSync(file, 'utf8'), '{broken');
+  store.restore(backup, damaged.version);
+  assert.deepEqual(open('owner').backup().cards, backup.cards);
+});

@@ -20,7 +20,16 @@ async function parse(req, readBody, limit) {
 export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBody, sendJson }) {
   function route(handle, limit = 256 * 1024) {
     return async (req, res) => {
+      function authorize() {
+        const identity = req.panelIdentity();
+        if (!identity) fail(401, 'Нужен вход в пульт');
+        if (!identity.owner || req.headers['sec-fetch-site'] === 'cross-site'
+            || ((req.method === 'POST' || req.headers.origin !== undefined) && req.headers.origin !== identity.origin))
+          fail(403, 'Нет доступа');
+      }
+      authorize();
       const body = req.method === 'POST' ? await parse(req, readBody, limit) : {};
+      if (req.method === 'POST') authorize();
       const field = fields(req, body);
       const projectId = field('projectId');
       const chatId = field('chatId');
@@ -64,8 +73,9 @@ export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBo
       return result;
     }),
     'POST /api/memory': route((db, body) => db.change(body)),
-    'GET /api/memory/export': route(db => db.backup()),
-    'POST /api/memory/restore': route((db, body) => db.restore(body.backup, body.version), MAX_MEMORY_BYTES + 65536),
+    'GET /api/memory/budget': route(db => db.budget()),
+    'GET /api/memory/export': route(db => db.exportBackup()),
+    'POST /api/memory/restore': route((db, body) => db.restore(body.backup, body.version, true), MAX_MEMORY_BYTES + 65536),
     'POST /api/memory/git/preview': route((db, body) => db.git(body, false)),
     'POST /api/memory/git/commit': route((db, body) => db.git(body, true)),
   };

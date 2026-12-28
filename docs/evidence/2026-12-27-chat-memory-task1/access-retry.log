@@ -1,0 +1,51 @@
+2026-12-28T00:39:34+00:00
+39dcec39086460f7159c78785f1cdedc3fdced78
+v22.23.3
+AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/access-retry.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='legacy history survives|owner socket guards' test/memory-store.test.mjs test/memory-api.test.mjs
+2f44bbe70da2af87e4854492a26092c9c6f4aab4e539b114d3baac256e655a1d  lib/memory-context.mjs
+cd0a5c08ebed391291cf76d7d03a20125590cd26903e6d84e201a53971b5374c  lib/memory-sources.mjs
+a38cc7ad23608ca3ac8c1fa30d34c15e3b305db045e12c9897f8de938b526ec7  lib/memory-store.mjs
+edba2e1721fbb189dc5288dc31a11f69935527e1cf64bd11c692cf87548efae4  test/memory-api.test.mjs
+a0cd177682c1590761c2a6784971fd551c347a624e3f495aa5bdd8c7b7b162f4  test/memory-store.test.mjs
+2571c916bd408bf4b01202569bb11a19f0bc15bbf086ba73bb1ccdd7ef4a4bea  web/memory-routes.mjs
+TAP version 13
+# Subtest: owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+not ok 1 - owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+  ---
+  duration_ms: 4756.132569
+  type: 'test'
+  location: '/var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-api.test.mjs:325:1'
+  failureType: 'testCodeFailure'
+  error: |-
+     returned 404
+
+    404 !== 400
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 404
+  operator: 'strictEqual'
+  stack: |-
+    request (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-api.test.mjs:341:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-api.test.mjs:363:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: legacy history survives automatic notes and restore, proposals cannot become automatic or public
+ok 2 - legacy history survives automatic notes and restore, proposals cannot become automatic or public
+  ---
+  duration_ms: 326.291433
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5216.823857
+exit=1

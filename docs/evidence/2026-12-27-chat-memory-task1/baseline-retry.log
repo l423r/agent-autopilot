@@ -1,0 +1,39 @@
+2026-12-28T00:37:15+00:00
+39dcec39086460f7159c78785f1cdedc3fdced78
+v22.23.3
+AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/baseline-retry.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='versioned backup|two writers|large backups|Caddy /pult/' test/memory-store.test.mjs test/memory-api.test.mjs
+TAP version 13
+# Subtest: Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+ok 1 - Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+  ---
+  duration_ms: 4967.49194
+  type: 'test'
+  ...
+# Subtest: large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+ok 2 - large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+  ---
+  duration_ms: 1357.656773
+  type: 'test'
+  ...
+# Subtest: two writers cannot overwrite each other, including after restore
+ok 3 - two writers cannot overwrite each other, including after restore
+  ---
+  duration_ms: 111.206922
+  type: 'test'
+  ...
+# Subtest: versioned backup restores revisions, repeated import is idempotent, corruption fails closed
+ok 4 - versioned backup restores revisions, repeated import is idempotent, corruption fails closed
+  ---
+  duration_ms: 177.515873
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6812.888498
+exit=0

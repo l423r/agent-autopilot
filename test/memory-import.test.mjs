@@ -7,14 +7,13 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { startServer } from '../web/server.mjs';
-import { caddy } from './fixtures/caddy.mjs';
+import { panel } from './fixtures/system-curator-panel.mjs';
 import { completeReport, readReport } from '../lib/report-events.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { memoryStore } from '../lib/memory-store.mjs';
 import { migrateWorkerState } from '../lib/worker-state.mjs';
 
-async function fixture(t, proxy = false) {
+async function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'proposals-'));
   const projects = ['a', 'b'].map(name => ({ name, projectDir: join(root, name), plansDir: 'docs' }));
   for (const p of projects) mkdirSync(join(p.projectDir, 'docs'), { recursive: true });
@@ -25,14 +24,15 @@ async function fixture(t, proxy = false) {
   write(cfg.planPath, '### Task 1: Фото\n- [x] Сверить ракурсы');
   const executor = join(root, 'executor');
   writeFileSync(executor, '#!/bin/sh\ntouch ../called\nexit 1\n', { mode: 0o700 });
-  const server = await startServer(cfg, { port: 0, claudeBin: executor, codexBin: executor });
-  t.after(async () => { await server.close(); rmSync(root, { recursive: true, force: true }); });
-  const base = 'http://127.0.0.1:' + server.port;
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { origin, authorization, tcp, url: panelUrl } = await panel(t, {
+    instance: { cfg, path: name => join(root, name) }, serverOptions: { claudeBin: executor, codexBin: executor },
+  });
+  const base = tcp.slice(0, -1);
   const { projects: [general, a, b] } = await (await fetch(base + '/api/chats')).json();
   const projectId = a.projectId;
-  const { origin, authorization } = proxy ? await caddy(t, { root, base }) : { origin: base };
   async function post(action, data, status = 200, headers = {}) {
-    const res = await fetch(origin + (proxy ? '/pult' : '') + '/api/memory/import/' + action, {
+    const res = await fetch(panelUrl + 'api/memory/import/' + action, {
       method: 'POST', headers: { origin, authorization, 'content-type': 'application/json', ...headers },
       body: JSON.stringify({ projectId, version: 'empty', ...data }),
     });
@@ -43,7 +43,7 @@ async function fixture(t, proxy = false) {
     results: [{ key: 'angles', text: 'Три четверти рекомендованы' }], findings: ['Проверить масштаб'],
     checks: [], links: [], deployments: [], nextSteps: [], client: { results: ['Форма готова'], nextSteps: [] } };
   const fence = data => '```report-result\n' + JSON.stringify(data) + '\n```';
-  return { cfg, db: memoryStore(cfg.stateDir, projectId), root, path, write, post, general, b, block, fence, base };
+  return { cfg, db: memoryStore(cfg.stateDir, projectId), root, path, write, post, general, b, block, fence, base, panelUrl, origin, authorization };
 }
 
 test('completion collects scoped journal decisions, review and results once even without report storage', async t => {
@@ -65,7 +65,7 @@ test('completion collects scoped journal decisions, review and results once even
 });
 
 test('Caddy selective preview and apply bind project, sources, version and selected IDs', async t => {
-  const { cfg, db, root, path, write, post, general, b } = await fixture(t, true);
+  const { cfg, db, root, path, write, post, general, b } = await fixture(t);
   const git = (...args) => execFileSync('git', args, { cwd: cfg.projectDir, env: { ...process.env, HOME: root } });
   git('init', '-q');
   write('README.md', '# Фото\n- Образец ракурса\n- password=hide123\n- sk-test1234567890123456');
@@ -207,7 +207,7 @@ test('identical file versions cannot transfer a preview selection between projec
 });
 
 test('imported Запомни wording cannot publish verbatim private conversation to Git', async t => {
-  const { cfg, general, base, db, post } = await fixture(t);
+  const { cfg, general, panelUrl, origin, authorization, db, post } = await fixture(t);
   const chatId = general.topics[0].chatId;
   const path = join(cfg.stateDir, 'web/chats', chatId, 'history.jsonl');
   writeFileSync(path, JSON.stringify({ role: 'assistant', text: 'Запомни: Личная фраза' }));
@@ -216,7 +216,22 @@ test('imported Запомни wording cannot publish verbatim private conversati
   const applied = await post('apply', { sources, selected: [candidates[0].key] });
   const id = applied.added[0];
   const { version } = db.change({ action: 'confirm', id, version: applied.version });
-  const res = await fetch(base + '/api/memory/git/preview', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: db.backup().projectId, id, version }) });
+  const res = await fetch(panelUrl + 'api/memory/git/preview', { method: 'POST',
+    headers: { authorization, origin, 'content-type': 'application/json' }, body: JSON.stringify({ projectId: db.backup().projectId, id, version }) });
   assert.equal(res.status, 400);
+});
+
+test('seen fingerprints across plans stop before exceeding the project cap without losing erasure markers', async t => {
+  const { cfg, db, write } = await fixture(t);
+  const { collectProposals } = await import('../lib/memory-import.mjs');
+  const dir = join(cfg.stateDir, 'memory');
+  mkdirSync(dir, { recursive: true });
+  const { projectId } = db.backup();
+  const full = join(dir, projectId + '-' + 'a'.repeat(64) + '.seen');
+  const previous = '[]'.padEnd(4 * 1024 * 1024);
+  writeFileSync(full, previous);
+  write(cfg.progressPath, 'Review: Не терять источник');
+  collectProposals(cfg, cfg);
+  assert.equal(db.backup().version, 'empty');
+  assert.equal(readFileSync(full, 'utf8'), previous);
 });

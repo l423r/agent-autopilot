@@ -14,7 +14,7 @@ export async function panel(t, { desktop = false, names = ['a', 'b'], recovery =
   f.cfg.systemCurator = { ...f.cfg.systemCurator, recovery, owner: 'owner', proxySocket: socket, proxyOrigin: origin };
   if (desktop) f.cfg.desktop = { enabled: true, origin: 'https://panel.test',
     socket: join(socketDir, 'desktop.sock'), acl: [{ subject: 'guest', projectDir: f.cfg.projectDir, role: 'owner' }] };
-  const tcp = await startServer(f.cfg, { ...serverOptions, port: 0, codexBin: '/bin/false', claudeBin: '/bin/false' });
+  const tcp = await startServer(f.cfg, { codexBin: '/bin/false', claudeBin: '/bin/false', ...serverOptions, port: 0 });
   t.after(() => tcp.close());
   const base = `http://127.0.0.1:${tcp.port}/`;
   const upstream = readFileSync(new URL('../../web/system-curator.caddy', import.meta.url), 'utf8');

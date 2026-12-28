@@ -1,0 +1,51 @@
+2026-12-28T00:44:57+00:00
+39dcec39086460f7159c78785f1cdedc3fdced78
+v22.23.3
+AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-restore.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='owner export before' test/memory-api.test.mjs
+d7642281b43975222eb8a736a29d927113373bdf65e6c1396514f86166d857dd  test/memory-budget.test.mjs
+2f44bbe70da2af87e4854492a26092c9c6f4aab4e539b114d3baac256e655a1d  lib/memory-context.mjs
+85d1b428019400bc72a2c81dfc53decd4803da159bca7d09ca18c82b95b3fd98  lib/memory-import.mjs
+3e7a19314c14ddb501d7b1b18360ae06f5ebbbb35fff39c47f40421633298148  lib/memory-sources.mjs
+a79147eb05596d0a84553dd6054198da400028fe7a9c7006d3348d938bd7b347  lib/memory-store.mjs
+8ffe7eb08ffd6a818e260f78521fe3859b0112abd85be215d242609279e2ab3e  test/control-e2e.test.mjs
+fd20c2d2db4da9813f71202d265d885caf24a9a26991580688e6b97c79cb13f7  test/fixtures/system-curator-panel.mjs
+b1807a628b992438d37030bbd5b2396afc67628e7fbbdab680d60991f6a6f335  test/memory-api.test.mjs
+23fd07057de0a120133d526e473395dd72966fd181d5ffcae90238aba9363a7b  test/memory-import.test.mjs
+a0cd177682c1590761c2a6784971fd551c347a624e3f495aa5bdd8c7b7b162f4  test/memory-store.test.mjs
+2c7a5116b746fdecd4ba57b4ccbd016c64c11e61310ab7ed2cba6aa36c824727  test/project-workspace.test.mjs
+2571c916bd408bf4b01202569bb11a19f0bc15bbf086ba73bb1ccdd7ef4a4bea  web/memory-routes.mjs
+TAP version 13
+# Subtest: owner export before and after automatic storage restores both versions and rejects substitutions
+not ok 1 - owner export before and after automatic storage restores both versions and rejects substitutions
+  ---
+  duration_ms: 4611.586663
+  type: 'test'
+  location: '/var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-api.test.mjs:374:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /restore returned 200
+
+    200 !== 413
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 413
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    request (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-api.test.mjs:44:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-51aebc02-40d7-485f-9477-59c81a7a297a/test/memory-api.test.mjs:407:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5083.640069
+exit=1

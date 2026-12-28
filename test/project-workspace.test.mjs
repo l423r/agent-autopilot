@@ -10,9 +10,8 @@ import { chromium } from 'playwright-core';
 import { enqueue, saveQueue } from '../lib/queue.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { completeReport } from '../lib/report-events.mjs';
-import { startServer } from '../web/server.mjs';
 import { fixture } from './fixtures/chat-context.mjs';
-import { caddy } from './fixtures/caddy.mjs';
+import { panel } from './fixtures/system-curator-panel.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
@@ -45,12 +44,11 @@ async function workspace(t, width = 1440, { measure = false, messages = 8, names
   f.history[2].text = 'Найти ракурсы 3/4';
   f.seed();
   if (measure) await f.send('Проверить окно', 81000);
-  const server = await startServer(f.cfg, {
-    port: 0, claudeBin: f.fake, chatCapacity: () => ({ slots: 2 }),
-    chatRetention: { now: () => Date.parse('2026-03-15T12:34:56Z') },
+  const { origin, authorization } = await panel(t, {
+    instance: { cfg: f.cfg, path: name => join(f.cfg.autopilotDir, name) },
+    serverOptions: { claudeBin: f.fake, chatCapacity: () => ({ slots: 2 }),
+      chatRetention: { now: () => Date.parse('2026-03-15T12:34:56Z') } },
   });
-  t.after(() => server.close());
-  const { origin, authorization } = await caddy(t, { root: f.cfg.autopilotDir, base: 'http://127.0.0.1:' + server.port });
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
     args: ['--no-sandbox', '--disable-background-networking'] });
   t.after(() => browser.close());
@@ -64,7 +62,7 @@ async function workspace(t, width = 1440, { measure = false, messages = 8, names
   page.setDefaultTimeout(8000);
   const address = { projectId: f.projectId, chatId: f.chatId };
   const api = async (path, body, expected, headers = {}) => {
-    const response = await fetch(url + 'api/' + path, { headers: { authorization, 'Content-Type': 'application/json', ...headers },
+    const response = await fetch(url + 'api/' + path, { headers: { authorization, origin, 'Content-Type': 'application/json', ...headers },
       ...(body && { method: 'POST', body: JSON.stringify(body) }) });
     const data = await response.json().catch(() => ({}));
     if (expected !== undefined) assert.equal(response.status, expected, path + ': ' + JSON.stringify(data));

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { fixture, git, read } from './fixtures/parallel.mjs';
-import { startServer } from '../web/server.mjs';
+import { panel } from './fixtures/system-curator-panel.mjs';
 import { migrateChats, openChatStore } from '../web/chat.mjs';
 import { assistCurators, readCurator } from '../web/curator.mjs';
 
@@ -42,19 +42,18 @@ async function stand(t) {
     history(rule, 'Проверим возврат к результатам поиска.'));
   const releases = releaseStand(project.projectDir);
   cfg.releaseProcedures = new Map([[projectId, releases.procedure]]);
-  const server = await startServer(cfg, {
-    port: 0, claudeBin: '/bin/false', codexBin: '/bin/false',
+  const { url: base, authorization, origin } = await panel(t, { instance: f, serverOptions: {
     chatCapacity: () => ({ slots: 2 }), limitsFetch: () => ({ week: { percent: 11 } }),
-  });
-  t.after(() => server.close());
-  const base = 'http://127.0.0.1:' + server.port + '/';
+  } });
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
     args: ['--no-sandbox', '--disable-background-networking', '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream'] });
   t.after(() => browser.close());
   const errors = [];
+  const [username, password] = Buffer.from(authorization.split(' ')[1], 'base64').toString().split(':');
   const device = async (width, height) => {
-    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 });
+    const page = await browser.newPage({ httpCredentials: { username, password, origin },
+      viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 });
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));
     return page;

@@ -1,0 +1,82 @@
+2026-12-28T00:42:46+00:00
+39dcec39086460f7159c78785f1cdedc3fdced78
+v22.23.3
+AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/budget-retry.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='UTF-8 text|owner preferences|80 percent|replays, quota|16 MiB ceiling|independent processes|seen fingerprints|completion collects|replay after deletion' test/memory-budget.test.mjs test/memory-import.test.mjs
+d7642281b43975222eb8a736a29d927113373bdf65e6c1396514f86166d857dd  test/memory-budget.test.mjs
+2f44bbe70da2af87e4854492a26092c9c6f4aab4e539b114d3baac256e655a1d  lib/memory-context.mjs
+85d1b428019400bc72a2c81dfc53decd4803da159bca7d09ca18c82b95b3fd98  lib/memory-import.mjs
+3e7a19314c14ddb501d7b1b18360ae06f5ebbbb35fff39c47f40421633298148  lib/memory-sources.mjs
+a79147eb05596d0a84553dd6054198da400028fe7a9c7006d3348d938bd7b347  lib/memory-store.mjs
+8b0b2662804e2702da62b0043c72eb2c5800dc1b12ca2917df186f5ca9dd84fe  test/control-e2e.test.mjs
+fd20c2d2db4da9813f71202d265d885caf24a9a26991580688e6b97c79cb13f7  test/fixtures/system-curator-panel.mjs
+fbc777cd40aa5dc4d28f3ead72fb83c2d6ebead3f342ace4dc99f3e4f92a39af  test/memory-api.test.mjs
+23fd07057de0a120133d526e473395dd72966fd181d5ffcae90238aba9363a7b  test/memory-import.test.mjs
+a0cd177682c1590761c2a6784971fd551c347a624e3f495aa5bdd8c7b7b162f4  test/memory-store.test.mjs
+2c7a5116b746fdecd4ba57b4ccbd016c64c11e61310ab7ed2cba6aa36c824727  test/project-workspace.test.mjs
+2571c916bd408bf4b01202569bb11a19f0bc15bbf086ba73bb1ccdd7ef4a4bea  web/memory-routes.mjs
+TAP version 13
+# Subtest: UTF-8 text and section boundaries include every byte of persisted metadata
+ok 1 - UTF-8 text and section boundaries include every byte of persisted metadata
+  ---
+  duration_ms: 163.387432
+  type: 'test'
+  ...
+# Subtest: owner preferences accept only grounded messages, project sources and text limits are isolated
+ok 2 - owner preferences accept only grounded messages, project sources and text limits are isolated
+  ---
+  duration_ms: 115.064406
+  type: 'test'
+  ...
+# Subtest: 80 percent merges only exact equivalents, retains all sources and suggests only stale unpinned notes
+ok 3 - 80 percent merges only exact equivalents, retains all sources and suggests only stale unpinned notes
+  ---
+  duration_ms: 190.332348
+  type: 'test'
+  ...
+# Subtest: replays, quota skips and failed atomic writes leave no operation journal or queue behind
+ok 4 - replays, quota skips and failed atomic writes leave no operation journal or queue behind
+  ---
+  duration_ms: 287.899808
+  type: 'test'
+  ...
+# Subtest: independent processes serialize automatic writers and a stale retry cannot overwrite the winner
+ok 5 - independent processes serialize automatic writers and a stale retry cannot overwrite the winner
+  ---
+  duration_ms: 215.095774
+  type: 'test'
+  ...
+# Subtest: 16 MiB ceiling survives a full legacy file and an oversized or damaged input without truncation
+ok 6 - 16 MiB ceiling survives a full legacy file and an oversized or damaged input without truncation
+  ---
+  duration_ms: 2505.553647
+  type: 'test'
+  ...
+# Subtest: completion collects scoped journal decisions, review and results once even without report storage
+ok 7 - completion collects scoped journal decisions, review and results once even without report storage
+  ---
+  duration_ms: 2236.684212
+  type: 'test'
+  ...
+# Не удалось сохранить событие отчёта invalid
+# Subtest: replay after deletion and a new review keep erasure, even if the report journal is unavailable
+ok 8 - replay after deletion and a new review keep erasure, even if the report journal is unavailable
+  ---
+  duration_ms: 2129.107872
+  type: 'test'
+  ...
+# Subtest: seen fingerprints across plans stop before exceeding the project cap without losing erasure markers
+ok 9 - seen fingerprints across plans stop before exceeding the project cap without losing erasure markers
+  ---
+  duration_ms: 1912.764052
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7942.733309
+exit=0

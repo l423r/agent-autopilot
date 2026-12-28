@@ -4,13 +4,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { startServer } from '../web/server.mjs';
-import { caddy } from './fixtures/caddy.mjs';
+import { panel } from './fixtures/system-curator-panel.mjs';
 import { saveState } from '../lib/state.mjs';
 import { assignRun, migrateWorkerState } from '../lib/worker-state.mjs';
 
 const rule = { action: 'create', type: 'decision', topic: 'Личная заметка', text: 'Ракурсы 3/4 рекомендованы' };
-async function fixture(t, proxy = false) {
+async function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'memory-api-'));
   const projects = ['a', 'b'].map(name => ({ name, projectDir: join(root, name), plansDir: '.' }));
   for (const project of projects) mkdirSync(project.projectDir);
@@ -25,9 +24,11 @@ async function fixture(t, proxy = false) {
   writeFileSync(path('README.md'), 'Исходник');
   git('add', 'README.md');
   git('commit', '-qm', 'init');
-  const server = await startServer(cfg, { port: 0, claudeBin: '/bin/false', chatCapacity: () => ({ slots: 2 }) });
-  t.after(async () => { await server.close(); rmSync(root, { recursive: true, force: true }); });
-  const base = 'http://127.0.0.1:' + server.port;
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { origin, authorization, tcp, url: panelUrl } = await panel(t, {
+    instance: { cfg, path: name => join(root, name) }, serverOptions: { chatCapacity: () => ({ slots: 2 }) },
+  });
+  const base = tcp.slice(0, -1);
   const { projects: [, a, b] } = await (await fetch(base + '/api/chats')).json();
   for (const project of [a, b]) {
     const { chatId } = await (await fetch(base + '/api/chats', { method: 'POST',
@@ -35,11 +36,10 @@ async function fixture(t, proxy = false) {
     project.chatId = chatId;
   }
   const scope = { projectId: a.projectId, chatId: a.chatId };
-  const { origin, authorization } = proxy ? await caddy(t, { root, base }) : { origin: base };
   async function request(route = '', body, query = scope, status = 200, headers = {}) {
-    const url = origin + (proxy ? '/pult' : '') + '/api/memory' + route + '?' + new URLSearchParams(query);
+    const url = panelUrl + 'api/memory' + route + '?' + new URLSearchParams(query);
     const response = await fetch(url, { method: body === undefined ? 'GET' : 'POST',
-      headers: { 'content-type': 'application/json', origin, ...(authorization && { authorization }), ...headers },
+      headers: { 'content-type': 'application/json', origin, authorization, ...headers },
       body: JSON.stringify(body) });
     assert.equal(response.status, status, route + ' returned ' + response.status);
     if (status === 401) return;
@@ -55,7 +55,7 @@ async function fixture(t, proxy = false) {
 }
 
 test('Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication', async t => {
-  const { request, scope, b, git, path } = await fixture(t, true);
+  const { request, scope, b, git, path } = await fixture(t);
   const routes = [[''], ['/export'], ['', rule], ['/restore', {}], ['/git/preview', {}], ['/git/commit', {}]];
   for (const [route, body] of routes) {
     await request(route, body, scope, 401, { authorization: '' });
@@ -320,4 +320,95 @@ test('failed local snapshot write cannot leave a commit or change the index', as
   assert.equal(existsSync(path(preview.path)), false);
   assert.deepEqual(readFileSync(path('.git/index')), before);
   assert.equal((await request()).version, version);
+});
+
+test('owner socket guards every memory route, guest, forged scope, stale version and revoked rights', async t => {
+  const { cfg, url, tcp, origin, authorization, guestAuthorization } = await panel(t, { desktop: true });
+  const headers = { authorization, origin, 'content-type': 'application/json' };
+  const chats = async body => (await fetch(url + 'api/chats', {
+    headers, ...(body && { method: 'POST', body: JSON.stringify(body) }),
+  })).json();
+  const { projects: [, a, b] } = await chats();
+  const { projectId } = a;
+  const { chatId } = await chats({ projectId, title: 'Своя' });
+  const other = await chats({ projectId: b.projectId, title: 'Другая' });
+  const address = { projectId, chatId, scope: 'project' };
+  const request = async (path, body, status, extra = {}, query = address, base = url) => {
+    const response = await fetch(base + 'api/memory' + path + '?' + new URLSearchParams(query), {
+      headers: { ...headers, ...extra }, ...(body && { method: 'POST', body: JSON.stringify(body) }),
+    });
+    assert.equal(response.status, status, path + ' returned ' + response.status);
+    const text = await response.text();
+    if (status !== 200) assert.doesNotMatch(text, /Закрытая запись/);
+    else return JSON.parse(text);
+  };
+  const { version } = await request('', { ...rule, text: 'Закрытая запись', version: 'empty' }, 200);
+  const backup = await request('/export', null, 200);
+  for (const [i, route] of ['', '/export', '/budget', '', '/restore', '/import/preview', '/import/apply', '/git/preview', '/git/commit'].entries()) {
+    const body = i < 3 ? null : { version: 'empty' };
+    await request(route, body, 403, { authorization: guestAuthorization, 'x-pult-user': 'owner' });
+    await request(route, body, 401, { authorization: '' });
+    await request(route, body, 401, { 'x-pult-user': 'owner', origin: new URL(tcp).origin }, address, tcp);
+    await request(route, body, 403, { origin: 'https://other.invalid' });
+    await request(route, body, 404, {}, { ...address, chatId: other.chatId });
+    await request(route, body, 404, {}, { ...address, projectId: b.projectId });
+    await request(route, body, 404, {}, { ...address, scope: 'owner' });
+    if (body) {
+      await request(route, body, 409);
+      await request(route, { ...body, scope: 'global' }, 404);
+    }
+  }
+  assert.equal((await request('/budget', null, 200)).limit, 100000);
+  await request('', { ...rule, version, action: 'automatic', origin: 'automatic' }, 400);
+  const forged = structuredClone(backup);
+  forged.cards[0].status = 'confirmed';
+  delete forged.checksum;
+  const { digest } = await import('../lib/memory-store.mjs');
+  forged.checksum = digest(JSON.stringify(forged));
+  await request('/restore', { version, backup: forged }, 400);
+  assert.deepEqual(await request('/export', null, 200), backup);
+  cfg.systemCurator.owner = 'changed';
+  await request('', null, 403);
+});
+
+test('owner export before and after automatic storage restores both versions and rejects substitutions', async t => {
+  const { cfg, scope, request, b, change } = await fixture(t);
+  const { projectMemory } = await import('../lib/memory-sources.mjs');
+  const { digest } = await import('../lib/memory-store.mjs');
+  const entry = { role: 'user', id: 'm1', text: 'Моя среда' };
+  const path = join(cfg.stateDir, 'web/chats', scope.chatId, 'history.jsonl');
+  writeFileSync(path, JSON.stringify(entry) + '\n');
+  const source = { kind: 'message', ...scope, messageId: entry.id, version: digest(JSON.stringify(entry)) };
+  const { card } = await change({ ...rule, source });
+  await change({ action: 'confirm', id: card.id });
+  const old = await request('/export');
+  assert.equal(old.schema, 1);
+  const db = projectMemory(cfg, scope);
+  const saved = db.remember({ type: 'fact', topic: 'Среда', text: 'Среда разработки', source }, old.version);
+  assert.equal(saved.saved, true);
+  const copy = await request('/export');
+  assert.equal(copy.schema, 2);
+  assert.deepEqual(copy.cards, old.cards);
+  const details = await request('/budget');
+  assert.equal(details.version, saved.version);
+  assert.ok(details.used > 0);
+  assert.equal((await request('/budget', undefined, { projectId: b.projectId })).used, 0);
+  const global = { ...scope, scope: 'global' };
+  await request('/restore', { backup: copy, version: 'empty' }, global, 404);
+  await request('', undefined, { ...scope, id: saved.id }, 404);
+  await request('/git/preview', { id: saved.id, version: saved.version }, scope, 404);
+  const altered = structuredClone(copy);
+  altered.automatic.notes[0].text = 'Новая формулировка';
+  const { seal, checksum, ...data } = altered;
+  await request('/restore', { backup: { ...data, checksum: digest(JSON.stringify(data)), seal }, version: saved.version }, scope, 400);
+  const restored = await request('/restore', { backup: old, version: saved.version });
+  assert.equal((await request('/budget')).used, 0);
+  cfg.chatMemory = { projectBytes: details.used - 1 };
+  await request('/restore', { backup: copy, version: restored.version }, scope, 413);
+  cfg.chatMemory = { noteBytes: 2 };
+  await request('/restore', { backup: copy, version: restored.version }, scope, 413);
+  cfg.chatMemory = { projectBytes: details.used };
+  await request('/restore', { backup: copy, version: restored.version });
+  assert.deepEqual((await request('/export')).automatic, copy.automatic);
+  assert.deepEqual((await request('/export')).cards, old.cards);
 });
