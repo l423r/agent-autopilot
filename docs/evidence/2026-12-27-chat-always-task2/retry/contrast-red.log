@@ -1,0 +1,70 @@
+Mon Dec 28 07:36:23 UTC 2026
+20d1d9fb884fd342459e1945cfeabae20950ab9e
+ M test/chat-always-e2e.test.mjs
+5e47dd20fdf2e8819802c9f773e7195ad01da77bae538effd63ebcdfb5564896  -
+4aaab33067b74b9a8ea00ffde2286635204741adcd79ebc81f36919ad6b2b37f  test/chat-always-e2e.test.mjs
+482a9d8ef59810558623dc81c59ad13ba1472f4bb03bae0d771ffb0810be78f1  test/chat-queue-e2e.test.mjs
+2159f53c9fa2d6be617a388773b88810756d7eb26cc6d68dfce67f1736b3e22c  test/chat-steer-e2e.test.mjs
+0fee7175cc533341a93307d1025daf130a758f02348636e80000f62273fe3d2c  test/trio-chat.test.mjs
+b5470d15ee5edfa2d6ea82fdb0ebd86d65cfe5dee11154d66dafb86076f38677  test/chat-voice-ui.test.mjs
+01e93250a2c5bc77a03c411a10ce648142eb4f20513cc9fa93944379d0737314  test/chat-steer-ui.test.mjs
+a982fe96062fdcea9bcc8647070786f1cf2b237d0c960257e7d2b0603d9320bd  test/chat-queue-ui.test.mjs
+505ad70e24311bdd436760b163428a9c8f93f10100c22da43d75320929a41a61  test/fixtures/chat-steer-workspace.mjs
+cd98b56e8bd6200e563ae49d0ead48efc84fc39621525f0b4ddfa44cc67a8050  web/chat-compaction.mjs
+e9cbc73b30b6dd44144021b5556df815fcb091974048548cb00065e2bd1f286a  web/chat-discussion.mjs
+8c57b30f745b40a9512601ff9d17229be045d5b4fbf20a46d8a5c4bb02ff9c53  web/chat-forks.mjs
+af513e2c3cbf6921b189582141df99d3e041a2c66c5093a4ceef4bb1d5275de2  web/chat-history.mjs
+e5baccc212683a51f42f81b085e08309509c26d4fc75ca415ade9bef2dd78010  web/chat-memory.mjs
+b09825e6b6a342ed0f07c8b1b87f14682460df7c9e9a87f122d2d872321caed2  web/chat-meter.mjs
+62f18dc9202e1898234a3a4970c6d16088346c10156cbabedf39287859fae090  web/chat-migration.mjs
+ede4a9983564238071374755b06c97c524d7222afe969ac9e649416ceef1405f  web/chat-queue.mjs
+6a78953a215199ea4b087e7017a53d8c49ab9489bbbf7b8480390443dee8c885  web/chat-routes.mjs
+bcf67743c85ab40a7595349c210d547a24a2b0670694c56228b72ab7e3b44c3a  web/chat-trash.mjs
+29cbb98639c5a1bc01e2a3b53456854c15966eb0a01960e424794a81a31e9ae8  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9  web/server.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+855bf24488da9cb00c10ee13cfaf62a28b5b0fe729b75f91f8c848f84b2785b3  package.json
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+1.64.1
+Linux isolated task HOME TMPDIR, temporary ports and profiles, TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=LC_ALL=C.UTF-8 CODEX_HOME unset, CHAT_ALWAYS_SCREENSHOTS=unset
+setsid -w taskset -c 0-2 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp -noreset'
+AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-concurrency=1 --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/contrast-red.spec" --test-reporter=tap --test-reporter-destination=stdout  --test-name-pattern=\^Ввод\ и\ положение\ текста\ при\ смене\ статуса\ на\ четырёх\ экранах\ в\ обеих\ темах\$ test/chat-always-e2e.test.mjs
+TAP version 13
+# 360-graphite ввод, кнопки и положение вопроса проверены
+# Subtest: Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+not ok 1 - Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+  ---
+  duration_ms: 8678.713655
+  type: 'test'
+  location: '/var/tmp/autopilot/task-1ebc4187-a666-4ebe-95da-64da39cc86b9/test/chat-always-e2e.test.mjs:265:1'
+  failureType: 'testCodeFailure'
+  error: '360-light-before: контраст кнопки обсуждения 2.61'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    inspect (file:///var/tmp/autopilot/task-1ebc4187-a666-4ebe-95da-64da39cc86b9/test/chat-always-e2e.test.mjs:247:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-1ebc4187-a666-4ebe-95da-64da39cc86b9/test/chat-always-e2e.test.mjs:287:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10004.452823
+Mon Dec 28 07:36:33 UTC 2026
+exit=1

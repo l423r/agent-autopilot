@@ -234,6 +234,18 @@ async function inspect(page, name) {
     assert.deepEqual(issues, [], name + ': ' + JSON.stringify(issues));
   };
   await check();
+  if (await discuss(page).isEnabled()) {
+    const contrast = await discuss(page).evaluate(button => {
+      const luminance = color => color.match(/\d+/g).slice(0, 3).reduce((sum, channel, i) => {
+        const n = channel / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+      }, 0);
+      const style = getComputedStyle(button);
+      const fg = luminance(style.color), bg = luminance(style.backgroundColor);
+      return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05);
+    });
+    assert.ok(contrast >= 4.5, name + ': контраст кнопки обсуждения ' + contrast.toFixed(2));
+  }
   if (process.env.CHAT_ALWAYS_SCREENSHOTS)
     await page.screenshot({ path: join(process.env.CHAT_ALWAYS_SCREENSHOTS, name + '.png'), animations: 'disabled' });
   if (width >= 600) return;
