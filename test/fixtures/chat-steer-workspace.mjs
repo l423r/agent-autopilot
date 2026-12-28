@@ -17,7 +17,7 @@ const history = (page, text) => page.locator('#msgs').getByText(text, { exact: t
 const delivery = (page, text, label) => page.locator('#msgs .msg.user').filter({ hasText: text })
   .getByText(label, { exact: true });
 
-async function workspace(t, mode, serve = startServer) {
+async function workspace(t, mode, serve = startServer, { headless = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'steer-ui-'));
   const home = join(root, 'home');
   mkdirSync(home);
@@ -38,6 +38,7 @@ async function workspace(t, mode, serve = startServer) {
   heartbeat(cfg.stateDir);
   const base = 'http://127.0.0.1:' + server.port;
   const browser = await chromium.launch({
+    headless,
     executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
     env: { ...process.env, HOME: home, XDG_CONFIG_HOME: home, XDG_CACHE_HOME: home },
     args: ['--no-sandbox', '--disable-background-networking', '--use-fake-device-for-media-stream',
