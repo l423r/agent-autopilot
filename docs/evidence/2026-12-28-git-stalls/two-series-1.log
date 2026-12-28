@@ -1,0 +1,273 @@
+Mon Dec 28 19:19:55 UTC 2026
+HEAD=daef0544eab820bf1f638de74dca0ed83a6c1acb
+Linux, source files, no build, local bare fixtures with fetch transport
+v22.23.3
+git version 2.43.0
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+TMPDIR=/var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/logs/g.j6Wl4f AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/stalls/two-series-1.spec --test-reporter=tap --test-reporter-destination=stdout test/git-stalls.test.mjs test/git-isolation-e2e.test.mjs test/curator-git-e2e.test.mjs
+ M test/git-stalls.test.mjs
+af3b5a3d9bb15cb0d11ec9ef4d5dc76a4eaffd2ceb864f80057f386aeef953ec  test/git-stalls.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+f6e3f9016d69b4a7610039677c5db35f9c57ddc461553851b1aa311ebae6677e  test/fixtures/parallel.mjs
+81af29a2d2ba283195823baeda6b4b4a4ab68828abb74724ac0334c8027f4dc9  test/fixtures/git-incident.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+6d288ca5e4157a54e61a89490616b70ca83700c927e4986a5d696ff927e6f4b2  lib/dispatcher.mjs
+5d8757b3935139a40cfabff5ad788c1ef323276418c0b28c11de2f2935a99f59  lib/queue.mjs
+0ef146e29814a7724f61cc017eac99a8cfcad6cdefe93a80e5842e07af474ba0  lib/worker-panel.mjs
+39b0900886090ddabdd69b68b4ea5c961f326a6ea12176242a5773d44b4f6da3  lib/worker-transfer.mjs
+TAP version 13
+# Subtest: disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+ok 1 - disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+  ---
+  duration_ms: 4888.660728
+  type: 'test'
+  ...
+# Subtest: unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+ok 2 - unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+  ---
+  duration_ms: 5175.373306
+  type: 'test'
+  ...
+# Subtest: real transfer conflict keeps both edits for review without a send or automatic retry
+ok 3 - real transfer conflict keeps both edits for review without a send or automatic retry
+  ---
+  duration_ms: 3040.738812
+  type: 'test'
+  ...
+# Subtest: two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+ok 4 - two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+  ---
+  duration_ms: 11530.875133
+  type: 'test'
+  ...
+# Subtest: Chromium owner overview before the block, on refusal and after recovery links to the open task
+not ok 5 - Chromium owner overview before the block, on refusal and after recovery links to the open task
+  ---
+  duration_ms: 462.180998
+  type: 'test'
+  location: '/var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/test/curator-git-e2e.test.mjs:202:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    browserType.launch: Target page, context or browser has been closed
+    Browser logs:
+
+    <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --user-data-dir=/var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/logs/g.j6Wl4f/playwright_chromiumdev_profile-ZIXiYf --remote-debugging-pipe --no-startup-window
+    <launched> pid=1439574
+    [pid=1439574][err] [1439574:1439574:1228/192022.181354:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: /var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/logs/g.j6Wl4f/org.chromium.Chromium.rxh9e5/SingletonSocket.
+    [pid=1439574][err] [1228/192022.207989:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
+    [pid=1439574][err] [1228/192022.208089:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
+    [pid=1439574][err] Received signal 6
+    [pid=1439574][err] #0 0x5ecf28fdde33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)
+    [pid=1439574][err] #1 0x5ecf2e001d34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)
+    [pid=1439574][err] #2 0x76ce08a45360 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4535f)
+    [pid=1439574][err] #3 0x76ce08a452ae (/usr/lib/x86_64-linux-gnu/libc.so.6+0x452ad)
+    [pid=1439574][err] #4 0x76ce08a288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)
+    [pid=1439574][err] #5 0x5ecf2dff8205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)
+    [pid=1439574][err] #6 0x5ecf2dfb6ecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)
+    [pid=1439574][err] #7 0x5ecf2dfb6e1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)
+    [pid=1439574][err] #8 0x5ecf26f8fcf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)
+    [pid=1439574][err] #9 0x5ecf289e5b99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)
+    [pid=1439574][err] #10 0x5ecf28ae7e90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)
+    [pid=1439574][err] #11 0x5ecf287e10d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)
+    [pid=1439574][err] #12 0x5ecf287e1064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)
+    [pid=1439574][err] #13 0x5ecf28e46a79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)
+    [pid=1439574][err] #14 0x5ecf28e45a93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)
+    [pid=1439574][err] #15 0x5ecf27f4e59c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)
+    [pid=1439574][err] #16 0x5ecf27f4c6fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)
+    [pid=1439574][err] #17 0x5ecf27f4906f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)
+    [pid=1439574][err] #18 0x76ce08a2a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+    [pid=1439574][err] #19 0x76ce08a2a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)
+    [pid=1439574][err] #20 0x5ecf2926d38a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)
+    [pid=1439574][err]   r8: 000012e8000082c7  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246
+    [pid=1439574][err]  r12: 0000000000000006 r13: 00000000000000e8 r14: 0000000000000016 r15: 00007ffde787e700
+    [pid=1439574][err]   di: 000000000015f756  si: 000000000015f756  bp: 00007ffde787e080  bx: 000000000015f756
+    [pid=1439574][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 000076ce08a9e92c  sp: 00007ffde787e040
+    [pid=1439574][err]   ip: 000076ce08a9e92c efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000
+    [pid=1439574][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000
+    [pid=1439574][err] [end of stack trace]
+    Call log:
+      - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-background-networking --user-data-dir=/var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/logs/g.j6Wl4f/playwright_chromiumdev_profile-ZIXiYf --remote-debugging-pipe --no-startup-window
+      - <launched> pid=1439574
+      - [pid=1439574][err] [1439574:1439574:1228/192022.181354:FATAL:chrome/browser/process_singleton_posix.cc:315] Socket path too long: /var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/logs/g.j6Wl4f/org.chromium.Chromium.rxh9e5/SingletonSocket.
+      - [pid=1439574][err] [1228/192022.207989:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
+      - [pid=1439574][err] [1228/192022.208089:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
+      - [pid=1439574][err] Received signal 6
+      - [pid=1439574][err] #0 0x5ecf28fdde33 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6e7ce32)
+      - [pid=1439574][err] #1 0x5ecf2e001d34 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbea0d33)
+      - [pid=1439574][err] #2 0x76ce08a45360 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x4535f)
+      - [pid=1439574][err] #3 0x76ce08a452ae (/usr/lib/x86_64-linux-gnu/libc.so.6+0x452ad)
+      - [pid=1439574][err] #4 0x76ce08a288ff (/usr/lib/x86_64-linux-gnu/libc.so.6+0x288fe)
+      - [pid=1439574][err] #5 0x5ecf2dff8205 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe97204)
+      - [pid=1439574][err] #6 0x5ecf2dfb6ecd (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55ecc)
+      - [pid=1439574][err] #7 0x5ecf2dfb6e1d (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0xbe55e1c)
+      - [pid=1439574][err] #8 0x5ecf26f8fcf2 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x4e2ecf1)
+      - [pid=1439574][err] #9 0x5ecf289e5b99 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6884b98)
+      - [pid=1439574][err] #10 0x5ecf28ae7e90 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6986e8f)
+      - [pid=1439574][err] #11 0x5ecf287e10d1 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x66800d0)
+      - [pid=1439574][err] #12 0x5ecf287e1064 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6680063)
+      - [pid=1439574][err] #13 0x5ecf28e46a79 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce5a78)
+      - [pid=1439574][err] #14 0x5ecf28e45a93 (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x6ce4a92)
+      - [pid=1439574][err] #15 0x5ecf27f4e59c (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5ded59b)
+      - [pid=1439574][err] #16 0x5ecf27f4c6fe (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5deb6fd)
+      - [pid=1439574][err] #17 0x5ecf27f4906f (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x5de806e)
+      - [pid=1439574][err] #18 0x76ce08a2a1ca (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9)
+      - [pid=1439574][err] #19 0x76ce08a2a28b (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a28a)
+      - [pid=1439574][err] #20 0x5ecf2926d38a (/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome+0x710c389)
+      - [pid=1439574][err]   r8: 000012e8000082c7  r9: 0000000000000001 r10: 0000000000000008 r11: 0000000000000246
+      - [pid=1439574][err]  r12: 0000000000000006 r13: 00000000000000e8 r14: 0000000000000016 r15: 00007ffde787e700
+      - [pid=1439574][err]   di: 000000000015f756  si: 000000000015f756  bp: 00007ffde787e080  bx: 000000000015f756
+      - [pid=1439574][err]   dx: 0000000000000006  ax: 0000000000000000  cx: 000076ce08a9e92c  sp: 00007ffde787e040
+      - [pid=1439574][err]   ip: 000076ce08a9e92c efl: 0000000000000246 cgf: 002b000000000033 erf: 0000000000000000
+      - [pid=1439574][err]  trp: 0000000000000000 msk: 0000000000000000 cr2: 0000000000000000
+      - [pid=1439574][err] [end of stack trace]
+      - [pid=1439574] <gracefully close start>
+      - [pid=1439574] <kill>
+      - [pid=1439574] <will force kill>
+      - [pid=1439574] <process did exit: exitCode=null, signal=SIGABRT>
+      - [pid=1439574] starting temporary directories cleanup
+      - [pid=1439574] finished temporary directories cleanup
+      - [pid=1439574] <gracefully close end>
+
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/test/curator-git-e2e.test.mjs:203:34)
+  ...
+# Subtest: fd90571, expired Curator, 1/1, restart=false, conflict=false
+ok 6 - fd90571, expired Curator, 1/1, restart=false, conflict=false
+  ---
+  duration_ms: 7199.162743
+  type: 'test'
+  ...
+# Task 6: confirmed, transfers=1, next=a/Task 7
+# Subtest: fd90571, expired Curator, 1/1, restart=false, conflict=true
+ok 7 - fd90571, expired Curator, 1/1, restart=false, conflict=true
+  ---
+  duration_ms: 3578.160791
+  type: 'test'
+  ...
+# Task 6: conflict, transfers=0, next=b/Task 1
+# Subtest: fd90571, expired Curator, 1/1, restart=true, conflict=false
+ok 8 - fd90571, expired Curator, 1/1, restart=true, conflict=false
+  ---
+  duration_ms: 7907.559451
+  type: 'test'
+  ...
+# Task 6: confirmed, transfers=1, next=a/Task 7
+# Subtest: fd90571, expired Curator, 1/1, restart=true, conflict=true
+ok 9 - fd90571, expired Curator, 1/1, restart=true, conflict=true
+  ---
+  duration_ms: 4369.800142
+  type: 'test'
+  ...
+# Task 6: conflict, transfers=0, next=b/Task 1
+# Subtest: night queue: normal
+ok 10 - night queue: normal
+  ---
+  duration_ms: 10438.331527
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: night queue: conflict
+ok 11 - night queue: conflict
+  ---
+  duration_ms: 4596.069726
+  type: 'test'
+  ...
+# runs=2, attempts=1, accepted=1, blocks=1
+# Subtest: night queue: offline
+ok 12 - night queue: offline
+  ---
+  duration_ms: 11562.59399
+  type: 'test'
+  ...
+# runs=4, attempts=5, accepted=4, blocks=0
+# Subtest: night queue: lost
+ok 13 - night queue: lost
+  ---
+  duration_ms: 10382.561882
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: night queue: stalled
+ok 14 - night queue: stalled
+  ---
+  duration_ms: 10691.317049
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=true
+ok 15 - 1400ad1 error keeps the journal private across restart, dirty=true
+  ---
+  duration_ms: 5149.468129
+  type: 'test'
+  ...
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=false
+ok 16 - 1400ad1 error keeps the journal private across restart, dirty=false
+  ---
+  duration_ms: 3893.598696
+  type: 'test'
+  ...
+# Subtest: two projects preserve the failed external run through restart and manual Git recovery
+ok 17 - two projects preserve the failed external run through restart and manual Git recovery
+  ---
+  duration_ms: 9914.093317
+  type: 'test'
+  ...
+# a: bb20a18695ccacdc100bfd9523d810cf5a96efa6 -> e30e1a839f2c5965da99793ba28af08c60ff82d9 -> owner 9bf71ebf163a91100d4b4c4c08b8f82f53d47fd4 -> 4d6b7e7473a316dff0b3f29703b5868c652bd15f, private: 1ebb56129321f962d5846568c4c8e87dd519d7a2
+# b: 5856d9d11bc62d823e057b4b49ccf3e6814e90dc -> 90497e979cd24a8eb5b65a1d337ec7752787d318, runs=5, external=1, deliveries=3, blocked attempts=0
+# Subtest: d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+ok 18 - d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+  ---
+  duration_ms: 4240.21709
+  type: 'test'
+  ...
+# Subtest: dispatcher dies before private journal publication
+ok 19 - dispatcher dies before private journal publication
+  ---
+  duration_ms: 5095.878296
+  type: 'test'
+  ...
+# Subtest: dispatcher dies after private journal publication
+ok 20 - dispatcher dies after private journal publication
+  ---
+  duration_ms: 4864.634683
+  type: 'test'
+  ...
+# Subtest: a different private receipt cannot replace the original or release the hold
+ok 21 - a different private receipt cannot replace the original or release the hold
+  ---
+  duration_ms: 2385.851951
+  type: 'test'
+  ...
+# Subtest: restart before exit classification keeps the journal and marks the run interrupted
+ok 22 - restart before exit classification keeps the journal and marks the run interrupted
+  ---
+  duration_ms: 4613.950895
+  type: 'test'
+  ...
+# Subtest: release marker remains status-only even with a durable journal
+ok 23 - release marker remains status-only even with a durable journal
+  ---
+  duration_ms: 2120.927811
+  type: 'test'
+  ...
+# Subtest: rewriting the journal in an intermediate commit retains the checkout for review
+ok 24 - rewriting the journal in an intermediate commit retains the checkout for review
+  ---
+  duration_ms: 1268.457251
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 23
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 70987.418146
+exit=1
+Mon Dec 28 19:21:07 UTC 2026

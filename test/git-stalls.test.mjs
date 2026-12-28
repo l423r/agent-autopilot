@@ -6,7 +6,7 @@ import { intakeCommand, drainIntakes } from '../lib/plan-intake.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { tick } from '../scripts/system-curator.mjs';
-import { fixture, git, read } from './fixtures/parallel.mjs';
+import { deliveryExecutor, fixture, git, read } from './fixtures/parallel.mjs';
 
 const monitor = {
   inspect: () => ({ services: { dispatcher: 'active' }, daemonLock: 'held', compatible: true,
@@ -18,7 +18,7 @@ const monitor = {
 };
 const options = { pushAfterTask: true, systemCurator: { recovery: true, gitRecovery: true } };
 
-async function refusal(f, run) {
+async function refusal(f, run, sent = '') {
   assert.equal(run.blocker, 'ahead');
   assert.equal(run.process, null);
   tick(f.cfg, monitor);
@@ -27,15 +27,16 @@ async function refusal(f, run) {
   assert.equal(receipt.phase, 'blocked');
   assert.equal(receipt.reason, 'proof');
   assert.equal(receipt.attempts, 0);
-  assert.equal(existsSync(f.path('sent')), false);
+  if (sent) assert.equal(read(f.path('sent')), sent);
+  else assert.equal(existsSync(f.path('sent')), false);
   assert.deepEqual(f.state().blocks, { [run.planId]: run.runId });
 }
 
 const prior = 'Сверка начата\n';
 const journal = prior + 'Запрос передан\n14:02 UTC — ответ не получен\n';
 
-function incident(t, dirty) {
-  const f = fixture(t, ['a'], options);
+function incident(t, dirty, neighbors = []) {
+  const f = fixture(t, ['a', ...neighbors], options);
   const dir = f.path('a');
   f.put('a/plan.md', '### Task 4: [planner] Установка\n- [ ] Сверить внешний deploy\n');
   f.put('a/other.md', '### Task 5: Notes\n- [ ] Save\n');
@@ -45,7 +46,7 @@ function incident(t, dirty) {
   const bare = f.connect('a');
   const base = git(bare, 'rev-parse', 'main');
   updateWorkerState(f.cfg.stateDir, null, 'queue', s => {
-    s.queue.push(registerPlan(s, { projectDir: dir, planPath: 'other.md', progressPath: 'other.progress.md' }).planId);
+    s.queue.splice(1, 0, registerPlan(s, { projectDir: dir, planPath: 'other.md', progressPath: 'other.progress.md' }).planId);
   });
   if (dirty) {
     f.put('a/local', 'staged');
@@ -128,6 +129,95 @@ for (const dirty of [true, false]) test('1400ad1 error keeps the journal private
   const f = incident(t, dirty);
   await f.start('once').success();
   await verify(t, f, dirty);
+});
+
+test('two projects preserve the failed external run through restart and manual Git recovery', async t => {
+  const f = incident(t, false, ['b']);
+  const independent = f.connect('b');
+  const initial = git(independent, 'rev-parse', 'main');
+  await f.start('once').success();
+  const [failed] = f.runs();
+  assert.equal(failed.result, 'error');
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.base, 'unfinished journal advanced the shared branch');
+  assert.equal(git(f.bare, 'rev-parse', 'main'), f.base);
+  assert.deepEqual(readFileSync(f.path('a/.git/index')), f.index);
+  assert.equal(existsSync(f.path('sent')), false);
+  const file = join(f.cfg.stateDir, 'workers', 'unfinished', failed.runId + '.json');
+  const snapshot = read(file);
+  const saved = JSON.parse(snapshot);
+  assert.equal(saved.binding, failed.reports.unfinished);
+  assert.equal(saved.journal, journal);
+  assert.equal(saved.target, read(f.path('target')).trim());
+  assert.equal(saved.edges.length, 2);
+
+  function delivered(run, bare, parent) {
+    assert.equal(run.revision, parent);
+    assert.equal(run.result, 'ok');
+    assert.equal(run.delivery.phase, 'confirmed');
+    assert.equal(run.delivery.attempts, 1);
+    assert.equal(git(bare, 'rev-parse', 'main'), run.commit);
+    assert.equal(git(bare, 'rev-parse', 'main^'), parent);
+  }
+  f.put('fake', next);
+  await f.start('once').success();
+  const following = f.runs().at(-1);
+  assert.equal(following.planPath, 'other.md');
+  delivered(following, f.bare, f.base);
+  f.put('fake', deliveryExecutor);
+  await f.start('once').success();
+  const neighbor = f.runs().at(-1);
+  assert.equal(neighbor.project, 'b');
+  delivered(neighbor, independent, initial);
+
+  // An owner commit outside intake must still stop this branch.
+  f.put('a/guides.md', '### Task 6: Guides\n- [ ] Read\n');
+  git(f.dir, 'add', 'guides.md');
+  git(f.dir, 'commit', '-qm', 'owner');
+  const owner = git(f.dir, 'rev-parse', 'HEAD');
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD^'), following.commit);
+  updateWorkerState(f.cfg.stateDir, null, 'queue', s => {
+    s.queue.push(registerPlan(s, { projectDir: f.dir, planPath: 'guides.md', progressPath: 'guides.progress.md' }).planId);
+  });
+  f.put('fake', next.replaceAll('other.', 'guides.').replace('echo next', 'echo guides'));
+  await f.start('once').success();
+  const blocked = f.runs().at(-1);
+  assert.equal(blocked.revision, owner);
+  await refusal(f, blocked, 'a\nb\n');
+  assert.equal(git(f.bare, 'rev-parse', 'main'), following.commit);
+  assert.equal(read(f.path('calls')), 'external\nnext\nb\n');
+  git(f.bare, 'fetch', '-q', f.dir, 'main:main');
+  assert.equal(git(f.bare, 'rev-parse', 'main'), owner);
+  const address = { planId: blocked.planId, taskId: blocked.taskId };
+  workerCommand(f.cfg, f.state().version, { type: 'review', ...address });
+  await f.start('once').success();
+  assert.equal(f.state().plans[blocked.planId].status, 'halted');
+  assert.equal(f.runs().length, 4);
+  workerCommand(f.cfg, f.state().version, { type: 'retry', ...address });
+  await f.start('once').success();
+  await f.start('once').success();
+  const state = f.state();
+  assert.equal(f.runs().length, 5);
+  const resumed = f.runs().at(-1);
+  assert.equal(resumed.planId, blocked.planId);
+  assert.equal(resumed.taskId, 'Task 6');
+  delivered(resumed, f.bare, owner);
+  assert.deepEqual(state.blocks, {});
+  assert.deepEqual(state.runs[failed.runId], failed);
+  assert.equal(state.plans[failed.planId].status, 'halted');
+  assert.equal(failed.pushStatus, 'skipped');
+  assert.ok(!failed.commit && !failed.delivery);
+  assert.equal(read(file), snapshot);
+  assert.equal(read(f.path('a/progress.md')), prior);
+  assert.equal(git(f.bare, 'show', 'main:progress.md'), prior.trim());
+  assert.match(git(f.bare, 'show', 'main:plan.md'), /\[ \]/);
+  assert.equal(git(f.bare, 'show', 'main:other.progress.md'), 'done');
+  assert.equal(git(f.bare, 'show', 'main:guides.progress.md'), 'done');
+  assert.equal(git(independent, 'rev-parse', 'main'), neighbor.commit);
+  assert.equal(git(independent, 'show', 'main:progress.md'), 'done');
+  assert.equal(read(f.path('calls')), 'external\nnext\nb\nguides\n');
+  assert.equal(read(f.path('sent')), 'a\nb\na\n');
+  t.diagnostic(`a: ${f.base} -> ${following.commit} -> owner ${owner} -> ${resumed.commit}, private: ${saved.target}`);
+  t.diagnostic(`b: ${initial} -> ${neighbor.commit}, runs=5, external=1, deliveries=3, blocked attempts=0`);
 });
 
 test('d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry', async t => {

@@ -1,0 +1,188 @@
+Mon Dec 28 19:23:10 UTC 2026
+HEAD=daef0544eab820bf1f638de74dca0ed83a6c1acb
+Linux, source files, no build, local bare fixtures with fetch transport
+v22.23.3
+git version 2.43.0
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+TMPDIR=/var/tmp/autopilot/task-b337b3b9-7f2a-4127-b0d3-8e28968c296f/2 AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/stalls/two-final-2.spec --test-reporter=tap --test-reporter-destination=stdout test/git-stalls.test.mjs test/git-isolation-e2e.test.mjs test/curator-git-e2e.test.mjs
+ M test/git-stalls.test.mjs
+af3b5a3d9bb15cb0d11ec9ef4d5dc76a4eaffd2ceb864f80057f386aeef953ec  test/git-stalls.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+f6e3f9016d69b4a7610039677c5db35f9c57ddc461553851b1aa311ebae6677e  test/fixtures/parallel.mjs
+81af29a2d2ba283195823baeda6b4b4a4ab68828abb74724ac0334c8027f4dc9  test/fixtures/git-incident.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+6d288ca5e4157a54e61a89490616b70ca83700c927e4986a5d696ff927e6f4b2  lib/dispatcher.mjs
+5d8757b3935139a40cfabff5ad788c1ef323276418c0b28c11de2f2935a99f59  lib/queue.mjs
+0ef146e29814a7724f61cc017eac99a8cfcad6cdefe93a80e5842e07af474ba0  lib/worker-panel.mjs
+39b0900886090ddabdd69b68b4ea5c961f326a6ea12176242a5773d44b4f6da3  lib/worker-transfer.mjs
+TAP version 13
+# Subtest: disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+ok 1 - disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+  ---
+  duration_ms: 5434.00239
+  type: 'test'
+  ...
+# Subtest: unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+ok 2 - unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+  ---
+  duration_ms: 5826.169758
+  type: 'test'
+  ...
+# Subtest: real transfer conflict keeps both edits for review without a send or automatic retry
+ok 3 - real transfer conflict keeps both edits for review without a send or automatic retry
+  ---
+  duration_ms: 2924.793855
+  type: 'test'
+  ...
+# Subtest: two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+ok 4 - two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+  ---
+  duration_ms: 11622.85697
+  type: 'test'
+  ...
+# Subtest: Chromium owner overview before the block, on refusal and after recovery links to the open task
+ok 5 - Chromium owner overview before the block, on refusal and after recovery links to the open task
+  ---
+  duration_ms: 30053.861178
+  type: 'test'
+  ...
+# Chromium 156.0.8078.4
+# Subtest: fd90571, expired Curator, 1/1, restart=false, conflict=false
+ok 6 - fd90571, expired Curator, 1/1, restart=false, conflict=false
+  ---
+  duration_ms: 8099.092216
+  type: 'test'
+  ...
+# Task 6: confirmed, transfers=1, next=a/Task 7
+# Subtest: fd90571, expired Curator, 1/1, restart=false, conflict=true
+ok 7 - fd90571, expired Curator, 1/1, restart=false, conflict=true
+  ---
+  duration_ms: 3823.484111
+  type: 'test'
+  ...
+# Task 6: conflict, transfers=0, next=b/Task 1
+# Subtest: fd90571, expired Curator, 1/1, restart=true, conflict=false
+ok 8 - fd90571, expired Curator, 1/1, restart=true, conflict=false
+  ---
+  duration_ms: 8029.351392
+  type: 'test'
+  ...
+# Task 6: confirmed, transfers=1, next=a/Task 7
+# Subtest: fd90571, expired Curator, 1/1, restart=true, conflict=true
+ok 9 - fd90571, expired Curator, 1/1, restart=true, conflict=true
+  ---
+  duration_ms: 4205.37088
+  type: 'test'
+  ...
+# Task 6: conflict, transfers=0, next=b/Task 1
+# Subtest: night queue: normal
+ok 10 - night queue: normal
+  ---
+  duration_ms: 12536.856505
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: night queue: conflict
+ok 11 - night queue: conflict
+  ---
+  duration_ms: 5700.914546
+  type: 'test'
+  ...
+# runs=2, attempts=1, accepted=1, blocks=1
+# Subtest: night queue: offline
+ok 12 - night queue: offline
+  ---
+  duration_ms: 13014.435497
+  type: 'test'
+  ...
+# runs=4, attempts=5, accepted=4, blocks=0
+# Subtest: night queue: lost
+ok 13 - night queue: lost
+  ---
+  duration_ms: 10457.48079
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: night queue: stalled
+ok 14 - night queue: stalled
+  ---
+  duration_ms: 10618.68009
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=true
+ok 15 - 1400ad1 error keeps the journal private across restart, dirty=true
+  ---
+  duration_ms: 5251.325614
+  type: 'test'
+  ...
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=false
+ok 16 - 1400ad1 error keeps the journal private across restart, dirty=false
+  ---
+  duration_ms: 4889.16228
+  type: 'test'
+  ...
+# Subtest: two projects preserve the failed external run through restart and manual Git recovery
+ok 17 - two projects preserve the failed external run through restart and manual Git recovery
+  ---
+  duration_ms: 10138.882718
+  type: 'test'
+  ...
+# a: abcc958074f0e4fbd0629d746d65793f8248fdd2 -> c7394932fc16d6ed14b65402084bd3a5703c8b6d -> owner b606dd721aa4308a0d582ccaafc52d251467fe15 -> ff5bf3be9048b2a4a9bb0a8e25d449e4a48618ae, private: f0c83e8a9abc95eee03402b766aa2edd953b73fa
+# b: cdda9b9bea128ae1d727e3d19cd01c5b6496be25 -> f894ee4fd453fb014c80e21db3618c2d04a4e725, runs=5, external=1, deliveries=3, blocked attempts=0
+# Subtest: d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+ok 18 - d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+  ---
+  duration_ms: 4154.18155
+  type: 'test'
+  ...
+# Subtest: dispatcher dies before private journal publication
+ok 19 - dispatcher dies before private journal publication
+  ---
+  duration_ms: 6375.659185
+  type: 'test'
+  ...
+# Subtest: dispatcher dies after private journal publication
+ok 20 - dispatcher dies after private journal publication
+  ---
+  duration_ms: 5552.190187
+  type: 'test'
+  ...
+# Subtest: a different private receipt cannot replace the original or release the hold
+ok 21 - a different private receipt cannot replace the original or release the hold
+  ---
+  duration_ms: 3340.109988
+  type: 'test'
+  ...
+# Subtest: restart before exit classification keeps the journal and marks the run interrupted
+ok 22 - restart before exit classification keeps the journal and marks the run interrupted
+  ---
+  duration_ms: 5311.527811
+  type: 'test'
+  ...
+# Subtest: release marker remains status-only even with a durable journal
+ok 23 - release marker remains status-only even with a durable journal
+  ---
+  duration_ms: 2303.158312
+  type: 'test'
+  ...
+# Subtest: rewriting the journal in an intermediate commit retains the checkout for review
+ok 24 - rewriting the journal in an intermediate commit retains the checkout for review
+  ---
+  duration_ms: 1483.038145
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76784.8037
+exit=0
+Mon Dec 28 19:24:27 UTC 2026
