@@ -26,7 +26,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const page = 'web/index.html';
 const server = 'web/server.mjs';
 const pins = {
-  [page]: '1e8ac86c6e6ca9c0875454baa2327e595ab8b29f3481e04d0eb05cc877e729e2',
+  [page]: '2051efdf4da34a4979219e7e47a2660b359e4da63b1dbbb838ee473a37bbee0b',
   [server]: 'd126f43322e0a2a322014e92ba4041def989bb458f977a354c2d97af146a541e',
   'web/reports.mjs': '495481bbe3de14fcc98747277885c61b3f0dda29a39ba4b38ddedbbed35debad',
   'lib/report-events.mjs': 'd687c233473a57d73ac440781f303c195a72501a9ee23203ebc14e816b50e52f',
@@ -114,7 +114,7 @@ export async function transition(mode, io) {
     await io.reload();
     save('switching');
     await io.idle();
-    await io.restart();
+    await io.restart(() => io.approve(identity));
     await io.health('next');
   } catch (error) {
     try { await restore(); } catch { throw Error('rollback-unconfirmed'); }
@@ -144,6 +144,23 @@ ExecStart=${command(tree).join(' ')}
 `;
 }
 
+// Revert only the intervening chat change in a private copy. Neither the
+// checkout nor the two historical Git blobs are modified by merge-file -p.
+function releaseSource(name) {
+  const data = bytes(join(root, name));
+  if (name !== page) return data;
+  check(sha(data) === '3db7589922ef2b6dabf16fb08ce5a35192585c561ab436cd64a5b96f278062e9', 'source-changed');
+  const dir = mkdtempSync(join(tmpdir(), 'speed-html-'));
+  const run = (...args) => execFileSync('/usr/bin/git', args, { cwd: root, stdio: 'pipe' });
+  try {
+    const current = join(dir, 'current'), chat = join(dir, 'chat'), base = join(dir, 'base');
+    writeFileSync(current, data);
+    writeFileSync(chat, run('show', '0ac1bc1d650edfc930b6af3e71f7eefccaaca377:' + page));
+    writeFileSync(base, run('show', 'f8b74f58ecbfcc7b6cb07cc72099e7905846de1a:' + page));
+    return run('merge-file', '-p', current, chat, base);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
 // Derive both inventories from the pinned panel-only package. The private
 // policy modules used by the web process come only from that installation.
 function inventories(installed, tree) {
@@ -155,7 +172,7 @@ function inventories(installed, tree) {
     ['package.json', 'package-lock.json', 'scripts/pult-gate.mjs', 'scripts/system-curator.mjs'].includes(name));
   const fallback = { ...Object.fromEntries(files), [page]: previous };
   for (const [file, pin] of Object.entries(pins))
-    check(sha(bytes(join(root, file))) === pin && Object.hasOwn(fallback, file), 'source-changed');
+    check(sha(releaseSource(file)) === pin && Object.hasOwn(fallback, file), 'source-changed');
   return { fallback, next: { ...fallback, ...pins } };
 }
 
@@ -163,8 +180,8 @@ function stage(dir, installed, inventories, identity) {
   for (const [key, files] of Object.entries(inventories)) {
     const dest = join(dir, key);
     for (const [name, pin] of Object.entries(files)) {
-      const source = key === 'next' && Object.hasOwn(pins, name) ? root : join(installed, 'next');
-      const data = bytes(join(source, name));
+      const data = key === 'next' && Object.hasOwn(pins, name)
+        ? releaseSource(name) : bytes(join(installed, 'next', name));
       check(sha(data) === pin, 'source-changed');
       const path = join(dest, name);
       privateDir(dirname(path));
@@ -299,8 +316,15 @@ export function operate(mode, host) {
       },
       guarded: id => loadWorkerState(state)?.policyGuard === id,
       async original() {
-        const original = await prior.status();
+        // A service restart after reload but before retire leaves the old
+        // mount visible even though systemd is already serving the fallback.
+        const pid = livePid(join(state, 'web/server.pid'));
+        const fallback = path('fallback');
+        const switched = pid && readFileSync('/proc/' + pid + '/cmdline', 'utf8') ===
+          [...command(fallback), ''].join('\0');
+        const original = await prior.status(switched ? () => [null, host.running(fallback)] : undefined);
         check(original.phase === 'applied' && original.active === previous, 'wrong-predecessor');
+        if (switched) await io.health('fallback', true);
       },
       mounted: prior.mounted,
       async detach() {
@@ -317,13 +341,16 @@ export function operate(mode, host) {
         writeAtomic(folderWeb, drop, unit(dir, key, record));
       },
       reload: host.reload,
-      async restart() {
+      async restart(confirm) {
         ensure();
         intact();
+        // Process and package checks take time. Re-read the grant last,
+        // and never require a new grant for returning to the fallback.
+        confirm?.();
         await host.restart();
       },
-      async health(key) {
-        intact();
+      async health(key, originalMounted = false) {
+        if (!originalMounted) intact();
         valid(key);
         check(bytes(override).toString() === unit(dir, key, record), 'wrong-unit');
         const before = await host.running(path(key));

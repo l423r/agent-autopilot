@@ -286,6 +286,57 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   });
 }
 
+test('После сохранения настроек Обзор не берёт отложенный снимок до записи', async t => {
+  await checkOverviewVersion(t, false);
+});
+
+test('Переход в Обзор до подтверждения записи не возвращает устаревшие команды', async t => {
+  await checkOverviewVersion(t, true);
+});
+
+async function checkOverviewVersion(t, early) {
+  const { page, url, state } = await setup(t);
+  let release, captured, committed, confirm;
+  const held = new Promise(resolve => { release = resolve; });
+  const ready = new Promise(resolve => { captured = resolve; });
+  const saved = new Promise(resolve => { committed = resolve; });
+  const delayed = new Promise(resolve => { confirm = resolve; });
+  if (early) await page.route('**/api/workers/command', async route => {
+    const response = await route.fetch();
+    committed(response.status());
+    await delayed;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  await page.route('**/api/overview', async route => {
+    const response = await route.fetch();
+    captured((await response.json()).version);
+    await held;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  try {
+    await page.goto(url + '#tab=settings');
+    assert.equal(await ready, state().version);
+    const root = page.locator('#tab-settings');
+    await root.locator('[name=count]').selectOption('1');
+    await root.getByRole('button', { name: 'Проверить изменения' }).click();
+    await root.getByRole('button', { name: 'Сохранить настройки' }).click();
+    if (early) assert.equal(await saved, 200);
+    else await root.getByText(/Настройки сохранены/).waitFor();
+    await page.locator('[data-tab=overview]').click();
+    if (early) {
+      const response = page.waitForResponse('**/api/workers/command');
+      confirm();
+      await (await response).finished();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    }
+  } finally { confirm(); release(); }
+  const current = state().version;
+  assert.notEqual(current, await ready);
+  const command = page.waitForRequest('**/api/workers/command');
+  await page.locator('#overview-global button:enabled').click();
+  assert.equal((await command).postDataJSON().version, current);
+}
+
 test('Настройки не ждут Обзора, восстанавливаются после сбоя и игнорируют запоздалый ответ', async t => {
   const { page, url } = await setup(t);
   let release;

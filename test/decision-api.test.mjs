@@ -241,12 +241,39 @@ test('deferred list and counters stay separate from active questions until resto
   const page = await browser.newPage({ extraHTTPHeaders: { authorization } });
   page.setDefaultTimeout(5000);
   await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
-  await page.goto(url + '#tab=status');
-  const cards = page.locator('#workers-questions');
-  await cards.getByText('Вопросы · 1').waitFor();
-  await cards.getByText('Отложенные · 1').waitFor();
-  await cards.getByRole('button', { name: 'Вернуть' }).click();
-  await cards.getByText('Вопросы · 2').waitFor();
+  let release, captured;
+  const held = new Promise(resolve => { release = resolve; });
+  const ready = new Promise(resolve => { captured = resolve; });
+  let showForms;
+  const forms = new Promise(resolve => { showForms = resolve; });
+  await page.route('**/api/overview', async route => {
+    const response = await route.fetch();
+    captured((await response.json()).version);
+    await held;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  try {
+    await page.goto(url + '#tab=status');
+    const cards = page.locator('#workers-questions');
+    await cards.getByText('Вопросы · 1').waitFor();
+    await cards.getByText('Отложенные · 1').waitFor();
+    assert.equal(await ready, state().version);
+    await cards.getByRole('button', { name: 'Вернуть' }).click();
+    await cards.getByText('Вопросы · 2').waitFor();
+    await page.route(/\/api\/decisions\?/, async route => {
+      await forms;
+      await route.fallback();
+    });
+    await page.locator('[data-tab=overview]').click();
+    release();
+    // Assert the fresh list before allowing the separate form requests.
+    await page.locator('#overview-global button:enabled').waitFor();
+    assert.equal(await page.locator('#overview-decisions .overview-card-question').count(), 2);
+    assert.equal(await page.locator('#overview-decisions .owner-action').count(), 0);
+  } finally { release(); showForms(); }
+  const actions = page.locator('#overview-decisions .owner-action');
+  await actions.nth(1).waitFor();
+  assert.equal(await actions.count(), 2);
   assert.equal((await get('overview')).deferred.items.length, 0);
   assert.equal(state().plans[command.planId].status, 'waiting-user');
 });

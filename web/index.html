@@ -2590,6 +2590,7 @@ async function api(path, body, signal) {
   let data = {};
   try { data = await res.json(); } catch {}
   if (!res.ok) throw Object.assign(new Error(data.error || `Ошибка ${res.status}`), { status: res.status });
+  if (body !== undefined) invalidateOverview();
   return data;
 }
 
@@ -11072,6 +11073,7 @@ async function openOverview({ entering = false, refresh = false } = {}) {
     if (!entering && !refresh) pendingOverview = null;
     const all = await readOverview(signal);
     if (!current()) return;
+    if (!hasProjectLists(all)) return overviewOffline();
     validateOverviewProject(all);
     const view = overviewProject
       ? await api('api/overview?' + new URLSearchParams({ project: overviewProject }), undefined, signal)
@@ -11225,6 +11227,20 @@ async function openProjectFromOverview(name, address) {
   $('topic-new').focus();
 }
 
+// A write can finish after navigation. Invalidate both the shared read
+// and any render already waiting for it, including a filtered project.
+function invalidateOverview() {
+  pendingOverview = null;
+  const invalidated = ++overviewRequest;
+  if (currentTab !== 'overview') return;
+  overviewReady = false;
+  updateOverviewControls();
+  // Give the command handler its normal refresh without issuing a second GET.
+  setTimeout(() => {
+    if (currentTab === 'overview' && overviewRequest === invalidated) openOverview();
+  }, 0);
+}
+
 // Share only concurrent reads in this tab. The next poll always goes to the
 // server, and an older completion cannot clear a newer request.
 function readOverview(signal = AbortSignal.timeout(12000)) {
@@ -11236,10 +11252,16 @@ function readOverview(signal = AbortSignal.timeout(12000)) {
   return request;
 }
 
+// Do not cache an incomplete response. The next refresh can retry the rail.
+function hasProjectLists(view) {
+  return Array.isArray(view?.projects?.items) && Array.isArray(view?.chats?.items);
+}
+
 async function loadShellProjects() {
   if (overviewAll) return;
+  const request = overviewRequest;
   const all = await readOverview(AbortSignal.timeout(currentTab === 'status' ? 10000 : 12000)).catch(() => null);
-  if (!all || overviewAll) return;
+  if (!hasProjectLists(all) || overviewAll || request !== overviewRequest) return;
   overviewAll = all;
   validateOverviewProject(all);
   renderOverviewProjects();

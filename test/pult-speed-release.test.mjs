@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const script = 'scripts/pult-speed-release.mjs';
 async function api() {
@@ -46,7 +48,7 @@ function bench(saved = {}) {
     mounted: () => !s.detached,
     select(key) { assert.ok(s.prepared && s.guard); s.unit = key; snapshot(); },
     reload() { s.loaded = s.unit; snapshot(); },
-    restart() { assert.ok(s.guard); s.active = s.loaded; snapshot(); },
+    restart(confirm) { assert.ok(s.guard); confirm?.(); s.active = s.loaded; snapshot(); },
     async health(key) { assert.equal(s.active, key); assert.equal(s.loaded, key); assert.ok(s.detached); },
     unlock(id) { if (s.guard) assert.equal(s.guard, id); delete s.guard; snapshot(); },
   };
@@ -113,11 +115,48 @@ test('Сбой запуска или API возвращает резерв, по
   assert.notEqual(b.s.receipt.phase, 'applied');
 });
 
+test('Отзыв допуска в последней проверке занятости запрещает запуск новой версии', async () => {
+  const { transition } = await api();
+  const b = bench();
+  b.io.idle = () => { if (b.s.loaded === 'next') b.s.revoked = true; };
+  await assert.rejects(transition('apply', b.io), /approval-required/);
+  assert.ok(b.s.revoked);
+  assert.ok(!b.events.some(event => event.active === 'next'));
+  assert.equal(b.s.active, 'fallback');
+  assert.equal(b.s.receipt.phase, 'rolled-back');
+  assert.ok(!b.s.guard);
+});
+
+function interruptedStand(scenario) {
+  const home = mkdtempSync(join(tmpdir(), 'speed-interrupt-'));
+  try {
+    const result = execFileSync('/usr/bin/unshare', ['--mount', '--propagation', 'private',
+      process.execPath, 'test/fixtures/pult-speed-stand.mjs', scenario], {
+      env: { PATH: process.env.PATH, HOME: home, TMPDIR: home, TZ: 'UTC',
+        COMBINED_BASE_DIR: process.env.COMBINED_BASE_DIR }, timeout: 110000,
+    });
+    return JSON.parse(result);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+}
+
+test('Возврат после перезапуска из резерва до снятия подключения сохраняет чаты', () => {
+  assert.deepEqual(interruptedStand('interrupt'), { phase: 'rolled-back', starts: 2, mounted: true });
+});
+
+test('Отзыв допуска при сверке процессов перед перезапуском оставляет только резерв', () => {
+  assert.deepEqual(interruptedStand('revoke'), { phase: 'rolled-back', starts: 2, revoked: true });
+});
+
 test('Два пространства, подмены, холодный запуск, доступ, активная задача и возврат ffd1a552', async () => {
   await api();
   const r = JSON.parse(execFileSync(process.execPath, [script, 'rehearse'], { timeout: 120000 }));
   assert.equal(r.phase, 'rehearsed');
-  assert.match(r.next.html, /^1e8ac86c/);
+  assert.equal(r.next.html, '2051efdf4da34a4979219e7e47a2660b359e4da63b1dbbb838ee473a37bbee0b');
+  if (!r.fixture) {
+    // The later chat changes in the checkout must stay out of both packages.
+    assert.equal(r.next.digest, '99b913b12a43bc33f2e7427e960fa8bd2193fa5a81baa8f9d4829ab13879be56');
+    assert.equal(r.fallback.digest, 'fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73');
+  }
   assert.match(r.fallback.html, /^ffd1a552/);
   assert.equal(r.coldStarts, 2);
   assert.equal(r.active, r.fallback.html);

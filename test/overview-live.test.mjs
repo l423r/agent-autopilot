@@ -397,3 +397,16 @@ test('Переход по ссылке на план и цикл 15 с не ду
   console.log('GET /api/overview', counts);
   assert.deepEqual(counts, { plan: 1, overview: 1, tick: 1 });
 });
+
+test('Неполная сводка в Статусе не мешает загрузить проекты при следующем обновлении', async t => {
+  const { page } = await fixture(t);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.stack));
+  await page.route('**/api/overview', route => route.fulfill({ json: {} }), { times: 1 });
+  await page.goto(new URL('?partial#tab=status', page.url()).href);
+  await page.locator('#status-remaining').getByText('Нет данных о лимитах').waitFor();
+  await tick(page);
+  await page.locator('#status-remaining').getByText('89%').waitFor();
+  assert.deepEqual(errors, []);
+  await button(page.locator('#overview-projects'), 'Альфа').waitFor();
+});

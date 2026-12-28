@@ -1,0 +1,59 @@
+--- recover.py ---
+from pathlib import Path
+import hashlib,re,sys,json,subprocess
+d=Path(__file__).parent
+e=Path("docs/evidence/2026-12-27-pult-speed-task3")
+def git(*args):return subprocess.check_output(['git',*args]).decode().strip()
+def raw(name):
+ return ''.join(json.loads(s) for s in (e/(name+'.log')).read_bytes().splitlines())
+prev=git('rev-parse','0ac1bc1')
+assert git('diff','--name-only',prev,'HEAD').splitlines()==['docs/plans/2026-12-27-'+s+'.md' for s in ['chat-memory','idle-reduction','plan-times']]
+print(git('diff','--stat',prev,'HEAD'))
+files=list((d/'prev'/e).iterdir())
+for path in files:assert path.read_bytes()==(e/path.name).read_bytes()
+print(len(files),'artifacts match recovery')
+ref=(e/'pass-environment.log').read_text()
+for key in ['pass-confirm.py','pass-inventory','pass-units','save.py','evidence','pass-complete.py','extract-page']:
+ source=ref.split('--- '+key+' ---\n')[1].split('\n--- ')[0].rstrip('\n')+'\n'
+ (d/key).write_text(source)
+ if key in ['pass-inventory','pass-units']:assert hashlib.sha256(source.encode()).hexdigest()+'  '+key in (e/(key+'.log')).read_text()
+def prepare(data):
+ rows=data.splitlines()[2:65]
+ assert rows[-1].endswith('web/reports.mjs')
+ return [s for s in rows if not s.startswith('stand ')]
+base=(d/'resume-ready.out').read_text()
+assert base.endswith('exit=0\n')
+keys=[]
+for key,h in re.findall(r'^(\S+) exit=0 raw SHA256 (\w+)',(e/'pass-targeted.log').read_text(),re.M):
+ k=key if key.endswith('-green') else 'pass-'+key
+ data=raw(k)
+ assert data.splitlines()[1]==prev and hashlib.sha256(data.encode()).hexdigest()==h
+ assert prepare(data)==prepare(base),k
+ (d/(k+'.out')).write_text(data)
+ keys.append(key)
+assert len(keys)==15
+for k in ['partial-red','incomplete-red']:(d/(k+'.out')).write_text(raw(k))
+print('All 15 previous raw hashes, 7 predecessors, versions, flags, runner, files and dependencies match')
+source=(d/'pass-confirm.py').read_text().replace("git('rev-parse','HEAD')","git('rev-parse','0ac1bc1')")
+(d/'previous.py').write_text(source)
+out=subprocess.check_output([sys.executable,d/'previous.py',*keys])
+assert out==(e/'pass-targeted.log').read_bytes()
+print('Names, counts, measurements and receipt checks match pass-targeted.log')
+--- resume-check ---
+set -euo pipefail
+export D=$TMPDIR
+E=docs/evidence/2026-12-27-pult-speed-task3
+date -u
+git rev-parse HEAD 0ac1bc1 04bc238
+(cd "$D/speed-recovery"; sha256sum -c SHA256SUMS)
+git diff HEAD -- lib web test scripts |sha256sum
+git diff 04bc238 -- lib web test scripts |sha256sum
+python3 "$D/recover.py"
+bash "$D/extract-page"
+for check in pass-inventory pass-units; do
+ TZ=UTC node --input-type=module < "$D/$check" > "$D/$check.checked"
+ sed -n '12,$p' "$E/$check.log" | head -n -2 |cmp - "$D/$check.checked"
+ echo "$check fully reproduced"
+done
+date -u
+echo exit=0

@@ -63,6 +63,7 @@ async function rehearse(t) {
       assert.equal(realpathSync(expected), expected);
       assert.equal(hash('/proc/' + child.pid + '/root' + expected), hash(expected));
     }
+    return { pid: child.pid };
   };
   async function stop() {
     if (child) {
@@ -111,7 +112,7 @@ async function rehearse(t) {
   await start(true);
   assert.notEqual(ns(child.pid), ns('self'));
   const legacy = { installed, dir: join(home, 'trio'), source: join(home, 'candidate.html'), url: tcp, tree,
-    runtime: () => [{ pid: process.pid }, { pid: child.pid }], approve: () => 'stand' };
+    runtime: () => [{ pid: process.pid }, running(old)], approve: () => 'stand' };
   const host = { legacy, cfg, login, dir, folder, revision: 'stand', running, free() {}, online: () => !!child,
     reload, restart: start, approve() {} };
   const run = mode => operate(mode, host);
@@ -133,14 +134,14 @@ async function rehearse(t) {
   writeFileSync(history, [{ role: 'user', text: 'Сохранить', at }, { role: 'assistant', text: 'Готово', at }]
     .map(entry => JSON.stringify(entry)).join('\n') + '\n', { mode: 0o600 });
   const saved = f.state(), historyHash = hash(history);
-  const checkData = async () => {
+  const checkData = async (expected = original) => {
     const now = f.state();
     assert.deepEqual({ ...now, version: saved.version }, saved);
     assert.ok(Object.values(now.runs).some(r => !r.finishedAt));
     assert.equal(hash(config), configHash);
     assert.equal(hash(history), historyHash);
     assert.equal(digest(legacy.dir), historical);
-    assert.equal(digest(installed), original);
+    assert.equal(digest(installed), expected);
     const result = await (await fetch(tcp + 'api/history?' + new URLSearchParams({ projectId, chatId }))).json();
     assert.deepEqual(result.entries.map(e => e.text), ['Сохранить', 'Готово']);
     const guest = { authorization: guestAuthorization, 'x-pult-user': 'owner' };
@@ -157,6 +158,41 @@ async function rehearse(t) {
   assert.ok(!existsSync(dir));
   const ready = await run('preflight');
   assert.equal(ready.phase, 'ready');
+  if (process.argv[2] === 'revoke') {
+    let checks = 0, revoked = false;
+    host.free = () => {
+      if (loaded?.start.at(-1) === file(join(dir, 'next'), 'server.mjs') && ++checks === 2) revoked = true;
+    };
+    host.approve = () => { if (revoked) throw Error('approval-required'); };
+    await assert.rejects(run('apply'), /approval-required/);
+    running(join(dir, 'fallback'));
+    await checkData();
+    return { phase: (await run('status')).phase, starts, revoked };
+  }
+  if (process.argv[2] === 'interrupt') {
+    const mounted = digest(installed);
+    let savedUnit;
+    host.reload = async () => {
+      reload();
+      savedUnit = read(override);
+      await start(true);
+      running(join(dir, 'fallback'));
+      writeAtomic(folder + '/' + web + '.d', 'zzzzzzzz-pult-speed.conf', 'foreign');
+      throw Error('interrupted');
+    };
+    await assert.rejects(run('apply'), /rollback-unconfirmed/);
+    assert.ok(f.state().policyGuard);
+    host.reload = reload;
+    await assert.rejects(run('rollback'), /wrong-unit/);
+    assert.ok(f.state().policyGuard);
+    writeAtomic(folder + '/' + web + '.d', 'zzzzzzzz-pult-speed.conf', savedUnit);
+    assert.equal((await run('rollback')).phase, 'rolled-back');
+    assert.equal((await run('status')).phase, 'rolled-back');
+    await checkData(mounted);
+    assert.equal(hash(index), previous);
+    assert.throws(() => writeFileSync('/proc/' + child.pid + '/root' + index, 'changed'), { code: 'EROFS' });
+    return { phase: 'rolled-back', starts, mounted: true };
+  }
   const applying = run('apply');
   await assert.rejects(run('apply'), /release-busy/);
   const r = await applying;
@@ -204,7 +240,7 @@ async function rehearse(t) {
     runtime: 'private namespaces, simulated manager, empty /run, dispatcher snapshot, real web and Caddy' };
 }
 
-if (process.argv[2] === 'rehearse') {
+if (['rehearse', 'interrupt', 'revoke'].includes(process.argv[2])) {
   const cleanups = [];
   try { console.log(JSON.stringify(await rehearse({ after: fn => cleanups.unshift(fn) }))); }
   finally { for (const fn of cleanups) await fn(); }

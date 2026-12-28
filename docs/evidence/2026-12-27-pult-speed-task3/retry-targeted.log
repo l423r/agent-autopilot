@@ -1,0 +1,80 @@
+chat change in 0ac1bc1, renamed нет старта при исчерпании ресурсов, квоты, входа или обновлении служб => слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+chat addition 1 ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+chat addition 1 продолжение получает только реплики обсуждения этой темы
+chat addition 1 подписка Codex без API-ключа, без инструментов и без запасного исполнителя
+chat addition 1 оба исполнителя заняты до и после ответов двух проектов при нуле прогнозных мест
+chat addition 1 реальный отказ канала сохраняет снимок, объясняет повтор и не отправляет повторно сам
+chat addition 1 вход владельца и участника обязателен, после удаления проекта вопрос не принимается
+chat addition 1 в проекте без Git или до первого коммита доступен вопрос только с названием проекта
+chat addition 1 свободная тема и Общий позволяют обсудить снимок и вернуть вопрос после отказа
+chat addition 1 Проект принимает только свой снимок и повторяет квитанцию без доставки
+chat addition 1 Общий принимает только свой снимок и повторяет квитанцию без доставки
+baseline 2488 conditional 11 added 25 expected 2523
+new 1 Переход по ссылке на план и цикл 15 с не дублируют общий запрос
+new 1 Сводка отчётов не перечитывает состояние для клиентского текста
+new 1 Обзор совпадает с полной выборкой при изменении планов, решений, очереди, чатов и отчётов
+new 1 Настройки Пульта проверяют владельца при записи и не передают права соседнему клиенту
+new 1 Допуск к постоянному запуску привязан к двум пакетам, исходному подключению и ревизии
+new 1 Обрыв на каждом переходе установки и возврата позволяет восстановить прежнюю версию
+new 1 Отказ, занятый чат, потеря ответа и повтор не запускают второй выпуск
+new 1 Сбой запуска или API возвращает резерв, повторный отказ оставляет закрытый допуск
+new 1 Отзыв допуска в последней проверке занятости запрещает запуск новой версии
+new 1 Возврат после перезапуска из резерва до снятия подключения сохраняет чаты
+new 1 Отзыв допуска при сверке процессов перед перезапуском оставляет только резерв
+new 1 Два пространства, подмены, холодный запуск, доступ, активная задача и возврат ffd1a552
+new 1 Статус отличает прерванное открытие чатов, поздний отказ снимает только собственную блокировку
+new 1 Команды оператора недоступны из изолированного задания
+new 2 После сохранения настроек Обзор не берёт отложенный снимок до записи
+new 2 Переход в Обзор до подтверждения записи не возвращает устаревшие команды
+new 2 Настройки не ждут Обзора, восстанавливаются после сбоя и игнорируют запоздалый ответ
+new 2 Быстрые настройки · десять открытий при 390 px
+new 2 Быстрые настройки · десять открытий при 1440 px
+new 1 test/fixtures/pult-speed-stand.mjs
+conditional 1 fresh install waits for chats, repeated advance is idempotent and rollback preserves queue
+conditional 1 forced failed readiness restores both original processes and exact config
+conditional 1 both legacy builds reject the exact installed tree at autopilot.mjs
+conditional 1 pinned installation and merged Git sources produce a repeatable, executable service pair
+conditional 1 fallback never assigns automatic nightly steps as ordinary work
+conditional 1 panel waits for a running nightly check without blocking other assignments
+conditional 1 real packaged CLI, web, dispatcher and protected owner socket run on the historical snapshot
+conditional 1 busy legacy chat drains before blocking, retries and two questions survive manual rollback
+conditional 1 switch restores the previous pair and records an independent receipt after partial
+conditional 1 switch restores the previous pair and records an independent receipt after denied
+conditional 1 packaged panel shows the ninth plan and keeps the first eight under completed
+restore-green exit=0 raw SHA256 c4b40ac2ed9c976c0762ccc2ad54eb0a192f3cf8a1f317d59bb70b149a57d937 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+restore-green passed 1 names and multiplicities verified, no failures, cancellations, skips or todo
+decisions exit=0 raw SHA256 b994f67537e2a55776d9b3b3759a6273000950410c223e8506c3364897b746d5 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+decisions passed 11 names and multiplicities verified, no failures, cancellations, skips or todo
+data exit=0 raw SHA256 01c19e7cf81d3bf5b8b6b22adf0f338e00663a1a6f9f55217660c37b4934a792 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+data passed 43 names and multiplicities verified, no failures, cancellations, skips or todo
+adjacent exit=0 raw SHA256 660a62dfca3ec494c77eac28e710683d044433e48e24c3c129930906a58d7082 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+adjacent passed 41 names and multiplicities verified, no failures, cancellations, skips or todo
+release exit=0 raw SHA256 b292e824b911fa4539bbbf3b5b44a0ed6c9aae67200b06d5edb7ebd6197ce8b3 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+release passed 10 names and multiplicities verified, no failures, cancellations, skips or todo
+trio exit=0 raw SHA256 70f981e31a3da7ef920e8f3791134aad06703e84d8ab618090a2194801291133 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+trio passed 7 names and multiplicities verified, no failures, cancellations, skips or todo
+panel exit=0 raw SHA256 5a8b3668cb3e359c55a317c968a717d4a971646e7b022068bb4d64e840dddc55 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+panel passed 13 names and multiplicities verified, no failures, cancellations, skips or todo
+rehearse exit=0 raw SHA256 bcb294b7163b97a92e91d67727b112fe8f8c1e6c92f5f8c74bf793fab8d55faf diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+rehearse verified bff5b273e144782fcb1c8555ff6f158a7a6b216e4e20f0796f1613a7ede8bf8d fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+before exit=0 raw SHA256 ea8a6e52017df303f037464d01f3d39097e3005643b335bca34706ccd1ee24f3 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+before verified bff5b273e144782fcb1c8555ff6f158a7a6b216e4e20f0796f1613a7ede8bf8d fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+speed exit=0 raw SHA256 99e8083e0f42e43a42855540fe3a75d852b5be7e5b804175bc166512735e4097 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+speed verified bff5b273e144782fcb1c8555ff6f158a7a6b216e4e20f0796f1613a7ede8bf8d fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+overview 1 cold {'n': 3, 'median': 294.41, 'p95': 313.09, 'max': 313.09} p95 x 5.04
+overview 1 warm {'n': 20, 'median': 161.45, 'p95': 193.9, 'max': 196.13} p95 x 7.54
+overview 2 cold {'n': 6, 'median': 301.51, 'p95': 515.83, 'max': 515.83} p95 x 5.96
+overview 2 warm {'n': 40, 'median': 342, 'p95': 429.15, 'max': 448.33} p95 x 6.47
+browser exit=0 raw SHA256 c1c9443dfc8073de4ddd8bf557e0975575224d5fc7c030ce9e043fe9a16b485f diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+browser verified bff5b273e144782fcb1c8555ff6f158a7a6b216e4e20f0796f1613a7ede8bf8d fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+settings 1440 278 Counter({'overview': 12, 'workers': 10})
+settings 390 424 Counter({'overview': 12, 'workers': 10})
+browser passed 46 names and multiplicities verified, no failures, cancellations, skips or todo
+chat exit=0 raw SHA256 a5bb4b39779adfe232614f7cd1d8923c99956dfbdb89b39267984f196ca80aef diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+chat verified bff5b273e144782fcb1c8555ff6f158a7a6b216e4e20f0796f1613a7ede8bf8d fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+chat passed 8 names and multiplicities verified, no failures, cancellations, skips or todo
+access exit=0 raw SHA256 a53f552e2346a1ebfc4f71a358a4c0ee792ab601aae86c1c5fcf0c1d7989073f diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+access verified bff5b273e144782fcb1c8555ff6f158a7a6b216e4e20f0796f1613a7ede8bf8d fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+access passed 31 names and multiplicities verified, no failures, cancellations, skips or todo
+visual exit=0 raw SHA256 2afa1a33143ee87e5b14e40e2bcdf7c8faad9fba0a6ee3f34a5b921c41df0a60 diff 30c931f83ddaa1aba6c7696f9bd0c3a61ca9021d294f5be0ff02f370bcae7ccc
+visual passed 22 names and multiplicities verified, no failures, cancellations, skips or todo

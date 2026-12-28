@@ -140,7 +140,7 @@ export async function release(mode, options) {
 // propagation, package and API checks and the exact same unmount path.
 export function withPredecessor(options, action) {
   return locked(options.installed, () => action({
-    status: () => transact('status', options),
+    status: (runtime = options.runtime) => transact('status', { ...options, runtime }),
     mounted: () => !!mount(join(options.installed, 'next', page)),
     async retire(before, confirm) {
       const current = await transact('status', options);
