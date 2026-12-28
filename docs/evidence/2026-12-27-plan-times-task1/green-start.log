@@ -1,0 +1,88 @@
+# 2026-12-28T00:54:38Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/dev/null --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='intake records|import and unlaunched|queue changes and proven|compatible routes preserve|dispatcher keeps the queue receipt' test/plan-lifecycle.test.mjs test/web-workers.test.mjs test/ideas.test.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# 752487b838b613e53cec2492960c5a8402aafa38334254abc2f9f11b1e7eaf2b  lib/plan-lifecycle.mjs
+# 594117de2a78d08e7ebe28155c6d903ea10dff6b5bbeb706ccd4b1de0a5a8718  lib/queue.mjs
+# d860159a4c4949d4a3bdbd8ffe137923a720c8fe052da8c30ba15f6830d4d989  lib/worker-state.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# 7abca8d8e746be938d927a073da899cdf0e3eb355eab391c1537611fbc4dcf45  test/plan-lifecycle.test.mjs
+# dd3acb11f472de4fd3938daf18b08fc6bd95d199a15388bb9fa93c706206588a  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# c2092c35204bda6b03ec425358decb23147e6d73f564a31b3925cd0b130c96c6  web/server.mjs
+TAP version 13
+# Subtest: dispatcher keeps the queue receipt if state write fails before removal
+ok 1 - dispatcher keeps the queue receipt if state write fails before removal
+  ---
+  duration_ms: 904.910579
+  type: 'test'
+  ...
+# (node:2525730) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: intake records first valid waiting draft before publication and preserves both times
+ok 2 - intake records first valid waiting draft before publication and preserves both times
+  ---
+  duration_ms: 775.322361
+  type: 'test'
+  ...
+# Subtest: import and unlaunched reservations never start a cycle, first live pid survives retry
+ok 3 - import and unlaunched reservations never start a cycle, first live pid survives retry
+  ---
+  duration_ms: 293.367172
+  type: 'test'
+  ...
+# Subtest: queue changes and proven rename retain one instance, reusing a deleted path creates another
+not ok 4 - queue changes and proven rename retain one instance, reusing a deleted path creates another
+  ---
+  duration_ms: 368.184448
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be strictly unequal to:
+
+    '323e9ffe-136f-4553-b506-5d5dea9acbb3'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '323e9ffe-136f-4553-b506-5d5dea9acbb3'
+  actual: '323e9ffe-136f-4553-b506-5d5dea9acbb3'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:101:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 5 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 675.383769
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2417.083088
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: EINVAL: invalid argument, fsync
+Emitted 'error' event on WriteStream instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  errno: -22,
+  code: 'EINVAL',
+  syscall: 'fsync'
+}
+
+Node.js v22.23.3
+# exit=1

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Browser control panel: static page, chat with the planner (answers stream over SSE), plan and status,
 // pause/resume through the ntfy command topic. Caddy adds the password.
+import { closePlan, manualEvidence } from '../lib/plan-acceptance.mjs';
+import { lifecycle, reopenPlan, startPlan } from '../lib/plan-lifecycle.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { execFile, execFileSync } from 'node:child_process';
@@ -255,7 +257,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       const [code, error] = TICK_ERRORS[ticked.error];
       return [code, { error }];
     }
-    beforeWrite?.();
+    beforeWrite?.(ticked.markdown);
     const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
     writeFileSync(tmp, ticked.markdown);
     renameSync(tmp, path);
@@ -645,11 +647,12 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
           // The file and Git cannot be committed atomically. Persist the hold
           // before the rename so a web process crash also requires review.
           let pending;
-          const marked = markManual(path, body, () => {
+          const marked = markManual(path, body, markdown => {
             openReportCycle(cfg, registered ?? target);
             if (!resources.git) return;
             pending = updateWorkerState(cfg.stateDir, state.version, 'block', s => {
-              registerPlan(s, target).manualHold = { taskId: body.task, locks: resources };
+              const p = registerPlan(s, target);
+              p.manualHold = { taskId: body.task, locks: resources, evidence: manualEvidence(cfg, p, markdown, body.step) };
               return { planId, taskId: body.task };
             });
           });
@@ -659,8 +662,16 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
             execFileSync('git', tickCommitArgs(target, body.task), { encoding: 'utf8', timeout: 10_000, stdio: 'pipe' });
           } catch (err) { tickCommitError(err, path, body.task, marked[1]); }
           if (pending && !marked[1].commit) marked[1].review = true;
-          else if (pending || registered) updateWorkerState(cfg.stateDir, pending?.version ?? state.version, 'updated', s => {
-            delete s.plans[planId].manualHold;
+          updateWorkerState(cfg.stateDir, pending?.version ?? state.version, 'updated', s => {
+            const p = registerPlan(s, target);
+            reopenPlan(lifecycle(s, planId));
+            startPlan(s, p, { source: 'manual', taskId: body.task, step: body.step });
+            if (!marked[1].review) {
+              const evidence = p.manualHold?.evidence;
+              delete p.manualHold;
+              if (marked[1].planDone) closePlan(cfg, s, p, { source: 'manual', taskId: body.task, step: body.step },
+                new Date().toISOString(), evidence);
+            }
             return { planId, taskId: body.task };
           });
           if (marked[1].planDone && !marked[1].review) completeReport(cfg, registered ?? target, { notice: 'plan' });

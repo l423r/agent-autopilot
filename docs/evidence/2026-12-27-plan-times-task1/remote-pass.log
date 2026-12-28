@@ -1,0 +1,101 @@
+# 2026-12-28T01:05:32Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/remote-pass.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='remote integration|manual review binds|target branch|actual branch after lost|remote race after preflight|failed manual commit holds|compatible routes preserve' test/plan-lifecycle.test.mjs test/git-delivery.test.mjs test/web-workers.test.mjs
+# 291f97fe26bfa95a5162cd1cfa9a051baab0aac42940a4162e49f411becbd9e0  lib/dispatcher.mjs
+# 6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  lib/git-delivery.mjs
+# 57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c  lib/plan-acceptance.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# 52ce4673dd6b503eb15141f1b78358a990eb85f6d3504516107f7dc3e533f2ca  lib/plan-lifecycle.mjs
+# 5c6ca3a91ba30d6a5ba22138e67103a618df5c8ae3755c03bfed1d5af8206344  lib/queue.mjs
+# 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+# c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec  lib/worker-snapshot.mjs
+# 01e8459003aa075ffc8cab3d54dcb3831443d5552cf51935d00fa3d9a00d94c1  lib/worker-state.mjs
+# 41e70b4deddb6fab20815f7c490b516af83dad3505dac5d1fc15e5fde48b3374  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# aa570337ee0a283796de7b2d56eb51a849354759ca03415a7b5de07e74a502c1  test/plan-lifecycle.test.mjs
+# a5161b252aa941f5fc7b78eb358c932ea891bfa1b84ca6ca282b27be94f7bb1c  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9  web/server.mjs
+TAP version 13
+# Subtest: confirm the actual branch after lost
+ok 1 - confirm the actual branch after lost
+  ---
+  duration_ms: 1891.690029
+  type: 'test'
+  ...
+# Subtest: remote race after preflight leaves a completed task for review without replay
+ok 2 - remote race after preflight leaves a completed task for review without replay
+  ---
+  duration_ms: 2215.641488
+  type: 'test'
+  ...
+# Subtest: remote integration after delivery requires the live target and does not change local refs
+ok 3 - remote integration after delivery requires the live target and does not change local refs
+  ---
+  duration_ms: 3083.549073
+  type: 'test'
+  ...
+# Subtest: target branch waits for a verified merge
+ok 4 - target branch waits for a verified merge
+  ---
+  duration_ms: 2493.652784
+  type: 'test'
+  ...
+# Subtest: target branch waits for a verified squash
+ok 5 - target branch waits for a verified squash
+  ---
+  duration_ms: 2557.634901
+  type: 'test'
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 6 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 765.400269
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-3xN3sY/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-3xN3sY/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: review: a failed manual commit holds the repository until addressed review
+ok 7 - review: a failed manual commit holds the repository until addressed review
+  ---
+  duration_ms: 437.255389
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-hW3MJD/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-hW3MJD/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: manual review binds the original final step, changed=false
+ok 8 - manual review binds the original final step, changed=false
+  ---
+  duration_ms: 417.52631
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-oz0R1P/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-oz0R1P/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: manual review binds the original final step, changed=true
+ok 9 - manual review binds the original final step, changed=true
+  ---
+  duration_ms: 350.391614
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7677.089029
+# exit=0

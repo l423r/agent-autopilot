@@ -1,0 +1,54 @@
+# 2026-12-28T00:55:07Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/start-pass.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='intake records|import and unlaunched|queue changes and proven|compatible routes preserve|dispatcher keeps the queue receipt' test/plan-lifecycle.test.mjs test/web-workers.test.mjs test/ideas.test.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# d9f42a828ab0be3e2dddb551086d17fe8893f60e6800b43cef75ab75f7eb6f4a  lib/plan-lifecycle.mjs
+# 594117de2a78d08e7ebe28155c6d903ea10dff6b5bbeb706ccd4b1de0a5a8718  lib/queue.mjs
+# d860159a4c4949d4a3bdbd8ffe137923a720c8fe052da8c30ba15f6830d4d989  lib/worker-state.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# 7abca8d8e746be938d927a073da899cdf0e3eb355eab391c1537611fbc4dcf45  test/plan-lifecycle.test.mjs
+# dd3acb11f472de4fd3938daf18b08fc6bd95d199a15388bb9fa93c706206588a  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# c2092c35204bda6b03ec425358decb23147e6d73f564a31b3925cd0b130c96c6  web/server.mjs
+TAP version 13
+# Subtest: dispatcher keeps the queue receipt if state write fails before removal
+ok 1 - dispatcher keeps the queue receipt if state write fails before removal
+  ---
+  duration_ms: 906.735324
+  type: 'test'
+  ...
+# (node:2526830) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: intake records first valid waiting draft before publication and preserves both times
+ok 2 - intake records first valid waiting draft before publication and preserves both times
+  ---
+  duration_ms: 695.089158
+  type: 'test'
+  ...
+# Subtest: import and unlaunched reservations never start a cycle, first live pid survives retry
+ok 3 - import and unlaunched reservations never start a cycle, first live pid survives retry
+  ---
+  duration_ms: 231.809703
+  type: 'test'
+  ...
+# Subtest: queue changes and proven rename retain one instance, reusing a deleted path creates another
+ok 4 - queue changes and proven rename retain one instance, reusing a deleted path creates another
+  ---
+  duration_ms: 390.624628
+  type: 'test'
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 5 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 645.958712
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2329.674473
+# exit=0

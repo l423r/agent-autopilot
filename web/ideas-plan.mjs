@@ -104,6 +104,7 @@ export function publishIdea(cfg, row, input, save, free) {
         { subject: plan.subject, version: row.version - 1, projectId: row.projectId });
       if (change.head !== plan.head || change.branch !== plan.branch) fail(409, 'Ветка изменилась после подтверждения');
       plan.commit = change.commit();
+      plan.createdAt = new Date().toISOString();
     }
     save();
   }
@@ -113,7 +114,7 @@ export function publishIdea(cfg, row, input, save, free) {
     enqueueIdea(cfg.stateDir, target, row.id, () => {
       if (!readLocalFile(join(target.projectDir, target.planPath), 1024 * 1024)?.equals(Buffer.from(plan.markdown)))
         throw new Error('Published plan has changed');
-    });
+    }, plan.createdAt && { at: plan.createdAt, commit: plan.commit });
   } catch {
     plan.queueError = 'Не удалось добавить план в очередь';
     save();

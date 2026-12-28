@@ -1,0 +1,83 @@
+# 2026-12-28T01:09:42Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/dispatcher.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='once after import|SIGKILL|manual wait persists|limited panel never integrates|slow failed transfer|a change of current run during the final check|a commit with a required but unconfirmed' test/parallel-runner.test.mjs test/system-curator-recovery.test.mjs
+# 75f6a532d0cfaa501b48974a1020e48fe2115021d7f48029a5fdb193d263d0e2  lib/dispatcher.mjs
+# 6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  lib/git-delivery.mjs
+# 57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c  lib/plan-acceptance.mjs
+# 50dc026fb9221c98dcd9254f1e3a0099b508f9ddf90664386af7be1a357f3286  lib/plan-intake.mjs
+# a9a8d25edff7e0b2cc521475cbadb32f66da874f3995fa9071865e0205e9fc26  lib/plan-lifecycle.mjs
+# 5c6ca3a91ba30d6a5ba22138e67103a618df5c8ae3755c03bfed1d5af8206344  lib/queue.mjs
+# 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+# c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec  lib/worker-snapshot.mjs
+# 759c1f33cb036b81e5a72b9732be9f4f4005dc14a262b03d6b5d57b66d7f7d88  lib/worker-state.mjs
+# edfa22101a2a6e766f1d2d29114d98bf51f4aa4e158430c6145d86de85d0b8a8  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# b2104aa7e16b53d1d5b3d431f1066bbf06b4b0943bb2f74ac625beb2f471d833  test/plan-lifecycle.test.mjs
+# a5161b252aa941f5fc7b78eb358c932ea891bfa1b84ca6ca282b27be94f7bb1c  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9  web/server.mjs
+TAP version 13
+# Subtest: once after import records one assignment, its Git revision, process, progress and result
+ok 1 - once after import records one assignment, its Git revision, process, progress and result
+  ---
+  duration_ms: 1144.549064
+  type: 'test'
+  ...
+# Subtest: SIGKILL before commit: reconcile once, never replay a task or transfer
+ok 2 - SIGKILL before commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 1596.766497
+  type: 'test'
+  ...
+# Subtest: SIGKILL after commit: reconcile once, never replay a task or transfer
+ok 3 - SIGKILL after commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 1779.143398
+  type: 'test'
+  ...
+# Subtest: SIGKILL sending commit: reconcile once, never replay a task or transfer
+ok 4 - SIGKILL sending commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 2188.546244
+  type: 'test'
+  ...
+# Subtest: a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+ok 5 - a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+  ---
+  duration_ms: 2502.48325
+  type: 'test'
+  ...
+# Subtest: manual wait persists and rechecks, a decision parks only its own plan
+ok 6 - manual wait persists and rechecks, a decision parks only its own plan
+  ---
+  duration_ms: 2165.434287
+  type: 'test'
+  ...
+# Subtest: a commit with a required but unconfirmed transfer remains blocked across config changes
+ok 7 - a commit with a required but unconfirmed transfer remains blocked across config changes
+  ---
+  duration_ms: 1685.183677
+  type: 'test'
+  ...
+# Subtest: limited panel never integrates a commit after a crash before process registration
+ok 8 - limited panel never integrates a commit after a crash before process registration
+  ---
+  duration_ms: 2700.928698
+  type: 'test'
+  ...
+# Subtest: a change of current run during the final check invalidates the request
+ok 9 - a change of current run during the final check invalidates the request
+  ---
+  duration_ms: 2265.930273
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16226.387155
+# exit=0

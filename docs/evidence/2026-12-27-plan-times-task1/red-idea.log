@@ -1,0 +1,55 @@
+# 2026-12-28T00:53:57Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/dev/null --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='dispatcher keeps the queue receipt' test/ideas.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# 7abca8d8e746be938d927a073da899cdf0e3eb355eab391c1537611fbc4dcf45  test/plan-lifecycle.test.mjs
+# dd3acb11f472de4fd3938daf18b08fc6bd95d199a15388bb9fa93c706206588a  test/web-workers.test.mjs
+TAP version 13
+# Subtest: dispatcher keeps the queue receipt if state write fails before removal
+not ok 1 - dispatcher keeps the queue receipt if state write fails before removal
+  ---
+  duration_ms: 846.993818
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/ideas.test.mjs:273:46'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'document'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'document'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/ideas.test.mjs:296:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2227.986209
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: EINVAL: invalid argument, fsync
+Emitted 'error' event on WriteStream instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  errno: -22,
+  code: 'EINVAL',
+  syscall: 'fsync'
+}
+
+Node.js v22.23.3
+# exit=1

@@ -124,6 +124,7 @@ test('two daily submissions share one full run across restart and a failed secon
   const ids = plans.map(plan => {
     const id = submit(f, plan);
     completeDay(f, id);
+    assert.equal(f.state().planLifecycles.find(r => r.planId === id).completedAt, undefined);
     return id;
   });
   const head = git(f.dir, 'rev-parse', 'HEAD');
@@ -145,6 +146,14 @@ test('two daily submissions share one full run across restart and a failed secon
   assert.equal(first.id, claim.id);
   assert.equal(first.proof.passed, 1);
   assert.deepEqual(f.summary().rows[0].plans.sort(), plans.map(([file]) => file).sort());
+  for (const id of ids) {
+    const row = f.state().planLifecycles.find(r => r.planId === id);
+    assert.equal(row.closure?.source, 'nightly');
+    assert.equal(row.closure.reportId, f.state().plans[id].group.reportId);
+    assert.equal(row.closure.jobId, first.id);
+    assert.equal(row.closure.revision, head);
+    assert.ok(row.completedAt >= first.proof.at);
+  }
   const reports = submittedReports();
   assert.deepEqual(reports.map(r => r.planId).sort(), [...ids].sort());
   for (const { data } of reports) {

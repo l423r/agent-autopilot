@@ -1,0 +1,102 @@
+# 2026-12-28T01:04:41Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/red-remote.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='remote integration|manual review binds' test/plan-lifecycle.test.mjs test/git-delivery.test.mjs test/web-workers.test.mjs
+# 291f97fe26bfa95a5162cd1cfa9a051baab0aac42940a4162e49f411becbd9e0  lib/dispatcher.mjs
+# d678b41bae3bfcd6df31a70c717da507dbfc747b471df2498dd56b52349125e9  lib/git-delivery.mjs
+# 49176de5db26698c9dc5ac15217631dcf37043d52cf1079a46727e20b8cacebc  lib/plan-acceptance.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# 52ce4673dd6b503eb15141f1b78358a990eb85f6d3504516107f7dc3e533f2ca  lib/plan-lifecycle.mjs
+# 75a001b36bafcd240bd109fe57a13673a172f3edb4a6a6e4c1340f2d6c992e9b  lib/queue.mjs
+# 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+# 11e93c770620fa6665d13b822b486a281b76a2eb65b9790e665b55434efbab95  lib/worker-snapshot.mjs
+# 01e8459003aa075ffc8cab3d54dcb3831443d5552cf51935d00fa3d9a00d94c1  lib/worker-state.mjs
+# 41e70b4deddb6fab20815f7c490b516af83dad3505dac5d1fc15e5fde48b3374  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# aa570337ee0a283796de7b2d56eb51a849354759ca03415a7b5de07e74a502c1  test/plan-lifecycle.test.mjs
+# a5161b252aa941f5fc7b78eb358c932ea891bfa1b84ca6ca282b27be94f7bb1c  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# 5ab068f353cad0e61e9262d550ed48d6f1633112461f528fb45b6dc763d7eca2  web/server.mjs
+TAP version 13
+# Subtest: remote integration after delivery requires the live target and does not change local refs
+not ok 1 - remote integration after delivery requires the live target and does not change local refs
+  ---
+  duration_ms: 3023.362581
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:517:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - '1d4c8f0ee80b8633783900da8302ab9be2f03381'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '1d4c8f0ee80b8633783900da8302ab9be2f03381'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:536:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..0
+# Subtest: test/plan-lifecycle.test.mjs
+ok 2 - test/plan-lifecycle.test.mjs
+  ---
+  duration_ms: 411.609105
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-daDv5w/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-daDv5w/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: manual review binds the original final step, changed=false
+ok 3 - manual review binds the original final step, changed=false
+  ---
+  duration_ms: 519.600212
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-1Ueutx/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-1Ueutx/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: manual review binds the original final step, changed=true
+not ok 4 - manual review binds the original final step, changed=true
+  ---
+  duration_ms: 392.643041
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:673:38'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '2026-12-28T01:04:43.984Z'
+    - undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: '2026-12-28T01:04:43.984Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:697:23)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3522.101051
+# exit=1

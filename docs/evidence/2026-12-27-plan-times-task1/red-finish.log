@@ -1,0 +1,254 @@
+# 2026-12-28T00:56:20Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/red-finish.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='target branch|cancel and reopen|manual without Git|compatible routes preserve|confirm the actual branch|exit zero and a local|remote race after preflight|two daily submissions|confirmed transfer cannot' test/plan-lifecycle.test.mjs test/git-delivery.test.mjs test/nightly-flow.test.mjs test/web-workers.test.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# d9f42a828ab0be3e2dddb551086d17fe8893f60e6800b43cef75ab75f7eb6f4a  lib/plan-lifecycle.mjs
+# 594117de2a78d08e7ebe28155c6d903ea10dff6b5bbeb706ccd4b1de0a5a8718  lib/queue.mjs
+# d860159a4c4949d4a3bdbd8ffe137923a720c8fe052da8c30ba15f6830d4d989  lib/worker-state.mjs
+# cb319d9915703e8640c53b5e60ad2d6735cba1b7d86e6eadc7f3e3731706dff8  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# de17d8f98d186e19e17e5ee70f91d8af06c5d511229f790dd502a8d59b9318fa  test/plan-lifecycle.test.mjs
+# a0caa919896c3dfe99731f667d1611888cbab150b44c8ca3756b7dddd5acf890  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# c2092c35204bda6b03ec425358decb23147e6d73f564a31b3925cd0b130c96c6  web/server.mjs
+TAP version 13
+# Subtest: confirm the actual branch after lost
+not ok 1 - confirm the actual branch after lost
+  ---
+  duration_ms: 2247.648835
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:53:39'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'delivery'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'delivery'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:70:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: confirm the actual branch after retry
+not ok 2 - confirm the actual branch after retry
+  ---
+  duration_ms: 3052.588475
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:53:39'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'delivery'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'delivery'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:70:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: exit zero and a local tracking ref are insufficient to confirm receipt
+ok 3 - exit zero and a local tracking ref are insufficient to confirm receipt
+  ---
+  duration_ms: 1667.213856
+  type: 'test'
+  ...
+# Subtest: confirmed transfer cannot complete a task reopened before finalization
+ok 4 - confirmed transfer cannot complete a task reopened before finalization
+  ---
+  duration_ms: 2192.227566
+  type: 'test'
+  ...
+# Subtest: remote race after preflight leaves a completed task for review without replay
+not ok 5 - remote race after preflight leaves a completed task for review without replay
+  ---
+  duration_ms: 2142.882206
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:472:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'review'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'review'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:496:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: two daily submissions share one full run across restart and a failed second night
+not ok 6 - two daily submissions share one full run across restart and a failed second night
+  ---
+  duration_ms: 3405.737402
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/nightly-flow.test.mjs:122:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'nightly'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'nightly'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/nightly-flow.test.mjs:151:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: target branch waits for a verified merge
+not ok 7 - target branch waits for a verified merge
+  ---
+  duration_ms: 1308.918052
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:106:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - '2026-12-28T00:56:21.970Z'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-28T00:56:21.970Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:117:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: target branch waits for a verified squash
+not ok 8 - target branch waits for a verified squash
+  ---
+  duration_ms: 935.855785
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:106:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - '2026-12-28T00:56:22.977Z'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-28T00:56:22.977Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:117:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: cancel and reopen preserve first start and supersede the old final version
+not ok 9 - cancel and reopen preserve first start and supersede the old final version
+  ---
+  duration_ms: 175.412164
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:141:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(removed.cancelledAt)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:150:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+not ok 10 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 640.092446
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'e2c5052f34ece192605024520fecbc6802ca7291'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'e2c5052f34ece192605024520fecbc6802ca7291'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:177:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-pmNJbr/alpha/plan.md не закоммичена: fatal: not a git repository (or any of the parent directories): .git
+# Отметка Task 1 в /var/tmp/autopilot/5ba977ac-ee5f-416e-bb8c-b3783d76d10a-Task_1/ap-workers-web-pmNJbr/alpha/plan.md не закоммичена: fatal: not a git repository (or any of the parent directories): .git
+# Subtest: manual without Git records explicit completion only on the last confirmed step
+not ok 11 - manual without Git records explicit completion only on the last confirmed step
+  ---
+  duration_ms: 335.940156
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:655:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'manual'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'manual'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:667:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 2
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11866.910148
+# exit=1

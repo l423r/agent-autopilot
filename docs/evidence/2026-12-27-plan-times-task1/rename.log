@@ -1,0 +1,43 @@
+# 2026-12-28T00:54:58Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/dev/null --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='queue changes and proven' test/plan-lifecycle.test.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# d9f42a828ab0be3e2dddb551086d17fe8893f60e6800b43cef75ab75f7eb6f4a  lib/plan-lifecycle.mjs
+# 594117de2a78d08e7ebe28155c6d903ea10dff6b5bbeb706ccd4b1de0a5a8718  lib/queue.mjs
+# d860159a4c4949d4a3bdbd8ffe137923a720c8fe052da8c30ba15f6830d4d989  lib/worker-state.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# 7abca8d8e746be938d927a073da899cdf0e3eb355eab391c1537611fbc4dcf45  test/plan-lifecycle.test.mjs
+# dd3acb11f472de4fd3938daf18b08fc6bd95d199a15388bb9fa93c706206588a  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# c2092c35204bda6b03ec425358decb23147e6d73f564a31b3925cd0b130c96c6  web/server.mjs
+TAP version 13
+# Subtest: queue changes and proven rename retain one instance, reusing a deleted path creates another
+ok 1 - queue changes and proven rename retain one instance, reusing a deleted path creates another
+  ---
+  duration_ms: 435.615357
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 826.521168
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: EINVAL: invalid argument, fsync
+Emitted 'error' event on WriteStream instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  errno: -22,
+  code: 'EINVAL',
+  syscall: 'fsync'
+}
+
+Node.js v22.23.3
+# exit=1

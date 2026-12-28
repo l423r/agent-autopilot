@@ -1,0 +1,75 @@
+# 2026-12-28T01:06:24Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/red-background.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='removing an imported|blocked integration' test/git-delivery.test.mjs test/plan-lifecycle.test.mjs
+# 291f97fe26bfa95a5162cd1cfa9a051baab0aac42940a4162e49f411becbd9e0  lib/dispatcher.mjs
+# 6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  lib/git-delivery.mjs
+# 57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c  lib/plan-acceptance.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# 52ce4673dd6b503eb15141f1b78358a990eb85f6d3504516107f7dc3e533f2ca  lib/plan-lifecycle.mjs
+# 5c6ca3a91ba30d6a5ba22138e67103a618df5c8ae3755c03bfed1d5af8206344  lib/queue.mjs
+# 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+# c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec  lib/worker-snapshot.mjs
+# 01e8459003aa075ffc8cab3d54dcb3831443d5552cf51935d00fa3d9a00d94c1  lib/worker-state.mjs
+# edfa22101a2a6e766f1d2d29114d98bf51f4aa4e158430c6145d86de85d0b8a8  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# b2104aa7e16b53d1d5b3d431f1066bbf06b4b0943bb2f74ac625beb2f471d833  test/plan-lifecycle.test.mjs
+# a5161b252aa941f5fc7b78eb358c932ea891bfa1b84ca6ca282b27be94f7bb1c  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9  web/server.mjs
+TAP version 13
+# Subtest: a blocked integration probe does not delay an independent assignment
+not ok 1 - a blocked integration probe does not delay an independent assignment
+  ---
+  duration_ms: 6281.369192
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:544:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    true !== false
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:565:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: removing an imported plan records only the known cancellation and no invented start or queue time
+not ok 2 - removing an imported plan records only the known cancellation and no invented start or queue time
+  ---
+  duration_ms: 187.954285
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:259:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(row?.cancelledAt)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:264:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6777.087871
+# exit=1

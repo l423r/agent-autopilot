@@ -169,6 +169,14 @@ test('compatible routes preserve explicit targets and protect active repositorie
   });
   assert.equal(marked.status, 200);
   assert.equal((await marked.json()).commit, true);
+  const row = state().planLifecycles?.find(r => r.planId === alpha);
+  assert.equal(row?.start.source, 'manual');
+  assert.equal(row.start.taskId, 'Task 1');
+  assert.equal(row.start.step, 1);
+  assert.ok(row.startedAt.endsWith('Z'));
+  assert.equal(row.final?.commit, git('rev-parse', 'HEAD').trim());
+  assert.equal(row.acceptance.source, 'local-ref');
+  assert.ok(row.completedAt >= row.startedAt);
   assert.equal(git('log', '-1', '--format=%s').trim(), 'docs: Task 1 отмечена в пульте');
   assert.match(readFileSync(planPath, 'utf8'), /\[x\]/);
   const switched = await request('/api/switch', { project: 'beta', plan: 'plan.md', version: state().version });
@@ -642,4 +650,54 @@ test('Настройки Пульта проверяют владельца пр
   delete cfg.reloadWorkers;
   assert.equal((await save(authorization)).status, 200);
   assert.equal(state().settings.observe, true);
+});
+
+test('manual without Git records explicit completion only on the last confirmed step', async t => {
+  const { cfg, initial, base, state } = await fixture(t);
+  const [planId] = initial.queue;
+  writeFileSync(join(cfg.projectDir, 'plan.md'), '### Task 1: [manual] Проверка\n- [ ] Один\n- [ ] Два\n');
+  const tick = step => fetch(base + '/api/tick', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ planId, version: state().version, task: 'Task 1', step }) });
+  assert.equal((await tick(1)).status, 200);
+  const first = state().planLifecycles[0];
+  assert.equal(first.completedAt, undefined);
+  assert.equal((await tick(2)).status, 200);
+  const row = state().planLifecycles[0];
+  assert.equal(row.startedAt, first.startedAt);
+  assert.equal(row.closure?.source, 'manual');
+  assert.equal(row.final.kind, 'no-git');
+  assert.equal(row.mergedAt, undefined);
+  assert.ok(row.completedAt >= row.startedAt);
+});
+
+for (const changed of [false, true]) test('manual review binds the original final step, changed=' + changed, async t => {
+  const { cfg, initial, base, state } = await fixture(t);
+  const [planId] = initial.queue;
+  const dir = cfg.projectDir;
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args]);
+  const path = join(dir, 'plan.md');
+  writeFileSync(path, '### Task 1: [manual] Проверка\n- [ ] Шаг\n');
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'test');
+  git('config', 'user.email', 'test@example.invalid');
+  git('add', 'plan.md');
+  git('commit', '-qm', 'manual');
+  writeFileSync(join(dir, '.git/index.lock'), '');
+  const tick = await fetch(base + '/api/tick', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ planId, version: state().version, task: 'Task 1', step: 1 }) });
+  assert.equal((await tick.json()).review, true);
+  const before = state().planLifecycles[0];
+  assert.equal(before.completedAt, undefined);
+  rmSync(join(dir, '.git/index.lock'));
+  if (changed) writeFileSync(path, '### Task 1: [manual] Замена\n- [x] Другое\n');
+  git('commit', '-qam', 'reviewed');
+  assert.equal((await post(base, { type: 'review', planId, taskId: 'Task 1', version: state().version })).status, 200);
+  const row = state().planLifecycles[0];
+  assert.equal(row.startedAt, before.startedAt);
+  if (changed) assert.equal(row.completedAt, undefined);
+  else {
+    assert.equal(row.closure.source, 'review');
+    assert.equal(row.final.commit, git('rev-parse', 'HEAD').toString().trim());
+    assert.ok(row.completedAt);
+  }
 });

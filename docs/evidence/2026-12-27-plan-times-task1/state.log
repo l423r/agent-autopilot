@@ -1,0 +1,530 @@
+# 2026-12-28T01:09:06Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/state.spec --test-reporter=tap --test-reporter-destination=stdout --test-concurrency=2 test/projects.test.mjs test/tick.test.mjs test/report-events.test.mjs test/worker-history-state.test.mjs test/worker-history.test.mjs test/decision-state.test.mjs
+# 75f6a532d0cfaa501b48974a1020e48fe2115021d7f48029a5fdb193d263d0e2  lib/dispatcher.mjs
+# 6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  lib/git-delivery.mjs
+# 57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c  lib/plan-acceptance.mjs
+# 50dc026fb9221c98dcd9254f1e3a0099b508f9ddf90664386af7be1a357f3286  lib/plan-intake.mjs
+# a9a8d25edff7e0b2cc521475cbadb32f66da874f3995fa9071865e0205e9fc26  lib/plan-lifecycle.mjs
+# 5c6ca3a91ba30d6a5ba22138e67103a618df5c8ae3755c03bfed1d5af8206344  lib/queue.mjs
+# 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+# c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec  lib/worker-snapshot.mjs
+# 759c1f33cb036b81e5a72b9732be9f4f4005dc14a262b03d6b5d57b66d7f7d88  lib/worker-state.mjs
+# edfa22101a2a6e766f1d2d29114d98bf51f4aa4e158430c6145d86de85d0b8a8  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# b2104aa7e16b53d1d5b3d431f1066bbf06b4b0943bb2f74ac625beb2f471d833  test/plan-lifecycle.test.mjs
+# a5161b252aa941f5fc7b78eb358c932ea891bfa1b84ca6ca282b27be94f7bb1c  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9  web/server.mjs
+TAP version 13
+# Subtest: private report carries one validated decision through classification and completion
+ok 1 - private report carries one validated decision through classification and completion
+  ---
+  duration_ms: 403.175153
+  type: 'test'
+  ...
+# Subtest: decision event rejects invented fields, partial options, invalid types, controls and oversized values
+ok 2 - decision event rejects invented fields, partial options, invalid types, controls and oversized values
+  ---
+  duration_ms: 1.753518
+  type: 'test'
+  ...
+# Subtest: existing question link opens the original unchecked step with a discussion hint, without a write
+ok 3 - existing question link opens the original unchecked step with a discussion hint, without a write
+  ---
+  duration_ms: 1841.395515
+  type: 'test'
+  ...
+# Subtest: two legacy questions survive a copied snapshot, restart, pause and restore without touching manual work
+ok 4 - two legacy questions survive a copied snapshot, restart, pause and restore without touching manual work
+  ---
+  duration_ms: 796.081424
+  type: 'test'
+  ...
+# Subtest: same text on a later run has its own identity even at the same time and attempt
+ok 5 - same text on a later run has its own identity even at the same time and attempt
+  ---
+  duration_ms: 259.80569
+  type: 'test'
+  ...
+# Subtest: listProjects без projects → один проект из старых полей
+ok 6 - listProjects без projects → один проект из старых полей
+  ---
+  duration_ms: 6.425653
+  type: 'test'
+  ...
+# Subtest: listProjects с projects → name по умолчанию из папки
+ok 7 - listProjects с projects → name по умолчанию из папки
+  ---
+  duration_ms: 0.629417
+  type: 'test'
+  ...
+# Subtest: progressPathFor: progressPath проекта или <план>.progress.md
+ok 8 - progressPathFor: progressPath проекта или <план>.progress.md
+  ---
+  duration_ms: 2.916046
+  type: 'test'
+  ...
+# Subtest: listPlans пропускает *.progress.md, progressPath, подпапки и не-.md; считает прогресс
+ok 9 - listPlans пропускает *.progress.md, progressPath, подпапки и не-.md; считает прогресс
+  ---
+  duration_ms: 12.812387
+  type: 'test'
+  ...
+# Subtest: listPlans: нет папки → пустой список
+ok 10 - listPlans: нет папки → пустой список
+  ---
+  duration_ms: 0.842243
+  type: 'test'
+  ...
+# Subtest: findPlan: найденный план и защита от чужих путей
+ok 11 - findPlan: найденный план и защита от чужих путей
+  ---
+  duration_ms: 7.482335
+  type: 'test'
+  ...
+# Subtest: effectiveConfig: без active.json — исходные пути, с ним — новые
+ok 12 - effectiveConfig: без active.json — исходные пути, с ним — новые
+  ---
+  duration_ms: 2.249705
+  type: 'test'
+  ...
+# Subtest: requestSwitch дважды → takeSwitch отдаёт второй, повторный → null
+ok 13 - requestSwitch дважды → takeSwitch отдаёт второй, повторный → null
+  ---
+  duration_ms: 27.56499
+  type: 'test'
+  ...
+# Subtest: applySwitch пишет active.json и сбрасывает состояние
+ok 14 - applySwitch пишет active.json и сбрасывает состояние
+  ---
+  duration_ms: 27.816651
+  type: 'test'
+  ...
+# Subtest: mentionContext: два проекта в одном сообщении → две строки
+ok 15 - mentionContext: два проекта в одном сообщении → две строки
+  ---
+  duration_ms: 2.192956
+  type: 'test'
+  ...
+# Subtest: mentionContext: одно имя дважды → одна строка; знаки препинания после имени
+ok 16 - mentionContext: одно имя дважды → одна строка; знаки препинания после имени
+  ---
+  duration_ms: 1.135631
+  type: 'test'
+  ...
+# Subtest: mentionContext: адрес почты, неизвестное имя, имя-префикс → null
+ok 17 - mentionContext: адрес почты, неизвестное имя, имя-префикс → null
+  ---
+  duration_ms: 0.291644
+  type: 'test'
+  ...
+# Subtest: mentionContext: регистр не важен
+ok 18 - mentionContext: регистр не важен
+  ---
+  duration_ms: 1.351752
+  type: 'test'
+  ...
+# Subtest: projectError: нет plansDir, нет projectDir, нет папки → текст; исправный → null
+ok 19 - projectError: нет plansDir, нет projectDir, нет папки → текст; исправный → null
+  ---
+  duration_ms: 0.381614
+  type: 'test'
+  ...
+# Subtest: битая запись в projects не ломает findPlan и mentionContext для остальных
+ok 20 - битая запись в projects не ломает findPlan и mentionContext для остальных
+  ---
+  duration_ms: 1.013836
+  type: 'test'
+  ...
+# Subtest: effectiveConfig: active.json без progressPath
+ok 21 - effectiveConfig: active.json без progressPath
+  ---
+  duration_ms: 1.715288
+  type: 'test'
+  ...
+# Subtest: projectByDir: запись без projectDir не роняет поиск (переключение плана в демоне)
+ok 22 - projectByDir: запись без projectDir не роняет поиск (переключение плана в демоне)
+  ---
+  duration_ms: 0.29149
+  type: 'test'
+  ...
+# Subtest: applySwitch с from хранит попытки по плану: возврат к плану не сбрасывает счётчики
+ok 23 - applySwitch с from хранит попытки по плану: возврат к плану не сбрасывает счётчики
+  ---
+  duration_ms: 68.271841
+  type: 'test'
+  ...
+# Subtest: applySwitch с maxAttempts: исчерпанный счётчик плана не возвращается, остальные — да
+ok 24 - applySwitch с maxAttempts: исчерпанный счётчик плана не возвращается, остальные — да
+  ---
+  duration_ms: 96.768612
+  type: 'test'
+  ...
+# Subtest: queueSwitch ставит план первым, только если очередь есть
+ok 25 - queueSwitch ставит план первым, только если очередь есть
+  ---
+  duration_ms: 31.605678
+  type: 'test'
+  ...
+# Subtest: chat projects use canonical directories and keep identity through a rename
+ok 26 - chat projects use canonical directories and keep identity through a rename
+  ---
+  duration_ms: 37.627571
+  type: 'test'
+  ...
+# Subtest: a removed project stays detached even when its name or path is reused
+ok 27 - a removed project stays detached even when its name or path is reused
+  ---
+  duration_ms: 52.991814
+  type: 'test'
+  ...
+# Subtest: legacy restart before queue removal recovers one report and one notification
+ok 28 - legacy restart before queue removal recovers one report and one notification
+  ---
+  duration_ms: 1681.974677
+  type: 'test'
+  ...
+# Subtest: legacy restart after queue removal recovers one report and one notification
+ok 29 - legacy restart after queue removal recovers one report and one notification
+  ---
+  duration_ms: 1452.595174
+  type: 'test'
+  ...
+# Subtest: standalone once includes the final run and retains history across a reopen
+ok 30 - standalone once includes the final run and retains history across a reopen
+  ---
+  duration_ms: 2047.264778
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=false
+ok 31 - last manual tick saves immediately, daemon recheck is idempotent, workers=false
+  ---
+  duration_ms: 1601.782508
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=true
+ok 32 - last manual tick saves immediately, daemon recheck is idempotent, workers=true
+  ---
+  duration_ms: 1659.341562
+  type: 'test'
+  ...
+# Subtest: failed report write preserves completion, error and explicit retry, without rerunning
+ok 33 - failed report write preserves completion, error and explicit retry, without rerunning
+  ---
+  duration_ms: 951.169331
+  type: 'test'
+  ...
+# Subtest: old done state imports only on request, no writes to the plan, queue, runs or notifications
+ok 34 - old done state imports only on request, no writes to the plan, queue, runs or notifications
+  ---
+  duration_ms: 483.95786
+  type: 'test'
+  ...
+# Subtest: two processes complete same-named plans and replay each event without collisions
+ok 35 - two processes complete same-named plans and replay each event without collisions
+  ---
+  duration_ms: 566.812396
+  type: 'test'
+  ...
+# Subtest: old run replay cannot close a reopened cycle or overwrite its current report
+ok 36 - old run replay cannot close a reopened cycle or overwrite its current report
+  ---
+  duration_ms: 122.335335
+  type: 'test'
+  ...
+# Subtest: dispatcher restart after committing done state, before writing the report
+ok 37 - dispatcher restart after committing done state, before writing the report
+  ---
+  duration_ms: 1461.637859
+  type: 'test'
+  ...
+# Subtest: journal write failure keeps the completed queue entry until it can be recorded
+ok 38 - journal write failure keeps the completed queue entry until it can be recorded
+  ---
+  duration_ms: 1008.301779
+  type: 'test'
+  ...
+# Subtest: standalone done retains a fallback when the completion journal is unavailable
+ok 39 - standalone done retains a fallback when the completion journal is unavailable
+  ---
+  duration_ms: 1218.114064
+  type: 'test'
+  ...
+# Subtest: missing report remains addressable for retry without changing history
+ok 40 - missing report remains addressable for retry without changing history
+  ---
+  duration_ms: 57.356167
+  type: 'test'
+  ...
+# Subtest: configured shared journal contributes only the completed plan’s result
+ok 41 - configured shared journal contributes only the completed plan’s result
+  ---
+  duration_ms: 472.944018
+  type: 'test'
+  ...
+# Subtest: standalone daemon observes a reopened plan closed on disk without resume or queue
+ok 42 - standalone daemon observes a reopened plan closed on disk without resume or queue
+  ---
+  duration_ms: 1829.941925
+  type: 'test'
+  ...
+# Subtest: tickStep ticks one step of a manual task, rest byte for byte
+ok 43 - tickStep ticks one step of a manual task, rest byte for byte
+  ---
+  duration_ms: 15.653395
+  type: 'test'
+  ...
+# Subtest: tickStep on the last step reports taskDone
+ok 44 - tickStep on the last step reports taskDone
+  ---
+  duration_ms: 3.211739
+  type: 'test'
+  ...
+# Subtest: tickStep refuses planner and auto tasks
+ok 45 - tickStep refuses planner and auto tasks
+  ---
+  duration_ms: 1.78843
+  type: 'test'
+  ...
+# Subtest: tickStep: unknown task and step
+ok 46 - tickStep: unknown task and step
+  ---
+  duration_ms: 1.067298
+  type: 'test'
+  ...
+# Subtest: tickStep: already ticked step
+ok 47 - tickStep: already ticked step
+  ---
+  duration_ms: 1.134024
+  type: 'test'
+  ...
+# Subtest: tickStep keeps CRLF line endings
+ok 48 - tickStep keeps CRLF line endings
+  ---
+  duration_ms: 0.790338
+  type: 'test'
+  ...
+# Subtest: tickStep numbers nested boxes like parsePlan and skips fenced ones
+ok 49 - tickStep numbers nested boxes like parsePlan and skips fenced ones
+  ---
+  duration_ms: 2.925148
+  type: 'test'
+  ...
+# Subtest: tickStep treats [planner] with autopilot restart as manual, like parsePlan
+ok 50 - tickStep treats [planner] with autopilot restart as manual, like parsePlan
+  ---
+  duration_ms: 0.488137
+  type: 'test'
+  ...
+# Subtest: planTitle strips implementation suffix and falls back to filename
+ok 51 - planTitle strips implementation suffix and falls back to filename
+  ---
+  duration_ms: 1.214005
+  type: 'test'
+  ...
+# Subtest: each daemon cycle writes heartbeat in every status
+ok 52 - each daemon cycle writes heartbeat in every status
+  ---
+  duration_ms: 3931.393031
+  type: 'test'
+  ...
+# Subtest: waiting-user and sleeping keep heartbeating while waiting between cycles
+ok 53 - waiting-user and sleeping keep heartbeating while waiting between cycles
+  ---
+  duration_ms: 1203.160305
+  type: 'test'
+  ...
+# Subtest: run describes actual executor/model and clears after success, error, timeout and setup rejection
+ok 54 - run describes actual executor/model and clears after success, error, timeout and setup rejection
+  ---
+  duration_ms: 3741.380385
+  type: 'test'
+  ...
+# Subtest: plan switch keeps heartbeat present before the first timer fires
+ok 55 - plan switch keeps heartbeat present before the first timer fires
+  ---
+  duration_ms: 644.977208
+  type: 'test'
+  ...
+# Subtest: step reports count only the current attempt without accepting the task
+ok 56 - step reports count only the current attempt without accepting the task
+  ---
+  duration_ms: 1454.629433
+  type: 'test'
+  ...
+# Subtest: retry of the same task starts without the previous attempt’s steps, action or results
+ok 57 - retry of the same task starts without the previous attempt’s steps, action or results
+  ---
+  duration_ms: 1412.133937
+  type: 'test'
+  ...
+# Subtest: signal to executor group clears run and private TMPDIR
+ok 58 - signal to executor group clears run and private TMPDIR
+  ---
+  duration_ms: 622.017887
+  type: 'test'
+  ...
+# Subtest: planTitle does not borrow the next line after an empty heading
+ok 59 - planTitle does not borrow the next line after an empty heading
+  ---
+  duration_ms: 1.130566
+  type: 'test'
+  ...
+# (node:2579712) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+ok 60 - snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+  ---
+  duration_ms: 592.434574
+  type: 'test'
+  ...
+# Assignment fields: account, allowSolo, attempt, executor, finishedAt, heartbeatAt, lastOutputAt, locks, maxAttempts, model, planHash, planId, planPath, planTitle, process, profile, progressPath, project, projectDir, pushStatus, reports, revision, runId, startedAt, taskId, taskTitle, tmpDir, total, workerNumber, workload
+# Subtest: one assignment transaction reserves a free number, including after 2 → 1 → 2
+ok 61 - one assignment transaction reserves a free number, including after 2 → 1 → 2
+  ---
+  duration_ms: 486.257021
+  type: 'test'
+  ...
+# Subtest: empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+ok 62 - empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+  ---
+  duration_ms: 439.466338
+  type: 'test'
+  ...
+# Subtest: global pause and exclusive work affect only available slots, no scheduler side effects
+ok 63 - global pause and exclusive work affect only available slots, no scheduler side effects
+  ---
+  duration_ms: 232.177615
+  type: 'test'
+  ...
+# Subtest: two legacy runs have no known numbers and stale controls cannot revive a lost observation
+ok 64 - two legacy runs have no known numbers and stale controls cannot revive a lost observation
+  ---
+  duration_ms: 303.651813
+  type: 'test'
+  ...
+# Subtest: observation records only changes, closes gaps at the last heartbeat and bounds growth
+ok 65 - observation records only changes, closes gaps at the last heartbeat and bounds growth
+  ---
+  duration_ms: 157.424646
+  type: 'test'
+  ...
+# Subtest: scheduler distinguishes CPU, configuration, quota, login and local plan holds
+ok 66 - scheduler distinguishes CPU, configuration, quota, login and local plan holds
+  ---
+  duration_ms: 228.70011
+  type: 'test'
+  ...
+# Subtest: dispatcher records a quota wait and a clean stop without recording account names
+ok 67 - dispatcher records a quota wait and a clean stop without recording account names
+  ---
+  duration_ms: 516.508881
+  type: 'test'
+  ...
+# Subtest: unchanged polls do not write, a policy change with the same reason is recorded
+ok 68 - unchanged polls do not write, a policy change with the same reason is recorded
+  ---
+  duration_ms: 2051.780394
+  type: 'test'
+  ...
+# Subtest: abrupt loss and restart preserve the same attempt, graceful stop ends observation
+ok 69 - abrupt loss and restart preserve the same attempt, graceful stop ends observation
+  ---
+  duration_ms: 1269.17037
+  type: 'test'
+  ...
+# Subtest: dispatcher IDs join the log once, retaining retries and original titles without plan files
+ok 70 - dispatcher IDs join the log once, retaining retries and original titles without plan files
+  ---
+  duration_ms: 35.285214
+  type: 'test'
+  ...
+# Subtest: overlapping unnumbered runs have separate lanes, reusable at the right boundary
+ok 71 - overlapping unnumbered runs have separate lanes, reusable at the right boundary
+  ---
+  duration_ms: 2.069196
+  type: 'test'
+  ...
+# Subtest: task completion, attempt result and failed delivery are independent, including retries
+ok 72 - task completion, attempt result and failed delivery are independent, including retries
+  ---
+  duration_ms: 5.938005
+  type: 'test'
+  ...
+# Subtest: only allowlisted fields and safe progress are shown, never private messages or another task’s log
+ok 73 - only allowlisted fields and safe progress are shown, never private messages or another task’s log
+  ---
+  duration_ms: 6.717246
+  type: 'test'
+  ...
+# Subtest: only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+ok 74 - only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+  ---
+  duration_ms: 2.921026
+  type: 'test'
+  ...
+# Subtest: hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+ok 75 - hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+  ---
+  duration_ms: 5.961953
+  type: 'test'
+  ...
+# Subtest: 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+ok 76 - 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+  ---
+  duration_ms: 1.605213
+  type: 'test'
+  ...
+# Subtest: empty data, busy without a task, controls after observedAt and future hours
+ok 77 - empty data, busy without a task, controls after observedAt and future hours
+  ---
+  duration_ms: 1.558152
+  type: 'test'
+  ...
+# Subtest: UTC midnight uses [from, to), clips at now and preserves original timestamps
+ok 78 - UTC midnight uses [from, to), clips at now and preserves original timestamps
+  ---
+  duration_ms: 2.230542
+  type: 'test'
+  ...
+# Subtest: DST gaps and repeated hours use explicit offsets and elapsed UTC time
+ok 79 - DST gaps and repeated hours use explicit offsets and elapsed UTC time
+  ---
+  duration_ms: 2.223839
+  type: 'test'
+  ...
+# Subtest: corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+ok 80 - corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+  ---
+  duration_ms: 3.064174
+  type: 'test'
+  ...
+# Subtest: a lost assignment with only a start stays in the journal as a point, never earns busy time
+ok 81 - a lost assignment with only a start stays in the journal as a point, never earns busy time
+  ---
+  duration_ms: 13.238578
+  type: 'test'
+  ...
+# Subtest: long original title survives plan deletion, missing completion log and display filters
+ok 82 - long original title survives plan deletion, missing completion log and display filters
+  ---
+  duration_ms: 0.981891
+  type: 'test'
+  ...
+# Subtest: invalid calendar dates and local times never become UTC observations
+ok 83 - invalid calendar dates and local times never become UTC observations
+  ---
+  duration_ms: 0.754088
+  type: 'test'
+  ...
+1..83
+# tests 83
+# suites 0
+# pass 83
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24416.641314
+# exit=0

@@ -1,0 +1,63 @@
+# TZ=UTC node logs/compatibility.mjs, 2026-12-28T01:01:31Z, Node v22.23.3 6869c42225f47d87a93c4d084fcfd11090f31423
+291f97fe26bfa95a5162cd1cfa9a051baab0aac42940a4162e49f411becbd9e0  lib/dispatcher.mjs
+d678b41bae3bfcd6df31a70c717da507dbfc747b471df2498dd56b52349125e9  lib/git-delivery.mjs
+49176de5db26698c9dc5ac15217631dcf37043d52cf1079a46727e20b8cacebc  lib/plan-acceptance.mjs
+e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+52ce4673dd6b503eb15141f1b78358a990eb85f6d3504516107f7dc3e533f2ca  lib/plan-lifecycle.mjs
+75a001b36bafcd240bd109fe57a13673a172f3edb4a6a6e4c1340f2d6c992e9b  lib/queue.mjs
+89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+11e93c770620fa6665d13b822b486a281b76a2eb65b9790e665b55434efbab95  lib/worker-snapshot.mjs
+01e8459003aa075ffc8cab3d54dcb3831443d5552cf51935d00fa3d9a00d94c1  lib/worker-state.mjs
+d168f68246ae8d2865ee026e65df4743442fba8197e4e048fadf504af10a1d14  test/git-delivery.test.mjs
+9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+aa570337ee0a283796de7b2d56eb51a849354759ca03415a7b5de07e74a502c1  test/plan-lifecycle.test.mjs
+a0caa919896c3dfe99731f667d1611888cbab150b44c8ca3756b7dddd5acf890  test/web-workers.test.mjs
+de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+5ab068f353cad0e61e9262d550ed48d6f1633112461f528fb45b6dc763d7eca2  web/server.mjs
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { migrateWorkerState, updateWorkerState, loadWorkerState, assignRun, updateRun } from '../lib/worker-state.mjs';
+const root = mkdtempSync(join(tmpdir(), 'plan-time-copy-'));
+try {
+  const revision = '6869c42225f47d87a93c4d084fcfd11090f31423';
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+  for (const name of git('ls-tree','-r','--name-only',revision,'lib').trim().split('\n')) {
+    if (!name.endsWith('.mjs')) continue;
+    mkdirSync(join(root, 'lib'), { recursive: true });
+    writeFileSync(join(root, name), git('show', revision + ':' + name));
+  }
+  const old = await import(join(root, 'lib/worker-snapshot.mjs'));
+  const cfg = { projectDir: root, stateDir: join(root,'state'), planPath:'p.md',progressPath:'j.md' };
+  const file = join(cfg.stateDir, 'workers/state.json');
+  writeFileSync(join(root, 'p.md'), '### Task 1: sample\n- [ ] step\n');
+  assert.equal(loadWorkerState(cfg.stateDir), null);
+  const initial = migrateWorkerState(cfg);
+  assert.deepEqual(old.loadWorkerState(cfg.stateDir), initial);
+  console.log('empty, schema 1 and initial import OK');
+  const copy = join(root, 'copy');
+  cpSync(cfg.stateDir, copy, { recursive:true });
+  const a = assignRun(copy, initial.version,{planId:initial.primaryPlanId,taskId:'Task 1',tmpDir:root,revision:'no-git'});
+  const runId = a.events.at(-1).runId;
+  const b = updateRun(copy,runId,{pid:process.pid,finishedAt:new Date().toISOString()});
+  assert.equal(b.planLifecycles[0].start.runId,runId);
+  assert.deepEqual(old.loadWorkerState(copy), b);
+  const c = old.updateWorkerState(copy,b.version,'pause',s=>{s.paused=true;});
+  assert.deepEqual(loadWorkerState(copy), c);
+  assert.deepEqual(c.planLifecycles,b.planLifecycles);
+  const d = updateWorkerState(copy,c.version,'pause',s=>{s.paused=false;});
+  assert.deepEqual(old.loadWorkerState(copy), d);
+  console.log('upgrade, writer from original revision, re-upgrade and durable events OK');
+  writeFileSync(join(copy,'workers/state.json'),readFileSync(file));
+  assert.deepEqual(loadWorkerState(copy),initial);
+  assert.deepEqual(old.loadWorkerState(copy),initial);
+  assert.deepEqual(loadWorkerState(cfg.stateDir), initial);
+  console.log('original snapshot restored on the copy, input unchanged OK');
+} finally { rmSync(root,{recursive:true,force:true}); }
+empty, schema 1 and initial import OK
+upgrade, writer from original revision, re-upgrade and durable events OK
+original snapshot restored on the copy, input unchanged OK
+# exit=0

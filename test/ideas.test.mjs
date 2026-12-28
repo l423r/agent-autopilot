@@ -290,6 +290,13 @@ for (const mode of ['legacy', 'dispatcher']) test(mode + ' keeps the queue recei
   const queue = await req('queue');
   const entry = queue.items.find(item => item.plan === pending.plan.planPath);
   assert.ok(entry);
+  if (mode === 'dispatcher') {
+    const state = JSON.parse(readFileSync(join(cfg.stateDir, 'workers/state.json')));
+    const lifecycle = state.planLifecycles?.find(r => r.planId === pending.plan.planId);
+    assert.equal(lifecycle?.creation.source, 'document');
+    assert.equal(lifecycle.creation.commit, pending.plan.commit);
+    assert.ok(lifecycle.createdAt <= lifecycle.queuedAt);
+  }
   await req('queue/remove', mode === 'dispatcher' ? { version: queue.version, planId: pending.plan.planId } : { n: entry.n });
   const resumed = await update(req, pending, 'retry');
   assert.equal(resumed.status, 'planned');

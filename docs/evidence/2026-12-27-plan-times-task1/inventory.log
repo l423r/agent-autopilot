@@ -1,0 +1,67 @@
+# Independent TAP inventory, TZ=UTC node logs/compare-lifecycle.mjs <logs below>
+// Separate inventory process. Only collect declarations. The tests themselves
+// have already run in Node's normal runner and are checked from their TAP.
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+const names = globalThis.registeredNames = [];
+const source = 'export function after(){};export function test(name){globalThis.registeredNames.push(name)};export default test;';
+registerHooks({resolve(id, context, next) {
+  if (id === 'node:test') return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(source)};
+  return next(id,context);
+}});
+for (const path of process.argv.slice(2)) {
+  const tap = readFileSync(path, 'utf8');
+  const command = tap.split('\n')[1];
+  const pattern = RegExp(command.match(/--test-name-pattern='([^']+)'/)?.[1] ?? '');
+  const files = command.match(/test\/[\w-]+\.test\.mjs/g);
+  const expected = [];
+  console.log(path);
+  for (const file of files) {
+    names.length = 0;
+    await import(resolve(file) + '?' + expected.length);
+    const selected = names.filter(name => pattern.test(name));
+    assert.ok(selected.length,file);
+    console.log(file, selected.length);
+    expected.push(...selected);
+  }
+  const actual = [...tap.matchAll(/^ok \d+ - (.+)$/gm)].map(m=>m[1]);
+  const subtests = [...tap.matchAll(/^# Subtest: (.+)$/gm)].map(m=>m[1]);
+  assert.deepEqual(actual, subtests);
+  assert.deepEqual(expected.sort(),actual.sort());
+  for (const key of ['tests','pass']) assert.ok(tap.includes('\n# '+key+' '+actual.length+'\n'));
+  for (const key of ['fail','cancelled','skipped','todo']) assert.ok(tap.includes('\n# '+key+' 0\n'));
+  assert.ok(tap.endsWith('# exit=0\n'));
+  console.log('matched all names and multiplicities', actual.length, 'distinct', new Set(actual).size);
+}
+docs/evidence/2026-12-27-plan-times-task1/lifecycle-final.log
+test/plan-lifecycle.test.mjs 11
+test/git-plan-intake.test.mjs 25
+test/worker-state.test.mjs 25
+matched all names and multiplicities 61 distinct 61
+docs/evidence/2026-12-27-plan-times-task1/queue-final.log
+test/queue.test.mjs 58
+test/git-delivery.test.mjs 44
+test/evening-queue.test.mjs 15
+matched all names and multiplicities 117 distinct 117
+docs/evidence/2026-12-27-plan-times-task1/web.log
+test/web-workers.test.mjs 19
+test/ideas.test.mjs 10
+test/nightly-flow.test.mjs 3
+test/control-access.test.mjs 11
+matched all names and multiplicities 43 distinct 43
+docs/evidence/2026-12-27-plan-times-task1/state.log
+test/projects.test.mjs 22
+test/tick.test.mjs 17
+test/report-events.test.mjs 15
+test/worker-history-state.test.mjs 10
+test/worker-history.test.mjs 14
+test/decision-state.test.mjs 5
+matched all names and multiplicities 83 distinct 83
+docs/evidence/2026-12-27-plan-times-task1/dispatcher.log
+test/parallel-runner.test.mjs 8
+test/system-curator-recovery.test.mjs 1
+matched all names and multiplicities 9 distinct 9
+# exit=0
+# All six checks match 16 working file hashes from 6869c42225f47d87a93c4d084fcfd11090f31423 plus diff

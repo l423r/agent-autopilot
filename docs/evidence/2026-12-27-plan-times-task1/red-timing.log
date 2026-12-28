@@ -1,0 +1,146 @@
+# 2026-12-28T00:58:55Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/red-timing.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='target branch|restart at confirmed|cancel and reopen|old process|actual branch after lost' test/plan-lifecycle.test.mjs test/git-delivery.test.mjs
+# 291f97fe26bfa95a5162cd1cfa9a051baab0aac42940a4162e49f411becbd9e0  lib/dispatcher.mjs
+# d678b41bae3bfcd6df31a70c717da507dbfc747b471df2498dd56b52349125e9  lib/git-delivery.mjs
+# cbb90b47463cd8e7b5cad7eab5053bce727cd4175af6e240dea1db89d2875cd7  lib/plan-acceptance.mjs
+# e6ba950d92c9f5d5035a2c1b0387b279b34fb3990963fc9c7dd46bae61280323  lib/plan-intake.mjs
+# 86cd53c16f5263cc31744dca3ee2df1328c6949ae4d4910bb94116f21f5bf1f3  lib/plan-lifecycle.mjs
+# 75a001b36bafcd240bd109fe57a13673a172f3edb4a6a6e4c1340f2d6c992e9b  lib/queue.mjs
+# 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+# 01e8459003aa075ffc8cab3d54dcb3831443d5552cf51935d00fa3d9a00d94c1  lib/worker-state.mjs
+# 52a5e73bf1783ad354693c4e508a452eba6184aa079d52daa94257252caa6e37  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# 5356079c6376db03460fc63808cb1db48d0549ede4da2e2fa839be8e9278ec13  test/plan-lifecycle.test.mjs
+# a0caa919896c3dfe99731f667d1611888cbab150b44c8ca3756b7dddd5acf890  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# 5ab068f353cad0e61e9262d550ed48d6f1633112461f528fb45b6dc763d7eca2  web/server.mjs
+TAP version 13
+# Subtest: confirm the actual branch after lost
+ok 1 - confirm the actual branch after lost
+  ---
+  duration_ms: 1857.553024
+  type: 'test'
+  ...
+# Subtest: restart at confirmed never replays the release
+not ok 2 - restart at confirmed never replays the release
+  ---
+  duration_ms: 2936.613157
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:124:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '2026-12-28T00:59:00.170Z'
+    - '2026-12-28T00:58:59.224Z'
+                      ^
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-28T00:58:59.224Z'
+  actual: '2026-12-28T00:59:00.170Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/git-delivery.test.mjs:150:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: target branch waits for a verified merge
+not ok 3 - target branch waits for a verified merge
+  ---
+  duration_ms: 2093.962216
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:106:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '2026-12-28T00:58:57.888Z'
+    - '2026-12-28T00:58:57.000Z'
+                           ^
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-28T00:58:57.000Z'
+  actual: '2026-12-28T00:58:57.888Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:135:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: target branch waits for a verified squash
+not ok 4 - target branch waits for a verified squash
+  ---
+  duration_ms: 1931.047476
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:106:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '2026-12-28T00:58:59.828Z'
+    - '2026-12-28T00:58:59.000Z'
+                           ^
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-28T00:58:59.000Z'
+  actual: '2026-12-28T00:58:59.828Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:135:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: cancel and reopen preserve first start and supersede the old final version
+ok 5 - cancel and reopen preserve first start and supersede the old final version
+  ---
+  duration_ms: 1886.252147
+  type: 'test'
+  ...
+# Subtest: old process before upgrade prevents a retry from claiming an exact first start
+not ok 6 - old process before upgrade prevents a retry from claiming an exact first start
+  ---
+  duration_ms: 184.490564
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:176:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '2026-12-28T00:59:01.975Z'
+    - undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: '2026-12-28T00:59:01.975Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:182:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 2
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6511.247805
+# exit=1

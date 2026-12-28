@@ -66,6 +66,13 @@ for (const mode of ['lost', 'retry']) test('confirm the actual branch after ' + 
   }
   assert.equal(run.delivery.phase, 'confirmed');
   assert.equal(run.delivery.tip, run.commit);
+  const row = f.state().planLifecycles.find(r => r.planId === run.planId);
+  assert.equal(row.acceptance?.source, 'delivery');
+  assert.equal(row.acceptance.commit, run.commit);
+  assert.equal(row.acceptance.branch, run.reports.branch);
+  assert.equal(row.mergedAt, run.deliveryConfirmedAt);
+  assert.ok(row.mergedAt <= row.closedAt);
+  assert.equal(row.completedAt, run.finishedAt);
   assert.equal(run.reports.branch, 'refs/heads/main');
   assert.equal(read(f.path('calls')), 'a\n');
   for (const file of ['state/workers/state.json', 'logs/autopilot.log', 'logs/runs.jsonl'])
@@ -81,6 +88,7 @@ test('exit zero and a local tracking ref are insufficient to confirm receipt', a
   assert.equal(f.state().blocks[run.planId], run.runId);
   assert.equal(f.attempts().length, 1);
   assert.notEqual(run.pushStatus, 'sent');
+  assert.equal(f.state().planLifecycles[0].completedAt, undefined);
 });
 
 test('do not send a local commit outside the verified chain', async t => {
@@ -298,6 +306,7 @@ test('history graft cannot hide an unknown parent from delivery checks', async t
   assert.equal(f.attempts().length, 0);
   assert.equal(f.head(), f.base);
   assert.equal(f.runs()[0].blocker, 'conflict');
+  assert.equal(f.state().planLifecycles[0].completedAt, undefined);
 });
 
 test('registration revoked before the transfer, unrelated project still finishes', async t => {
@@ -475,12 +484,84 @@ test('remote race after preflight leaves a completed task for review without rep
   assert.equal(git(f.dir, 'rev-parse', 'HEAD'), run.commit);
   assert.equal(git(f.dir, 'diff', '--cached'), '');
   assert.match(read(f.path('a/plan.md')), /- \[x\] text/);
+  assert.equal(f.state().planLifecycles[0].completedAt, undefined);
   const merged = git(f.dir, '-c', 'user.name=test', 'commit-tree', 'HEAD^{tree}', '-p', run.commit, '-p', other, '-m', 'reviewed');
   git(f.dir, 'update-ref', 'refs/heads/main', merged, run.commit);
   git(f.bare, 'fetch', '-q', f.dir, 'main:main');
   workerCommand(f.cfg, f.state().version, { type: 'review', planId: run.planId, taskId: run.taskId });
+  assert.equal(f.state().planLifecycles[0].completedAt, undefined);
   await f.start('once').success();
   assert.equal(read(f.path('calls')), 'a\n');
+  const row = f.state().planLifecycles[0];
+  assert.equal(row.acceptance?.source, 'review');
+  assert.equal(row.acceptance.tip, merged);
+  assert.equal(row.final.commit, run.commit);
+  assert.ok(row.completedAt >= row.closedAt);
   assert.equal(f.runs().length, 1);
   assert.equal(f.state().plans[run.planId].status, 'done');
+});
+
+test('first confirmation survives restart and later movement of the accepted branch', async t => {
+  const f = setup(t, 'ok');
+  await crashAt(f, 'confirmed');
+  const [saved] = f.runs();
+  const tip = advance(f);
+  await f.start('once').success();
+  const row = f.state().planLifecycles[0];
+  assert.equal(row.mergedAt, saved.deliveryConfirmedAt);
+  assert.equal(row.acceptance.tip, saved.delivery.tip);
+  assert.equal(f.runs()[0].delivery.tip, tip);
+  assert.equal(f.attempts().length, 1);
+});
+
+test('remote integration after delivery requires the live target and does not change local refs', async t => {
+  const f = setup(t, 'ok');
+  const target = 'refs/heads/integration';
+  f.cfg.projects[0].targetBranch = target;
+  f.put('config.json', JSON.stringify(f.cfg));
+  git(f.bare, 'update-ref', target, f.base);
+  await f.start('once').success();
+  const [run] = f.runs();
+  const row = () => f.state().planLifecycles[0];
+  assert.equal(run.delivery.phase, 'confirmed');
+  assert.equal(row().completedAt, undefined);
+  git(f.dir, 'update-ref', target, run.commit);
+  await f.start('once').success();
+  assert.equal(row().completedAt, undefined);
+  const local = git(f.dir, 'show-ref');
+  const sha = git(f.bare, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid',
+    'commit-tree', 'main^{tree}', '-p', f.base, '-p', run.commit, '-m', 'integrate');
+  git(f.bare, 'update-ref', target, sha);
+  await f.start('once').success();
+  assert.equal(row().acceptance?.commit, sha);
+  assert.equal(row().acceptance.branch, target);
+  assert.equal(row().acceptance.source, 'merge');
+  assert.equal(row().final.commit, run.commit);
+  assert.equal(f.attempts().length, 1);
+  assert.equal(git(f.dir, 'show-ref'), local);
+});
+
+test('a blocked integration probe does not delay an independent assignment', async t => {
+  const f = setup(t, 'ok', ['a', 'b']);
+  f.connect('b');
+  f.cfg.projects[0].targetBranch = 'refs/heads/integration';
+  f.put('config.json', JSON.stringify(f.cfg));
+  await f.start('once').success();
+  assert.ok(f.state().planLifecycles[0].closedAt);
+  f.put('bin/git', read(f.path('bin/git')).replace('set -eu', `set -eu
+case "$*" in
+  "ls-remote "*"refs/heads/integration")
+    touch ../checking
+    for i in $(seq 1 100); do
+      if test -f ../started-b; then exit 2; fi
+      sleep 0.02
+    done
+    touch ../delayed
+    exit 2;;
+esac`));
+  await f.start().success();
+  assert.equal(existsSync(f.path('checking')), true);
+  assert.equal(existsSync(f.path('started-b')), true);
+  assert.equal(existsSync(f.path('delayed')), false);
+  assert.equal(f.state().planLifecycles[0].completedAt, undefined);
 });

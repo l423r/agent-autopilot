@@ -1,0 +1,135 @@
+# 2026-12-28T00:53:41Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/dev/null --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='intake records|import and unlaunched|queue changes and proven|compatible routes preserve' test/plan-lifecycle.test.mjs test/web-workers.test.mjs
+# 7abca8d8e746be938d927a073da899cdf0e3eb355eab391c1537611fbc4dcf45  test/plan-lifecycle.test.mjs
+# dd3acb11f472de4fd3938daf18b08fc6bd95d199a15388bb9fa93c706206588a  test/web-workers.test.mjs
+TAP version 13
+# (node:2524128) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: intake records first valid waiting draft before publication and preserves both times
+not ok 1 - intake records first valid waiting draft before publication and preserves both times
+  ---
+  duration_ms: 291.172463
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:23:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - '2026-12-28T00:53:41.846Z'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-28T00:53:41.846Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:32:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: import and unlaunched reservations never start a cycle, first live pid survives retry
+not ok 2 - import and unlaunched reservations never start a cycle, first live pid survives retry
+  ---
+  duration_ms: 152.988901
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - '2026-12-28T00:53:44.125Z'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-28T00:53:44.125Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:61:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: queue changes and proven rename retain one instance, reusing a deleted path creates another
+not ok 3 - queue changes and proven rename retain one instance, reusing a deleted path creates another
+  ---
+  duration_ms: 214.401808
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'queue'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'queue'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/plan-lifecycle.test.mjs:85:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+not ok 4 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 573.307187
+  type: 'test'
+  location: '/var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'manual'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'manual'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-5ba977ac-ee5f-416e-bb8c-b3783d76d10a/test/web-workers.test.mjs:173:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2095.582361
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: EINVAL: invalid argument, fsync
+Emitted 'error' event on WriteStream instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  errno: -22,
+  code: 'EINVAL',
+  syscall: 'fsync'
+}
+
+Node.js v22.23.3
+# exit=1

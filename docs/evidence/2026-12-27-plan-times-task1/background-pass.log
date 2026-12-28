@@ -1,0 +1,73 @@
+# 2026-12-28T01:07:07Z 6869c42225f47d87a93c4d084fcfd11090f31423 Node v22.23.3 Linux x86_64 TMPDIR=isolated no-build
+# TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/background-pass.spec --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='removing an imported|blocked integration|remote integration|queue changes and proven|old process|cancel and reopen|import and unlaunched' test/git-delivery.test.mjs test/plan-lifecycle.test.mjs
+# 75f6a532d0cfaa501b48974a1020e48fe2115021d7f48029a5fdb193d263d0e2  lib/dispatcher.mjs
+# 6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  lib/git-delivery.mjs
+# 57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c  lib/plan-acceptance.mjs
+# 50dc026fb9221c98dcd9254f1e3a0099b508f9ddf90664386af7be1a357f3286  lib/plan-intake.mjs
+# a9a8d25edff7e0b2cc521475cbadb32f66da874f3995fa9071865e0205e9fc26  lib/plan-lifecycle.mjs
+# 5c6ca3a91ba30d6a5ba22138e67103a618df5c8ae3755c03bfed1d5af8206344  lib/queue.mjs
+# 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b  lib/report-events.mjs
+# c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec  lib/worker-snapshot.mjs
+# 759c1f33cb036b81e5a72b9732be9f4f4005dc14a262b03d6b5d57b66d7f7d88  lib/worker-state.mjs
+# edfa22101a2a6e766f1d2d29114d98bf51f4aa4e158430c6145d86de85d0b8a8  test/git-delivery.test.mjs
+# 9d237959ce44b0265a4daa07fc7de124b7714ecd4b6d1bea839c25755914ed59  test/ideas.test.mjs
+# eeac13ff042be01cee834c19b6c0056e3f0615c5f10963a78becedb6f9fd9fc2  test/nightly-flow.test.mjs
+# b2104aa7e16b53d1d5b3d431f1066bbf06b4b0943bb2f74ac625beb2f471d833  test/plan-lifecycle.test.mjs
+# a5161b252aa941f5fc7b78eb358c932ea891bfa1b84ca6ca282b27be94f7bb1c  test/web-workers.test.mjs
+# de4df51f7f643b6bea4ff14e6a452c5fc16b53fe1b3244ef5c59b25fc9f93106  web/ideas-plan.mjs
+# ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9  web/server.mjs
+TAP version 13
+# Subtest: remote integration after delivery requires the live target and does not change local refs
+ok 1 - remote integration after delivery requires the live target and does not change local refs
+  ---
+  duration_ms: 3091.503169
+  type: 'test'
+  ...
+# Subtest: a blocked integration probe does not delay an independent assignment
+ok 2 - a blocked integration probe does not delay an independent assignment
+  ---
+  duration_ms: 3842.118556
+  type: 'test'
+  ...
+# (node:2568951) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: import and unlaunched reservations never start a cycle, first live pid survives retry
+ok 3 - import and unlaunched reservations never start a cycle, first live pid survives retry
+  ---
+  duration_ms: 310.886196
+  type: 'test'
+  ...
+# Subtest: queue changes and proven rename retain one instance, reusing a deleted path creates another
+ok 4 - queue changes and proven rename retain one instance, reusing a deleted path creates another
+  ---
+  duration_ms: 372.386419
+  type: 'test'
+  ...
+# Subtest: cancel and reopen preserve first start and supersede the old final version
+ok 5 - cancel and reopen preserve first start and supersede the old final version
+  ---
+  duration_ms: 2046.348348
+  type: 'test'
+  ...
+# Subtest: old process before upgrade prevents a retry from claiming an exact first start
+ok 6 - old process before upgrade prevents a retry from claiming an exact first start
+  ---
+  duration_ms: 207.785424
+  type: 'test'
+  ...
+# Subtest: removing an imported plan records only the known cancellation and no invented start or queue time
+ok 7 - removing an imported plan records only the known cancellation and no invented start or queue time
+  ---
+  duration_ms: 108.746308
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7352.342262
+# exit=0
