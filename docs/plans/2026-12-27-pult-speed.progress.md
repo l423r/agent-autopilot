@@ -376,3 +376,175 @@ exit=0
 </details>
 
 - 2026-12-28 01:15 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: владельцу подтвердить постоянную установку только проверенного пакета 99b913b1, смену запуска веб-службы и окно для её перезапусков с возможным кратким перерывом. Текущий состав расходится с описью в двух файлах.
+
+### Task 4 · Повторная сверка и однократная передача · 28 декабря 2026
+
+Исходный HEAD `2af558a63672f6c22a5db93d92b700e4c40c8088` чистый. Изменён только журнал. Сверены предыдущая попытка, [порядок установки](../operations/2026-12-27-pult-speed.md), [история прежнего подключения](../trio-result.md), [его границы](../trio-preview.md#границы-поставки), журналы [дизайна](2026-12-26-pult-design.progress.md#task-8--сверка-исправлений-и-запрос-оператору) и [восстановления](2026-12-26-recovery.progress.md), [условия выпуска](../../README.md#проверки-перед-выпуском). Допуск сверен по текущему назначению. Оформление допуска на хосте и его актуальность в момент операции подтверждает оператор.
+
+Для ревизии `39dcec3` проверены [ревью](../evidence/2026-12-27-pult-speed-task3/resume-review.md), [15 логов приёмки](../evidence/2026-12-27-pult-speed-task3/pass-targeted.log), [команда и окружение](../evidence/2026-12-27-pult-speed-task3/resume-environment.log), [полный TAP](../evidence/2026-12-27-pult-speed-task3/full-resume.log) и [кратность](../evidence/2026-12-27-pult-speed-task3/full-resume-counts.log). Единый прогон Task 3 завершился с кодом 0, 2524/2524. Повторного запуска тестов не было. Из объектов Git без смены ветки сверены четыре файла поставки, в том числе результат исключения правок чата. Совпали обе [описи](../evidence/2026-12-27-pult-speed-task3/pass-inventory.log) по 279 файлов, хеши [настроек запуска](../evidence/2026-12-27-pult-speed-task3/pass-units.log) и [репетиция](../evidence/2026-12-27-pult-speed-task3/pass-rehearse.log). От проверенных источников отличаются уже три файла текущего HEAD — web/index.html, web/server.mjs и lib/report-events.mjs. Этот HEAD исключён из поставки.
+
+В 07:16:07 UTC в исходном TMPDIR создан один закрытый запрос с отдельным приложением для оператора. Приложены опись, хеши, ссылки на проверки и порядок действий. Ревизия назначения отделена от ревизии поставки. До передачи [внешний вход](https://141-11-228-55.sslip.io/pult/) без авторизации вернул 401. В 07:31:07 UTC маркер совпал с назначением. За 15 минут ни подтверждения приёма, ни квитанции, ни рабочих материалов не поступило. Интервал выбран по [предыдущей передаче](2026-12-26-pult-design.progress.md#task-8--сверка-исправлений-и-запрос-оператору).
+
+Рабочее состояние — `unconfirmed`. Из изоляции команды установки, перезапуска и отката не выполнялись. [Последняя известная квитанция](../evidence/2026-12-26-pult-design-task8/retry-status.json) относится к 27 декабря. Остаются открытыми сверка старого Обзора с [пределом 5 с](../../scripts/trio-release.mjs#L121), служб и путей запуска, занятости, сессий, резерва и готовности возврата, фактического выпуска, повторного запуска, защищённого входа, замеров и приёмки на обоих размерах. При продолжении проверить у оператора **только исходный запрос**, его квитанцию, фактический статус и версию по [инструкции](../operations/2026-12-27-pult-speed.md#проверка-и-восстановление). Передачу и применение не повторять. Пока исход неизвестен, откат не запускать.
+
+<details>
+<summary>Локальная сверка и ожидание · 28 декабря, UTC</summary>
+
+Проверка сохранённых свидетельств в изолированном дереве. При расширении сверки на 15 логов первая команда Python не запустилась из-за пропущенной кавычки. Ошибка исправлена в разовой команде до передачи. Файлы проекта и входы проверок не менялись.
+
+```text
+  File "<stdin>", line 61
+    matches=re.findall(r'^([a-z-]+) exit=0 raw SHA256 ([a-f0-9]{64}) diff ([a-f0-9]{64}),targets,re.M)
+                       ^
+SyntaxError: unterminated string literal (detected at line 61)
+Error in sys.excepthook:
+Traceback (most recent call last):
+  File "/usr/lib/python3/dist-packages/apport_python_hook.py", line 228, in partial_apport_excepthook
+    return apport_excepthook(binary, exc_type, exc_obj, exc_tb)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3/dist-packages/apport_python_hook.py", line 114, in apport_excepthook
+    report["ExecutableTimestamp"] = str(int(os.stat(binary).st_mtime))
+                                            ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<worktree>/-'
+
+Original exception was:
+  File "<stdin>", line 61
+    matches=re.findall(r'^([a-z-]+) exit=0 raw SHA256 ([a-f0-9]{64}) diff ([a-f0-9]{64}),targets,re.M)
+                       ^
+SyntaxError: unterminated string literal (detected at line 61)
+exit=1
+```
+
+```bash
+python3 - <<'PY'
+import os,subprocess as sp, json,hashlib,re,datetime,platform
+from pathlib import Path
+run=sp.check_output
+def git(*args):return run(['git',*args])
+def sha(b):return hashlib.sha256(b).hexdigest()
+rev=git('rev-parse','39dcec3').decode().strip()
+def blob(name,r=rev):return git('show',r+':'+name)
+root='docs/evidence/2026-12-27-pult-speed-task3/'
+def read(name):return blob(root+name).decode()
+def decoded(name):return ''.join(map(json.loads,read(name).splitlines()))
+print(datetime.datetime.now(datetime.timezone.utc).isoformat(),platform.system(),platform.machine(),run(['node','-v']).decode().strip(),run(['git','--version']).decode().strip())
+head=git('rev-parse','HEAD').decode().strip()
+print('HEAD',head,'status --porcelain bytes',len(git('status','--porcelain')))
+print('release revision',rev)
+diff=sha(git('diff','8be3d02',rev,'--','lib','web','test','scripts'))
+tap=decoded('full-resume.log')
+print('diff 8be3d02..release -- lib web test scripts',diff)
+assert diff in read('resume-review.md') and diff in tap and 'Блокирующих замечаний нет' in read('resume-review.md')
+assert sha(tap.encode())=='365d312812140eab8a1a99c7276429a0802b50971baee8707fcbfd3a740ef595'
+print('full-resume decoded',len(tap.encode()),sha(tap.encode()))
+print(tap[tap.rfind('1..2499'):].strip())
+assert '# tests 2524\n# suites 0\n# pass 2524\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n' in tap and tap.endswith('exit=0\n')
+assert 'full-resume passed 2524 names and multiplicities verified' in read('full-resume-counts.log')
+inv=read('pass-inventory.log')
+for pin,name in re.findall(r'^([0-9a-f]{64})  ((?:scripts/|test/|web/|package-lock)[^\n]+)$',inv+'\n'+tap,re.M):
+ assert pin==sha(blob(name)),name
+print('test, script and lockfile hashes from TAP + inventory confirmed')
+local=dict(re.findall(r"'([^']+)': '([a-f0-9]{64})'",blob('scripts/direct-package.mjs').decode().split('const local = {')[1].split('};')[0]))
+trees={'next':{},'fallback':{}}
+for val,other,name in re.findall(r'^([0-9a-f]{64}|@preserved) (=|[0-9a-f]{64}) (\S+)$',inv,re.M):
+ if val=='@preserved':val=local[name]
+ trees['next'][name]=val
+ trees['fallback'][name]=val if other=='=' else other
+stand=json.loads(next(s for s in decoded('pass-rehearse.log').splitlines() if s.startswith('{"phase"')))
+assert stand['phase']=='rehearsed' and stand['fixture']==False and stand['coldStarts']==2
+for kind,files in trees.items():
+ h=sha(json.dumps(files,separators=(',',':')).encode())
+ print(kind,len(files),h)
+ assert len(files)==279 and kind+' '+h in inv and h==stand[kind]['digest']
+ unit=read('pass-units.log').split('\n'+kind+' ')[1]
+ pin,body=unit.split('\n',1)
+ assert sha((body.split('\n\n')[0]+'\n').encode())==pin
+ print(kind,'unit',pin)
+changed=[p for p in trees['next'] if trees['next'][p]!=trees['fallback'][p]]
+assert len(changed)==4
+for name in changed:
+ data=blob(name)
+ print('source',name,sha(data),'HEAD',sha(Path(name).read_bytes()),'same' if data==Path(name).read_bytes() else 'excluded')
+ if name=='web/index.html':
+  fds=[]
+  for r in [rev,'0ac1bc1','f8b74f5']:
+   fd=os.memfd_create('page');os.write(fd,blob(name,r));fds.append(fd)
+  data=run(['git','merge-file','-p',*['/proc/self/fd/'+str(fd) for fd in fds]],pass_fds=fds)
+ assert sha(data)==trees['next'][name]
+ print('package',name,sha(data),'MATCH')
+prior=json.loads(blob('docs/evidence/2026-12-26-pult-design-task8/retry-status.json'))
+assert prior['phase']=='applied' and prior['active']==trees['fallback']['web/index.html']==stand['active']
+print('historical receipt',prior['at'],prior['active'])
+print('plan, instruction and Task 3 evidence diff bytes',len(git('diff',rev,head,'--',root,'docs/operations/2026-12-27-pult-speed.md','docs/plans/2026-12-27-pult-speed.md')))
+targets=read('pass-targeted.log')
+matches=re.findall(r'^([a-z-]+) exit=0 raw SHA256 ([a-f0-9]{64}) diff ([a-f0-9]{64})$',targets,re.M)
+for tag,digest,source in matches:
+ file=tag+'.log' if tag.endswith('-green') else 'pass-'+tag+'.log'
+ assert source==diff and sha(decoded(file).encode())==digest,tag
+total=sum(map(int,re.findall(r'^[a-z-]+ passed (\d+) names',targets,re.M)))
+print('targeted checks, decoded log hashes',len(matches),'test executions',total)
+assert len(matches)==15 and total==238
+PY
+```
+
+```text
+2026-12-28T07:15:43.714471+00:00 Linux x86_64 v22.23.3 git version 2.43.0
+HEAD 2af558a63672f6c22a5db93d92b700e4c40c8088 status --porcelain bytes 0
+release revision 39dcec39086460f7159c78785f1cdedc3fdced78
+diff 8be3d02..release -- lib web test scripts 54c1667d1a0ba7226203a2b3d2adf80806e4d7270842e817697ea1a114f94a6a
+full-resume decoded 630159 365d312812140eab8a1a99c7276429a0802b50971baee8707fcbfd3a740ef595
+1..2499
+# tests 2524
+# suites 0
+# pass 2524
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5679622.118966
+Mon Dec 28 00:33:02 UTC 2026
+exit=0
+test, script and lockfile hashes from TAP + inventory confirmed
+next 279 99b913b12a43bc33f2e7427e960fa8bd2193fa5a81baa8f9d4829ab13879be56
+next unit c2e5b827b1ac6b694fdb89fc9ab93a31cdbc431389787b83be90fab4977db1ea
+fallback 279 fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73
+fallback unit ad5ff877dd29322a18e2110887a6aee08d3d05babc1da7b03484bfd3e790c783
+source lib/report-events.mjs d687c233473a57d73ac440781f303c195a72501a9ee23203ebc14e816b50e52f HEAD 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b excluded
+package lib/report-events.mjs d687c233473a57d73ac440781f303c195a72501a9ee23203ebc14e816b50e52f MATCH
+source web/index.html 3db7589922ef2b6dabf16fb08ce5a35192585c561ab436cd64a5b96f278062e9 HEAD 934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542 excluded
+package web/index.html 2051efdf4da34a4979219e7e47a2660b359e4da63b1dbbb838ee473a37bbee0b MATCH
+source web/reports.mjs 495481bbe3de14fcc98747277885c61b3f0dda29a39ba4b38ddedbbed35debad HEAD 495481bbe3de14fcc98747277885c61b3f0dda29a39ba4b38ddedbbed35debad same
+package web/reports.mjs 495481bbe3de14fcc98747277885c61b3f0dda29a39ba4b38ddedbbed35debad MATCH
+source web/server.mjs d126f43322e0a2a322014e92ba4041def989bb458f977a354c2d97af146a541e HEAD ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9 excluded
+package web/server.mjs d126f43322e0a2a322014e92ba4041def989bb458f977a354c2d97af146a541e MATCH
+historical receipt 2026-12-27T08:37:40.502Z ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9
+plan, instruction and Task 3 evidence diff bytes 0
+targeted checks, decoded log hashes 15 test executions 238
+exit=0
+```
+
+```bash
+curl -q -sS --max-time 12 --output /dev/null --write-out 'HTTP %{response_code} time_total=%{time_total}\n' https://141-11-228-55.sslip.io/pult/
+```
+
+```text
+HTTP 401 time_total=0.072452
+exit=0
+```
+
+Однократная передача по [формату закрытого маркера](../operations/2026-12-25-panel-only.md#однократная-передача) после создания и проверки приложения. Закрытое содержимое в Git не копировалось. Вывод проверки прав, размера и времени через `stat` и ожидания ответа в исходном TMPDIR.
+
+```text
+pult-speed-operator.json 600 71203 2026-12-28 07:16:07.299908530 +0000
+release-request 600 78 2026-12-28 07:16:07.326908866 +0000
+Mon Dec 28 07:16:07 UTC 2026
+exit=0
+2026-12-28T07:31:07.327743+00:00 elapsed 900 seconds
+marker matches assignment True
+release-result.json present False other arrivals 0
+exit=0
+```
+
+</details>
+
+- 2026-12-28 07:31 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: оператору сверить приём единственного запроса от 07:16 UTC, квитанцию и фактическую версию веб-службы, передать результаты проверок без повторной установки.
