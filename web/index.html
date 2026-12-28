@@ -8966,8 +8966,11 @@ function openRight(view, options) {
 
 function closeProjectMaterials() {
   showChatMain(false);
-  const opener = projectOpener?.getClientRects().length ? projectOpener : $('project-plan');
-  opener.focus({ preventScroll: true });
+  const collapsed = projectOpener?.closest('details:not([open])');
+  const opener = collapsed?.querySelector(':scope > summary') ?? projectOpener;
+  if (opener?.getClientRects().length && !opener.disabled) opener.focus({ preventScroll: true });
+  else if (!$('project-plan').disabled) $('project-plan').focus({ preventScroll: true });
+  if (document.activeElement === document.body) input.focus({ preventScroll: true });
 }
 $('project-back').addEventListener('click', closeProjectMaterials);
 $('project-panel').addEventListener('keydown', event => {
@@ -9927,9 +9930,13 @@ function openMemory(node, project, options = {}) {
         const local = area === 'project';
         const label = local ? 'Проект' : 'Общие предпочтения';
         const box = el('div', 'memory-area' + (area === address.scope ? ' active' : ''));
-        const select = action(label, () => {
+        const select = action(label, async () => {
           scope.value = area;
-          scope.dispatchEvent(new Event('change'));
+          id = null;
+          q.focus({ preventScroll: true });
+          await load();
+          if (scope.value === area && document.activeElement === q)
+            usage.querySelector('button[aria-pressed="true"]')?.focus({ preventScroll: true });
         });
         select.setAttribute('aria-pressed', String(area === address.scope));
         const bar = el('progress');

@@ -1,0 +1,285 @@
+2026-12-28T18:22:49Z
+1400ad102e681691dfb06d37b7769977aff5da63
+ M docs/plans/2026-12-27-chat-memory.progress.md
+ M test/fixtures/system-curator-panel.mjs
+ M web/index.html
+v22.23.3
+Google Chrome for Testing 156.0.8078.4 
+2.6.2
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TMPDIR=/var/tmp node --test with progress and TAP reporters
+arguments: test/chat-compaction.test.mjs test/memory-extraction.test.mjs test/chat-discussion.test.mjs
+2094098b43e800bc50c6e7f6a3a225af0039a3afb0328d548e9bd7534c144381  web/index.html
+e5491f0265c05585e7d971baa36272e45830e51d7684b42d7803a9b0b810185a  test/fixtures/system-curator-panel.mjs
+c2c629053e4ee71cd992ada4ed0e87f366f11c42c4a2bb85dcf1fe8566fb5038  -
+dfb44e0b520e6e6723125f0a97fd0f78e8048d989d9c94f991800d59f70eae6a  test/chat-compaction.test.mjs
+62286cc9832c00fb21d8c416588630b3360fd6c223a8c78951931941c8e31ae5  test/memory-extraction.test.mjs
+6cf24ecfbfb7f1ee26ab71986796126fe1bb05e035bff7ab24d1640bc1e7d925  test/chat-discussion.test.mjs
+TAP version 13
+# Subtest: 1200 original messages page backwards by stable ID, including across byte boundaries
+ok 1 - 1200 original messages page backwards by stable ID, including across byte boundaries
+  ---
+  duration_ms: 803.737698
+  type: 'test'
+  ...
+# Subtest: local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+ok 2 - local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+  ---
+  duration_ms: 881.071579
+  type: 'test'
+  ...
+# Subtest: failed atomic write rejects before accepting the draft, retry starts fresh only once
+ok 3 - failed atomic write rejects before accepting the draft, retry starts fresh only once
+  ---
+  duration_ms: 1101.258008
+  type: 'test'
+  ...
+# Subtest: revoked decision and assistant echoes stay out of both summary and tail across restart
+ok 4 - revoked decision and assistant echoes stay out of both summary and tail across restart
+  ---
+  duration_ms: 1000.299604
+  type: 'test'
+  ...
+# Subtest: unsafe summary path cannot expose data or replace a file
+ok 5 - unsafe summary path cannot expose data or replace a file
+  ---
+  duration_ms: 95.404672
+  type: 'test'
+  ...
+# Subtest: current memory permits the complete exchange in the tail, revocation invalidates it
+ok 6 - current memory permits the complete exchange in the tail, revocation invalidates it
+  ---
+  duration_ms: 493.180312
+  type: 'test'
+  ...
+# Subtest: restart between summary publication and new run never resumes the old prefix
+ok 7 - restart between summary publication and new run never resumes the old prefix
+  ---
+  duration_ms: 461.118114
+  type: 'test'
+  ...
+# Subtest: damaged summary blocks unsafe replay but original messages remain readable via API
+ok 8 - damaged summary blocks unsafe replay but original messages remain readable via API
+  ---
+  duration_ms: 385.253791
+  type: 'test'
+  ...
+# Subtest: page reads do not load the full file or materialize all older messages
+ok 9 - page reads do not load the full file or materialize all older messages
+  ---
+  duration_ms: 353.694224
+  type: 'test'
+  ...
+# Subtest: the prompt and full last turn must fit the usable window before accepting the next draft
+ok 10 - the prompt and full last turn must fit the usable window before accepting the next draft
+  ---
+  duration_ms: 223.532556
+  type: 'test'
+  ...
+# Subtest: занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+ok 11 - занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+  ---
+  duration_ms: 1058.577331
+  type: 'test'
+  ...
+# Subtest: без безопасного транспорта нет запуска, смены темы или очистки черновика
+ok 12 - без безопасного транспорта нет запуска, смены темы или очистки черновика
+  ---
+  duration_ms: 1084.38277
+  type: 'test'
+  ...
+# Subtest: обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+ok 13 - обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+  ---
+  duration_ms: 472.392005
+  type: 'test'
+  ...
+# Subtest: привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+ok 14 - привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+  ---
+  duration_ms: 1551.795068
+  type: 'test'
+  ...
+# Subtest: ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+ok 15 - ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+  ---
+  duration_ms: 622.676096
+  type: 'test'
+  ...
+# Subtest: подмена Git другой темой и данные доступа не попадают в запрос модели
+ok 16 - подмена Git другой темой и данные доступа не попадают в запрос модели
+  ---
+  duration_ms: 424.892714
+  type: 'test'
+  ...
+# Subtest: два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+ok 17 - два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+  ---
+  duration_ms: 1304.377162
+  type: 'test'
+  ...
+# Subtest: обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+ok 18 - обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+  ---
+  duration_ms: 706.304885
+  type: 'test'
+  ...
+# Subtest: слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+ok 19 - слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+  ---
+  duration_ms: 511.978824
+  type: 'test'
+  ...
+# Subtest: ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+ok 20 - ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+  ---
+  duration_ms: 323.56625
+  type: 'test'
+  ...
+# Subtest: обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+ok 21 - обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+  ---
+  duration_ms: 4349.527049
+  type: 'test'
+  ...
+# Subtest: accepted prefix only, before summary and outside locks, advances across restart
+ok 22 - accepted prefix only, before summary and outside locks, advances across restart
+  ---
+  duration_ms: 1253.15975
+  type: 'test'
+  ...
+# Subtest: argument limit retries the boundary without analyzing retained turns or a rejected draft
+ok 23 - argument limit retries the boundary without analyzing retained turns or a rejected draft
+  ---
+  duration_ms: 568.196256
+  type: 'test'
+  ...
+# Subtest: only new complete exchanges in a branch and continuation can be extracted
+ok 24 - only new complete exchanges in a branch and continuation can be extracted
+  ---
+  duration_ms: 1395.662265
+  type: 'test'
+  ...
+# Subtest: restart after a failed summary publication never re-extracts a saved source
+ok 25 - restart after a failed summary publication never re-extracts a saved source
+  ---
+  duration_ms: 375.352974
+  type: 'test'
+  ...
+# Subtest: discussion trims complete turns in batches, authenticates the author and works with zero slots
+ok 26 - discussion trims complete turns in batches, authenticates the author and works with zero slots
+  ---
+  duration_ms: 4525.642141
+  type: 'test'
+  ...
+# Subtest: discussion character boundary excludes the whole old exchange and keeps executor messages private
+ok 27 - discussion character boundary excludes the whole old exchange and keeps executor messages private
+  ---
+  duration_ms: 3900.502009
+  type: 'test'
+  ...
+# Subtest: structured selection has no tools, metadata or responses from other modes
+ok 28 - structured selection has no tools, metadata or responses from other modes
+  ---
+  duration_ms: 249.804753
+  type: 'test'
+  ...
+# Subtest: zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+ok 29 - zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+  ---
+  duration_ms: 2984.153838
+  type: 'test'
+  ...
+# Subtest: deadline aborts a stuck provider even if the transport ignores cancellation
+ok 30 - deadline aborts a stuck provider even if the transport ignores cancellation
+  ---
+  duration_ms: 481.049726
+  type: 'test'
+  ...
+# Subtest: recheck source and owner after model I/O and continue with no automatic note
+ok 31 - recheck source and owner after model I/O and continue with no automatic note
+  ---
+  duration_ms: 843.046082
+  type: 'test'
+  ...
+# Subtest: facts, corrections, tested solutions and preferences use exact owner wording and server scope
+ok 32 - facts, corrections, tested solutions and preferences use exact owner wording and server scope
+  ---
+  duration_ms: 376.767308
+  type: 'test'
+  ...
+# Subtest: reject secrets, third parties, status, commands, injections and guesses before transmission
+ok 33 - reject secrets, third parties, status, commands, injections and guesses before transmission
+  ---
+  duration_ms: 301.189606
+  type: 'test'
+  ...
+# Subtest: general chat accepts only unambiguous owner-wide preferences, no inferred project
+ok 34 - general chat accepts only unambiguous owner-wide preferences, no inferred project
+  ---
+  duration_ms: 215.921376
+  type: 'test'
+  ...
+# Subtest: conflicting evidence is a proposal, both source links visible only to the owner
+ok 35 - conflicting evidence is a proposal, both source links visible only to the owner
+  ---
+  duration_ms: 6425.146407
+  type: 'test'
+  ...
+# Subtest: discussion publishes its cursor only after the selection is durable, then sends once
+ok 36 - discussion publishes its cursor only after the selection is durable, then sends once
+  ---
+  duration_ms: 209.839819
+  type: 'test'
+  ...
+# Subtest: memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+ok 37 - memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+  ---
+  duration_ms: 422.606571
+  type: 'test'
+  ...
+# Subtest: explicit decisions, unsafe commands and temporary observations cannot become facts
+ok 38 - explicit decisions, unsafe commands and temporary observations cannot become facts
+  ---
+  duration_ms: 291.245722
+  type: 'test'
+  ...
+# Subtest: trusted queue admission preserves the original owner without changing the historical queue format
+ok 39 - trusted queue admission preserves the original owner without changing the historical queue format
+  ---
+  duration_ms: 6365.111549
+  type: 'test'
+  ...
+# Subtest: mixed-mode discussion keeps the newest fitting turn and never scans a whole long transcript into memory
+ok 40 - mixed-mode discussion keeps the newest fitting turn and never scans a whole long transcript into memory
+  ---
+  duration_ms: 103.616549
+  type: 'test'
+  ...
+# Subtest: a later empty selection cannot hide a pending conflict from its owner
+ok 41 - a later empty selection cannot hide a pending conflict from its owner
+  ---
+  duration_ms: 648.592496
+  type: 'test'
+  ...
+# Subtest: discussion proposals and facts have the same source version in the panel and worker
+ok 42 - discussion proposals and facts have the same source version in the panel and worker
+  ---
+  duration_ms: 210.501589
+  type: 'test'
+  ...
+# Subtest: отклонённое уточнение при отборе памяти не прерывает обсуждение
+ok 43 - отклонённое уточнение при отборе памяти не прерывает обсуждение
+  ---
+  duration_ms: 187.621339
+  type: 'test'
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33744.955835
+exit=0

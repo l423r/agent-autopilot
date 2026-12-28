@@ -1,0 +1,45 @@
+2026-12-28T18:10:24Z
+1400ad102e681691dfb06d37b7769977aff5da63
+ M test/fixtures/system-curator-panel.mjs
+v22.23.3
+Google Chrome for Testing 156.0.8078.4 
+2.6.2
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TMPDIR=<isolated scratch> node --test with progress and TAP reporters
+--test-name-pattern=Два сворачивания|Обычная отправка|Пустой отбор test/memory-chat-e2e.test.mjs
+8f9cb2fd4176510401a349b91055d75ca4ba796ed0410af801ccac66867ff239  -
+2d83d2d56cfe856e2f85e04c1dd5c319f50a14a9ffa659fdf8b6e2e0f0fbf2c6  test/memory-chat-e2e.test.mjs
+TAP version 13
+# Subtest: Два сворачивания, согласование и отказ, изоляция, перезапуск и забывание
+ok 1 - Два сворачивания, согласование и отказ, изоляция, перезапуск и забывание
+  ---
+  duration_ms: 7933.992818
+  type: 'test'
+  ...
+# Subtest: Обычная отправка 30×2 без анализатора
+ok 2 - Обычная отправка 30×2 без анализатора
+  ---
+  duration_ms: 20964.297971
+  type: 'test'
+  ...
+# ordinary before n=30 p50=184.2ms p95=219.0ms max=265.2ms
+# ordinary after n=30 p50=187.9ms p95=224.3ms max=240.5ms
+# Subtest: Пустой отбор, переполнение, ошибка модели и тайм-аут
+ok 3 - Пустой отбор, переполнение, ошибка модели и тайм-аут
+  ---
+  duration_ms: 7007.253161
+  type: 'test'
+  ...
+# compaction empty 218.9ms
+# compaction select 220.2ms
+# compaction error 255.4ms
+# compaction timeout 316.2ms
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36422.803911
+exit=0

@@ -1,0 +1,78 @@
+2026-12-28T18:09:40Z
+1400ad102e681691dfb06d37b7769977aff5da63
+v22.23.3
+Google Chrome for Testing 156.0.8078.4 
+2.6.2
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TMPDIR=<isolated scratch> node --test with progress and TAP reporters
+test/memory-chat-e2e.test.mjs
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+b0e3cb3e97260e64bf7937c8048b4d2b870ea5a1f34930e0f2ebf0fac0e9159d  test/memory-chat-e2e.test.mjs
+TAP version 13
+# Subtest: Два сворачивания, согласование и отказ, изоляция, перезапуск и забывание
+not ok 1 - Два сворачивания, согласование и отказ, изоляция, перезапуск и забывание
+  ---
+  duration_ms: 6644.623591
+  type: 'test'
+  location: '/var/tmp/autopilot/task-163bdfa0-aadb-44df-b920-bd278f03652b/test/memory-chat-e2e.test.mjs:87:1'
+  failureType: 'testCodeFailure'
+  error: 's.restart is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-163bdfa0-aadb-44df-b920-bd278f03652b/test/memory-chat-e2e.test.mjs:119:11)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Обычная отправка 30×2, пустой отбор, переполнение, ошибка модели и тайм-аут
+not ok 2 - Обычная отправка 30×2, пустой отбор, переполнение, ошибка модели и тайм-аут
+  ---
+  duration_ms: 5434.07135
+  type: 'test'
+  location: '/var/tmp/autopilot/task-163bdfa0-aadb-44df-b920-bd278f03652b/test/memory-chat-e2e.test.mjs:146:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    memory {"error":"Недостаточно места в памяти"}
+    
+    413 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 413
+  operator: 'strictEqual'
+  stack: |-
+    api (file:///var/tmp/autopilot/task-163bdfa0-aadb-44df-b920-bd278f03652b/test/memory-chat-e2e.test.mjs:61:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-163bdfa0-aadb-44df-b920-bd278f03652b/test/memory-chat-e2e.test.mjs:161:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Гонка ПК и телефона 1
+ok 3 - Гонка ПК и телефона 1
+  ---
+  duration_ms: 4655.881065
+  type: 'test'
+  ...
+# Subtest: Гонка ПК и телефона 2
+ok 4 - Гонка ПК и телефона 2
+  ---
+  duration_ms: 4716.822667
+  type: 'test'
+  ...
+# Subtest: Гонка ПК и телефона 3
+ok 5 - Гонка ПК и телефона 3
+  ---
+  duration_ms: 5024.730279
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 3
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26954.162854
+exit=1

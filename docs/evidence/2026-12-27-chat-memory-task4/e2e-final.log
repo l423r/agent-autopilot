@@ -1,0 +1,67 @@
+2026-12-28T18:19:20Z
+1400ad102e681691dfb06d37b7769977aff5da63
+ M docs/plans/2026-12-27-chat-memory.progress.md
+ M test/fixtures/system-curator-panel.mjs
+ M web/index.html
+v22.23.3
+Google Chrome for Testing 156.0.8078.4 
+2.6.2
+TZ=UTC AUTOPILOT_TEST_KIND=targeted TMPDIR=/var/tmp node --test with progress and TAP reporters
+arguments: test/memory-chat-e2e.test.mjs
+2094098b43e800bc50c6e7f6a3a225af0039a3afb0328d548e9bd7534c144381  web/index.html
+e5491f0265c05585e7d971baa36272e45830e51d7684b42d7803a9b0b810185a  test/fixtures/system-curator-panel.mjs
+41fb91c114a58998ad44b5c711f5313ed7fe1ce1ff9c07cd9df2bf8c2e4df148  -
+719dc787ae2e3fabaa7e85807bbcfb090f6ad01bd725838d8524d7ceb9d5a40c  test/memory-chat-e2e.test.mjs
+TAP version 13
+# Subtest: Два сворачивания, согласование и отказ, изоляция, перезапуск и забывание
+ok 1 - Два сворачивания, согласование и отказ, изоляция, перезапуск и забывание
+  ---
+  duration_ms: 9399.213016
+  type: 'test'
+  ...
+# Subtest: Обычная отправка 30×2 без анализатора
+ok 2 - Обычная отправка 30×2 без анализатора
+  ---
+  duration_ms: 26837.591034
+  type: 'test'
+  ...
+# ordinary before n=30 p50=249.7ms p95=283.7ms max=290.4ms
+# ordinary after n=30 p50=253.5ms p95=308.4ms max=329.5ms
+# Subtest: Пустой отбор, переполнение, ошибка модели и тайм-аут
+ok 3 - Пустой отбор, переполнение, ошибка модели и тайм-аут
+  ---
+  duration_ms: 9363.622523
+  type: 'test'
+  ...
+# compaction empty 237.9ms
+# compaction select 325.8ms
+# compaction error 272.8ms
+# compaction timeout 411.7ms
+# Subtest: Гонка ПК и телефона 1
+ok 4 - Гонка ПК и телефона 1
+  ---
+  duration_ms: 7517.022707
+  type: 'test'
+  ...
+# Subtest: Гонка ПК и телефона 2
+ok 5 - Гонка ПК и телефона 2
+  ---
+  duration_ms: 10280.565478
+  type: 'test'
+  ...
+# Subtest: Гонка ПК и телефона 3
+ok 6 - Гонка ПК и телефона 3
+  ---
+  duration_ms: 9941.500771
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 74787.968266
+exit=0
