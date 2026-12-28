@@ -536,3 +536,44 @@ test('после сжатия, ветки и продолжения телефо
   }
   assert.equal(w.requests().length, 2);
 });
+
+test('память из настроек показывает области и даёт изменить автозаметку', async t => {
+  const { page, open, address, api, snap } = await workspace(t, 390);
+  await api('chat', { ...address, text: 'Запомни: База данных: SQLite', requestId: 'save' }, 202);
+  await open();
+  await page.locator('#msgs').getByText('Заметка сохранена.', { exact: true }).waitFor();
+  await page.evaluate(() => { location.hash = 'tab=settings'; });
+  const settings = page.locator('#tab-settings');
+  await button(settings, 'Открыть память').click();
+  const panel = page.locator('#project-content');
+  const note = panel.locator('article').filter({ hasText: 'SQLite' });
+  await note.getByText('Автозаметка', { exact: true }).waitFor();
+  assert.equal(await panel.getByRole('progressbar').count(), 2);
+  const toggle = panel.getByRole('switch', { name: 'Автосохранение в проекте' });
+  await toggle.click();
+  await panel.getByRole('switch', { name: 'Автосохранение в проекте', checked: false }).waitFor();
+  await page.locator('#project-panel').evaluate(n => { n.scrollTop = 0; });
+  if (process.env.MEMORY_SCREENS) {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.locator('#project-panel').evaluate(n => n.scrollWidth <= n.clientWidth), true);
+      await page.screenshot({ path: join(process.env.MEMORY_SCREENS, 'memory-' + width + '.png') });
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+  }
+  assert.ok(await button(note, 'Копировать код').isVisible());
+  await button(note, 'Исправить').click();
+  await page.getByLabel('Новая формулировка').fill('База данных: PostgreSQL');
+  await button(page, 'Сохранить правку').click();
+  const updated = panel.locator('article').filter({ hasText: 'PostgreSQL' });
+  await button(updated, 'Закрепить').click();
+  await button(updated, 'Открепить').waitFor();
+  await button(updated, 'Удалить заметку').click();
+  const dialog = page.locator('#workspace-dialog');
+  assert.match(await dialog.textContent(), /PostgreSQL/);
+  assert.match(await dialog.textContent(), /чат.*копи/iu);
+  await button(dialog, 'Удалить из памяти').click();
+  await panel.getByText('Карточки не найдены').waitFor();
+  await snap('empty-notes');
+});

@@ -3,7 +3,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { digest } from '../lib/memory-store.mjs';
 import { writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
-import { continuationSummary, unsafeSummary } from './chat-compaction.mjs';
+import { continuationSummary, excludeForgotten, unsafeSummary } from './chat-compaction.mjs';
 import { chatHistory, chatVersion, historyLine } from './chat-history.mjs';
 import { checkChatFiles, chatRegistry } from './chat-migration.mjs';
 import { uploadPath } from './uploads.mjs';
@@ -56,6 +56,8 @@ function copyPrefix(entries, path, target, child) {
     });
     if (runId && !runs.has(runId)) runs.set(runId, randomUUID());
     return { id, role, text, at, images, memory, memoryKey, runId: runs.get(runId),
+      ...(entry.privateReply && { privateReply: true }),
+      ...(entry.memoryCommand && { memoryCommand: true }),
       ...(entry.mode === 'discussion' && { mode: entry.mode }),
       ...(entry.kind === 'steer' && { kind: 'steer', sequence: entry.sequence, status: entry.status, reason: entry.reason }),
       ...(role === 'summary' && { source: entry.source }),
@@ -65,7 +67,7 @@ function copyPrefix(entries, path, target, child) {
 
 // Called with the web state lock and an idle, registry-checked source.
 // One registry rename publishes both the finished directory and the retry key.
-export function forkChat({ root, path, topic, topics, newTopic, now }, kind, request) {
+export function forkChat({ root, path, topic, topics, newTopic, now, hidden }, kind, request) {
   const { projectId, chatId } = topic;
   const { version, messageId, requestId, summary, previewId } = request;
   const preview = kind === 'preview';
@@ -94,7 +96,7 @@ export function forkChat({ root, path, topic, topics, newTopic, now }, kind, req
   if (!branch) {
     // A legacy version such as legacy-8 can occur in more than one project.
     // Bind the editable draft to the exact preview without persisting it.
-    const draft = continuationSummary(entries);
+    const draft = continuationSummary(excludeForgotten(entries, hidden));
     const id = digest(JSON.stringify([source, version, draft]));
     if (preview) return { version, source, summary: draft, previewId: id };
     if (previewId !== id) fail(409, 'Обновите предпросмотр сводки');

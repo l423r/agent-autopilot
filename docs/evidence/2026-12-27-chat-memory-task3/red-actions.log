@@ -1,0 +1,136 @@
+c98f293fb7b3191b6905e3565ff55e8b4f221cc2
+v22.23.3
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=<temporary-file> --test-reporter=tap --test-reporter-destination=stdout test/memory-actions.test.mjs
+e1fe3e24f10ade782f166bd6c0108949d7788bf23f3baf1cd7e19a88357238e0  test/memory-actions.test.mjs
+TAP version 13
+# Subtest: note changes check version, protect pins and merge exact duplicates with their sources
+not ok 1 - note changes check version, protect pins and merge exact duplicates with their sources
+  ---
+  duration_ms: 264.256591
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:46:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      Comparison {
+    +   status: 400
+    -   status: 409
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 409
+  actual:
+  error: 'Неверные данные памяти'
+  stack: |-
+    fail (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:21:23)
+    requireValid (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:25:19)
+    transaction.version (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:302:7)
+    file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:192:14
+    withStateLock (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/state-files.mjs:22:20)
+    transaction (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:178:12)
+    Object.change (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:300:12)
+    Object.change (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:34:31)
+    assert.throws.status (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:52:25)
+    getActual (node:assert:609:5)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:52:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: forgotten wording stays out of analysis, old receipts, summaries, forks and replay
+not ok 2 - forgotten wording stays out of analysis, old receipts, summaries, forks and replay
+  ---
+  duration_ms: 216.754619
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:66:1'
+  failureType: 'testCodeFailure'
+  error: 'Неверные данные памяти'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    fail (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:21:23)
+    requireValid (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:25:19)
+    transaction.version (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:302:7)
+    file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:192:14
+    withStateLock (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/state-files.mjs:22:20)
+    transaction (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:178:12)
+    Object.change (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/lib/memory-store.mjs:300:12)
+    Object.change (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:34:31)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:75:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: opt out before analysis, including previous exchange and a toggle during provider I/O
+not ok 3 - opt out before analysis, including previous exchange and a toggle during provider I/O
+  ---
+  duration_ms: 83.275374
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:90:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+        [
+    +     'База данных: SQLite',
+    +     'В проекте используется Redis, не запоминай',
+          'Формат дат: ISO'
+        ]
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'Формат дат: ISO'
+  actual:
+    0:
+      0: 'База данных: SQLite'
+      1: 'В проекте используется Redis, не запоминай'
+      2: 'Формат дат: ISO'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:98:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: owner commands work locally in both modes, resolve ambiguity and never accept a proposal
+not ok 4 - owner commands work locally in both modes, resolve ambiguity and never accept a proposal
+  ---
+  duration_ms: 3889.411564
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:128:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Запомни: База данных: SQLite
+
+    202 !== 403
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 403
+  actual: 202
+  operator: 'strictEqual'
+  stack: |-
+    Object.send (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:122:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:132:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5102.532876
+exit=1

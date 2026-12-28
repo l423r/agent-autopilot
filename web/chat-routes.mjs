@@ -16,11 +16,12 @@ import { conflicts, heldResources, setChatWriter, workerResources } from '../lib
 import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migration.mjs';
 import { chatVersion as version } from './chat-history.mjs';
 import { voiceRoutes } from './voice-routes.mjs';
+import { chatMemoryContext } from '../lib/memory-context.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
 import { digest, readLocalFile } from '../lib/memory-store.mjs';
 import { validMessage } from './chat-queue.mjs';
 import { runSnapshot, runState } from './run-chat.mjs';
-import { memoryReviews } from './chat-memory.mjs';
+import { memoryCommand, memoryReviews } from './chat-memory.mjs';
 import { discussionProvider, discussionWindow, prepareDiscussion } from './chat-discussion.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, matchesImage, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
@@ -213,7 +214,8 @@ async function openRoutes(cfg, dir, {
     const frame = sseFrame({ ...address(chat), ...event });
     for (const [res, { chat: subscription, req }] of group) {
       if (subscription.projectId !== chat.projectId || !canStream(subscription, req)) res.end();
-      else res.write(frame);
+      else if (!chat.privateReply?.() || !event.runId || ['busy', 'queue'].includes(event.type) || ownerHistory(req))
+        res.write(frame);
     }
   }
 
@@ -398,6 +400,11 @@ async function openRoutes(cfg, dir, {
     }
     if ((!text && !images.length && !body.answer) || text.length > MAX_TEXT) fail(400, 'Нужен текст до 20000 символов или картинка');
     const memoryAuthor = memoryAuthorFor(req);
+    const command = !chat.workerRun && memoryCommand(text);
+    if (command) {
+      if (!memoryAuthor) fail(req.panelIdentity() ? 403 : 401, 'Нужен вход владельца');
+      if (images.length || wait || legacy) fail(400, 'Отправьте команду памяти отдельно без вложений и очереди');
+    }
     if (wait) {
       if (legacy) fail(404);
       const result = enqueue(chat, { version: field('version'), requestId, mode, text, images }, memoryAuthor);
@@ -416,6 +423,15 @@ async function openRoutes(cfg, dir, {
     checkVersion(chat, field('version'));
     if (body.answer) text = chat.answerText(body.answer);
     const runId = randomUUID();
+    if (command) {
+      withStateLock(cfg.stateDir, () => {
+        if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется');
+        checkVersion(chat, field('version'));
+        chat.localMemory(command, text, { runId, mode, requestId, memoryAuthor });
+      });
+      broadcast(chat, { type: 'busy', busy: false, runId, canSteer: false, text: '' });
+      return accepted(runId);
+    }
     const start = () => prepare(chat, { text, images, requestId, mode, memoryAuthor, questionAnswer: body.answer }, false, legacy)(runId);
     // Publish the project reservation atomically with admission. Wait for
     // any deferred acceptance only after releasing the dispatcher lock.
@@ -450,8 +466,10 @@ async function openRoutes(cfg, dir, {
     let answer, extra, evidence, window;
     if (mode === 'discussion') {
       if (chat.workerRun) evidence = runSnapshot(currentPolicy(), chat, chat.workerRun, now());
-      window = discussionWindow(chat);
-      answer = prepareDiscussion(channel(), chat, text, now, evidence, paths, window.history);
+      const load = () => evidence ? {} : chatMemoryContext(cfg, chat, text, memoryAuthor);
+      const memory = load();
+      window = { ...discussionWindow(chat, memory), memory, load };
+      answer = prepareDiscussion(channel(), chat, text, now, evidence, paths, window.history, memory.prompt);
     } else {
       if (queued) requireModel(chat);
       const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
@@ -528,11 +546,12 @@ async function openRoutes(cfg, dir, {
     const { chat } = resolveChat(req, body);
     if (chat.workerRun) fail(409, 'Прямая доставка фоновому исполнителю недоступна.');
     const current = active.get(chat.chatId);
+    if (current && chat.privateReply() && !memoryAuthorFor(req)) fail(403, 'Нет доступа');
     if (current?.runId !== runId && [...active.values()].some(run => run.runId === runId)) fail(404);
     if (body.answer !== undefined && (!body.answer || body.text !== undefined)) fail(400, 'Проверьте ответ на вопрос');
     const result = await chat.clarify(runId, text, requestId, entry => {
       const question = entry.answer && chat.questions().find(q => q.questionId === entry.answer.questionId);
-      const { memoryAuthor, ...visible } = entry;
+      const { memoryAuthor, noAutosave, ...visible } = entry;
       broadcast(chat, { type: 'steer', runId, entry: visible, question, version: version(chat) });
     }, body.answer, memoryAuthorFor(req));
     text = result.text ?? text;
@@ -556,7 +575,7 @@ async function openRoutes(cfg, dir, {
       'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
     });
     res.write(sseFrame({ type: 'busy', ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
-      text: run?.text ?? '', questions: chat.questions() }));
+      text: chat.privateReply() && !ownerHistory(req) ? '' : run?.text ?? '', questions: chat.questions() }));
     const group = clients.get(chat.chatId) ?? new Map();
     clients.set(chat.chatId, group);
     group.set(res, { chat, req });
@@ -722,7 +741,19 @@ async function openRoutes(cfg, dir, {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
       const before = fields(req)('before');
       const { entries, nextBefore, questions } = chat.page(before);
+      const owner = ownerHistory(req);
       for (const entry of entries) {
+        if (!owner) {
+          if (entry.memoryCommand || entry.privateReply) {
+            entry.text = 'Действие владельца с памятью';
+            delete entry.proposalSource;
+          }
+          delete entry.memoryMatches;
+          delete entry.memory;
+          delete entry.memoryKey;
+        }
+        delete entry.privateReply;
+        delete entry.noAutosave;
         delete entry.memoryAuthor;
         delete entry.discussionThrough;
       }

@@ -1,0 +1,79 @@
+c98f293fb7b3191b6905e3565ff55e8b4f221cc2
+v22.23.3
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=<temporary-file> --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='память из настроек|owner note filters' test/project-workspace.test.mjs test/memory-api.test.mjs
+4c5f40a47c322ac7d712e660dc8b66eaab39914b4261e8e316b68c83f4736671  lib/memory-context.mjs
+1e95bdfccce4de38dfaaff6584658bea9ca58947ca60a1aee00190cfa739dbec  lib/memory-sources.mjs
+607c9b3d732ea65f81b55605006c9c93525bdbb876b0b3c1e0846fb312bbe327  lib/memory-store.mjs
+e265a9ed98f25ce6d12e3229b6de2b23fae6ff08ab13936c44556469fb77fb07  scripts/chat-queue-release.mjs
+cc6530df4d79bb483c16bb6667e4c699a7073a11ce26b107fdbce8aa392afe27  test/memory-actions.test.mjs
+55a9717b22967b57b5e5d8eb629db74f2f2319963c4eb08e214bf7651c4b912a  test/memory-api.test.mjs
+0cd19a7a15873c57c9c9a3393130bc7a920114bcb65712d56e8d0a144a4b333f  test/memory-context.test.mjs
+1a15975d0d64d5354d825ab43b0f327b4d44133cdd9c9f44e80326b6a2cae129  test/project-workspace.test.mjs
+05d2fa54cab6b34b4585b15d4ed5a9bede3be52f8c9d3cefff21afb090a37347  test/web-reports-flow.test.mjs
+ddc797fa2c7e25f7bbb0019d9d7f8fa3b95798a301f6ad4a557f0eec3b8bc98e  test/web-reports.test.mjs
+f742e3ea1da15d73ab814612c7a2ca03eab9d32ba10d87311b7033440861cf5b  web/chat-compaction.mjs
+42ad832b8e68b16acad637671b683494a046441a5516ba75077379011ea2b25a  web/chat-discussion.mjs
+8147a2d38ae875c6f0cd27f0ec8df962421785f8806c705eb195203930677ca3  web/chat-forks.mjs
+26e2f8defec366c6262392d255e28b60fe40e979903034d181915348374496c2  web/chat-history.mjs
+ea35f8cbfdc2faab7df36d9abcf77fca16c5c0fa1bedfc63669f648c24e6b306  web/chat-memory.mjs
+dbb602f6b4e30fab91f551e3da4f6fd425857b5f6eedc6001a4a9db42485059a  web/chat-routes.mjs
+681221e40ec1c968226e7c7ed169f0407ca51f0efb8b2f320b50fe881f7c1687  web/chat.mjs
+ada0cc0c197e3cd7853f7a9183b0d9ef06ffe3922afc8808d1d9e2b3f05f396a  web/index.html
+e53c02e3a4cb355d5ffe655ee1415775eb12981c54c8be3a3585abf940f1e64c  web/memory-routes.mjs
+TAP version 13
+# Subtest: owner note filters, policy, source scope, protected operations and stale writes
+not ok 1 - owner note filters, policy, source scope, protected operations and stale writes
+  ---
+  duration_ms: 4791.413113
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-api.test.mjs:416:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - true
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-api.test.mjs:451:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: память из настроек показывает области и даёт изменить автозаметку
+not ok 2 - память из настроек показывает области и даёт изменить автозаметку
+  ---
+  duration_ms: 5531.44075
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/project-workspace.test.mjs:540:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(await button(note, 'Копировать код').isVisible())
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/project-workspace.test.mjs:565:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7014.016888
+exit=1

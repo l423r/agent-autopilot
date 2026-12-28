@@ -227,3 +227,54 @@ test('review: fraction 3/4 matches words, while a repository path keeps its prio
   assert.deepEqual(history[0].memory.used.map(({ id, reason }) => [id, reason]),
     [[path, 'Совпадает путь'], [fraction, 'Совпадают слова']]);
 });
+
+test('framed UTF-8 prompt includes at most eight facts and rules with usable scoped references', async t => {
+  const { cfg, a, b, topic, add } = fixture(t);
+  const { memoryContext } = await import('../lib/memory-context.mjs');
+  cfg.systemCurator = { owner: 'owner' };
+  const source = { kind: 'message', projectId: a.projectId, chatId: topic.chatId, messageId: 'private-id', version: 'v1' };
+  const save = (scope, type, text) => memoryStore(cfg.stateDir, scope, { owner: 'owner',
+    sourceState: () => ({ available: true, version: 'v1' }) }).remember({ type, topic: 'Фото', text, source }, 'empty');
+  const global = save('global', 'preference', 'Отвечай кратко');
+  const local = save(a.projectId, 'fact', 'База данных: SQLite');
+  const owner = memoryContext(cfg, a, 'Фото');
+  assert.match(owner.prompt, /SQLite/);
+  assert.match(owner.prompt, /Отвечай кратко/);
+  assert.ok(owner.info.used.some(i => i.id === local.id && i.source.messageId === 'private-id' && i.href.includes('include=all')));
+  const other = memoryContext(cfg, b, 'Фото');
+  assert.deepEqual(other.info.used.map(i => i.id), [global.id]);
+  assert.doesNotMatch(other.prompt, new RegExp([a.projectId, source.chatId, 'private-id', 'SQLite'].join('|')));
+  const denied = memoryContext({ ...cfg, systemCurator: { owner: 'new' } }, a, 'Фото');
+  assert.doesNotMatch(denied.prompt, /SQLite|кратко/);
+  assert.notEqual(denied.key, owner.key);
+  const db = memoryStore(cfg.stateDir, a.projectId, { owner: 'owner' });
+  for (let i = 0; i < 10; i++) {
+    const { card, version } = db.change({ action: 'create', type: 'decision', topic: 'Фото',
+      text: 'я'.repeat(540) + '{{'.repeat(50) + i, version: db.backup().version });
+    db.change({ action: 'confirm', id: card.id, version });
+  }
+  const { prompt, info } = memoryContext(cfg, a, 'Фото');
+  assert.ok(Buffer.byteLength(prompt) <= 12000, String(Buffer.byteLength(prompt)));
+  assert.ok(info.used.length > 1 && info.used.length <= 8 && info.skipped.limit);
+  assert.match(prompt, /"origin":"confirmed"/);
+  assert.match(owner.prompt, /"origin":"automatic"/);
+  assert.ok(info.conflicts.flat().every(id => info.used.some(item => item.id === id)));
+});
+
+test('authenticated executor clears cached memory on owner revocation', async t => {
+  const { cfg, add, a, topic, root } = fixture(t);
+  add('Метка-A');
+  cfg.systemCurator = { owner: 'owner' };
+  const send = async memoryAuthor => {
+    const store = openChatStore({ cfg, dir: join(cfg.stateDir, 'web'), claudeBin: join(root, 'fake') });
+    await store.open(a.projectId, topic.chatId).send('Фото', () => {}, { memoryAuthor });
+    return JSON.parse(readFileSync(join(root, 'request')));
+  };
+  assert.match((await send(digest('owner'))).prompt, /Метка-A/);
+  cfg.reloadWorkers = () => ({ ...cfg, systemCurator: { owner: 'guest' } });
+  const denied = await send(digest('owner'));
+  assert.doesNotMatch(denied.prompt, /Метка-A/);
+  assert.ok(!denied.args.includes('--resume'));
+  delete cfg.reloadWorkers;
+  assert.doesNotMatch((await send()).prompt, /Метка-A/);
+});

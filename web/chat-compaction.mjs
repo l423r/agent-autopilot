@@ -34,11 +34,11 @@ function questionIndex(entries, answer) {
 // Answers can quote an injected rule which has since been revoked. Neither
 // the saved summary nor the replay may become another copy of that memory.
 function visible(entry, i, entries, memoryKey) {
-  if (entry.mode === 'discussion') return false;
+  if (entry.memoryCommand || entry.excluded || entry.mode === 'discussion') return false;
   if (entry.kind === 'steer') return entry.status === 'acknowledged';
   const question = entry.role === 'assistant' && entries[questionIndex(entries, i)];
   return entry.role === 'summary' || entry.role === 'user' || (entry.role === 'assistant' && question?.role === 'user' &&
-    question.runId === entry.runId &&
+    !question.excluded && question.runId === entry.runId &&
     (!question.memory?.used?.length || (memoryKey && question.memoryKey === memoryKey)));
 }
 
@@ -97,6 +97,22 @@ function summarize(prefix, continuation = false) {
   return sectionLayout(prefix, continuation, false);
 }
 
+export function excludeForgotten(entries, hidden) {
+  if (!hidden) return entries;
+  const excluded = new Set(entries.filter(e => hidden(e.text)).map(e => e.runId ?? e.id));
+  return entries.map(e => excluded.has(e.runId ?? e.id) ? { ...e, excluded: true } : e);
+}
+
+function currentSummary(summary, hidden) {
+  if (!summary || !hidden) return summary;
+  const sections = {};
+  for (const [key, items] of Object.entries(summary.sections)) {
+    if (Array.isArray(items)) sections[key] = items.filter(item => !hidden(item.text));
+    else if (!hidden(items.text)) sections[key] = items;
+  }
+  return { ...summary, sections };
+}
+
 export function continuationSummary(entries) {
   const sections = summarize(entries, true);
   function line(label, items, fallback = 'не указано') {
@@ -126,7 +142,7 @@ export function estimateHistory(entries, summary) {
   return estimateTokens(replay(summary, entries.slice(boundary(entries, summary))));
 }
 
-export function prepareContext({ dir, sessionId, summary, meter, history, memoryKey, systemPrompt, input, now, beforeSummary }) {
+export function prepareContext({ dir, sessionId, summary, meter, history, hidden, memoryKey, systemPrompt, input, now, beforeSummary }) {
   if (meter.windowTokens && meter.reserveTokens >= meter.windowTokens)
     fail('Резерв ответа занимает всё окно. Уменьшите резерв и повторите отправку.');
   const incoming = estimateTokens(input) + estimateTokens(systemPrompt);
@@ -134,7 +150,8 @@ export function prepareContext({ dir, sessionId, summary, meter, history, memory
     (meter.percent >= meter.thresholdPercent || incoming > meter.availableTokens);
   if (sessionId && !full) return { sessionId, summary, replay: '', base: meter.usedTokens ?? 0 };
 
-  const entries = history();
+  summary = currentSummary(summary, hidden);
+  const entries = excludeForgotten(history(), hidden);
   const start = boundary(entries, summary);
   const capacity = meter.windowTokens && meter.windowTokens - meter.reserveTokens;
   const fits = (text, extra = 0) => {
@@ -167,7 +184,7 @@ export function prepareContext({ dir, sessionId, summary, meter, history, memory
         catch { fail('Не удалось сохранить итог сжатия. Повторите отправку.'); }
         return { summary: next, replay: replay(next, tail, memoryKey), base: 0 };
       }
-      const analysis = beforeSummary?.(entries.slice(start, end));
+      const analysis = beforeSummary?.(entries.slice(start, end), entries[end]);
       return analysis ? { analysis, finish } : finish();
     }
   }

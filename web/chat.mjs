@@ -5,8 +5,8 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync,
   readSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { extraction } from './chat-memory.mjs';
-import { memoryContext } from '../lib/memory-context.mjs';
+import { applyMemoryCommand, extraction } from './chat-memory.mjs';
+import { chatMemoryContext, memoryContext } from '../lib/memory-context.mjs';
 import { sensitive } from '../lib/memory-sources.mjs';
 import { digest } from '../lib/memory-store.mjs';
 import { chatProjects } from '../lib/projects.mjs';
@@ -165,8 +165,10 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
         return publicTopic(latest);
       });
       const handle = { ...chat, edit, reset: () => change('clear'), remove: () => change('delete'),
-        fork: (kind, request) => whenIdle((latest, topics) =>
-          forkChat({ root, path, topic: latest, topics, newTopic, now }, kind, request)),
+        fork: (kind, request) => withStateLock(cfg.stateDir, () => whenIdle((latest, topics) => {
+          const { hidden } = memoryContext(cfg, { projectId, projectDir }, '');
+          return forkChat({ root, path, topic: latest, topics, newTopic, now, hidden }, kind, request);
+        })),
         origin: () => topic.source ? inTopic((_, path, latest, topics) => origin(root, latest, topics)) : {},
         archive: value => change(value ? 'archive' : 'unarchive'), revision: topic.revision,
         dir: path, projectDir, projectName, projectId, chatId, workerRun: topic.workerRun, archived: !!topic.archived, taskKey: topic.taskKey };
@@ -287,6 +289,7 @@ function fileChat({
   }
 
   let runId, sequence, steerTokens, steerTail, question;
+  let privateReply = false;
   const pendingSteers = new Map();
 
   function record(data) {
@@ -294,7 +297,8 @@ function fileChat({
   }
 
   function append(role, text, fields = {}) {
-    const entry = { id: randomUUID(), runId, role, text, ...fields, at: new Date().toISOString() };
+    if (role === 'user' && !fields.kind) privateReply = !!(cfg.systemCurator?.owner && fields.memoryKey);
+    const entry = { id: randomUUID(), runId, role, text, ...(role === 'assistant' && privateReply && { privateReply }), ...fields, at: new Date().toISOString() };
     if (role === 'user' && entry.mode !== 'discussion' && topic && topic.projectId !== GENERAL.projectId &&
         /^запомни[,:]?\s+\S/iu.test(text) && !sensitive(text)) {
       entry.proposalSource = { kind: 'message', projectId: topic.projectId, chatId: topic.chatId, messageId: entry.id };
@@ -303,6 +307,21 @@ function fileChat({
     // message only when its delivery is known, in the final receipt.
     record(entry.kind === 'steer' ? { pendingSteer: entry } : entry);
     return entry;
+  }
+
+  function localMemory(command, text, fields) {
+    guard(() => {
+      if (running || topic.archived) throw Object.assign(new Error('Тема занята или в архиве'), { status: 409 });
+      requireIdle(dir);
+      runId = fields.runId;
+      const entry = append('user', text, { ...fields, memoryCommand: true });
+      let result;
+      try { result = applyMemoryCommand(cfg, topic, entry, command); }
+      catch (error) {
+        result = { text: error.status ? error.message : 'Не удалось изменить память. Проверьте список.' };
+      }
+      append('assistant', result.text, { mode: fields.mode, memoryCommand: true, memoryMatches: result.memoryMatches });
+    });
   }
 
   function delivery(entry, status, reason) {
@@ -363,7 +382,7 @@ function fileChat({
         return { previous: draft };
       }
       return { entry: append('user', text, {
-        kind: 'steer', ...(memoryAuthor && { memoryAuthor }), ...(answer && { answer }),
+        kind: 'steer', ...(question?.noAutosave && { noAutosave: question.noAutosave }), ...(memoryAuthor && { memoryAuthor }), ...(answer && { answer }),
         sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
       }) };
     });
@@ -418,8 +437,8 @@ function fileChat({
     writeFileSync(pidFile, process.pid + ' unknown ' + processIdentity(process.pid).startTime, { mode: 0o600 });
   }
 
-  function analyze(entries, author, mode) {
-    return extraction({ cfg, topic, dir, entries, author, mode, provider: memoryProvider,
+  function analyze(entries, author, mode, following) {
+    return extraction({ cfg, topic, dir, entries, author, mode, following, provider: memoryProvider,
       message: id => history(1, undefined, id)[0] });
   }
 
@@ -452,6 +471,11 @@ function fileChat({
 
   // Kept outside start/answer so neither a saved session, a compaction,
   // steering nor a CLI compatibility retry can turn this into a write.
+  function memoryFields(memory = {}) {
+    return { ...(memory.noAutosave && { noAutosave: memory.noAutosave }),
+      ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) };
+  }
+
   function discuss(text, emit, { id, requestId, answer, evidence, images = [], window, memoryAuthor }) {
     if (running) throw new Error('busy');
     let done;
@@ -459,14 +483,17 @@ function fileChat({
       requireIdle(dir);
       runId = id;
       const launch = () => {
-        append('user', text, { mode: 'discussion', memoryAuthor, discussionThrough: window?.through,
+        append('user', text, { mode: 'discussion', memoryAuthor, ...memoryFields(window?.memory), discussionThrough: window?.through,
           requestId, ...(images.length && { images }) });
         running = true;
         return respond(emit, answer, evidence, images);
       };
-      const analysis = !evidence && window && analyze(window.departing, memoryAuthor, 'discussion');
+      const analysis = !evidence && window && analyze(window.departing, memoryAuthor, 'discussion', window.following);
       if (analysis) {
-        done = defer(analysis, launch);
+        done = defer(analysis, launch, () => {
+          if (window.load && window.memory.prompt && window.load().key !== window.memory.key)
+            throw Object.assign(new Error('Контекст изменился. Проверьте черновик.'), { status: 409 });
+        });
         return;
       }
       reserve();
@@ -513,7 +540,7 @@ function fileChat({
       const previous = history(1)[0];
       const project = topic && { projectId: topic.projectId,
         projectDir: topic.projectId === GENERAL.projectId ? undefined : projectDir };
-      const memory = topic ? memoryContext(cfg, project, topic.title + '\n' + text) : {};
+      const memory = topic ? chatMemoryContext(cfg, project, topic.title + '\n' + text, memoryAuthor) : {};
       const key = digest(JSON.stringify([project, cfg.codexOnly, cfg.chatModel, cfg.codexModels, memory.key]));
       const summary = readSummary(dir);
       // Snapshot the account once for both the handshake and a possible legacy launch.
@@ -531,20 +558,24 @@ function fileChat({
         // The legacy, non-HTTP caller expects pre-launch errors in the event stream.
         promptError = err;
       }
-      const context = promptError ? { promptError } : prepareContext({ dir, sessionId, summary, meter: current, history: all, memoryKey: memory.key,
+      const context = promptError ? { promptError } : prepareContext({ dir, sessionId, summary, meter: current, history: all, hidden: memory.hidden, memoryKey: memory.key,
         systemPrompt, input: [memory.prompt, text, extra].filter(Boolean).join('\n\n'), now,
-        beforeSummary: entries => analyze(entries, memoryAuthor, 'execute') });
+        beforeSummary: (entries, following) => analyze(entries, memoryAuthor, 'execute', following) });
       const measuredWindow = saved?.modelKey === modelKey() ? saved.usage?.windowTokens : null;
       function launch(prepared) {
         question = append('user', text, { memoryAuthor, ...(questionAnswer && { answer: questionAnswer }), ...(images?.length && { images }), ...(requestId && { requestId }),
-          ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) });
+          ...memoryFields(memory) });
         running = true;
         stopped = false;
         return answer(text, onEvent, extra, images, { ...prepared, key, memory, systemPrompt, measuredWindow, env, profile })
           .finally(() => { running = false; });
       }
       done = context.analysis ? defer(context.analysis, () => launch(context.finish()), () => {
-        if (readSummary(dir)?.version !== summary?.version || memoryContext(cfg, project, topic.title + '\n' + text).key !== memory.key)
+        const current = chatMemoryContext(cfg, project, topic.title + '\n' + text, memoryAuthor);
+        // No data to revoke in an empty prompt. A fresh, compacted turn
+        // can still run, and the changed author cannot save the selection.
+        if (readSummary(dir)?.version !== summary?.version ||
+            (current.key !== memory.key && (memory.prompt || current.key !== 'denied')))
           throw Object.assign(new Error('Контекст изменился. Проверьте черновик.'), { status: 409 });
       }) : launch(context);
     });
@@ -718,6 +749,7 @@ function fileChat({
       error = `${engine} завершился без ответа: ${spawnError?.message ?? (stderr.trim() || 'без вывода')}`;
     }
     if (error) {
+      if (memory.info?.used.length && !stopped) error = 'Не удалось получить ответ модели.';
       // No init means the session could not even start (bad --resume, login): begin anew next time.
       if (!initSeen && !stopped) {
         rmSync(sessionFile, { force: true });
@@ -753,7 +785,7 @@ function fileChat({
   }
 
   return {
-    busy: () => running, history: () => guard(() => history()), latest: () => guard(() => history(1)[0]),
+    privateReply: () => privateReply, busy: () => running, history: () => guard(() => history()), latest: () => guard(() => history(1)[0]),
     meter: () => guard(displayMeter),
     answerText: answer => guard(() => answerText(answer)),
     questions: () => guard(() => questions(topic)),
@@ -768,7 +800,7 @@ function fileChat({
       if (!transport) throw unavailable();
       return transport.steer(text, clientUserMessageId);
     },
-    discuss, start, send: async (...args) => start(...args), stop, reset: () => guard(reset),
+    localMemory, discuss, start, send: async (...args) => start(...args), stop, reset: () => guard(reset),
   };
 }
 

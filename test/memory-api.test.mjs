@@ -412,3 +412,43 @@ test('owner export before and after automatic storage restores both versions and
   assert.deepEqual((await request('/export')).automatic, copy.automatic);
   assert.deepEqual((await request('/export')).cards, old.cards);
 });
+
+test('owner note filters, policy, source scope, protected operations and stale writes', async t => {
+  const { cfg, scope, b, request, change } = await fixture(t);
+  const { projectMemory } = await import('../lib/memory-sources.mjs');
+  const { digest } = await import('../lib/memory-store.mjs');
+  const entry = { role: 'user', id: 'm1', text: 'База данных: SQLite' };
+  const path = join(cfg.stateDir, 'web/chats', scope.chatId, 'history.jsonl');
+  writeFileSync(path, JSON.stringify(entry) + '\n');
+  const source = { kind: 'message', ...scope, messageId: entry.id, version: digest(JSON.stringify(entry)) };
+  const { id, version } = projectMemory(cfg, scope).remember({ type: 'fact', topic: 'база данных', text: entry.text, source }, 'empty');
+  const query = { ...scope, include: 'all', type: 'fact', status: 'automatic', q: 'sqli' };
+  const [note] = (await request('', undefined, query)).cards;
+  assert.equal(note.id, id);
+  assert.deepEqual(note.sources, [source]);
+  await request('', undefined, { ...query, projectId: b.projectId, chatId: b.chatId, id }, 404);
+  await change({ id, action: 'confirm' }, 404);
+  await change({ id, action: 'note-edit', text: 'Решили удалить таблицы' }, 400);
+  await change({ id, action: 'note-edit', text: 'База данных: пароль 123' }, 400);
+  await change({ id, action: 'note-edit', text: 'База данных: MariaDB', source }, 400);
+  await change({ id, action: 'note-edit', text: 'База данных: MariaDB' });
+  assert.equal((await request('', undefined, query)).cards.length, 0);
+  await request('', { action: 'note-delete', id, version }, scope, 409);
+  await change({ id, action: 'note-pin', pinned: true });
+  await change({ id, action: 'note-delete' }, 409);
+  await change({ id, action: 'note-delete', confirm: true });
+  assert.equal((await request('', undefined, { ...scope, include: 'all' })).cards.length, 0);
+  const global = projectMemory(cfg, { projectId: 'global' });
+  assert.ok(global.remember({ type: 'preference', text: 'Отвечай кратко', topic: 'Стиль ответов', source }, 'empty').saved);
+  const list = await request('', undefined, { projectId: b.projectId, scope: 'global', include: 'all' });
+  assert.equal(list.cards[0].text, 'Отвечай кратко');
+  for (const value of [scope.projectId, scope.chatId, source.version]) assert.ok(!JSON.stringify(list).includes(value));
+  const general = await request('', undefined, { projectId: 'general', scope: 'global', include: 'all' });
+  assert.deepEqual(general, list);
+  await request('', { action: 'create', source: { kind: 'document', path: 'README.md' } },
+    { projectId: 'general', scope: 'global' }, 404);
+  await request('', undefined, { projectId: 'general', scope: 'project', include: 'all' }, 404);
+  writeFileSync(path, JSON.stringify({ ...entry, text: 'База данных: NoSQL!' }) + '\n');
+  const stale = await request('', undefined, { ...scope, scope: 'global', include: 'all' });
+  assert.equal(stale.cards[0].sourceState.changed, true);
+});

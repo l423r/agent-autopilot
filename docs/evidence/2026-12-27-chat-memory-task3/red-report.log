@@ -1,0 +1,52 @@
+c98f293fb7b3191b6905e3565ff55e8b4f221cc2
+v22.23.3
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=<temporary-file> --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='automatic memory canary' test/web-reports.test.mjs
+4c5f40a47c322ac7d712e660dc8b66eaab39914b4261e8e316b68c83f4736671  lib/memory-context.mjs
+607c9b3d732ea65f81b55605006c9c93525bdbb876b0b3c1e0846fb312bbe327  lib/memory-store.mjs
+5ace8e6666c981bf675feeeb0072a2a3da076eaf77dafa8e687abd0e6861cc63  test/memory-actions.test.mjs
+1e5ed6516322daebaf8c389497b3bc31f5ccadc75c625e274fd43abf8e7667b2  test/memory-api.test.mjs
+0cd19a7a15873c57c9c9a3393130bc7a920114bcb65712d56e8d0a144a4b333f  test/memory-context.test.mjs
+05d2fa54cab6b34b4585b15d4ed5a9bede3be52f8c9d3cefff21afb090a37347  test/web-reports-flow.test.mjs
+ddc797fa2c7e25f7bbb0019d9d7f8fa3b95798a301f6ad4a557f0eec3b8bc98e  test/web-reports.test.mjs
+f742e3ea1da15d73ab814612c7a2ca03eab9d32ba10d87311b7033440861cf5b  web/chat-compaction.mjs
+42ad832b8e68b16acad637671b683494a046441a5516ba75077379011ea2b25a  web/chat-discussion.mjs
+9ff193cbc548a38c8efbf8a2f39b9a48988183c6e2f3b5696e635516836a9922  web/chat-forks.mjs
+8698307dcbf405e782d0a6a237b6bbc43eda07cfef6650f89b1670b969dfa716  web/chat-history.mjs
+ea35f8cbfdc2faab7df36d9abcf77fca16c5c0fa1bedfc63669f648c24e6b306  web/chat-memory.mjs
+eccdaa518277773d7c74ebbf22b7a64a576b143fe004c78de4886f5a588496b7  web/chat-routes.mjs
+67e9ae791827875b6b01d432e35f3f36e6ad4f9244cc929eeac562bd5ce90c66  web/chat.mjs
+2a173b801c19ab00aeb52a5b5fa2908e011714c0b2d734554e4b29b8a8f73b8b  web/memory-routes.mjs
+TAP version 13
+# Subtest: automatic memory canary never appears in report results, customer data or summary
+not ok 1 - automatic memory canary never appears in report results, customer data or summary
+  ---
+  duration_ms: 320.571272
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/web-reports.test.mjs:444:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /MEMORY-CANARY/. Input:
+
+    '{"id":"57f471a5-1266-4807-a789-dd82276251e0","planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","plan":{"planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","planPath":"plans/main.md","title":"main","taskId":"Task 1","planVersion":"ad571577fbb0dfbb8ea0e4da5c6dfedb102c656d58e15f4a4747f3a0382a1007","checked":1,"total":1,"complete":true},"cycle":1,"startedAt":null,"completedAt":"2025-02-01T00:00:00.000Z","status":"ready","source":"completion","data":{"plan":{"planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","planPath":"plans/main.md","title":"main","taskId":"Task 1","planVersion":"ad571577fbb0dfbb8ea0e4da5c6dfedb102c656d58e15f4a4747f3a0382a1007","checked":1,"total":1,"complete":true},"journal":{"status":"read","invalid":0},"result":{"version":1,"planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","at":"2025-02-01T00:00:00.000Z","results":[{"key":"main","text":"Фото"},{"key":"hidden","text":"MEMORY-CANARY-ALPHA"}],"checks":[{"text":"MEMORY-CANARY-ALPHA","status":"passed"}],"findings":["MEMORY-CANARY-ALPHA"],"links":[],"deployments":[],"nextSteps":["MEMORY-CANARY-ALPHA"],"client":{"results":["Фото"],"nextSteps":[]}},"deployments":[],"runs":{"status":"missing","skipped":0,"unattributed":0,"attempts":0,"failedAttempts":0,"durationSec":{"total":null,"missing":0},"costUsd":{"total":null,"missing":0},"tokensOut":{"total":null,"missing":0},"elapsedSec":null,"runSpanSec":null,"activeSec":null,"missingIntervals":0}}}'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '{"id":"57f471a5-1266-4807-a789-dd82276251e0","planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","plan":{"planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","planPath":"plans/main.md","title":"main","taskId":"Task 1","planVersion":"ad571577fbb0dfbb8ea0e4da5c6dfedb102c656d58e15f4a4747f3a0382a1007","checked":1,"total":1,"complete":true},"cycle":1,"startedAt":null,"completedAt":"2025-02-01T00:00:00.000Z","status":"ready","source":"completion","data":{"plan":{"planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","planPath":"plans/main.md","title":"main","taskId":"Task 1","planVersion":"ad571577fbb0dfbb8ea0e4da5c6dfedb102c656d58e15f4a4747f3a0382a1007","checked":1,"total":1,"complete":true},"journal":{"status":"read","invalid":0},"result":{"version":1,"planId":"121930e1acc6811bcb180e495fb95c1d964091a9c291cc6cb10d424b49e9ff23","at":"2025-02-01T00:00:00.000Z","results":[{"key":"main","text":"Фото"},{"key":"hidden","text":"MEMORY-CANARY-ALPHA"}],"checks":[{"text":"MEMORY-CANARY-ALPHA","status":"passed"}],"findings":["MEMORY-CANARY-ALPHA"],"links":[],"deployments":[],"nextSteps":["MEMORY-CANARY-ALPHA"],"client":{"results":["Фото"],"nextSteps":[]}},"deployments":[],"runs":{"status":"missing","skipped":0,"unattributed":0,"attempts":0,"failedAttempts":0,"durationSec":{"total":null,"missing":0},"costUsd":{"total":null,"missing":0},"tokensOut":{"total":null,"missing":0},"elapsedSec":null,"runSpanSec":null,"activeSec":null,"missingIntervals":0}}}'
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/web-reports.test.mjs:459:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 809.079487
+exit=1

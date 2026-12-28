@@ -1,0 +1,54 @@
+c98f293fb7b3191b6905e3565ff55e8b4f221cc2
+v22.23.3
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=<temporary-file> --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern='discussion uses fresh' test/memory-actions.test.mjs
+4c5f40a47c322ac7d712e660dc8b66eaab39914b4261e8e316b68c83f4736671  lib/memory-context.mjs
+1e95bdfccce4de38dfaaff6584658bea9ca58947ca60a1aee00190cfa739dbec  lib/memory-sources.mjs
+607c9b3d732ea65f81b55605006c9c93525bdbb876b0b3c1e0846fb312bbe327  lib/memory-store.mjs
+e265a9ed98f25ce6d12e3229b6de2b23fae6ff08ab13936c44556469fb77fb07  scripts/chat-queue-release.mjs
+cc6530df4d79bb483c16bb6667e4c699a7073a11ce26b107fdbce8aa392afe27  test/memory-actions.test.mjs
+1e5ed6516322daebaf8c389497b3bc31f5ccadc75c625e274fd43abf8e7667b2  test/memory-api.test.mjs
+0cd19a7a15873c57c9c9a3393130bc7a920114bcb65712d56e8d0a144a4b333f  test/memory-context.test.mjs
+05d2fa54cab6b34b4585b15d4ed5a9bede3be52f8c9d3cefff21afb090a37347  test/web-reports-flow.test.mjs
+ddc797fa2c7e25f7bbb0019d9d7f8fa3b95798a301f6ad4a557f0eec3b8bc98e  test/web-reports.test.mjs
+f742e3ea1da15d73ab814612c7a2ca03eab9d32ba10d87311b7033440861cf5b  web/chat-compaction.mjs
+42ad832b8e68b16acad637671b683494a046441a5516ba75077379011ea2b25a  web/chat-discussion.mjs
+9ff193cbc548a38c8efbf8a2f39b9a48988183c6e2f3b5696e635516836a9922  web/chat-forks.mjs
+8698307dcbf405e782d0a6a237b6bbc43eda07cfef6650f89b1670b969dfa716  web/chat-history.mjs
+ea35f8cbfdc2faab7df36d9abcf77fca16c5c0fa1bedfc63669f648c24e6b306  web/chat-memory.mjs
+eccdaa518277773d7c74ebbf22b7a64a576b143fe004c78de4886f5a588496b7  web/chat-routes.mjs
+8b0debd986a6bc90ec4e7ddb4792f4059166881c6c36e906a9b68288f3a3d081  web/chat.mjs
+2a173b801c19ab00aeb52a5b5fa2908e011714c0b2d734554e4b29b8a8f73b8b  web/memory-routes.mjs
+TAP version 13
+# Subtest: discussion uses fresh owner facts, omits guest context and forgets old exchanges
+not ok 1 - discussion uses fresh owner facts, omits guest context and forgets old exchanges
+  ---
+  duration_ms: 4181.965699
+  type: 'test'
+  location: '/var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:168:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /SQLite/. Input:
+
+    '{"projectId":"40337fac-7c62-4a6b-a1c8-bb2f87d88bba","chatId":"dc5604a0-7ecc-488b-822b-0a55bdd72447","busy":false,"canSteer":false,"version":"020be5ae-4eb0-470b-b9c0-57f1b8e97f72","entries":[{"id":"8a67ca89-4bf4-4a08-9433-1b8a659913f2","runId":"0bb63609-394f-45f7-ab8b-450b92b81121","role":"user","text":"Действие владельца с памятью","mode":"discussion","requestId":"fbf83f51-7595-47b9-babf-9d18948fb66d","memoryCommand":true,"at":"2026-12-28T13:40:08.317Z"},{"id":"9afb0308-56d1-4d5c-8cc5-82eb2fb2b1f9","runId":"0bb63609-394f-45f7-ab8b-450b92b81121","role":"assistant","text":"Действие владельца с памятью","mode":"discussion","memoryCommand":true,"at":"2026-12-28T13:40:08.356Z"},{"id":"5c8a9b9b-c04e-4ea6-9c73-048bb081cd92","runId":"afe3ab24-cba2-49b2-8670-0ac33a94ccb3","role":"user","text":"Какая база данных?","mode":"discussion","requestId":"89a7055a-0a62-4165-aee9-9033d36e0732","at":"2026-12-28T13:40:08.550Z"},{"id":"020be5ae-4eb0-470b-b9c0-57f1b8e97f72","runId":"afe3ab24-cba2-49b2-8670-0ac33a94ccb3","role":"assistant","text":"Обсуждение без изменений · без снимка Git\\n\\nОтвет SQLite","mode":"discussion","at":"2026-12-28T13:40:08.566Z"}],"questions":[],"nextBefore":null,"meter":{"model":"alpha","source":"unknown","windowTokens":null,"reserveTokens":10000,"usedTokens":null,"availableTokens":null,"percent":null,"thresholdPercent":80,"lastCompactionAt":null}}'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '{"projectId":"40337fac-7c62-4a6b-a1c8-bb2f87d88bba","chatId":"dc5604a0-7ecc-488b-822b-0a55bdd72447","busy":false,"canSteer":false,"version":"020be5ae-4eb0-470b-b9c0-57f1b8e97f72","entries":[{"id":"8a67ca89-4bf4-4a08-9433-1b8a659913f2","runId":"0bb63609-394f-45f7-ab8b-450b92b81121","role":"user","text":"Действие владельца с памятью","mode":"discussion","requestId":"fbf83f51-7595-47b9-babf-9d18948fb66d","memoryCommand":true,"at":"2026-12-28T13:40:08.317Z"},{"id":"9afb0308-56d1-4d5c-8cc5-82eb2fb2b1f9","runId":"0bb63609-394f-45f7-ab8b-450b92b81121","role":"assistant","text":"Действие владельца с памятью","mode":"discussion","memoryCommand":true,"at":"2026-12-28T13:40:08.356Z"},{"id":"5c8a9b9b-c04e-4ea6-9c73-048bb081cd92","runId":"afe3ab24-cba2-49b2-8670-0ac33a94ccb3","role":"user","text":"Какая база данных?","mode":"discussion","requestId":"89a7055a-0a62-4165-aee9-9033d36e0732","at":"2026-12-28T13:40:08.550Z"},{"id":"020be5ae-4eb0-470b-b9c0-57f1b8e97f72","runId":"afe3ab24-cba2-49b2-8670-0ac33a94ccb3","role":"assistant","text":"Обсуждение без изменений · без снимка Git\\n\\nОтвет SQLite","mode":"discussion","at":"2026-12-28T13:40:08.566Z"}],"questions":[],"nextBefore":null,"meter":{"model":"alpha","source":"unknown","windowTokens":null,"reserveTokens":10000,"usedTokens":null,"availableTokens":null,"percent":null,"thresholdPercent":80,"lastCompactionAt":null}}'
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-68b100da-097c-47a1-b170-e7c38da9e359/test/memory-actions.test.mjs:176:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4629.0341
+exit=1

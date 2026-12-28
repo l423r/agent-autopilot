@@ -440,3 +440,24 @@ test('reloaded shared journal is checked consistently on report import and retry
   delete cfg.reloadWorkers;
   assert.equal((await post('retry', { project: 'A', id: a.id })).status, 404);
 });
+
+test('automatic memory canary never appears in report results, customer data or summary', async t => {
+  const { cfg, get, main, finish } = await fixture(t);
+  const { memoryStore } = await import('../lib/memory-store.mjs');
+  const { memoryProject } = await import('../lib/memory-sources.mjs');
+  cfg.systemCurator = { owner: 'fixture' };
+  const { projectId } = memoryProject(cfg, main);
+  const marker = 'MEMORY-CANARY-ALPHA';
+  const db = memoryStore(cfg.stateDir, projectId, { owner: 'fixture', sourceState: () => ({ available: true, version: 'v1' }) });
+  assert.equal(db.remember({ type: 'fact', topic: 'Среда', text: marker, source: {
+    kind: 'message', chatId: randomUUID(), projectId, messageId: 'original', version: 'v1' } }, 'empty').saved, true);
+  const a = finish(main, first, { results: [{ key: 'main', text: 'Фото' }, { key: 'hidden', text: marker }],
+    nextSteps: [marker], findings: [marker], checks: [{ text: marker, status: 'passed' }],
+    client: { results: ['Фото', 'Внутреннее ' + marker], nextSteps: [marker] } });
+  const card = await ok(get('/card?project=A&id=' + a.id));
+  assert.deepEqual(card.data.result.client, { results: ['Фото'], nextSteps: [] });
+  assert.doesNotMatch(JSON.stringify(card), /MEMORY-CANARY/);
+  const summary = await ok(get('/summary?' + period));
+  assert.doesNotMatch(JSON.stringify(summary), /MEMORY-CANARY/);
+  assert.match(JSON.stringify(summary), /Фото/);
+});

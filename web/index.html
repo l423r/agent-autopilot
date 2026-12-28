@@ -604,6 +604,28 @@
   .curator .memory-card ul { margin: 8px 0; padding-left: 20px; }
   .curator-projects { display: grid; gap: 6px; max-height: 45dvh; overflow: auto; margin-block: 8px; }
   .curator-projects button { white-space: normal; text-align: left; }
+  .memory-usage { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr));
+    gap: 10px; margin: 16px 0; }
+  .memory-area { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+    gap: 2px 12px; padding: 8px 14px 12px; border: 1px solid var(--line); border-radius: var(--radius-panel); }
+  .memory-area.active { background: var(--panel); border-color: var(--primary-line); }
+  .memory-area button { background: transparent; padding: 0; border: 0; min-height: 44px; text-align: left; }
+  .memory-area button[aria-pressed] { justify-content: flex-start; font-weight: 650; color: var(--accent); }
+  .memory-area progress { display: block; grid-column: 1/-1; width: 100%; height: 7px; margin: 4px 0; }
+  .memory-area .meta { grid-column: 1/-1; }
+  .memory-switch { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .memory-switch::after { content: ''; width: 32px; height: 20px; border-radius: 20px;
+    background: radial-gradient(circle at 10px center, white 6px, transparent 7px) var(--control-line); }
+  .memory-switch[aria-checked=true]::after {
+    background: radial-gradient(circle at 22px center, white 6px, transparent 7px) var(--primary); }
+  .memory-list { margin-top: 12px; }
+  .memory-list .memory-card { padding: 16px; overflow-wrap: anywhere; }
+  .memory-list .memory-card > strong { font-size: 16px; }
+  .memory-list .workspace-actions { margin-top: 8px; }
+  .memory-list .btn { max-width: 100%; white-space: normal; }
+  .memory-list .memory-danger { color: var(--bad); margin-left: auto; }
+  .memory-list details summary { min-height: 44px; align-content: center; }
+  .memory-match { margin: 6px 6px 0 0; }
   .memory-card, .trash-card { padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
   .memory-card p, .trash-card p { margin: 6px 0; white-space: pre-wrap; }
   .memory-card details { border-top: 1px solid var(--line); margin-top: 6px; }
@@ -2396,6 +2418,10 @@
         <div class="setting-row"><span>Тема<small>Для этого устройства</small></span><button class="btn ghost" type="button" id="settings-theme">Сменить</button></div>
         <div class="setting-row" id="settings-sidebar"><span>Боковая панель<small>На компьютере</small></span><button type="button" class="btn ghost" id="settings-compact"></button></div>
       </div>
+      <h2>Память</h2>
+      <div class="settings-card">
+        <div class="setting-row"><span>Память проекта<small>Заметки, общие предпочтения и автосохранение</small></span><button type="button" class="btn ghost" id="settings-memory">Открыть память</button></div>
+      </div>
       <h2>Автопилот <small>Все проекты</small></h2>
       <div id="settings-policy"></div>
       <p class="meta" role="status" id="settings-message"></p>
@@ -3895,6 +3921,13 @@ function messageBubble(entry) {
     }));
   }
   if (displayedChat?.run) return n;
+  for (const [i, match] of (entry.memoryMatches ?? []).entries()) {
+    const scope = match.projectId === 'global' ? 'global' : 'project';
+    const button = action((scope === 'global' ? 'Общая запись' : 'Запись проекта') + ' ' + (i + 1),
+      () => openRight('memory', { id: match.id, scope }));
+    button.classList.add('memory-match');
+    n.append(button);
+  }
   const details = el('details', 'message-actions');
   const summary = el('summary', '', '⋯');
   summary.setAttribute('aria-label', 'Действия с сообщением');
@@ -4447,10 +4480,12 @@ function displayContext(h, scope) {
   if (!used) return;
   const count = used.used.length;
   const form = new Intl.PluralRules('ru').select(count);
-  const noun = { one: 'решение', few: 'решения', many: 'решений' }[form];
+  const noun = used.used.some(item => item.origin === 'automatic')
+    ? { one: 'запись', few: 'записи', many: 'записей' }[form]
+    : { one: 'решение', few: 'решения', many: 'решений' }[form];
   summary.append(el('span', '', `Учтено ${count} ${noun}${used.conflicts.length ? ' · Есть противоречия' : ''}`));
   for (const item of used.used) {
-    details.append(action(item.reason, () => openRight('memory', { id: item.id, scope: item.projectId === 'global' ? 'global' : 'project' })));
+    details.append(action((item.origin === 'automatic' ? 'Автозаметка · ' : '') + item.reason, () => openRight('memory', { id: item.id, scope: item.projectId === 'global' ? 'global' : 'project' })));
   }
   if (used.changed.length) details.append(el('p', '', 'Источники изменились. Сверьте карточки в памяти проекта.'));
   if (used.conflicts.length) {
@@ -4467,7 +4502,7 @@ function displayContext(h, scope) {
         const control = action('Открыть карточку', () => openRight('memory', { id: item.id, scope: area }));
         const node = el('div', 'memory-card');
         try {
-          const { cards } = await api(memoryPath('', { projectId: scope.projectId, scope: area, id: item.id }));
+          const { cards } = await api(memoryPath('', { projectId: scope.projectId, scope: area, id: item.id, include: 'all' }));
           const card = cards[0];
           node.append(el('strong', '', card.topic), el('p', '', card.text),
             memorySource(card.source, card.sourceState.available), control);
@@ -5386,10 +5421,12 @@ function updateSend() {
   const blocked = !displayedChat || draft?.sending || draft?.queueRequest || files.some(a => a.state !== 'ready');
   const admission = draft?.queue?.admission;
   const journal = displayedChat?.run;
-  const reason = busy ? 'В этой теме уже идёт ответ.' : journal ? admission?.discussion : admission?.execute;
+  const local = !journal && !files.length &&
+    /^(запомни|найди в памяти|покажи память|источник памяти|уточни в памяти|объедини в памяти|закрепи в памяти|забудь|(?:вы|в)ключи автосохранение памяти|не запоминай$)(?:[,:]?\s+|$)/iu.test(input.value.trim());
+  const reason = busy ? 'В этой теме уже идёт ответ.' : local ? null : journal ? admission?.discussion : admission?.execute;
   const sendLabel = journal ? 'Спросить' : 'Отправить';
   $('send-btn').setAttribute('aria-label', sendLabel);
-  $('send-btn').title = journal ? sendLabel : 'Отправить поручение с правом изменений';
+  $('send-btn').title = local ? 'Выполнить команду памяти' : journal ? sendLabel : 'Отправить поручение с правом изменений';
   $('send-btn').setAttribute('aria-description', $('send-btn').title);
   $('queue-btn').title = 'Поставить поручение с правом изменений в очередь';
   $('run-forward').hidden = !journal || Boolean(journal.finishedAt || topicFor(selected)?.archived);
@@ -5399,10 +5436,10 @@ function updateSend() {
   $('send-btn').disabled = Boolean(blocked || reason || !hasContent);
   const checking = Boolean(draft?.queueRequest);
   const canDiscuss = Boolean(!journal && displayedChat && !busy && !checking && admission?.discussion === null);
-  $('send-btn').textContent = journal ? sendLabel : canDiscuss || admission?.discussion ? 'Отправить поручение' : '↑';
+  $('send-btn').textContent = local ? 'Память' : journal ? sendLabel : canDiscuss || admission?.discussion ? 'Отправить поручение' : '↑';
   $('discuss-btn').hidden = !canDiscuss;
   $('discuss-btn').disabled = Boolean(blocked || !hasContent);
-  $('queue-btn').hidden = checking || !(reason && displayedChat && admission?.canQueue);
+  $('queue-btn').hidden = local || checking || !(reason && displayedChat && admission?.canQueue);
   $('composer').classList.toggle('queue-next', busy && !$('queue-btn').hidden);
   $('queue-btn').disabled = Boolean(blocked || !hasContent);
   $('queue-retry').hidden = !checking;
@@ -5412,7 +5449,7 @@ function updateSend() {
     : journal?.result === 'needs-decision'
     ? 'Переписка с помощником не закроет вопрос исполнителя.'
     : reason ? '' : 'Текст и снимки получит помощник по журналу. Задача не изменится.';
-  const detail = journal ? journalNotice : !busy && admission?.discussion !== reason
+  const detail = local ? 'Команда памяти без вызова модели.' : journal ? journalNotice : !busy && admission?.discussion !== reason
     ? admission?.discussion : '';
   const notices = [reason, canDiscuss && reason && 'Вопросы доступны.',
     checking ? 'Сверка по исходному запросу.' : detail].filter(Boolean);
@@ -5422,7 +5459,7 @@ function updateSend() {
     $('chat-mode-notice').replaceChildren(...notices.map(text => el('span', '', text)));
   }
   $('chat-mode').hidden = !displayedChat || !(journal || modeNotice || canDiscuss);
-  $('steer-btn').disabled = !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
+  $('steer-btn').disabled = local || !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
   $('stop-btn').disabled = !runId;
   const notice = draft?.steerNotice;
   const availability = !busy || journal ? '' : !canSteer ? 'Уточнения сейчас недоступны.'
@@ -6168,6 +6205,13 @@ $('rail-materials').onclick = async () => {
 };
 for (const [i, name] of ['list-checks', 'activity', 'files', 'settings'].entries())
   $('rail-shortcuts').querySelectorAll('.rail-action')[i].prepend(outline(name));
+$('settings-memory').parentElement.prepend(outline('archive'));
+$('settings-memory').onclick = async () => {
+  try {
+    await goToTab('chat');
+    if (currentTab === 'chat' && selected) openRight('memory');
+  } catch (error) { tickNote(error.message); }
+};
 $('settings-theme').onclick = () => $('theme-toggle').click();
 $('settings-compact').onclick = () => $('shell-toggle').click();
 $('settings-theme').parentElement.prepend(outline('moon'));
@@ -9668,7 +9712,7 @@ async function loadRight(options) {
   const request = ++rightLoad;
   const panel = $('project-content');
   const scope = selected;
-  const project = catalog.find(p => p.projectId === scope?.projectId && p.projectId !== 'general');
+  const project = catalog.find(p => p.projectId === scope?.projectId && (p.projectId !== 'general' || rightView === 'memory'));
   $('project-materials-title').textContent = { plan: 'Материалы проекта', memory: 'Память проекта',
     reports: 'Отчёты проекта' }[rightView];
   $('project-materials-name').textContent = project?.name ?? '';
@@ -9738,13 +9782,14 @@ const memoryTypes = {
   requirement: 'Требование', architecture: 'Архитектура', design: 'Дизайн', infrastructure: 'Инфраструктура',
   decision: 'Решение', problem: 'Проблема', preference: 'Предпочтение',
 };
-const memoryStatuses = { proposal: 'Предложение', confirmed: 'Подтверждено', review: 'Требует проверки', obsolete: 'Устарело' };
+const memoryStatuses = { automatic: 'Автозаметка', proposal: 'Предложение', confirmed: 'Подтверждено', review: 'Требует проверки', obsolete: 'Устарело' };
 
 function memoryPath(route, query) {
   return 'api/memory' + route + (query ? '?' + new URLSearchParams(query) : '');
 }
 
 function memorySource(source, available = true) {
+  if (source.kind === 'private') return el('span', 'meta', 'Источник доступен только в исходном проекте');
   if (!available) return el('span', 'meta', 'Источник недоступен');
   if (source.kind === 'message') return chatLink(source, 'К сообщению', source.messageId);
   return el('span', 'meta', source.path ?? (source.kind === 'commit' ? 'Коммит ' + source.version : 'Запись владельца'));
@@ -9806,21 +9851,29 @@ function openMemory(node, project, options = {}) {
   q.type = 'search';
   const scope = el('select');
   scope.append(new Option('Проект', 'project'), new Option('Общие предпочтения', 'global'));
-  scope.value = options.scope ?? 'project';
+  const general = project.projectId === 'general';
+  if (general) scope.remove(0);
+  scope.value = general ? 'global' : options.scope ?? 'project';
   const type = el('select');
   type.add(new Option('Все типы', ''));
+  type.add(new Option('Факт', 'fact'));
   for (const [value, label] of Object.entries(memoryTypes)) type.add(new Option(label, value));
   const state = el('select');
   state.add(new Option('Все статусы', ''));
   for (const [value, label] of Object.entries(memoryStatuses)) state.add(new Option(label, value));
-  const cards = el('div');
+  const cards = el('div', 'memory-list');
+  const usage = el('div', 'memory-usage');
+  const backups = el('div', 'workspace-actions');
   const tools = el('div', 'workspace-actions');
   const message = el('p', 'workspace-status');
+  const filter = el('select');
+  filter.append(new Option('Все записи', ''), new Option('Закреплённые', 'pinned'), new Option('Учтены в чате', 'used'));
+  const used = new Set(renderedEntries.findLast(e => e.memory)?.memory.used.map(item => item.id));
   message.setAttribute('role', 'status');
   const filters = workspaceFilter('Тип, статус и область', labeled('Область памяти', scope),
-    labeled('Тип', type), labeled('Статус', state));
-  filters.open = scope.value !== 'project';
-  node.append(labeled('Поиск в памяти', q), filters, tools, message, cards);
+    labeled('Тип', type), labeled('Статус', state), labeled('Показать', filter));
+  q.placeholder = 'Тема или текст записи';
+  node.append(usage, labeled('Поиск в памяти', q), filters, tools, message, cards, backups);
   let request = 0;
   let id = options.id;
   let timer;
@@ -9829,6 +9882,8 @@ function openMemory(node, project, options = {}) {
     const revision = ++request;
     const address = { projectId: project.projectId, scope: scope.value };
     status(message, 'Загрузка памяти…');
+    usage.replaceChildren();
+    backups.replaceChildren();
     tools.replaceChildren();
     cards.replaceChildren();
     try {
@@ -9837,7 +9892,12 @@ function openMemory(node, project, options = {}) {
       if (q.value.trim()) query.q = q.value.trim();
       if (type.value) query.type = type.value;
       if (state.value) query.status = state.value;
-      const data = await api(memoryPath('', query));
+      query.include = 'all';
+      if (filter.value === 'pinned') query.pinned = 'true';
+      const areas = general ? ['global'] : ['project', 'global'];
+      const [data, ...budgets] = await Promise.all([api(memoryPath('', query)),
+        ...areas.map(scope => api(memoryPath('/budget', { ...address, scope })))]);
+      if (filter.value === 'used' && data.cards) data.cards = data.cards.filter(card => used.has(card.id));
       if (revision !== request || !node.isConnected) return;
       if (data.damaged) throw new Error('Память повреждена. Восстановите её из копии.');
       status(message);
@@ -9849,7 +9909,12 @@ function openMemory(node, project, options = {}) {
         try {
           const result = await api(memoryPath(''), { ...address, version, id: card.id, action: operation, ...fields });
           if (operation === 'delete') { id = null; tickNote(result.notice, false); }
-          if (revision === request) await load();
+          if (revision === request) {
+            const index = [...button.parentElement.children].indexOf(button);
+            await load();
+            const row = cards.querySelector('[data-memory-id="' + CSS.escape(card.id) + '"]');
+            (row?.querySelector('.workspace-actions')?.children[index] ?? q).focus({ preventScroll: true });
+          }
         } catch (error) {
           if (revision === request) {
             status(message, error.message, true);
@@ -9857,19 +9922,128 @@ function openMemory(node, project, options = {}) {
           }
         } finally { button.disabled = false; }
       };
+      for (const [i, area] of areas.entries()) {
+        const { used, limit, enabled, version } = budgets[i];
+        const local = area === 'project';
+        const label = local ? 'Проект' : 'Общие предпочтения';
+        const box = el('div', 'memory-area' + (area === address.scope ? ' active' : ''));
+        const select = action(label, () => {
+          scope.value = area;
+          scope.dispatchEvent(new Event('change'));
+        });
+        select.setAttribute('aria-pressed', String(area === address.scope));
+        const bar = el('progress');
+        bar.max = Math.max(1, limit);
+        bar.value = used;
+        bar.setAttribute('aria-label', label);
+        const toggle = action(enabled ? 'Вкл.' : 'Выкл.', async () => {
+          toggle.disabled = true;
+          try {
+            await api(memoryPath(''), { ...address, scope: area, version, action: 'autosave', enabled: !enabled });
+            if (request === revision) {
+              await load();
+              usage.querySelectorAll('[role=switch]')[i]?.focus({ preventScroll: true });
+            }
+          } catch (error) {
+            toggle.disabled = false;
+            status(message, error.message, true);
+            message.append(' ', action('Обновить', load));
+          }
+        });
+        toggle.className = 'memory-switch';
+        toggle.setAttribute('role', 'switch');
+        toggle.setAttribute('aria-checked', String(enabled));
+        toggle.setAttribute('aria-label', 'Автосохранение ' + (local ? 'в проекте' : 'общих предпочтений'));
+        const bytes = n => n.toLocaleString('ru-RU');
+        box.append(select, toggle, bar, el('span', 'meta', bytes(used) + ' из ' + bytes(limit) + ' байт · автосохранение'));
+        usage.append(box);
+      }
       if (id) tools.append(action('Все карточки', refresh));
-      tools.append(action('Новое предложение', () => memoryEditor(address, version)),
-        action('Скачать копию', () => exportMemory(address)),
+      tools.append(action('Новое предложение', () => memoryEditor(address, version), true));
+      backups.append(action('Скачать копию', () => exportMemory(address)),
         action('Восстановить из копии', () => restoreMemory(address, version, refresh)));
       if (address.scope === 'project')
         tools.append(action('Предпросмотр импорта', () => previewImport(address, version, refresh)));
+      const notes = data.cards.filter(card => card.origin === 'automatic');
+      const commit = async data => {
+        await api(memoryPath(''), { ...address, version, ...data });
+        if (request === revision) {
+          id = null;
+          await load();
+          topicModal.addEventListener('close', () => q.focus({ preventScroll: true }), { once: true });
+        }
+      };
+      const remove = list => dialog('Удалить из памяти?', [
+        ...list.map(card => el('p', '', (card.pinned ? 'Закреплено · ' : '') + card.text)),
+        el('p', 'meta', 'Исходный чат, его ветки и резервные копии сохранятся.'),
+      ], 'Удалить из памяти', () => commit({ action: 'note-delete', ids: list.map(c => c.id), confirm: true }));
+      if (notes.length > 1 && notes.length <= 100) {
+        const chosen = new Set();
+        const del = action('Удалить выбранные', () => remove([...chosen]));
+        del.disabled = true;
+        del.classList.add('memory-danger');
+        const labels = notes.map(note => {
+          const check = el('input');
+          check.type = 'checkbox';
+          check.onchange = () => {
+            if (check.checked) chosen.add(note);
+            else chosen.delete(note);
+            del.disabled = !chosen.size;
+          };
+          const label = el('label', 'setting-row');
+          label.append(check, el('span', '', note.text));
+          return label;
+        });
+        const batch = el('details', 'workspace-filter');
+        batch.append(el('summary', '', 'Выбрать заметки для удаления'), ...labels, del);
+        cards.append(batch);
+      }
       for (const card of data.cards) {
         const node = el('article', 'memory-card');
+        node.dataset.memoryId = card.id;
         const label = el('p', 'meta memory-status');
-        label.append(el('span', '', memoryStatuses[card.status]), ' · ' + memoryTypes[card.type]);
+        const auto = card.origin === 'automatic';
+        const origin = auto ? 'из чата' : card.author === 'import' ? 'из источника' : 'вручную';
+        label.append(el('span', '', memoryStatuses[card.status]), ' · ' + (memoryTypes[card.type] ?? 'Факт') + ' · ' + origin);
+        if (card.pinned) label.append(' · Закреплено');
+        if (used.has(card.id)) label.append(' · Учтено в чате');
         node.append(label,
           el('strong', '', card.topic), el('p', '', card.text),
-          memorySource(card.source, card.sourceState.available));
+          el('p', 'meta', dateTime(card.at)), memorySource(card.source, card.sourceState.available));
+        if (auto) {
+          for (const [i, source] of card.sources.entries()) {
+            if (i) node.append(' · ', memorySource(source, card.states[i].available));
+          }
+          if (budgets[areas.indexOf(address.scope)].suggested.includes(card.id))
+            node.append(el('p', 'meta', 'Источник устарел. Проверьте, нужна ли заметка.'));
+          const controls = el('div', 'workspace-actions');
+          controls.append(action('Исправить', () => {
+            const text = editor('textarea', card.text, 180);
+            dialog(card.pinned ? 'Изменить закреплённую заметку?' : 'Исправить заметку', [
+              el('p', 'meta', 'Сейчас'), el('p', '', card.text), labeled('Новая формулировка', text),
+              el('p', 'meta', 'Сохраните тему и тип записи. Для нового правила создайте предложение.'),
+            ], 'Сохранить правку', () => commit({ action: 'note-edit', id: card.id, text: text.value.trim(), confirm: true }));
+          }), action(card.pinned ? 'Открепить' : 'Закрепить', event =>
+            change(card, 'note-pin', { pinned: !card.pinned, confirm: true }, event.currentTarget)));
+          const duplicate = !card.pinned && notes.find(n => n.id !== card.id && !n.pinned && n.topic === card.topic &&
+            n.type === card.type && n.text === card.text);
+          if (duplicate) controls.append(action('Объединить', () => dialog('Объединить одинаковые заметки?', [
+            el('p', '', card.text), el('p', 'meta', 'Обе ссылки на источники сохранятся.'),
+          ], 'Объединить заметки', () => commit({ action: 'note-merge', id: card.id, other: duplicate.id }))));
+          const del = action('Удалить заметку', () => remove([card]));
+          del.classList.add('memory-danger');
+          controls.append(del);
+          const copy = action('Копировать код', async () => {
+            try {
+              await navigator.clipboard.writeText(card.id);
+              copy.textContent = 'Код скопирован';
+            } catch { copy.replaceWith(el('p', 'meta', card.id)); }
+          });
+          controls.insertBefore(copy, del);
+          node.append(controls);
+          cards.append(node);
+          continue;
+        }
         if (card.sourceState.changed || card.gitState?.changed || card.gitState?.pending) {
           node.append(el('p', 'bad', card.sourceState.changed ? 'Источник изменился' : 'Версии правила различаются'));
           const sourceDiff = card.gitState?.text ?? card.sourceState.text;
@@ -9889,7 +10063,7 @@ function openMemory(node, project, options = {}) {
         if (address.scope === 'project' && (card.status === 'confirmed' || card.gitState?.pending))
           controls.append(action('Предпросмотр Git', () => previewGit(address, version, card, load)));
         controls.append(action('Удалить карточку', () => dialog('Удалить карточку', [
-          el('p', '', 'Карточка и её редакции будут удалены. Исходный чат, Git и резервные копии сохранятся.'),
+          el('p', '', card.text), el('p', '', 'Карточка и её редакции будут удалены. Исходный чат, Git и резервные копии сохранятся.'),
         ], 'Удалить', async () => {
           await api(memoryPath(''), { ...address, version, id: card.id, action: 'delete' });
           refresh();
@@ -9898,6 +10072,7 @@ function openMemory(node, project, options = {}) {
         if (card.history.length) {
           const history = el('details');
           history.append(el('summary', '', 'История редакций'));
+          history.append(el('strong', '', 'Текущая версия'), el('p', '', card.text), el('strong', '', 'Предыдущие версии'));
           for (const old of [...card.history].reverse()) history.append(el('p', 'meta', dateTime(old.at)), el('p', '', old.text));
           node.append(history);
         }
@@ -9913,7 +10088,7 @@ function openMemory(node, project, options = {}) {
     }
   }
 
-  for (const field of [scope, type, state]) field.addEventListener('change', () => { id = null; load(); });
+  for (const field of [scope, type, state, filter]) field.addEventListener('change', () => { id = null; load(); });
   q.addEventListener('input', () => {
     request++;
     id = null;
@@ -10001,7 +10176,7 @@ function restoreMemory(address, version, refresh) {
   file.type = 'file';
   file.accept = 'application/json,.json';
   dialog('Восстановить память из копии', [
-    el('p', '', 'Карточки и история редакций в выбранной области будут заменены данными из копии.'),
+    el('p', '', 'Копия заменит записи, метки удаления и настройки выбранной области. Забытые записи из копии могут вернуться.'),
     labeled('Копия JSON', file),
   ], 'Восстановить память', async () => {
     const snapshot = file.files[0];

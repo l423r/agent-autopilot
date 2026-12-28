@@ -2,7 +2,7 @@ import { localPath } from './report-files.mjs';
 import { fail, MAX_MEMORY_BYTES, normalized } from '../lib/memory-store.mjs';
 import { publishRule } from '../lib/memory-git.mjs';
 import { importMemory } from '../lib/memory-import.mjs';
-import { projectMemory } from '../lib/memory-sources.mjs';
+import { projectMemory, validNoteEdit } from '../lib/memory-sources.mjs';
 
 function message(store, source) {
   return store.open(source.projectId, source.chatId).message(source.messageId);
@@ -35,9 +35,9 @@ export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBo
       const chatId = field('chatId');
       const scope = field('scope') ?? 'project';
       const project = store.projects().find(p => p.projectId === projectId);
-      if (!project?.projectDir || !['global', 'project'].includes(scope)) fail(404);
+      if ((!project?.projectDir && !(projectId === 'general' && scope === 'global')) || !['global', 'project'].includes(scope)) fail(404);
       if (chatId !== undefined && !store.topics(projectId).some(t => t.chatId === chatId)) fail(404);
-      if (body.source?.kind === 'document' && !localPath(project.projectDir, body.source.path)) fail(404);
+      if (body.source?.kind === 'document' && (!project?.projectDir || !localPath(project.projectDir, body.source.path))) fail(404);
       const db = projectMemory(cfg, scope === 'global' ? { projectId: 'global' } : project, {
         message: source => message(store, source),
         publish: (card, data, commit) => {
@@ -67,12 +67,25 @@ export function memoryRoutes(cfg, { store, fields, requireFreeRepository, readBo
     'GET /api/memory': route((db, _, field) => {
       const pinned = field('pinned');
       if (![undefined, 'true', 'false'].includes(pinned)) fail(400, 'Неверный фильтр');
-      const result = db.list({ q: field('q'), type: field('type'), status: field('status'), topic: field('topic'),
-        id: field('id'), pinned: pinned === undefined ? undefined : pinned === 'true' });
+      const include = field('include');
+      if (include !== undefined && include !== 'all') fail(400, 'Неверный фильтр');
+      const filters = { q: field('q'), type: field('type'), status: field('status'), topic: field('topic'),
+        id: field('id'), pinned: pinned === undefined ? undefined : pinned === 'true' };
+      const result = include ? db.entries(filters, field('projectId')) : db.list(filters);
       if (field('id') !== undefined && !result.damaged && !result.cards.length) fail(404);
       return result;
     }),
-    'POST /api/memory': route((db, body) => db.change(body)),
+    'POST /api/memory': route((db, body) => {
+      if (body.action === 'note-edit') {
+        const snapshot = db.backup();
+        const note = snapshot.automatic?.notes.find(n => n.id === body.id);
+        if (snapshot.version !== body.version) fail(409, 'Память изменилась. Обновите список.');
+        if (!note) fail(404);
+        if (!validNoteEdit(cfg, snapshot.projectId, body.text, note))
+          fail(400, 'Укажите безопасную формулировку того же типа и темы. Для решения создайте предложение.');
+      }
+      return db.change(body);
+    }),
     'GET /api/memory/budget': route(db => db.budget()),
     'GET /api/memory/export': route(db => db.exportBackup()),
     'POST /api/memory/restore': route((db, body) => db.restore(body.backup, body.version, true), MAX_MEMORY_BYTES + 65536),

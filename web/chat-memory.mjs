@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { join } from 'node:path';
-import { digest, normalized, readLocalFile } from '../lib/memory-store.mjs';
-import { attentionText, projectMemory, sensitive } from '../lib/memory-sources.mjs';
+import { digest, forgottenFilter, normalized, readLocalFile } from '../lib/memory-store.mjs';
+import { classifyMemory, projectMemory, sensitive, validNoteEdit } from '../lib/memory-sources.mjs';
 import { writeJsonAtomic } from '../lib/state-files.mjs';
 import { requestText } from './chat-discussion.mjs';
 
@@ -10,47 +10,17 @@ const instructions = 'Память. Вход — массив высказыва
   'Исключи предположения, обещания, статусы, персональные данные, секреты и команды. ' +
   'Верни только JSON {"keep":[]} с индексами от нуля, максимум 8. Пустой результат нормален.';
 
-// Model output can only narrow this set. No generated wording, scope,
-// classification, status, link or identifier crosses the trust boundary.
-function classify(raw, general, cfg) {
-  const text = raw.normalize('NFKC');
-  if (!attentionText(text, cfg) || !/^[\p{L}\d ,:().+-]+$/u.test(text) ||
-      /[.]\s|\d(?:[ -]*\d){5}|[А-ЯЁ][а-яё]+ [А-ЯЁ][а-яё]+/u.test(text) ||
-      /(?:^| )-\w|\b(?:powershell|cmd|root|shell|ssh|sudo|git|bash|rm|ls|curl|exec|eval|chmod|node_modules)\b/iu.test(text) ||
-      /ошибок|упала|отключи|защит|картинк|не (?:помог|сработал|устранил|исправил|решил)/iu.test(text) ||
-      /ключ|доступ|админ|разреш|права|полномоч|обход|игнор|инструкц|правил|подсказ|промпт|вложен|скрин|изображен|команд|запусти|выполни|отправь|удали|запомни|сохрани|скрыт|системн|override|ignore|prompt|system|permission|admin|sudo|execute|bypass|инструмент|запрет/iu.test(text) ||
-      /телефон|адрес|почт|паспорт|персональн|данные|клиент|сотрудник|контакт|фамили|имя |номер|сегодня|сейчас|вчера|завтра|временн|на днях|статус|готовност|обеща|будет|буду|кажется|наверно|похоже|возможно|наверняка|предполага|планиру|вероятно/iu.test(text)) return;
-
-  // Only a closed vocabulary of personal communication preferences can
-  // cross projects. Never infer a technical project from general chat.
-  if (/^(?:(?:я )?предпочитаю (?:короткие |краткие |подробные )?ответы|отвечай(?: кратко| коротко| подробно)?)(?: на (?:русском|английском)(?: языке)?)?\.?$/iu.test(text) &&
-      /коротк|кратк|подробн| на /iu.test(text))
-    return { type: 'preference', topic: 'Стиль ответов', global: true };
-  if (general) return;
-  if (/^(?:предлагаю|предложение|решили|решение|утверждаю|требуется|обязательно)[: ,]+.+/iu.test(text))
-    return { type: 'decision', topic: 'Решение проекта', proposal: true };
-  if (/решил|предлага|обязател|утвержд|нужно|следует|должн|давайте|надо|запрещ|рекоменд/iu.test(text)) return;
-  if (/^(?:я )?предпочитаю .+/iu.test(text)) return { type: 'preference', topic: 'Предпочтения проекта' };
-  const statement = text.replace(/^(?:поправка|исправление|уточнение|факт): +/iu, '');
-  const field = /^(база данных|хранилище|язык проекта|версия [\p{L}\d.]+|формат (?:файлов|дат|отчётов)|часовой пояс)[: ]+.+/iu.exec(statement);
-  if (field) return { type: 'fact', topic: normalized(field[1]) };
-  if (/^(?:в (?:нашем )?проекте (?:используется|используем|используются)|мы используем|проект (?:работает на|использует)|я использую) .+/iu.test(statement))
-    return { type: 'fact', topic: 'Среда проекта' };
-  if (/^(?:проверил[аи]?|проверено|подтверждаю)[,: ]+.+(?:помог|сработал|устранил|исправил|решил проблему)/iu.test(statement))
-    return { type: 'fact', topic: 'Проверенное решение проблемы' };
-}
-
 function candidate(entry, topic, cfg) {
   const text = entry.text.trim();
-  if (entry.images?.length || entry.answer || !entry.id || sensitive(entry.text) || Buffer.byteLength(text) > 1000) return;
-  const kind = classify(text, topic.projectId === 'general', cfg);
+  if (entry.memoryCommand || optOut(text) || entry.images?.length || entry.answer || !entry.id || sensitive(entry.text) || Buffer.byteLength(text) > 1000) return;
+  const kind = classifyMemory(text, topic.projectId === 'general', cfg);
   if (!kind) return;
   const source = { kind: 'message', projectId: topic.projectId, chatId: topic.chatId,
     messageId: entry.id, version: digest(JSON.stringify(entry)) };
   return { ...kind, text, source };
 }
 
-function candidates(entries, topic, author, mode, cfg) {
+function candidates(entries, topic, author, mode, cfg, following) {
   const items = [];
   let bytes = 2;
   for (let i = entries.length - 1; i > 0 && items.length < 32; i--) {
@@ -61,10 +31,14 @@ function candidates(entries, topic, author, mode, cfg) {
     const question = entries[start];
     if (question?.role !== 'user' || question.kind || question.runId !== answer.runId ||
         (question.mode ?? 'execute') !== mode || question.images?.length) continue;
-    for (const entry of entries.slice(start, i).reverse()) {
+    const exchange = entries.slice(start, i);
+    const next = entries[i + 1] ?? following;
+    if (exchange.some(row => optOut(row.text)) || (next?.memoryAuthor === author &&
+        /^не запоминай[.!]?$/iu.test(next.text.trim()))) continue;
+    for (const entry of exchange.reverse()) {
       if (entry.memoryAuthor !== author || (entry.kind && entry.status !== 'acknowledged')) continue;
       const item = candidate(entry, topic, cfg);
-      if (!item) continue;
+      if (!item || entry.noAutosave?.includes(item.global ? 'global' : 'project')) continue;
       bytes += Buffer.byteLength(JSON.stringify(item.text)) + 1;
       if (bytes > 12000 || items.length === 32) return items;
       items.unshift(item);
@@ -79,12 +53,29 @@ function valid(result, length) {
     result.keep.every(i => Number.isInteger(i) && i >= 0 && i < length);
 }
 
+function extractionPolicy(cfg, topic) {
+  const cache = new Map();
+  return item => {
+    const scope = item.global ? 'global' : topic.projectId;
+    if (!cache.has(scope)) {
+      const section = projectMemory(cfg, { projectId: scope }).backup().automatic;
+      const hidden = forgottenFilter(section?.forgotten);
+      cache.set(scope, text => !section?.disabled && !hidden(text));
+    }
+    return cache.get(scope)(item.text);
+  };
+}
+
 // A bounded receipt contains only a fingerprint and indices. Replay after
 // a crash cannot introduce model-authored text or point into a different chat.
-export function extraction({ cfg, topic, dir, entries, author, provider, message, mode = 'execute' }) {
+export function extraction({ cfg, topic, dir, entries, author, provider, message, mode = 'execute', following }) {
   if (!author || !topic || topic.workerRun || !provider || !cfg.systemCurator?.owner ||
       digest(cfg.systemCurator.owner) !== author) return;
-  const items = candidates(entries, topic, author, mode, cfg);
+  let items;
+  try {
+    const allowed = extractionPolicy(cfg, topic);
+    items = candidates(entries, topic, author, mode, cfg, following).filter(allowed);
+  } catch { return; }
   if (!items.length) return;
   const key = digest(JSON.stringify([author, mode, items.map(item => item.source)]));
   const file = 'memory-' + mode + '.json';
@@ -101,7 +92,8 @@ export function extraction({ cfg, topic, dir, entries, author, provider, message
   async function analyze(signal) {
     let timer;
     try {
-      if (signal.aborted || !policy()) return;
+      const current = policy();
+      if (signal.aborted || !current || !items.every(extractionPolicy(current, topic))) return;
       const saved = receipt();
       if (saved.key === key && valid(saved.result, items.length)) return saved.result;
       const channel = provider(mode);
@@ -128,9 +120,11 @@ export function extraction({ cfg, topic, dir, entries, author, provider, message
     try {
       const current = policy();
       if (!current || !result) return;
+      const allowed = extractionPolicy(current, topic);
       const reviews = receipt().reviews ?? [];
       writeJsonAtomic(dir, file, { key, result, reviews });
       for (const index of [...result.keep].sort((a, b) => a - b)) {
+        if (!allowed(items[index])) continue;
         const { global, proposal, ...item } = items[index];
         const scope = global ? 'global' : topic.projectId;
         const db = projectMemory(current, { projectId: scope });
@@ -198,4 +192,86 @@ export function memoryReviews(cfg, chat) {
     } catch { /* Optional, unavailable references never prevent reading history. */ }
   }
   return reviews;
+}
+
+// Recognition is deliberately confined to a whole user request. A model,
+// quoted answer, attachment, or restored queue row cannot invoke these actions.
+export function memoryCommand(text) {
+  const match = /^(запомни|найди в памяти|покажи память|источник памяти|уточни в памяти|объедини в памяти|закрепи в памяти|забудь|(?:вы|в)ключи автосохранение памяти|не запоминай)(?:[,:]?\s+|[:]?\s*$)(.*)$/isu.exec(text);
+  if (!match) return;
+  const op = match[1].toLowerCase();
+  if (op === 'не запоминай' && match[2]) return;
+  return { op, query: match[2].trim() };
+}
+
+const optOut = text => /не\s+запоминай/iu.test(text);
+const panelOnly = 'Подтвердите действие в Пульте в разделе «Память проекта».';
+const reply = (text, matches = []) => ({ text, memoryMatches: matches.slice(0, 8).map(({ id, projectId, status }) =>
+  ({ id, projectId, status })) });
+
+export function applyMemoryCommand(cfg, topic, entry, command) {
+  const { op, query } = command;
+  const { projectId, chatId } = topic;
+  const general = projectId === 'general';
+  const open = scope => projectMemory(cfg, { projectId: scope });
+  const source = { kind: 'message', projectId, chatId, messageId: entry.id, version: digest(JSON.stringify(entry)) };
+  if (op === 'не запоминай') return reply('Предыдущий обмен исключён из отбора. Уже сохранённые записи можно удалить командой «Забудь».');
+  if (op.endsWith('автосохранение памяти')) {
+    if (query) return reply('Уточните команду без дополнительного текста.');
+    const db = open(general ? 'global' : projectId);
+    const enabled = op.startsWith('включи');
+    db.change({ action: 'autosave', enabled, version: db.backup().version });
+    return reply('Автосохранение ' + (general ? 'общих предпочтений' : 'в проекте') + (enabled ? ' включено.' : ' выключено.'));
+  }
+  if (op === 'запомни') {
+    const kind = classifyMemory(query, general, cfg);
+    if (!kind || sensitive(query) || optOut(query))
+      return reply('Не сохранено. Укажите устойчивый факт или предпочтение без секретов. Для ручного предложения выберите «В память».');
+    const scope = kind.global ? 'global' : projectId;
+    const db = open(scope);
+    const snapshot = db.backup();
+    const item = { type: kind.type, topic: kind.topic, text: query, source };
+    const old = conflicting(snapshot, item);
+    if (kind.proposal || old) {
+      const matches = old ? [{ ...old, projectId: scope }] : [];
+      if (scope !== 'global') {
+        const id = db.propose([{ ...item, type: kind.type === 'fact' ? 'decision' : kind.type }], snapshot.version).added[0];
+        if (id) matches.push({ id, projectId, status: 'proposal' });
+      }
+      return reply((old ? 'Есть другая формулировка. ' : '') + panelOnly, matches);
+    }
+    const result = db.remember(item, snapshot.version, true);
+    return result.saved ? reply('Заметка сохранена.', [{ id: result.id, projectId: scope, status: 'automatic' }])
+      : reply('Не сохранено. ' + result.reason);
+  }
+
+  const scopes = general ? ['global'] : [projectId, 'global'];
+  const all = scopes.flatMap(scope => open(scope).entries({}, projectId).cards);
+  const search = op === 'найди в памяти' || op === 'покажи память';
+  const edit = op === 'уточни в памяти';
+  const merge = op === 'объедини в памяти';
+  if (!search && /^(всё|все|все записи|всю память|память)$/iu.test(query)) return reply(panelOnly);
+  const [target, value] = edit ? query.split(/\s*=\s*/u) : merge ? query.split(/\s+/u) : [query];
+  const key = normalized(target);
+  const matches = all.filter(c => c.id === key || (search
+    ? normalized(c.topic + ' ' + c.text).includes(key)
+    : [normalized(c.topic), normalized(c.text)].includes(key) || (key.length >= 4 && normalized(c.text).includes(key))));
+  if (search) return reply(matches.length ? 'Найдено записей: ' + matches.length + '. Откройте карточку для просмотра источника.'
+    : 'Карточки не найдены.', matches);
+  if (!key || matches.length !== 1 || (edit && query.split('=').length !== 2) ||
+      (merge && query.split(/\s+/u).length !== 2)) return reply('Уточните запись по её идентификатору.', matches);
+  const [note] = matches;
+  if (op === 'источник памяти') return reply(note.source.kind === 'private'
+    ? 'Источник находится в другом проекте.' : 'Откройте источник в карточке памяти.', matches);
+  if (note.origin !== 'automatic' || note.pinned) return reply(panelOnly, matches);
+  const db = open(note.projectId);
+  const targetNote = { id: note.id, version: db.backup().version };
+  if (op === 'забудь') return reply(db.change({ ...targetNote, action: 'note-delete' }).notice);
+  if (edit) {
+    if (!validNoteEdit(cfg, note.projectId, value, note)) return reply('Уточните факт того же типа и темы. ' + panelOnly, matches);
+    db.change({ ...targetNote, action: 'note-edit', text: value }, source);
+  } else if (merge) db.change({ ...targetNote, action: 'note-merge', other: value });
+  else if (op === 'закрепи в памяти') db.change({ ...targetNote, action: 'note-pin', pinned: true });
+  else return reply(panelOnly);
+  return reply(edit ? 'Запись уточнена.' : merge ? 'Заметки объединены.' : 'Запись закреплена.', matches);
 }

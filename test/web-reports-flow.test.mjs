@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { caddy } from './fixtures/caddy.mjs';
+import { memoryStore } from '../lib/memory-store.mjs';
+import { memoryProject } from '../lib/memory-sources.mjs';
+import { randomUUID } from 'node:crypto';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { openReportCycle } from '../lib/report-events.mjs';
 import { appendRun } from '../lib/runs.mjs';
@@ -27,6 +30,7 @@ const historyText = 'В карточке видна история испыта�
 const otherText = 'Куратор открывает учебные снимки.';
 const agreed = 'Согласовать дату осмотра.';
 const marker = 'CANARY-REPORT';
+const privateNote = 'MEMORY-CANARY-BETA';
 const pagination = Array.from({ length: 34 }, (_, index) =>
   'Контрольный образец № ' + (index + 1) + '. Снимок привязан к записи осмотра.');
 const edited = ['Свободные типы снимков видны при осмотре.', ...pagination].join('\n');
@@ -66,7 +70,7 @@ async function fixture(t) {
   const history = plan(projects[0], 'history', historyTitle);
   const other = plan(projects[1], 'photo', photoTitle);
   const cfg = { ...main, projects, stateDir: join(root, 'state'), logDir: join(root, 'logs'),
-    tmpBase: join(root, 'tmp'), maxAttempts: 2, retryMinutes: 1, pushAfterTask: false };
+    systemCurator: { owner: 'fixture' }, tmpBase: join(root, 'tmp'), maxAttempts: 2, retryMinutes: 1, pushAfterTask: false };
   mkdirSync(cfg.stateDir);
   const server = await startServer(cfg, { port: 0, limitsFetch: async () => ({}) });
   const messages = [];
@@ -141,6 +145,10 @@ test('three completed plans reach their project PDFs through the panel', { timeo
   await art.screenshot({ path: join(main.projectDir, 'example.png') });
   await art.close();
 
+  const { projectId } = memoryProject(cfg, main);
+  const db = memoryStore(cfg.stateDir, projectId, { owner: 'fixture', sourceState: () => ({ available: true, version: 'v1' }) });
+  assert.equal(db.remember({ type: 'fact', topic: 'Среда', text: privateNote, source: {
+    kind: 'message', chatId: randomUUID(), projectId, messageId: 'original', version: 'v1' } }, 'empty').saved, true);
   const payload = {
     results: [{ key: 'photo', text: mainText }],
     checks: [{ text: 'Мобильный экран', status: 'passed' }],
@@ -148,7 +156,7 @@ test('three completed plans reach their project PDFs through the panel', { timeo
     deployments: [deploy('prod', 'v1', 'confirmed'), deploy('demo', 'v2', 'confirmed'),
       deploy('test', 'v3', 'failed'), deploy('staging', 'v4', 'unconfirmed'),
       deploy('prod', 'v5', 'confirmed')],
-    client: { results: ['Можно выбрать свободный тип снимка.'], nextSteps: [agreed] },
+    client: { results: ['Можно выбрать свободный тип снимка.', privateNote], nextSteps: [agreed, privateNote] },
   };
   writeJournal(main, iso(-20_000), payload);
   writeJournal(history, iso(-20_000), { results: [{ key: 'history', text: historyText }] });
@@ -208,6 +216,7 @@ test('three completed plans reach their project PDFs through the panel', { timeo
   const expectedStatuses = { v1: 'rolled-back', v2: 'confirmed', v3: 'failed', v4: 'unconfirmed', v5: 'confirmed' };
   const card = await json(api('reports/card', { project: mainName, id: a.id }));
   assert.equal(card.status, 'ready');
+  assert.doesNotMatch(JSON.stringify(card.data.result.client), /MEMORY-CANARY/);
   assert.deepEqual([card.data.plan.checked, card.data.plan.total], [1, 1]);
   const { runs } = card.data;
   assert.equal(runs.attempts, 2);
@@ -338,7 +347,7 @@ async function checkPdf(reports, page, output, name, included, excluded) {
   const info = readPdf('pdfinfo', ['-']);
   const meta = readPdf('pdfinfo', ['-meta', '-']);
   for (const text of included) assert.ok(plain.includes(text), text);
-  for (const text of [...excluded, marker, 'costUsd', 'runs.jsonl', '127.0.0.1', 'project-0', 'project-1']) {
+  for (const text of [...excluded, marker, privateNote, 'costUsd', 'runs.jsonl', '127.0.0.1', 'project-0', 'project-1']) {
     assert.ok(!(plain + info + meta + pdf.toString('latin1')).includes(text), 'PDF раскрыл ' + text);
   }
   if (output) writeFileSync(join(output, name + '.pdf'), pdf);

@@ -191,7 +191,8 @@ export function chatHistory(file) {
   }
 
   function search(query) {
-    for (const { id, text } of newest()) {
+    for (const { id, text, memoryCommand, privateReply } of newest()) {
+      if (memoryCommand || privateReply) continue;
       const match = text.toLowerCase().indexOf(query);
       if (match >= 0) return { messageId: id, snippet: text.slice(Math.max(0, match - 45), match + query.length + 75) };
     }
