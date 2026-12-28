@@ -1,0 +1,75 @@
+Mon Dec 28 18:58:23 UTC 2026
+280255f23b1df4ec86175174617d54e1ef7ecfdd
+v22.23.3
+git version 2.43.0
+TZ=UTC node --test --test-name-pattern='^restart before exit classification|^release marker remains|^rewriting the journal' test/git-stalls.test.mjs (targeted, TAP + progress reporter)
+2c16dcd6695db3a8c144d6b95a960dc5a0c3c12d044ea2b3abcb27312aef8df5  test/git-stalls.test.mjs
+d8714fdb12b0ecbda9e1e5a87c232dcc3b3f0619e8f4cb2cb0a70c21be942261  lib/dispatcher.mjs
+4c56e78356154ae6e84233e59b4112c4d4b87385c4154a901b91c7b6999413c9  lib/queue.mjs
+b846231c8bc73c6573cac3b171b9497e61db1055d61ad90935b97e78d76e599d  lib/worker-panel.mjs
+52ee66436a1f8bbfc13e8a735986fff170f8f46e73be2380267415a5a26fcca9  lib/worker-transfer.mjs
+542b30ddb2760edbcd6ec4b4fefb0e8abccd43d699da5d52e3532d0a53c97637  lib/worker-git.mjs
+6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  lib/git-delivery.mjs
+270359c3f6eb59eb80d32652c5d7ce047bd3f605c7f0da6eb8a4d9b3523fe389  lib/git-recovery.mjs
+667af8ffd5ab690eb066cc8e20b8717623e9f322289bf61b657bf6975b1fd2b4  README.md
+TAP version 13
+# Subtest: restart before exit classification keeps the journal and marks the run interrupted
+not ok 1 - restart before exit classification keeps the journal and marks the run interrupted
+  ---
+  duration_ms: 1717.571526
+  type: 'test'
+  location: '/var/tmp/autopilot/task-169aafa4-b19b-4ca6-97e4-bc5779d16225/test/git-stalls.test.mjs:213:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'pending'
+    - 'skipped'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'skipped'
+  actual: 'pending'
+  operator: 'strictEqual'
+  stack: |-
+    verify (file:///var/tmp/autopilot/task-169aafa4-b19b-4ca6-97e4-bc5779d16225/test/git-stalls.test.mjs:95:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-169aafa4-b19b-4ca6-97e4-bc5779d16225/test/git-stalls.test.mjs:220:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: release marker remains status-only even with a durable journal
+not ok 2 - release marker remains status-only even with a durable journal
+  ---
+  duration_ms: 1880.002912
+  type: 'test'
+  location: '/var/tmp/autopilot/task-169aafa4-b19b-4ca6-97e4-bc5779d16225/test/git-stalls.test.mjs:223:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/var/tmp/autopilot/169aafa4-b19b-4ca6-97e4-bc5779d16225-Task_1/ap-dispatch-L99UU9/state/workers/unfinished/8cce87cd-8ae3-4df8-9181-09300509dcfc.json'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    read (file:///var/tmp/autopilot/task-169aafa4-b19b-4ca6-97e4-bc5779d16225/test/fixtures/parallel.mjs:12:22)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-169aafa4-b19b-4ca6-97e4-bc5779d16225/test/git-stalls.test.mjs:234:27)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: rewriting the journal in an intermediate commit retains the checkout for review
+ok 3 - rewriting the journal in an intermediate commit retains the checkout for review
+  ---
+  duration_ms: 1353.713582
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 1
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5363.663282
+exit=1
+Mon Dec 28 18:58:29 UTC 2026

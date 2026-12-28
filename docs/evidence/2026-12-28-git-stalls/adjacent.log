@@ -1,0 +1,176 @@
+Mon Dec 28 19:05:05 UTC 2026
+280255f23b1df4ec86175174617d54e1ef7ecfdd
+v22.23.3
+git version 2.43.0
+TZ=UTC node --test --test-name-pattern='^panel recovery:|^timeout preserves uncommitted files|^daemon crash stops the verified writer|^restart during a displaced Git file|^release request during interrupted execution|^failed exit after release request|^71cdc39 single journal receipt|^closed inputs cannot reach the journal delivery|^private input blocked in|^resumed task keeps its checkpoint|^two consecutive partial commits|^review: development commit protects plan and journal' test/recovery-resume.test.mjs test/parallel-runner.test.mjs (targeted, TAP + progress reporter)
+5e79e49ffb19344ae60b6fc1f21ecd24c8e73d2ba037c5a1223abbcec348a310  test/git-stalls.test.mjs
+6d288ca5e4157a54e61a89490616b70ca83700c927e4986a5d696ff927e6f4b2  lib/dispatcher.mjs
+5d8757b3935139a40cfabff5ad788c1ef323276418c0b28c11de2f2935a99f59  lib/queue.mjs
+0ef146e29814a7724f61cc017eac99a8cfcad6cdefe93a80e5842e07af474ba0  lib/worker-panel.mjs
+39b0900886090ddabdd69b68b4ea5c961f326a6ea12176242a5773d44b4f6da3  lib/worker-transfer.mjs
+542b30ddb2760edbcd6ec4b4fefb0e8abccd43d699da5d52e3532d0a53c97637  lib/worker-git.mjs
+6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  lib/git-delivery.mjs
+270359c3f6eb59eb80d32652c5d7ce047bd3f605c7f0da6eb8a4d9b3523fe389  lib/git-recovery.mjs
+9c35483eb5ad309f5cfdbec6dbd45dad1f25f95d238ecc0c763486977e592113  README.md
+TAP version 13
+# Subtest: panel recovery: simultaneous completion and owner pause, first panel
+ok 1 - panel recovery: simultaneous completion and owner pause, first panel
+  ---
+  duration_ms: 4536.341111
+  type: 'test'
+  ...
+# Subtest: panel recovery: simultaneous completion and owner pause, first a
+ok 2 - panel recovery: simultaneous completion and owner pause, first a
+  ---
+  duration_ms: 5179.686014
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash before commit or transfer, no second assignment
+ok 3 - panel recovery: crash before commit or transfer, no second assignment
+  ---
+  duration_ms: 1932.662756
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash after commit or transfer, no second assignment
+ok 4 - panel recovery: crash after commit or transfer, no second assignment
+  ---
+  duration_ms: 2942.726128
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash sending commit or transfer, no second assignment
+ok 5 - panel recovery: crash sending commit or transfer, no second assignment
+  ---
+  duration_ms: 3514.1515
+  type: 'test'
+  ...
+# Subtest: panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+ok 6 - panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+  ---
+  duration_ms: 4444.329382
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, next task
+ok 7 - review: development commit protects plan and journal, next task
+  ---
+  duration_ms: 1114.85516
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, journal
+ok 8 - review: development commit protects plan and journal, journal
+  ---
+  duration_ms: 1144.731198
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, append
+ok 9 - review: development commit protects plan and journal, append
+  ---
+  duration_ms: 1858.38929
+  type: 'test'
+  ...
+# Subtest: two consecutive partial commits preserve owner bytes and release the repository
+ok 10 - two consecutive partial commits preserve owner bytes and release the repository
+  ---
+  duration_ms: 5605.566349
+  type: 'test'
+  ...
+# Subtest: two consecutive partial commits preserve owner bytes and release the repository with multiple hunks
+ok 11 - two consecutive partial commits preserve owner bytes and release the repository with multiple hunks
+  ---
+  duration_ms: 5644.304996
+  type: 'test'
+  ...
+# Subtest: timeout preserves uncommitted files, index and journal, restart continues once without a chat lock
+ok 12 - timeout preserves uncommitted files, index and journal, restart continues once without a chat lock
+  ---
+  duration_ms: 4987.341125
+  type: 'test'
+  ...
+# Subtest: 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+ok 13 - 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+  ---
+  duration_ms: 4044.357205
+  type: 'test'
+  ...
+# Subtest: release request during interrupted execution is status-only, never an automatic retry
+ok 14 - release request during interrupted execution is status-only, never an automatic retry
+  ---
+  duration_ms: 2378.470881
+  type: 'test'
+  ...
+# Subtest: closed inputs cannot reach the journal delivery, public progress or executor log
+ok 15 - closed inputs cannot reach the journal delivery, public progress or executor log
+  ---
+  duration_ms: 1367.132244
+  type: 'test'
+  ...
+# Subtest: daemon crash stops the verified writer and continues its registered checkout after restart
+ok 16 - daemon crash stops the verified writer and continues its registered checkout after restart
+  ---
+  duration_ms: 4272.930733
+  type: 'test'
+  ...
+# Subtest: restart during a displaced Git file restores the original and releases only the transaction lock
+ok 17 - restart during a displaced Git file restores the original and releases only the transaction lock
+  ---
+  duration_ms: 1912.570374
+  type: 'test'
+  ...
+# Subtest: private input blocked in commit message
+ok 18 - private input blocked in commit message
+  ---
+  duration_ms: 1512.235649
+  type: 'test'
+  ...
+# Subtest: private input blocked in filename
+ok 19 - private input blocked in filename
+  ---
+  duration_ms: 1442.126903
+  type: 'test'
+  ...
+# Subtest: private input blocked in filename without trailing newline
+ok 20 - private input blocked in filename without trailing newline
+  ---
+  duration_ms: 1390.699007
+  type: 'test'
+  ...
+# Subtest: private input blocked in question
+ok 21 - private input blocked in question
+  ---
+  duration_ms: 1072.557671
+  type: 'test'
+  ...
+# Subtest: private input blocked in question without trailing newline
+ok 22 - private input blocked in question without trailing newline
+  ---
+  duration_ms: 1188.548698
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on auth
+ok 23 - resumed task keeps its checkpoint and budget on auth
+  ---
+  duration_ms: 3285.142004
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on limit
+ok 24 - resumed task keeps its checkpoint and budget on limit
+  ---
+  duration_ms: 3311.257305
+  type: 'test'
+  ...
+# Subtest: failed exit after release request cannot reopen the task or erase the request
+ok 25 - failed exit after release request cannot reopen the task or erase the request
+  ---
+  duration_ms: 1730.972565
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 38383.404631
+exit=0
+Mon Dec 28 19:05:43 UTC 2026
