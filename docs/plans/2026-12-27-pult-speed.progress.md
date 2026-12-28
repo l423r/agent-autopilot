@@ -288,3 +288,91 @@ HEAD `0ac1bc1d650edfc930b6af3e71f7eefccaaca377`, SHA-256 `git diff HEAD -- lib w
 [Опись](../evidence/2026-12-27-pult-speed-task3/pass-inventory.log) · [пути запуска](../evidence/2026-12-27-pult-speed-task3/pass-units.log) · [репетиция](../evidence/2026-12-27-pult-speed-task3/pass-rehearse.log) · [инструкция](../operations/2026-12-27-pult-speed.md). Next `99b913b12a43bc33f2e7427e960fa8bd2193fa5a81baa8f9d4829ab13879be56`, HTML 2051efdf без изменений чата, сервер d126f433. Fallback `fdb264d80a51a2203888d11a4a3c2b9998961676eed9e4bd5c97379cb648ac73`, HTML ffd1a552, сервер 13db945c. Рабочая страница дерева 3db75899 содержит также изменения чата.
 
 Открытых вопросов по стенду нет. Старый Обзор на рабочем хосте ранее отвечал дольше пяти секунд, из-за чего проверка предшественника может остановить preflight. Тайм-аут не увеличивался. Менеджер служб на стенде имитировался. Явное разрешение на конкретный выпуск и смену запуска, состояние реальных служб и подключения, отсутствие конфликтов, резерв и проверка после установки остаются в Task 4. Передачу на установку, выкладку и перезапуски рабочих служб в Task 3 не выполняли.
+
+### Task 4 · Сверка перед передачей оператору · 28 декабря 2026
+
+Чистое изолированное дерево `eb56f7cff1e18406ad08457c7628072f83fad031`. Изменён только этот журнал. По [инструкции](../operations/2026-12-27-pult-speed.md#сверка-и-допуск-оператора) для постоянной установки пакета `99b913b1` с HTML `2051efdf` нужны разрешение владельца на конкретную версию, смену запуска и перезапуски веб-службы в согласованное окно. Вход в [Пульт](https://141-11-228-55.sslip.io/pult/) без авторизации вернул 401. В доступных материалах подтверждения и окна нет. [Прежний выпуск](../trio-result.md) касался временного подключения `ffd1a552`. Его разрешение не использовано.
+
+[Ревью](../evidence/2026-12-27-pult-speed-task3/resume-review.md) и [единый полный прогон](../evidence/2026-12-27-pult-speed-task3/full-resume.log) совпадают по составу с `39dcec39086460f7159c78785f1cdedc3fdced78`. Подтверждены SHA-256 декодированного TAP, код 0 и 2524/2524. [На стенде](../evidence/2026-12-27-pult-speed-task3/pass-speed.log) p95 прогретого Обзора для одного клиента составил 203,37 мс против [1519 мс](../evidence/2026-12-27-pult-speed-task3/pass-before.log). Это результаты Task 3.
+
+После проверки в `eb56f7c` изменились два входа [описи](../evidence/2026-12-27-pult-speed-task3/pass-inventory.log). В [web/server.mjs](../../web/server.mjs) и [lib/report-events.mjs](../../lib/report-events.mjs) появились импорты новых модулей, отсутствующих в пакете. [Установщик](../../scripts/pult-speed-release.mjs#L174) сверяет оба файла непосредственно с диска и при несовпадении отклоняет состав с `source-changed`. Переносить одобрение и полный прогон на этот HEAD нельзя. Для продолжения нужен в точности проверенный состав у оператора. При изменении состава необходимы повторная приёмка, независимое ревью и полный прогон по [правилам выпуска](../../README.md#проверки-перед-выпуском).
+
+Запрос оператору не передан. Допуск, применение, перезапуски и откат не запускались. Состояние рабочих служб, сессий, резерва и доступ после входа не подтверждены. Рабочие замеры и визуальная приёмка остаются открытыми.
+
+<details>
+<summary>Сверка файлов с описью и проверка публичного входа · полный вывод</summary>
+
+Из корня изоляции, Node.js без изменения среды. Первый код выхода внутри вывода относится к сохранённому TAP. Код выхода сверки означает завершение сравнения. Два расхождения блокируют выпуск.
+
+```bash
+node --input-type=module <<'JS'
+import { execFileSync } from 'node:child_process';
+import { readFileSync as read } from 'node:fs';
+import { createHash } from 'node:crypto';
+const git=(...args)=>execFileSync('git',args);
+const sha=data=>createHash('sha256').update(data).digest('hex');
+const dir='docs/evidence/2026-12-27-pult-speed-task3/';
+const prev='39dcec3';
+console.log(new Date().toISOString(),process.version,process.platform,process.arch);
+console.log('HEAD',git('rev-parse','HEAD').toString().trim(),'status --porcelain bytes',git('status','--porcelain').length);
+const inv=read(dir+'pass-inventory.log','utf8').split('\n');
+const log=read(dir+'full-resume.log','utf8').trimEnd().split('\n').map(s=>JSON.parse(s)).join('');
+console.log('full-resume decoded',Buffer.byteLength(log),sha(log));
+console.log(log.slice(log.lastIndexOf('1..2499')).trimEnd());
+for(const rev of [prev,'HEAD']){
+ console.log('git diff 8be3d02',rev,'-- lib web test scripts',sha(git('diff','8be3d02',rev,'--','lib','web','test','scripts')));
+ for(const p of ['web/index.html','web/server.mjs','web/reports.mjs','lib/report-events.mjs']){
+  const val=sha(rev==='HEAD'?read(p):git('show',rev+':'+p));
+  const pin=p==='web/index.html'?'3db7589922ef2b6dabf16fb08ce5a35192585c561ab436cd64a5b96f278062e9':inv.find(s=>s.endsWith(' '+p)).split(' ')[0];
+  console.log(p,val,val===pin?'MATCH':'MISMATCH');
+ }
+}
+console.log('package-lock',sha(read('package-lock.json')));
+console.log('installer',sha(read('scripts/pult-speed-release.mjs')));
+console.log('release inputs',git('diff','--name-only',prev,'HEAD','--','scripts','web/index.html','web/server.mjs','web/reports.mjs','lib/report-events.mjs','package.json','package-lock.json').toString().trim().split('\n').join(' '));
+JS
+```
+
+```text
+2026-12-28T01:15:04.590Z v22.23.3 linux x64
+HEAD eb56f7cff1e18406ad08457c7628072f83fad031 status --porcelain bytes 0
+full-resume decoded 630159 365d312812140eab8a1a99c7276429a0802b50971baee8707fcbfd3a740ef595
+1..2499
+# tests 2524
+# suites 0
+# pass 2524
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5679622.118966
+Mon Dec 28 00:33:02 UTC 2026
+exit=0
+git diff 8be3d02 39dcec3 -- lib web test scripts 54c1667d1a0ba7226203a2b3d2adf80806e4d7270842e817697ea1a114f94a6a
+web/index.html 3db7589922ef2b6dabf16fb08ce5a35192585c561ab436cd64a5b96f278062e9 MATCH
+web/server.mjs d126f43322e0a2a322014e92ba4041def989bb458f977a354c2d97af146a541e MATCH
+web/reports.mjs 495481bbe3de14fcc98747277885c61b3f0dda29a39ba4b38ddedbbed35debad MATCH
+lib/report-events.mjs d687c233473a57d73ac440781f303c195a72501a9ee23203ebc14e816b50e52f MATCH
+git diff 8be3d02 HEAD -- lib web test scripts fed99ef1bf50611e28dd4f7c4cf55b9473b717c2c9b80b0c2b1ccb416995b0c8
+web/index.html 3db7589922ef2b6dabf16fb08ce5a35192585c561ab436cd64a5b96f278062e9 MATCH
+web/server.mjs ad77da782b01c1f3dc9df6399fccf09229137cc627af232f2d35d49d0d935ba9 MISMATCH
+web/reports.mjs 495481bbe3de14fcc98747277885c61b3f0dda29a39ba4b38ddedbbed35debad MATCH
+lib/report-events.mjs 89bab3b674ca382605366c6b9912a466b5ea54f92174d35dacf2f36257c6b06b MISMATCH
+package-lock 78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6
+installer eba04f5488b68ad955c75bb2b9950ff1d3f68291f96f5d71540557cf64b34ffb
+release inputs lib/report-events.mjs web/server.mjs
+exit=0
+```
+
+```bash
+curl -q -sS --max-time 12 --output /dev/null --write-out 'HTTP %{response_code}\n' https://141-11-228-55.sslip.io/pult/
+```
+
+```text
+HTTP 401
+exit=0
+```
+
+</details>
+
+- 2026-12-28 01:15 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: владельцу подтвердить постоянную установку только проверенного пакета 99b913b1, смену запуска веб-службы и окно для её перезапусков с возможным кратким перерывом. Текущий состав расходится с описью в двух файлах.
