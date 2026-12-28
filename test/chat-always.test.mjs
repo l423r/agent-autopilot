@@ -241,3 +241,46 @@ test('в проекте без Git или до первого коммита д�
     assert.deepEqual(input.project, { name: project ? 'Бета' : 'Альфа' });
   }
 });
+
+test('прерванный вопрос после перезапуска остаётся в режиме обсуждения', async t => {
+  const f = await stand(t);
+  const { createChat } = await import('../web/chat.mjs');
+  const { historyLine } = await import('../web/chat-history.mjs');
+  const dir = join(f.root, 'interrupted');
+  mkdirSync(dir);
+  const row = { ...question, id: 'one', runId: 'stopped', role: 'user' };
+  writeFileSync(join(dir, 'history.jsonl'), historyLine(row) + '\n');
+  const history = () => createChat({ dir, cfg: f.cfg }).history();
+  const entries = history();
+  assert.equal(entries[1].role, 'error');
+  assert.equal(entries[1].runId, row.runId);
+  assert.equal(entries[1].mode, 'discussion');
+  assert.deepEqual(history(), entries);
+});
+
+test('отклонённый вопрос не передаётся повторно в истории следующего обсуждения', async t => {
+  const f = await stand(t, { respond: () => new Response(null, { status: 429 }) });
+  const scope = await f.create();
+  await f.api(route, { ...scope, ...question }, 202);
+  assert.equal((await f.idle(scope)).at(-1).role, 'error');
+  await f.api(route, { ...scope, ...question, requestId: 'next', text: 'Другой вопрос' }, 202);
+  await f.idle(scope);
+  assert.equal(f.requests.length, 2);
+  assert.equal(JSON.parse(f.requests[1].body.input).history, undefined);
+});
+
+test('после вопроса только со снимком модель видит предыдущий ответ без самого вложения', async t => {
+  const f = await stand(t);
+  const scope = await f.create();
+  const id = await f.upload(scope);
+  await f.api(route, { ...scope, ...question, text: '', images: [id] }, 202);
+  assert.equal((await f.idle(scope)).at(-1).role, 'assistant');
+  await f.api(route, { ...scope, ...question, requestId: 'follow', text: 'Почему?' }, 202);
+  await f.idle(scope);
+  const { input } = f.requests.at(-1).body;
+  assert.equal(typeof input, 'string');
+  assert.deepEqual(JSON.parse(input).history, [
+    { role: 'user', text: '[Изображение без подписи]' }, { role: 'assistant', text: 'Вижу снимок' },
+  ]);
+  assert.ok(!input.includes(id) && !input.includes(image.toString('base64')));
+});

@@ -416,7 +416,13 @@ async function openRoutes(cfg, dir, {
     checkVersion(chat, field('version'));
     if (body.answer) text = chat.answerText(body.answer);
     const runId = randomUUID();
-    await prepare(chat, { text, images, requestId, mode, memoryAuthor, questionAnswer: body.answer }, false, legacy)(runId);
+    const start = () => prepare(chat, { text, images, requestId, mode, memoryAuthor, questionAnswer: body.answer }, false, legacy)(runId);
+    // Publish the project reservation atomically with admission. Wait for
+    // any deferred acceptance only after releasing the dispatcher lock.
+    let acceptance;
+    if (mode === 'execute') withStateLock(cfg.stateDir, () => { acceptance = start(); });
+    else acceptance = start();
+    await acceptance;
     accepted(runId);
   }
 
@@ -459,6 +465,7 @@ async function openRoutes(cfg, dir, {
 
   function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, window, questionAnswer }) {
     const { runId } = run;
+    const writer = run.mode === 'execute' && (queued || run.locks);
     const emit = event => {
       if (event.type === 'delta') run.text += event.text;
       broadcast(chat, { runId, ...event });
@@ -471,10 +478,10 @@ async function openRoutes(cfg, dir, {
       });
       run.stop = chat.stop;
     } else {
-      if (queued) setChatWriter(cfg.stateDir, runId, run.locks ?? { all: true });
+      if (writer) setChatWriter(cfg.stateDir, runId, run.locks ?? { all: true });
       try { done = chat.start(text, emit, { id: runId, requestId, extra, images, questionAnswer, memoryAuthor }); }
       catch (error) {
-        if (queued) setChatWriter(cfg.stateDir, runId);
+        if (writer) setChatWriter(cfg.stateDir, runId);
         throw error;
       }
     }
@@ -488,12 +495,12 @@ async function openRoutes(cfg, dir, {
     done.catch(() => broadcast(chat, { type: 'error', runId, text: 'Не удалось сохранить ответ' })).finally(() => {
       active.delete(chat.chatId);
       broadcast(chat, { type: 'busy', busy: false, runId, canSteer: false, text: '' });
-      if (queued) {
+      if (queued || writer) {
         withStateLock(cfg.stateDir, () => {
-          if (run.mode === 'execute') setChatWriter(cfg.stateDir, runId);
-          store.queue.finish(runId);
+          if (writer) setChatWriter(cfg.stateDir, runId);
+          if (queued) store.queue.finish(runId);
         });
-        notify(chat);
+        if (queued) notify(chat);
       }
     }).catch(() => console.error('Не удалось подтвердить результат сообщения'));
     return done.accepted;

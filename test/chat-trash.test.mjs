@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import { caddy } from './fixtures/caddy.mjs';
+import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
 import { startServer } from '../web/server.mjs';
 import { migrateChats, openChatStore, rollbackChats } from '../web/chat.mjs';
 import { recordClaudeUsage } from '../lib/worker-quotas.mjs';
@@ -113,13 +113,28 @@ test('migration, legacy reset on desktop, cancellation, then restore on a separa
 });
 
 test('clear hides history, files, memory source and handles, restore preserves both conversations', async t => {
-  const { api, getBase, history, path, create, trash, restart, remove, store, clock } = await fixture(t);
+  const { api, getBase, history, path, create, trash, restart, remove, store, clock, root, cfg } = await fixture(t);
+  const origin = await caddyOrigin();
+  const proxySocket = join(root, 'owner.sock');
+  cfg.systemCurator = { owner: 'owner', proxySocket, proxyOrigin: origin };
+  await restart();
+  const { authorization } = await caddy(t, { root, origin, env: { AUTOPILOT_OWNER_SOCKET: proxySocket },
+    upstream: readFileSync(new URL('../web/system-curator.caddy', import.meta.url), 'utf8') });
+  async function memory(scope, body, status = 200) {
+    const response = await fetch(origin + '/pult' + url('memory', scope), {
+      method: body ? 'POST' : 'GET', headers: { authorization, origin, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, status);
+    return response.json();
+  }
   const a = await create();
   const id = randomUUID() + '.png';
   writeFileSync(path(a, 'uploads', id), 'one');
   writeFileSync(path(a, 'history.jsonl'), JSON.stringify({ role: 'assistant', text: 'Исходник', images: [id] }));
-  const db = () => api('memory', project(a));
-  const { card } = await api('memory', a, { action: 'create', type: 'decision', text: 'Отдельное решение', topic: 'Фото',
+  await api('memory', project(a), undefined, 401);
+  const db = () => memory(project(a));
+  const { card } = await memory(a, { action: 'create', type: 'decision', text: 'Отдельное решение', topic: 'Фото',
     source: { kind: 'message', chatId: a.chatId, messageId: 'legacy-1' }, version: (await db()).version });
   assert.ok(card.sourceState.available);
   const handle = store().open(a.projectId, a.chatId);
@@ -130,7 +145,8 @@ test('clear hides history, files, memory source and handles, restore preserves b
   writeFileSync(path(next, 'history.jsonl'), '{"role":"assistant","text":"Новое"}');
   assert.throws(() => handle.history(), /Unknown/);
   await restart();
-  for (const [route, data] of [['events'], ['history'], ['memory'], ['chat', { text: 'Чужое' }], ['upload', {}],
+  await memory(a, undefined, 404);
+  for (const [route, data] of [['events'], ['history'], ['chat', { text: 'Чужое' }], ['upload', {}],
     ['reset', {}], ['stop', {}], ['chats/clear', { confirm: true, version: old.version }]]) await api(route, a, data, 404);
   assert.equal((await db()).cards[0].sourceState.available, false);
   for (const scope of [a, next]) {

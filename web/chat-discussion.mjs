@@ -103,13 +103,17 @@ export function discussionWindow(chat) {
   const messages = [];
   let size = 0;
   let end = 0;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const row = rows[i];
-    if (row.mode !== 'discussion' || !['assistant', 'user'].includes(row.role)) continue;
-    const text = row.role === 'assistant' ? row.text.slice(row.text.indexOf('\n\n') + 2) : row.text;
-    if (!text || sensitive(text)) continue;
-    size += text.length;
-    messages.unshift({ role: row.role, text, index: i });
+  for (let i = 1; i < rows.length; i++) {
+    const question = rows[i - 1], reply = rows[i];
+    if (question.mode !== 'discussion' || reply.mode !== 'discussion' ||
+        question.role !== 'user' || reply.role !== 'assistant' ||
+        !question.runId || question.runId !== reply.runId) continue;
+    const header = reply.text.indexOf('\n\n');
+    const text = header < 0 ? reply.text : reply.text.slice(header + 2);
+    const prompt = question.text || (question.images?.length ? '[Изображение без подписи]' : '');
+    if (!prompt || sensitive(prompt) || !text || sensitive(text)) continue;
+    size += prompt.length + text.length;
+    messages.push({ role: 'user', text: prompt, index: i - 1 }, { role: 'assistant', text, index: i });
   }
   if (rows.length > 24 || size > 16000) {
     const last = messages.findLast(row => row.role === 'user');

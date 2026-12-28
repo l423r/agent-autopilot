@@ -700,7 +700,7 @@
   .chat-short #chat-context .run-action { max-width: 40vw; }
   .chat-short #chat-context:has(.run-failure[hidden]) .run-action { grid-column: 1 / -1; max-width: none; }
   .chat-short #chat-context :is(.run-failure, .run-freshness, .run-counts, .run-actions) { grid-column: 1 / -1; }
-  .chat-short #chat-main:has(.run-summary) { overflow-y: auto; }
+  .chat-short #chat-main:has(.run-summary, #chat-mode-notice:not(:empty)) { overflow-y: auto; }
   /* Leave room for the preview, retry and remove controls on the same row. */
   .chat-short #chat-main:has(.run-summary) #pending { flex-basis: 156px; }
   .chat-short #chat-main:has(.run-summary) .thumb:not(.failed) { width: 110px; padding-right: 28px; }
@@ -1452,10 +1452,10 @@
   #composer:has(#discuss-btn:not([hidden])) #chat-mode { order: 3; }
   #composer:has(#send-btn:not(.hidden)) #chat-mode:has(#discuss-btn:not([hidden])) { flex-basis: auto; }
   #composer:has(#discuss-btn:not([hidden])) #chat-mode-notice { font-size: 13px; color: var(--muted); }
-  #composer:has(#discuss-btn:not([hidden])) #send-btn {
+  #composer:has(#chat-mode:not([hidden])) #send-btn[aria-label="Отправить"] {
     order: 4; font-size: 14px; padding-inline: 9px; background: var(--panel2); color: var(--text); border-color: var(--control-line);
   }
-  #composer:not(:has(#discuss-btn:not([hidden]))) #send-btn[aria-label="Отправить"] { min-width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  #composer:has(#chat-mode[hidden]) #send-btn[aria-label="Отправить"] { min-width: 44px; height: 44px; padding: 0; border-radius: 50%;
     font-size: 21px; line-height: 1; color: var(--ink); background: var(--accent); border: 4px solid var(--box); }
   #send-btn[aria-label="Отправить"]:disabled { opacity: .8; }
   .chat-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
@@ -1538,7 +1538,7 @@
     }
     #composer:has(#send-btn:not(.hidden)) #discuss-btn span { display: none; }
     #composer #discuss-btn { flex: 1; }
-    #composer:has(#discuss-btn:not([hidden])) #input { min-width: 180px; }
+    #composer:has(#chat-mode:not([hidden])):has(#send-btn:not(.hidden)[aria-label="Отправить"]) #input { min-width: 180px; }
     #composer:has(#chat-mode:not([hidden])) #input:focus-visible { outline-offset: -2px; padding-inline: 7px; }
     #composer .attach::after { content: none; }
     #composer .attach { padding: 0; }
@@ -3889,7 +3889,7 @@ function messageBubble(entry) {
       const draft = stateFor(scope);
       if (draft.sending || draft.queueRequest || draft.value || draft.attachments.length)
         return chatNotice('Сначала освободите черновик. Вопрос сохранён в истории.', true);
-      restoreQueueDraft(scope, { text: question.text, images: question.images ?? [] }, true);
+      restoreQueueDraft(scope, { mode: 'discussion', text: question.text, images: question.images ?? [] }, true);
       saveDraft(scope);
       chatNotice('Вопрос возвращён. Проверьте его перед отправкой.');
     }));
@@ -4155,6 +4155,7 @@ function stateFor(scope) {
     topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
       edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: saved.version ?? 0,
       runRequest: saved.runRequest, queueRequest: saved.queueRequest, queueCancel: saved.queueCancel, recovered: saved.recovered ?? [],
+      enterMode: saved.enterMode ?? (saved.value || saved.images?.length ? saved.request?.mode : undefined),
       questionDrafts: readSession('questions:' + key, {}),
       attachments: (saved.images ?? []).map(image => savedAttachment(scope, image)) });
   }
@@ -4173,7 +4174,13 @@ function saveDraft(scope = selected) {
     if (displayedChat && currentTab === 'chat' && !workspace.matches('.view-topics, .view-project'))
       draft.top = scroller.scrollTop;
   }
-  writeSession(keyOf(scope), { value: draft.value, start: draft.start, end: draft.end, top: draft.top,
+  // A later reply in another tab must not change what Enter does with a draft.
+  if (!draft.value && !draft.attachments.length) delete draft.enterMode;
+  else if (showing(scope) && displayedChat && !draft.enterMode) {
+    if (displayedChat.run || renderedEntries.at(-1)?.mode === 'discussion') draft.enterMode = 'discussion';
+    else if (!busy) draft.enterMode = 'execute';
+  }
+  writeSession(keyOf(scope), { enterMode: draft.enterMode, value: draft.value, start: draft.start, end: draft.end, top: draft.top,
     edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest, version: draft.version,
     runRequest: draft.runRequest, queueRequest: draft.queueRequest, queueCancel: draft.queueCancel, recovered: draft.recovered,
     images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
@@ -5392,7 +5399,7 @@ function updateSend() {
   $('send-btn').disabled = Boolean(blocked || reason || !hasContent);
   const checking = Boolean(draft?.queueRequest);
   const canDiscuss = Boolean(!journal && displayedChat && !busy && !checking && admission?.discussion === null);
-  $('send-btn').textContent = journal ? sendLabel : canDiscuss ? 'Отправить поручение' : '↑';
+  $('send-btn').textContent = journal ? sendLabel : canDiscuss || admission?.discussion ? 'Отправить поручение' : '↑';
   $('discuss-btn').hidden = !canDiscuss;
   $('discuss-btn').disabled = Boolean(blocked || !hasContent);
   $('queue-btn').hidden = checking || !(reason && displayedChat && admission?.canQueue);
@@ -5414,7 +5421,7 @@ function updateSend() {
     $('chat-mode-notice').dataset.notice = modeNotice;
     $('chat-mode-notice').replaceChildren(...notices.map(text => el('span', '', text)));
   }
-  $('chat-mode').hidden = !displayedChat || !(journal || reason || checking || canDiscuss);
+  $('chat-mode').hidden = !displayedChat || !(journal || modeNotice || canDiscuss);
   $('steer-btn').disabled = !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
   $('stop-btn').disabled = !runId;
   const notice = draft?.steerNotice;
@@ -5492,6 +5499,7 @@ async function addImage(file, scope) {
   const a = makeAttachment(scope, { id: null, name: file.name, url: URL.createObjectURL(file), state: 'loading' });
   const files = stateFor(scope).attachments;
   files.push(a);
+  saveDraft(scope);
   pendingBox.append(a.node);
   await uploadImage(scope, files, a, file);
 }
@@ -5667,7 +5675,8 @@ async function sendMessage(mode = displayedChat?.run ? 'discussion' : 'execute')
   if ((!text && !images.length) || sent.some(a => a.state !== 'ready') || draft.sending) return;
   const signature = JSON.stringify(mode === 'execute' ? [text, images] : [mode, text, images]);
   const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();
-  draft.request = { id: requestId, signature, mode };
+  draft.enterMode = mode;
+  draft.request = { id: requestId, signature };
   draft.sending = true;
   saveDraft(scope);
   updateSend();
@@ -5800,6 +5809,7 @@ async function submitQueue(retry = false) {
     const text = draft.value.trim();
     const signature = JSON.stringify([text, images]);
     const requestId = draft.request?.signature === signature ? draft.request.id : newRequestId();
+    draft.enterMode = 'execute';
     draft.queueRequest = { value: draft.value, draftVersion: draft.version, body: {
       ...pair(scope), version: displayedChat.version, requestId, mode: 'execute', text, images,
     } };
@@ -5836,17 +5846,15 @@ async function submitQueue(retry = false) {
 $('queue-btn').addEventListener('click', () => submitQueue());
 $('queue-retry').addEventListener('click', () => submitQueue(true));
 
-function queueDraftImages(draft, row) {
-  return row.images.filter(id => !draft.attachments.some(item => item.id === id));
-}
-
 function canRestoreQueueDraft(draft, row) {
-  return (!row.text || !draft.value) && draft.attachments.length + queueDraftImages(draft, row).length <= MAX_IMAGES;
+  return !draft.sending && !draft.queueRequest && !draft.value && !draft.attachments.length && row.images.length <= MAX_IMAGES;
 }
 
 function restoreQueueDraft(scope, row, focus = false) {
   const draft = stateFor(scope);
   if (!canRestoreQueueDraft(draft, row)) return false;
+  delete draft.request;
+  draft.enterMode = row.mode;
   if (row.text) {
     draft.value = row.text;
     draft.start = draft.end = row.text.length;
@@ -5858,7 +5866,7 @@ function restoreQueueDraft(scope, row, focus = false) {
       input.setSelectionRange(draft.start, draft.end);
     }
   }
-  for (const id of queueDraftImages(draft, row)) {
+  for (const id of row.images) {
     const image = savedAttachment(scope, { id });
     draft.attachments.push(image);
     if (showing(scope)) pendingBox.append(image.node);
@@ -5886,7 +5894,7 @@ async function cancelQueue(scope, row) {
   if (!current(scope) || !displayedChat) return;
   const draft = stateFor(scope);
   if (draft.cancelling || (draft.queueCancel && draft.queueCancel.queueId !== row.queueId)) return;
-  draft.queueCancel = { queueId: row.queueId, requestId: row.requestId, text: row.text, images: row.images };
+  draft.queueCancel = { queueId: row.queueId, requestId: row.requestId, mode: row.mode, text: row.text, images: row.images };
   draft.cancelling = true;
   chatNotice('');
   saveDraft(scope);
@@ -6080,9 +6088,12 @@ input.addEventListener('keydown', ev => {
   if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || composing || ev.keyCode === 229) return;
   ev.preventDefault();
   if (ev.repeat) return;
-  if (busy) sendSteer();
-  else if (displayedChat && !displayedChat.run &&
-    (stateFor(selected).request?.mode ?? renderedEntries.at(-1)?.mode) === 'discussion') {
+  const draft = selected && stateFor(selected);
+  const mode = draft?.enterMode;
+  if (busy && mode) {
+    chatNotice('Действие сейчас недоступно. Дождитесь ответа. Сообщение осталось в черновике.', true);
+  } else if (busy) sendSteer();
+  else if (displayedChat && !displayedChat.run && (mode ?? renderedEntries.at(-1)?.mode) === 'discussion') {
     if (!$('discuss-btn').hidden) $('discuss-btn').click();
     else chatNotice('Обсуждение недоступно. Вопрос остался в черновике.', true);
   } else $('composer').requestSubmit();

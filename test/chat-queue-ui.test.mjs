@@ -14,7 +14,7 @@ const sample = new PNG({ width: 48, height: 48 });
 sample.data.fill(Buffer.from([40, 135, 174, 255]));
 const image = PNG.sync.write(sample);
 
-async function setup(t, { capacity = { slots: 2 }, scenario = 'gate', busy = true, rejectFirst = false } = {}) {
+async function setup(t, { capacity = { slots: 2 }, scenario = 'gate', busy = true, rejectFirst = false, hold } = {}) {
   let stateDir;
   const w = await workspace(t, scenario, async (cfg, options) => {
     stateDir = cfg.stateDir;
@@ -26,6 +26,7 @@ async function setup(t, { capacity = { slots: 2 }, scenario = 'gate', busy = tru
       ...options, chatCapacity: () => capacity, queueIntervalMs: 200,
       chatRetention: { now: () => Date.parse('2026-12-23T03:00:00Z') },
       discussion: { apiKey: 'fixture', model: 'fixture', fetch: async () => {
+        if (hold) await hold;
         if (rejectFirst) {
           rejectFirst = false;
           return new Response(null, { status: 429 });
@@ -50,6 +51,40 @@ async function screenshot(page, name) {
   if (process.env.CHAT_QUEUE_SCREENSHOTS)
     await page.screenshot({ path: join(process.env.CHAT_QUEUE_SCREENSHOTS, name + '.png') });
 }
+
+test('при двух обсуждениях на телефоне видны причина, способ повтора и подпись поручения', { timeout: 25000 }, async t => {
+  let release;
+  const hold = new Promise(resolve => { release = resolve; });
+  const w = await setup(t, { busy: false, hold });
+  const reason = 'Уже идут два обсуждения. Повторите вопрос после одного из ответов.';
+  let page;
+  try {
+    for (const address of [w.other, w.common]) {
+      const response = await w.post('chat/discussion', {
+        ...address, mode: 'discussion', text: 'Вопрос', requestId: address.chatId,
+      });
+      assert.equal(response.status, 202);
+    }
+    assert.equal((await w.get('chat/queue', w.scope)).admission.execute, null);
+    page = await w.tab(w.scope, { mobile: true });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await input(page).fill('Сколько осталось?');
+    await available(page, reason).waitFor({ state: 'attached' });
+    assert.ok(await available(page, reason).isVisible());
+    assert.equal(await button(page, 'Отправить').innerText(), 'Отправить поручение');
+    assert.equal(await button(page, 'Обсудить без изменений').isVisible(), false);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await screenshot(page, '360-unavailable');
+  } finally {
+    release();
+  }
+  await resume(page);
+  await button(page, 'Обсудить без изменений').waitFor();
+  assert.equal(await input(page).inputValue(), 'Сколько осталось?');
+  await button(page, 'Обсудить без изменений').tap();
+  await history(page, 'Сколько осталось?').waitFor();
+  assert.equal(w.posts.some(r => hasPath(r, 'chat')), false);
+});
 
 test('на телефоне во время работы проекта можно создать тему, сфокусировать ввод и обсудить проект', { timeout: 25000 }, async t => {
   const w = await setup(t);
@@ -273,4 +308,150 @@ test('свободная тема и Общий позволяют обсуди�
     assert.equal(w.posts.at(-1).postDataJSON().mode, 'discussion');
     assert.equal(w.posts.some(r => hasPath(r, 'chat') || hasPath(r, 'chat/queue')), false);
   }
+});
+
+test('Enter оставляет восстановленный вопрос в обсуждении после поручения и перезагрузки', async t => {
+  const w = await setup(t, { busy: false, scenario: 'normal', rejectFirst: true });
+  const page = await w.tab(w.scope);
+  await input(page).fill('Проверь вопрос');
+  await button(page, 'Обсудить без изменений').click();
+  await history(page, /лимит модели/).waitFor();
+  await input(page).fill('Выполни поручение');
+  await button(page, 'Отправить').click();
+  await history(page, 'ответ').waitFor();
+  await button(page, 'Вернуть вопрос в черновик').click();
+  await page.reload();
+  await button(page, 'Обсудить без изменений').waitFor();
+  assert.equal(await input(page).inputValue(), 'Проверь вопрос');
+  const sent = page.waitForRequest(r => hasPath(r, 'chat') || hasPath(r, 'chat/discussion'));
+  await input(page).press('Enter');
+  assert.equal(new URL((await sent).url()).pathname, '/pult/api/chat/discussion');
+  await history(page, 'Тестовое обсуждение').waitFor();
+  assert.equal(w.calls('turn/start').length, 1);
+});
+
+test('Enter не передаёт возвращённый вопрос активному исполнителю', async t => {
+  const w = await setup(t, { busy: false, rejectFirst: true });
+  const page = await w.tab(w.scope);
+  await input(page).fill('Только вопрос');
+  await button(page, 'Обсудить без изменений').click();
+  await history(page, /лимит модели/).waitFor();
+  await w.start(page, w.scope);
+  w.release();
+  await button(page, 'Вернуть вопрос в черновик').click();
+  await input(page).press('Enter');
+  await page.waitForFunction(() => document.querySelector('#chat-notice').textContent.includes('недоступно')
+    || document.querySelector('#input').value === '');
+  assert.equal(w.posts.filter(r => hasPath(r, 'chat/steer')).length, 0);
+  assert.equal(await input(page).inputValue(), 'Только вопрос');
+});
+
+test('Enter сохраняет режим отменённого поручения после обсуждения', async t => {
+  const capacity = { slots: 0 };
+  const w = await setup(t, { busy: false, capacity, scenario: 'normal' });
+  const page = await w.tab(w.scope);
+  await input(page).fill('Просто вопрос');
+  await button(page, 'Обсудить без изменений').click();
+  await history(page, 'Тестовое обсуждение').waitFor();
+  await input(page).fill('Выполни поручение');
+  await button(page, 'В очередь').click();
+  await button(page, 'Отменить ожидание').click();
+  await queued(page, 'Выполни поручение').waitFor({ state: 'hidden' });
+  capacity.slots = 2;
+  await page.reload();
+  await button(page, 'Обсудить без изменений').waitFor();
+  await button(page, 'Отправить').waitFor();
+  assert.equal(await input(page).inputValue(), 'Выполни поручение');
+  const sent = page.waitForRequest(r => hasPath(r, 'chat') || hasPath(r, 'chat/discussion'));
+  await input(page).press('Enter');
+  assert.equal(new URL((await sent).url()).pathname, '/pult/api/chat');
+  await history(page, 'ответ').waitFor();
+  assert.equal(w.calls('turn/start').length, 1);
+});
+
+test('Enter сохраняет начатое обсуждение после поручения из другой вкладки', async t => {
+  const w = await setup(t, { busy: false, scenario: 'normal' });
+  const a = await w.tab(w.scope);
+  await input(a).fill('Первый вопрос');
+  await button(a, 'Обсудить без изменений').click();
+  await history(a, 'Тестовое обсуждение').waitFor();
+  await input(a).fill('Продолжение вопроса');
+  const b = await w.tab(w.scope);
+  await input(b).fill('Поручение из другой вкладки');
+  await button(b, 'Отправить').click();
+  await history(a, 'ответ').waitFor();
+  await a.reload();
+  await button(a, 'Обсудить без изменений').waitFor();
+  assert.equal(await input(a).inputValue(), 'Продолжение вопроса');
+  const sent = a.waitForRequest(r => hasPath(r, 'chat') || hasPath(r, 'chat/discussion'));
+  await input(a).press('Enter');
+  assert.equal(new URL((await sent).url()).pathname, '/pult/api/chat/discussion');
+  await history(a, 'Тестовое обсуждение').nth(1).waitFor();
+  assert.equal(w.calls('turn/start').length, 1);
+});
+
+test('Enter после очистки черновика не наследует режим отклонённого поручения', async t => {
+  const w = await setup(t, { busy: false, scenario: 'normal' });
+  const page = await w.tab(w.scope);
+  await input(page).fill('Вопрос');
+  await button(page, 'Обсудить без изменений').click();
+  await history(page, 'Тестовое обсуждение').waitFor();
+  await page.route('**/api/chat', route => route.fulfill({ status: 409, json: { error: 'Отказ стенда' } }), { times: 1 });
+  await input(page).fill('Поручение');
+  await button(page, 'Отправить').click();
+  await page.locator('#chat-notice').getByText('Отказ стенда').waitFor();
+  await input(page).fill('');
+  await input(page).fill('Другой вопрос');
+  await button(page, 'Обсудить без изменений').waitFor();
+  const sent = page.waitForRequest(r => hasPath(r, 'chat') || hasPath(r, 'chat/discussion'));
+  await input(page).press('Enter');
+  assert.equal(new URL((await sent).url()).pathname, '/pult/api/chat/discussion');
+  await history(page, 'Тестовое обсуждение').nth(1).waitFor();
+  assert.equal(w.calls('turn/start').length, 0);
+});
+
+test('Enter не превращает начатое обсуждение в уточнение поручения из другой вкладки', async t => {
+  const w = await setup(t, { busy: false });
+  const a = await w.tab(w.scope);
+  await input(a).fill('Первый вопрос');
+  await button(a, 'Обсудить без изменений').click();
+  await history(a, 'Тестовое обсуждение').waitFor();
+  await input(a).fill('Продолжение вопроса');
+  const b = await w.tab(w.scope);
+  await w.start(b, w.scope);
+  await button(a, 'Уточнить').waitFor();
+  w.release();
+  await input(a).press('Enter');
+  await a.waitForFunction(() => document.querySelector('#chat-notice').textContent.includes('недоступно')
+    || document.querySelector('#input').value === '');
+  assert.equal(w.posts.filter(r => hasPath(r, 'chat/steer')).length, 0);
+  assert.equal(await input(a).inputValue(), 'Продолжение вопроса');
+});
+
+test('Enter после отказа очереди не отправляет поручение в обсуждение', async t => {
+  const capacity = { slots: 0 };
+  const w = await setup(t, { busy: false, scenario: 'normal', capacity });
+  const page = await w.tab(w.scope);
+  await input(page).fill('Вопрос');
+  await button(page, 'Обсудить без изменений').click();
+  await history(page, 'Тестовое обсуждение').waitFor();
+  await page.route('**/api/chat/queue', route => route.fulfill({ status: 429, json: { error: 'Очередь заполнена' } }));
+  await input(page).fill('Поручение');
+  await button(page, 'В очередь').click();
+  await page.locator('#chat-notice').getByText('Очередь заполнена').waitFor();
+  await input(page).press('Enter');
+  await page.waitForFunction(() => !document.querySelector('#discuss-btn').disabled ||
+    document.querySelector('#input').value === '');
+  assert.equal(w.posts.filter(r => hasPath(r, 'chat/discussion')).length, 1);
+  assert.equal(queuePosts(w).length, 1);
+  assert.equal(await input(page).inputValue(), 'Поручение');
+  capacity.slots = 2;
+  await page.reload();
+  await button(page, 'Обсудить без изменений').waitFor();
+  await button(page, 'Отправить').waitFor();
+  const sent = page.waitForRequest(r => hasPath(r, 'chat') || hasPath(r, 'chat/discussion'));
+  await input(page).press('Enter');
+  assert.equal(new URL((await sent).url()).pathname, '/pult/api/chat');
+  await history(page, 'ответ').waitFor();
+  assert.equal(w.calls('turn/start').length, 1);
 });

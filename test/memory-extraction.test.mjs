@@ -486,3 +486,19 @@ test('discussion proposals and facts have the same source version in the panel a
   const note = saved.backup().automatic.notes[0];
   assert.equal(note.sources[0].version, digest(JSON.stringify(chat.message('q0'))));
 });
+
+test('отклонённое уточнение при отборе памяти не прерывает обсуждение', async t => {
+  const f = setup(t, 3);
+  for (const entry of f.entries) entry.mode = 'discussion';
+  f.seed();
+  const chat = f.open();
+  const pending = chat.discuss('Продолжаем', () => {}, { id: 'answer', memoryAuthor: f.author,
+    window: { departing: f.entries.slice(0, 2), through: 'a0' }, answer: async () => 'Ответ' });
+  assert.ok(pending.accepted);
+  const attempt = chat.clarify('answer', 'Уточнение', 'extra', () => {});
+  const [delivery, result] = await Promise.allSettled([attempt, pending]);
+  assert.equal(delivery.value?.status, 'not_sent');
+  assert.equal(chat.history().some(row => row.kind === 'steer'), false);
+  assert.equal(result.status, 'fulfilled');
+  assert.deepEqual(chat.history().slice(-2).map(row => row.text), ['Продолжаем', 'Ответ']);
+});

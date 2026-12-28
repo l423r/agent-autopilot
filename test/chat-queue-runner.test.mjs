@@ -432,3 +432,18 @@ test('одна очередь объединяет ожидания до и по
   const { entries } = await f.history(f.a);
   assert.deepEqual(entries.filter(e => e.role === 'user').map(e => e.text), ['active', 'before', 'after']);
 });
+
+test('прямое поручение проекта резервирует запись до завершения и допускает независимое назначение', async t => {
+  const f = await panel(t);
+  const [a, b] = f.state().queue;
+  assert.equal(f.pick().target.planId, a);
+  f.put('hold-model');
+  try {
+    await f.api('chat', f.message(f.a, 'hold'), 202);
+    await until(() => f.calls().length, 'Нет вызова модели');
+    assert.equal(f.pick().target.planId, b);
+    assert.throws(() => f.assign(a), /no longer next/);
+    assert.deepEqual(f.runs(), []);
+  } finally { f.release('model'); }
+  await until(() => f.pick().target?.planId === a, 'Ресурс не освобождён');
+});

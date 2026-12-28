@@ -354,7 +354,8 @@ function fileChat({
         return { previous: saved };
       }
       if (answer) text = answerText(answer, expectedRun);
-      if (discussion && expectedRun === runId) return { previous: { status: 'not_sent', reason: 'STEER_UNAVAILABLE' } };
+      if ((discussion || analyzing) && expectedRun === runId)
+        return { previous: { status: 'not_sent', reason: 'STEER_UNAVAILABLE' } };
       if (expectedRun !== runId || !running || stopped || channel?.ended()) {
         const draft = { status: 'not_sent', reason: 'ENDED', text };
         // No visible user turn or replayable command after the turn closed.
@@ -362,7 +363,8 @@ function fileChat({
         return { previous: draft };
       }
       return { entry: append('user', text, {
-        kind: 'steer', memoryAuthor, ...(answer && { answer }), sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
+        kind: 'steer', ...(memoryAuthor && { memoryAuthor }), ...(answer && { answer }),
+        sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
       }) };
     });
     if (previous) return pendingSteers.get(previous.id) ?? previous;
@@ -407,7 +409,7 @@ function fileChat({
       if (entry.status === 'queued') delivery(entry, 'not_sent', 'ENDED');
     }
     rmSync(pidFile, { force: true });
-    append('error', INTERRUPTED, { unconfirmed: true });
+    append('error', INTERRUPTED, { unconfirmed: true, ...(last.mode === 'discussion' && { mode: 'discussion' }) });
   }
 
   // A weak record blocks maintenance while the panel is alive. It cannot

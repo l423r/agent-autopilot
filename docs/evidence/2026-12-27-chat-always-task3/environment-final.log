@@ -1,0 +1,176 @@
+--- go-final ---
+set -u
+export D=$TMPDIR
+for i in {1..90}; do test -e "$D/operator-ready" && break; sleep 1; done
+(cd "$D" && sha256sum -c deps.sha256) || exit 2
+test -f "$D/operator-ready" && test ! -s "$D/operator-ready" && test ! -L "$D/operator-ready" && test "$(stat -c %a "$D/operator-ready")" = 600 || exit 3
+test "$AUTOPILOT_TEST_PROGRESS_DIR" = "$D" || exit 4
+test ! -e "$D/$1.out" || exit 5
+export key=$1
+file="$D/$1.out"
+shift
+umask 077
+mkdir "$D/data-$key" || exit 6
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash "$D/inside-final" "$@" > "$file" 2>&1
+rc=$?
+date -u >> "$file"
+echo exit=$rc >> "$file"
+tail -10 "$file" |cut -c1-160
+exit "$rc"
+--- inside-final ---
+set -eu
+umask 022
+mount --make-rprivate /
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+mount -t overlay overlay -o ro,lowerdir="$D/x11/usr:/usr" /usr
+exec 8<"$PWD"
+exec 9<"$D"
+mount --bind "$D/data-$key" /var/tmp
+mkdir -p "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+exec 8<&-
+cd -P "$PWD"
+mkdir -m 700 "$D"
+mount --no-canonicalize --bind /proc/self/fd/9 "$D"
+exec 9<&-
+for x in panel-base nightly-base combined-base; do
+ mount --bind "$D/$x" "$D/$x"
+ mount -o remount,bind,ro "$D/$x"
+done
+cp -a "$D/panel-base" /var/tmp/panel-base
+install -m 600 "$D/panel-base.json" /var/tmp/panel-base.json
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /tmp
+mkdir -m 700 /tmp/home
+env -i CHAT_ALWAYS_SCREENSHOTS=docs/evidence/2026-12-27-chat-always-task3/final HOME=/tmp/home TMPDIR=/var/tmp TZ=UTC GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file LANG=C.UTF-8 LC_ALL=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin \
+ PANEL_BASE_TEST=1 PANEL_BASE_DIR="$D/panel-base" NIGHTLY_BASE_DIR="$D/nightly-base" RUN_CHAT_BASE_DIR="$D/nightly-base" WORKER_HISTORY_BASE_DIR="$D/nightly-base" RESULT_ACCEPTANCE_BASE_DIR="$D/nightly-base" COMBINED_BASE_DIR="$D/combined-base" \
+ D="$D" AUTOPILOT_TEST_PROGRESS_DIR="$AUTOPILOT_TEST_PROGRESS_DIR" AUTOPILOT_TEST_PROGRESS_REPORTER="$AUTOPILOT_TEST_PROGRESS_REPORTER" AUTOPILOT_RUN_ID="$AUTOPILOT_RUN_ID" \
+ setsid -w taskset -c 0-1 xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp -noreset' bash "$D/do" "$@"
+--- regress-final ---
+set -eu
+D=$TMPDIR
+check() {
+ local name=$1
+ shift
+ echo "Beginning $name"
+ bash "$D/go" "$name" targeted "$@"
+}
+check final-channel test/chat-always.test.mjs test/chat-discussion.test.mjs test/chat-scope.test.mjs
+check final-access test/chat-queue-api.test.mjs test/chat-queue-runner.test.mjs test/chat-steer-api.test.mjs test/control-access.test.mjs
+check final-memory test/memory-extraction.test.mjs test/chat-branch.test.mjs test/chat-continue.test.mjs
+check final-queue-ui test/chat-queue-ui.test.mjs
+check final-run1 test/chat-always-e2e.test.mjs
+check final-run2 test/chat-always-e2e.test.mjs
+bash "$D/go-final" final-run3 targeted test/chat-always-e2e.test.mjs
+check final-regression test/chat-queue-e2e.test.mjs test/chat-steer-e2e.test.mjs test/trio-chat.test.mjs
+check final-voice --test-name-pattern='^(диктовка, версии, последовательные вставки и явная отправка · (1440|390)|телефон, диктовка и переключение проектов во время уточнения|клавиатура, две вкладки, порядок и черновик при позднем подтверждении)$' test/chat-voice-ui.test.mjs test/chat-steer-ui.test.mjs
+check final-journal test/run-chat.test.mjs test/run-chat-e2e.test.mjs test/run-chat-actions.test.mjs
+--- draft-selected ---
+pattern=$(python3 - "$TMPDIR" <<'PY'
+import re,sys,pathlib
+d=pathlib.Path(sys.argv[1])
+names={n for f in ('draft-red','draft-busy-red') for n in re.findall('^not ok [0-9]+ - (.+)$',(d/(f+'.out')).read_text(),re.M)}
+assert len(names)==3
+print('^('+'|'.join(map(re.escape,sorted(names)))+')$')
+PY
+)
+setsid -w bash "$TMPDIR/go" "$1" targeted --test-name-pattern="$pattern" test/chat-queue-ui.test.mjs
+--- verify-final.py ---
+from pathlib import Path
+from collections import Counter
+import json, re, hashlib, subprocess, sys
+d=Path(__file__).parent
+e=Path('docs/evidence')
+def git(*args):
+ return subprocess.check_output(['git',*args])
+def sha(b):return hashlib.sha256(b).hexdigest()
+def names(data):return Counter(re.findall('^ *ok [0-9]+ - (.+)$',data,re.M))
+def old(name):
+ data=(e/name).read_text()
+ if data.startswith('"'): data=''.join(map(json.loads,data.splitlines()))
+ return names(data)
+baseline=old('2026-12-27-pult-speed-task3/full-resume.log')
+conditional=old('2026-12-25-panel-only-task2/legacy.log')
+assert baseline.total()==2524 and conditional.total()==11 and conditional<=baseline
+def additions(start,files):
+ diff=git('diff',start,'--',files).decode()
+ lines=[s for s in diff.splitlines() if re.search(r'^[+-].*\btest\(',s)]
+ out=Counter()
+ for line in lines:
+  direct=re.match(r"^\+test\('([^']+)',",line)
+  if direct:out[direct[1]]+=1
+  elif line.startswith("+for (const mode of ['merge', 'squash']) test('target branch waits for a verified ' + mode,"):
+   out.update(['target branch waits for a verified '+mode for mode in ['merge','squash']])
+  elif line.startswith("+for (const changed of [false, true]) test('manual review binds the original final step, changed=' + changed,"):
+   out.update(['manual review binds the original final step, changed='+a for a in ('false','true')])
+  else:raise ValueError(line)
+ return out
+added=additions('39dcec3','test')
+expected=baseline+added
+assert not added & baseline
+current=additions('HEAD','test')
+assert current<=added
+print('2524 historical tests, including',conditional.total(),'conditional, plus',added.total(),'new tests, including',current.total(),'review regressions. Expected',expected.total())
+diff=sha(git('diff','HEAD','--','lib','web','test','scripts'))
+print('HEAD',git('rev-parse','HEAD').decode().strip(),'diff lib web test scripts',diff)
+path1='2026-12-27-chat-always-task1/'
+path2='2026-12-27-chat-always-task2/retry/'
+need={'channel':old(path1+'channel.log')+additions('HEAD','test/chat-always.test.mjs'),
+ 'access':old(path1+'access.log')+additions('HEAD','test/chat-queue-runner.test.mjs'),
+ 'queue-ui':old(path2+'queue-ui.log')+additions('HEAD','test/chat-queue-ui.test.mjs'),
+ 'memory':old(path1+'topics.log')+additions('39dcec3','test/memory-extraction.test.mjs'),
+ 'journal':old(path1+'journal.log'),'voice':old(path2+'voice.log'),'regression':old(path2+'regression.log'),
+ 'green':current,'full':expected}
+for i in range(1,4):need['run'+str(i)]=old(path2+'run3.log')
+def inputs(data):return re.findall('^(?:[a-f0-9]{64}  .+|.+ verified [a-f0-9]{64}|Linux, .+|PANEL_BASE_TEST=1,.+)$',data,re.M)
+need['draft-green']=Counter(n for n in current if n.startswith(('Enter сохраняет начатое','Enter после очистки','Enter не превращает')))
+need.update({'final-'+k:v for k,v in need.items()})
+reference=None
+for key in sys.argv[1:]:
+ data=(d/(key+'.out')).read_text()
+ actual=names(data)
+ print(key,'executed',actual.total(),'required',need[key].total(),sha(data.encode()))
+ if reference is None:reference=inputs(data)
+ assert reference==inputs(data)
+ assert diff+'  -' in reference
+ assert len(re.findall(' verified [0-9a-f]{64}',data))==7
+ assert data.endswith('exit=0\n') and data.count('\nTAP version 13\n')==1
+ assert not re.search('^ *not ok ',data,re.M)
+ assert re.findall('^# (?:tests|pass|fail|cancelled|skipped|todo) (\\d+)$',data,re.M)==[str(actual.total())]*2+['0']*4
+ assert actual.total()>0 and actual==need[key],(key,need[key]-actual,actual-need[key])
+ assert actual<=expected
+ if key.startswith(('run','final-run')):
+  observed=re.findall(r'^# Имитация · (.+) · HTTP 202 (\d+) мс · первый видимый текст (\d+) мс$',data,re.M)
+  assert len(observed)==3 and data.count('ввод, кнопки и положение вопроса проверены')==8
+  print('  ms',observed)
+ if key=='full':
+  for kind,group in [('conditional',conditional),('new',added)]:
+   for name in group:print(kind,actual[name],name)
+ print(key,'exact names and multiplicities, exit 0, no failures, cancellations, skips or todo')
+--- artifacts-final.py ---
+from pathlib import Path
+import re, json, struct, hashlib
+e=Path('docs/evidence/2026-12-27-chat-always-task3')
+p=Path('docs/plans/2026-12-27-chat-always.progress.md')
+links=re.findall(r'\]\(([^)#]+)',p.read_text())
+assert all((p.parent/link).exists() for link in links),[link for link in links if not (p.parent/link).exists()]
+print(len(links),'journal links resolve')
+assert p.stat().st_size<=4194304
+for f in sorted(e.rglob("*")):
+ if f.is_dir():continue
+ b=f.read_bytes()
+ assert not f.stat().st_mode & 0o111 and not f.is_symlink()
+ if f.suffix=='.png':
+  w=int(f.name.split('-')[0])
+  assert b.startswith(b'\x89PNG\r\n\x1a\n') and len(b)<=4194304
+  assert struct.unpack('>II',b[16:24])==(w,{360:800,390:844,1440:900,1912:924}[w])
+ else:
+  assert len(b)<=1048576 and b'\x00' not in b
+  b.decode('utf8')
+  if b.startswith(b'"'):
+   raw=''.join(map(json.loads,b.decode().splitlines())).encode()
+   assert (Path(__file__).parent/(f.stem+'.out')).read_bytes()==raw
+ print(hashlib.sha256(b).hexdigest(),len(b),f.relative_to(e))
+assert len(list(e.rglob('*.png')))==32
