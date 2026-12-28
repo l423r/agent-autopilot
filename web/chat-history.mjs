@@ -1,4 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { decodeDiscussion } from '../lib/memory-sources.mjs';
 import { digest } from '../lib/memory-store.mjs';
 
 export function questionGroup({ projectId, chatId }, runId, { itemId, start, end, questions }) {
@@ -63,11 +64,7 @@ export function chatHistory(file) {
           if (withQuestions) yield entry.questionDraft ?? entry;
           continue;
         }
-        if (entry?.mode === 'discussion' && entry.role === 'error' &&
-            ['user', 'assistant', 'error'].includes(entry.discussionRole)) {
-          entry.role = entry.discussionRole;
-          delete entry.discussionRole;
-        }
+        decodeDiscussion(entry);
         if (entry?.steerId) {
           if (!deliveries.has(entry.steerId)) deliveries.set(entry.steerId, entry);
           continue;
@@ -136,6 +133,21 @@ export function chatHistory(file) {
     return entries.reverse();
   }
 
+  // Only the last 24 rows can enter the new discussion window. Across
+  // a long gap of executor turns, retain at most one previous window of
+  // discussion rows as well. Never materialize the entire JSONL.
+  function discussionRows() {
+    const rows = [];
+    let through;
+    for (const row of newest()) {
+      if (row.id === through) break;
+      if (row.mode === 'discussion' && row.role === 'user') through ??= row.discussionThrough;
+      if (rows.length < 25 || row.mode === 'discussion') rows.push(row);
+      if (rows.length === 50) break;
+    }
+    return { rows: rows.reverse(), through };
+  }
+
   function page(before, topic) {
     const entries = [];
     let more = false;
@@ -193,7 +205,7 @@ export function chatHistory(file) {
     }
   }
 
-  return { history, page, search, steers, questions };
+  return { history, page, search, steers, questions, discussionRows };
 }
 
 export function chatVersion(chat, latest = chat.latest()) {

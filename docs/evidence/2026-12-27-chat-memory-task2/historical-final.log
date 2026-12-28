@@ -1,0 +1,42 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no application build
+103301f7b333caf470136fcd523a0ae9dc3edb68968ff08c515db68836a8afc4  test/memory-extraction.test.mjs
+e5baccc212683a51f42f81b085e08309509c26d4fc75ca415ade9bef2dd78010  web/chat-memory.mjs
+20c563cf203b22605284a193ee55ee029ba3e427ab48b916946db68e5470d32b  lib/memory-sources.mjs
+5fa24f57d5d284ef6578ed94f711f5bcaea9587b6e3267c39bc6935fd90e5a87  scripts/chat-queue-release.mjs
+be5fbcaea1fa8ff80145de514981c09cddefc406c0cf2bae6e32b18960f5c502  test/fixtures/pult-speed-stand.mjs
+cd98b56e8bd6200e563ae49d0ead48efc84fc39621525f0b4ddfa44cc67a8050  web/chat-compaction.mjs
+e9cbc73b30b6dd44144021b5556df815fcb091974048548cb00065e2bd1f286a  web/chat-discussion.mjs
+af513e2c3cbf6921b189582141df99d3e041a2c66c5093a4ceef4bb1d5275de2  web/chat-history.mjs
+6a78953a215199ea4b087e7017a53d8c49ab9489bbbf7b8480390443dee8c885  web/chat-routes.mjs
+29cbb98639c5a1bc01e2a3b53456854c15966eb0a01960e424794a81a31e9ae8  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/historical-final.report" --test-name-pattern='^(Возврат после перезапуска из резерва|Отзыв допуска при сверке процессов|Два пространства)' test/pult-speed-release.test.mjs
+TAP version 13
+# Subtest: Возврат после перезапуска из резерва до снятия подключения сохраняет чаты
+ok 1 - Возврат после перезапуска из резерва до снятия подключения сохраняет чаты
+  ---
+  duration_ms: 17451.825404
+  type: 'test'
+  ...
+# Subtest: Отзыв допуска при сверке процессов перед перезапуском оставляет только резерв
+ok 2 - Отзыв допуска при сверке процессов перед перезапуском оставляет только резерв
+  ---
+  duration_ms: 17867.133597
+  type: 'test'
+  ...
+# Subtest: Два пространства, подмены, холодный запуск, доступ, активная задача и возврат ffd1a552
+ok 3 - Два пространства, подмены, холодный запуск, доступ, активная задача и возврат ffd1a552
+  ---
+  duration_ms: 24186.574378
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 59714.753312
+exit 0

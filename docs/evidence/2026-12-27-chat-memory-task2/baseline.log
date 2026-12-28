@@ -1,0 +1,37 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/baseline.report" --test-name-pattern='^(local summary links|failed atomic write rejects|owner socket guards|owner export before)' test/chat-compaction.test.mjs test/memory-api.test.mjs
+TAP version 13
+# Subtest: local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+ok 1 - local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+  ---
+  duration_ms: 739.406937
+  type: 'test'
+  ...
+# Subtest: failed atomic write rejects before accepting the draft, retry starts fresh only once
+ok 2 - failed atomic write rejects before accepting the draft, retry starts fresh only once
+  ---
+  duration_ms: 1591.465532
+  type: 'test'
+  ...
+# Subtest: owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+ok 3 - owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+  ---
+  duration_ms: 5396.237447
+  type: 'test'
+  ...
+# Subtest: owner export before and after automatic storage restores both versions and rejects substitutions
+ok 4 - owner export before and after automatic storage restores both versions and rejects substitutions
+  ---
+  duration_ms: 4473.064091
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10428.962363
+exit 0

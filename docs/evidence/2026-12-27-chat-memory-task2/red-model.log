@@ -1,0 +1,76 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+a1cfe4c5850e19fb54246c65e0f5ed26603979b26f4232420015b116ffc40ec5  test/memory-extraction.test.mjs
+7c99222ec1b19cf04b6dee2e131a6f3bdf5dc88e05c173e46654b2bdc23b3d20  web/chat-memory.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+f2baffdb1eba5a095ee7a45b084d55c3fd728b660734b3f812bea801febf8bd7  web/chat-discussion.mjs
+b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296  web/chat-queue.mjs
+39119d206811c2f0917690b71a0266f21a90aec7569e63d912bfa20c79b9639b  web/chat-routes.mjs
+78466670a7a7681458c7c40de59167c506b7d9109f0f2bac07a6c87e57fb7dd3  web/chat.mjs
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-model.report" --test-name-pattern='^(structured selection|zero,|deadline aborts|recheck source)' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: structured selection has no tools, metadata or responses from other modes
+ok 1 - structured selection has no tools, metadata or responses from other modes
+  ---
+  duration_ms: 362.273509
+  type: 'test'
+  ...
+# Subtest: zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+ok 2 - zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+  ---
+  duration_ms: 2799.100261
+  type: 'test'
+  ...
+# Subtest: deadline aborts a stuck provider even if the transport ignores cancellation
+not ok 3 - deadline aborts a stuck provider even if the transport ignores cancellation
+  ---
+  duration_ms: 704.218541
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:239:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok(signal.aborted)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:249:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: recheck source and owner after model I/O and continue with no automatic note
+not ok 4 - recheck source and owner after model I/O and continue with no automatic note
+  ---
+  duration_ms: 131.500478
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:255:1'
+  failureType: 'testCodeFailure'
+  error: 'Переписка изменилась. Проверьте черновик.'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:511:33
+    file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:148:16
+    file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:135:16
+    file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:53:14
+    file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:45:14
+    withStateLock (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/lib/state-files.mjs:22:20)
+    access (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:42:12)
+    inProject (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:50:12)
+    inTopic (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:130:14)
+    guard (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/web/chat.mjs:145:31)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4517.001155
+exit 1

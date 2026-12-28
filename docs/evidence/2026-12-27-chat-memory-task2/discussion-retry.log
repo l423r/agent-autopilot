@@ -1,0 +1,49 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+de535dc650b81203dad5e3e52caa6380940caa172e4c5b2715d2a9102bb96582  test/memory-extraction.test.mjs
+7c99222ec1b19cf04b6dee2e131a6f3bdf5dc88e05c173e46654b2bdc23b3d20  web/chat-memory.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+f2baffdb1eba5a095ee7a45b084d55c3fd728b660734b3f812bea801febf8bd7  web/chat-discussion.mjs
+b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296  web/chat-queue.mjs
+39119d206811c2f0917690b71a0266f21a90aec7569e63d912bfa20c79b9639b  web/chat-routes.mjs
+78466670a7a7681458c7c40de59167c506b7d9109f0f2bac07a6c87e57fb7dd3  web/chat.mjs
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/discussion-retry.report" --test-name-pattern='^discussion ' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: discussion trims complete turns in batches, authenticates the author and works with zero slots
+not ok 1 - discussion trims complete turns in batches, authenticates the author and works with zero slots
+  ---
+  duration_ms: 4065.760869
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:157:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:175:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: discussion character boundary excludes the whole old exchange and keeps executor messages private
+ok 2 - discussion character boundary excludes the whole old exchange and keeps executor messages private
+  ---
+  duration_ms: 3869.225612
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8390.958064
+exit 1

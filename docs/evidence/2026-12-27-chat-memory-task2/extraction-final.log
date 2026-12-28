@@ -1,0 +1,211 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no application build
+MEMORY_REVIEW_SCREEN=/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/docs/evidence/2026-12-27-chat-memory-task2/conflict-390.png
+103301f7b333caf470136fcd523a0ae9dc3edb68968ff08c515db68836a8afc4  test/memory-extraction.test.mjs
+e5baccc212683a51f42f81b085e08309509c26d4fc75ca415ade9bef2dd78010  web/chat-memory.mjs
+20c563cf203b22605284a193ee55ee029ba3e427ab48b916946db68e5470d32b  lib/memory-sources.mjs
+5fa24f57d5d284ef6578ed94f711f5bcaea9587b6e3267c39bc6935fd90e5a87  scripts/chat-queue-release.mjs
+be5fbcaea1fa8ff80145de514981c09cddefc406c0cf2bae6e32b18960f5c502  test/fixtures/pult-speed-stand.mjs
+cd98b56e8bd6200e563ae49d0ead48efc84fc39621525f0b4ddfa44cc67a8050  web/chat-compaction.mjs
+e9cbc73b30b6dd44144021b5556df815fcb091974048548cb00065e2bd1f286a  web/chat-discussion.mjs
+af513e2c3cbf6921b189582141df99d3e041a2c66c5093a4ceef4bb1d5275de2  web/chat-history.mjs
+6a78953a215199ea4b087e7017a53d8c49ab9489bbbf7b8480390443dee8c885  web/chat-routes.mjs
+29cbb98639c5a1bc01e2a3b53456854c15966eb0a01960e424794a81a31e9ae8  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/extraction-final.report" test/chat-compaction.test.mjs test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: 1200 original messages page backwards by stable ID, including across byte boundaries
+ok 1 - 1200 original messages page backwards by stable ID, including across byte boundaries
+  ---
+  duration_ms: 930.477205
+  type: 'test'
+  ...
+# Subtest: local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+ok 2 - local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+  ---
+  duration_ms: 667.450962
+  type: 'test'
+  ...
+# Subtest: failed atomic write rejects before accepting the draft, retry starts fresh only once
+ok 3 - failed atomic write rejects before accepting the draft, retry starts fresh only once
+  ---
+  duration_ms: 828.772439
+  type: 'test'
+  ...
+# Subtest: revoked decision and assistant echoes stay out of both summary and tail across restart
+ok 4 - revoked decision and assistant echoes stay out of both summary and tail across restart
+  ---
+  duration_ms: 1036.275997
+  type: 'test'
+  ...
+# Subtest: unsafe summary path cannot expose data or replace a file
+ok 5 - unsafe summary path cannot expose data or replace a file
+  ---
+  duration_ms: 95.009855
+  type: 'test'
+  ...
+# Subtest: current memory permits the complete exchange in the tail, revocation invalidates it
+ok 6 - current memory permits the complete exchange in the tail, revocation invalidates it
+  ---
+  duration_ms: 556.813839
+  type: 'test'
+  ...
+# Subtest: restart between summary publication and new run never resumes the old prefix
+ok 7 - restart between summary publication and new run never resumes the old prefix
+  ---
+  duration_ms: 486.655918
+  type: 'test'
+  ...
+# Subtest: damaged summary blocks unsafe replay but original messages remain readable via API
+ok 8 - damaged summary blocks unsafe replay but original messages remain readable via API
+  ---
+  duration_ms: 342.34592
+  type: 'test'
+  ...
+# Subtest: page reads do not load the full file or materialize all older messages
+ok 9 - page reads do not load the full file or materialize all older messages
+  ---
+  duration_ms: 292.042603
+  type: 'test'
+  ...
+# Subtest: the prompt and full last turn must fit the usable window before accepting the next draft
+ok 10 - the prompt and full last turn must fit the usable window before accepting the next draft
+  ---
+  duration_ms: 253.826421
+  type: 'test'
+  ...
+# Subtest: accepted prefix only, before summary and outside locks, advances across restart
+ok 11 - accepted prefix only, before summary and outside locks, advances across restart
+  ---
+  duration_ms: 856.316557
+  type: 'test'
+  ...
+# Subtest: argument limit retries the boundary without analyzing retained turns or a rejected draft
+ok 12 - argument limit retries the boundary without analyzing retained turns or a rejected draft
+  ---
+  duration_ms: 491.03838
+  type: 'test'
+  ...
+# Subtest: only new complete exchanges in a branch and continuation can be extracted
+ok 13 - only new complete exchanges in a branch and continuation can be extracted
+  ---
+  duration_ms: 1364.074176
+  type: 'test'
+  ...
+# Subtest: restart after a failed summary publication never re-extracts a saved source
+ok 14 - restart after a failed summary publication never re-extracts a saved source
+  ---
+  duration_ms: 391.027705
+  type: 'test'
+  ...
+# Subtest: discussion trims complete turns in batches, authenticates the author and works with zero slots
+ok 15 - discussion trims complete turns in batches, authenticates the author and works with zero slots
+  ---
+  duration_ms: 4530.450191
+  type: 'test'
+  ...
+# Subtest: discussion character boundary excludes the whole old exchange and keeps executor messages private
+ok 16 - discussion character boundary excludes the whole old exchange and keeps executor messages private
+  ---
+  duration_ms: 3689.588763
+  type: 'test'
+  ...
+# Subtest: structured selection has no tools, metadata or responses from other modes
+ok 17 - structured selection has no tools, metadata or responses from other modes
+  ---
+  duration_ms: 249.375796
+  type: 'test'
+  ...
+# Subtest: zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+ok 18 - zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+  ---
+  duration_ms: 3101.620915
+  type: 'test'
+  ...
+# Subtest: deadline aborts a stuck provider even if the transport ignores cancellation
+ok 19 - deadline aborts a stuck provider even if the transport ignores cancellation
+  ---
+  duration_ms: 453.326938
+  type: 'test'
+  ...
+# Subtest: recheck source and owner after model I/O and continue with no automatic note
+ok 20 - recheck source and owner after model I/O and continue with no automatic note
+  ---
+  duration_ms: 839.682272
+  type: 'test'
+  ...
+# Subtest: facts, corrections, tested solutions and preferences use exact owner wording and server scope
+ok 21 - facts, corrections, tested solutions and preferences use exact owner wording and server scope
+  ---
+  duration_ms: 367.376933
+  type: 'test'
+  ...
+# Subtest: reject secrets, third parties, status, commands, injections and guesses before transmission
+ok 22 - reject secrets, third parties, status, commands, injections and guesses before transmission
+  ---
+  duration_ms: 310.760192
+  type: 'test'
+  ...
+# Subtest: general chat accepts only unambiguous owner-wide preferences, no inferred project
+ok 23 - general chat accepts only unambiguous owner-wide preferences, no inferred project
+  ---
+  duration_ms: 222.991934
+  type: 'test'
+  ...
+# Subtest: conflicting evidence is a proposal, both source links visible only to the owner
+ok 24 - conflicting evidence is a proposal, both source links visible only to the owner
+  ---
+  duration_ms: 6224.129599
+  type: 'test'
+  ...
+# Subtest: discussion publishes its cursor only after the selection is durable, then sends once
+ok 25 - discussion publishes its cursor only after the selection is durable, then sends once
+  ---
+  duration_ms: 221.294568
+  type: 'test'
+  ...
+# Subtest: memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+ok 26 - memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+  ---
+  duration_ms: 419.378175
+  type: 'test'
+  ...
+# Subtest: explicit decisions, unsafe commands and temporary observations cannot become facts
+ok 27 - explicit decisions, unsafe commands and temporary observations cannot become facts
+  ---
+  duration_ms: 282.869193
+  type: 'test'
+  ...
+# Subtest: trusted queue admission preserves the original owner without changing the historical queue format
+ok 28 - trusted queue admission preserves the original owner without changing the historical queue format
+  ---
+  duration_ms: 6391.865949
+  type: 'test'
+  ...
+# Subtest: mixed-mode discussion keeps the newest fitting turn and never scans a whole long transcript into memory
+ok 29 - mixed-mode discussion keeps the newest fitting turn and never scans a whole long transcript into memory
+  ---
+  duration_ms: 129.251615
+  type: 'test'
+  ...
+# Subtest: a later empty selection cannot hide a pending conflict from its owner
+ok 30 - a later empty selection cannot hide a pending conflict from its owner
+  ---
+  duration_ms: 664.014335
+  type: 'test'
+  ...
+# Subtest: discussion proposals and facts have the same source version in the panel and worker
+ok 31 - discussion proposals and facts have the same source version in the panel and worker
+  ---
+  duration_ms: 270.828816
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32889.168406
+exit 0

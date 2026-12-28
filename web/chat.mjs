@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync,
   readSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { extraction } from './chat-memory.mjs';
 import { memoryContext } from '../lib/memory-context.mjs';
 import { sensitive } from '../lib/memory-sources.mjs';
 import { digest } from '../lib/memory-store.mjs';
@@ -242,7 +243,7 @@ export function createChat(options) {
 }
 
 function fileChat({
-  codexRpcTimeoutMs,
+  codexRpcTimeoutMs, memoryProvider,
   cfg, dir, topic, now = Date.now, projectDir = '/root', claudeBin = process.env.AUTOPILOT_CLAUDE ?? 'claude',
   codexBin = process.env.AUTOPILOT_CODEX ?? 'codex', promptFile = PROMPT_FILE, accountEnv = () => ({}), killGraceMs = KILL_GRACE_MS, kill = process.kill.bind(process),
 }, guard) {
@@ -251,13 +252,13 @@ function fileChat({
   const engine = codex ? 'Codex' : 'Claude';
   const sessionFile = join(dir, codex ? 'codex-session.json' : 'session.json');
   const pidFile = join(dir, 'child.pid');
-  let transport, discussion;
+  let transport, discussion, analyzing;
   let child = null;
   let running = false;
   let stopped = false;
   let killTimer = null;
 
-  const { history, page, steers, questions } = chatHistory(historyFile);
+  const { history, page, steers, questions, discussionRows } = chatHistory(historyFile);
   function readSession(previous, summary) {
     try {
       const saved = JSON.parse(readFileSync(sessionFile, 'utf8'));
@@ -342,7 +343,7 @@ function fileChat({
 
   // Capture this turn's channel before waiting. A queued request must never
   // follow the mutable transport reference into another answer.
-  function clarify(expectedRun, text, requestId, notify, answer) {
+  function clarify(expectedRun, text, requestId, notify, answer, memoryAuthor) {
     const channel = transport;
     const before = steerTail;
     const { previous, entry } = guard(() => {
@@ -361,7 +362,7 @@ function fileChat({
         return { previous: draft };
       }
       return { entry: append('user', text, {
-        kind: 'steer', ...(answer && { answer }), sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
+        kind: 'steer', memoryAuthor, ...(answer && { answer }), sequence: ++sequence, requestId, status: before ? 'queued' : 'pending',
       }) };
     });
     if (previous) return pendingSteers.get(previous.id) ?? previous;
@@ -409,20 +410,71 @@ function fileChat({
     append('error', INTERRUPTED, { unconfirmed: true });
   }
 
+  // A weak record blocks maintenance while the panel is alive. It cannot
+  // authorize orphan recovery to signal the server.
+  function reserve() {
+    writeFileSync(pidFile, process.pid + ' unknown ' + processIdentity(process.pid).startTime, { mode: 0o600 });
+  }
+
+  function analyze(entries, author, mode) {
+    return extraction({ cfg, topic, dir, entries, author, mode, provider: memoryProvider,
+      message: id => history(1, undefined, id)[0] });
+  }
+
+  // Never publish the cursor or acknowledge a draft before the selection.
+  // Reserve only this topic across I/O and revalidate under the original
+  // lock order. The queue observes busy while HTTP awaits acceptance.
+  function defer(analysis, launch, check) {
+    const previous = history(1)[0]?.id;
+    reserve();
+    running = true;
+    analyzing = new AbortController();
+    const { signal } = analyzing;
+    let pending;
+    const accepted = Promise.resolve().then(() => analysis.analyze(signal)).then(result =>
+      withStateLock(cfg.stateDir, () => guard(() => {
+        if (signal.aborted || history(1)[0]?.id !== previous)
+          throw Object.assign(new Error('Переписка изменилась. Проверьте черновик.'), { status: 409 });
+        check?.();
+        analysis.save(result);
+        pending = launch();
+      }))).finally(() => {
+        analyzing = null;
+        if (!pending) {
+          running = false;
+          rmSync(pidFile, { force: true });
+        }
+      });
+    return Object.assign(accepted.then(() => pending), { accepted });
+  }
+
   // Kept outside start/answer so neither a saved session, a compaction,
   // steering nor a CLI compatibility retry can turn this into a write.
-  function discuss(text, emit, { id, requestId, answer, evidence, images = [] }) {
+  function discuss(text, emit, { id, requestId, answer, evidence, images = [], window, memoryAuthor }) {
     if (running) throw new Error('busy');
+    let done;
     guard(() => {
       requireIdle(dir);
       runId = id;
-      // In-process request. A weak record blocks maintenance while the
-      // panel is alive but cannot authorize orphan recovery to signal it.
-      writeFileSync(pidFile, process.pid + ' unknown ' + processIdentity(process.pid).startTime, { mode: 0o600 });
-      try { append('user', text, { mode: 'discussion', requestId, ...(images.length && { images }) }); }
+      const launch = () => {
+        append('user', text, { mode: 'discussion', memoryAuthor, discussionThrough: window?.through,
+          requestId, ...(images.length && { images }) });
+        running = true;
+        return respond(emit, answer, evidence, images);
+      };
+      const analysis = !evidence && window && analyze(window.departing, memoryAuthor, 'discussion');
+      if (analysis) {
+        done = defer(analysis, launch);
+        return;
+      }
+      reserve();
+      try { done = launch(); }
       catch (error) { rmSync(pidFile, { force: true }); throw error; }
     });
-    running = true;
+    return done;
+  }
+
+  function respond(emit, answer, evidence, images) {
     discussion = new AbortController();
     const { signal } = discussion;
     let reason = 'Не удалось получить ответ без изменений.';
@@ -445,9 +497,9 @@ function fileChat({
   }
 
   // `extra` goes to the planner after the text but not into history; `images` (upload ids) go into history.
-  function start(text, onEvent, { extra, images, requestId, questionAnswer, id = randomUUID() } = {}) {
+  function start(text, onEvent, { extra, images, requestId, questionAnswer, memoryAuthor, id = randomUUID() } = {}) {
     if (running) throw new Error('busy');
-    let pending;
+    let done;
     // Serialize the synchronous start through PID publication with migration and rollback.
     const begin = () => guard(() => {
       requireIdle(dir);
@@ -478,18 +530,26 @@ function fileChat({
         promptError = err;
       }
       const context = promptError ? { promptError } : prepareContext({ dir, sessionId, summary, meter: current, history: all, memoryKey: memory.key,
-        systemPrompt, input: [memory.prompt, text, extra].filter(Boolean).join('\n\n'), now });
+        systemPrompt, input: [memory.prompt, text, extra].filter(Boolean).join('\n\n'), now,
+        beforeSummary: entries => analyze(entries, memoryAuthor, 'execute') });
       const measuredWindow = saved?.modelKey === modelKey() ? saved.usage?.windowTokens : null;
-      question = append('user', text, { ...(questionAnswer && { answer: questionAnswer }), ...(images?.length && { images }), ...(requestId && { requestId }),
-        ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) });
-      running = true;
-      stopped = false;
-      pending = answer(text, onEvent, extra, images, { ...context, key, memory, systemPrompt, measuredWindow, env, profile });
+      function launch(prepared) {
+        question = append('user', text, { memoryAuthor, ...(questionAnswer && { answer: questionAnswer }), ...(images?.length && { images }), ...(requestId && { requestId }),
+          ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) });
+        running = true;
+        stopped = false;
+        return answer(text, onEvent, extra, images, { ...prepared, key, memory, systemPrompt, measuredWindow, env, profile })
+          .finally(() => { running = false; });
+      }
+      done = context.analysis ? defer(context.analysis, () => launch(context.finish()), () => {
+        if (readSummary(dir)?.version !== summary?.version || memoryContext(cfg, project, topic.title + '\n' + text).key !== memory.key)
+          throw Object.assign(new Error('Контекст изменился. Проверьте черновик.'), { status: 409 });
+      }) : launch(context);
     });
     // Same lock order as message-source validation in the memory API.
     if (topic && cfg.stateDir) withStateLock(cfg.stateDir, begin);
     else begin();
-    return pending.finally(() => { running = false; });
+    return done;
   }
 
   async function answer(text, onEvent, extra, images, context) {
@@ -667,6 +727,7 @@ function fileChat({
   }
 
   function stop() {
+    if (analyzing) return analyzing.abort();
     if (discussion) return discussion.abort();
     if (transport) {
       if (transport.stop()) stopped = true;
@@ -697,6 +758,7 @@ function fileChat({
     page: before => guard(() => page(before, topic)),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
+    discussionRows: () => guard(discussionRows),
     recent: (count, run) => guard(() => history(count, undefined, undefined, run)),
     clarify,
     canSteer: () => transport?.canSteer() ?? false,

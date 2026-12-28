@@ -1,0 +1,123 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+3dd1c06fe35d61c213fd10cbffca6b5c66f22b751ca1c8a5d1ff05e9896b61d7  test/memory-extraction.test.mjs
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-boundaries.report" test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: accepted prefix only, before summary and outside locks, advances across restart
+not ok 1 - accepted prefix only, before summary and outside locks, advances across restart
+  ---
+  duration_ms: 389.816581
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + []
+    - [
+    -   [
+    -     false,
+    -     0,
+    -     0
+    -   ]
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: false
+      1: 0
+      2: 0
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:55:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: argument limit retries the boundary without analyzing retained turns or a rejected draft
+not ok 2 - argument limit retries the boundary without analyzing retained turns or a rejected draft
+  ---
+  duration_ms: 265.885859
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:78:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: only new complete exchanges in a branch and continuation can be extracted
+not ok 3 - only new complete exchanges in a branch and continuation can be extracted
+  ---
+  duration_ms: 675.112814
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:89:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + []
+    - [
+    -   'В проекте используется новая библиотека'
+    - ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'В проекте используется новая библиотека'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: restart after a failed summary publication never re-extracts a saved source
+not ok 4 - restart after a failed summary publication never re-extracts a saved source
+  ---
+  duration_ms: 391.13996
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:107:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:119:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2083.41511
+exit 1

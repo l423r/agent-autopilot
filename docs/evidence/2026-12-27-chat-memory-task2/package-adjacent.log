@@ -1,0 +1,70 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+f017b91b3d70f0b1054a645ba584cf278540daaf71b15f7f9d52bcbe3e46f665  test/memory-extraction.test.mjs
+2aa903f82bc705a70c82a0ff7c8f530de03b05e9ee00d01afb97d995192c12e6  web/chat-memory.mjs
+5fa24f57d5d284ef6578ed94f711f5bcaea9587b6e3267c39bc6935fd90e5a87  scripts/chat-queue-release.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+f2baffdb1eba5a095ee7a45b084d55c3fd728b660734b3f812bea801febf8bd7  web/chat-discussion.mjs
+b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296  web/chat-queue.mjs
+f7049a2c0dba87b215183d9a1c69c7dd24d2a419957a90b9c760064d4a0e7e29  web/chat-routes.mjs
+4998163bef7570ad4c1c2e999a77744b4c3ba2e8ee9510985b24cfdb685901df  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/package-adjacent.report" --test-name-pattern='^(reproducible client|drain a real answer|failed health probe|pinned packages protect|reviewed queue predecessor)' test/chat-queue-release.test.mjs test/decision-inbox-release.test.mjs
+TAP version 13
+# Subtest: reproducible client, server, transport and dispatcher, immutable previous package
+ok 1 - reproducible client, server, transport and dispatcher, immutable previous package
+  ---
+  duration_ms: 4935.468882
+  type: 'test'
+  ...
+# Subtest: drain a real answer, keep an old tab and rollback without replay of a blocked message
+ok 2 - drain a real answer, keep an old tab and rollback without replay of a blocked message
+  ---
+  duration_ms: 10573.77753
+  type: 'test'
+  ...
+# Subtest: failed health probe restores the verified pair and preserves owner pause and settings
+ok 3 - failed health probe restores the verified pair and preserves owner pause and settings
+  ---
+  duration_ms: 6566.51439
+  type: 'test'
+  ...
+# Subtest: pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+ok 4 - pinned packages protect local policy, parallel work, PostgreSQL, metrics, chat and private decisions
+  ---
+  duration_ms: 5216.966072
+  type: 'test'
+  ...
+# Subtest: reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+not ok 5 - reviewed queue predecessor is supported, unfinished or foreign releases are rejected
+  ---
+  duration_ms: 2428.467069
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/decision-inbox-release.test.mjs:115:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296'
+    - 'ede4a9983564238071374755b06c97c524d7222afe969ac9e649416ceef1405f'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ede4a9983564238071374755b06c97c524d7222afe969ac9e649416ceef1405f'
+  actual: 'b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/decision-inbox-release.test.mjs:131:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23590.174291
+exit 1

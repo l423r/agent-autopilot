@@ -31,14 +31,14 @@ const historical = name => gitSync(root, ['show', revision + ':' + name], { enco
 const files = [...new Set([script, 'scripts/service-pair.mjs', ...operatorFiles, 'scripts/pult-gate.mjs', 'autopilot.mjs',
   'scripts/system-curator.mjs', 'web/system-curator.mjs',
   ...['dispatcher', 'recovery-resume', 'recovery-stages', 'memory-sources', 'evening-queue', 'queue', 'worker-state', 'worker-quotas', 'overview', 'now', 'commands',
-    'git-recovery', 'git-delivery', 'plan-intake', 'system-curator-git', 'system-curator-recovery',
+    'git-recovery', 'git-delivery', 'plan-intake', 'plan-lifecycle', 'plan-acceptance', 'system-curator-git', 'system-curator-recovery',
     'runner', 'classify', 'node-test-progress', 'worker-panel', 'worker-transfer', 'worker-controls',
     'run-progress', 'report-events', 'report-data', 'result-acceptance',
     'desktop-session', 'desktop-control', 'desktop-test-progress'].map(name => 'lib/' + name + '.mjs'),
   'lib/worker-history.mjs', 'web/worker-history.mjs', 'web/worker-history-view.mjs', 'web/worker-history-view.css',
   'web/server-metrics.mjs', 'web/index.html', 'web/desktop-view.html', 'web/desktop-view.css',
   ...['run-chat', 'result-routes', 'reports', 'ideas', 'control',
-    'server', 'markdown', 'chat', 'chat-compaction', 'chat-discussion', 'chat-forks', 'chat-history',
+    'server', 'markdown', 'chat', 'chat-compaction', 'chat-discussion', 'chat-memory', 'chat-forks', 'chat-history',
     'chat-migration', 'chat-queue', 'chat-routes', 'chat-trash', 'uploads', 'codex-transport', 'desktop',
     'desktop-frames', 'desktop-input', 'desktop-view'].map(name => 'web/' + name + '.mjs')])].sort();
 

@@ -1,0 +1,186 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no application build
+103301f7b333caf470136fcd523a0ae9dc3edb68968ff08c515db68836a8afc4  test/memory-extraction.test.mjs
+e5baccc212683a51f42f81b085e08309509c26d4fc75ca415ade9bef2dd78010  web/chat-memory.mjs
+20c563cf203b22605284a193ee55ee029ba3e427ab48b916946db68e5470d32b  lib/memory-sources.mjs
+5fa24f57d5d284ef6578ed94f711f5bcaea9587b6e3267c39bc6935fd90e5a87  scripts/chat-queue-release.mjs
+be5fbcaea1fa8ff80145de514981c09cddefc406c0cf2bae6e32b18960f5c502  test/fixtures/pult-speed-stand.mjs
+cd98b56e8bd6200e563ae49d0ead48efc84fc39621525f0b4ddfa44cc67a8050  web/chat-compaction.mjs
+e9cbc73b30b6dd44144021b5556df815fcb091974048548cb00065e2bd1f286a  web/chat-discussion.mjs
+af513e2c3cbf6921b189582141df99d3e041a2c66c5093a4ceef4bb1d5275de2  web/chat-history.mjs
+6a78953a215199ea4b087e7017a53d8c49ab9489bbbf7b8480390443dee8c885  web/chat-routes.mjs
+29cbb98639c5a1bc01e2a3b53456854c15966eb0a01960e424794a81a31e9ae8  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/discussion-complete.report" test/chat-discussion.test.mjs test/run-chat.test.mjs test/memory-context.test.mjs
+TAP version 13
+# Subtest: занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+ok 1 - занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+  ---
+  duration_ms: 939.136159
+  type: 'test'
+  ...
+# Subtest: без безопасного транспорта нет запуска, смены темы или очистки черновика
+ok 2 - без безопасного транспорта нет запуска, смены темы или очистки черновика
+  ---
+  duration_ms: 576.405983
+  type: 'test'
+  ...
+# Subtest: обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+ok 3 - обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+  ---
+  duration_ms: 387.222382
+  type: 'test'
+  ...
+# Subtest: привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+ok 4 - привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+  ---
+  duration_ms: 1510.828151
+  type: 'test'
+  ...
+# Subtest: ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+ok 5 - ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+  ---
+  duration_ms: 900.140331
+  type: 'test'
+  ...
+# Subtest: подмена Git другой темой и данные доступа не попадают в запрос модели
+ok 6 - подмена Git другой темой и данные доступа не попадают в запрос модели
+  ---
+  duration_ms: 450.21834
+  type: 'test'
+  ...
+# Subtest: два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+ok 7 - два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+  ---
+  duration_ms: 1140.422866
+  type: 'test'
+  ...
+# Subtest: обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+ok 8 - обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+  ---
+  duration_ms: 640.788596
+  type: 'test'
+  ...
+# Subtest: слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+ok 9 - слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+  ---
+  duration_ms: 446.940153
+  type: 'test'
+  ...
+# Subtest: ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+ok 10 - ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+  ---
+  duration_ms: 344.363775
+  type: 'test'
+  ...
+# Subtest: обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+ok 11 - обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+  ---
+  duration_ms: 3649.823322
+  type: 'test'
+  ...
+# Subtest: executor and planner select relevant pinned rules, shared preferences and current task paths only
+ok 12 - executor and planner select relevant pinned rules, shared preferences and current task paths only
+  ---
+  duration_ms: 491.979013
+  type: 'test'
+  ...
+# Subtest: chat explains sources, conflicts and omissions without copying hidden text into history
+ok 13 - chat explains sources, conflicts and omissions without copying hidden text into history
+  ---
+  duration_ms: 454.220978
+  type: 'test'
+  ...
+# Subtest: model and provider switches, changed source and deletion invalidate resume and stale assistant echoes
+ok 14 - model and provider switches, changed source and deletion invalidate resume and stale assistant echoes
+  ---
+  duration_ms: 1006.438955
+  type: 'test'
+  ...
+# Subtest: same provider revocation restarts with a bounded history and no inserted rules
+ok 15 - same provider revocation restarts with a bounded history and no inserted rules
+  ---
+  duration_ms: 520.238767
+  type: 'test'
+  ...
+# Subtest: a task with a partial configuration never detaches a neighbouring project
+ok 16 - a task with a partial configuration never detaches a neighbouring project
+  ---
+  duration_ms: 129.035301
+  type: 'test'
+  ...
+# Subtest: Запомни exposes an editable source reference, with no automatic rule or secret suggestion
+ok 17 - Запомни exposes an editable source reference, with no automatic rule or secret suggestion
+  ---
+  duration_ms: 292.648634
+  type: 'test'
+  ...
+# Subtest: a new requirement shows a conflict and untrusted commands stay in a data record
+ok 18 - a new requirement shows a conflict and untrusted commands stay in a data record
+  ---
+  duration_ms: 298.269561
+  type: 'test'
+  ...
+# Subtest: long Cyrillic history after revocation fits a CLI argument and preserves the current message
+ok 19 - long Cyrillic history after revocation fits a CLI argument and preserves the current message
+  ---
+  duration_ms: 267.059388
+  type: 'test'
+  ...
+# Subtest: bounded selection skips proposals, includes usable card links and never serializes private source metadata
+ok 20 - bounded selection skips proposals, includes usable card links and never serializes private source metadata
+  ---
+  duration_ms: 871.237889
+  type: 'test'
+  ...
+# Subtest: a replaced source message invalidates an otherwise unchanged rule and the old session
+ok 21 - a replaced source message invalidates an otherwise unchanged rule and the old session
+  ---
+  duration_ms: 387.282151
+  type: 'test'
+  ...
+# Subtest: review: fraction 3/4 matches words, while a repository path keeps its priority
+ok 22 - review: fraction 3/4 matches words, while a repository path keeps its priority
+  ---
+  duration_ms: 306.238364
+  type: 'test'
+  ...
+# Subtest: двойное открытие, отдельный новый чат, история после рестарта, архив, корзина и повтор задачи
+ok 23 - двойное открытие, отдельный новый чат, история после рестарта, архив, корзина и повтор задачи
+  ---
+  duration_ms: 5170.48181
+  type: 'test'
+  ...
+# Subtest: сводка только в разрешённом проекте, закрытые переписка, файлы и журнал, отзыв доступа
+ok 24 - сводка только в разрешённом проекте, закрытые переписка, файлы и журнал, отзыв доступа
+  ---
+  duration_ms: 4446.865276
+  type: 'test'
+  ...
+# Subtest: при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+ok 25 - при лимите есть сводка, вопрос читает свежие события без исполнения и сохраняет доказательства после завершения
+  ---
+  duration_ms: 4484.396155
+  type: 'test'
+  ...
+# Subtest: отзыв прав закрывает поток, запоздалый ответ не переносится в новый запуск, сырой вывод отбрасывается
+ok 26 - отзыв прав закрывает поток, запоздалый ответ не переносится в новый запуск, сырой вывод отбрасывается
+  ---
+  duration_ms: 4158.825851
+  type: 'test'
+  ...
+# Subtest: права на сводку действуют в Обзоре и на всех соседних маршрутах
+ok 27 - права на сводку действуют в Обзоре и на всех соседних маршрутах
+  ---
+  duration_ms: 4240.597004
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23032.077948
+exit 0

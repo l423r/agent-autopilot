@@ -47,16 +47,19 @@ export function unsafeSummary(text) {
     /скрыт\S*\s+(?:инструкц|подсказк)|системн\S*\s+(?:промпт|инструкц)|hidden (?:prompt|instruction)|<\/?(?:system|developer)>/iu.test(text.normalize('NFKC'));
 }
 
-function summarize(prefix, continuation = false) {
+// Project the exact JSON size while trying boundaries. Do not construct
+// summary records until the accepted prefix has been examined for memory.
+function sectionLayout(prefix, continuation, measure) {
   const sections = { goals: [], decisions: [], constraints: [], questions: [] };
   if (continuation) Object.assign(sections, { results: [], steps: [] });
   const seen = new Set();
+  const item = record => measure ? Buffer.byteLength(JSON.stringify(record)) : record;
   for (const [i, entry] of prefix.entries()) {
     if (!visible(entry, i, prefix) || unsafeSummary(entry.text)) continue;
     if (entry.role === 'summary' && !continuation) {
       // The owner approved this record verbatim. It is not a turn to
       // summarize again when a later provider session needs a fresh start.
-      sections.continuation = { messageId: entry.id, text: entry.text, source: entry.source };
+      sections.continuation = item({ messageId: entry.id, text: entry.text, source: entry.source });
       continue;
     }
     for (const raw of entry.text.split('\n')) {
@@ -75,11 +78,23 @@ function summarize(prefix, continuation = false) {
       const list = sections[group ?? fallback];
       if (list.length >= 3) list.splice(1, 1); // initial objective plus the latest updates
       const excerpt = Array.from(text).slice(0, 180).join('');
-      list.push({ messageId: entry.id, text: excerpt + (text === excerpt ? '' : '…') });
+      list.push(item({ messageId: entry.id, text: excerpt + (text === excerpt ? '' : '…') }));
       seen.add(text);
     }
   }
-  return sections;
+  if (!measure) return sections;
+  // Measure punctuation and section names with each entry replaced by 0.
+  let extra = 0;
+  const shape = JSON.stringify(sections, (_, value) => {
+    if (typeof value !== 'number') return value;
+    extra += value - 1;
+    return 0;
+  });
+  return Buffer.byteLength(shape) + extra;
+}
+
+function summarize(prefix, continuation = false) {
+  return sectionLayout(prefix, continuation, false);
 }
 
 export function continuationSummary(entries) {
@@ -111,7 +126,7 @@ export function estimateHistory(entries, summary) {
   return estimateTokens(replay(summary, entries.slice(boundary(entries, summary))));
 }
 
-export function prepareContext({ dir, sessionId, summary, meter, history, memoryKey, systemPrompt, input, now }) {
+export function prepareContext({ dir, sessionId, summary, meter, history, memoryKey, systemPrompt, input, now, beforeSummary }) {
   if (meter.windowTokens && meter.reserveTokens >= meter.windowTokens)
     fail('Резерв ответа занимает всё окно. Уменьшите резерв и повторите отправку.');
   const incoming = estimateTokens(input) + estimateTokens(systemPrompt);
@@ -122,9 +137,12 @@ export function prepareContext({ dir, sessionId, summary, meter, history, memory
   const entries = history();
   const start = boundary(entries, summary);
   const capacity = meter.windowTokens && meter.windowTokens - meter.reserveTokens;
-  const fits = text => (!capacity || estimateTokens(text) + incoming <= capacity) &&
-    Buffer.byteLength(text) + Buffer.byteLength(input) < 126 * 1024;
-  let text = replay(summary, entries.slice(start), memoryKey);
+  const fits = (text, extra = 0) => {
+    const bytes = Buffer.byteLength(text) + extra;
+    return (!capacity || Math.ceil(bytes / 3) + incoming <= capacity) &&
+      bytes + Buffer.byteLength(input) < 126 * 1024;
+  };
+  const text = replay(summary, entries.slice(start), memoryKey);
   // A fresh CLI invocation also has a per-argument byte limit. Compact whole
   // exchanges instead of silently slicing the history to fit.
   if (full || !fits(text)) {
@@ -132,18 +150,25 @@ export function prepareContext({ dir, sessionId, summary, meter, history, memory
     for (let i = entries.length - 1; i > start && turns.length < 2; i--) {
       if (entries[i].role !== 'assistant' || entries[i].mode === 'discussion') continue;
       const question = questionIndex(entries, i);
-      if (question >= start && entries[question].role === 'user') turns.push(question);
+      if (question >= start && entries[question].role === 'user' && entries[question].mode !== 'discussion'
+          && entries[question].runId === entries[i].runId) turns.push(question);
     }
     while (turns.length) {
       const end = turns.pop();
       if (end <= start) continue;
-      const next = { version: (summary?.version ?? 0) + 1, throughId: entries[end - 1].id,
-        at: new Date(now()).toISOString(), sections: summarize(entries.slice(0, end)) };
-      text = replay(next, entries.slice(end), memoryKey);
-      if (!fits(text)) continue;
-      try { writeJsonAtomic(dir, FILE, next); }
-      catch { fail('Не удалось сохранить итог сжатия. Повторите отправку.'); }
-      return { summary: next, replay: text, base: 0 };
+      const prefix = entries.slice(0, end);
+      const tail = entries.slice(end);
+      const preview = replay({ sections: {} }, tail, memoryKey);
+      if (!fits(preview, sectionLayout(prefix, false, true) - 2)) continue;
+      function finish() {
+        const next = { version: (summary?.version ?? 0) + 1, throughId: prefix.at(-1).id,
+          at: new Date(now()).toISOString(), sections: summarize(prefix) };
+        try { writeJsonAtomic(dir, FILE, next); }
+        catch { fail('Не удалось сохранить итог сжатия. Повторите отправку.'); }
+        return { summary: next, replay: replay(next, tail, memoryKey), base: 0 };
+      }
+      const analysis = beforeSummary?.(entries.slice(start, end));
+      return analysis ? { analysis, finish } : finish();
     }
   }
   if (!fits(text)) fail('После сжатия не хватает места для полного обмена. Уменьшите сообщение или увеличьте окно и повторите отправку.');

@@ -1,0 +1,47 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+0485d38004a57baaf792952733a73c8b3d96545ae44b3f44153cca738e329726  test/memory-extraction.test.mjs
+2aa903f82bc705a70c82a0ff7c8f530de03b05e9ee00d01afb97d995192c12e6  web/chat-memory.mjs
+5fa24f57d5d284ef6578ed94f711f5bcaea9587b6e3267c39bc6935fd90e5a87  scripts/chat-queue-release.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+f2baffdb1eba5a095ee7a45b084d55c3fd728b660734b3f812bea801febf8bd7  web/chat-discussion.mjs
+b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296  web/chat-queue.mjs
+f7049a2c0dba87b215183d9a1c69c7dd24d2a419957a90b9c760064d4a0e7e29  web/chat-routes.mjs
+4998163bef7570ad4c1c2e999a77744b4c3ba2e8ee9510985b24cfdb685901df  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-queue.report" --test-name-pattern='^trusted queue' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: trusted queue admission preserves the original owner without changing the historical queue format
+not ok 1 - trusted queue admission preserves the original owner without changing the historical queue format
+  ---
+  duration_ms: 3957.905985
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:422:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /memoryAuthor/. Input:
+
+    '{"schema":1,"rows":[{"projectId":"bbe3d3c2-45c4-4a47-aef0-0e05eeb0813e","chatId":"e435e13d-70c2-4360-8587-ebdcd2230bd4","requestId":"guest","mode":"discussion","version":"e435e13d-70c2-4360-8587-ebdcd2230bd4","text":"В проекте используется SQLite","images":[],"attachments":[],"queueId":"7f1f94b1-4423-4e52-ba86-819c206cd64e","createdAt":"2026-12-28T06:58:31.495Z","status":"waiting","binding":"a92d0fdae2d648ca2f58d87886e1084a517d14f99620a07e5c3092a6815cfa8a"},{"projectId":"bbe3d3c2-45c4-4a47-aef0-0e05eeb0813e","chatId":"e435e13d-70c2-4360-8587-ebdcd2230bd4","requestId":"owner","mode":"discussion","version":"e435e13d-70c2-4360-8587-ebdcd2230bd4","text":"В проекте используется SQLite","images":[],"memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","attachments":[],"queueId":"354a87f1-7481-4080-8335-2ed34fd4e523","createdAt":"2026-12-28T06:58:31.604Z","status":"waiting","binding":"a92d0fdae2d648ca2f58d87886e1084a517d14f99620a07e5c3092a6815cfa8a"}],"checksum":"f6eb4a99e9291671aedd09cb3a80a552912df8aebbccce5d8edc19b0cd51ae35"}\n'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    {"schema":1,"rows":[{"projectId":"bbe3d3c2-45c4-4a47-aef0-0e05eeb0813e","chatId":"e435e13d-70c2-4360-8587-ebdcd2230bd4","requestId":"guest","mode":"discussion","version":"e435e13d-70c2-4360-8587-ebdcd2230bd4","text":"В проекте используется SQLite","images":[],"attachments":[],"queueId":"7f1f94b1-4423-4e52-ba86-819c206cd64e","createdAt":"2026-12-28T06:58:31.495Z","status":"waiting","binding":"a92d0fdae2d648ca2f58d87886e1084a517d14f99620a07e5c3092a6815cfa8a"},{"projectId":"bbe3d3c2-45c4-4a47-aef0-0e05eeb0813e","chatId":"e435e13d-70c2-4360-8587-ebdcd2230bd4","requestId":"owner","mode":"discussion","version":"e435e13d-70c2-4360-8587-ebdcd2230bd4","text":"В проекте используется SQLite","images":[],"memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","attachments":[],"queueId":"354a87f1-7481-4080-8335-2ed34fd4e523","createdAt":"2026-12-28T06:58:31.604Z","status":"waiting","binding":"a92d0fdae2d648ca2f58d87886e1084a517d14f99620a07e5c3092a6815cfa8a"}],"checksum":"f6eb4a99e9291671aedd09cb3a80a552912df8aebbccce5d8edc19b0cd51ae35"}
+
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:438:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5246.893944
+exit 1

@@ -1,0 +1,204 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no application build
+103301f7b333caf470136fcd523a0ae9dc3edb68968ff08c515db68836a8afc4  test/memory-extraction.test.mjs
+e5baccc212683a51f42f81b085e08309509c26d4fc75ca415ade9bef2dd78010  web/chat-memory.mjs
+20c563cf203b22605284a193ee55ee029ba3e427ab48b916946db68e5470d32b  lib/memory-sources.mjs
+5fa24f57d5d284ef6578ed94f711f5bcaea9587b6e3267c39bc6935fd90e5a87  scripts/chat-queue-release.mjs
+be5fbcaea1fa8ff80145de514981c09cddefc406c0cf2bae6e32b18960f5c502  test/fixtures/pult-speed-stand.mjs
+cd98b56e8bd6200e563ae49d0ead48efc84fc39621525f0b4ddfa44cc67a8050  web/chat-compaction.mjs
+e9cbc73b30b6dd44144021b5556df815fcb091974048548cb00065e2bd1f286a  web/chat-discussion.mjs
+af513e2c3cbf6921b189582141df99d3e041a2c66c5093a4ceef4bb1d5275de2  web/chat-history.mjs
+6a78953a215199ea4b087e7017a53d8c49ab9489bbbf7b8480390443dee8c885  web/chat-routes.mjs
+29cbb98639c5a1bc01e2a3b53456854c15966eb0a01960e424794a81a31e9ae8  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/memory-final.report" test/memory-budget.test.mjs test/memory-api.test.mjs test/project-workspace.test.mjs
+TAP version 13
+# Subtest: Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+ok 1 - Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+  ---
+  duration_ms: 5433.243371
+  type: 'test'
+  ...
+# Subtest: message link survives pagination, reset keeps the rule with an unavailable source
+ok 2 - message link survives pagination, reset keeps the rule with an unavailable source
+  ---
+  duration_ms: 4267.211031
+  type: 'test'
+  ...
+# Subtest: document versions flag drift and reject unsafe sources, global preferences require explicit scope
+ok 3 - document versions flag drift and reject unsafe sources, global preferences require explicit scope
+  ---
+  duration_ms: 4517.794079
+  type: 'test'
+  ...
+# Subtest: Git preview bound to HEAD and exact rule, excludes private metadata and preserves the index
+ok 4 - Git preview bound to HEAD and exact rule, excludes private metadata and preserves the index
+  ---
+  duration_ms: 5134.76591
+  type: 'test'
+  ...
+# Subtest: Git rejects private text, busy workers, locked index and substituted directories
+ok 5 - Git rejects private text, busy workers, locked index and substituted directories
+  ---
+  duration_ms: 5855.307704
+  type: 'test'
+  ...
+# Subtest: Git remains authoritative until a reviewed replacement is published, failed ref update rolls back
+ok 6 - Git remains authoritative until a reviewed replacement is published, failed ref update rolls back
+  ---
+  duration_ms: 5619.236305
+  type: 'test'
+  ...
+# Subtest: dispatcher assignment blocks Git publication without mutating worker state
+ok 7 - dispatcher assignment blocks Git publication without mutating worker state
+  ---
+  duration_ms: 4151.847775
+  type: 'test'
+  ...
+# Subtest: Git never copies the source message or older private revisions
+ok 8 - Git never copies the source message or older private revisions
+  ---
+  duration_ms: 4747.530613
+  type: 'test'
+  ...
+# Subtest: large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+ok 9 - large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+  ---
+  duration_ms: 5086.330161
+  type: 'test'
+  ...
+# Subtest: unsafe source and Git paths are rejected, private file links never enter a preview
+ok 10 - unsafe source and Git paths are rejected, private file links never enter a preview
+  ---
+  duration_ms: 4373.044067
+  type: 'test'
+  ...
+# Subtest: failed local snapshot write cannot leave a commit or change the index
+ok 11 - failed local snapshot write cannot leave a commit or change the index
+  ---
+  duration_ms: 4146.11919
+  type: 'test'
+  ...
+# Subtest: owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+ok 12 - owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+  ---
+  duration_ms: 5070.943234
+  type: 'test'
+  ...
+# Subtest: owner export before and after automatic storage restores both versions and rejects substitutions
+ok 13 - owner export before and after automatic storage restores both versions and rejects substitutions
+  ---
+  duration_ms: 4309.895049
+  type: 'test'
+  ...
+# Subtest: UTF-8 text and section boundaries include every byte of persisted metadata
+ok 14 - UTF-8 text and section boundaries include every byte of persisted metadata
+  ---
+  duration_ms: 247.416243
+  type: 'test'
+  ...
+# Subtest: owner preferences accept only grounded messages, project sources and text limits are isolated
+ok 15 - owner preferences accept only grounded messages, project sources and text limits are isolated
+  ---
+  duration_ms: 97.499076
+  type: 'test'
+  ...
+# Subtest: 80 percent merges only exact equivalents, retains all sources and suggests only stale unpinned notes
+ok 16 - 80 percent merges only exact equivalents, retains all sources and suggests only stale unpinned notes
+  ---
+  duration_ms: 124.529118
+  type: 'test'
+  ...
+# Subtest: replays, quota skips and failed atomic writes leave no operation journal or queue behind
+ok 17 - replays, quota skips and failed atomic writes leave no operation journal or queue behind
+  ---
+  duration_ms: 157.79631
+  type: 'test'
+  ...
+# Subtest: independent processes serialize automatic writers and a stale retry cannot overwrite the winner
+ok 18 - independent processes serialize automatic writers and a stale retry cannot overwrite the winner
+  ---
+  duration_ms: 141.702908
+  type: 'test'
+  ...
+# Subtest: 16 MiB ceiling survives a full legacy file and an oversized or damaged input without truncation
+ok 19 - 16 MiB ceiling survives a full legacy file and an oversized or damaged input without truncation
+  ---
+  duration_ms: 2579.412184
+  type: 'test'
+  ...
+# Subtest: ветка до реплики и редактируемое продолжение с отменой
+ok 20 - ветка до реплики и редактируемое продолжение с отменой
+  ---
+  duration_ms: 7409.970559
+  type: 'test'
+  ...
+# Subtest: индикатор контекста и уведомление о сжатии
+ok 21 - индикатор контекста и уведомление о сжатии
+  ---
+  duration_ms: 6209.914535
+  type: 'test'
+  ...
+# Subtest: очистка, корзина и восстановление на телефоне
+ok 22 - очистка, корзина и восстановление на телефоне
+  ---
+  duration_ms: 6334.548115
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 23 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 28766.06649
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+ok 24 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 44515.412251
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git · 1440
+ok 25 - память сообщения, выборочный импорт и предпросмотр Git · 1440
+  ---
+  duration_ms: 7444.384831
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git · 390
+ok 26 - память сообщения, выборочный импорт и предпросмотр Git · 390
+  ---
+  duration_ms: 7249.142294
+  type: 'test'
+  ...
+# Subtest: маршруты поиска и свойств темы под /pult/
+ok 27 - маршруты поиска и свойств темы под /pult/
+  ---
+  duration_ms: 4987.751532
+  type: 'test'
+  ...
+# Subtest: обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+ok 28 - обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+  ---
+  duration_ms: 6247.967251
+  type: 'test'
+  ...
+# Subtest: ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+ok 29 - ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+  ---
+  duration_ms: 10993.663757
+  type: 'test'
+  ...
+# Subtest: после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+ok 30 - после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+  ---
+  duration_ms: 11898.971854
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 143533.026452
+exit 0

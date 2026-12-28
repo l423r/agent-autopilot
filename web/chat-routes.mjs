@@ -17,10 +17,11 @@ import { chatRegistry, checkChatFiles, GENERAL, requireIdle } from './chat-migra
 import { chatVersion as version } from './chat-history.mjs';
 import { voiceRoutes } from './voice-routes.mjs';
 import { memoryRoutes } from './memory-routes.mjs';
-import { digest } from '../lib/memory-store.mjs';
+import { digest, readLocalFile } from '../lib/memory-store.mjs';
 import { validMessage } from './chat-queue.mjs';
 import { runSnapshot, runState } from './run-chat.mjs';
-import { discussionProvider, prepareDiscussion } from './chat-discussion.mjs';
+import { memoryReviews } from './chat-memory.mjs';
+import { discussionProvider, discussionWindow, prepareDiscussion } from './chat-discussion.mjs';
 import { migrateChats, openChatStore } from './chat.mjs';
 import { IMAGE_TYPES, MAX_UPLOAD, matchesImage, saveUpload, UPLOAD_ID, uploadPath } from './uploads.mjs';
 
@@ -103,6 +104,11 @@ async function openRoutes(cfg, dir, {
   // The exclusive panel owner has now recovered all previous chat children.
   withStateLock(cfg.stateDir, () => setChatWriter(cfg.stateDir));
   const store = openChatStore({ cfg, dir, now, ...bins, currentConfig: currentPolicy, currentAccount: chatAccount,
+    memoryProvider: mode => {
+      // A discussion already holds its slot. A planner must yield to it.
+      if (mode === 'execute' && discussionCount() > MAX_DISCUSSIONS) return null;
+      return channel();
+    },
     accountEnv: () => ({ CLAUDE_CONFIG_DIR: undefined, ...accountEnv(chatAccount()) }) });
   // Register configured projects before the first browser request. Workers
   // only read these bindings, even when running with a single target.
@@ -114,6 +120,7 @@ async function openRoutes(cfg, dir, {
   sweep();
   const active = new Map();
   const clients = new Map();
+  const discussionCount = () => [...active.values()].filter(r => r.mode === 'discussion' || r.analyzing).length;
 
   function fields(req, body = {}) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400, 'Неверный запрос');
@@ -154,9 +161,13 @@ async function openRoutes(cfg, dir, {
     return !!owner;
   }
 
-  function listRuns(req) {
+  function ownerHistory(req) {
     const identity = req.panelIdentity();
-    if (!identity?.owner || !sameOrigin(req, identity.origin)) return;
+    return identity?.owner && sameOrigin(req, identity.origin);
+  }
+
+  function listRuns(req) {
+    if (!ownerHistory(req)) return;
     let state;
     return (key, projectDir) => {
       state ??= runState(cfg);
@@ -255,7 +266,7 @@ async function openRoutes(cfg, dir, {
     // Bound actual in-flight HTTP requests independently of agent slots,
     // repository locks, background jobs and quota estimates.
     if (mode === 'discussion') {
-      if (active.size - replies.length >= MAX_DISCUSSIONS)
+      if (discussionCount() >= MAX_DISCUSSIONS)
         fail(409, 'Уже идут два обсуждения. Повторите вопрос после одного из ответов.');
       return { mode };
     }
@@ -323,6 +334,38 @@ async function openRoutes(cfg, dir, {
     },
   };
 
+  function memoryAuthorFor(req) {
+    const identity = req.panelIdentity();
+    if (identity?.owner && req.headers.origin === identity.origin && sameOrigin(req, identity.origin))
+      return digest(identity.subject);
+  }
+
+  // The rollback reader requires the exact historical queue schema. Keep
+  // only fingerprints of owner admissions, bound to server-generated IDs.
+  const queueAuthors = 'memory-queue.json';
+  function proofs(chat) {
+    try {
+      const data = JSON.parse(readLocalFile(join(chat.dir, queueAuthors), 8192) ?? '[]');
+      if (Array.isArray(data) && data.length <= 64 && data.every(v => /^[a-f0-9]{64}$/.test(v))) return data;
+    } catch { /* Missing proof disables learning, never the queued turn. */ }
+    return [];
+  }
+  const proof = (author, row) => digest(JSON.stringify([author, row.projectId, row.chatId, row.queueId]));
+  function enqueue(chat, message, author) {
+    return withStateLock(dir, () => {
+      const first = author && !store.queue.has(chat, message.requestId);
+      const row = store.queue.enqueue({ ...address(chat), ...message });
+      if (first) {
+        try {
+          const active = new Set(store.queue.list(chat).map(item => proof(author, item)));
+          const keys = proofs(chat).filter(key => active.has(key));
+          writeAtomic(chat.dir, queueAuthors, JSON.stringify([...keys, proof(author, row)]));
+        } catch { /* The queue already accepted the message. */ }
+      }
+      return row;
+    });
+  }
+
   async function send(req, res, { wait = false, discussionOnly = false } = {}) {
     const body = await readJson(req);
     const { chat, legacy } = resolveChat(req, body);
@@ -354,9 +397,10 @@ async function openRoutes(cfg, dir, {
       if (!requestId || !body.answer) fail(400, 'Проверьте ответ на вопрос');
     }
     if ((!text && !images.length && !body.answer) || text.length > MAX_TEXT) fail(400, 'Нужен текст до 20000 символов или картинка');
+    const memoryAuthor = memoryAuthorFor(req);
     if (wait) {
       if (legacy) fail(404);
-      const result = store.queue.enqueue({ ...address(chat), version: field('version'), requestId, mode, text, images });
+      const result = enqueue(chat, { version: field('version'), requestId, mode, text, images }, memoryAuthor);
       broadcast(chat, { type: 'queue' });
       return sendJson(res, result.status === 'waiting' ? 202 : 200, result);
     }
@@ -372,7 +416,7 @@ async function openRoutes(cfg, dir, {
     checkVersion(chat, field('version'));
     if (body.answer) text = chat.answerText(body.answer);
     const runId = randomUUID();
-    prepare(chat, { text, images, requestId, mode, questionAnswer: body.answer }, false, legacy)(runId);
+    await prepare(chat, { text, images, requestId, mode, memoryAuthor, questionAnswer: body.answer }, false, legacy)(runId);
     accepted(runId);
   }
 
@@ -389,26 +433,31 @@ async function openRoutes(cfg, dir, {
     })) fail(503, 'Модель недоступна');
   }
 
-  function prepare(chat, { text, images, requestId, mode, questionAnswer }, queued = true, legacy = false) {
+  function prepare(chat, message, queued = true, legacy = false) {
+    const { text, images, requestId, mode, questionAnswer } = message;
+    const owner = cfg.systemCurator?.owner && digest(cfg.systemCurator.owner);
+    const memoryAuthor = !queued ? message.memoryAuthor
+      : owner && proofs(chat).includes(proof(owner, message)) ? owner : undefined;
     if (chat.archived) fail(409, 'Тема в архиве.');
     const paths = images.map(id => uploadPath(join(chat.dir, 'uploads'), id) ?? fail(404));
     const reservation = admit(chat, true, mode, queued);
-    let answer, extra, evidence;
+    let answer, extra, evidence, window;
     if (mode === 'discussion') {
       if (chat.workerRun) evidence = runSnapshot(currentPolicy(), chat, chat.workerRun, now());
-      answer = prepareDiscussion(channel(), chat, text, now, evidence, paths);
+      window = discussionWindow(chat);
+      answer = prepareDiscussion(channel(), chat, text, now, evidence, paths, window.history);
     } else {
       if (queued) requireModel(chat);
       const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
       extra = [context(queued ? currentPolicy() : cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
     }
     return runId => launch(chat, { ...reservation, runId, legacy, projectId: chat.projectId, text: '' },
-      { text, requestId, images, answer, evidence, extra, queued, questionAnswer });
+      { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, window, questionAnswer });
   }
 
   const notify = row => broadcast(row, { type: 'queue' });
 
-  function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued, questionAnswer }) {
+  function launch(chat, run, { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, window, questionAnswer }) {
     const { runId } = run;
     const emit = event => {
       if (event.type === 'delta') run.text += event.text;
@@ -418,16 +467,21 @@ async function openRoutes(cfg, dir, {
     if (run.mode === 'discussion') {
       withStateLock(cfg.stateDir, () => {
         if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
-        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence, images });
+        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence, images, memoryAuthor, window });
       });
       run.stop = chat.stop;
     } else {
       if (queued) setChatWriter(cfg.stateDir, runId, run.locks ?? { all: true });
-      try { done = chat.start(text, emit, { id: runId, requestId, extra, images, questionAnswer }); }
+      try { done = chat.start(text, emit, { id: runId, requestId, extra, images, questionAnswer, memoryAuthor }); }
       catch (error) {
         if (queued) setChatWriter(cfg.stateDir, runId);
         throw error;
       }
+    }
+    if (done.accepted && run.mode === 'execute') {
+      run.analyzing = true;
+      run.stop = () => { if (run.analyzing) chat.stop(); };
+      done.accepted.then(() => { run.analyzing = false; }, () => { run.analyzing = false; });
     }
     active.set(chat.chatId, run);
     broadcast(chat, { type: 'busy', busy: true, runId, canSteer: false, text: '' });
@@ -442,6 +496,7 @@ async function openRoutes(cfg, dir, {
         notify(chat);
       }
     }).catch(() => console.error('Не удалось подтвердить результат сообщения'));
+    return done.accepted;
   }
 
   const runner = setInterval(() => {
@@ -470,8 +525,9 @@ async function openRoutes(cfg, dir, {
     if (body.answer !== undefined && (!body.answer || body.text !== undefined)) fail(400, 'Проверьте ответ на вопрос');
     const result = await chat.clarify(runId, text, requestId, entry => {
       const question = entry.answer && chat.questions().find(q => q.questionId === entry.answer.questionId);
-      broadcast(chat, { type: 'steer', runId, entry, question, version: version(chat) });
-    }, body.answer);
+      const { memoryAuthor, ...visible } = entry;
+      broadcast(chat, { type: 'steer', runId, entry: visible, question, version: version(chat) });
+    }, body.answer, memoryAuthorFor(req));
     text = result.text ?? text;
     const data = { ...address(chat), runId, requestId, messageId: result.id, status: result.status, answer: body.answer };
     if (result.status === 'acknowledged') return sendJson(res, 200, data);
@@ -587,7 +643,7 @@ async function openRoutes(cfg, dir, {
           fail(409, 'Запуск завершён или переписка изменилась. Проверьте тему.');
       }
       const target = store.createTopic(projectId, 'Поручение · ' + chat.workerRun.taskId, undefined, key);
-      return store.queue.enqueue({ ...address(target), version: target.chatId, ...message });
+      return enqueue(store.open(target.projectId, target.chatId), { version: target.chatId, ...message }, memoryAuthorFor(req));
     }));
     notify(receipt);
     sendJson(res, receipt.status === 'waiting' ? 202 : 200, receipt);
@@ -659,10 +715,15 @@ async function openRoutes(cfg, dir, {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
       const before = fields(req)('before');
       const { entries, nextBefore, questions } = chat.page(before);
+      for (const entry of entries) {
+        delete entry.memoryAuthor;
+        delete entry.discussionThrough;
+      }
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
         questions, nextBefore, meter: chat.meter(), ...chat.origin(),
+        ...(before === undefined && !chat.workerRun && ownerHistory(req) && { memoryReviews: memoryReviews(cfg, chat) }),
         ...(chat.workerRun && { run: runSnapshot(currentPolicy(), chat, chat.workerRun, now()) }),
         ...(chat.taskKey?.startsWith('decision:') && { decisionDiscussion: true }),
         ...(chat.taskKey?.startsWith('plan:v1:') && { planDiscussion: true }),

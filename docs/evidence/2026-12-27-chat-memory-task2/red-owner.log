@@ -1,0 +1,83 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+233e22b89c711f7f52402e696878a402902fdb7a1a914cfd43128d7389825572  test/memory-extraction.test.mjs
+7c99222ec1b19cf04b6dee2e131a6f3bdf5dc88e05c173e46654b2bdc23b3d20  web/chat-memory.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+f2baffdb1eba5a095ee7a45b084d55c3fd728b660734b3f812bea801febf8bd7  web/chat-discussion.mjs
+b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296  web/chat-queue.mjs
+39119d206811c2f0917690b71a0266f21a90aec7569e63d912bfa20c79b9639b  web/chat-routes.mjs
+78466670a7a7681458c7c40de59167c506b7d9109f0f2bac07a6c87e57fb7dd3  web/chat.mjs
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-owner.report" --test-name-pattern='^recheck source' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: recheck source and owner after model I/O and continue with no automatic note
+not ok 1 - recheck source and owner after model I/O and continue with no automatic note
+  ---
+  duration_ms: 336.671353
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:255:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    owner
+    + actual - expected
+
+    + {
+    +   notes: [
+    +     {
+    +       at: '2026-12-28T06:49:12.753Z',
+    +       id: '284700a2-4153-40a6-b47e-c6f8c01c9c33',
+    +       origin: 'automatic',
+    +       pinned: false,
+    +       sources: [
+    +         {
+    +           chatId: '7211c188-6951-4ba8-95b1-11f86a63a836',
+    +           kind: 'message',
+    +           messageId: 'q0',
+    +           projectId: 'caf0b61e-244c-48a5-bff4-fe64c923cb7f',
+    +           version: '938e32faaefd28309963ba820fc0815f0a0c184186636341a3e273976781eb23'
+    +         }
+    +       ],
+    +       text: 'В проекте используется модуль 0',
+    +       topic: 'Проект',
+    +       type: 'fact'
+    +     }
+    +   ],
+    +   owner: '4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581'
+    + }
+    - undefined
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+    owner: '4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581'
+    notes:
+      0:
+        id: '284700a2-4153-40a6-b47e-c6f8c01c9c33'
+        origin: 'automatic'
+        type: 'fact'
+        topic: 'Проект'
+        text: 'В проекте используется модуль 0'
+        sources:
+          0:
+            kind: 'message'
+            projectId: 'caf0b61e-244c-48a5-bff4-fe64c923cb7f'
+            chatId: '7211c188-6951-4ba8-95b1-11f86a63a836'
+            messageId: 'q0'
+            version: '938e32faaefd28309963ba820fc0815f0a0c184186636341a3e273976781eb23'
+        at: '2026-12-28T06:49:12.753Z'
+        pinned: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:271:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 789.797823
+exit 1

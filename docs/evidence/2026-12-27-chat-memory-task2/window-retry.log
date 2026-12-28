@@ -1,0 +1,64 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+5d4ff58299c2e4e2c34635f2fe6d81739e08bfcf9936bb9183ba6a1c9d378888  test/memory-extraction.test.mjs
+44fab3b7b62de204dfb876892cd30bb5ac7faf1d806ad60131f872f5ba4495b6  web/chat-memory.mjs
+5fa24f57d5d284ef6578ed94f711f5bcaea9587b6e3267c39bc6935fd90e5a87  scripts/chat-queue-release.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+e9cbc73b30b6dd44144021b5556df815fcb091974048548cb00065e2bd1f286a  web/chat-discussion.mjs
+29d25a48b93358e58b138ab34de845ae8958a38d9b2df8d1cb4ffaf4b30b316c  web/chat-history.mjs
+6e6a7e0f768c539f992beb19814dc9f8ec3c5aa3cc24b8b8b424da3575c219f5  web/chat-routes.mjs
+29cbb98639c5a1bc01e2a3b53456854c15966eb0a01960e424794a81a31e9ae8  web/chat.mjs
+934c412e1e8605b0134a59ff2d87acbec02e208d0258e58f921ff74db58b8542  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/window-retry.report" --test-name-pattern='^(mixed-mode|a later empty|discussion |conflicting evidence|trusted queue)' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: discussion trims complete turns in batches, authenticates the author and works with zero slots
+ok 1 - discussion trims complete turns in batches, authenticates the author and works with zero slots
+  ---
+  duration_ms: 4685.885473
+  type: 'test'
+  ...
+# Subtest: discussion character boundary excludes the whole old exchange and keeps executor messages private
+ok 2 - discussion character boundary excludes the whole old exchange and keeps executor messages private
+  ---
+  duration_ms: 3773.325586
+  type: 'test'
+  ...
+# Subtest: conflicting evidence is a proposal, both source links visible only to the owner
+ok 3 - conflicting evidence is a proposal, both source links visible only to the owner
+  ---
+  duration_ms: 6449.791221
+  type: 'test'
+  ...
+# Subtest: discussion publishes its cursor only after the selection is durable, then sends once
+ok 4 - discussion publishes its cursor only after the selection is durable, then sends once
+  ---
+  duration_ms: 196.943758
+  type: 'test'
+  ...
+# Subtest: trusted queue admission preserves the original owner without changing the historical queue format
+ok 5 - trusted queue admission preserves the original owner without changing the historical queue format
+  ---
+  duration_ms: 6397.487757
+  type: 'test'
+  ...
+# Subtest: mixed-mode discussion keeps the newest fitting turn and never scans a whole long transcript into memory
+ok 6 - mixed-mode discussion keeps the newest fitting turn and never scans a whole long transcript into memory
+  ---
+  duration_ms: 105.550422
+  type: 'test'
+  ...
+# Subtest: a later empty selection cannot hide a pending conflict from its owner
+ok 7 - a later empty selection cannot hide a pending conflict from its owner
+  ---
+  duration_ms: 585.45156
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23593.544565
+exit 0

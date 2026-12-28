@@ -1,0 +1,42 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+3dd1c06fe35d61c213fd10cbffca6b5c66f22b751ca1c8a5d1ff05e9896b61d7  test/memory-extraction.test.mjs
+7c99222ec1b19cf04b6dee2e131a6f3bdf5dc88e05c173e46654b2bdc23b3d20  web/chat-memory.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+48ae618175d316931d4b0be2ff9853f44b9e0ef28bbdcf42ee8c6abc146c7844  web/chat-discussion.mjs
+82783bccf027a3504bc8c7df56e12efc78b54871a54075cc7b75ce97f34620fd  web/chat.mjs
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/boundaries-retry.report" --test-name-pattern='^(accepted prefix|argument limit|only new complete|restart after a failed)' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: accepted prefix only, before summary and outside locks, advances across restart
+ok 1 - accepted prefix only, before summary and outside locks, advances across restart
+  ---
+  duration_ms: 800.069478
+  type: 'test'
+  ...
+# Subtest: argument limit retries the boundary without analyzing retained turns or a rejected draft
+ok 2 - argument limit retries the boundary without analyzing retained turns or a rejected draft
+  ---
+  duration_ms: 630.611879
+  type: 'test'
+  ...
+# Subtest: only new complete exchanges in a branch and continuation can be extracted
+ok 3 - only new complete exchanges in a branch and continuation can be extracted
+  ---
+  duration_ms: 1138.097393
+  type: 'test'
+  ...
+# Subtest: restart after a failed summary publication never re-extracts a saved source
+ok 4 - restart after a failed summary publication never re-extracts a saved source
+  ---
+  duration_ms: 329.508326
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3310.228421
+exit 0

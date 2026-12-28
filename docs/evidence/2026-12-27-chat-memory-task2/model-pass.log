@@ -1,0 +1,62 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+ce77d4ef1fe760f591300a135165840c39f849914325ae8bf934fdcaa98498f5  test/memory-extraction.test.mjs
+d85dd3a1454dbd86e9f5b2c00b21afc345c5ec76261cc37afc78cd5f0febc38a  web/chat-memory.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+f2baffdb1eba5a095ee7a45b084d55c3fd728b660734b3f812bea801febf8bd7  web/chat-discussion.mjs
+b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296  web/chat-queue.mjs
+0a96b38cb19d22df3aac92b0ed08021e04214fd93cd7430e195e8039e57ec2aa  web/chat-routes.mjs
+4aa049cc0c931db396730dd6fcb9a309e802778e66d00e22e1b74486fa9b5fca  web/chat.mjs
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/model-pass.report" --test-name-pattern='^(structured selection|zero,|deadline aborts|recheck source|accepted prefix|discussion )' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: accepted prefix only, before summary and outside locks, advances across restart
+ok 1 - accepted prefix only, before summary and outside locks, advances across restart
+  ---
+  duration_ms: 848.817351
+  type: 'test'
+  ...
+# Subtest: discussion trims complete turns in batches, authenticates the author and works with zero slots
+ok 2 - discussion trims complete turns in batches, authenticates the author and works with zero slots
+  ---
+  duration_ms: 4385.620346
+  type: 'test'
+  ...
+# Subtest: discussion character boundary excludes the whole old exchange and keeps executor messages private
+ok 3 - discussion character boundary excludes the whole old exchange and keeps executor messages private
+  ---
+  duration_ms: 3612.459069
+  type: 'test'
+  ...
+# Subtest: structured selection has no tools, metadata or responses from other modes
+ok 4 - structured selection has no tools, metadata or responses from other modes
+  ---
+  duration_ms: 282.344936
+  type: 'test'
+  ...
+# Subtest: zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+ok 5 - zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+  ---
+  duration_ms: 2806.670994
+  type: 'test'
+  ...
+# Subtest: deadline aborts a stuck provider even if the transport ignores cancellation
+ok 6 - deadline aborts a stuck provider even if the transport ignores cancellation
+  ---
+  duration_ms: 429.778261
+  type: 'test'
+  ...
+# Subtest: recheck source and owner after model I/O and continue with no automatic note
+ok 7 - recheck source and owner after model I/O and continue with no automatic note
+  ---
+  duration_ms: 746.239108
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13573.182455
+exit 0

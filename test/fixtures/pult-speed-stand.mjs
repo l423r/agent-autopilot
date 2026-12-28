@@ -25,6 +25,15 @@ async function rehearse(t) {
   assert.notEqual(ns('self'), ns(process.ppid));
   const home = tmpdir(), installed = join(home, 'panel'), dir = join(home, 'speed');
   const folder = join(home, 'units'), old = join(installed, 'next');
+  // This rehearsal runs under unshare --mount --propagation private.
+  // Feed the historical release its reviewed input, leaving later chat
+  // changes in the checkout and all operator checksums untouched.
+  const revision = '39dcec39086460f7159c78785f1cdedc3fdced78';
+  for (const name of ['web/index.html', 'web/server.mjs', 'web/reports.mjs', 'lib/report-events.mjs']) {
+    const input = 'speed-' + name.split('/').at(-1);
+    writeAtomic(home, input, execFileSync('git', ['show', revision + ':' + name], { maxBuffer: 8 * 1024 * 1024 }));
+    execFileSync('mount', ['--bind', '-o', 'ro', join(home, input), name]);
+  }
   const tree = setup();
   const original = digest(installed);
   const daemon = 'agent-autopilot.service', web = 'agent-autopilot-web.service';

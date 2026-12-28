@@ -4392,11 +4392,30 @@ function displayContext(h, scope) {
   const details = el('details');
   const summary = el('summary');
   const compacted = meter?.lastCompactionAt;
-  if (used || meter?.windowTokens != null || meter?.model || compacted) {
+  if (h.memoryReviews?.length || used || meter?.windowTokens != null || meter?.model || compacted) {
     details.open = Boolean(expanded);
     summary.append(label);
     details.append(summary);
     box.append(details);
+  }
+  if (h.memoryReviews?.length) {
+    summary.append(el('span', '', 'Нужно решение о памяти'));
+    for (const review of h.memoryReviews) {
+      const card = el('div', 'memory-card');
+      card.append(el('strong', '', 'Какую формулировку оставить?'));
+      for (const { text, source } of review.variants) {
+        card.append(el('p', '', text));
+        if (source) card.append(memorySource(source));
+      }
+      if (review.proposalId) {
+        const actions = el('div', 'workspace-actions');
+        actions.append(action('Рассмотреть предложение',
+          () => openRight('memory', { id: review.proposalId, scope: 'project' })));
+        card.append(actions);
+      }
+      else card.append(el('p', 'meta', 'Уточните предпочтение в Памяти. Пока действует прежняя запись.'));
+      details.append(card);
+    }
   }
   if (meter?.model) details.append(el('p', '', 'Модель · ' + meter.model));
   if (meter?.windowTokens != null) {

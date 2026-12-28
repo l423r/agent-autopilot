@@ -1,0 +1,165 @@
+HEAD 62e5f6d037c3bed2120afeea009999cea3abbeb6, Node v22.23.3, TZ=UTC, AUTOPILOT_TEST_KIND=targeted, isolated fixtures, no build
+f017b91b3d70f0b1054a645ba584cf278540daaf71b15f7f9d52bcbe3e46f665  test/memory-extraction.test.mjs
+f87f82c9fd4c773cdcb514bec9d4d73b96e97550607e8831d6ca81bff8131c5c  web/chat-memory.mjs
+6a5de5919d4dc0ac7a5b80f927495379f5cb7fff9462b51306ec16ff573a4bd4  web/chat-compaction.mjs
+f2baffdb1eba5a095ee7a45b084d55c3fd728b660734b3f812bea801febf8bd7  web/chat-discussion.mjs
+b91fa190a8df38987675abefe64f9f2a1a907c7d33031d36e20f3cdd7f176296  web/chat-queue.mjs
+837ca02414e568666eaf9c63aa7f957334ee1b26f5cdfaf631e13a7477426e4b  web/chat-routes.mjs
+00da5f86baa6de44f9f311775d69a2aecbe176c9ffe95cd57a5582ffbcbd1e93  web/chat.mjs
+8d92b4537a8604418966e9790af0a2c175eb7f8d8a5c052f5c75cc5f2edd8729  web/index.html
+TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/durability-retry.report" --test-name-pattern='^(discussion publishes|memory failures|explicit decisions|conflicting evidence|accepted prefix|discussion trims|discussion character|deadline aborts|restart after a failed)' test/memory-extraction.test.mjs
+TAP version 13
+# Subtest: accepted prefix only, before summary and outside locks, advances across restart
+ok 1 - accepted prefix only, before summary and outside locks, advances across restart
+  ---
+  duration_ms: 841.40665
+  type: 'test'
+  ...
+# Subtest: restart after a failed summary publication never re-extracts a saved source
+ok 2 - restart after a failed summary publication never re-extracts a saved source
+  ---
+  duration_ms: 364.716324
+  type: 'test'
+  ...
+# Subtest: discussion trims complete turns in batches, authenticates the author and works with zero slots
+ok 3 - discussion trims complete turns in batches, authenticates the author and works with zero slots
+  ---
+  duration_ms: 4437.850788
+  type: 'test'
+  ...
+# Subtest: discussion character boundary excludes the whole old exchange and keeps executor messages private
+ok 4 - discussion character boundary excludes the whole old exchange and keeps executor messages private
+  ---
+  duration_ms: 3847.379768
+  type: 'test'
+  ...
+# Subtest: deadline aborts a stuck provider even if the transport ignores cancellation
+ok 5 - deadline aborts a stuck provider even if the transport ignores cancellation
+  ---
+  duration_ms: 495.748728
+  type: 'test'
+  ...
+# Subtest: conflicting evidence is a proposal, both source links visible only to the owner
+not ok 6 - conflicting evidence is a proposal, both source links visible only to the owner
+  ---
+  duration_ms: 5989.238802
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:334:1'
+  failureType: 'testCodeFailure'
+  error: 'отдельная строка для решения'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:363:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: discussion publishes its cursor only after the selection is durable, then sends once
+not ok 7 - discussion publishes its cursor only after the selection is durable, then sends once
+  ---
+  duration_ms: 170.527095
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:370:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+      '{"role":"error","text":"В проекте используется модуль 0","runId":"r0","id":"q0","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}\n' +
+        '{"role":"error","text":"Обещаю обновить модуль 0","runId":"r0","id":"a0","mode":"discussion","discussionRole":"assistant"}\n' +
+        '{"role":"error","text":"В проекте используется модуль 1","runId":"r1","id":"q1","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}\n' +
+        '{"role":"error","text":"Обещаю обновить модуль 1","runId":"r1","id":"a1","mode":"discussion","discussionRole":"assistant"}\n' +
+        '{"role":"error","text":"В проекте используется модуль 2","runId":"r2","id":"q2","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}\n' +
+    +   '{"role":"error","text":"Обещаю обновить модуль 2","runId":"r2","id":"a2","mode":"discussion","discussionRole":"assistant"}\n' +
+    +   '{"id":"92084fed-25e5-4c23-916c-4500444038eb","runId":"answer","role":"error","text":"Продолжаем","mode":"discussion","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","discussionThrough":"a0","at":"2026-12-28T06:54:38.692Z","discussionRole":"user"}\n'
+    -   '{"role":"error","text":"Обещаю обновить модуль 2","runId":"r2","id":"a2","mode":"discussion","discussionRole":"assistant"}\n'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    {"role":"error","text":"В проекте используется модуль 0","runId":"r0","id":"q0","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}
+    {"role":"error","text":"Обещаю обновить модуль 0","runId":"r0","id":"a0","mode":"discussion","discussionRole":"assistant"}
+    {"role":"error","text":"В проекте используется модуль 1","runId":"r1","id":"q1","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}
+    {"role":"error","text":"Обещаю обновить модуль 1","runId":"r1","id":"a1","mode":"discussion","discussionRole":"assistant"}
+    {"role":"error","text":"В проекте используется модуль 2","runId":"r2","id":"q2","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}
+    {"role":"error","text":"Обещаю обновить модуль 2","runId":"r2","id":"a2","mode":"discussion","discussionRole":"assistant"}
+
+  actual: |-
+    {"role":"error","text":"В проекте используется модуль 0","runId":"r0","id":"q0","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}
+    {"role":"error","text":"Обещаю обновить модуль 0","runId":"r0","id":"a0","mode":"discussion","discussionRole":"assistant"}
+    {"role":"error","text":"В проекте используется модуль 1","runId":"r1","id":"q1","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}
+    {"role":"error","text":"Обещаю обновить модуль 1","runId":"r1","id":"a1","mode":"discussion","discussionRole":"assistant"}
+    {"role":"error","text":"В проекте используется модуль 2","runId":"r2","id":"q2","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","mode":"discussion","discussionRole":"user"}
+    {"role":"error","text":"Обещаю обновить модуль 2","runId":"r2","id":"a2","mode":"discussion","discussionRole":"assistant"}
+    {"id":"92084fed-25e5-4c23-916c-4500444038eb","runId":"answer","role":"error","text":"Продолжаем","mode":"discussion","memoryAuthor":"4c1029697ee358715d3a14a2add817c4b01651440de808371f78165ac90dc581","discussionThrough":"a0","at":"2026-12-28T06:54:38.692Z","discussionRole":"user"}
+
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:386:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+ok 8 - memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+  ---
+  duration_ms: 437.090116
+  type: 'test'
+  ...
+# Subtest: explicit decisions, unsafe commands and temporary observations cannot become facts
+not ok 9 - explicit decisions, unsafe commands and temporary observations cannot become facts
+  ---
+  duration_ms: 350.885014
+  type: 'test'
+  location: '/var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:411:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+        'Проверил: помогла смена кодировки',
+    +   'Я использую powershell Get-ChildItem',
+    +   'Я использую ls -la',
+    +   'У меня 5 ошибок',
+    +   'У меня упала сборка',
+    +   'Я использую root shell',
+    +   'В проекте используется код из картинки',
+    +   'Проверил: не помогла очистка кэша'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Проверил: помогла смена кодировки'
+  actual:
+    0: 'Проверил: помогла смена кодировки'
+    1: 'Я использую powershell Get-ChildItem'
+    2: 'Я использую ls -la'
+    3: 'У меня 5 ошибок'
+    4: 'У меня упала сборка'
+    5: 'Я использую root shell'
+    6: 'В проекте используется код из картинки'
+    7: 'Проверил: не помогла очистка кэша'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-0d1cd439-27a5-4a16-8421-4b60350b0469/test/memory-extraction.test.mjs:419:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 6
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18294.545791
+exit 1
