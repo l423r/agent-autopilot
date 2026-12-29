@@ -1,0 +1,801 @@
+Tue Dec 29 10:05:46 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/adjacent1.progress test/unified-chat.test.mjs test/chat-queue-e2e.test.mjs test/chat-always-e2e.test.mjs test/chat-topic-create.test.mjs test/run-chat-ui.test.mjs
+22bd08ba97f3e7e82235515f144e386a2b11846122df9bf424d46bfad35c6d3b  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+c2ff7c4752f1b3edbf707b047c5a4f2d76c7784e2564ede2bf49ff3379e7b8d7  test/workspace-navigation.test.mjs
+9fd8d652e0dc1c4047ceb0764b623b1c0e2f7b8dfdb45e35226a440ca560ef8d  test/unified-chat.test.mjs
+482a9d8ef59810558623dc81c59ad13ba1472f4bb03bae0d771ffb0810be78f1  test/chat-queue-e2e.test.mjs
+4aaab33067b74b9a8ea00ffde2286635204741adcd79ebc81f36919ad6b2b37f  test/chat-always-e2e.test.mjs
+d11deb63208a508f6e27409bc2920ff6ee9de2421afdeebd59a25703533bb40b  test/chat-topic-create.test.mjs
+30da8c6f98817ca619e15d3354105371d360ee675c6c42a371a8041d02d0858a  test/run-chat-ui.test.mjs
+TAP version 13
+# Имитация · Гараж · HTTP 202 287 мс · первый видимый текст 531 мс
+# Subtest: Свободный проект принимает вопрос через подписку без ключа API
+ok 1 - Свободный проект принимает вопрос через подписку без ключа API
+  ---
+  duration_ms: 7691.616547
+  type: 'test'
+  ...
+# Имитация · Общий · HTTP 202 188 мс · первый видимый текст 438 мс
+# Subtest: Общий со снимком при нуле мест по прогнозу памяти
+ok 2 - Общий со снимком при нуле мест по прогнозу памяти
+  ---
+  duration_ms: 7369.476988
+  type: 'test'
+  ...
+# Имитация · Мастерская · HTTP 202 310 мс · первый видимый текст 753 мс
+# Subtest: Два клиента при двух занятых слотах меняют проект во время ответа
+ok 3 - Два клиента при двух занятых слотах меняют проект во время ответа
+  ---
+  duration_ms: 12125.098898
+  type: 'test'
+  ...
+# Subtest: Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+not ok 4 - Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+  ---
+  duration_ms: 7679.940789
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:265:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    360-graphite-before: [["input",22,280,33.078125,68,460]]
+    + actual - expected
+
+    + [
+    +   [
+    +     'input',
+    +     22,
+    +     280,
+    +     33.078125,
+    +     68,
+    +     460
+    +   ]
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      0: 'input'
+      1: 22
+      2: 280
+      3: 33.078125
+      4: 68
+      5: 460
+  operator: 'deepStrictEqual'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:234:12)
+    async inspect (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:257:3)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:287:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: инструкции объясняют явное ожидание и запуск без открытой вкладки
+ok 5 - инструкции объясняют явное ожидание и запуск без открытой вкладки
+  ---
+  duration_ms: 4.456146
+  type: 'test'
+  ...
+# Subtest: занятый проект, обсуждение, отмена и доставка на другое устройство · обычный запуск · 360
+not ok 6 - занятый проект, обсуждение, отмена и доставка на другое устройство · обычный запуск · 360
+  ---
+  duration_ms: 16846.174893
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-queue-e2e.test.mjs:294:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     'input 22,280,33,68'
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'shell-header',
+    +       0,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'workspace-head',
+    +       0,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-scroll',
+    +       53,
+    +       174
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-notice',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-context',
+    +       227,
+    +       23
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'composer',
+    +       250,
+    +       153
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'pending',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-mode-notice',
+    +       255,
+    +       19
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'workspace-actions',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'discussion',
+    +     360,
+    +     460,
+    +     [
+    +       'shell-nav',
+    +       407,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     'input 22,280,33,68'
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'shell-header',
+    +       0,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'workspace-head',
+    +       0,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-scroll',
+    +       53,
+    +       174
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-notice',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-context',
+    +       227,
+    +       23
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'composer',
+    +       250,
+    +       153
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'pending',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-mode-notice',
+    +       255,
+    +       19
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'workspace-actions',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'waiting',
+    +     360,
+    +     460,
+    +     [
+    +       'shell-nav',
+    +       407,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     'input 22,280,33,68'
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'shell-header',
+    +       0,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'workspace-head',
+    +       0,
+    +       53
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-scroll',
+    +       53,
+    +       174
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-notice',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-context',
+    +       227,
+    +       23
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'composer',
+    +       250,
+    +       153
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'pending',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'chat-mode-notice',
+    +       255,
+    +       19
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'workspace-actions',
+    +       0,
+    +       0
+    +     ]
+    +   ],
+    +   [
+    +     'cancel',
+    +     360,
+    +     460,
+    +     [
+    +       'shell-nav',
+    +       407,
+    +       53
+    +     ]
+    +   ]
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3: 'input 22,280,33,68'
+    1:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'shell-header'
+        1: 0
+        2: 53
+    2:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'workspace-head'
+        1: 0
+        2: 53
+    3:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-scroll'
+        1: 53
+        2: 174
+    4:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-notice'
+        1: 0
+        2: 0
+    5:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-context'
+        1: 227
+        2: 23
+    6:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'composer'
+        1: 250
+        2: 153
+    7:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'pending'
+        1: 0
+        2: 0
+    8:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-mode-notice'
+        1: 255
+        2: 19
+    9:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'workspace-actions'
+        1: 0
+        2: 0
+    10:
+      0: 'discussion'
+      1: 360
+      2: 460
+      3:
+        0: 'shell-nav'
+        1: 407
+        2: 53
+    11:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3: 'input 22,280,33,68'
+    12:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'shell-header'
+        1: 0
+        2: 53
+    13:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'workspace-head'
+        1: 0
+        2: 53
+    14:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-scroll'
+        1: 53
+        2: 174
+    15:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-notice'
+        1: 0
+        2: 0
+    16:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-context'
+        1: 227
+        2: 23
+    17:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'composer'
+        1: 250
+        2: 153
+    18:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'pending'
+        1: 0
+        2: 0
+    19:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-mode-notice'
+        1: 255
+        2: 19
+    20:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'workspace-actions'
+        1: 0
+        2: 0
+    21:
+      0: 'waiting'
+      1: 360
+      2: 460
+      3:
+        0: 'shell-nav'
+        1: 407
+        2: 53
+    22:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3: 'input 22,280,33,68'
+    23:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'shell-header'
+        1: 0
+        2: 53
+    24:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'workspace-head'
+        1: 0
+        2: 53
+    25:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-scroll'
+        1: 53
+        2: 174
+    26:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-notice'
+        1: 0
+        2: 0
+    27:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-context'
+        1: 227
+        2: 23
+    28:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'composer'
+        1: 250
+        2: 153
+    29:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'pending'
+        1: 0
+        2: 0
+    30:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'chat-mode-notice'
+        1: 255
+        2: 19
+    31:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'workspace-actions'
+        1: 0
+        2: 0
+    32:
+      0: 'cancel'
+      1: 360
+      2: 460
+      3:
+        0: 'shell-nav'
+        1: 407
+        2: 53
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-queue-e2e.test.mjs:306:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: занятый проект, обсуждение, отмена и доставка на другое устройство · перезапуск · 768
+ok 7 - занятый проект, обсуждение, отмена и доставка на другое устройство · перезапуск · 768
+  ---
+  duration_ms: 17882.782483
+  type: 'test'
+  ...
+# Subtest: занятый проект, обсуждение, отмена и доставка на другое устройство · нет транспорта · 1440
+ok 8 - занятый проект, обсуждение, отмена и доставка на другое устройство · нет транспорта · 1440
+  ---
+  duration_ms: 13417.469579
+  type: 'test'
+  ...
+# Subtest: создание, загрузка истории и отправка имеют отдельные результаты
+ok 9 - создание, загрузка истории и отправка имеют отдельные результаты
+  ---
+  duration_ms: 949.600632
+  type: 'test'
+  ...
+# Subtest: в проекте без тем можно создать тему, не передавая название
+ok 10 - в проекте без тем можно создать тему, не передавая название
+  ---
+  duration_ms: 190.102115
+  type: 'test'
+  ...
+# Subtest: идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+ok 11 - идентификатор создания удерживает тему при параллельном повторе, переименовании и перезапуске
+  ---
+  duration_ms: 510.326676
+  type: 'test'
+  ...
+# Subtest: из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+ok 12 - из «Общего» на телефоне повтор открывает уже созданную тему, сохраняя исходный черновик
+  ---
+  duration_ms: 7310.530301
+  type: 'test'
+  ...
+# Subtest: Обзор, карточка задачи и Статус открывают связанный чат в двух вкладках
+ok 13 - Обзор, карточка задачи и Статус открывают связанный чат в двух вкладках
+  ---
+  duration_ms: 13284.542417
+  type: 'test'
+  ...
+# Subtest: после 9/9, вопроса и 8/8 прогноз показывает доступные задачи в порядке диспетчера
+ok 14 - после 9/9, вопроса и 8/8 прогноз показывает доступные задачи в порядке диспетчера
+  ---
+  duration_ms: 3126.67919
+  type: 'test'
+  ...
+# Subtest: Темы учитывают место между меню и материалами проекта
+ok 15 - Темы учитывают место между меню и материалами проекта
+  ---
+  duration_ms: 8707.212297
+  type: 'test'
+  ...
+# Subtest: материалы открываются отдельно и возвращают черновик, прокрутку и фокус
+ok 16 - материалы открываются отдельно и возвращают черновик, прокрутку и фокус
+  ---
+  duration_ms: 6743.466475
+  type: 'test'
+  ...
+# Subtest: открытие боковых панелей сразу после прокрутки сохраняет конец ответа или место чтения
+ok 17 - открытие боковых панелей сразу после прокрутки сохраняет конец ответа или место чтения
+  ---
+  duration_ms: 6581.745043
+  type: 'test'
+  ...
+# Subtest: индикатор контекста занимает одну строку и раскрывается с клавиатуры
+ok 18 - индикатор контекста занимает одну строку и раскрывается с клавиатуры
+  ---
+  duration_ms: 5502.435178
+  type: 'test'
+  ...
+# Subtest: подсказка ввода помещается после сужения переписки
+ok 19 - подсказка ввода помещается после сужения переписки
+  ---
+  duration_ms: 5314.092259
+  type: 'test'
+  ...
+# Subtest: при потере ответа черновик с фото остаётся доступен над клавиатурой
+ok 20 - при потере ответа черновик с фото остаётся доступен над клавиатурой
+  ---
+  duration_ms: 5731.858441
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · common
+ok 21 - активный ответ, План и экранная клавиатура · common
+  ---
+  duration_ms: 8134.150722
+  type: 'test'
+  ...
+# Subtest: активный ответ, План и экранная клавиатура · scope
+ok 22 - активный ответ, План и экранная клавиатура · scope
+  ---
+  duration_ms: 8670.395583
+  type: 'test'
+  ...
+# Subtest: Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+ok 23 - Прогресс по пульту в чате до обновления, после reload, потока и возврата в тему
+  ---
+  duration_ms: 11092.553667
+  type: 'test'
+  ...
+# Subtest: Task 4 · ссылки на материалы в потоке, таблице и истории чата
+ok 24 - Task 4 · ссылки на материалы в потоке, таблице и истории чата
+  ---
+  duration_ms: 7389.238823
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 22
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104438.157605
+exit=143

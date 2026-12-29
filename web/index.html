@@ -1291,7 +1291,7 @@
 
   /* Shared navigation and project topics */
   :root {
-    --rail: #111115; --tint: #302744; --ink: #221c35; --box: #222228;
+    --rail: #111115; --tint: #302744; --ink: #221c35; --box: #25252c;
     --bg: #18181c; --text: #f4f3fa; --muted: #b3b2c2; --ok: #60d7ad;
   }
   :root[data-theme=light] {
@@ -1564,7 +1564,7 @@
     #composer:has(#chat-mode:not([hidden])) #input:focus-visible { outline-offset: -2px; padding-inline: 7px; }
     #composer .attach::after { content: none; }
     #composer .attach { padding: 0; }
-    body:not(.chat-short) #chat-main:not(:has(.run-summary)) #composer:not(.queue-next):has(#stop-btn.hidden) #input {
+    body:not(.chat-short) #chat-main:not(:has(.run-summary)) #composer:not(.queue-next,.paired-actions):has(#stop-btn.hidden) #input {
       flex-basis: 0; order: 1; padding-inline: 2px;
     }
     #composer:has(#stop-btn.hidden) #voice-mic, #composer:has(#stop-btn.hidden):has(#discuss-btn[hidden]) #send-btn { order: 2; }
@@ -1879,6 +1879,131 @@
     .report-pictures .report-image { height: 98px; }
   }
 
+  /* Reserve the space without flashing an empty draft while access is being checked. */
+  #composer:has(#input:disabled) { visibility: hidden; }
+
+  /* The two named actions submit directly. Waiting remains a separate choice. */
+  #composer #discuss-btn span { display: none; }
+  #composer .mode-disabled { font-size: 13px; padding: 6px; color: var(--muted); }
+  #composer.paired-actions #chat-mode, #composer.paired-actions #chat-mode .workspace-actions { display: contents; }
+  #composer.paired-actions #chat-mode-notice { order: -1; flex: 0 0 100%; margin: 0; font-size: 13px; }
+  #composer.paired-actions :is(#discuss-btn,.mode-disabled,#queue-btn) { order: 2; align-self: center; }
+  #composer.paired-actions:has(#stop-btn.hidden) :is(.attach,#voice-mic) { order: 6; }
+  #composer.paired-actions .attach { margin-left: auto; }
+  #composer.paired-actions #voice-mic { margin-left: 0; }
+  #composer.paired-actions #discuss-btn { flex: none; color: var(--text); background: var(--bg); border-color: var(--control-line); }
+  #composer.paired-actions[data-enter=discussion] #discuss-btn,
+  #composer.paired-actions[data-enter=execute]:has(#chat-mode:not([hidden])) #send-btn[aria-label="Отправить"] {
+    color: var(--accent); background: var(--tint); border-color: transparent;
+  }
+  #composer.paired-actions:has(#chat-mode:not([hidden])) #send-btn[aria-label="Отправить"],
+  #composer.paired-actions :is(#discuss-btn,#queue-btn) {
+    min-height: 44px; font-size: 14px; padding-inline: 10px; border-radius: 10px;
+  }
+  #composer.paired-actions:has(#chat-mode:not([hidden])) #send-btn[aria-label="Отправить"] { order: 3; }
+  @media(max-width:1119px) {
+    #chat-main:not(:has(.run-summary)) #composer.paired-actions:has(#stop-btn.hidden) #input {
+      flex: 1 0 100%; padding-inline: 8px;
+    }
+    #composer.paired-actions:has(#chat-mode:not([hidden])) #send-btn[aria-label="Отправить"],
+    #composer.paired-actions :is(#discuss-btn,#queue-btn) { font-size: 13px; padding-inline: 7px; }
+    #composer.paired-actions:has(#discuss-btn:not([hidden])) #send-btn { margin-inline-start: 6px; }
+    #composer.paired-actions .mode-disabled { padding: 4px; font-size: 12px; }
+    #composer.paired-actions .attach { min-width: 44px; }
+  }
+
+  /* workspace27 · project and topic lists share one drawer on narrow screens. */
+  :root:not([data-theme=light]) :is(#topics-panel, #tab-chat, #shell-nav, #shell-context) {
+    --rail: #151519; --bg: #19191e; --surface: #1b1b20;
+    --line: #333239; --muted: #aaa8b8; --accent: #c2afff; --tint: #342c49; --ok: #62dcb7;
+  }
+  #topics-panel { padding: 0; overflow: hidden; background: var(--rail); }
+  #topics-panel > :is(.project-column,.topic-column) {
+    display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 0 12px 10px;
+  }
+  #topics-panel .project-column { flex-basis: var(--project-width,224px); }
+  #topics-panel .topic-column { flex: 1; background: var(--surface,var(--panel)); border-left: 1px solid var(--line); }
+  #topics-panel .topic-heading, .project-column h2 {
+    display: flex; align-items: center; flex: none; height: 72px; margin: 0; font-size: 17px; font-weight: 600;
+  }
+  .project-column h2 { padding-left: 10px; }
+  .topic-heading .topic-picker { flex: 1; min-width: 0; margin: 0; }
+  .topic-picker #project-initial { display: none; }
+  #topic-project { padding: 0 6px; background: transparent; font-size: 17px; }
+  #topic-project option { background: var(--bg); }
+  #topic-new { flex: none; color: var(--accent); background: var(--tint); width: 44px; justify-content: center; }
+  #chat-projects { flex: 1; overflow: auto; min-height: 0; scrollbar-width: thin; }
+  #chat-projects button { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 46px; padding: 6px 10px;
+    text-align: left; background: transparent; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--text); }
+  #chat-projects button:is([aria-pressed=true],:hover) { color: var(--accent); background: var(--tint); }
+  #chat-projects .project-name { min-width: 0; overflow-wrap: anywhere; }
+  #chat-projects button:focus-visible { outline-offset: -2px; }
+  #topic-settings,.rail-footer { border-top: 1px solid var(--line); border-radius: 0; padding-top: 8px; }
+  #topics-panel .topic-search { padding-block: 0; border: 1px solid var(--line); background: var(--box); }
+  .topic-search kbd { font: 12px Inter,sans-serif; white-space: nowrap; }
+  #topics-panel #topic-search { min-width: 0; width: 100%; }
+  #topic-list h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 22px 10px 8px; }
+  #topic-list a { padding-block: 11px; line-height: 1.45; color: var(--text); font-weight: 550; overflow-wrap: anywhere; }
+  #topic-list small { font-weight: 400; }
+  #topic-list li { min-width: 0; }
+  #topic-menu .btn:nth-last-child(-n+2) { color: var(--bad); }
+  #topic-menu .btn:nth-last-child(2) { border-top: 1px solid var(--line); margin-top: 10px; }
+  #tab-chat.view-topics #topics-panel, body:has(#tab-chat.active.topics-inline) #shell-context > #topics-panel {
+    flex-direction: row; gap: 0; padding: 0;
+  }
+  #tab-chat.view-topics .project-column h2 { display: none; }
+  #tab-chat.view-topics #topic-back { margin: 8px 0; padding: 0; min-height: 44px; text-align: center; }
+  #tab-chat .workspace-head { border-bottom: 1px solid var(--line); }
+  #chat-title { display: flex; align-items: baseline; font-size: 19px; }
+  #chat-title small { order: -1; margin: 0 16px 0 0; font-size: 14px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+  #chat-title small::after { content: ' /'; margin-left: 12px; }
+  @media(min-width:761px) { #chat-scroll { padding-top: 14px; } }
+  #chat-plan ol { counter-reset: task; }
+  #chat-plan li { padding-left: 34px; counter-increment: task; }
+  #chat-plan li::before { content: counter(task); top: 9px; width: 23px; height: 23px; display: grid;
+    place-items: center; font-size: 12px; border-color: var(--control-line); }
+  #chat-plan li.done::before { content: '✓'; color: var(--ink); }
+  #chat-plan li.next::before { background: var(--tint); border: 1px solid var(--accent); }
+  #chat-main { width: min(100%, 1190px); }
+  #chat-context:not(:has(.run-summary)) { background: transparent; border: none; }
+  @media(min-width:1120px) {
+    body:has(#tab-chat.active.topics-inline) { --shell-nav-width: 468px; --project-width: 206px; }
+    body:has(#tab-chat.active.topics-inline) #shell-brand { width: var(--project-width); }
+    /* The shared banner keeps its original bounds above the wider workspace. */
+    body:has(#tab-chat.active.topics-inline) #shell-header {
+      grid-column: 1 / -1; width: min(896px, calc(100% - 338px)); justify-self: center; margin-inline: 274px 0;
+    }
+    #tab-chat.plan-open .workspace-head #plan-preview { display: none; }
+    #chat-projects button { justify-content: flex-start; }
+    #tab-chat.plan-open #chat-main { padding-inline: clamp(14px,2vw,46px); }
+    #tab-chat .workspace-head { min-height: 72px; margin-bottom: 6px; }
+  }
+  @media(min-width:1551px) {
+    body:has(#tab-chat.active.topics-inline) { --shell-nav-width: 516px; --project-width: 224px; }
+    #tab-chat.active.plan-open { grid-template-columns: minmax(0,1fr) 326px; }
+    #tab-chat.plan-open #chat-main { padding-inline: 4.5%; }
+  }
+  @media(max-width:1119px) {
+    #tab-chat.view-topics:not(.project-topics-only) #topics-panel { width: min(100vw,520px); z-index: 8; }
+    #topics-panel { --project-width: 88px; }
+    #topics-panel .project-column { padding-inline: 4px; }
+    #chat-projects button, #topic-settings { flex-direction: column; gap: 4px; justify-content: center;
+      min-height: 58px; padding: 4px 2px; font-size: 11px; }
+    #topics-panel .topic-search kbd { display: none; }
+    #topics-panel .rail-footer { display: flex; justify-content: space-between; }
+    #topics-panel .rail-footer button { padding: 0 4px; gap: 5px; font-size: 12px; }
+    #tab-chat #plan-preview:not([hidden]) { display: inline-flex; color: var(--accent); font-size: 13px; padding: 0 4px; }
+  }
+  @media(max-width:760px) {
+    #tab-chat .workspace-head #chat-title { flex-direction: column; align-items: flex-start; padding-left: 6px; }
+    #topics-toggle:focus-visible { outline-offset: -3px; }
+    #tab-chat #chat-title small { font-size: 11px; color: var(--muted); margin: 0; max-width: 100%; }
+    #chat-title small::after { content: none; }
+    #tab-chat #chat-title span { max-width: 100%; }
+    #tab-chat .workspace-head > #project-plan { order: 0; }
+    #tab-chat .workspace-head > #plan-preview { gap: 0; }
+    #tab-chat .workspace-head > #plan-preview svg { display: none; }
+  }
 </style>
 <link rel="stylesheet" href="./worker-history-view.css">
 </head>
@@ -2193,18 +2318,26 @@
 
   <section id="tab-chat">
     <aside id="topics-panel" class="workspace-panel" aria-label="Темы">
-      <button id="topic-back" class="btn ghost" type="button">Назад к чату</button>
+      <div class="project-column">
+        <h2>Проекты</h2>
+        <button id="topic-back" class="btn ghost" type="button">Назад к чату</button>
+        <nav id="chat-projects" aria-label="Проекты чата"></nav>
+        <button id="topic-settings" class="rail-action" type="button" aria-controls="menu" aria-expanded="false">Настройки</button>
+      </div>
+      <div class="topic-column">
+      <div class="topic-heading">
       <label class="topic-picker"><b id="project-initial" aria-hidden="true"></b>
         <select id="topic-project" aria-label="Проект для тем"></select>
       </label>
-      <button id="topic-new" class="rail-action" type="button">Новый чат</button>
-      <label class="topic-search"><input id="topic-search" type="search" aria-label="Поиск по темам" placeholder="Поиск"></label>
+      <button id="topic-new" class="rail-action" type="button" aria-label="Новый чат" title="Новый чат"></button>
+      </div>
+      <label class="topic-search"><input id="topic-search" type="search" aria-label="Поиск по темам" placeholder="Найти чат"><kbd>Ctrl K</kbd></label>
       <div id="topic-list" aria-live="polite"></div>
       <div id="general-shortcut"></div>
       <div class="rail-footer">
         <button id="topic-archive" class="rail-action" type="button" aria-pressed="false">Архив</button>
         <button id="topic-trash" class="rail-action" type="button" aria-pressed="false">Корзина</button>
-        <button id="topic-settings" class="rail-action" type="button" aria-controls="menu" aria-expanded="false">Настройки</button>
+      </div>
       </div>
     </aside>
     <div id="chat-main">
@@ -2260,6 +2393,8 @@
         <div class="workspace-actions">
           <button id="run-forward" class="btn ghost" type="button" hidden>Передать исполнителю</button>
           <button id="discuss-btn" class="btn" type="button" aria-describedby="chat-mode-notice" hidden aria-label="Обсудить без изменений">Обсудить<span>без изменений</span></button>
+          <span id="discuss-unavailable" class="mode-disabled" aria-disabled="true" hidden>Обсудить</span>
+          <span id="execute-unavailable" class="mode-disabled" aria-disabled="true" hidden>Поручить</span>
           <button id="queue-btn" class="btn ghost" type="button" hidden>В очередь</button>
           <button id="queue-retry" class="btn ghost" type="button" hidden>Сверить ожидание</button>
         </div>
@@ -2610,9 +2745,11 @@ const el = (tag, cls, text) => {
 };
 
 async function api(path, body, signal) {
+  if (signedOut) throw new Error('Вход изменился');
   const res = await fetch(path, body === undefined ? { cache: 'no-store', signal } : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
+  if (!signal?.aborted) checkWorkspace(res, path);
   let data = {};
   try { data = await res.json(); } catch {}
   if (!res.ok) throw Object.assign(new Error(data.error || `Ошибка ${res.status}`), { status: res.status });
@@ -2637,6 +2774,7 @@ function navigate(href, state = null) {
 }
 
 function goToTab(tab) {
+  if (tab === 'chat' && currentTab !== 'chat' && captureAddress()) return navigate(location.search);
   if (tab === 'chat' && selected) {
     const href = chatLocation(selected);
     if (renderedAddress === href) return showChatMain();
@@ -2685,11 +2823,10 @@ async function showLocation() {
     details.querySelector('summary').focus({ preventScroll: true });
   }
   if (tab === 'chat' && project) return openProjectFromOverview(project, address);
-  if (chat && (tab === 'chat' || !selected || keyOf(chat) !== keyOf(selected))) {
+  if (chat && tab === 'chat') {
     if (!catalog.length) await loadCatalog();
     if (address !== renderedAddress) return;
-    const topic = chooseTopic(chat, { write: false, messageId: chat.messageId, focus: tab === 'chat' });
-    if (tab === 'chat') return topic;
+    return chooseTopic(chat, { write: false, messageId: chat.messageId });
   } else if (tab === 'chat' && !selected) return openWorkspace();
   const answer = returnToDecision ?? (tab === 'plan' && project && plan && planId && taskId && answerId
     ? { project, projectId, plan, planId, taskId, decisionId: answerId } : null);
@@ -2784,7 +2921,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   // Start the form before the background reads for the rail and header.
   const settings = name === 'settings' && openSettings();
   if (!overview) {
-    loadShellProjects();
+    if (inlineProjectPicker()) loadShellProjects();
     if (name !== 'status' && (leavingOverview || !nowRequest)) loadNow();
   }
   if (name === 'chat' && restore) showChatMain();
@@ -3963,7 +4100,7 @@ function renderHistory(entries, keepStream = false) {
   const openMenus = new Set([...msgs.querySelectorAll('.message-actions[open]')].map(menu => menu.parentElement.id));
   const focusedMenu = focus?.closest('.message-actions');
   msgs.replaceChildren();
-  if (!entries.length) msgs.append(el('div', 'empty', displayedChat?.run
+  if (!entries.length && displayedChat) msgs.append(el('div', 'empty', displayedChat.run
     ? 'Задайте вопрос о запуске или приложите снимок.'
     : 'Задайте вопрос без изменений или отправьте поручение. Планировщик сможет изменить проект только по поручению.'));
   let previousDay;
@@ -4065,6 +4202,10 @@ let selected;
 let runId;
 let runUpdate = 0;
 let historyLoad = 0;
+let chatReads = new AbortController();
+let listRead;
+let planController;
+let historyController;
 let nextBefore;
 let olderEntries = [];
 let renderedEntries = [];
@@ -4173,11 +4314,49 @@ function displayChatTitle() {
   if (project?.projectId !== 'general' && project) $('chat-title').append(el('small', '', project.name));
 }
 
+let workspaceViewer;
+let signedOut = false;
+function checkWorkspace(response, path) {
+  const viewer = response.headers.get('x-pult-workspace');
+  const denied = response.status === 401 && /^api\/(chats|history|chat\/queue)(\?|$)/.test(path);
+  if ((!viewer && !denied) || signedOut) return;
+  const changed = workspaceViewer && viewer !== workspaceViewer;
+  if (denied || changed || (!workspaceViewer && readSession('viewer', null) !== viewer)) {
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith('workspace:') && !key.startsWith('workspace:overview-')) sessionStorage.removeItem(key);
+      }
+    } catch { /* Storage is optional. */ }
+  }
+  if (denied || changed) {
+    signedOut = true;
+    source?.close();
+    for (const take of voiceTakes.values()) dismissVoice(take);
+    topicStates.clear();
+    decisionDrafts.clear();
+    selected = displayedChat = null;
+    input.value = '';
+    input.disabled = true;
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    for (const child of document.body.children) child.style.display = 'none';
+    msgs.replaceChildren();
+    pendingBox.replaceChildren();
+    document.body.append(el('p', 'workspace-status', 'Войдите в Пульт заново.'),
+      action('Обновить страницу', () => location.reload()));
+    throw new Error('Вход изменился');
+  }
+  if (workspaceViewer !== viewer) {
+    workspaceViewer = viewer;
+    writeSession('viewer', viewer);
+  }
+}
+
 function readSession(key, fallback) {
   try { return JSON.parse(sessionStorage.getItem('workspace:' + key)) ?? fallback; }
   catch { return fallback; }
 }
 function writeSession(key, value) {
+  if (signedOut) return;
   try { sessionStorage.setItem('workspace:' + key, JSON.stringify(value)); }
   catch { /* The in-memory draft still works when storage is disabled. */ }
 }
@@ -4185,28 +4364,28 @@ function writeSession(key, value) {
 function stateFor(scope) {
   const key = keyOf(scope);
   if (!topicStates.has(key)) {
-    const saved = readSession(key, {});
-    topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top,
+    const saved = workspaceViewer ? readSession(key, {}) : {};
+    topicStates.set(key, { value: saved.value ?? '', start: saved.start, end: saved.end, top: saved.top, anchor: saved.anchor,
       edited: saved.edited, target: saved.target, request: saved.request, steerRequest: saved.steerRequest, version: saved.version ?? 0,
       runRequest: saved.runRequest, queueRequest: saved.queueRequest, queueCancel: saved.queueCancel, recovered: saved.recovered ?? [],
       enterMode: saved.enterMode ?? (saved.value || saved.images?.length ? saved.request?.mode : undefined),
-      questionDrafts: readSession('questions:' + key, {}),
+      questionDrafts: workspaceViewer ? readSession('questions:' + key, {}) : {},
       attachments: (saved.images ?? []).map(image => savedAttachment(scope, image)) });
   }
   return topicStates.get(key);
 }
 
 function saveDraft(scope = selected) {
-  if (!scope) return;
+  if (!scope || signedOut) return;
   const draft = stateFor(scope);
-  if (showing(scope)) {
+  if (showing(scope) && displayedChat) {
     if (draft.value !== input.value) {
       draft.version++;
       delete draft.voiceUndo;
     }
     Object.assign(draft, { value: input.value, start: input.selectionStart, end: input.selectionEnd });
     if (displayedChat && currentTab === 'chat' && !workspace.matches('.view-topics, .view-project'))
-      draft.top = scroller.scrollTop;
+      draft.top = olderEntries.length && atChatEnd() ? undefined : scroller.scrollTop;
   }
   // A later reply in another tab must not change what Enter does with a draft.
   if (!draft.value && !draft.attachments.length) delete draft.enterMode;
@@ -4214,7 +4393,7 @@ function saveDraft(scope = selected) {
     if (displayedChat.run || renderedEntries.at(-1)?.mode === 'discussion') draft.enterMode = 'discussion';
     else if (!busy) draft.enterMode = 'execute';
   }
-  writeSession(keyOf(scope), { enterMode: draft.enterMode, value: draft.value, start: draft.start, end: draft.end, top: draft.top,
+  writeSession(keyOf(scope), { enterMode: draft.enterMode, value: draft.value, start: draft.start, end: draft.end, top: draft.top, anchor: draft.anchor,
     edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest, version: draft.version,
     runRequest: draft.runRequest, queueRequest: draft.queueRequest, queueCancel: draft.queueCancel, recovered: draft.recovered,
     images: draft.attachments.filter(a => a.state === 'ready').map(({ id, name }) => ({ id, name })) });
@@ -4234,7 +4413,13 @@ function restoreComposer(scope) {
 
 function preserveFocus() {
   if (selected && currentTab === 'chat' && !workspace.matches('.view-topics, .view-project')) {
-    if (document.activeElement === input) stateFor(selected).edited = true;
+    const draft = stateFor(selected);
+    if (document.activeElement === input) draft.edited = true;
+    if (displayedChat) {
+      // Only fetch older pages again when the reader actually left the tail.
+      const first = olderEntries.length && !atChatEnd() ? firstVisibleMessage() : null;
+      draft.anchor = first ? { id: first.id.slice('message-'.length), offset: streamTop(first) } : undefined;
+    }
     saveDraft();
   }
 }
@@ -4251,6 +4436,7 @@ function showChatMain(focus = true) {
   else if (hidden && draft.top !== undefined) scroller.scrollTop = draft.top;
   if (focus && draft.edited) input.focus({ preventScroll: true });
   markRead(selected);
+  showWidePlan();
 }
 
 function captureAddress() {
@@ -4270,7 +4456,58 @@ function chatLink(scope, label, messageId) {
   return a;
 }
 
+function resetConversation(target) {
+  closePreview();
+  interruptRecording('Запись прервана при смене темы.');
+  source?.close();
+  source = null;
+  chatReads.abort();
+  chatReads = new AbortController();
+  historyLoad++;
+  selected = target;
+  input.value = '';
+  pendingBox.replaceChildren();
+  ++planRead;
+  planStamp = undefined;
+  taskStrip.hidden = $('plan-preview').hidden = true;
+  $('chat-plan-body').replaceChildren();
+  $('plan-report').replaceChildren();
+  clearQuestions();
+  followChatEnd(false);
+  if (target) {
+    if (browseProject !== target.projectId) resetTopicFilter();
+    browseProject = target.projectId;
+    $('topic-project').value = browseProject;
+  }
+  displayedChat = null;
+  olderEntries = [];
+  renderedEntries = [];
+  nextBefore = null;
+  streamText = '';
+  runId = null;
+  chatNotice('');
+  $('chat-queue').replaceChildren();
+  $('chat-queue').hidden = true;
+  queueView = undefined;
+  $('chat-origin').replaceChildren();
+  if (target) renderResultDiscussion(target);
+  else $('chat-result').replaceChildren();
+  $('chat-visual').replaceChildren();
+  $('chat-decision').replaceChildren();
+  delete $('chat-decision').dataset.context;
+  scroller.classList.remove('has-visual-review');
+  $('chat-context').replaceChildren();
+  $('older').classList.add('hidden');
+  mentionBox.classList.add('hidden');
+  renderHistory([]);
+  setBusy(false);
+  displayChatTitle();
+  if (target && topicView === 'topics' && !$('topic-search').value.trim()) renderTopics();
+  $('topic-actions').open = false;
+}
+
 async function chooseTopic(scope, { messageId, write = true, replace = false, focus = true } = {}) {
+  if (signedOut) return;
   closePreview();
   const target = pair(scope);
   if (write) {
@@ -4286,49 +4523,18 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
     return;
   }
   preserveFocus();
-  interruptRecording('Запись прервана при смене темы.');
-  source?.close();
-  source = null;
-  historyLoad++;
-  selected = target;
-  ++planRead;
-  taskStrip.hidden = $('plan-preview').hidden = true;
-  $('chat-plan-body').replaceChildren();
-  $('plan-report').replaceChildren();
-  clearQuestions();
-  followChatEnd(false);
-  browseProject = target.projectId;
-  $('topic-project').value = browseProject;
-  displayedChat = null;
-  olderEntries = [];
-  renderedEntries = [];
-  nextBefore = null;
-  streamText = '';
-  runId = null;
-  chatNotice('');
-  $('chat-queue').replaceChildren();
-  $('chat-queue').hidden = true;
-  queueView = undefined;
-  $('chat-origin').replaceChildren();
-  renderResultDiscussion(target);
-  $('chat-visual').replaceChildren();
-  $('chat-decision').replaceChildren();
-  delete $('chat-decision').dataset.context;
-  scroller.classList.remove('has-visual-review');
-  $('chat-context').replaceChildren();
-  $('older').classList.add('hidden');
-  mentionBox.classList.add('hidden');
-  renderHistory([]);
-  setBusy(false);
-  displayChatTitle();
-  $('topic-actions').open = false;
+  resetConversation(target);
   showChatMain(false);
-  restoreComposer(target);
   const draft = stateFor(target);
+  // Only restore immediately on a same-page return to a known, accessible topic.
+  if (draft.loaded && topicFor(target)) restoreComposer(target);
   const previousFocus = document.activeElement;
-  await loadHistory({ scope: target, initialize: true, messageId, top: draft.top });
+  await loadHistory({ scope: target, initialize: true, messageId, top: draft.top, anchor: draft.anchor });
   if (!current(target)) return;
-  if (displayedChat) connect(target);
+  if (displayedChat) {
+    if (topicFor(target) && !topicFor(target).archived) writeSession('last:' + target.projectId, target.chatId);
+    connect(target);
+  }
   // A slow history response must not steal the user's next keystroke.
   if (focus && draft.edited && !messageId && currentTab === 'chat' &&
       (document.activeElement === previousFocus || document.activeElement === document.body) &&
@@ -4629,19 +4835,23 @@ async function displayDecisionDiscussion(h, scope, request) {
 }
 
 let historyNotice;
-async function loadHistory({ scope = selected, initialize = false, messageId, top, checkAnswer } = {}) {
-  if (!scope) return;
+async function loadHistory({ scope = selected, initialize = false, messageId, top, anchor, checkAnswer } = {}) {
+  if (!scope || !current(scope)) return;
+  historyController?.abort();
+  historyController = new AbortController();
+  const signal = AbortSignal.any([historyController.signal, chatReads.signal]);
   const request = ++historyLoad;
   const observedRun = runUpdate;
   const observedQuestions = questionUpdate;
   try {
     // Keep full-size pages for a search jump and for reconciling an
     // expanded conversation. Older servers safely ignore the hint.
-    let h = await api(chatPath('history', scope, messageId || olderEntries.length ? {} : { limit: 50 }));
+    let h = await api(chatPath('history', scope, messageId || olderEntries.length ? {} : { limit: 50 }), undefined, signal);
     if (!current(scope) || request !== historyLoad) return;
-    if (messageId) {
-      while (!h.entries.some(e => e.id === messageId) && h.nextBefore) {
-        const earlier = await api(chatPath('history', scope, { before: h.nextBefore }));
+    const jump = messageId || anchor?.id;
+    if (jump) {
+      while (!h.entries.some(e => e.id === jump) && h.nextBefore) {
+        const earlier = await api(chatPath('history', scope, { before: h.nextBefore }), undefined, signal);
         if (!current(scope) || request !== historyLoad) return;
         h = { ...h, entries: [...earlier.entries, ...h.entries],
           questions: [...(earlier.questions ?? []), ...(h.questions ?? [])], nextBefore: earlier.nextBefore };
@@ -4650,13 +4860,17 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     if (historyNotice && $('chat-notice').firstChild === historyNotice) chatNotice('');
     h.run = newestRun(displayedChat?.run, h.run);
     displayedChat = { ...pair(scope), version: h.version, run: h.run };
+    if (initialize) {
+      stateFor(scope).loaded = true;
+      restoreComposer(scope);
+    }
     const sticking = nearBottom();
     const previousTop = scroller.scrollTop;
     const previousStreamTop = streamTop();
     const previousRun = runId;
     const entries = new Map([...olderEntries, ...h.entries].map(e => [e.id, e]));
     if (!olderEntries.length) nextBefore = h.nextBefore;
-    if (messageId || olderEntries.length) olderEntries = [...entries.values()];
+    if (jump || olderEntries.length) olderEntries = [...entries.values()];
     renderedEntries = [...entries.values()];
     mergeQuestions(h.questions, observedQuestions);
     if (stateFor(scope).steerRequest) renderedEntries.some(entry => reconcileSteer(scope, entry));
@@ -4684,6 +4898,8 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
         match.scrollIntoView({ block: 'center' });
         match.focus({ preventScroll: true });
       } else chatNotice('Сообщение недоступно', true);
+    } else if (anchor && $('message-' + anchor.id)) {
+      scroller.scrollTop += streamTop($('message-' + anchor.id)) - anchor.offset;
     } else if (initialize && top !== undefined) scroller.scrollTop = top;
     else if (sticking || initialize) toBottom();
     else {
@@ -4695,25 +4911,11 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
     refreshTopicMenu();
   } catch (error) {
     if (!current(scope) || request !== historyLoad) return;
-    if (error.status === 404 || (displayedChat?.run || chatQuestions.size) && [401, 403].includes(error.status)) {
+    if ([401, 403, 404].includes(error.status)) {
+      stateFor(scope).loaded = false;
       const take = voiceTakes.get(keyOf(scope));
       if (take) dismissVoice(take);
-      source?.close();
-      if (displayedChat?.run || chatQuestions.size) {
-        clearQuestions();
-        $('chat-context').replaceChildren();
-        renderedEntries = [];
-        olderEntries = [];
-        nextBefore = null;
-        renderHistory([]);
-        streamBubble = null;
-        $('older').classList.add('hidden');
-      }
-      displayedChat = null;
-      $('chat-decision').replaceChildren();
-      delete $('chat-decision').dataset.context;
-      paintChatQueue(scope);
-      setBusy(false);
+      resetConversation();
     }
     chatNotice('Не удалось загрузить историю. ' + (error.status ? error.message : 'Проверьте связь.'), true);
     historyNotice = $('chat-notice').firstChild;
@@ -4728,7 +4930,7 @@ $('older').addEventListener('click', async () => {
   const button = $('older');
   button.disabled = true;
   try {
-    const earlier = await api(chatPath('history', scope, { before }));
+    const earlier = await api(chatPath('history', scope, { before }), undefined, chatReads.signal);
     if (!current(scope) || before !== nextBefore) return;
     const height = scroller.scrollHeight;
     olderEntries = [...earlier.entries, ...renderedEntries];
@@ -4777,9 +4979,12 @@ function connect(scope = selected) {
     streamText = d.text ?? '';
     setBusy(d.busy, d.canSteer);
     if (d.busy) queuePaint();
-    if (changed || d.busy || reconnecting) loadHistory({ scope });
+    if (changed || reconnecting) loadHistory({ scope });
     reconnecting = false;
-    if (changed && !d.busy) { loadStatus(); loadCatalog(); }
+    if (changed && !d.busy && currentTab === 'chat') {
+      loadNow();
+      loadCatalog(true);
+    }
   });
   stream.addEventListener('queue', ev => {
     if (live() && keyOf(JSON.parse(ev.data)) === keyOf(scope)) refreshChatQueue(scope);
@@ -4825,6 +5030,11 @@ function connect(scope = selected) {
       chatNotice('Связь с чатом прервалась. Восстанавливаем…');
       // A stream closed by another tab's removal will otherwise retry a 404 forever.
       loadHistory({ scope });
+    } else {
+      chatNotice('Связь с чатом прервалась.', true);
+      $('chat-notice').append(' ', action('Повторить', () => {
+        if (live()) resumeChat();
+      }));
     }
   });
 }
@@ -5405,6 +5615,7 @@ voiceEditor.addEventListener('input', () => {
   }
 });
 window.addEventListener('pagehide', () => {
+  preserveFocus();
   interruptRecording('Запись прервана при уходе со страницы.');
   for (const take of voiceTakes.values()) {
     if (take.controller) dismissVoice(take, 'Распознавание прервано при уходе со страницы.');
@@ -5418,7 +5629,7 @@ const pendingBox = $('pending');
 const attachments = () => selected ? stateFor(selected).attachments : [];
 
 function updateSend() {
-  input.disabled = !selected;
+  input.disabled = signedOut || !displayedChat;
   const files = attachments();
   const draft = selected && stateFor(selected);
   const blocked = !displayedChat || draft?.sending || draft?.queueRequest || files.some(a => a.state !== 'ready');
@@ -5439,7 +5650,13 @@ function updateSend() {
   $('send-btn').disabled = Boolean(blocked || reason || !hasContent);
   const checking = Boolean(draft?.queueRequest);
   const canDiscuss = Boolean(!journal && displayedChat && !busy && !checking && admission?.discussion === null);
-  $('send-btn').textContent = local ? 'Память' : journal ? sendLabel : canDiscuss || admission?.discussion ? 'Отправить поручение' : '↑';
+  const sendText = local ? 'Память' : journal ? sendLabel : admission?.discussion ? 'Отправить поручение' : 'Поручить';
+  if ($('send-btn').textContent !== sendText) $('send-btn').textContent = sendText;
+  $('discuss-unavailable').hidden = Boolean(journal || busy || canDiscuss || !displayedChat || checking);
+  $('execute-unavailable').hidden = Boolean(journal || busy || !reason || !displayedChat || checking);
+  const enter = draft?.enterMode ?? (renderedEntries.at(-1)?.mode === 'discussion' ? 'discussion' : 'execute');
+  if ($('composer').dataset.enter !== enter) $('composer').dataset.enter = enter;
+  $('composer').classList.toggle('paired-actions', Boolean(!journal && displayedChat && !checking && !busy && !local));
   $('discuss-btn').hidden = !canDiscuss;
   $('discuss-btn').disabled = Boolean(blocked || !hasContent);
   $('queue-btn').hidden = local || checking || !(reason && displayedChat && admission?.canQueue);
@@ -5461,7 +5678,7 @@ function updateSend() {
     $('chat-mode-notice').dataset.notice = modeNotice;
     $('chat-mode-notice').replaceChildren(...notices.map(text => el('span', '', text)));
   }
-  $('chat-mode').hidden = !displayedChat || !(journal || modeNotice || canDiscuss);
+  $('chat-mode').hidden = !displayedChat;
   $('steer-btn').disabled = local || !displayedChat || !canSteer || Boolean(draft?.sending) || !input.value.trim();
   $('stop-btn').disabled = !runId;
   const notice = draft?.steerNotice;
@@ -5769,7 +5986,7 @@ async function refreshChatQueue(scope = selected) {
   if (!scope || !current(scope) || !displayedChat) return;
   const request = ++queueLoad;
   try {
-    const queue = await api(chatPath('chat/queue', scope), undefined, AbortSignal.timeout(10_000));
+    const queue = await api(chatPath('chat/queue', scope), undefined, AbortSignal.any([chatReads.signal, AbortSignal.timeout(10_000)]));
     if (!current(scope) || request !== queueLoad || keyOf(queue) !== keyOf(scope)) return;
     if (!Array.isArray(queue.items) || !Array.isArray(queue.receipts)) return;
     const draft = stateFor(scope);
@@ -6165,6 +6382,8 @@ $('topic-settings').addEventListener('click', event => {
   toggleShellMenu(event);
   if (!$('menu').classList.contains('hidden')) $('ideas-btn').focus({ preventScroll: true });
 });
+$('topic-back').setAttribute('aria-label', 'Назад к чату');
+$('topic-back').replaceChildren(outline('menu'));
 $('topic-new').prepend(outline('write'));
 $('topic-archive').prepend(outline('archive'));
 $('topic-trash').prepend(outline('trash'));
@@ -8481,12 +8700,16 @@ function markRead(scope) {
     writeSession('read:' + keyOf(scope), topic.activity);
 }
 
+let catalogSignature;
 async function loadCatalog(quiet = false) {
   const request = ++catalogLoad;
   try {
     const { projects } = await api('api/chats?activity=true');
     if (request !== catalogLoad) return;
     if (!Array.isArray(projects)) throw new Error('Список тем недоступен');
+    const stamp = JSON.stringify(projects);
+    if (quiet && !catalogError && catalogSignature === stamp) return;
+    catalogSignature = stamp;
     catalog = projects;
     for (const take of voiceTakes.values()) {
       if (!topicFor(take.scope)) dismissVoice(take);
@@ -8495,7 +8718,21 @@ async function loadCatalog(quiet = false) {
     if (selected) markRead(selected);
     const selector = $('topic-project');
     if (!catalog.some(p => p.projectId === browseProject) && !selected) browseProject = 'general';
-    selector.replaceChildren(...catalog.map(p => new Option(p.name, p.projectId)));
+    const signature = JSON.stringify(projects.map(p => [p.projectId, p.name]));
+    if (selector.dataset.projects !== signature) {
+      selector.dataset.projects = signature;
+      selector.replaceChildren(...catalog.map(p => new Option(p.name, p.projectId)));
+      $('chat-projects').replaceChildren(...projects.map(({ projectId, name }, index) => {
+        const button = action('', () => switchChatProject(projectId));
+        button.dataset.project = projectId;
+        button.setAttribute('aria-label', name);
+        button.title = name;
+        const badge = overviewBadge(name);
+        badge.dataset.color = String(index % 3);
+        button.append(badge, el('span', 'project-name', name));
+        return button;
+      }));
+    }
     selector.value = browseProject;
     displayChatTitle();
     refreshTopicMenu();
@@ -8563,6 +8800,8 @@ function topicGroups(node, groups) {
 }
 
 async function renderTopics(quiet = false) {
+  listRead?.abort();
+  listRead = new AbortController();
   const request = ++listLoad;
   const panel = $('topic-list');
   const query = $('topic-search').value.trim();
@@ -8579,6 +8818,8 @@ async function renderTopics(quiet = false) {
     link.prepend(outline('messages-square'));
     shortcut.append(link);
   }
+  for (const button of $('chat-projects').children)
+    button.setAttribute('aria-pressed', String(button.dataset.project === projectId));
   $('project-initial').textContent = project?.name.slice(0, 1) ?? '…';
   if (catalogError && !catalog.length) {
     panel.replaceChildren(el('p', 'bad', catalogError), action('Повторить', () => loadCatalog()));
@@ -8593,7 +8834,7 @@ async function renderTopics(quiet = false) {
   if (!quiet) panel.replaceChildren(el('p', 'meta', 'Загрузка…'));
   try {
     if (mode === 'trash') {
-      const { topics } = await api('api/chats/trash?' + new URLSearchParams({ projectId }));
+      const { topics } = await api('api/chats/trash?' + new URLSearchParams({ projectId }), undefined, listRead.signal);
       if (request !== listLoad) return;
       panel.replaceChildren(...topics.map(topic => {
         const card = el('article', 'trash-card');
@@ -8619,7 +8860,7 @@ async function renderTopics(quiet = false) {
       return;
     }
     if (!project) throw new Error('Проект недоступен');
-    const result = query ? await api('api/chats/search?' + new URLSearchParams({ projectId, q: query })) : project;
+    const result = query ? await api('api/chats/search?' + new URLSearchParams({ projectId, q: query }), undefined, listRead.signal) : project;
     if (request === listLoad) topicGroups(panel, [{ ...project, topics: result.topics }]);
   } catch (error) {
     if (request === listLoad) panel.replaceChildren(el('p', 'bad', error.message), action('Повторить', () => renderTopics()));
@@ -8629,6 +8870,7 @@ async function renderTopics(quiet = false) {
 $('topic-search').maxLength = 200;
 $('topic-search').addEventListener('input', () => {
   listLoad++;
+  listRead?.abort();
   clearTimeout(listTimer);
   listTimer = setTimeout(renderTopics, 180);
 });
@@ -8703,6 +8945,15 @@ $('topics-toggle').addEventListener('click', () => {
   }
   loadCatalog();
 });
+document.addEventListener('keydown', event => {
+  if (currentTab !== 'chat' || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+      event.isComposing || document.querySelector('dialog:modal') || workspace.matches('.view-project')) return;
+  event.preventDefault();
+  if (!workspace.matches('.topics-inline, .view-topics')) $('topics-toggle').click();
+  if ($('topic-search').disabled) { resetTopicFilter(); renderTopics(); }
+  $('topic-search').focus();
+  $('topic-search').select();
+});
 function closeTopics() {
   showChatMain(false);
   $('topics-toggle').focus({ preventScroll: true });
@@ -8757,16 +9008,12 @@ $('topic-new').addEventListener('click', () => {
   title.focus();
 });
 
-async function openCreated(topic) {
+async function openCreated(topic, replace = false) {
   if (!topic.archived) {
-    topicView = 'topics';
-    $('topic-archive').setAttribute('aria-pressed', 'false');
-    $('topic-trash').setAttribute('aria-pressed', 'false');
-    $('topic-search').disabled = false;
-    $('topic-search').value = '';
+    resetTopicFilter();
   }
   await loadCatalog();
-  await chooseTopic(topic, { focus: false });
+  await chooseTopic(topic, { focus: false, replace });
 }
 
 async function openProject(name) {
@@ -8774,8 +9021,7 @@ async function openProject(name) {
     if (!catalog.length) await loadCatalog();
     const project = catalog.find(p => p.name === name && p.projectId !== 'general');
     if (!project) throw new Error('Проект недоступен');
-    const existing = project.topics.find(t => !t.archived && !t.taskKey && !t.source)
-      ?? project.topics.find(t => !t.archived);
+    const existing = preferredTopic(project);
     const topic = existing ?? await api('api/chats', { projectId: project.projectId, title: project.name });
     await openCreated(topic);
   } catch (error) { tickNote(error.message); }
@@ -8917,20 +9163,17 @@ async function discardTopic(mode, { legacy = false } = {}) {
       const take = voiceTakes.get(keyOf(scope));
       if (take) dismissVoice(take);
       delete stateFor(scope).voiceUndo;
-      if (clear) await openCreated(result);
-      else {
-        source?.close();
-        displayedChat = null;
-        renderHistory([]);
-        updateSend();
+      forgetTopic(scope);
+      if (clear) {
+        if (current(scope)) {
+          resetConversation();
+          await openCreated(result, true);
+        } else await loadCatalog();
+      } else {
+        if (!current(scope)) return loadCatalog();
+        resetConversation();
         await loadCatalog();
-        const project = catalog.find(p => p.projectId === scope.projectId);
-        const first = project?.topics.find(t => !t.archived);
-        if (first) await chooseTopic(first, { focus: false, replace: true });
-        else {
-          $('chat-title').textContent = project?.name ?? 'Переписка';
-          chatNotice('Тема в корзине. Откройте список тем, чтобы создать чат или восстановить историю.');
-        }
+        if (!selected) switchChatProject(scope.projectId, true);
       }
     };
     if (legacy) {
@@ -8987,9 +9230,19 @@ const preview = $('chat-plan');
 const taskStrip = $('chat-task');
 const sheetLayout = matchMedia('(max-width: 1119px)');
 let planRead = 0;
+let planStamp;
 let readingPlace;
+function firstVisibleMessage() {
+  const top = scroller.getBoundingClientRect().top;
+  return [...msgs.children].find(node => node.id.startsWith('message-') && node.getBoundingClientRect().bottom > top);
+}
 function closePreview() {
   if (!preview.open) return;
+  // The reader can keep scrolling next to the non-modal plan.
+  if (!preview.matches(':modal')) {
+    const first = firstVisibleMessage();
+    Object.assign(readingPlace, { top: scroller.scrollTop, end: atChatEnd(), id: first?.id, offset: first && streamTop(first) });
+  }
   preview.close();
   workspace.classList.remove('plan-open');
   taskStrip.setAttribute('aria-expanded', 'false');
@@ -8998,14 +9251,33 @@ function closePreview() {
   if (end) toBottom();
   else if (anchor) scroller.scrollTop += streamTop(anchor) - offset;
   else scroller.scrollTop = top;
-  opener.focus({ preventScroll: true });
+  opener?.focus({ preventScroll: true });
   readingPlace = null;
 }
 
+const wideChat = matchMedia('(min-width: 1551px)');
+let planCollapsed = false;
+function showWidePlan() {
+  if (!wideChat.matches || preview.open || planCollapsed || currentTab !== 'chat' ||
+      workspace.matches('.view-project, .view-topics') || !$('chat-plan-body').childElementCount) return;
+  const focus = document.activeElement;
+  readingPlace = { top: scroller.scrollTop, end: atChatEnd() };
+  workspace.classList.add('plan-open');
+  taskStrip.setAttribute('aria-expanded', 'true');
+  preview.show();
+  if (focus !== document.body) focus.focus({ preventScroll: true });
+  if (readingPlace.end) toBottom();
+}
+wideChat.addEventListener('change', () => {
+  if (wideChat.matches) showWidePlan();
+  else if (preview.open && !readingPlace.opener) closePreview();
+});
+
 function openPreview(event) {
-  if (preview.open) return closePreview();
+  if (preview.open) return collapsePreview();
   if (!$('chat-plan-body').childElementCount) return loadChatPlan(selected);
-  const first = [...msgs.children].find(node => node.id && node.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top);
+  planCollapsed = false;
+  const first = firstVisibleMessage();
   readingPlace = { top: scroller.scrollTop, end: atChatEnd(), id: first?.id, offset: first && streamTop(first),
     opener: event.currentTarget };
   workspace.classList.add('plan-open');
@@ -9018,7 +9290,11 @@ function openPreview(event) {
   else if (first) scroller.scrollTop += streamTop(first) - readingPlace.offset;
 }
 sheetLayout.addEventListener('change', closePreview);
-$('close-plan').onclick = closePreview;
+function collapsePreview() {
+  if (wideChat.matches) planCollapsed = true;
+  closePreview();
+}
+$('close-plan').onclick = collapsePreview;
 preview.oncancel = event => { event.preventDefault(); closePreview(); };
 preview.onclick = event => {
   if (event.target === preview && event.clientY < preview.getBoundingClientRect().top) closePreview();
@@ -9026,7 +9302,7 @@ preview.onclick = event => {
 document.addEventListener('keydown', event => {
   if (preview.open && event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
     event.preventDefault();
-    closePreview();
+    collapsePreview();
   }
 });
 taskStrip.onclick = openPreview;
@@ -9081,6 +9357,8 @@ function drawChatPlan(project, info, data) {
 }
 
 async function loadChatPlan(scope, refresh = false) {
+  planController?.abort();
+  planController = new AbortController();
   const request = ++planRead;
   const projectId = scope.projectId;
   const available = projectId !== 'general' && !displayedChat?.run && topicFor(scope);
@@ -9090,6 +9368,8 @@ async function loadChatPlan(scope, refresh = false) {
     taskStrip.title = text;
     taskStrip.replaceChildren(el('span', '', text));
     $('plan-preview').hidden = true;
+    closePreview();
+    planStamp = undefined;
     $('chat-plan-body').replaceChildren();
     $('plan-report').replaceChildren();
   };
@@ -9099,7 +9379,7 @@ async function loadChatPlan(scope, refresh = false) {
   }
   if (!available) return;
   try {
-    const signal = AbortSignal.timeout(10000);
+    const signal = AbortSignal.any([planController.signal, chatReads.signal, AbortSignal.timeout(10000)]);
     const [projects, catalog] = await Promise.all([
       api('api/projects', undefined, signal),
       api('api/control?' + new URLSearchParams({ projectId }), undefined, signal),
@@ -9118,8 +9398,12 @@ async function loadChatPlan(scope, refresh = false) {
     const data = await api('api/control?' + new URLSearchParams({ projectId, planId: info.planId }), undefined, signal);
     if (!active()) return;
     if (data.projectId !== projectId || data.planId !== info.planId || data.planPath !== path) throw new Error();
+    const stamp = JSON.stringify([project.active, project.status, project.runningPlans, info, data.tasks, data.markdown]);
+    if (refresh && planStamp === stamp) return;
+    planStamp = stamp;
     drawChatPlan(project, info, data);
     $('plan-preview').hidden = false;
+    showWidePlan();
   } catch {
     if (!active()) return;
     closePreview();
@@ -11429,30 +11713,73 @@ function focusStatusTarget(target, planId, taskId) {
   node.scrollIntoView({ block: target === 'queue' ? 'start' : 'center' });
 }
 
-async function openProjectFromOverview(name, address) {
-  await loadCatalog();
-  if (address !== renderedAddress) return;
-  const project = catalog.find(entry => entry.name === name && entry.projectId !== 'general');
-  const topic = project?.topics.find(topic => !topic.archived && !topic.taskKey && !topic.source)
-    ?? project?.topics.find(topic => !topic.archived);
-  if (topic) return chooseTopic(topic, { replace: true });
-  if (selected) preserveFocus();
+function forgetTopic(scope) {
+  topicStates.delete(keyOf(scope));
+  for (const key of [keyOf(scope), 'questions:' + keyOf(scope), 'last:' + scope.projectId]) {
+    try { sessionStorage.removeItem('workspace:' + key); } catch {}
+  }
+}
+
+function resetTopicFilter() {
+  clearTimeout(listTimer);
+  topicView = 'topics';
+  $('topic-search').value = '';
+  $('topic-search').disabled = false;
+  for (const id of ['topic-archive', 'topic-trash']) $(id).setAttribute('aria-pressed', 'false');
+}
+
+function preferredTopic(project) {
+  const last = readSession('last:' + project.projectId);
+  return project.topics.find(t => !t.archived && t.chatId === last)
+    ?? project.topics.find(t => !t.archived && !t.taskKey && !t.source)
+    ?? project.topics.find(t => !t.archived);
+}
+
+function switchChatProject(projectId, replace = false) {
+  const project = catalog.find(p => p.projectId === projectId);
+  if (!project) return;
+  resetTopicFilter();
+  const topic = preferredTopic(project);
+  if (topic) {
+    browseProject = projectId;
+    $('topic-project').value = browseProject;
+    renderTopics();
+    return chooseTopic(topic, { replace });
+  }
+  const href = tabHash('chat', { project: project.name });
+  if (panelAddress() !== href) history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + href);
+  renderedAddress = href;
+  showEmptyProject(project);
+}
+
+function showEmptyProject(project) {
+  preserveFocus();
+  resetConversation();
+  workspace.classList.remove('view-project');
   workspace.classList.add('project-topics-only', 'view-topics');
   syncTopics();
+  resetTopicFilter();
   if (!project) {
     $('topic-list').replaceChildren(el('p', 'bad', 'Чаты проекта недоступны.'));
     return;
   }
   browseProject = project.projectId;
   $('topic-project').value = browseProject;
-  workspace.classList.remove('view-project');
-  topicView = 'topics';
-  $('topic-search').value = '';
-  $('topic-search').disabled = false;
-  $('topic-archive').setAttribute('aria-pressed', 'false');
-  $('topic-trash').setAttribute('aria-pressed', 'false');
   renderTopics();
   $('topic-new').focus();
+}
+
+async function openProjectFromOverview(name, address) {
+  if (selected) {
+    preserveFocus();
+    resetConversation();
+  }
+  await loadCatalog();
+  if (address !== renderedAddress) return;
+  const project = catalog.find(entry => entry.name === name && entry.projectId !== 'general');
+  const topic = project && preferredTopic(project);
+  if (topic) return chooseTopic(topic, { replace: true });
+  showEmptyProject(project);
 }
 
 // A write can finish after navigation. Invalidate both the shared read
@@ -11609,22 +11936,26 @@ window.addEventListener('offline', () => {
 window.addEventListener('online', () => {
   if (currentTab === 'status') loadStatus();
   if (currentTab === 'overview') openOverview();
-  if (currentTab === 'chat' && displayedChat?.run) {
-    loadNow();
-    loadCatalog(true);
-    loadHistory();
-    connect();
-  }
+  if (currentTab === 'chat') refreshPanel(true);
 });
-function refreshPanel() {
-  if (currentTab === 'worker-history') return; // History refreshes its own data and CPU archive.
-  if (currentTab === 'overview') openOverview({ refresh: true });
-  else {
-    loadStatus();
-    loadShellProjects();
+function resumeChat() {
+  if (!displayedChat) return;
+  loadHistory();
+  connect();
+}
+
+function refreshPanel(resume = false) {
+  if (signedOut || currentTab === 'worker-history') return;
+  if (currentTab === 'overview') return openOverview({ refresh: true });
+  if (currentTab === 'status') return loadStatus();
+  loadNow();
+  if (currentTab === 'chat') {
+    loadCatalog(true);
+    if (resume) resumeChat();
+    else refreshChatQueue();
+    if (displayedChat && !taskStrip.hidden && !workspace.matches('.view-project')) loadChatPlan(selected, true);
   }
-  loadCatalog(true);
-  refreshReportOverview();
+  if (currentTab === 'reports') refreshReportOverview();
 }
 // A phone may freeze the page in the background: on return, reload history and reopen the stream.
 document.addEventListener('visibilitychange', () => {
@@ -11637,22 +11968,12 @@ document.addEventListener('visibilitychange', () => {
     updateOverviewControls();
     return;
   }
-  if (displayedChat) {
-    loadHistory();
-    connect();
-  }
   if (currentTab === 'plan') loadPlan();
   if (currentTab === 'reports' && openReport?.card.status === 'pending') openReports();
-  refreshPanel();
+  refreshPanel(true);
 });
 setInterval(() => {
-  if (document.visibilityState === 'visible') {
-    refreshPanel();
-    if (currentTab === 'chat') {
-      refreshChatQueue();
-      if (displayedChat && !preview.open) loadChatPlan(selected, true);
-    }
-  }
+  if (document.visibilityState === 'visible') refreshPanel();
 }, 15_000);
 
 async function openWorkspace() {
@@ -11662,8 +11983,9 @@ async function openWorkspace() {
   const stillOpening = () => route === renderedAddress && selected === previous;
   if (!stillOpening()) return;
   try {
-    const general = await api('api/history');
-    if (!general.chatId || !general.projectId) throw new Error('Тема «Общий» недоступна');
+    const project = catalog.find(p => p.projectId === 'general');
+    const general = project && preferredTopic(project);
+    if (!general) throw new Error('Тема «Общий» недоступна');
     if (stillOpening()) await chooseTopic(general, { write: false, focus: false });
   } catch (error) {
     if (!stillOpening()) return;

@@ -1,0 +1,52 @@
+Tue Dec 29 10:14:51 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/back.progress --test-name-pattern=на\ телефоне\ во\ время\ работы\ проекта\ можно\ создать\ тему\,\ сфокусировать\ ввод\ и\ обсудить\ проект\|при\ двух\ обсуждениях\ на\ телефоне\ видны\ причина\,\ способ\ повтора\ и\ подпись\ поручения test/chat-queue-ui.test.mjs
+cdaec1b35019cd97a86074829990951b810dca6ed36172cd35a8bd60eebcf551  README.md
+910b44be450c5599ec6b826f20109db0f11e4a18f56d6a0087064c6411b1bf76  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+fb8de4335abbee95afe42b9693cee161e8e5c1553752c1f4166bba3f8b5b03fd  test/workspace-navigation.test.mjs
+8441868fa2e9d9c9f4ba9f54452d16fdd15a14fdfd3aef66e38104a87e5c4828  test/chat-queue-ui.test.mjs
+TAP version 13
+# Subtest: при двух обсуждениях на телефоне видны причина, способ повтора и подпись поручения
+ok 1 - при двух обсуждениях на телефоне видны причина, способ повтора и подпись поручения
+  ---
+  duration_ms: 7047.47966
+  type: 'test'
+  ...
+# Subtest: на телефоне во время работы проекта можно создать тему, сфокусировать ввод и обсудить проект
+not ok 2 - на телефоне во время работы проекта можно создать тему, сфокусировать ввод и обсудить проект
+  ---
+  duration_ms: 7300.332615
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-queue-ui.test.mjs:89:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + ''
+    - 'Черновик Общего'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Черновик Общего'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-queue-ui.test.mjs:113:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15665.153958
+exit=1

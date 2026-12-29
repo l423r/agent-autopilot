@@ -1,0 +1,342 @@
+Tue Dec 29 10:19:32 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/input-final.progress test/chat-queue-ui.test.mjs test/chat-steer-e2e.test.mjs test/chat-voice-ui.test.mjs
+cdaec1b35019cd97a86074829990951b810dca6ed36172cd35a8bd60eebcf551  README.md
+77e5eda21537af52e6da674039c7613d947225afb5374fb73d0e8e9dbbb6583d  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+fb8de4335abbee95afe42b9693cee161e8e5c1553752c1f4166bba3f8b5b03fd  test/workspace-navigation.test.mjs
+8441868fa2e9d9c9f4ba9f54452d16fdd15a14fdfd3aef66e38104a87e5c4828  test/chat-queue-ui.test.mjs
+2159f53c9fa2d6be617a388773b88810756d7eb26cc6d68dfce67f1736b3e22c  test/chat-steer-e2e.test.mjs
+b5470d15ee5edfa2d6ea82fdb0ebd86d65cfe5dee11154d66dafb86076f38677  test/chat-voice-ui.test.mjs
+TAP version 13
+# Subtest: при двух обсуждениях на телефоне видны причина, способ повтора и подпись поручения
+ok 1 - при двух обсуждениях на телефоне видны причина, способ повтора и подпись поручения
+  ---
+  duration_ms: 12388.381924
+  type: 'test'
+  ...
+# Subtest: на телефоне во время работы проекта можно создать тему, сфокусировать ввод и обсудить проект
+ok 2 - на телефоне во время работы проекта можно создать тему, сфокусировать ввод и обсудить проект
+  ---
+  duration_ms: 10986.414674
+  type: 'test'
+  ...
+# Subtest: ожидание с вложением сверяется после потери ответа и отменяется в двух вкладках
+ok 3 - ожидание с вложением сверяется после потери ответа и отменяется в двух вкладках
+  ---
+  duration_ms: 16503.768421
+  type: 'test'
+  ...
+# Subtest: сверка повторяет исходный запрос после перезагрузки, очередь не смешивается с другой темой
+ok 4 - сверка повторяет исходный запрос после перезагрузки, очередь не смешивается с другой темой
+  ---
+  duration_ms: 14865.355043
+  type: 'test'
+  ...
+# Subtest: причина квоты сменяется активным ответом, уточнение и отмена адресуются разным операциям
+ok 5 - причина квоты сменяется активным ответом, уточнение и отмена адресуются разным операциям
+  ---
+  duration_ms: 11783.410272
+  type: 'test'
+  ...
+# Subtest: свободная тема и Общий позволяют обсудить снимок и вернуть вопрос после отказа
+not ok 6 - свободная тема и Общий позволяют обсудить снимок и вернуть вопрос после отказа
+  ---
+  duration_ms: 12044.355471
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-queue-ui.test.mjs:271:1'
+  failureType: 'testCodeFailure'
+  error: 'Кнопка вопроса слева с отступом от поручения'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-queue-ui.test.mjs:287:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Enter оставляет восстановленный вопрос в обсуждении после поручения и перезагрузки
+ok 7 - Enter оставляет восстановленный вопрос в обсуждении после поручения и перезагрузки
+  ---
+  duration_ms: 15035.044626
+  type: 'test'
+  ...
+# Subtest: Enter не передаёт возвращённый вопрос активному исполнителю
+ok 8 - Enter не передаёт возвращённый вопрос активному исполнителю
+  ---
+  duration_ms: 13675.586626
+  type: 'test'
+  ...
+# Subtest: Enter сохраняет режим отменённого поручения после обсуждения
+ok 9 - Enter сохраняет режим отменённого поручения после обсуждения
+  ---
+  duration_ms: 16757.409161
+  type: 'test'
+  ...
+# Subtest: Enter сохраняет начатое обсуждение после поручения из другой вкладки
+ok 10 - Enter сохраняет начатое обсуждение после поручения из другой вкладки
+  ---
+  duration_ms: 17911.730397
+  type: 'test'
+  ...
+# Subtest: Enter после очистки черновика не наследует режим отклонённого поручения
+ok 11 - Enter после очистки черновика не наследует режим отклонённого поручения
+  ---
+  duration_ms: 13801.59937
+  type: 'test'
+  ...
+# Subtest: Enter не превращает начатое обсуждение в уточнение поручения из другой вкладки
+ok 12 - Enter не превращает начатое обсуждение в уточнение поручения из другой вкладки
+  ---
+  duration_ms: 14931.781997
+  type: 'test'
+  ...
+# Subtest: Enter после отказа очереди не отправляет поручение в обсуждение
+ok 13 - Enter после отказа очереди не отправляет поручение в обсуждение
+  ---
+  duration_ms: 9793.790169
+  type: 'test'
+  ...
+# Subtest: два уточнения до завершения инструмента в одном ходе · 1440
+ok 14 - два уточнения до завершения инструмента в одном ходе · 1440
+  ---
+  duration_ms: 14865.452255
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 1440
+ok 15 - при отказе видны черновик, статус и остановка · 1440
+  ---
+  duration_ms: 9603.828623
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 1440
+not ok 16 - позиция при чтении длинного ответа сохраняется до результата · 1440
+  ---
+  duration_ms: 8766.494677
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-steer-e2e.test.mjs:105:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:43337/pult/?projectId=f0fde4b7-c4a4-4f7a-bfd9-5e4542659ce9&chatId=0991098b-3976-4cbd-9b63-ee8c34906746", waiting until "load"[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    Object.tab (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/fixtures/chat-steer-workspace.mjs:86:16)
+    async TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-steer-e2e.test.mjs:107:18)
+  ...
+# Subtest: два уточнения до завершения инструмента в одном ходе · 390
+ok 17 - два уточнения до завершения инструмента в одном ходе · 390
+  ---
+  duration_ms: 13694.835226
+  type: 'test'
+  ...
+# Subtest: при отказе видны черновик, статус и остановка · 390
+ok 18 - при отказе видны черновик, статус и остановка · 390
+  ---
+  duration_ms: 10535.541137
+  type: 'test'
+  ...
+# Subtest: позиция при чтении длинного ответа сохраняется до результата · 390
+ok 19 - позиция при чтении длинного ответа сохраняется до результата · 390
+  ---
+  duration_ms: 10254.673938
+  type: 'test'
+  ...
+# Subtest: вопрос после уточнения, продолжение, ещё уточнение и обновление страницы · 1440
+ok 20 - вопрос после уточнения, продолжение, ещё уточнение и обновление страницы · 1440
+  ---
+  duration_ms: 16119.117937
+  type: 'test'
+  ...
+# Subtest: отказ доставки сохраняет выбор и комментарий · 1440
+ok 21 - отказ доставки сохраняет выбор и комментарий · 1440
+  ---
+  duration_ms: 14519.957207
+  type: 'test'
+  ...
+# Subtest: вопрос после уточнения, продолжение, ещё уточнение и обновление страницы · 390
+not ok 22 - вопрос после уточнения, продолжение, ещё уточнение и обновление страницы · 390
+  ---
+  duration_ms: 9948.282155
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-steer-e2e.test.mjs:239:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:42563/pult/?projectId=02adb427-5bae-48a6-a1bc-4551b1055c16&chatId=bbdf966f-3f55-48dd-982a-c06927eeec16", waiting until "load"[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    Object.tab (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/fixtures/chat-steer-workspace.mjs:86:16)
+    async TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-steer-e2e.test.mjs:242:20)
+  ...
+# Subtest: отказ доставки сохраняет выбор и комментарий · 390
+ok 23 - отказ доставки сохраняет выбор и комментарий · 390
+  ---
+  duration_ms: 14905.16469
+  type: 'test'
+  ...
+# Subtest: вопрос без уточнения и выбор второго варианта
+ok 24 - вопрос без уточнения и выбор второго варианта
+  ---
+  duration_ms: 14929.710493
+  type: 'test'
+  ...
+# Subtest: свой ответ сохраняется при обрыве SSE и уходит один раз после переподключения
+ok 25 - свой ответ сохраняется при обрыве SSE и уходит один раз после переподключения
+  ---
+  duration_ms: 17818.848896
+  type: 'test'
+  ...
+# Subtest: два вопроса одного элемента принимают независимые ответы в обратном порядке
+ok 26 - два вопроса одного элемента принимают независимые ответы в обратном порядке
+  ---
+  duration_ms: 15117.278391
+  type: 'test'
+  ...
+# Subtest: завершение во время выбора требует явного ответа новым сообщением в том же чате
+ok 27 - завершение во время выбора требует явного ответа новым сообщением в том же чате
+  ---
+  duration_ms: 9916.501194
+  type: 'test'
+  ...
+# Subtest: диктовка, версии, последовательные вставки и явная отправка · 1440
+not ok 28 - диктовка, версии, последовательные вставки и явная отправка · 1440
+  ---
+  duration_ms: 10078.750142
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-voice-ui.test.mjs:99:34'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:43819/pult/?projectId=ccea9529-207c-40da-a04b-c582beefc70c&chatId=778d1b6a-4c61-496b-9fe9-bcc6d4aa2a99", waiting until "load"[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    Object.open (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-voice-ui.test.mjs:75:16)
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-voice-ui.test.mjs:101:11)
+  ...
+# Subtest: диктовка, версии, последовательные вставки и явная отправка · 390
+ok 29 - диктовка, версии, последовательные вставки и явная отправка · 390
+  ---
+  duration_ms: 16153.527954
+  type: 'test'
+  ...
+# Subtest: ожидание, правки, другая тема и удаление исходной темы
+ok 30 - ожидание, правки, другая тема и удаление исходной темы
+  ---
+  duration_ms: 16904.618891
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · denied
+ok 31 - обычный ввод при недоступном микрофоне · denied
+  ---
+  duration_ms: 9175.406328
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · missing
+ok 32 - обычный ввод при недоступном микрофоне · missing
+  ---
+  duration_ms: 8843.066422
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · insecure
+ok 33 - обычный ввод при недоступном микрофоне · insecure
+  ---
+  duration_ms: 7061.635739
+  type: 'test'
+  ...
+# Subtest: обычный ввод при недоступном микрофоне · format
+ok 34 - обычный ввод при недоступном микрофоне · format
+  ---
+  duration_ms: 6825.903229
+  type: 'test'
+  ...
+# Subtest: отмена записи, смена вкладки, прерывание устройства и потеря сети
+ok 35 - отмена записи, смена вкладки, прерывание устройства и потеря сети
+  ---
+  duration_ms: 11315.325865
+  type: 'test'
+  ...
+# Subtest: отмена ожидания разрешения освобождает поздно полученный микрофон
+ok 36 - отмена ожидания разрешения освобождает поздно полученный микрофон
+  ---
+  duration_ms: 11544.855049
+  type: 'test'
+  ...
+# Subtest: распознавание ожидающего запроса можно отменить
+not ok 37 - распознавание ожидающего запроса можно отменить
+  ---
+  duration_ms: 10964.812831
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-voice-ui.test.mjs:249:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - navigating to "http://127.0.0.1:46335/pult/?projectId=48f01b23-9973-4b62-a710-ffa1add4cf80&chatId=3b274311-2e9b-4a8a-9a6a-43160ab2dbe1", waiting until "load"[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    Object.open (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-voice-ui.test.mjs:75:16)
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-voice-ui.test.mjs:251:11)
+  ...
+# Subtest: спорный фрагмент выделен в обеих версиях
+ok 38 - спорный фрагмент выделен в обеих версиях
+  ---
+  duration_ms: 13982.543528
+  type: 'test'
+  ...
+# Subtest: при отказе очистки доступен оригинал, после тишины остаётся черновик
+ok 39 - при отказе очистки доступен оригинал, после тишины остаётся черновик
+  ---
+  duration_ms: 14399.80355
+  type: 'test'
+  ...
+# Subtest: таймер предупреждает о лимите и останавливает микрофон
+ok 40 - таймер предупреждает о лимите и останавливает микрофон
+  ---
+  duration_ms: 13210.463152
+  type: 'test'
+  ...
+# Subtest: ограничение черновика сохраняет расшифровку и уже набранный текст
+ok 41 - ограничение черновика сохраняет расшифровку и уже набранный текст
+  ---
+  duration_ms: 11256.779944
+  type: 'test'
+  ...
+# Subtest: границы меню темы, подсказка и три строки диктовки на узком экране
+ok 42 - границы меню темы, подсказка и три строки диктовки на узком экране
+  ---
+  duration_ms: 15746.227583
+  type: 'test'
+  ...
+# Subtest: сохранение проверенной диктовки в личные идеи сохраняет черновик чата
+ok 43 - сохранение проверенной диктовки в личные идеи сохраняет черновик чата
+  ---
+  duration_ms: 9233.625306
+  type: 'test'
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 38
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189610.444121
+exit=1

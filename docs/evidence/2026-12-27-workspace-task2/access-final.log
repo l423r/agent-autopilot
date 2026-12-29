@@ -1,0 +1,398 @@
+Tue Dec 29 10:17:56 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/access-final.progress test/workspace-api.test.mjs test/control-access.test.mjs test/chat-scope.test.mjs test/chat-discussion.test.mjs test/chat-always.test.mjs
+cdaec1b35019cd97a86074829990951b810dca6ed36172cd35a8bd60eebcf551  README.md
+77e5eda21537af52e6da674039c7613d947225afb5374fb73d0e8e9dbbb6583d  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+fb8de4335abbee95afe42b9693cee161e8e5c1553752c1f4166bba3f8b5b03fd  test/workspace-navigation.test.mjs
+466d6c0525b819b7b830f271d54cede0745d6b7931dcc733d97dd2a2108c4bdb  test/workspace-api.test.mjs
+188d08f7bd0122d745653098d876c3905fdda4aa6eb6f0b82635cb6a928bed19  test/control-access.test.mjs
+f3f94624377cb8b74f629f44afe072d5d0ad7530f8f147975d484a284e39f6e8  test/chat-scope.test.mjs
+6cf24ecfbfb7f1ee26ab71986796126fe1bb05e035bff7ab24d1640bc1e7d925  test/chat-discussion.test.mjs
+d945c609d8591c3c9c06131f5ed00f18dda65cab90377e91bc5a660f17b76e6c  test/chat-always.test.mjs
+TAP version 13
+# Subtest: ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+ok 1 - ноль рабочих мест и занятый проект не блокируют очередь вопросов и старт
+  ---
+  duration_ms: 1327.324966
+  type: 'test'
+  ...
+# Subtest: Проект принимает только свой снимок и повторяет квитанцию без доставки
+ok 2 - Проект принимает только свой снимок и повторяет квитанцию без доставки
+  ---
+  duration_ms: 1164.179208
+  type: 'test'
+  ...
+# Subtest: Общий принимает только свой снимок и повторяет квитанцию без доставки
+ok 3 - Общий принимает только свой снимок и повторяет квитанцию без доставки
+  ---
+  duration_ms: 981.437603
+  type: 'test'
+  ...
+# Subtest: продолжение получает только реплики обсуждения этой темы
+ok 4 - продолжение получает только реплики обсуждения этой темы
+  ---
+  duration_ms: 1219.574846
+  type: 'test'
+  ...
+# Subtest: подписка Codex без API-ключа, без инструментов и без запасного исполнителя
+ok 5 - подписка Codex без API-ключа, без инструментов и без запасного исполнителя
+  ---
+  duration_ms: 810.140063
+  type: 'test'
+  ...
+# Subtest: оба исполнителя заняты до и после ответов двух проектов при нуле прогнозных мест
+ok 6 - оба исполнителя заняты до и после ответов двух проектов при нуле прогнозных мест
+  ---
+  duration_ms: 1548.330809
+  type: 'test'
+  ...
+# Subtest: реальный отказ канала сохраняет снимок, объясняет повтор и не отправляет повторно сам
+ok 7 - реальный отказ канала сохраняет снимок, объясняет повтор и не отправляет повторно сам
+  ---
+  duration_ms: 523.427605
+  type: 'test'
+  ...
+# Subtest: вход владельца и участника обязателен, после удаления проекта вопрос не принимается
+ok 8 - вход владельца и участника обязателен, после удаления проекта вопрос не принимается
+  ---
+  duration_ms: 7473.99543
+  type: 'test'
+  ...
+# Subtest: в проекте без Git или до первого коммита доступен вопрос только с названием проекта
+ok 9 - в проекте без Git или до первого коммита доступен вопрос только с названием проекта
+  ---
+  duration_ms: 743.875632
+  type: 'test'
+  ...
+# Subtest: прерванный вопрос после перезапуска остаётся в режиме обсуждения
+ok 10 - прерванный вопрос после перезапуска остаётся в режиме обсуждения
+  ---
+  duration_ms: 332.060872
+  type: 'test'
+  ...
+# Subtest: отклонённый вопрос не передаётся повторно в истории следующего обсуждения
+ok 11 - отклонённый вопрос не передаётся повторно в истории следующего обсуждения
+  ---
+  duration_ms: 701.851271
+  type: 'test'
+  ...
+# Subtest: после вопроса только со снимком модель видит предыдущий ответ без самого вложения
+ok 12 - после вопроса только со снимком модель видит предыдущий ответ без самого вложения
+  ---
+  duration_ms: 674.992614
+  type: 'test'
+  ...
+# Subtest: занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+ok 13 - занятый проект предлагает два действия, текст и неизвестный режим не дают согласия
+  ---
+  duration_ms: 2115.154249
+  type: 'test'
+  ...
+# Subtest: без безопасного транспорта нет запуска, смены темы или очистки черновика
+ok 14 - без безопасного транспорта нет запуска, смены темы или очистки черновика
+  ---
+  duration_ms: 908.546383
+  type: 'test'
+  ...
+# Subtest: обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+ok 15 - обсуждение видит только выбранный снимок Git, не меняет файлы, индекс, планы и состояние
+  ---
+  duration_ms: 775.631129
+  type: 'test'
+  ...
+# Subtest: привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+ok 16 - привилегированная сессия и обсуждение изолированы в обе стороны, включая ветку и exec
+  ---
+  duration_ms: 3162.102179
+  type: 'test'
+  ...
+# Subtest: ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+ok 17 - ошибка, команда вместо текста или недоступный снимок не вызывают запасной транспорт
+  ---
+  duration_ms: 1448.399719
+  type: 'test'
+  ...
+# Subtest: подмена Git другой темой и данные доступа не попадают в запрос модели
+ok 18 - подмена Git другой темой и данные доступа не попадают в запрос модели
+  ---
+  duration_ms: 406.044374
+  type: 'test'
+  ...
+# Subtest: два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+ok 19 - два ответа в разных темах, одно уточнение строго по runId и адресный Стоп
+  ---
+  duration_ms: 2447.031349
+  type: 'test'
+  ...
+# Subtest: обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+ok 20 - обсуждение не удерживает запись, при неизвестной области занят весь репозиторий
+  ---
+  duration_ms: 1189.110149
+  type: 'test'
+  ...
+# Subtest: слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+ok 21 - слоты и квота защищают запись, вход и обновление служб защищают также обсуждение
+  ---
+  duration_ms: 987.877777
+  type: 'test'
+  ...
+# Subtest: ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+ok 22 - ответ обсуждения не загружает чужое вложение и не предлагает отправить команду исполнителю
+  ---
+  duration_ms: 326.133056
+  type: 'test'
+  ...
+# Subtest: обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+ok 23 - обсуждение через /pult/ сохраняет проверку входа, источника, адреса и версии
+  ---
+  duration_ms: 6902.540437
+  type: 'test'
+  ...
+# Subtest: only an absent pair selects Общий, reset retires the old ID and keeps old files
+ok 24 - only an absent pair selects Общий, reset retires the old ID and keeps old files
+  ---
+  duration_ms: 1173.275325
+  type: 'test'
+  ...
+# Subtest: two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+ok 25 - two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+  ---
+  duration_ms: 2779.907787
+  type: 'test'
+  ...
+# Subtest: project context, mentions and resume are independent of active plan and restart
+ok 26 - project context, mentions and resume are independent of active plan and restart
+  ---
+  duration_ms: 1747.187909
+  type: 'test'
+  ...
+# Subtest: uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+ok 27 - uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+  ---
+  duration_ms: 2391.961945
+  type: 'test'
+  ...
+# Subtest: resource limits, quota and executor reservations prevent conflicting starts
+ok 28 - resource limits, quota and executor reservations prevent conflicting starts
+  ---
+  duration_ms: 1021.602992
+  type: 'test'
+  ...
+# Subtest: late reply after disconnect stays in its topic and old request IDs survive the page limit
+ok 29 - late reply after disconnect stays in its topic and old request IDs survive the page limit
+  ---
+  duration_ms: 1318.204269
+  type: 'test'
+  ...
+# Subtest: project chat has independent capacity and retains host, quota and repository guards
+ok 30 - project chat has independent capacity and retains host, quota and repository guards
+  ---
+  duration_ms: 1676.680243
+  type: 'test'
+  ...
+# Subtest: interactive replies require a valid login and respect account limits
+ok 31 - interactive replies require a valid login and respect account limits
+  ---
+  duration_ms: 719.893436
+  type: 'test'
+  ...
+# Subtest: two busy workers allow an independent reply but no background reservations
+ok 32 - two busy workers allow an independent reply but no background reservations
+  ---
+  duration_ms: 1065.417983
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+ok 33 - Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+  ---
+  duration_ms: 8673.767832
+  type: 'test'
+  ...
+# Subtest: reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+ok 34 - reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+  ---
+  duration_ms: 373.698452
+  type: 'test'
+  ...
+# Subtest: symlink or hard link cannot serve, attach, publish or overwrite another chat file
+ok 35 - symlink or hard link cannot serve, attach, publish or overwrite another chat file
+  ---
+  duration_ms: 432.500674
+  type: 'test'
+  ...
+# Subtest: a second server must not mistake a live topic for an orphan
+ok 36 - a second server must not mistake a live topic for an orphan
+  ---
+  duration_ms: 449.761803
+  type: 'test'
+  ...
+# Subtest: legacy stop cannot ignore a stale run ID in the query string
+ok 37 - legacy stop cannot ignore a stale run ID in the query string
+  ---
+  duration_ms: 626.750185
+  type: 'test'
+  ...
+# Subtest: a substituted web root cannot receive images or chat history during migration
+ok 38 - a substituted web root cannot receive images or chat history during migration
+  ---
+  duration_ms: 31.889024
+  type: 'test'
+  ...
+# Subtest: dispatcher locks and normal quota apply without changing the queue or active plan
+ok 39 - dispatcher locks and normal quota apply without changing the queue or active plan
+  ---
+  duration_ms: 783.919899
+  type: 'test'
+  ...
+# Subtest: a live PID outside the server cannot be reset or overwritten
+ok 40 - a live PID outside the server cannot be reset or overwritten
+  ---
+  duration_ms: 272.652101
+  type: 'test'
+  ...
+# Subtest: empty startup creates one private snapshot, repeated migration preserves it
+ok 41 - empty startup creates one private snapshot, repeated migration preserves it
+  ---
+  duration_ms: 291.356748
+  type: 'test'
+  ...
+# Subtest: additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+ok 42 - additive migration, interrupted publish, replay, rename and offline restore keep old data intact
+  ---
+  duration_ms: 722.739473
+  type: 'test'
+  ...
+# Subtest: stable IDs isolate namesakes, runs, releases and existing task conversations
+ok 43 - stable IDs isolate namesakes, runs, releases and existing task conversations
+  ---
+  duration_ms: 641.111363
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+ok 44 - Caddy /pult/ restricts both control routes, GET is pure and only one writer wins
+  ---
+  duration_ms: 7306.044291
+  type: 'test'
+  ...
+# Subtest: control routes reject symlink substitutions, including after a valid write
+ok 45 - control routes reject symlink substitutions, including after a valid write
+  ---
+  duration_ms: 5427.451685
+  type: 'test'
+  ...
+# Subtest: project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 46 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+  ---
+  duration_ms: 13244.822519
+  type: 'test'
+  ...
+# Subtest: Caddy protects curator settings, freezes the series and serializes owner actions
+ok 47 - Caddy protects curator settings, freezes the series and serializes owner actions
+  ---
+  duration_ms: 5832.387027
+  type: 'test'
+  ...
+# Subtest: curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 48 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+  ---
+  duration_ms: 14298.412223
+  type: 'test'
+  ...
+# Subtest: План и ручной шаг · права, версия, чистое чтение и изоляция обсуждения и материалов
+ok 49 - План и ручной шаг · права, версия, чистое чтение и изоляция обсуждения и материалов
+  ---
+  duration_ms: 5885.797112
+  type: 'test'
+  ...
+# Subtest: Гость защищённого пульта не отмечает ручной шаг старым адресом
+ok 50 - Гость защищённого пульта не отмечает ручной шаг старым адресом
+  ---
+  duration_ms: 4729.947532
+  type: 'test'
+  ...
+# Subtest: Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска
+ok 51 - Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска
+  ---
+  duration_ms: 4930.002907
+  type: 'test'
+  ...
+# Subtest: Стенд рабочего пространства содержит длинную историю, темы всех проектов и нагрузку Обзора
+ok 52 - Стенд рабочего пространства содержит длинную историю, темы всех проектов и нагрузку Обзора
+  ---
+  duration_ms: 2207.720298
+  type: 'test'
+  ...
+# Subtest: Поиск и страницы истории читают блоками, включая границы UTF-8 и длинные строки
+ok 53 - Поиск и страницы истории читают блоками, включая границы UTF-8 и длинные строки
+  ---
+  duration_ms: 126.867801
+  type: 'test'
+  ...
+# Subtest: Вход, роли, подмена проекта, отзыв и запрет записи при одновременных чтениях
+ok 54 - Вход, роли, подмена проекта, отзыв и запрет записи при одновременных чтениях
+  ---
+  duration_ms: 7287.373289
+  type: 'test'
+  ...
+# Subtest: Короткая первая страница сохраняет поиск, счётчик, курсор и обновления на границах
+ok 55 - Короткая первая страница сохраняет поиск, счётчик, курсор и обновления на границах
+  ---
+  duration_ms: 5691.172175
+  type: 'test'
+  ...
+# Subtest: Состояние и исходники читаются один раз на запрос, после ошибки видна новая версия
+ok 56 - Состояние и исходники читаются один раз на запрос, после ошибки видна новая версия
+  ---
+  duration_ms: 3275.094796
+  type: 'test'
+  ...
+# Subtest: Сводка и список отчётов читают решения один раз за запрос и переживают сбой источника
+ok 57 - Сводка и список отчётов читают решения один раз за запрос и переживают сбой источника
+  ---
+  duration_ms: 2643.988206
+  type: 'test'
+  ...
+# Subtest: Версия HTML меняется вместе с содержимым, сжатие и ответ 304 сохраняют точную страницу
+ok 58 - Версия HTML меняется вместе с содержимым, сжатие и ответ 304 сохраняют точную страницу
+  ---
+  duration_ms: 3260.51609
+  type: 'test'
+  ...
+# Subtest: Обзор даёт циклу событий продолжить работу и проверяет отзыв владельца до ответа
+ok 59 - Обзор даёт циклу событий продолжить работу и проверяет отзыв владельца до ответа
+  ---
+  duration_ms: 5062.747599
+  type: 'test'
+  ...
+# Subtest: Карточка результата и связанный план не перечитывают состояние на каждый отчёт проекта
+ok 60 - Карточка результата и связанный план не перечитывают состояние на каждый отчёт проекта
+  ---
+  duration_ms: 1733.132049
+  type: 'test'
+  ...
+# Subtest: ПК и телефон открывают 50 последних сообщений, догружают все и переходят к первому по ссылке
+ok 61 - ПК и телефон открывают 50 последних сообщений, догружают все и переходят к первому по ссылке
+  ---
+  duration_ms: 18833.743249
+  type: 'test'
+  ...
+# Subtest: Шесть отчётов используют один снимок памяти каждого типа только до конца запроса
+ok 62 - Шесть отчётов используют один снимок памяти каждого типа только до конца запроса
+  ---
+  duration_ms: 2267.21288
+  type: 'test'
+  ...
+1..62
+# tests 62
+# suites 0
+# pass 62
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84289.607768
+exit=0

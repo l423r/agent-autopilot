@@ -1,0 +1,90 @@
+Tue Dec 29 09:59:10 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/red-stream.progress --test-name-pattern=Два\ действия\|A–B–A\|Вход\ и\ возврат\|Закрытый\ поток test/workspace-navigation.test.mjs
+e301a408aae66f5bc7d3cf3f154965d35cec8c99f6f7cd870b2f9b4ff62320f2  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+ceaf5fd3039ff137d4ab1af571a5d7459ffaaf722de56531f69de343d23c3443  test/workspace-navigation.test.mjs
+ceaf5fd3039ff137d4ab1af571a5d7459ffaaf722de56531f69de343d23c3443  test/workspace-navigation.test.mjs
+TAP version 13
+# Subtest: Два действия, отказ обсуждения и подтверждение поручения после перехода
+not ok 1 - Два действия, отказ обсуждения и подтверждение поручения после перехода
+  ---
+  duration_ms: 10318.879146
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - waiting for getByRole('button', { name: 'Обсудить без изменений', exact: true }) to be visible[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:149:13)
+  ...
+# Subtest: A–B–A отменяет старую историю и не показывает чужой текст ни на кадр
+not ok 2 - A–B–A отменяет старую историю и не показывает чужой текст ни на кадр
+  ---
+  duration_ms: 10168.440397
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:189:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForEvent: Timeout 5000ms exceeded while waiting for event "requestfailed"
+    =========================== logs ===========================
+    waiting for event "requestfailed"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:216:24)
+  ...
+# Subtest: Вход и возврат из фона читают одну страницу и очередь без скрытого Статуса
+not ok 3 - Вход и возврат из фона читают одну страницу и очередь без скрытого Статуса
+  ---
+  duration_ms: 11433.206818
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:227:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#discuss-btn') to be visible[22m
+    [2m    14 × locator resolved to hidden <button disabled hidden="" class="btn" type="button" id="discuss-btn" aria-describedby="chat-mode-notice" aria-label="Обсудить без изменений">…</button>[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:234:38)
+  ...
+# Subtest: Закрытый поток после сбоя восстанавливается без повторной отправки
+not ok 4 - Закрытый поток после сбоя восстанавливается без повторной отправки
+  ---
+  duration_ms: 10935.118409
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:259:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#chat-notice').getByText(/Связь с чатом/) to be visible[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:267:65)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 44099.411853
+exit=1

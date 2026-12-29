@@ -800,6 +800,14 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
     req.panelIdentity = () => panelIdentity(req, viaProxy);
+    // Partition tab-local drafts only. Never authorize from a browser storage key.
+    if (req.method === 'GET' && ['/api/chats', '/api/history', '/api/chat/queue'].includes(path)) {
+      const identity = req.panelIdentity();
+      const basic = !viaProxy && /^Basic (\S+)$/i.exec(req.headers.authorization ?? '');
+      const login = basic ? Buffer.from(basic[1], 'base64').toString().split(':', 1)[0] : '';
+      const viewer = identity ? ['proxy', identity.subject, Boolean(identity.owner)] : ['local', login];
+      res.setHeader('X-Pult-Workspace', digest(JSON.stringify(viewer)));
+    }
     const confirmOwner = () => req.panelIdentity()?.owner ?? null;
     const results = path === '/api/results' || path.startsWith('/api/results/');
     if (results && (!viaProxy || !trustedSocket?.() || !req.headers['x-pult-user']))

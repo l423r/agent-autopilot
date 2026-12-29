@@ -1,0 +1,197 @@
+Tue Dec 29 10:18:07 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+Linux 6.8.0-88-generic x86_64
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+Python 3.12.3
+git version 2.43.0
+Chromium headless, test fixtures provide private work directories. Temporary Caddy, loopback and dummy stand only, no default route. Isolated PID namespace with reaping.
+red used inherited temporary path, nav1 and later use short /var/tmp inside mount namespace. First two runs concurrency=1, subsequent 3. Individual commands and inputs in TAP logs.
+adjacent1 wrapper terminated with 143 after the TAP totals. Exit added from the task process result. Trailing blanks removed from logs.
+
+--- logs/run
+set -eu
+name=$1; shift
+d=docs/evidence/2026-12-27-workspace-task2
+export TZ=UTC AUTOPILOT_TEST_KIND=targeted
+cmd=(unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/$name.progress" "$@")
+file=$d/$name.log
+{
+ date -u
+ git rev-parse HEAD
+ node --version
+ echo Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+ echo "Screens ${WORKSPACE_NAV_SCREENS:-off}"
+ printf '%q ' "${cmd[@]}"; echo
+ sha256sum -- README.md web/index.html web/server.mjs test/workspace-navigation.test.mjs "$@" 2>/dev/null || true
+ set +e
+ "${cmd[@]}"
+ code=$?
+ echo exit=$code
+} >"$file" 2>&1
+sed -i 's/[[:blank:]]*$//' "$file"
+grep -E '^(not ok|# (tests|pass|fail|skipped|cancelled|todo)|exit=)' "$file"
+exit "$code"
+
+--- logs/stand
+set -eu
+exec 8<"$PWD" 9<"$TMPDIR"
+mount --make-rprivate /
+umask 022
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/9 "$TMPDIR"
+exec 8<&- 9<&-
+cd "$PWD"
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+test -s "$AUTOPILOT_TEST_PROGRESS_REPORTER"
+test -f web/index.html
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+export TMPDIR=/var/tmp
+exec "$@"
+
+--- logs/reap.py
+import os,sys
+pid=os.fork()
+if pid==0:
+    os.setsid()
+    os.execvp(sys.argv[1],sys.argv[1:])
+while True:
+    end,code=os.wait()
+    if pid==end:
+        sys.exit(os.waitstatus_to_exitcode(code))
+
+--- logs/mocks.mjs
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium', args:['--no-sandbox']});
+try {
+const p=await browser.newPage(); p.on('pageerror',e=>console.log(e));
+for (const width of [1912,390,360,768,960,1120]) {
+ await p.setViewportSize({width,height:844});
+ for(const file of ['sections','tools']) {
+ await p.goto(new URL('../docs/design/workspace27/'+file+'.html',import.meta.url).href);
+ const urls=await p.locator('aside a').evaluateAll(nodes=>nodes.map(n=>n.href).filter(h=>h.split('#')[0]===location.href));
+ assert.equal(urls.length,file==='sections'?5:8);
+ for(const url of urls) for(const state of ['','/detail','/empty','/loading','/error']){
+  await p.goto(url+state);
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.ok(await p.locator('h1').innerText());
+  assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('main,article,aside,section')].every(e=>e.scrollWidth<=e.clientWidth)),url+' '+width);
+ }
+ }
+ console.log(width,'13 screens x 5 states');
+}
+}finally{await browser.close()}
+
+--- logs/preview.mjs
+import {workspace,input,button} from '../test/fixtures/chat-steer-workspace.mjs';
+import {writeFileSync,mkdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {startServer} from '../web/server.mjs';
+const hooks=[];
+const dir=process.argv[2];mkdirSync(dir,{recursive:true});
+try {
+const w=await workspace({after:fn=>hooks.push(fn)},'gate',async (cfg,options)=>{
+ writeFileSync(join(cfg.projectDir,'plan.md'),'# Осмотр автомобиля\n### Task 1: Собрать документы\n- [x] Сверить номер\n### Task 2: Проверить покрытие\n- [ ] Сравнить оттенки\n### Task 3: Подготовить отчёт\n- [ ] Сверить даты\n');
+ return startServer(cfg,{...options,discussion:{apiKey:'sample',model:'fixture',fetch:()=>{throw new Error()}}})
+});
+const version=(await w.get('history',w.scope)).version;
+await w.post('chats/edit',{...w.scope,version,title:'Сравнение покрытия',pinned:true});
+for(const title of ['Результаты осмотра','Отчёт за неделю','Фотографии','Запись на осмотр'])await w.post('chats',{projectId:w.scope.projectId,title});
+const at=new Date().toISOString();
+writeFileSync(w.historyFile(w.scope),[{role:'user',text:'Какие детали нужно осмотреть повторно?',at},{role:'assistant',at,text:'### Повторный осмотр\n\nПроверьте переднюю дверь и правое крыло. На снимках видна небольшая разница в цвете.\n\n| Деталь | Состояние |\n|---|---|\n| Дверь | Нужен снимок |\n| Крыло | Повторный осмотр |\n\nСнимите обе детали рядом при дневном свете.'}].map(JSON.stringify).join('\n')+'\n');
+const p=await w.tab(w.scope);
+await p.locator('#discuss-btn').waitFor();
+await p.locator('#chat-task').waitFor();
+await input(p).fill('Добавь сравнение в отчёт');
+for(const [width,height] of [[1912,924],[1440,900],[390,844],[360,800]]) {
+ await p.setViewportSize({width,height});await p.waitForTimeout(300);
+ await p.screenshot({path:join(dir,width+'.png')});
+ if(width===390){await button(p,'Темы').click();await p.screenshot({path:join(dir,'menu.png')});await p.keyboard.press('Escape')}
+}
+}finally{for(const fn of hooks)await fn()}
+
+--- logs/verify.py
+from pathlib import Path
+import sys,hashlib,collections,re,subprocess
+root=Path('docs/evidence/2026-12-27-workspace-task2')
+head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+print('HEAD',head)
+for name in sys.argv[1:]:
+ f=root/(name+'.log')
+ b=f.read_bytes()
+ assert b'\x00' not in b and len(b)<=1048576
+ log=b.decode('utf-8')
+ assert head in log and log.endswith('exit=0\n'),name
+ files=set(re.findall(r'^([0-9a-f]{64})  (.*)$',log,re.M))
+ paths={p for _,p in files}
+ for sig,path in files:
+  assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==sig,path
+ assert {'README.md','web/index.html','web/server.mjs','test/workspace-navigation.test.mjs'} <= paths
+ assert set(re.findall(r'test/[\w-]+.test.mjs',log.split('TAP version 13')[0])) <= paths
+ tests=re.findall('^ok (\\d+) - (.+)$',log,re.M)
+ total=len(tests)
+ assert total and [int(t[0]) for t in tests]==list(range(1,total+1)),name
+ for key in ['pass','tests','fail','cancelled','skipped','todo']:
+  assert re.findall('^# '+key+' (\\d+)$',log,re.M)==[str(total if key in ['pass','tests'] else 0)],key
+ counts=collections.Counter(t[1] for t in tests)
+ print(name, total, 'passed, 0 failures, cancellations, skips or TODO, SHA256 verified')
+ for test,n in sorted(counts.items()):
+  print(str(n)+' × '+test)
+
+--- geometry diagnostic relative to test/chat-always-e2e.test.mjs
+--- test/chat-always-e2e.test.mjs	2026-12-29 09:49:10.045265702 +0000
++++ logs/geo.mjs	2026-12-29 10:08:40.515626158 +0000
+@@ -10 +10 @@
+-import { workspace, button, input, history, hasPath } from './fixtures/chat-steer-workspace.mjs';
++import { workspace, button, input, history, hasPath } from '../test/fixtures/chat-steer-workspace.mjs';
+@@ -294,0 +295 @@
++        console.log(await page.evaluate(()=>JSON.stringify([...document.querySelectorAll(".shell-header,#chat-main,#chat-main .workspace-head,#chat-title,#chat-scroll,#msgs,#composer")].map(n=>[n.id||n.className,n.getBoundingClientRect().y,n.offsetHeight,n.scrollTop]))));
+@@ -300,0 +302 @@
++        console.log(await page.evaluate(()=>JSON.stringify([...document.querySelectorAll(".shell-header,#chat-main,#chat-main .workspace-head,#chat-title,#chat-scroll,#msgs,#composer")].map(n=>[n.id||n.className,n.getBoundingClientRect().y,n.offsetHeight,n.scrollTop]))));
+
+--- logs/cold.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import { workspace, button, input, hasPath } from '../test/fixtures/chat-steer-workspace.mjs';
+import { panel } from '../test/fixtures/system-curator-panel.mjs';
+import { startServer } from '../web/server.mjs';
+
+const discussionFixture = (cfg, options) => startServer(cfg, {
+  ...options, discussion: { apiKey: 'fixture', model: 'fixture', fetch: () => assert.fail('Unexpected provider call') },
+});
+const project = (page, name) => button(page.locator('#chat-projects'), name);
+const ready = page => page.locator('#voice-mic:enabled').waitFor();
+const address = (page, scope) => page.waitForURL(u => u.searchParams.get('chatId') === scope.chatId);
+const frames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+test('До подтверждения доступа нет пустой формы поверх сохранённого черновика', async t => {
+  const w = await workspace(t, 'gate');
+  const page = await w.tab(w.scope);
+  await input(page).fill('Проверить заключение');
+  const release = Promise.withResolvers();
+  await page.route('**/api/history?*', async route => {
+    await release.promise;
+    await route.continue();
+  });
+  const loading = page.waitForRequest(r => hasPath(r, 'history'));
+  await page.reload();
+  await loading;
+  await frames(page);
+  try {
+    assert.equal(await input(page).isVisible(), false);
+    assert.equal(await input(page).inputValue(), '');
+  } finally { release.resolve(); }
+  await input(page).waitFor();
+  assert.equal(await input(page).inputValue(), 'Проверить заключение');
+  assert.equal(w.posts.length, 0);
+});

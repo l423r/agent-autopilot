@@ -1,0 +1,72 @@
+Tue Dec 29 10:08:54 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/phone2.progress --test-name-pattern=Ввод\ и\ положение\ текста\ при\ смене\ статуса\ на\ четырёх\ экранах\ в\ обеих\ темах\|занятый\ проект\,\ обсуждение\,\ отмена\ и\ доставка\ на\ другое\ устройство\ ·\ обычный\ запуск\ ·\ 360 test/chat-always-e2e.test.mjs test/chat-queue-e2e.test.mjs
+d96f18abb15a7eb84b42a01e43e26e5a76c0f2fa615f6b58b3dd5d94572b2ee5  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+c2ff7c4752f1b3edbf707b047c5a4f2d76c7784e2564ede2bf49ff3379e7b8d7  test/workspace-navigation.test.mjs
+4aaab33067b74b9a8ea00ffde2286635204741adcd79ebc81f36919ad6b2b37f  test/chat-always-e2e.test.mjs
+482a9d8ef59810558623dc81c59ad13ba1472f4bb03bae0d771ffb0810be78f1  test/chat-queue-e2e.test.mjs
+TAP version 13
+# 360-graphite ввод, кнопки и положение вопроса проверены
+# 360-light ввод, кнопки и положение вопроса проверены
+# Subtest: Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+not ok 1 - Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+  ---
+  duration_ms: 11617.146946
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:265:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    390-graphite-before: [["input",22,549,35.078125,212,844]]
+    + actual - expected
+
+    + [
+    +   [
+    +     'input',
+    +     22,
+    +     549,
+    +     35.078125,
+    +     212,
+    +     844
+    +   ]
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      0: 'input'
+      1: 22
+      2: 549
+      3: 35.078125
+      4: 212
+      5: 844
+  operator: 'deepStrictEqual'
+  stack: |-
+    check (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:234:12)
+    async inspect (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:236:3)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/chat-always-e2e.test.mjs:287:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: занятый проект, обсуждение, отмена и доставка на другое устройство · обычный запуск · 360
+ok 2 - занятый проект, обсуждение, отмена и доставка на другое устройство · обычный запуск · 360
+  ---
+  duration_ms: 15094.769746
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16521.81912
+exit=1

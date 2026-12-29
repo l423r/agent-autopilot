@@ -1,0 +1,64 @@
+Tue Dec 29 09:57:25 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/nav1.progress --test-name-pattern=Проекты\ рядом\|Узкое\ меню\|Смена\ пользователя\|Удаление\ последней test/workspace-navigation.test.mjs
+ee018b18055aa163991a9cf6d6523ad81d6015868c9160065a3e307dd99bda4d  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+763b82221ed9c54d57a0e0b91df17a9f126185c6dab1ed2b8ddde8188afda41e  test/workspace-navigation.test.mjs
+763b82221ed9c54d57a0e0b91df17a9f126185c6dab1ed2b8ddde8188afda41e  test/workspace-navigation.test.mjs
+TAP version 13
+# Subtest: Проекты рядом с темами, последний чат, точная ссылка, позиция и история
+not ok 1 - Проекты рядом с темами, последний чат, точная ссылка, позиция и история
+  ---
+  duration_ms: 5637.611868
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:26:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+
+      assert.ok((await projects.boundingBox()).width >= 180)
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/workspace-navigation.test.mjs:34:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Узкое меню, поиск с клавиатуры, возврат фокуса и план без перехвата ввода
+ok 2 - Узкое меню, поиск с клавиатуры, возврат фокуса и план без перехвата ввода
+  ---
+  duration_ms: 6287.85261
+  type: 'test'
+  ...
+# Subtest: Смена пользователя и потеря входа стирают черновик, TCP не принимает подмену
+ok 3 - Смена пользователя и потеря входа стирают черновик, TCP не принимает подмену
+  ---
+  duration_ms: 5947.771456
+  type: 'test'
+  ...
+# Subtest: Удаление последней темы убирает её адрес, ввод и черновик
+ok 4 - Удаление последней темы убирает её адрес, ввод и черновик
+  ---
+  duration_ms: 6638.740983
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25699.011725
+exit=1

@@ -1,0 +1,265 @@
+Tue Dec 29 10:12:03 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/project1.progress test/project-workspace.test.mjs
+910b44be450c5599ec6b826f20109db0f11e4a18f56d6a0087064c6411b1bf76  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+fb8de4335abbee95afe42b9693cee161e8e5c1553752c1f4166bba3f8b5b03fd  test/workspace-navigation.test.mjs
+1a15975d0d64d5354d825ab43b0f327b4d44133cdd9c9f44e80326b6a2cae129  test/project-workspace.test.mjs
+TAP version 13
+# Subtest: ветка до реплики и редактируемое продолжение с отменой
+ok 1 - ветка до реплики и редактируемое продолжение с отменой
+  ---
+  duration_ms: 11565.205805
+  type: 'test'
+  ...
+# Subtest: индикатор контекста и уведомление о сжатии
+ok 2 - индикатор контекста и уведомление о сжатии
+  ---
+  duration_ms: 8491.325906
+  type: 'test'
+  ...
+# Subtest: очистка, корзина и восстановление на телефоне
+ok 3 - очистка, корзина и восстановление на телефоне
+  ---
+  duration_ms: 8388.655826
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+not ok 4 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 39293.212942
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/project-workspace.test.mjs:156:34'
+  failureType: 'testCodeFailure'
+  error: 'page.waitForFunction: Timeout 8000ms exceeded.'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/project-workspace.test.mjs:242:14)
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+not ok 5 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 56225.832986
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/project-workspace.test.mjs:156:34'
+  failureType: 'testCodeFailure'
+  error: 'page.waitForFunction: Timeout 8000ms exceeded.'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/project-workspace.test.mjs:242:14)
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git · 1440
+ok 6 - память сообщения, выборочный импорт и предпросмотр Git · 1440
+  ---
+  duration_ms: 8605.063731
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git · 390
+ok 7 - память сообщения, выборочный импорт и предпросмотр Git · 390
+  ---
+  duration_ms: 8063.647918
+  type: 'test'
+  ...
+# Subtest: маршруты поиска и свойств темы под /pult/
+ok 8 - маршруты поиска и свойств темы под /pult/
+  ---
+  duration_ms: 4926.047609
+  type: 'test'
+  ...
+# Subtest: обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+ok 9 - обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+  ---
+  duration_ms: 6117.287403
+  type: 'test'
+  ...
+# Subtest: ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+ok 10 - ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+  ---
+  duration_ms: 11141.737565
+  type: 'test'
+  ...
+# Subtest: после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+not ok 11 - после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+  ---
+  duration_ms: 11509.936594
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/project-workspace.test.mjs:455:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   {
+    +     id: 'legacy-1',
+    +     role: 'user',
+    +     text: 'Реплика №0.'
+    +   },
+    +   {
+    +     id: 'legacy-2',
+    +     role: 'assistant',
+    +     text: 'Реплика №1.'
+    +   },
+    +   {
+    +     id: 'legacy-3',
+    +     role: 'user',
+    +     text: 'Найти ракурсы 3/4'
+    +   },
+    +   {
+    +     id: 'legacy-4',
+    +     role: 'assistant',
+    +     text: 'Реплика №3.'
+    +   },
+    +   {
+    +     id: 'legacy-5',
+    +     role: 'user',
+    +     text: 'Реплика №4.'
+    +   },
+    +   {
+    +     id: 'legacy-6',
+    +     role: 'assistant',
+    +     text: 'Реплика №5.'
+    +   },
+    +   {
+    +     id: 'legacy-7',
+    +     role: 'user',
+    +     text: 'Реплика №6.'
+    +   },
+    +   {
+    +     id: 'legacy-8',
+    +     role: 'assistant',
+    +     text: 'Реплика №7.'
+    +   },
+    +   {
+    +     at: '2026-12-29T10:14:54.334Z',
+    +     id: 'd6173c63-58d7-48a6-8308-04f945f2b441',
+    +     images: [
+    +       'cfe969a9-af35-4863-b51b-52f4f613def4.jpg'
+    +     ],
+    +     requestId: '32b5a457a64c617530262273e800c999',
+    +     role: 'user',
+    +     runId: 'e3cf0e78-e8a6-4b08-ab7e-e11f3ea790ab',
+    +     text: 'Первый ракурс'
+    +   },
+    +   {
+    +     at: '2026-12-29T10:14:54.482Z',
+    +     id: 'ce28e684-4282-4424-b988-50ed2d98ef58',
+    +     role: 'assistant',
+    +     runId: 'e3cf0e78-e8a6-4b08-ab7e-e11f3ea790ab',
+    +     text: 'Ответ получен'
+    +   },
+    +   {
+    +     at: '2026-12-29T10:14:55.125Z',
+    +     id: '3a1058bf-00cd-493b-b9b3-cd874027487f',
+    +     images: [
+    +       '8f449641-1191-4db6-9b28-237a15437237.jpg'
+    +     ],
+    +     requestId: '45af0239ec31b1fbba0c00a690a464e1',
+    +     role: 'user',
+    +     runId: 'f33cfa72-2eb2-4f7d-9496-49ae8b981484',
+    +     text: 'Второй ракурс'
+    +   },
+    +   {
+    +     at: '2026-12-29T10:14:55.233Z',
+    +     id: 'd2a2226c-ef3e-408f-a25f-1a09cd6ae987',
+    +     role: 'assistant',
+    +     runId: 'f33cfa72-2eb2-4f7d-9496-49ae8b981484',
+    +     text: 'Ответ получен'
+    +   }
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      role: 'user'
+      text: 'Реплика №0.'
+      id: 'legacy-1'
+    1:
+      role: 'assistant'
+      text: 'Реплика №1.'
+      id: 'legacy-2'
+    2:
+      role: 'user'
+      text: 'Найти ракурсы 3/4'
+      id: 'legacy-3'
+    3:
+      role: 'assistant'
+      text: 'Реплика №3.'
+      id: 'legacy-4'
+    4:
+      role: 'user'
+      text: 'Реплика №4.'
+      id: 'legacy-5'
+    5:
+      role: 'assistant'
+      text: 'Реплика №5.'
+      id: 'legacy-6'
+    6:
+      role: 'user'
+      text: 'Реплика №6.'
+      id: 'legacy-7'
+    7:
+      role: 'assistant'
+      text: 'Реплика №7.'
+      id: 'legacy-8'
+    8:
+      id: 'd6173c63-58d7-48a6-8308-04f945f2b441'
+      runId: 'e3cf0e78-e8a6-4b08-ab7e-e11f3ea790ab'
+      role: 'user'
+      text: 'Первый ракурс'
+      images:
+        0: 'cfe969a9-af35-4863-b51b-52f4f613def4.jpg'
+      requestId: '32b5a457a64c617530262273e800c999'
+      at: '2026-12-29T10:14:54.334Z'
+    9:
+      id: 'ce28e684-4282-4424-b988-50ed2d98ef58'
+      runId: 'e3cf0e78-e8a6-4b08-ab7e-e11f3ea790ab'
+      role: 'assistant'
+      text: 'Ответ получен'
+      at: '2026-12-29T10:14:54.482Z'
+    10:
+      id: '3a1058bf-00cd-493b-b9b3-cd874027487f'
+      runId: 'f33cfa72-2eb2-4f7d-9496-49ae8b981484'
+      role: 'user'
+      text: 'Второй ракурс'
+      images:
+        0: '8f449641-1191-4db6-9b28-237a15437237.jpg'
+      requestId: '45af0239ec31b1fbba0c00a690a464e1'
+      at: '2026-12-29T10:14:55.125Z'
+    11:
+      id: 'd2a2226c-ef3e-408f-a25f-1a09cd6ae987'
+      runId: 'f33cfa72-2eb2-4f7d-9496-49ae8b981484'
+      role: 'assistant'
+      text: 'Ответ получен'
+      at: '2026-12-29T10:14:55.233Z'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/project-workspace.test.mjs:532:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: память из настроек показывает области и даёт изменить автозаметку
+ok 12 - память из настроек показывает области и даёт изменить автозаметку
+  ---
+  duration_ms: 7496.181183
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 9
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 184778.43351
+exit=1

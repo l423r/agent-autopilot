@@ -147,6 +147,10 @@ test('Длинная переписка · возврат к сообщению,
   writeFileSync(w.historyFile(w.scope), entries.map(item => JSON.stringify(item)).join('\n') + '\n');
   const page = await w.tab(w.scope);
   await page.setViewportSize({ width: 1912, height: 924 });
+  const widePlan = page.getByRole('dialog', { name: 'Текущий план' });
+  await widePlan.getByText('Возобновление задачи').waitFor();
+  assert.ok((await widePlan.boundingBox()).x > (await page.locator('#chat-scroll').boundingBox()).x);
+  await button(widePlan, 'Закрыть план').click();
   await page.locator('#chat-task').waitFor();
   const older = button(page, 'Загрузить предыдущие сообщения');
   await older.waitFor();

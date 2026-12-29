@@ -1,0 +1,60 @@
+Tue Dec 29 10:08:40 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/geo.progress --test-name-pattern=Ввод\ и\ положение\ текста\ при\ смене\ статуса\ на\ четырёх\ экранах\ в\ обеих\ темах logs/geo.mjs
+a836827ed223add6b91cfa70f85b2f0dac582e0435f01b680183bc3b2d42e046  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+c2ff7c4752f1b3edbf707b047c5a4f2d76c7784e2564ede2bf49ff3379e7b8d7  test/workspace-navigation.test.mjs
+8896749857687038984d4220820e3ca2bbd98b9c9a30bd23745b74467913b7b1  logs/geo.mjs
+TAP version 13
+# [["shell-header",0,64,0],["chat-main",64,667,0],["workspace-head",0,64,0],["chat-title",4.875,53,0],["chat-scroll",64,393,0],["msgs",78,246,0],["composer",536.40625,185,0]]
+# [["shell-header",0,64,0],["chat-main",64,667,0],["workspace-head",0,64,0],["chat-title",4.875,53,0],["chat-scroll",64,403,3],["msgs",75,380,0],["composer",546.15625,175,0]]
+# Subtest: Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+not ok 1 - Ввод и положение текста при смене статуса на четырёх экранах в обеих темах
+  ---
+  duration_ms: 7160.595749
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/logs/geo.mjs:265:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    360-graphite
+    + actual - expected
+
+      {
+        height: 119,
+        width: 175.453125,
+        x: 127.546875,
+    +   y: 118.390625
+    -   y: 121.390625
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    x: 127.546875
+    y: 121.390625
+    width: 175.453125
+    height: 119
+  actual:
+    x: 127.546875
+    y: 118.390625
+    width: 175.453125
+    height: 119
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/logs/geo.mjs:303:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8546.112395
+exit=1

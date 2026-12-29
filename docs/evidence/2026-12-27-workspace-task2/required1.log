@@ -1,0 +1,306 @@
+Tue Dec 29 10:02:12 UTC 2026
+3f280983661096f0a17b60a53a610d6003bedded
+v22.23.3
+Linux x64 isolated HOME TMPDIR=/var/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted Chromium headless
+Screens logs/shots1
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/stand python3 logs/reap.py node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/eeb30683-6488-428e-9c8a-b0890bbb8ed5-Task_2/required1.progress test/unified-shell.test.mjs test/trio-chat.test.mjs test/decision-chat.test.mjs test/workspace-navigation.test.mjs
+2fba6f3908c28637a167d22062248de13a19643b53ac4827fdd89950c84acbfb  web/index.html
+e20c0dc6ab7ad01ca9087054b6b6bedb53dfe66187475ab55d5e60092f0d85ac  web/server.mjs
+c2ff7c4752f1b3edbf707b047c5a4f2d76c7784e2564ede2bf49ff3379e7b8d7  test/workspace-navigation.test.mjs
+63c0e209f5a524c6171216c69bedf79acaf1083fbed117d717b036fc0a61ea73  test/unified-shell.test.mjs
+e11468154b7f2e78c576b24aebf9548ca5219ca3c8af6f881718686981d1e8d4  test/trio-chat.test.mjs
+09b7047223de51d7499a132fc1993a2da9b2142462a2e35b58b02a8bed0139ad  test/decision-chat.test.mjs
+c2ff7c4752f1b3edbf707b047c5a4f2d76c7784e2564ede2bf49ff3379e7b8d7  test/workspace-navigation.test.mjs
+TAP version 13
+# Subtest: две темы вопросов, повтор под блокировкой, права и удалённая тема
+ok 1 - две темы вопросов, повтор под блокировкой, права и удалённая тема
+  ---
+  duration_ms: 5231.413365
+  type: 'test'
+  ...
+# Subtest: переходы сохраняют черновик, предложение можно отредактировать и только затем сохранить
+ok 2 - переходы сохраняют черновик, предложение можно отредактировать и только затем сохранить
+  ---
+  duration_ms: 14207.614346
+  type: 'test'
+  ...
+# Subtest: при сбое чата остаётся ручной ответ, возврат сверяет другое устройство, откладывание не запускает задачу
+ok 3 - при сбое чата остаётся ручной ответ, возврат сверяет другое устройство, откладывание не запускает задачу
+  ---
+  duration_ms: 9267.745544
+  type: 'test'
+  ...
+# Subtest: Обсуждения плана и задачи имеют проверенный контекст и возврат без отправки
+ok 4 - Обсуждения плана и задачи имеют проверенный контекст и возврат без отправки
+  ---
+  duration_ms: 10108.543741
+  type: 'test'
+  ...
+# Subtest: Два проекта · одна панель, закрепление, поиск, черновик и оформление
+ok 5 - Два проекта · одна панель, закрепление, поиск, черновик и оформление
+  ---
+  duration_ms: 9885.003143
+  type: 'test'
+  ...
+# Subtest: Гибридный чат · карточка из отчёта, план справа и снизу, касание и Escape
+ok 6 - Гибридный чат · карточка из отчёта, план справа и снизу, касание и Escape
+  ---
+  duration_ms: 10153.514007
+  type: 'test'
+  ...
+# Subtest: Длинная переписка · возврат к сообщению, новое поручение, поток и остановка
+not ok 7 - Длинная переписка · возврат к сообщению, новое поручение, поток и остановка
+  ---
+  duration_ms: 12828.705747
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/trio-chat.test.mjs:139:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#chat-task') to be visible[22m
+    [2m    13 × locator resolved to hidden <button type="button" id="chat-task" aria-expanded="true" aria-haspopup="dialog" aria-controls="chat-plan" title="Восстановление после сбоев Git · Возобновление задачи">…</button>[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/trio-chat.test.mjs:150:36)
+  ...
+# Subtest: Занятый проект · очередь, без прав на план и без данных другого проекта
+ok 8 - Занятый проект · очередь, без прав на план и без данных другого проекта
+  ---
+  duration_ms: 10595.444987
+  type: 'test'
+  ...
+# Subtest: Длинный ответ с заголовком сохраняет переносы и положение текста после завершения
+ok 9 - Длинный ответ с заголовком сохраняет переносы и положение текста после завершения
+  ---
+  duration_ms: 9035.473416
+  type: 'test'
+  ...
+# Subtest: 1440×900: Обзор, Чат и исходные состояния проекта и темы
+ok 10 - 1440×900: Обзор, Чат и исходные состояния проекта и темы
+  ---
+  duration_ms: 9114.005567
+  type: 'test'
+  ...
+# Subtest: единая шапка, порядок фокуса и меню по обе стороны 1120 px
+not ok 11 - единая шапка, порядок фокуса и меню по обе стороны 1120 px
+  ---
+  duration_ms: 29394.746467
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/unified-shell.test.mjs:130:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      {
+        height: 77,
+        width: 896,
+    +   x: 770,
+    -   x: 649,
+        y: 68
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    x: 649
+    y: 68
+    width: 896
+    height: 77
+  actual:
+    x: 770
+    y: 68
+    width: 896
+    height: 77
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/unified-shell.test.mjs:187:21)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: перенос открытого меню возвращает фокус на новую кнопку настроек
+ok 12 - перенос открытого меню возвращает фокус на новую кнопку настроек
+  ---
+  duration_ms: 6630.068189
+  type: 'test'
+  ...
+# Subtest: повторный переход в Лимиты закрывает окно проектов и сохраняет историю
+ok 13 - повторный переход в Лимиты закрывает окно проектов и сохраняет историю
+  ---
+  duration_ms: 6216.506104
+  type: 'test'
+  ...
+# Subtest: ширина меню, подсказки и независимая прокрутка проектов
+ok 14 - ширина меню, подсказки и независимая прокрутка проектов
+  ---
+  duration_ms: 7953.877467
+  type: 'test'
+  ...
+# Subtest: без локального хранилища меню остаётся полным
+ok 15 - без локального хранилища меню остаётся полным
+  ---
+  duration_ms: 5987.265723
+  type: 'test'
+  ...
+# Subtest: общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+ok 16 - общий фильтр в компактном меню и на телефоне сохраняет выбор, счётчики и быстрые действия
+  ---
+  duration_ms: 8635.105245
+  type: 'test'
+  ...
+# Subtest: пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+ok 17 - пустой список сбрасывает исчезнувший выбор в фильтре без смены прямой ссылки
+  ---
+  duration_ms: 5299.670724
+  type: 'test'
+  ...
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+not ok 18 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 6024.955883
+  type: 'test'
+  location: '/var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/unified-shell.test.mjs:502:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+    +   'rgb(34, 34, 40)',
+    +   'rgb(34, 34, 40)',
+    -   'rgb(37, 37, 44)',
+    -   'rgb(37, 37, 44)',
+        '10px',
+        'Inter, system-ui, sans-serif'
+      ]
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'rgb(37, 37, 44)'
+    1: 'rgb(37, 37, 44)'
+    2: '10px'
+    3: 'Inter, system-ui, sans-serif'
+  actual:
+    0: 'rgb(34, 34, 40)'
+    1: 'rgb(34, 34, 40)'
+    2: '10px'
+    3: 'Inter, system-ui, sans-serif'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-eeb30683-6488-428e-9c8a-b0890bbb8ed5/test/unified-shell.test.mjs:532:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+ok 19 - длинная таблица выбранного плана прокручивается с клавиатуры внутри задачи
+  ---
+  duration_ms: 5005.844908
+  type: 'test'
+  ...
+# Subtest: защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+ok 20 - защищённые ссылки, ручной шаг, PDF, лимиты и команды очереди на заполненном стенде
+  ---
+  duration_ms: 10057.367926
+  type: 'test'
+  ...
+# Subtest: Task 3 · имена проектов, меню действий и возврат из лимитов
+ok 21 - Task 3 · имена проектов, меню действий и возврат из лимитов
+  ---
+  duration_ms: 5865.551139
+  type: 'test'
+  ...
+# Subtest: Task 3 · графики используют широкую область и обновляются на телефоне
+ok 22 - Task 3 · графики используют широкую область и обновляются на телефоне
+  ---
+  duration_ms: 9536.901025
+  type: 'test'
+  ...
+# Subtest: План показывает цель, ленту, технические подробности и сохраняет место чтения
+ok 23 - План показывает цель, ленту, технические подробности и сохраняет место чтения
+  ---
+  duration_ms: 5604.363008
+  type: 'test'
+  ...
+# Subtest: Пример разметки не меняет шаги и не загружает материалы чужого чата
+ok 24 - Пример разметки не меняет шаги и не загружает материалы чужого чата
+  ---
+  duration_ms: 4767.252396
+  type: 'test'
+  ...
+# Subtest: OpenDesign · навигация над контекстом на ПК и внизу на телефоне
+ok 25 - OpenDesign · навигация над контекстом на ПК и внизу на телефоне
+  ---
+  duration_ms: 4936.658706
+  type: 'test'
+  ...
+# Subtest: OpenDesign · План показывает загрузку и повторяет чтение того же адреса
+ok 26 - OpenDesign · План показывает загрузку и повторяет чтение того же адреса
+  ---
+  duration_ms: 4914.523839
+  type: 'test'
+  ...
+# Subtest: Проекты рядом с темами, последний чат, точная ссылка, позиция и история
+ok 27 - Проекты рядом с темами, последний чат, точная ссылка, позиция и история
+  ---
+  duration_ms: 11255.740899
+  type: 'test'
+  ...
+# Subtest: Узкое меню, поиск с клавиатуры, возврат фокуса и план без перехвата ввода
+ok 28 - Узкое меню, поиск с клавиатуры, возврат фокуса и план без перехвата ввода
+  ---
+  duration_ms: 7384.076721
+  type: 'test'
+  ...
+# Subtest: Смена пользователя и потеря входа стирают черновик, TCP не принимает подмену
+ok 29 - Смена пользователя и потеря входа стирают черновик, TCP не принимает подмену
+  ---
+  duration_ms: 6715.861298
+  type: 'test'
+  ...
+# Subtest: Удаление последней темы убирает её адрес, ввод и черновик
+ok 30 - Удаление последней темы убирает её адрес, ввод и черновик
+  ---
+  duration_ms: 6744.599039
+  type: 'test'
+  ...
+# Subtest: Два действия, отказ обсуждения и подтверждение поручения после перехода
+ok 31 - Два действия, отказ обсуждения и подтверждение поручения после перехода
+  ---
+  duration_ms: 7258.722286
+  type: 'test'
+  ...
+# Subtest: A–B–A отменяет старую историю и не показывает чужой текст ни на кадр
+ok 32 - A–B–A отменяет старую историю и не показывает чужой текст ни на кадр
+  ---
+  duration_ms: 6452.245356
+  type: 'test'
+  ...
+# Subtest: Вход и возврат из фона читают одну страницу и очередь без скрытого Статуса
+ok 33 - Вход и возврат из фона читают одну страницу и очередь без скрытого Статуса
+  ---
+  duration_ms: 6209.647339
+  type: 'test'
+  ...
+# Subtest: Закрытый поток после сбоя восстанавливается без повторной отправки
+ok 34 - Закрытый поток после сбоя восстанавливается без повторной отправки
+  ---
+  duration_ms: 7334.105542
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 31
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 137794.427775
+exit=1
