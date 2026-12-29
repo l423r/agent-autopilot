@@ -159,12 +159,18 @@ const panel = 'agent-autopilot-web.service';
 const validHash = value => /^[a-f0-9]{64}$/.test(value);
 
 export function authorize(dir, grant, binding) {
+  return verifyEvidence(dir, grant, binding, daemon,
+    ['ownerEdits', 'worktrees', 'state', 'restore', 'mounts', 'offline', 'drill', 'panel']);
+}
+
+// Both releases have a Task 4 operator. Unit, plan and checks are constants
+// supplied by each entry point, never fields selected by the request.
+export function verifyEvidence(dir, grant, binding, unit, checks) {
   const now = Date.now();
   const { review, full } = grant;
-  check(grant.owner === true && grant.unit === daemon && Number.isSafeInteger(grant.expires) && grant.expires > now
+  check(grant.owner === true && grant.unit === unit && Number.isSafeInteger(grant.expires) && grant.expires > now
     && Object.entries(binding).every(([k, v]) => v && grant[k] === v), 'approval-required');
-  check(['ownerEdits', 'worktrees', 'state', 'restore', 'mounts', 'offline', 'drill', 'panel']
-    .every(key => grant.checks?.[key] === true), 'missing-host-checks');
+  check(checks.every(key => grant.checks?.[key] === true), 'missing-host-checks');
   check(review?.approved === true && review.fresh === true && uuid(review.session)
     && full?.exit === 0 && full.command === 'TZ=UTC npm test' && Number.isSafeInteger(full.tests) && full.tests > 0
     && [review.at, full.started, full.ended].every(Number.isSafeInteger)
@@ -187,7 +193,7 @@ export function authorize(dir, grant, binding) {
     && top.length > 0, 'incomplete-tests');
 }
 
-function assignment(io, s) {
+function assignment(io, s, plan) {
   const { runId, cfg, binding } = io, run = s.runs[runId];
   check(uuid(runId) && run?.runId === runId && binding.runId === runId && !run.finishedAt
     && run.process && same(processIdentity(run.process.pid), run.process) && run.revision === binding.head, 'wrong-run');
@@ -222,6 +228,10 @@ function requestKey(io, run) {
 }
 
 export function transfer(dir, mode, io) {
+  return transferTask4(dir, mode, io, plan);
+}
+
+export function transferTask4(dir, mode, io, plan) {
   const { cfg, runId, binding } = io;
   safe(dir, true, 0o077);
   if (mode === 'status') {
@@ -247,13 +257,13 @@ export function transfer(dir, mode, io) {
     const prior = status(dir);
     check(['preflight', 'handoff'].includes(mode), 'invalid-mode');
     check(['absent', 'ready'].includes(prior.phase), 'already-requested');
-    const before = assignment(io, loadWorkerState(cfg.stateDir));
+    const before = assignment(io, loadWorkerState(cfg.stateDir), plan);
     const key = requestKey(io, before);
     if (mode === 'handoff') check(prior.phase === 'ready' && prior.key === key, 'missing-preflight');
     io.validate(before);
     if (mode === 'preflight') io.preflight();
     return withStateLock(cfg.stateDir, () => {
-      const current = assignment(io, loadWorkerState(cfg.stateDir));
+      const current = assignment(io, loadWorkerState(cfg.stateDir), plan);
       check(requestKey(io, current) === key, 'wrong-request');
       const claim = 'release-' + runId + '.json';
       check(!existsSync(join(cfg.stateDir, claim)), 'already-requested');
@@ -270,7 +280,7 @@ export function transfer(dir, mode, io) {
     io.enqueue(r);
     // This is an acknowledgement only. No path or command is supplied by the task.
     withStateLock(cfg.stateDir, () => {
-      const current = assignment(io, loadWorkerState(cfg.stateDir));
+      const current = assignment(io, loadWorkerState(cfg.stateDir), plan);
       check(requestKey(io, current) === r.key, 'wrong-request');
       const { id, phase, runId, planId, head, version } = r;
       writeJsonAtomic(current.tmpDir, 'release-result.json', { id, phase, runId, planId, head, version });
@@ -423,7 +433,7 @@ export function rollback(dir, io, id) {
   return request;
 }
 
-function source(run, cfg, m) {
+export function verifyTask4Source(run, cfg, m, plan, journal) {
   const repo = cfg.autopilotDir;
   const git = (...args) => gitSync(repo, args).trimEnd();
   const head = run.revision;
@@ -545,7 +555,7 @@ function live(runId, describe = false) {
         if (pid(daemon)) check(same(cmd(pid(daemon)), expected('next')), 'wrong-daemon');
       } else {
         authorize(dir, proof, binding);
-        source(run, cfg, m);
+        verifyTask4Source(run, cfg, m, plan, journal);
         verify(dir, m);
         health('previous');
         check(cfg.systemCurator?.recovery && (cfg.ntfyCommands && cfg.ntfyTopic || cfg.nightly?.enabled),

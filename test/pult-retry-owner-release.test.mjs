@@ -1,0 +1,401 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fixture, git, read } from './fixtures/parallel.mjs';
+import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
+import { digest, fileHashes } from '../scripts/git-isolation-release.mjs';
+import { sha } from '../scripts/system-curator-release.mjs';
+import { livePid, processIdentity } from '../lib/pidfile.mjs';
+import { recordAssignment, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
+
+import { tmpIdentity } from '../lib/tmpclean.mjs';
+import { setChatWriter } from '../lib/worker-resources.mjs';
+const api = () => import('../scripts/pult-retry-owner-release.mjs');
+const panel = 'agent-autopilot-web.service';
+const file = 'lib/worker-controls.mjs';
+const page = 'web/index.html';
+const original = '4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0';
+const patched = '0cae5791600267cfcb5f7ced1e2416f0c309542701e3b1976e65d9b7c31e8011';
+
+test('web package changes exactly the pinned controls and preserves the Worktree predecessor', async t => {
+  const { build, verify, override } = await api();
+  const f = fixture(t, ['a']);
+  const dir = f.path('package');
+  const env = { ...process.env, PULT_RETRY_OUTPUT: dir };
+  const m = JSON.parse(execFileSync(process.execPath, ['scripts/pult-retry-owner-release.mjs', 'prepare', '--isolated'],
+    { env, encoding: 'utf8' }));
+  const old = fileHashes(join(dir, 'previous'));
+  const next = join(dir, 'next');
+  assert.equal(m.previous, original);
+  assert.equal(m.next, patched);
+  assert.deepEqual(fileHashes(next), { ...old, [file]: sha(execFileSync('git', ['show', 'a71befb0:' + file])) });
+  assert.equal(old[page], 'ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9');
+  assert.deepEqual(verify(dir), m);
+  assert.throws(() => build(dir), /EEXIST/);
+  const parent = f.path(panel + '.d');
+  mkdirSync(parent);
+  const path = override(f.path('.'), dir, join(dir, 'previous'), 'next');
+  assert.equal(dirname(path), parent);
+  assert.equal(read(path), '[Service]\nBindReadOnlyPaths=' + join(next, file) + ':' + join(dir, 'previous', file) + '\n');
+  f.put(panel, '[Unit]\nDescription=Rehearsal\n[Service]\nExecStart=/usr/bin/node ' + join(dir, 'previous/web/server.mjs') + '\n');
+  execFileSync('/usr/bin/systemd-analyze', ['verify', '--man=no', f.path(panel)],
+    { env: { PATH: '/usr/bin:/bin', SYSTEMD_UNIT_PATH: f.path('.') + ':/usr/lib/systemd/system' }, stdio: 'pipe' });
+  override(f.path('.'), dir, join(dir, 'previous'), 'previous');
+  assert.ok(!existsSync(path));
+  writeFileSync(path, 'foreign', { mode: 0o600 });
+  assert.throws(() => override(f.path('.'), dir, join(dir, 'previous'), 'previous'), /foreign-unit/);
+  assert.equal(read(path), 'foreign');
+  writeFileSync(join(next, file), 'bad');
+  assert.throws(() => verify(dir), /package-changed/);
+  assert.equal(digest(join(dir, 'previous')), original);
+  t.diagnostic(JSON.stringify(m));
+});
+
+// Real server entry point and proxy. The namespace belongs to this child
+// alone. A restart loses every mount, just as a new systemd invocation does.
+async function cold(f, dir, key, inspect) {
+  const installed = join(dir, 'previous');
+  // Mirror the existing owner proxy ExecStartPre in this private fixture.
+  execFileSync('/usr/bin/rm', ['-f', f.path('owner.sock')]);
+  const program = `
+    mount -n -o bind,ro "$1" "$1"
+    if test "$2" = next; then mount -n -o bind,ro "$3" "$4"; fi
+    shift 4
+    exec "$@"
+  `;
+  const child = spawn('unshare', ['--mount', '--propagation', 'private', '--', 'sh', '-ec', program, 'web',
+    join(installed, page), key, join(dir, 'next', file), join(installed, file),
+    '/usr/bin/node', '--import=' + join(installed, 'scripts/pult-gate.mjs'), join(installed, 'web/server.mjs')],
+  { env: { AUTOPILOT_CONFIG: f.path('config.json'), PATH: process.env.PATH, HOME: f.path('.'), TZ: 'UTC' },
+    cwd: f.path('.'), stdio: ['ignore', 'pipe', 'pipe'] });
+  const closed = once(child, 'close');
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { output += chunk; });
+  try {
+    const until = Date.now() + 15000;
+    while (!output.includes('127.0.0.1:')) {
+      assert.ok(child.exitCode === null && Date.now() < until, output || 'cold start');
+      await sleep(50);
+    }
+    assert.equal(livePid(f.path('state/web/server.pid')), child.pid);
+    await inspect(child.pid);
+  } finally { child.kill(); await closed; }
+}
+
+async function guardedPair(t, f, cli, webPid, installed, expected, probe) {
+  const snapshot = f.state();
+  const guard = randomUUID();
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+    s.block = 'paused';
+    s.policyGuard = guard;
+  });
+  const began = Date.now();
+  const daemon = spawn('/usr/bin/node', [join(cli, 'autopilot.mjs'), 'run'], {
+    cwd: f.path('.'), stdio: 'ignore', env: { AUTOPILOT_CONFIG: f.path('config.json'), PATH: process.env.PATH,
+      HOME: f.path('.'), TMPDIR: f.path('tmp'), GIT_ALLOW_PROTOCOL: 'file', TZ: 'UTC' },
+  });
+  const closed = once(daemon, 'close');
+  try {
+    while (!(Date.parse(f.state().heartbeatAt) >= began)) {
+      assert.ok(daemon.exitCode === null && Date.now() - began < 40000, 'dispatcher heartbeat');
+      await sleep(50);
+    }
+    const web = processIdentity(webPid);
+    assert.equal(livePid(f.path('state/daemon.lock')), daemon.pid);
+    assert.equal(livePid(f.path('state/web/server.pid')), webPid);
+    assert.ok(read('/proc/' + webPid + '/cmdline').split('\0').includes(join(installed, 'web/server.mjs')));
+    const visible = '/proc/' + daemon.pid + '/root' + join(installed, file);
+    assert.equal(sha(readFileSync(visible)), expected.previousModule);
+    assert.equal(digest(installed), expected.previous);
+    await probe();
+    assert.deepEqual(processIdentity(webPid), web);
+    assert.equal(f.state().policyGuard, guard);
+    assert.deepEqual(f.state().runs, snapshot.runs);
+    assert.deepEqual(f.state().queue, snapshot.queue);
+    t.diagnostic(JSON.stringify({ webPid, dispatcher: daemon.pid, tree: digest(cli), host: digest(installed),
+      dispatcherView: sha(readFileSync(visible)) }));
+  } finally {
+    daemon.kill();
+    await closed;
+    updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+      assert.equal(s.policyGuard, guard);
+      delete s.policyGuard;
+      s.block = null;
+    });
+  }
+}
+
+function halted(f, type, resumeOf) {
+  const now = new Date().toISOString();
+  const reports = { checkout: f.path('checkout'), isolation: sha('worktree') };
+  if (['externalHold', 'unfinished'].includes(type)) reports[type] = sha(type);
+  const planId = f.state().queue[0];
+  const s = updateWorkerState(f.cfg.stateDir, null, 'finished', state => {
+    const run = recordAssignment(state, { planId, taskId: 'Task 1', tmpDir: f.path('tmp'),
+      revision: git(f.path('a'), 'rev-parse', 'HEAD'), reports }, now);
+    Object.assign(run, { process: processIdentity(process.pid), finishedAt: now, pushStatus: 'skipped', result: 'error' });
+    if (type === 'checkpoint') run.checkpoint = { version: 1, binding: sha(type), count: 1 };
+    if (type === 'resumeOf') run.resumeOf = resumeOf;
+    state.plans[planId].status = 'halted';
+    return run;
+  });
+  return { type: 'retry', taskId: 'Task 1', planId, version: s.version };
+}
+
+test('cold web processes use only the private mount, enforce owner access and return to previous', async t => {
+  const { build, view, verify, backup } = await api();
+  const f = fixture(t, ['a', 'b']);
+  const dir = f.path('package'), installed = join(dir, 'previous');
+  const m = build(dir);
+  const worktree = await import('../scripts/worktree-release.mjs');
+  const pair = f.path('dispatcher');
+  const manifest = worktree.build(pair);
+  assert.equal(manifest.version, m.worktree);
+  const origin = await caddyOrigin(), socket = f.path('owner.sock');
+  const cfg = { ...f.cfg, webPort: 0, autopilotDir: f.path('.'), ntfyCommands: true,
+    ntfyTopic: 'fixture', ntfyServer: 'http://127.0.0.1:0',
+    systemCurator: { owner: 'owner', proxyOrigin: origin, proxySocket: socket } };
+  f.put('config.json', JSON.stringify(cfg));
+  f.put('package/opened', 'fixture');
+  const { authorization, guestAuthorization } = await caddy(t, { root: f.path('.'), origin, otherUser: true,
+    upstream: read(join(installed, 'web/system-curator.caddy')), env: { AUTOPILOT_OWNER_SOCKET: socket } });
+  const url = origin + '/pult/';
+  const post = async (body, auth, from = origin) => (await fetch(url + 'api/workers/command', {
+    method: 'POST', headers: { origin: from, 'content-type': 'application/json', 'x-pult-user': 'owner',
+      ...(auth && { authorization: auth }) }, body: JSON.stringify(body),
+  })).status;
+  const { controlWorkers } = await import(join(dir, 'next', file));
+  const queue = f.state().queue;
+  const pids = new Set();
+  for (const key of ['previous', 'next', 'next', 'previous']) {
+    await cold(f, dir, key, async pid => {
+      assert.ok(!pids.has(pid));
+      pids.add(pid);
+      const actual = view(pid, installed, dir, m, key);
+      assert.equal(actual.module, key === 'next' ? m.sources[file] : m.previousModule);
+      assert.throws(() => view(pid, installed, dir, m, key === 'next' ? 'previous' : 'next'));
+      assert.equal(sha(readFileSync(join(installed, file))), m.previousModule);
+      assert.equal(digest(installed), original);
+      assert.equal((await fetch(url)).status, 401);
+      const response = await fetch(url, { headers: { authorization } });
+      assert.equal(response.status, 200);
+      assert.equal(sha(Buffer.from(await response.arrayBuffer())), m.trio);
+      t.diagnostic(JSON.stringify({ key, pid, ...actual }));
+      if (key !== 'next') return;
+      await guardedPair(t, f, pids.size === 2 ? installed : join(pair, 'next'), pid, installed, m, async () => {
+        for (const route of ['api/workers', 'api/chats']) {
+          const res = await fetch(url + route, { headers: { authorization } });
+          assert.equal(res.status, 200);
+          assert.ok(await res.json());
+        }
+      });
+      worktree.verify(pair, manifest);
+      let checkpoint;
+      for (const type of ['externalHold', 'unfinished', 'checkpoint', 'resumeOf']) {
+        const cmd = halted(f, type, checkpoint);
+        const before = f.state();
+        if (type === 'checkpoint') checkpoint = before.events.at(-1).runId;
+        assert.equal(await post(cmd), 401);
+        assert.equal(await post(cmd, authorization, 'https://other.invalid'), 403);
+        assert.equal(await post(cmd, guestAuthorization), 403);
+        assert.equal(await post({ ...cmd, type: 'review' }, guestAuthorization), 403);
+        assert.equal(await post({ ...cmd, planId: queue[1] }, authorization), 400);
+        assert.equal(await post({ ...cmd, planId: sha('unknown') }, authorization), 404);
+        assert.equal(await post({ ...cmd, version: cmd.version - 1 }, authorization), 409);
+        assert.throws(() => controlWorkers(cfg, cmd, { phoneId: randomUUID() }), { status: 403 });
+        assert.deepEqual(f.state(), before);
+        assert.equal(await post(cmd, authorization), 200);
+        const after = f.state();
+        assert.equal(after.version, cmd.version + 1);
+        assert.equal(after.plans[cmd.planId].status, 'idle');
+        assert.equal(await post(cmd, authorization), 409);
+        assert.deepEqual(f.state(), after);
+        assert.deepEqual(after.queue, queue);
+        assert.deepEqual(after.runs, before.runs);
+        assert.ok(!existsSync(f.path('calls')));
+      }
+      const ordinary = halted(f, 'ordinary');
+      assert.equal(await post(ordinary, guestAuthorization), 200);
+      for (const type of ['pause', 'resume']) {
+        const before = f.state();
+        assert.equal(await post({ type, planId: queue[1], version: before.version }, guestAuthorization), 200);
+        assert.equal(f.state().plans[queue[1]].paused, type === 'pause');
+        assert.deepEqual(f.state().plans[queue[0]], before.plans[queue[0]]);
+      }
+      assert.ok(!existsSync(f.path('calls')));
+    });
+    if (pids.size === 1) {
+      f.put('state/web/history.jsonl', 'history\n');
+      assert.equal(backup(dir, cfg, m), digest(join(dir, 'backup')));
+    }
+    verify(dir);
+    assert.deepEqual(f.state().queue, queue);
+    assert.equal(read(f.path('state/web/history.jsonl')), 'history\n');
+  }
+});
+
+
+const plan = 'docs/plans/2026-12-29-pult-retry-owner.md';
+function request(t, planPath = plan) {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const dir = f.path('journal');
+  mkdirSync(dir, { mode: 0o700 });
+  const cfg = { ...f.cfg, autopilotDir: f.path('a') };
+  const head = git(cfg.autopilotDir, 'rev-parse', 'HEAD');
+  const tmp = join(cfg.tmpBase, randomUUID() + '-Task_4');
+  mkdirSync(tmp, { recursive: true, mode: 0o700 });
+  const child = spawn('/usr/bin/sleep', ['120'], { stdio: 'ignore', detached: true });
+  const closed = once(child, 'close');
+  t.after(async () => { child.kill(); await closed; });
+  const s = updateWorkerState(cfg.stateDir, null, 'assigned', state => {
+    const p = registerPlan(state, { projectDir: cfg.autopilotDir, planPath, progressPath: planPath.replace('.md', '.progress.md') });
+    state.queue.push(p.planId);
+    const run = recordAssignment(state, { planId: p.planId, taskId: 'Task 4', revision: head, tmpDir: tmp,
+      reports: { branch: 'refs/heads/main', pushRequired: true, destination: sha('origin'), tmpIdentity: tmpIdentity(tmp) } },
+    new Date().toISOString());
+    run.process = processIdentity(child.pid);
+    return run;
+  });
+  const runId = s.events.at(-1).runId;
+  writeFileSync(join(tmp, 'release-request'), runId + ' ' + head + '\n', { mode: 0o600 });
+  const binding = { runId, head, previous: original, next: patched, version: sha('web'), config: sha('cfg'),
+    environment: sha('env'), operator: sha('operator') };
+  const tap = 'ok 1 - only the owner can retry an external failure before commit\n'
+    + 'ok 2 - only the owner can retry an external failure after archival\n'
+    + 'ok 3 - cold web processes use only the private mount, enforce owner access and return to previous\n'
+    + '1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
+  const proof = { ...binding, owner: true, unit: panel, expires: Date.now() + 600000,
+    checks: { ownerEdits: true, state: true, restore: true, mounts: true, drill: true, login: true, pairs: true, coverage: true },
+    review: { fresh: true, approved: true, session: randomUUID(), at: Date.now() - 3000, log: sha('review') },
+    full: { command: 'TZ=UTC npm test', started: Date.now() - 2000, ended: Date.now() - 1000, exit: 0,
+      tests: 3, log: sha(tap) }, rehearsal: sha('rehearsal'), backup: sha('backup') };
+  for (const [file, text] of Object.entries({ 'full.tap': tap, 'review.log': 'review', 'rehearsal.log': 'rehearsal',
+    'backup.log': 'backup' })) writeFileSync(join(dir, file), text, { mode: 0o600 });
+  let active = 'previous';
+  const calls = [];
+  const io = { cfg, runId, binding, proof, idle: () => true, preflight() {}, validate() {},
+    enqueue() { calls.push('enqueue'); },
+    backup() { calls.push('backup'); return sha('backup'); },
+    verifyBackup() {}, verifyPrevious() {},
+    stop() { assert.equal(f.state().block, 'paused'); calls.push('stop'); active = null; },
+    start(key) { calls.push(key); active = key; },
+    health(key) { assert.equal(active, key); return { pid: 123 }; },
+  };
+  async function finish() {
+    child.kill();
+    await closed;
+    updateWorkerState(cfg.stateDir, null, 'finished', state => {
+      const r = state.runs[runId];
+      Object.assign(r, { result: 'ok', commit: head, pushStatus: 'skipped', finishedAt: new Date().toISOString() });
+      state.plans[r.planId].status = 'idle';
+      state.paused = true;
+      return r;
+    });
+  }
+  return { ...f, dir, io, calls, finish, tmp };
+}
+
+test('web approval binds operator, assignment, unit, independent review and complete full TAP', async t => {
+  const { authorize, transfer, main } = await api();
+  const { dir, io } = request(t);
+  const { proof, binding } = io;
+  authorize(dir, proof, binding);
+  for (const patch of [{ unit: 'agent-autopilot.service' }, { owner: false }, { expires: 0 }, { head: sha('other') },
+    { version: sha('new') }, { operator: sha('other') }, { runId: randomUUID() }, { checks: { ...proof.checks, login: false } },
+    { review: { ...proof.review, fresh: false } }, { review: { ...proof.review, session: io.runId } },
+    { full: { ...proof.full, started: 0 } }, { full: { ...proof.full, exit: 1 } }, { full: { ...proof.full, tests: 2 } }])
+    assert.throws(() => authorize(dir, { ...proof, ...patch }, binding));
+  const tap = read(join(dir, 'full.tap'));
+  const otherTap = tap.replace('after archival', 'other');
+  writeFileSync(join(dir, 'full.tap'), otherTap);
+  assert.throws(() => authorize(dir, { ...proof, full: { ...proof.full, log: sha(otherTap) } }, binding), /incomplete-tests/);
+  writeFileSync(join(dir, 'full.tap'), tap);
+  writeFileSync(join(dir, 'review.log'), 'changed');
+  assert.throws(() => authorize(dir, proof, binding), /wrong-evidence/);
+  const other = request(t, 'docs/plans/2026-12-29-worktree-release.md');
+  assert.throws(() => transfer(other.dir, 'preflight', other.io), /wrong-task/);
+  for (const mode of ['preflight', 'handoff', 'execute', 'rollback', 'status'])
+    await assert.rejects(main(mode, '--live'), /host-operator-required/);
+});
+
+test('one web handoff survives lost acknowledgement and waits for task exit and chat writers', async t => {
+  const { transfer, advance } = await api();
+  const { dir, io, calls, finish, state } = request(t);
+  const initial = state();
+  assert.throws(() => transfer(dir, 'handoff', io), /missing-preflight/);
+  assert.equal(transfer(dir, 'preflight', io).phase, 'ready');
+  assert.throws(() => transfer(dir, 'handoff', { ...io, binding: { ...io.binding, version: sha('other') } }));
+  io.enqueue = () => { calls.push('enqueue'); throw Error('lost'); };
+  assert.throws(() => transfer(dir, 'handoff', io), /lost/);
+  assert.equal(transfer(dir, 'status', io).phase, 'waiting');
+  assert.throws(() => transfer(dir, 'handoff', io), /already-requested/);
+  assert.equal(advance(dir, io).phase, 'waiting');
+  assert.deepEqual(state(), initial);
+  await finish();
+  setChatWriter(io.cfg.stateDir, randomUUID(), { all: true });
+  assert.equal(advance(dir, io).phase, 'waiting');
+  assert.deepEqual(calls, ['enqueue']);
+  setChatWriter(io.cfg.stateDir, null);
+  const saved = state();
+  const applied = advance(dir, io);
+  assert.equal(applied.phase, 'applied');
+  assert.equal(transfer(dir, 'status', io).active, patched);
+  assert.equal(advance(dir, io).id, applied.id);
+  assert.deepEqual(calls, ['enqueue', 'stop', 'backup', 'next']);
+  for (const k of ['queue', 'plans', 'runs', 'decisions', 'paused', 'blocks']) assert.deepEqual(state()[k], saved[k]);
+});
+
+test('web operator records a private receipt and rolls back failed startup under guard', async t => {
+  const { transfer, advance } = await api();
+  const { dir, io, calls, finish, tmp, state } = request(t);
+  transfer(dir, 'preflight', io);
+  const accepted = transfer(dir, 'handoff', io);
+  const { id, phase, runId, planId, head, version } = accepted;
+  assert.deepEqual(JSON.parse(read(join(tmp, 'release-result.json'))), { id, phase, runId, planId, head, version });
+  await finish();
+  const health = io.health;
+  io.health = key => { if (key === 'next') throw Error('unavailable'); return health(key); };
+  assert.equal(advance(dir, io).phase, 'rolled-back');
+  assert.equal(transfer(dir, 'status', io).active, original);
+  assert.deepEqual(calls, ['enqueue', 'stop', 'backup', 'next', 'stop', 'previous']);
+  assert.ok(!state().block && !state().policyGuard && state().paused);
+});
+
+test('web service adapter stops and starts only the panel and checks active chats and mount state', async t => {
+  const { service } = await api();
+  const f = fixture(t, ['a']);
+  const dir = f.path('release'), installed = f.path('installed');
+  mkdirSync(f.path(panel + '.d'));
+  const calls = [];
+  let running = true, busy = true;
+  const ops = {
+    inspect(key) { calls.push('check ' + key); },
+    ready() { return running; },
+    active() { return running; },
+    idle() { return !busy; },
+    system(action, unit) {
+      calls.push([action, unit].filter(Boolean).join(' '));
+      if (action !== 'daemon-reload') running = action === 'start';
+    },
+    authorize() { calls.push('authorize'); },
+    previous() { calls.push('previous'); },
+  };
+  const host = service(f.path('.'), dir, installed, ops);
+  assert.throws(() => host.stop(), /busy/);
+  assert.deepEqual(calls, []);
+  busy = false;
+  host.stop();
+  host.start('next');
+  host.health('next');
+  host.stop();
+  host.start('previous');
+  host.health('previous');
+  assert.deepEqual(calls, ['stop ' + panel, 'previous', 'authorize', 'daemon-reload', 'start ' + panel, 'check next',
+    'stop ' + panel, 'previous', 'daemon-reload', 'start ' + panel, 'check previous']);
+  assert.ok(!existsSync(f.path('agent-autopilot.service.d')));
+});
