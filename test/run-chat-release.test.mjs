@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { PNG } from 'pngjs';
-import { pairBench } from './fixtures/panel-pair.mjs';
+import { historicalRelease, pairBench } from './fixtures/panel-pair.mjs';
 import { recordAssignment, updateRun, updateWorkerState } from '../lib/worker-state.mjs';
 import { withStateLock } from '../lib/state-files.mjs';
 import { openChatStore } from '../web/chat.mjs';
@@ -15,7 +15,7 @@ import { digest, fileHashes } from '../scripts/git-isolation-release.mjs';
 import { sha } from '../scripts/system-curator-release.mjs';
 
 const plan = 'docs/plans/2026-12-21-ask-running-agent.md';
-const api = () => import('../scripts/run-chat-release.mjs');
+const api = () => historicalRelease('scripts/run-chat-release.mjs');
 const read = file => readFileSync(file, 'utf8');
 function temp(t) {
   const home = mkdtempSync(join(tmpdir(), 'rc-'));

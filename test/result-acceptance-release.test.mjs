@@ -14,12 +14,12 @@ import { completeReport } from '../lib/report-events.mjs';
 import { planIdFor } from '../lib/plan-id.mjs';
 import { updateWorkerState } from '../lib/worker-state.mjs';
 import { resultCard } from '../web/reports.mjs';
-import { panelAssignment, pairBench } from './fixtures/panel-pair.mjs';
+import { historicalRelease, panelAssignment, pairBench } from './fixtures/panel-pair.mjs';
 import { fixture } from './fixtures/parallel.mjs';
 
 const planPath = 'docs/plans/2026-12-23-result-acceptance.md';
 const spec = panelRelease(planPath);
-const api = () => import('../' + spec.script);
+const api = () => historicalRelease('scripts/result-acceptance-release.mjs');
 const journal = 'result-acceptance.json';
 const read = path => readFileSync(path, 'utf8');
 function temp(t) {

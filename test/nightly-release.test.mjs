@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { historicalRelease } from './fixtures/panel-pair.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -13,7 +14,7 @@ import { caddyOrigin } from './fixtures/caddy.mjs';
 import { updateWorkerState } from '../lib/worker-snapshot.mjs';
 import { livePid } from '../lib/pidfile.mjs';
 
-const api = () => import('../scripts/nightly-release.mjs');
+const api = () => historicalRelease('scripts/nightly-release.mjs');
 const names = ['autopilot', 'sigaret', 'svoydev', 'afan1', 'afan2', 'interview-prep', 'cpr2', 'poe2'];
 const read = path => readFileSync(path, 'utf8');
 test('nightly release requires its own operator proof and complete profile configuration', async () => {

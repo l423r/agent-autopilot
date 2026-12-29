@@ -9,16 +9,16 @@ import { updateWorkerState } from '../lib/worker-state.mjs';
 import { digest } from '../scripts/git-isolation-release.mjs';
 import { operatorTransfer, panelRelease } from '../scripts/operator-release.mjs';
 import { sha } from '../scripts/system-curator-release.mjs';
-import * as combined from '../scripts/combined-release.mjs';
-import { panelAssignment, pairBench } from './fixtures/panel-pair.mjs';
+import { historicalRelease, panelAssignment, pairBench } from './fixtures/panel-pair.mjs';
 
 const planPath = 'docs/plans/2026-12-25-panel-only.md';
 const spec = () => panelRelease(planPath);
-const api = () => import('../' + spec().script);
+const api = () => historicalRelease('scripts/panel-only-release.mjs');
 const read = file => readFileSync(file, 'utf8');
 const previous = 'c8c27d5bbca3a9f57bcab82991ad7e56dd3e03fa1d0548ec429cfc2bd2135938';
 
 test('panel-only binds one reviewed Task 4 to its own claim, receipt and delivered report', async t => {
+  const combined = await historicalRelease('scripts/combined-release.mjs');
   const panel = spec();
   const other = panelRelease('docs/plans/2026-12-25-combined-release.md');
   assert.equal(panel.finalTask, 4);
@@ -111,6 +111,7 @@ test('panel-only accepts only pinned local prompt and notification versions', as
 });
 
 test('panel-only pins the actual pair, private files and all three trees independently of combined', async t => {
+  const combined = await historicalRelease('scripts/combined-release.mjs');
   const release = await api();
   const home = mkdtempSync(join(tmpdir(), 'panel-only-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));

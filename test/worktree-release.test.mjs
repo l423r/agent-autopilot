@@ -382,6 +382,28 @@ for (const stage of ['stop', 'backup', 'start', 'health']) {
   });
 }
 
+test('restart in draining refuses a busy switch and releases only its own guard', async t => {
+  const { transfer, advance } = await api();
+  const f = operator(t);
+  transfer(f.dir, 'preflight', f.io);
+  transfer(f.dir, 'handoff', f.io);
+  await f.finish();
+  const before = f.state();
+  const r = JSON.parse(read(join(f.dir, 'receipt.json')));
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+    s.block = 'paused';
+    s.releaseBlock = s.policyGuard = r.id;
+  });
+  writeJsonAtomic(f.dir, 'receipt.json', { ...r, phase: 'draining' });
+  assert.equal(advance(f.dir, { ...f.io, idle: () => false }).phase, 'refused');
+  assert.equal(transfer(f.dir, 'status', f.io).failure, 'pre-switch');
+  assert.equal(advance(f.dir, f.io).phase, 'refused');
+  assert.deepEqual(f.calls, ['enqueue']);
+  const after = f.state();
+  assert.ok(!after.policyGuard && !after.releaseBlock && !after.block);
+  for (const k of ['queue', 'runs', 'plans', 'paused', 'blocks']) assert.deepEqual(after[k], before[k]);
+});
+
 test('restart in switching only restores the old command, failed return keeps the guard', async t => {
   const { transfer, advance } = await api();
   const f = operator(t);
@@ -432,6 +454,31 @@ test('wrong checkout and a different process after acceptance cannot trigger a s
   updateWorkerState(f.cfg.stateDir, null, 'updated', s => { s.runs[f.io.runId].process.startTime = '0'; });
   assert.equal(advance(f.dir, f.io).phase, 'refused');
   assert.deepEqual(f.calls, ['enqueue']);
+});
+
+test('operator checks Node 22 file ordinals and empty fixture plans in an unmodified full TAP', async t => {
+  const { authorize } = await api();
+  const { dir, proof, binding } = operator(t);
+  const head = '5d328f4aa3818ee4a42238633387c10c32a078a3';
+  const raw = read('docs/evidence/2026-12-28-worktree-all/review-full2.log').trimEnd().split('\n').map(JSON.parse).join('');
+  assert.equal(sha(raw), '38f7d23365ca3c415b52ec49910ba7c28e4d16f6d03b1d1054939d3e413ad996');
+  const full = raw.slice(raw.indexOf('TAP version 13\n'), raw.indexOf('\n2026-12-29T09:40:08+00:00') + 1);
+  for (const [file, text] of Object.entries({ 'review.log': 'review', 'rehearsal.log': 'rehearsal', 'backup.log': 'backup' }))
+    writeFileSync(join(dir, file), text, { mode: 0o600 });
+  const verify = text => {
+    writeFileSync(join(dir, 'full.tap'), text, { mode: 0o600 });
+    authorize(dir, { ...proof, head, full: { ...proof.full, log: sha(text), tests: 2663 } }, { ...binding, head }, '.');
+  };
+  verify(full);
+  for (const changed of [full.replace('ok 62 - test/fixtures/caddy', 'ok 63 - test/fixtures/caddy'),
+    full.replace('ok 62 - test/fixtures/caddy', 'ok 856 - test/fixtures/other'),
+    full.replace('ok 2 - lib/test-postgres-guard.mjs', 'ok 3 - unrelated'),
+    full.replace(/^ok 878 - .+$/m, 'ok 878 - test/fixtures/caddy.mjs'),
+    full.replace('ok 1 - ', 'ok 2 - '), '1..0\n' + full, full + '1..2638\n', full + '1..0\n',
+    full.replace('1..2638\n', '1..2637\n'), full.replace(/^# skipped 0$/m, '# skipped 1')]) {
+    assert.notEqual(changed, full);
+    assert.throws(() => verify(changed), /incomplete-tests/);
+  }
 });
 
 test('TAP from another selection cannot pass using inflated summary counters', async t => {

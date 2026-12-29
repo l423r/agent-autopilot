@@ -1,10 +1,11 @@
+import { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fixture, git } from './parallel.mjs';
@@ -18,6 +19,32 @@ import { checkAccess, sha } from '../../scripts/system-curator-release.mjs';
 
 const read = file => readFileSync(file, 'utf8');
 const json = file => JSON.parse(read(file));
+
+// The December installers know the pre-stats CLI merge only. Run the
+// unmodified installers in a disposable repository with that one Git blob.
+// Exercise the rest of the current sources, including uncommitted changes.
+const cliRevision = '6112c3c72aa5ca9304154ff4f312a5026b0b2bf4';
+const cli = () => gitSync('.', ['cat-file', 'blob', cliRevision + ':autopilot.mjs'], { encoding: 'buffer' });
+let source;
+after(() => { if (source) rmSync(source, { recursive: true, force: true }); });
+export function historicalRelease(script) {
+  if (!source) {
+    const dir = mkdtempSync(join(tmpdir(), 'panel-sources-'));
+    gitSync('.', ['clone', '-q', '--shared', '--no-checkout', '.', dir]);
+    const git = (...args) => gitSync(dir, args).trim();
+    git('read-tree', 'HEAD');
+    git('restore', '--source=' + cliRevision, '--staged', '--worktree', '--', 'autopilot.mjs');
+    const revision = git('-c', 'user.name=test', '-c', 'user.email=test@example.invalid',
+      'commit-tree', git('write-tree'), '-p', 'HEAD', '-m', 'Historical CLI fixture');
+    assert.equal(git('diff', '--name-only', 'HEAD', revision), 'autopilot.mjs');
+    git('update-ref', '--no-deref', 'HEAD', revision);
+    for (const name of ['lib', 'web', 'scripts', 'systemd', 'node_modules', 'package.json', 'package-lock.json',
+      'prompt.md', 'prompt-codex.md', 'planner-task-prompt.md', 'claude-settings.json'])
+      cpSync(name, join(dir, name), { recursive: true });
+    source = dir;
+  }
+  return import(join(source, script));
+}
 
 export function panelAssignment(t, manifest, { planPath, finalTask, proof }, ownerFiles = {}) {
   const progress = planPath.replace('.md', '.progress.md');
@@ -33,7 +60,8 @@ export function panelAssignment(t, manifest, { planPath, finalTask, proof }, own
   put(planPath, plan);
   put(progress, proof + '-Verified: review full rehearse ' + manifest.version + '\n');
   for (const file of ['docs/plans/2026-12-21-release-compatibility.md', 'docs/release-compatibility-result.md',
-    'scripts/operator-release.mjs', ...Object.keys(manifest.inputs)]) put(file, readFileSync(file));
+    'scripts/operator-release.mjs', ...Object.keys(manifest.inputs)]) put(file,
+    file === 'autopilot.mjs' ? cli() : readFileSync(file));
   put('.gitignore', 'config.json\n');
   put('config.json', JSON.stringify(cfg));
   git('add', '.');

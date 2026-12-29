@@ -8,11 +8,11 @@ import { gitSync } from '../lib/worker-resources.mjs';
 import { digest } from '../scripts/git-isolation-release.mjs';
 import { operatorTransfer, panelRelease } from '../scripts/operator-release.mjs';
 import { sha } from '../scripts/system-curator-release.mjs';
-import { panelAssignment, pairBench } from './fixtures/panel-pair.mjs';
+import { historicalRelease, panelAssignment, pairBench } from './fixtures/panel-pair.mjs';
 
 const planPath = 'docs/plans/2026-12-25-combined-release.md';
 const spec = () => panelRelease(planPath);
-const api = () => import('../' + spec().script);
+const api = () => historicalRelease('scripts/combined-release.mjs');
 const read = file => readFileSync(file, 'utf8');
 const previous = 'c8c27d5bbca3a9f57bcab82991ad7e56dd3e03fa1d0548ec429cfc2bd2135938';
 

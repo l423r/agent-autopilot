@@ -359,8 +359,17 @@ test('Chromium opens a plan, waiting state, morning report and failure with a re
   completeDay(f, submit(f, plans[1]));
   for (const page of pages) {
     await page.reload();
+    // On a phone the second click opened an explicit Task 1 address.
+    // Check that reload kept that address, then return to the plan itself.
+    if (page.viewportSize().width === 390) {
+      await page.locator('#worker-plan .done.open.addressed[data-id="Task 1"]').waitFor();
+      assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('task'), 'Task 1');
+      await page.goBack();
+    }
     await page.locator('#worker-plan .open[data-id="Task 2"]').waitFor();
     await page.locator('#worker-plan .task[data-id="Task 3"] > button').click();
+    if (page.viewportSize().width === 390)
+      await page.locator('#worker-plan .open.addressed[data-id="Task 3"]').waitFor();
     assert.equal(await page.locator('#worker-plan > .tasks > .done').count(), 1);
     assert.match(await page.locator('#worker-plan .open[data-id="Task 3"]').innerText(), /Ожидается общая проверка в 03:00 МСК/);
     await capture(page, 'waiting', '#worker-plan');

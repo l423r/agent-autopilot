@@ -40,6 +40,9 @@ function temp(t) {
 test('reproducible client, server, transport and dispatcher, immutable previous package', async t => {
   assert.ok(existsSync(script), 'missing chat queue release CLI');
   const { build, previousFixture, verify, manifest } = await api();
+  const { inputs } = manifest();
+  for (const name of ['lib/plan-times.mjs', 'lib/plan-time-evidence.mjs'])
+    assert.equal(inputs[name], sha(readFileSync(name)), name);
   const home = temp(t), old = previousFixture(home), dir = join(home, 'release');
   const checkDesktopDeps = root => {
     const fromDesktop = createRequire(join(root, 'web/desktop-rfb.mjs'));

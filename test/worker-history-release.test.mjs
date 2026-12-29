@@ -10,10 +10,10 @@ import { sha } from '../scripts/system-curator-release.mjs';
 import { appendRun, runsFile } from '../lib/runs.mjs';
 import { recordWorkerObservation, updateWorkerState } from '../lib/worker-state.mjs';
 import { createServerMetrics } from '../web/server-metrics.mjs';
-import { pairBench } from './fixtures/panel-pair.mjs';
+import { historicalRelease, pairBench } from './fixtures/panel-pair.mjs';
 import { fixture } from './fixtures/parallel.mjs';
 
-const api = () => import('../scripts/worker-history-release.mjs');
+const api = () => historicalRelease('scripts/worker-history-release.mjs');
 const plan = 'docs/plans/2026-12-22-worker-history.md';
 const cpu = 'cpu-minutes-v1.bin';
 const minute = 60_000;

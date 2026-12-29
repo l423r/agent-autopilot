@@ -158,14 +158,44 @@ const branch = 'refs/heads/main';
 const panel = 'agent-autopilot-web.service';
 const validHash = value => /^[a-f0-9]{64}$/.test(value);
 
-export function authorize(dir, grant, binding) {
+export function authorize(dir, grant, binding, repo) {
   return verifyEvidence(dir, grant, binding, daemon,
-    ['ownerEdits', 'worktrees', 'state', 'restore', 'mounts', 'offline', 'drill', 'panel']);
+    ['ownerEdits', 'worktrees', 'state', 'restore', 'mounts', 'offline', 'drill', 'panel'], repo);
+}
+
+// Node 22 numbers files with no registered tests by discovery order, not
+// by the global test counter. A hook-only file also emits its own empty plan
+// immediately before the file result. Check both against the approved tree.
+function completePlan(tap, top, repo, head) {
+  const files = repo ? gitSync(repo, ['ls-tree', '-r', '--name-only', head]).split('\n')
+    .filter(name => /^(?:test\/.*|(?:.*\/)?(?:test-[^/]+|[^/]+\.test))\.[cm]?js$/.test(name)).sort() : [];
+  const isFixture = name => name.startsWith('test/fixtures/') || name === 'lib/test-postgres-guard.mjs';
+  const fixtures = new Map();
+  for (const [i, name] of files.entries()) {
+    if (isFixture(name)) fixtures.set(name, i + 1);
+  }
+  const plans = [];
+  let previous = 0;
+  for (const [i, line] of top.entries()) {
+    const name = line.slice(line.indexOf(' - ') + 3);
+    if (!isFixture(name)) {
+      if (!line.startsWith('ok ' + (i + 1) + ' - ')) return false;
+      continue;
+    }
+    const ordinal = fixtures.get(name);
+    if (!ordinal || ordinal <= previous || line !== 'ok ' + ordinal + ' - ' + name) return false;
+    const result = '# Subtest: ' + name + '\n' + line + '\n';
+    if (!tap.includes('\n' + result)) return false;
+    if (tap.includes('\n1..0\n' + result)) plans.push('1..0');
+    previous = ordinal;
+    fixtures.delete(name);
+  }
+  return !fixtures.size && same(tap.match(/^1\.\.\d+$/gm), [...plans, '1..' + top.length]);
 }
 
 // Both releases have a Task 4 operator. Unit, plan and checks are constants
 // supplied by each entry point, never fields selected by the request.
-export function verifyEvidence(dir, grant, binding, unit, checks) {
+export function verifyEvidence(dir, grant, binding, unit, checks, repo) {
   const now = Date.now();
   const { review, full } = grant;
   check(grant.owner === true && grant.unit === unit && Number.isSafeInteger(grant.expires) && grant.expires > now
@@ -185,8 +215,7 @@ export function verifyEvidence(dir, grant, binding, unit, checks) {
   const top = names.filter(line => line.startsWith('ok '));
   const suites = tap.match(/^# suites (\d+)$/m);
   check(suites && names.length === full.tests + Number(suites[1])
-    && top.every((line, i) => line.startsWith('ok ' + (i + 1) + ' - '))
-    && same(tap.match(/^1\.\.\d+$/gm), ['1..' + top.length]), 'incomplete-tests');
+    && completePlan(tap, top, repo, binding.head), 'incomplete-tests');
   const summary = [...tap.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$/gm)].map(m => m[1] + ' ' + m[2]);
   check(sha(data) === full.log && same(summary, ['tests ' + full.tests, 'pass ' + full.tests,
     'fail 0', 'cancelled 0', 'skipped 0', 'todo 0']) && !/^\s*(not ok |Bail out!)/m.test(tap)
@@ -333,6 +362,12 @@ export function advance(dir, io) {
       try {
         const s = state(), run = s.runs[r.runId];
         check(run, 'wrong-run');
+        // A restart in draining already owns the pause. Only waiting and
+        // return-requested are polled, so refuse and unlock if no longer safe.
+        if (r.phase === 'draining') {
+          guard(s);
+          check(run.finishedAt, 'unconfirmed-run');
+        }
         if (!run.finishedAt) return r;
         check(run.planId === r.planId && run.result === 'ok' && run.commit === r.head && !run.delivery
           && run.pushStatus === 'skipped' && !run.blocker && run.revision === r.head, 'unconfirmed-run');
@@ -340,7 +375,10 @@ export function advance(dir, io) {
         const claim = json(join(stateDir, 'release-' + r.runId + '.json'));
         check(same(claim, { phase: 'claimed', id: r.id, key: r.key }), 'wrong-request');
         if (!undo) check(r.key === requestKey(io, run), 'wrong-request');
-        if (!quiet(s, r, io)) return r;
+        if (!quiet(s, r, io)) {
+          check(r.phase !== 'draining', 'busy');
+          return r;
+        }
         io.validate(run, undo);
         if (s.policyGuard !== r.id) {
           updateWorkerState(stateDir, null, 'updated', current => {
@@ -554,7 +592,7 @@ function live(runId, describe = false) {
         override(units, dir, 'next', true);
         if (pid(daemon)) check(same(cmd(pid(daemon)), expected('next')), 'wrong-daemon');
       } else {
-        authorize(dir, proof, binding);
+        authorize(dir, proof, binding, checkout);
         verifyTask4Source(run, cfg, m, plan, journal);
         verify(dir, m);
         health('previous');
@@ -598,7 +636,7 @@ function live(runId, describe = false) {
     start(key) {
       previous();
       if (key === 'next') {
-        authorize(dir, json(join(dir, 'approval.json')), binding);
+        authorize(dir, json(join(dir, 'approval.json')), binding, checkout);
         verify(dir, m);
       }
       override(units, dir, key);

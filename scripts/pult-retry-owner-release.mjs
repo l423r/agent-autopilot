@@ -124,9 +124,9 @@ const worker = 'agent-autopilot-pult-retry-owner-operator.service';
 const script = 'scripts/pult-retry-owner-release.mjs';
 const pid = unit => Number(property(unit, 'MainPID'));
 
-export function authorize(dir, grant, binding) {
+export function authorize(dir, grant, binding, repo) {
   worktree.verifyEvidence(dir, grant, binding, panel,
-    ['ownerEdits', 'state', 'restore', 'mounts', 'drill', 'login', 'pairs', 'coverage']);
+    ['ownerEdits', 'state', 'restore', 'mounts', 'drill', 'login', 'pairs', 'coverage'], repo);
   check(grant.review.session !== binding.runId, 'missing-review');
   const tap = bytes(join(dir, 'full.tap'), 0o077);
   const names = [...tap.toString().matchAll(/^ok [0-9]+ - (.+)$/gm)].map(match => match[1]);
@@ -272,7 +272,7 @@ function live(runId, describe = false) {
   const verified = () => {
     check(same(verify(journal), m) && digest(root) === binding.operator && environment() === binding.environment
       && same(approval(), proof), 'changed');
-    authorize(journal, proof, binding);
+    authorize(journal, proof, binding, checkout);
   };
   if (describe) {
     check(binding.head && same(verify(journal), m), 'wrong-run');

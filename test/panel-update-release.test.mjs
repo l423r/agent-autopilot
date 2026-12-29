@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { livePid } from '../lib/pidfile.mjs';
 import { groupedPlan, nightlyMarker } from '../lib/plan.mjs';
-import { panelAssignment } from './fixtures/panel-pair.mjs';
+import { historicalRelease, panelAssignment } from './fixtures/panel-pair.mjs';
 import { fileDigest, sourceDigest } from '../lib/worker-git.mjs';
 import { gitSync, workerResources } from '../lib/worker-resources.mjs';
 import { chromium } from 'playwright-core';
@@ -132,7 +132,7 @@ test('only reviewed panel Task 5 receives one handoff, status recovers a lost re
   assert.deepEqual(json(join(tmpDir, 'release-result.json')), result);
 });
 
-const api = () => import('../' + script);
+const api = () => historicalRelease('scripts/panel-update-release.mjs');
 test('pair CLI rejects unknown modes, extra arguments and unregistered plans without a readiness marker', async () => {
   assert.ok(existsSync(script), 'missing panel release CLI');
   const { panelRelease } = await import('../scripts/operator-release.mjs');
@@ -161,9 +161,10 @@ test('operator rejects dirty assignment, changed source, index and owner snapsho
   const b = assignment(t, manifest);
   const check = () => operatorTransfer('preflight', b.options, b.ready);
   const file = join(b.checkout, 'autopilot.mjs');
+  const clean = read(file);
   appendFileSync(file, '\n');
   await assert.rejects(check(), /wrong-checkout|source-changed/);
-  writeFileSync(file, read('autopilot.mjs'));
+  writeFileSync(file, clean);
   b.git('add', 'owner');
   await assert.rejects(check(), /wrong-head/);
   b.git('restore', '--staged', 'owner');
@@ -182,6 +183,16 @@ test('panel refuses a recomputed public digest and unsupported receipts', async 
   assert.throws(() => release.build(join(home, 'invalid'), old), /base-changed/);
   assert.equal(existsSync(join(home, 'invalid')), false);
   assert.throws(() => release.predecessor({}, {}, {}), /wrong-predecessor/);
+});
+
+test('historical release rehearsals pin only the CLI and reject the later stats entry point', async () => {
+  const panel = await import('../scripts/panel-update-release.mjs');
+  const current = panel.sources();
+  assert.throws(() => panel.manifest(current), /source-changed/);
+  const legacy = (await api()).sources();
+  assert.deepEqual(Object.keys(current).filter(name => !current[name].equals(legacy[name])), ['autopilot.mjs']);
+  assert.equal(sha(legacy['autopilot.mjs']), '0d8e1f2526bca97bf2ee112ccb130ca8c15f392fe6797ff76ca6fb48547c3310');
+  assert.throws(() => panel.manifest({ ...legacy, 'autopilot.mjs': 'foreign' }), /source-changed/);
 });
 
 test('direct installation and later grouped plans have separate pinned merges', async () => {

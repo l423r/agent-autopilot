@@ -213,10 +213,10 @@ test('now panel: mobile states, titles, resume and visible-only polling', async 
             document.querySelector('#status-refresh').click();
             document.querySelector('#status-refresh').click();
             const [older, newer] = pending.splice(0, 2);
-            newer({ ok: true, json: async () => current });
+            newer({ ok: true, headers: new Headers(), json: async () => current });
             await nextTurn();
             snapshots.push(snapshot());
-            older({ ok, status: ok ? 200 : 503, json: async () => previous });
+            older({ ok, status: ok ? 200 : 503, headers: new Headers(), json: async () => previous });
             await nextTurn();
             snapshots.push(snapshot());
           }
