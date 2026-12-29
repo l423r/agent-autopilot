@@ -1,0 +1,86 @@
+Tue Dec 29 04:22:24 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/xiso python3 /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/click-diagnostic.progress --import /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/diag.mjs --test-name-pattern=\^темы\,\ черновики\,\ поиск\ и\ план\ при\ \(1440\|390\)\ px\$ test/project-workspace.test.mjs
+ M lib/commands.mjs
+ M lib/memory-sources.mjs
+ M lib/overview.mjs
+ M lib/projects.mjs
+ M lib/report-events.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/control.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs       |  24 +++++-----
+ lib/memory-sources.mjs |  24 +++++++---
+ lib/overview.mjs       |  33 ++++++++++++--
+ lib/projects.mjs       |  13 +++---
+ lib/report-events.mjs  |  20 ++++++---
+ lib/state.mjs          |   3 +-
+ web/chat-history.mjs   |  22 +++++++---
+ web/chat-routes.mjs    |  10 +++--
+ web/chat.mjs           |   6 ++-
+ web/control.mjs        |  18 ++++----
+ web/index.html         |   4 +-
+ web/reports.mjs        |  10 ++---
+ web/server.mjs         | 116 +++++++++++++++++++++++++++++++++++--------------
+ 13 files changed, 209 insertions(+), 94 deletions(-)
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+466d6c0525b819b7b830f271d54cede0745d6b7931dcc733d97dd2a2108c4bdb  test/workspace-api.test.mjs
+cf156ab1bc1660cae0baa80bc16472f1e992a4a2ba2da975c1fd859ceb9b7039  lib/commands.mjs
+aaa043ccf359ca55e4c943890ad4a38bebaa20a8f69e242833ff44cde31fb33c  lib/memory-sources.mjs
+b9b15f6a6c628ac4078a4f9fc9d1b51672909feb124ad523b038110f92cab637  lib/overview.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+c8f9ac39ebaa9e1dacf1daf593248efc793123f47668aee30baa4d74fc2225ab  lib/report-events.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+f7e638183250101cb2d759f3d5bca0c7e19d31d945411fb92cfea748674ab772  web/control.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+5d47c6b1317386ada1f3e571b71d0b5cf0f5e3afba6251051f9f6af84c8cf744  web/reports.mjs
+9a3a5431ca9c5eb3678854ece8f44baba14fe98b5c61d8090132a298d77de664  web/server.mjs
+TAP version 13
+# {"parents":[["BUTTON","","btn ghost",[424,343.78125,148.296875,44],"auto",0],["DIV","","wactions",[424,343.78125,866,44],"auto",0],["LI","","",[424,264.03125,866,131.75],"auto",0],["UL","waiting-list","",[424,264.03125,866,131.75],"auto",0],["DIV","waiting","waiting",[409,219.28125,896,203.5],"auto",0],["DIV","","scroll",[274,145,1166,755],"auto",260],["SECTION","tab-status","active",[274,145,1166,755],"auto",0],["MAIN","","",[274,145,1166,755],"auto",0],["BODY","","",[0,0,1440,900],"auto",0],["HTML","","",[0,0,1440,900],"auto",0]],"at":[["DIV","","scroll",[274,145,1166,755],"auto",260],["SECTION","tab-status","active",[274,145,1166,755],"auto",0],["MAIN","","",[274,145,1166,755],"auto",0],["BODY","","",[0,0,1440,900],"auto",0],["HTML","","",[0,0,1440,900],"auto",0]],"section":"tab-status"}
+# Subtest: темы, черновики, поиск и план при 1440 px
+not ok 1 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 30445.610531
+  type: 'test'
+  location: '/var/tmp/autopilot/task-22c721f4-e244-4b18-8ea8-fbaf0818d0b7/test/project-workspace.test.mjs:156:34'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.click: Timeout 8000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#tab-status').getByRole('button', { name: 'Есть замечания', exact: true })[22m
+    [2m    - locator resolved to <button type="button" class="btn ghost">Есть замечания</button>[22m
+    [2m  - attempting click action[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is visible, enabled and stable[22m
+    [2m      - scrolling into view if needed[22m
+    [2m      - done scrolling[22m
+    [2m      - <div class="scroll">…</div> intercepts pointer events[22m
+    [2m    - retrying click action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be visible, enabled and stable[22m
+    [2m      - element is visible, enabled and stable[22m
+    [2m      - scrolling into view if needed[22m
+    [2m      - done scrolling[22m
+    [2m      - <div class="scroll">…</div> intercepts pointer events[22m
+    [2m    - retrying click action[22m
+    [2m      - waiting 100ms[22m
+    [2m    - waiting for element to be visible, enabled and stable[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-22c721f4-e244-4b18-8ea8-fbaf0818d0b7/test/project-workspace.test.mjs:223:63)
+  ...
+shell exit=143

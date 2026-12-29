@@ -47,17 +47,25 @@ export function chatHistory(file) {
       // Delivery updates follow their message. Fold them in reverse without
       // rewriting old records, shifting legacy IDs or paging over receipts.
       const deliveries = new Map();
+      // Keep the block ending at the newest unread line. Never decode a
+      // partial UTF-8 character, including when a record spans many blocks.
+      let blockStart = size;
       for (let i = offsets.length - 1; i >= 0; i--) {
         const length = (offsets[i + 1] ?? size) - offsets[i];
         if (!length) continue;
         const bytes = length > BLOCK ? Buffer.allocUnsafe(length) : buffer;
-        for (let pos = 0; pos < length;) {
-          const n = readSync(fd, bytes, pos, length - pos, offsets[i] + pos);
-          if (!n) throw new Error('История изменилась во время чтения');
-          pos += n;
+        if (offsets[i] < blockStart) {
+          const end = offsets[i] + length;
+          blockStart = Math.max(0, end - bytes.length);
+          for (let pos = blockStart; pos < end;) {
+            const n = readSync(fd, bytes, pos - blockStart, end - pos, pos);
+            if (!n) throw new Error('История изменилась во время чтения');
+            pos += n;
+          }
         }
         let entry;
-        try { entry = JSON.parse(bytes.toString('utf8', 0, length)); }
+        const start = offsets[i] - blockStart;
+        try { entry = JSON.parse(bytes.toString('utf8', start, start + length)); }
         catch { continue; } // Keep the legacy panel readable after a malformed line.
         // Metadata has no text, message ID or queue cursor of its own.
         if (entry?.questionGroup || entry?.acceptedAnswer || entry?.questionDraft) {
@@ -155,7 +163,7 @@ export function chatHistory(file) {
     return { rows: rows.reverse(), through };
   }
 
-  function page(before, topic, includePrivate) {
+  function page(before, topic, includePrivate, limit = PAGE_SIZE) {
     const entries = [];
     let more = false;
     let bytes = 0;
@@ -166,7 +174,7 @@ export function chatHistory(file) {
       }
       bytes += Buffer.byteLength(JSON.stringify(entry)) + 1;
       // A single oversized reply still has to be reachable in full.
-      if (entries.length === PAGE_SIZE || (entries.length && bytes > PAGE_BYTES)) {
+      if (entries.length === limit || (entries.length && bytes > PAGE_BYTES)) {
         more = true;
         break;
       }

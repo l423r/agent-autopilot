@@ -4,6 +4,7 @@
 import { closePlan, manualEvidence } from '../lib/plan-acceptance.mjs';
 import { lifecycle, reopenPlan, startPlan } from '../lib/plan-lifecycle.mjs';
 import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -32,7 +33,7 @@ import { planIdFor } from '../lib/plan-id.mjs';
 import { completeReport, openReportCycle } from '../lib/report-events.mjs';
 import { policyConfig, workerSettings } from '../lib/worker-budget.mjs';
 import { reportRoutes, overviewReports } from './reports.mjs';
-import { overview } from '../lib/overview.mjs';
+import { overviewAsync } from '../lib/overview.mjs';
 import { digest, fail } from '../lib/memory-store.mjs';
 import { attentionText, memoryProject } from '../lib/memory-sources.mjs';
 import { curatorRoutes, startCurators } from './curator.mjs';
@@ -84,15 +85,32 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     readJson, readBody, sendJson, sendFile,
   });
 
-  // The daemon may switch plans at any time: read active.json on every request.
-  const readPlanText = (projectDir, planPath) => {
-    if (!projectDir) ({ projectDir, planPath } = effectiveConfig(cfg));
+  // Reuse only the pure parse of identical projected Markdown. Files,
+  // grants and the worker snapshot are read anew for every request.
+  const parsed = new Map();
+  function parse(markdown) {
+    if (markdown.length > 32768) return parsePlan(markdown);
+    if (!parsed.has(markdown)) {
+      if (parsed.size >= 128) parsed.delete(parsed.keys().next().value);
+      parsed.set(markdown, parsePlan(markdown));
+    }
+    return parsed.get(markdown);
+  }
+  function sources() {
+    const files = new Map();
+    const read = path => {
+      if (!files.has(path)) files.set(path, readFileSync(path, 'utf8'));
+      return files.get(path);
+    };
+    return { workers: loadWorkerState(cfg.stateDir), parse, read };
+  }
+  const readPlanText = (source, projectDir, planPath) => {
+    const { workers } = source;
+    if (!projectDir) ({ projectDir, planPath } = effectiveConfig(cfg, workers));
     const path = resolve(projectDir, planPath);
-    const workers = loadWorkerState(cfg.stateDir);
     const planId = planIdFor({ projectDir, planPath });
-    const plan = workers?.plans[planId];
-    const raw = readFileSync(path, 'utf8');
-    return { path, markdown: planView(raw, plan), planId, workers, planHash: digest(raw) };
+    const raw = source.read(path);
+    return { path, markdown: planView(raw, workers?.plans[planId]), planId, workers, planHash: digest(raw) };
   };
 
   // Keep the primary view for existing clients. Only a live assignment
@@ -103,9 +121,10 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   const isRunning = (running, projectDir, planPath) => running.some(r =>
     r.planPath === planPath && typeof r.projectDir === 'string' && resolve(r.projectDir) === resolve(projectDir));
   const projects = () => {
-    const snapshot = loadWorkerState(cfg.stateDir);
-    const active = snapshot ? snapshot.plans[snapshot.primaryPlanId] : effectiveConfig(cfg);
-    const state = snapshot ? primaryState(snapshot) : loadState(cfg.stateDir);
+    const source = sources();
+    const snapshot = source.workers;
+    const active = snapshot ? snapshot.plans[snapshot.primaryPlanId] : effectiveConfig(cfg, snapshot);
+    const state = snapshot ? primaryState(snapshot) : loadState(cfg.stateDir, snapshot);
     const running = liveTargets(snapshot, state);
     return listProjects({ ...cfg, ...active }).map(project => {
       // A broken entry in config.json shows as its own card instead of failing the whole list.
@@ -113,9 +132,9 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       try {
         const error = projectError(project);
         if (error) return { name: project.name, error };
-        plans = listPlans(project, snapshot).map(p => ({
+        plans = listPlans(project, snapshot, source).map(p => ({
           ...p, ...(p.finished && { planId: planIdFor({ ...project, planPath: p.planPath }) }),
-          planTitle: planTitle(readFileSync(resolve(project.projectDir, p.planPath), 'utf8'), p.planPath),
+          planTitle: planTitle(source.read(resolve(project.projectDir, p.planPath)), p.planPath),
         }));
       } catch (err) {
         return { name: project.name, error: err.message };
@@ -135,9 +154,9 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
   // Queue rows for the panel: progress per plan and, for a plan stopped on a [manual] task, its step text.
   const queueView = (owner = false) => {
     const snapshot = loadWorkerState(cfg.stateDir);
-    const running = liveTargets(snapshot, snapshot ? null : loadState(cfg.stateDir));
+    const running = liveTargets(snapshot, snapshot ? null : loadState(cfg.stateDir, snapshot));
     const { items, error } = loadQueue(cfg.stateDir, snapshot);
-    const catalog = effectiveConfig(cfg);
+    const catalog = effectiveConfig(cfg, snapshot);
     const rows = items.map((target, i) => {
       const project = projectByDir(catalog, target.projectDir);
       const row = { n: i + 1, project: project?.name ?? basename(target.projectDir), plan: target.planPath, planTitle: planTitle('', target.planPath), waiting: null };
@@ -150,7 +169,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       if (isRunning(running, target.projectDir, target.planPath)) row.running = true;
       try {
         const markdown = readFileSync(resolve(target.projectDir, target.planPath), 'utf8');
-        const plan = parsePlan(planView(markdown, snapshot?.plans[row.planId]));
+        const plan = parse(planView(markdown, snapshot?.plans[row.planId]));
         const next = allDone(plan) ? null : nextTask(plan);
         if (!next && project && plan.tasks.length) {
           let projectId;
@@ -404,8 +423,8 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const { waitReason, nextStep, ...steps } = progress;
     return steps;
   }
-  function panelWorkers(req, policy) {
-    const workers = workerContext(policy, undefined, undefined, runReader(req));
+  function panelWorkers(req, policy, source = sources()) {
+    const workers = workerContext(policy, source.workers, undefined, runReader(req), source);
     for (const run of workers?.active ?? []) run.taskProgress = publicSteps(run.taskProgress);
     if (workers && proxyConfig?.proxySocket) {
       if (req.panelIdentity()?.owner) workers.canConfigure = true;
@@ -414,6 +433,7 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     return workers;
   }
 
+  let page;
   const routes = {
     'GET /api/decisions': decisions,
     'POST /api/decisions': decisions,
@@ -425,7 +445,23 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     ...resultRoutes(currentPolicy, { readJson, sendJson }, chats),
     ...visualRoutes(currentPolicy, { readJson, sendJson }, chats),
     'GET /': (req, res) => {
-      if (!closeDesktop) return sendFile(res, indexFile, 'text/html; charset=utf-8');
+      if (!closeDesktop) {
+        let bytes;
+        try { bytes = readFileSync(indexFile); } catch { return sendJson(res, 404, { error: 'Не найдено' }); }
+        if (!page?.bytes.equals(bytes)) page = { bytes, tag: 'W/"' + digest(bytes) + '"' };
+        const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache',
+          Vary: 'Accept-Encoding', ETag: page.tag };
+        if (req.headers['if-none-match'] === page.tag) return res.writeHead(304, headers).end();
+        const gzip = req.headers['accept-encoding']?.split(',').some(item => {
+          const match = /^gzip(?:\s*;\s*q=([01](?:\.\d{0,3})?))?$/i.exec(item.trim());
+          return match && Number(match[1] ?? 1) > 0;
+        });
+        if (gzip) {
+          page.compressed ??= gzipSync(bytes, { level: 4 });
+          headers['Content-Encoding'] = 'gzip';
+        }
+        return res.writeHead(200, headers).end(gzip ? page.compressed : bytes);
+      }
       const body = readFileSync(indexFile, 'utf8').replace('<!-- desktop-tab -->',
         '<button data-tab="desktop" aria-label="Рабочий стол"><svg class="pult-icon" aria-hidden="true"><use href="#icon-desktop"></use></svg><span class="shell-tooltip" aria-hidden="true">Рабочий стол</span></button>');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(body);
@@ -463,20 +499,33 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
         sendJson(res, 503, { error: 'Показатели временно недоступны' });
       }
     },
-    'GET /api/overview': (req, res, owner) => {
+    'GET /api/overview': async (req, res, owner, confirmOwner) => {
       const query = new URL(req.url, 'http://x').searchParams;
       for (const key of query.keys()) {
         if (!['project', 'plan', 'planId'].includes(key) || query.getAll(key).length !== 1)
           return sendJson(res, 400, { error: 'Неверные параметры обзора' });
       }
       try {
-        const view = overview(currentPolicy(), {
-          readRun: runReader(req), reports: overviewReports, chats: chats.activity, filter: Object.fromEntries(query),
+        const policy = currentPolicy();
+        const projects = JSON.stringify(policy.projects);
+        const permitted = runReader(req);
+        const grants = new Set();
+        const view = await overviewAsync(policy, {
+          parse, readRun: dir => {
+            if (!permitted(dir)) return false;
+            grants.add(dir);
+            return true;
+          }, reports: overviewReports, chats: chats.activity, filter: Object.fromEntries(query),
           ...(owner && { systemCurator: (plans, filtered) => {
             try { return systemCuratorOverview(systemCuratorStatus({ ...currentPolicy(), systemCurator: owner }), plans, filtered); }
             catch { return { unavailable: true }; }
           } }),
         });
+        // A policy reload or an expiring grant can race the async stages.
+        const allowed = runReader(req);
+        if ((owner && !confirmOwner()) || projects !== JSON.stringify(currentPolicy().projects) ||
+            [...grants].some(dir => !allowed(dir)))
+          return sendJson(res, 403, { error: 'Доступ изменился. Обновите Обзор' });
         return view ? sendJson(res, 200, owner ? { ...view, canRespond: true } : view) : sendJson(res, 404, { error: 'Не найдено' });
       } catch {
         return sendJson(res, 503, { error: 'Обзор временно недоступен' });
@@ -506,31 +555,33 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
 
     'GET /api/plan': (req, res, owner) => {
       const query = new URL(req.url, 'http://x').searchParams;
+      const source = sources();
       let target = [];
       if (query.has('planId')) {
-        const plans = loadWorkerState(cfg.stateDir)?.plans;
+        const plans = source.workers?.plans;
         const id = query.get('planId');
         if (!plans || !Object.hasOwn(plans, id)) return sendJson(res, 404, { error: 'План не найден' });
         target = [plans[id].projectDir, plans[id].planPath];
       } else if (query.has('project') || query.has('plan')) {
         // Only plans listed for a known project: no path from the request reaches the disk.
-        const found = findPlan(effectiveConfig(cfg), query.get('project'), query.get('plan'));
+        const found = findPlan(effectiveConfig(cfg, source.workers), query.get('project'), query.get('plan'), source);
         if (!found) return sendJson(res, 404, { error: 'План не найден' });
         target = [found.project.projectDir, found.plan.planPath];
       }
-      const { path, markdown, planId, workers, planHash } = readPlanText(...target);
-      const { tasks } = parsePlan(markdown);
+      const { path, markdown, planId, workers, planHash } = readPlanText(source, ...target);
+      const { tasks } = parse(markdown);
       const projectId = owner && target.length && memoryProject(currentPolicy(), { projectDir: target[0] })?.projectId;
       sendJson(res, 200, { path, durations: planDurations(workers, planId), ...(projectId && { projectId, planId, planHash }),
         markdown: withoutWorkload(markdown), tasks, done: tasks.filter(t => t.done).length, total: tasks.length });
     },
 
     'GET /api/now': (req, res) => {
-      const context = nowContext(cfg, loadState(cfg.stateDir));
+      const source = sources();
+      const context = nowContext(cfg, loadState(cfg.stateDir, source.workers), undefined, source);
       const current = nowView(context);
       current.taskProgress = publicSteps(current.taskProgress);
       const policy = currentPolicy();
-      const workers = panelWorkers(req, policy);
+      const workers = panelWorkers(req, policy, source);
       if (workers && req.panelIdentity()?.owner) {
         for (const run of workers.active) {
           const plan = workers.plans.find(plan => plan.planId === run.planId);
@@ -542,12 +593,13 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     },
 
     'GET /api/status': (req, res) => {
-      const state = loadState(cfg.stateDir);
+      const source = sources();
+      const state = loadState(cfg.stateDir, source.workers);
       let plan;
-      try { plan = parsePlan(readPlanText().markdown); } catch { plan = { tasks: [] }; }
-      const context = nowContext(cfg, state);
+      try { plan = parse(readPlanText(source).markdown); } catch { plan = { tasks: [] }; }
+      const context = nowContext(cfg, state, undefined, source);
       const runStats = readRunStats(cfg.logDir ?? join(cfg.autopilotDir, 'logs'));
-      const workers = panelWorkers(req, currentPolicy());
+      const workers = panelWorkers(req, currentPolicy(), source);
       if (state.run) {
         const { profile, reports, tmpDir, locks, process, pushProcess, ...visible } = state.run;
         state.run = { ...visible, taskProgress: publicSteps(visible.taskProgress) };

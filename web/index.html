@@ -4635,7 +4635,9 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
   const observedRun = runUpdate;
   const observedQuestions = questionUpdate;
   try {
-    let h = await api(chatPath('history', scope));
+    // Keep full-size pages for a search jump and for reconciling an
+    // expanded conversation. Older servers safely ignore the hint.
+    let h = await api(chatPath('history', scope, messageId || olderEntries.length ? {} : { limit: 50 }));
     if (!current(scope) || request !== historyLoad) return;
     if (messageId) {
       while (!h.entries.some(e => e.id === messageId) && h.nextBefore) {

@@ -1,0 +1,723 @@
+Tue Dec 29 04:42:01 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/stand python3 /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/api-tests-online.progress test/workspace-api.test.mjs test/web-chat.test.mjs test/web-server.test.mjs test/web-reports.test.mjs
+ M lib/commands.mjs
+ M lib/memory-sources.mjs
+ M lib/overview.mjs
+ M lib/projects.mjs
+ M lib/report-events.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/control.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs       |  24 +++++-----
+ lib/memory-sources.mjs |  24 +++++++---
+ lib/overview.mjs       |  33 ++++++++++++--
+ lib/projects.mjs       |  13 +++---
+ lib/report-events.mjs  |  20 ++++++---
+ lib/state.mjs          |   3 +-
+ web/chat-history.mjs   |  22 +++++++---
+ web/chat-routes.mjs    |  10 +++--
+ web/chat.mjs           |   6 ++-
+ web/control.mjs        |  18 ++++----
+ web/index.html         |   4 +-
+ web/reports.mjs        |  10 ++---
+ web/server.mjs         | 116 +++++++++++++++++++++++++++++++++++--------------
+ 13 files changed, 209 insertions(+), 94 deletions(-)
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+466d6c0525b819b7b830f271d54cede0745d6b7931dcc733d97dd2a2108c4bdb  test/workspace-api.test.mjs
+cf156ab1bc1660cae0baa80bc16472f1e992a4a2ba2da975c1fd859ceb9b7039  lib/commands.mjs
+aaa043ccf359ca55e4c943890ad4a38bebaa20a8f69e242833ff44cde31fb33c  lib/memory-sources.mjs
+b9b15f6a6c628ac4078a4f9fc9d1b51672909feb124ad523b038110f92cab637  lib/overview.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+c8f9ac39ebaa9e1dacf1daf593248efc793123f47668aee30baa4d74fc2225ab  lib/report-events.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+f7e638183250101cb2d759f3d5bca0c7e19d31d945411fb92cfea748674ab772  web/control.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+5d47c6b1317386ada1f3e571b71d0b5cf0f5e3afba6251051f9f6af84c8cf744  web/reports.mjs
+9a3a5431ca9c5eb3678854ece8f44baba14fe98b5c61d8090132a298d77de664  web/server.mjs
+TAP version 13
+# Subtest: ok: three deltas then done, history and session saved
+ok 1 - ok: three deltas then done, history and session saved
+  ---
+  duration_ms: 174.390327
+  type: 'test'
+  ...
+# Subtest: separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+ok 2 - separate assistant messages (text around tool calls) are split by a blank line, so markdown survives
+  ---
+  duration_ms: 92.930618
+  type: 'test'
+  ...
+# Subtest: чат: ошибка до запуска Claude в истории
+ok 3 - чат: ошибка до запуска Claude в истории
+  ---
+  duration_ms: 25.295708
+  type: 'test'
+  ...
+# Subtest: history survives a new chat instance (read from history.jsonl)
+ok 4 - history survives a new chat instance (read from history.jsonl)
+  ---
+  duration_ms: 99.734194
+  type: 'test'
+  ...
+# Subtest: spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+ok 5 - spawn args: stream-json, permission mode, settings, planner prompt, no resume first
+  ---
+  duration_ms: 104.754283
+  type: 'test'
+  ...
+# Subtest: second message resumes the saved session
+ok 6 - second message resumes the saved session
+  ---
+  duration_ms: 227.347436
+  type: 'test'
+  ...
+# Subtest: busy during slow answer; second send throws busy
+ok 7 - busy during slow answer; second send throws busy
+  ---
+  duration_ms: 1014.530788
+  type: 'test'
+  ...
+# Subtest: answer is saved even if the listener throws (client gone)
+ok 8 - answer is saved even if the listener throws (client gone)
+  ---
+  duration_ms: 1038.422176
+  type: 'test'
+  ...
+# Subtest: stop during slow kills the process and records "остановлено"
+ok 9 - stop during slow kills the process and records "остановлено"
+  ---
+  duration_ms: 448.139721
+  type: 'test'
+  ...
+# Subtest: badresume: error in history, session dropped, next send starts fresh
+ok 10 - badresume: error in history, session dropped, next send starts fresh
+  ---
+  duration_ms: 241.66025
+  type: 'test'
+  ...
+# Subtest: limit: error entry carries the limit text
+ok 11 - limit: error entry carries the limit text
+  ---
+  duration_ms: 112.713927
+  type: 'test'
+  ...
+# Subtest: missing binary: error entry, not busy, no crash
+ok 12 - missing binary: error entry, not busy, no crash
+  ---
+  duration_ms: 25.870668
+  type: 'test'
+  ...
+# Subtest: history returns the last 500 entries without rewriting the original records
+ok 13 - history returns the last 500 entries without rewriting the original records
+  ---
+  duration_ms: 138.280282
+  type: 'test'
+  ...
+# Subtest: appending after a missing final newline keeps the last record intact
+ok 14 - appending after a missing final newline keeps the last record intact
+  ---
+  duration_ms: 117.869266
+  type: 'test'
+  ...
+# Subtest: reset clears history and session
+ok 15 - reset clears history and session
+  ---
+  duration_ms: 211.878815
+  type: 'test'
+  ...
+# Subtest: send: исключение до запуска снимает занятость
+ok 16 - send: исключение до запуска снимает занятость
+  ---
+  duration_ms: 25.226525
+  type: 'test'
+  ...
+# Subtest: stop: таймер SIGKILL снимается после выхода
+ok 17 - stop: таймер SIGKILL снимается после выхода
+  ---
+  duration_ms: 937.486608
+  type: 'test'
+  ...
+# Subtest: stop после готового result не выбрасывает ответ
+ok 18 - stop после готового result не выбрасывает ответ
+  ---
+  duration_ms: 442.011154
+  type: 'test'
+  ...
+# Subtest: прерванный ответ отмечается при создании чата
+ok 19 - прерванный ответ отмечается при создании чата
+  ---
+  duration_ms: 29.172815
+  type: 'test'
+  ...
+# Subtest: правила: в планах нет шага git push (planner-prompt и README)
+ok 20 - правила: в планах нет шага git push (planner-prompt и README)
+  ---
+  duration_ms: 4.455175
+  type: 'test'
+  ...
+# Subtest: правила: [planner]/[manual] и очередь (planner-prompt и README)
+ok 21 - правила: [planner]/[manual] и очередь (planner-prompt и README)
+  ---
+  duration_ms: 3.656565
+  type: 'test'
+  ...
+# Subtest: claude runs with the env of the current account, read at each send
+ok 22 - claude runs with the env of the current account, read at each send
+  ---
+  duration_ms: 232.702504
+  type: 'test'
+  ...
+# Subtest: Codex chat starts with prior panel history and resumes its own thread with images
+ok 23 - Codex chat starts with prior panel history and resumes its own thread with images
+  ---
+  duration_ms: 6375.789851
+  type: 'test'
+  ...
+# Subtest: list and summary use inclusive UTC completion dates, project and canonical plan IDs
+ok 24 - list and summary use inclusive UTC completion dates, project and canonical plan IDs
+  ---
+  duration_ms: 699.535811
+  type: 'test'
+  ...
+# Subtest: one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+ok 25 - one result per key keeps conflicting texts, source cards, recommendations and late rollback per version
+  ---
+  duration_ms: 364.944484
+  type: 'test'
+  ...
+# Subtest: pending and unreadable cards allow retry without a new completion
+ok 26 - pending and unreadable cards allow retry without a new completion
+  ---
+  duration_ms: 180.614629
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=false
+ok 27 - current work stays separate from period, scoped by project, workers=false
+  ---
+  duration_ms: 104.798988
+  type: 'test'
+  ...
+# Subtest: current work stays separate from period, scoped by project, workers=true
+ok 28 - current work stays separate from period, scoped by project, workers=true
+  ---
+  duration_ms: 175.304504
+  type: 'test'
+  ...
+# Subtest: latest cycle updates the summary, the earlier card and period remain readable
+ok 29 - latest cycle updates the summary, the earlier card and period remain readable
+  ---
+  duration_ms: 251.520727
+  type: 'test'
+  ...
+# Subtest: a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+ok 30 - a live assignment keeps its own title until the run finishes, even after the checkbox was ticked
+  ---
+  duration_ms: 145.229595
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ enforces the full report matrix with the installed proxy rules
+ok 31 - Caddy /pult/ enforces the full report matrix with the installed proxy rules
+  ---
+  duration_ms: 6056.732732
+  type: 'test'
+  ...
+# Subtest: rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+ok 32 - rejects ambiguous requests, traversal and symlinks on import and retry, including journal aliases
+  ---
+  duration_ms: 203.093184
+  type: 'test'
+  ...
+# Subtest: report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+ok 33 - report JSON preserves text without literal HTML and never exposes storage paths or follows linked plans
+  ---
+  duration_ms: 175.961456
+  type: 'test'
+  ...
+# Subtest: only report-linked raster images and a PDF belonging to this card can be read
+ok 34 - only report-linked raster images and a PDF belonging to this card can be read
+  ---
+  duration_ms: 391.486998
+  type: 'test'
+  ...
+# Subtest: a configured shared journal updates only the selected project, including after import and retry
+ok 35 - a configured shared journal updates only the selected project, including after import and retry
+  ---
+  duration_ms: 221.064232
+  type: 'test'
+  ...
+# Subtest: a damaged stored card is retryable in the list and does not break other results
+ok 36 - a damaged stored card is retryable in the list and does not break other results
+  ---
+  duration_ms: 260.065721
+  type: 'test'
+  ...
+# Subtest: replacing a project directory with a symlink cannot reassign foreign cards or imports
+ok 37 - replacing a project directory with a symlink cannot reassign foreign cards or imports
+  ---
+  duration_ms: 163.604075
+  type: 'test'
+  ...
+# Subtest: review: import cannot consume the live cycle between the last checkbox and the final run record
+ok 38 - review: import cannot consume the live cycle between the last checkbox and the final run record
+  ---
+  duration_ms: 233.433941
+  type: 'test'
+  ...
+# Subtest: review: a future journal entry cannot turn a failed deployment into available software
+ok 39 - review: a future journal entry cannot turn a failed deployment into available software
+  ---
+  duration_ms: 192.307543
+  type: 'test'
+  ...
+# Subtest: review: a stored deployment without a matching result cannot add a release to the summary
+ok 40 - review: a stored deployment without a matching result cannot add a release to the summary
+  ---
+  duration_ms: 189.090783
+  type: 'test'
+  ...
+# Subtest: review: hard-linked plans and journals cannot supply another project’s data
+ok 41 - review: hard-linked plans and journals cannot supply another project’s data
+  ---
+  duration_ms: 213.143781
+  type: 'test'
+  ...
+# Subtest: report import uses the same reloaded registration as summary
+ok 42 - report import uses the same reloaded registration as summary
+  ---
+  duration_ms: 147.196014
+  type: 'test'
+  ...
+# Subtest: reloaded shared journal is checked consistently on report import and retry
+ok 43 - reloaded shared journal is checked consistently on report import and retry
+  ---
+  duration_ms: 198.995735
+  type: 'test'
+  ...
+# Subtest: automatic memory canary never appears in report results, customer data or summary
+ok 44 - automatic memory canary never appears in report results, customer data or summary
+  ---
+  duration_ms: 337.625135
+  type: 'test'
+  ...
+# Subtest: private proposals and automatic facts stay out of visuals and reports on damaged storage
+ok 45 - private proposals and automatic facts stay out of visuals and reports on damaged storage
+  ---
+  duration_ms: 207.508718
+  type: 'test'
+  ...
+# Subtest: GET / serves index.html, GET /markdown.mjs serves the module
+ok 46 - GET / serves index.html, GET /markdown.mjs serves the module
+  ---
+  duration_ms: 273.465798
+  type: 'test'
+  ...
+# Subtest: chat: 202, SSE delivers deltas and done, history has the answer
+ok 47 - chat: 202, SSE delivers deltas and done, history has the answer
+  ---
+  duration_ms: 1387.601981
+  type: 'test'
+  ...
+# Subtest: chat: 400 for empty or too long text or bad json, 409 while busy
+ok 48 - chat: 400 for empty or too long text or bad json, 409 while busy
+  ---
+  duration_ms: 1389.722711
+  type: 'test'
+  ...
+# Subtest: client disconnecting mid-answer does not lose the answer
+ok 49 - client disconnecting mid-answer does not lose the answer
+  ---
+  duration_ms: 1355.070422
+  type: 'test'
+  ...
+# Subtest: reconnecting during an answer gets busy state and the text so far
+ok 50 - reconnecting during an answer gets busy state and the text so far
+  ---
+  duration_ms: 1221.968378
+  type: 'test'
+  ...
+# Subtest: stop kills the answer; reset clears history
+ok 51 - stop kills the answer; reset clears history
+  ---
+  duration_ms: 558.955112
+  type: 'test'
+  ...
+# Subtest: GET /api/plan returns markdown and task counts
+ok 52 - GET /api/plan returns markdown and task counts
+  ---
+  duration_ms: 123.554316
+  type: 'test'
+  ...
+# Subtest: GET /api/projects: все проекты, активный со статусом и текущим планом
+ok 53 - GET /api/projects: все проекты, активный со статусом и текущим планом
+  ---
+  duration_ms: 114.979183
+  type: 'test'
+  ...
+# Subtest: /api/projects: битая запись
+ok 54 - /api/projects: битая запись
+  ---
+  duration_ms: 121.620591
+  type: 'test'
+  ...
+# Subtest: POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+ok 55 - POST /api/chat с @проектом: Claude получает служебный блок, в истории — текст без него
+  ---
+  duration_ms: 314.116626
+  type: 'test'
+  ...
+# Subtest: POST /api/chat без упоминаний: промпт — ровно текст
+ok 56 - POST /api/chat без упоминаний: промпт — ровно текст
+  ---
+  duration_ms: 261.234264
+  type: 'test'
+  ...
+# Subtest: GET /api/projects без projects в конфиге → один активный проект
+ok 57 - GET /api/projects без projects в конфиге → один активный проект
+  ---
+  duration_ms: 98.152778
+  type: 'test'
+  ...
+# Subtest: GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+ok 58 - GET /api/plan: активный план из active.json, план по проекту, чужие пути → 404
+  ---
+  duration_ms: 149.715673
+  type: 'test'
+  ...
+# Subtest: GET /api/status читает active.json
+ok 59 - GET /api/status читает active.json
+  ---
+  duration_ms: 106.108781
+  type: 'test'
+  ...
+# Subtest: POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+ok 60 - POST /api/switch: после задачи при running, сразу иначе; 409 на выполненный, 404 на чужой путь
+  ---
+  duration_ms: 137.205876
+  type: 'test'
+  ...
+# Subtest: GET /api/status returns statusText and state
+ok 61 - GET /api/status returns statusText and state
+  ---
+  duration_ms: 93.943009
+  type: 'test'
+  ...
+# Subtest: POST /api/command publishes пауза/продолжить with the bearer token
+ok 62 - POST /api/command publishes пауза/продолжить with the bearer token
+  ---
+  duration_ms: 128.79699
+  type: 'test'
+  ...
+# Subtest: command: предупреждение при выключенных ntfyCommands
+ok 63 - command: предупреждение при выключенных ntfyCommands
+  ---
+  duration_ms: 119.238436
+  type: 'test'
+  ...
+# Subtest: history: не больше 1 МБ
+ok 64 - history: не больше 1 МБ
+  ---
+  duration_ms: 4024.476311
+  type: 'test'
+  ...
+# Subtest: POST /api/command reports failure when ntfy is not reachable
+ok 65 - POST /api/command reports failure when ntfy is not reachable
+  ---
+  duration_ms: 129.578611
+  type: 'test'
+  ...
+# Subtest: startup kills an orphaned answer process and is not busy
+ok 66 - startup kills an orphaned answer process and is not busy
+  ---
+  duration_ms: 530.926566
+  type: 'test'
+  ...
+# Subtest: the real panel page: accessible navigation tabs and relative paths
+ok 67 - the real panel page: accessible navigation tabs and relative paths
+  ---
+  duration_ms: 172.94548
+  type: 'test'
+  ...
+# Subtest: upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+ok 68 - upload: PNG → id, GET /uploads/<id> отдаёт те же байты; не картинка → 400; 9 МБ → 413
+  ---
+  duration_ms: 404.322501
+  type: 'test'
+  ...
+# Subtest: upload: чужие пути и расширения в /uploads → 404
+ok 69 - upload: чужие пути и расширения в /uploads → 404
+  ---
+  duration_ms: 346.939961
+  type: 'test'
+  ...
+# Subtest: chat с картинкой без текста: путь в -p, images в истории; 6 картинок → 400, чужой id → 404
+ok 70 - chat с картинкой без текста: путь в -p, images в истории; 6 картинок → 400, чужой id → 404
+  ---
+  duration_ms: 1006.269922
+  type: 'test'
+  ...
+# Subtest: chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+ok 71 - chat: текст, @проект и картинки — всё в промпте, в истории текст и images
+  ---
+  duration_ms: 599.912886
+  type: 'test'
+  ...
+# Subtest: uploads: старые файлы сохраняются, reset закрывает доступ
+ok 72 - uploads: старые файлы сохраняются, reset закрывает доступ
+  ---
+  duration_ms: 476.244976
+  type: 'test'
+  ...
+# Subtest: a malformed request URL gets 400 and does not bring the server down
+ok 73 - a malformed request URL gets 400 and does not bring the server down
+  ---
+  duration_ms: 247.453473
+  type: 'test'
+  ...
+# Subtest: GET /api/plan: модель из пометки, в названии её нет
+ok 74 - GET /api/plan: модель из пометки, в названии её нет
+  ---
+  duration_ms: 148.728124
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: пусто без queue.json
+ok 75 - GET /api/queue: пусто без queue.json
+  ---
+  duration_ms: 137.588853
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+ok 76 - GET /api/queue: очередь с прогрессом, «ждёт вас» с текстом шага, пропавший план — ошибкой
+  ---
+  duration_ms: 157.282495
+  type: 'test'
+  ...
+# Subtest: GET /api/queue: битый queue.json — error, не падение
+ok 77 - GET /api/queue: битый queue.json — error, не падение
+  ---
+  duration_ms: 154.182241
+  type: 'test'
+  ...
+# Subtest: POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+ok 78 - POST /api/queue/up и /remove меняют queue.json; 400/404 на плохой номер
+  ---
+  duration_ms: 228.741819
+  type: 'test'
+  ...
+# Subtest: POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+ok 79 - POST /api/queue/*: без queue.json 404, GET на POST-маршрут не проходит
+  ---
+  duration_ms: 128.292969
+  type: 'test'
+  ...
+# Subtest: POST /api/switch при очереди ставит план первым
+ok 80 - POST /api/switch при очереди ставит план первым
+  ---
+  duration_ms: 154.700416
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+ok 81 - POST /api/tick: шаг отмечен, файл отличается одним символом, коммит только с файлом плана
+  ---
+  duration_ms: 388.771802
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: отметка последнего шага последней задачи → planDone
+ok 82 - POST /api/tick: отметка последнего шага последней задачи → planDone
+  ---
+  duration_ms: 378.229939
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+ok 83 - POST /api/tick: 404 на чужой план, 400/409 по ошибкам tickStep, ничего не меняется
+  ---
+  duration_ms: 423.298827
+  type: 'test'
+  ...
+# Отметка Task 3 в /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-web-5tgXSl/gamma/plans/p.md не закоммичена: fatal: not a git repository (or any parent up to mount point /var/tmp/autopilot)
+# Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+# Subtest: POST /api/tick без git: commit: false, отметка на месте, сервер жив
+ok 84 - POST /api/tick без git: commit: false, отметка на месте, сервер жив
+  ---
+  duration_ms: 190.956155
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+ok 85 - POST /api/tick: два параллельных нажатия — одна отметка и один коммит
+  ---
+  duration_ms: 329.822283
+  type: 'test'
+  ...
+# Subtest: POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+ok 86 - POST /api/tick: разные шаги параллельно — оба отмечены, два коммита
+  ---
+  duration_ms: 340.647958
+  type: 'test'
+  ...
+# Subtest: GET /api/now: legacy state gives down and the exact response shape
+ok 87 - GET /api/now: legacy state gives down and the exact response shape
+  ---
+  duration_ms: 132.028522
+  type: 'test'
+  ...
+# Subtest: GET /api/now: task progress changes action before completion and stays with the active run
+ok 88 - GET /api/now: task progress changes action before completion and stays with the active run
+  ---
+  duration_ms: 145.359651
+  type: 'test'
+  ...
+# Subtest: GET /api/now: manual task progress reads fresh plan checkboxes, not old reports
+ok 89 - GET /api/now: manual task progress reads fresh plan checkboxes, not old reports
+  ---
+  duration_ms: 144.134951
+  type: 'test'
+  ...
+# Subtest: GET /api/now: manual progress belongs to the single displayed queue row
+ok 90 - GET /api/now: manual progress belongs to the single displayed queue row
+  ---
+  duration_ms: 128.106422
+  type: 'test'
+  ...
+# Subtest: GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+ok 91 - GET /api/now: queue titles and active plan are read afresh, missing plans tolerated
+  ---
+  duration_ms: 135.562651
+  type: 'test'
+  ...
+# Subtest: GET /api/now: active sleeping plan without queue.json and title fallback
+ok 92 - GET /api/now: active sleeping plan without queue.json and title fallback
+  ---
+  duration_ms: 2438.65281
+  type: 'test'
+  ...
+# Subtest: GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+ok 93 - GET /api/now: sleeping keeps its active next task when queue is reordered or active is removed
+  ---
+  duration_ms: 153.270476
+  type: 'test'
+  ...
+# Subtest: panel markup: now comes first, queue sections and API header
+ok 94 - panel markup: now comes first, queue sections and API header
+  ---
+  duration_ms: 15.961681
+  type: 'test'
+  ...
+# Subtest: panel APIs provide plan titles for queue and project cards
+ok 95 - panel APIs provide plan titles for queue and project cards
+  ---
+  duration_ms: 151.273275
+  type: 'test'
+  ...
+# Subtest: panel API tests leave shared plan fixtures unchanged
+ok 96 - panel API tests leave shared plan fixtures unchanged
+  ---
+  duration_ms: 2.388899
+  type: 'test'
+  ...
+# Subtest: POST /api/tick accepts a legacy absolute plan path from the queue
+ok 97 - POST /api/tick accepts a legacy absolute plan path from the queue
+  ---
+  duration_ms: 252.59517
+  type: 'test'
+  ...
+# Subtest: GET /api/status shows active Codex settings and mixed run statistics
+ok 98 - GET /api/status shows active Codex settings and mixed run statistics
+  ---
+  duration_ms: 152.706489
+  type: 'test'
+  ...
+# Subtest: GET /api/status keeps the status available if the run history cannot be read
+ok 99 - GET /api/status keeps the status available if the run history cannot be read
+  ---
+  duration_ms: 139.147099
+  type: 'test'
+  ...
+# Subtest: Стенд рабочего пространства содержит длинную историю, темы всех проектов и нагрузку Обзора
+ok 100 - Стенд рабочего пространства содержит длинную историю, темы всех проектов и нагрузку Обзора
+  ---
+  duration_ms: 2510.112601
+  type: 'test'
+  ...
+# Subtest: Поиск и страницы истории читают блоками, включая границы UTF-8 и длинные строки
+ok 101 - Поиск и страницы истории читают блоками, включая границы UTF-8 и длинные строки
+  ---
+  duration_ms: 72.701201
+  type: 'test'
+  ...
+# Subtest: Вход, роли, подмена проекта, отзыв и запрет записи при одновременных чтениях
+ok 102 - Вход, роли, подмена проекта, отзыв и запрет записи при одновременных чтениях
+  ---
+  duration_ms: 4659.02762
+  type: 'test'
+  ...
+# Subtest: Короткая первая страница сохраняет поиск, счётчик, курсор и обновления на границах
+ok 103 - Короткая первая страница сохраняет поиск, счётчик, курсор и обновления на границах
+  ---
+  duration_ms: 4083.415034
+  type: 'test'
+  ...
+# Subtest: Состояние и исходники читаются один раз на запрос, после ошибки видна новая версия
+ok 104 - Состояние и исходники читаются один раз на запрос, после ошибки видна новая версия
+  ---
+  duration_ms: 2059.415662
+  type: 'test'
+  ...
+# Subtest: Сводка и список отчётов читают решения один раз за запрос и переживают сбой источника
+ok 105 - Сводка и список отчётов читают решения один раз за запрос и переживают сбой источника
+  ---
+  duration_ms: 2781.924876
+  type: 'test'
+  ...
+# Subtest: Версия HTML меняется вместе с содержимым, сжатие и ответ 304 сохраняют точную страницу
+ok 106 - Версия HTML меняется вместе с содержимым, сжатие и ответ 304 сохраняют точную страницу
+  ---
+  duration_ms: 2024.849122
+  type: 'test'
+  ...
+# Subtest: Обзор даёт циклу событий продолжить работу и проверяет отзыв владельца до ответа
+ok 107 - Обзор даёт циклу событий продолжить работу и проверяет отзыв владельца до ответа
+  ---
+  duration_ms: 3656.664812
+  type: 'test'
+  ...
+# Subtest: Карточка результата и связанный план не перечитывают состояние на каждый отчёт проекта
+ok 108 - Карточка результата и связанный план не перечитывают состояние на каждый отчёт проекта
+  ---
+  duration_ms: 2701.276861
+  type: 'test'
+  ...
+# Subtest: ПК и телефон открывают 50 последних сообщений, догружают все и переходят к первому по ссылке
+ok 109 - ПК и телефон открывают 50 последних сообщений, догружают все и переходят к первому по ссылке
+  ---
+  duration_ms: 11378.263186
+  type: 'test'
+  ...
+# Subtest: Шесть отчётов используют один снимок памяти каждого типа только до конца запроса
+ok 110 - Шесть отчётов используют один снимок памяти каждого типа только до конца запроса
+  ---
+  duration_ms: 2896.56701
+  type: 'test'
+  ...
+1..110
+# tests 110
+# suites 0
+# pass 110
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86955.509829
+exit=0
+Tue Dec 29 04:43:28 UTC 2026

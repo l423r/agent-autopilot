@@ -214,8 +214,7 @@ function summarize(project, reports, selected) {
   };
 }
 
-function currentWork(cfg, project) {
-  const workers = loadWorkerState(cfg.stateDir);
+function currentWork(cfg, project, workers) {
   const current = { tasks: [], blocked: [], waiting: [] };
   let plans;
   if (workers) {
@@ -346,9 +345,10 @@ export function reportRoutes(initial, { readJson, currentPolicy = () => initial 
         bytes: Buffer.from(JSON.stringify({ cutoff, revision, status, reason, finding, stages }, null, 2)) };
     }),
     'GET /api/reports/summary': route(filters, ({ cfg, project, query, owner }) => {
-      const reports = projectReports(cfg, project.projectDir);
-      const nightly = owner && morningReport(loadWorkerState(cfg.stateDir), project);
-      return { ...summarize(project, reports, select(reports, query)), current: currentWork(cfg, project),
+      const workers = loadWorkerState(cfg.stateDir);
+      const reports = projectReports(cfg, project.projectDir, { workers });
+      const nightly = owner && morningReport(workers, project);
+      return { ...summarize(project, reports, select(reports, query)), current: currentWork(cfg, project, workers),
         ...(nightly?.rows.length && { nightly }) };
     }),
     'GET /api/reports/image': asset('index', reportImage),

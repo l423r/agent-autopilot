@@ -754,9 +754,13 @@ async function openRoutes(cfg, dir, {
     },
     'GET /api/history': (req, res) => {
       const { chat } = resolveChat(req, undefined, { openGeneral: true });
-      const before = fields(req)('before');
+      const field = fields(req);
+      const before = field('before');
+      const limit = field('limit');
+      if (limit !== undefined && (!/^[1-9]\d{0,2}$/.test(limit) || +limit > 500))
+        fail(400, 'Размер страницы от 1 до 500 сообщений');
       const owner = !!ownerHistory(req);
-      const { entries, nextBefore, questions } = chat.page(before, owner);
+      const { entries, nextBefore, questions, meter } = chat.readPage(before, owner, limit && +limit);
       for (const entry of entries) {
         if (!owner) {
           if (entry.memoryCommand || entry.privateReply) {
@@ -777,7 +781,7 @@ async function openRoutes(cfg, dir, {
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
         version: version(chat, before === undefined ? entries.at(-1) : undefined), entries,
-        questions, nextBefore, meter: chat.meter(), ...chat.origin(),
+        questions, nextBefore, meter, ...chat.origin(),
         ...(before === undefined && !chat.workerRun && ownerHistory(req) && { memoryReviews: memoryReviews(cfg, chat) }),
         ...(chat.workerRun && { run: runSnapshot(currentPolicy(), chat, chat.workerRun, now()) }),
         ...(chat.taskKey?.startsWith('decision:') && { decisionDiscussion: true }),

@@ -70,11 +70,8 @@ export function planDurations(workers, planId) {
   return durations;
 }
 
-function runsFor(cfg, project, planId, planPath) {
+function runsFor(cfg, project, planId, planPath, workers) {
   const dir = resolve(cfg.stateDir);
-  const state = join(dir, 'workers/state.json');
-  if (canonicalPath(state) !== state) fail(404);
-  const workers = loadWorkerState(dir);
   if (workers) return Object.values(workers.runs)
     .filter(r => r.planId === planId && r.projectDir === project.projectDir && r.planPath === planPath)
     .map(({ runId, taskId, revision }) => ({ runId, taskId, revision }));
@@ -88,26 +85,29 @@ function details(cfg, projectId, planId) {
   const plans = listPlanPaths(project).map(planPath => ({
     planId: planIdFor({ ...project, planPath }), planPath,
   }));
-  let planHash;
+  let planHash, workers;
   function markdown({ planPath }) {
     const bytes = readLocalFile(resolve(project.projectDir, planPath), Infinity);
     if (!bytes) fail(404);
     if (planId) planHash = digest(bytes);
     const text = bytes.toString('utf8');
-    return withoutWorkload(planId ? planView(text, loadWorkerState(cfg.stateDir)?.plans[planId]) : text);
+    return withoutWorkload(planId ? planView(text, workers?.plans[planId]) : text);
   }
   if (planId === undefined) return { plans: plans.map(p => ({ ...p, planTitle: planTitle(markdown(p), p.planPath) })) };
   const plan = plans.find(p => p.planId === planId);
   if (!plan) fail(404);
+  const state = resolve(cfg.stateDir, 'workers/state.json');
+  if (canonicalPath(state) !== state) fail(404);
+  workers = loadWorkerState(cfg.stateDir);
   const text = markdown(plan);
   const { tasks } = parsePlan(text);
   const topics = chatRegistry(join(cfg.stateDir, 'web/chats')).filter(t => !t.trashedAt && t.projectId === projectId);
-  const runs = runsFor(cfg, project, planId, plan.planPath);
-  const reports = projectReports(cfg, project.projectDir).filter(r => r.planId === planId)
+  const runs = runsFor(cfg, project, planId, plan.planPath, workers);
+  const reports = projectReports(cfg, project.projectDir, { workers }).filter(r => r.planId === planId)
     .map(r => ({ reportId: r.id, versions: (r.data?.deployments ?? []).map(({ environment, version }) => ({
       environment, version, versionId: digest(JSON.stringify([projectId, reportEnvironment(environment), version])),
     })) }));
-  const durations = planDurations(loadWorkerState(cfg.stateDir), planId);
+  const durations = planDurations(workers, planId);
   return { ...plan, name: project.name, planHash, markdown: text, tasks, topics, runs, reports, durations };
 }
 

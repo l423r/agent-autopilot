@@ -1,0 +1,344 @@
+Tue Dec 29 04:24:50 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/online python3 /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/adjacent-final.progress test/chat-scope.test.mjs test/chat-compaction.test.mjs test/project-workspace.test.mjs test/web-worker-history.test.mjs
+ M lib/commands.mjs
+ M lib/memory-sources.mjs
+ M lib/overview.mjs
+ M lib/projects.mjs
+ M lib/report-events.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/control.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs       |  24 +++++-----
+ lib/memory-sources.mjs |  24 +++++++---
+ lib/overview.mjs       |  33 ++++++++++++--
+ lib/projects.mjs       |  13 +++---
+ lib/report-events.mjs  |  20 ++++++---
+ lib/state.mjs          |   3 +-
+ web/chat-history.mjs   |  22 +++++++---
+ web/chat-routes.mjs    |  10 +++--
+ web/chat.mjs           |   6 ++-
+ web/control.mjs        |  18 ++++----
+ web/index.html         |   4 +-
+ web/reports.mjs        |  10 ++---
+ web/server.mjs         | 116 +++++++++++++++++++++++++++++++++++--------------
+ 13 files changed, 209 insertions(+), 94 deletions(-)
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+466d6c0525b819b7b830f271d54cede0745d6b7931dcc733d97dd2a2108c4bdb  test/workspace-api.test.mjs
+cf156ab1bc1660cae0baa80bc16472f1e992a4a2ba2da975c1fd859ceb9b7039  lib/commands.mjs
+aaa043ccf359ca55e4c943890ad4a38bebaa20a8f69e242833ff44cde31fb33c  lib/memory-sources.mjs
+b9b15f6a6c628ac4078a4f9fc9d1b51672909feb124ad523b038110f92cab637  lib/overview.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+c8f9ac39ebaa9e1dacf1daf593248efc793123f47668aee30baa4d74fc2225ab  lib/report-events.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+f7e638183250101cb2d759f3d5bca0c7e19d31d945411fb92cfea748674ab772  web/control.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+5d47c6b1317386ada1f3e571b71d0b5cf0f5e3afba6251051f9f6af84c8cf744  web/reports.mjs
+9a3a5431ca9c5eb3678854ece8f44baba14fe98b5c61d8090132a298d77de664  web/server.mjs
+TAP version 13
+# Subtest: 1200 original messages page backwards by stable ID, including across byte boundaries
+ok 1 - 1200 original messages page backwards by stable ID, including across byte boundaries
+  ---
+  duration_ms: 696.815457
+  type: 'test'
+  ...
+# Subtest: local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+ok 2 - local summary links to the prefix only, keeps two complete verbatim turns and advances atomically
+  ---
+  duration_ms: 618.257436
+  type: 'test'
+  ...
+# Subtest: failed atomic write rejects before accepting the draft, retry starts fresh only once
+ok 3 - failed atomic write rejects before accepting the draft, retry starts fresh only once
+  ---
+  duration_ms: 702.198474
+  type: 'test'
+  ...
+# Subtest: revoked decision and assistant echoes stay out of both summary and tail across restart
+ok 4 - revoked decision and assistant echoes stay out of both summary and tail across restart
+  ---
+  duration_ms: 931.459863
+  type: 'test'
+  ...
+# Subtest: unsafe summary path cannot expose data or replace a file
+ok 5 - unsafe summary path cannot expose data or replace a file
+  ---
+  duration_ms: 82.104584
+  type: 'test'
+  ...
+# Subtest: current memory permits the complete exchange in the tail, revocation invalidates it
+ok 6 - current memory permits the complete exchange in the tail, revocation invalidates it
+  ---
+  duration_ms: 493.459019
+  type: 'test'
+  ...
+# Subtest: restart between summary publication and new run never resumes the old prefix
+ok 7 - restart between summary publication and new run never resumes the old prefix
+  ---
+  duration_ms: 428.738361
+  type: 'test'
+  ...
+# Subtest: damaged summary blocks unsafe replay but original messages remain readable via API
+ok 8 - damaged summary blocks unsafe replay but original messages remain readable via API
+  ---
+  duration_ms: 397.078437
+  type: 'test'
+  ...
+# Subtest: page reads do not load the full file or materialize all older messages
+ok 9 - page reads do not load the full file or materialize all older messages
+  ---
+  duration_ms: 247.429788
+  type: 'test'
+  ...
+# Subtest: the prompt and full last turn must fit the usable window before accepting the next draft
+ok 10 - the prompt and full last turn must fit the usable window before accepting the next draft
+  ---
+  duration_ms: 265.860284
+  type: 'test'
+  ...
+# Subtest: only an absent pair selects Общий, reset retires the old ID and keeps old files
+ok 11 - only an absent pair selects Общий, reset retires the old ID and keeps old files
+  ---
+  duration_ms: 547.232856
+  type: 'test'
+  ...
+# Subtest: two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+ok 12 - two tabs, disconnect, concurrent projects, retries, targeted stop and late answers
+  ---
+  duration_ms: 1389.853999
+  type: 'test'
+  ...
+# Subtest: project context, mentions and resume are independent of active plan and restart
+ok 13 - project context, mentions and resume are independent of active plan and restart
+  ---
+  duration_ms: 1097.380055
+  type: 'test'
+  ...
+# Subtest: uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+ok 14 - uploads and actual share-image from a child stay scoped, reset leaves neighbours intact
+  ---
+  duration_ms: 1084.921708
+  type: 'test'
+  ...
+# Subtest: resource limits, quota and executor reservations prevent conflicting starts
+ok 15 - resource limits, quota and executor reservations prevent conflicting starts
+  ---
+  duration_ms: 690.044045
+  type: 'test'
+  ...
+# Subtest: late reply after disconnect stays in its topic and old request IDs survive the page limit
+ok 16 - late reply after disconnect stays in its topic and old request IDs survive the page limit
+  ---
+  duration_ms: 996.291504
+  type: 'test'
+  ...
+# Subtest: project chat has independent capacity and retains host, quota and repository guards
+ok 17 - project chat has independent capacity and retains host, quota and repository guards
+  ---
+  duration_ms: 742.860664
+  type: 'test'
+  ...
+# Subtest: interactive replies require a valid login and respect account limits
+ok 18 - interactive replies require a valid login and respect account limits
+  ---
+  duration_ms: 318.528175
+  type: 'test'
+  ...
+# Subtest: two busy workers allow an independent reply but no background reservations
+ok 19 - two busy workers allow an independent reply but no background reservations
+  ---
+  duration_ms: 760.367652
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+ok 20 - Caddy /pult/ route matrix: authentication, origin, exact scopes, files, versions, busy and SSE
+  ---
+  duration_ms: 4746.869305
+  type: 'test'
+  ...
+# Subtest: reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+ok 21 - reject cross-site writes, malformed scopes, ambiguous addresses and traversal before dispatch
+  ---
+  duration_ms: 275.620796
+  type: 'test'
+  ...
+# Subtest: symlink or hard link cannot serve, attach, publish or overwrite another chat file
+ok 22 - symlink or hard link cannot serve, attach, publish or overwrite another chat file
+  ---
+  duration_ms: 411.165986
+  type: 'test'
+  ...
+# Subtest: a second server must not mistake a live topic for an orphan
+ok 23 - a second server must not mistake a live topic for an orphan
+  ---
+  duration_ms: 431.051856
+  type: 'test'
+  ...
+# Subtest: legacy stop cannot ignore a stale run ID in the query string
+ok 24 - legacy stop cannot ignore a stale run ID in the query string
+  ---
+  duration_ms: 402.877202
+  type: 'test'
+  ...
+# Subtest: a substituted web root cannot receive images or chat history during migration
+ok 25 - a substituted web root cannot receive images or chat history during migration
+  ---
+  duration_ms: 18.853695
+  type: 'test'
+  ...
+# Subtest: dispatcher locks and normal quota apply without changing the queue or active plan
+ok 26 - dispatcher locks and normal quota apply without changing the queue or active plan
+  ---
+  duration_ms: 560.392985
+  type: 'test'
+  ...
+# Subtest: a live PID outside the server cannot be reset or overwritten
+ok 27 - a live PID outside the server cannot be reset or overwritten
+  ---
+  duration_ms: 259.099355
+  type: 'test'
+  ...
+# Subtest: ветка до реплики и редактируемое продолжение с отменой
+ok 28 - ветка до реплики и редактируемое продолжение с отменой
+  ---
+  duration_ms: 7912.10202
+  type: 'test'
+  ...
+# Subtest: индикатор контекста и уведомление о сжатии
+ok 29 - индикатор контекста и уведомление о сжатии
+  ---
+  duration_ms: 6134.013622
+  type: 'test'
+  ...
+# Subtest: очистка, корзина и восстановление на телефоне
+ok 30 - очистка, корзина и восстановление на телефоне
+  ---
+  duration_ms: 6468.529556
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 1440 px
+ok 31 - темы, черновики, поиск и план при 1440 px
+  ---
+  duration_ms: 29549.961808
+  type: 'test'
+  ...
+# Subtest: темы, черновики, поиск и план при 390 px
+ok 32 - темы, черновики, поиск и план при 390 px
+  ---
+  duration_ms: 42754.332398
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git · 1440
+ok 33 - память сообщения, выборочный импорт и предпросмотр Git · 1440
+  ---
+  duration_ms: 7919.996702
+  type: 'test'
+  ...
+# Subtest: память сообщения, выборочный импорт и предпросмотр Git · 390
+ok 34 - память сообщения, выборочный импорт и предпросмотр Git · 390
+  ---
+  duration_ms: 8028.923813
+  type: 'test'
+  ...
+# Subtest: маршруты поиска и свойств темы под /pult/
+ok 35 - маршруты поиска и свойств темы под /pult/
+  ---
+  duration_ms: 4784.244765
+  type: 'test'
+  ...
+# Subtest: обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+ok 36 - обе формулировки ракурсов доступны вместе с полем ввода на телефоне
+  ---
+  duration_ms: 5952.137012
+  type: 'test'
+  ...
+# Subtest: ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+ok 37 - ракурсы 3/4 из afan1 видны на телефоне и исполнителю только своего проекта
+  ---
+  duration_ms: 11300.276093
+  type: 'test'
+  ...
+# Subtest: после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+ok 38 - после сжатия, ветки и продолжения телефон восстанавливает переписку и файлы всех трёх тем
+  ---
+  duration_ms: 11892.360463
+  type: 'test'
+  ...
+# Subtest: память из настроек показывает области и даёт изменить автозаметку
+ok 39 - память из настроек показывает области и даёт изменить автозаметку
+  ---
+  duration_ms: 6829.412124
+  type: 'test'
+  ...
+# Subtest: whole-window totals, joined outcome, original titles, safe links, card and combined filters
+ok 40 - whole-window totals, joined outcome, original titles, safe links, card and combined filters
+  ---
+  duration_ms: 459.388904
+  type: 'test'
+  ...
+# Subtest: rejects invalid windows, filters, duplicate and excessive inputs without reflection
+ok 41 - rejects invalid windows, filters, duplicate and excessive inputs without reflection
+  ---
+  duration_ms: 257.195671
+  type: 'test'
+  ...
+# Subtest: server CPU window returns only archived host samples with explicit gaps and upper bound
+ok 42 - server CPU window returns only archived host samples with explicit gaps and upper bound
+  ---
+  duration_ms: 247.809546
+  type: 'test'
+  ...
+# Subtest: 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+ok 43 - 10,000 attempts with equal starts stay stable across insert and result refresh, no gaps or duplicates
+  ---
+  duration_ms: 5462.073621
+  type: 'test'
+  ...
+# measurement 10k {"pages":50,"elapsedMs":3198,"rssDelta":8474624,"maxResponseBytes":194408,"stateBytes":11052883}
+# Subtest: direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+ok 44 - direct access requires a trusted socket and a current grant, no owner header on TCP or writes
+  ---
+  duration_ms: 439.572735
+  type: 'test'
+  ...
+# Subtest: Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+ok 45 - Caddy login, owner and project viewer, revoked access, unavailable foreign cards and journal, no writes
+  ---
+  duration_ms: 5658.983675
+  type: 'test'
+  ...
+# Subtest: links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+ok 46 - links are rechecked on later pages and task labels cannot disclose configured accounts or paths
+  ---
+  duration_ms: 738.347452
+  type: 'test'
+  ...
+# Subtest: long titles with 4096 changes stay within the response budget without losing intervals
+ok 47 - long titles with 4096 changes stay within the response budget without losing intervals
+  ---
+  duration_ms: 718.255928
+  type: 'test'
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 47
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 185888.240031
+exit=0
+Tue Dec 29 04:27:56 UTC 2026

@@ -1,0 +1,62 @@
+Tue Dec 29 03:17:11 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/red-ready.progress --test-name-pattern=Стенд рабочего пространства|Поиск и страницы истории test/workspace-api.test.mjs
+?? test/workspace-api.test.mjs
+f9fa718d80e3eca3de8c55561f4dd0231ba018cbc7b72cb04bcdd508f9f2dd2d  test/workspace-api.test.mjs
+TAP version 13
+# Subtest: Стенд рабочего пространства содержит длинную историю, темы всех проектов и нагрузку Обзора
+not ok 1 - Стенд рабочего пространства содержит длинную историю, темы всех проектов и нагрузку Обзора
+  ---
+  duration_ms: 2.968745
+  type: 'test'
+  location: '/var/tmp/autopilot/task-22c721f4-e244-4b18-8ea8-fbaf0818d0b7/test/workspace-api.test.mjs:16:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot find module '/var/tmp/autopilot/task-22c721f4-e244-4b18-8ea8-fbaf0818d0b7/scripts/workspace-perf.mjs' imported from /var/tmp/autopilot/task-22c721f4-e244-4b18-8ea8-fbaf0818d0b7/test/workspace-api.test.mjs"
+  code: 'ERR_MODULE_NOT_FOUND'
+  stack: |-
+    finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    moduleResolve (node:internal/modules/esm/resolve:865:10)
+    defaultResolve (node:internal/modules/esm/resolve:989:11)
+    #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:36)
+    TracingChannel.tracePromise (node:diagnostics_channel:350:14)
+    ModuleLoader.import (node:internal/modules/esm/loader:679:21)
+    defaultImportModuleDynamicallyForModule (node:internal/modules/esm/utils:222:31)
+  ...
+# Subtest: Поиск и страницы истории читают блоками, включая границы UTF-8 и длинные строки
+not ok 2 - Поиск и страницы истории читают блоками, включая границы UTF-8 и длинные строки
+  ---
+  duration_ms: 71.294008
+  type: 'test'
+  location: '/var/tmp/autopilot/task-22c721f4-e244-4b18-8ea8-fbaf0818d0b7/test/workspace-api.test.mjs:28:1'
+  failureType: 'testCodeFailure'
+  error: 'Чтений для поиска 2005'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-22c721f4-e244-4b18-8ea8-fbaf0818d0b7/test/workspace-api.test.mjs:40:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 654.43826
+exit=1
+Tue Dec 29 03:17:12 UTC 2026

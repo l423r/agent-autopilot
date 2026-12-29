@@ -1,0 +1,103 @@
+Tue Dec 29 04:34:28 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/stand python3 /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/queue-selected.progress --test-name-pattern=\^\(видимый\ цикл\,\ перестановка\ очереди\,\ фокус\ и\ исчезновение\ вопроса\|обзор\ и\ точные\ переходы\ при\ 1440\ px\|обзор\ и\ точные\ переходы\ при\ 390\ px\|обзор\ и\ статус\ согласованы\ для\ трёх\ проектов\ при\ двух\ работах\,\ блокировке\ и\ разрыве\ связи\|первый\ экран\ обзора\ на\ пяти\ размерах\,\ порядок\ фокуса\ и\ обновление\|45\ позиций\ ·\ Обзор\ пропускает\ выполненное\ и\ занятое\,\ объясняет\ ожидание\ и\ пустую\ очередь\|Девятая\ позиция\ ·\ ручной\ шаг\,\ остановка\ и\ вопрос\ в\ одной\ очереди\)\$ test/overview-live.test.mjs test/overview-navigation.test.mjs
+ M lib/commands.mjs
+ M lib/memory-sources.mjs
+ M lib/overview.mjs
+ M lib/projects.mjs
+ M lib/report-events.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/control.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs       |  24 +++++-----
+ lib/memory-sources.mjs |  24 +++++++---
+ lib/overview.mjs       |  33 ++++++++++++--
+ lib/projects.mjs       |  13 +++---
+ lib/report-events.mjs  |  20 ++++++---
+ lib/state.mjs          |   3 +-
+ web/chat-history.mjs   |  22 +++++++---
+ web/chat-routes.mjs    |  10 +++--
+ web/chat.mjs           |   6 ++-
+ web/control.mjs        |  18 ++++----
+ web/index.html         |   4 +-
+ web/reports.mjs        |  10 ++---
+ web/server.mjs         | 116 +++++++++++++++++++++++++++++++++++--------------
+ 13 files changed, 209 insertions(+), 94 deletions(-)
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+466d6c0525b819b7b830f271d54cede0745d6b7931dcc733d97dd2a2108c4bdb  test/workspace-api.test.mjs
+cf156ab1bc1660cae0baa80bc16472f1e992a4a2ba2da975c1fd859ceb9b7039  lib/commands.mjs
+aaa043ccf359ca55e4c943890ad4a38bebaa20a8f69e242833ff44cde31fb33c  lib/memory-sources.mjs
+b9b15f6a6c628ac4078a4f9fc9d1b51672909feb124ad523b038110f92cab637  lib/overview.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+c8f9ac39ebaa9e1dacf1daf593248efc793123f47668aee30baa4d74fc2225ab  lib/report-events.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+f7e638183250101cb2d759f3d5bca0c7e19d31d945411fb92cfea748674ab772  web/control.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+5d47c6b1317386ada1f3e571b71d0b5cf0f5e3afba6251051f9f6af84c8cf744  web/reports.mjs
+9a3a5431ca9c5eb3678854ece8f44baba14fe98b5c61d8090132a298d77de664  web/server.mjs
+TAP version 13
+# Subtest: видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+ok 1 - видимый цикл, перестановка очереди, фокус и исчезновение вопроса
+  ---
+  duration_ms: 2325.484501
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 1440 px
+ok 2 - обзор и точные переходы при 1440 px
+  ---
+  duration_ms: 12303.846039
+  type: 'test'
+  ...
+# Subtest: обзор и точные переходы при 390 px
+ok 3 - обзор и точные переходы при 390 px
+  ---
+  duration_ms: 11730.226937
+  type: 'test'
+  ...
+# Subtest: обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+ok 4 - обзор и статус согласованы для трёх проектов при двух работах, блокировке и разрыве связи
+  ---
+  duration_ms: 7162.8621
+  type: 'test'
+  ...
+# Subtest: первый экран обзора на пяти размерах, порядок фокуса и обновление
+ok 5 - первый экран обзора на пяти размерах, порядок фокуса и обновление
+  ---
+  duration_ms: 9473.888588
+  type: 'test'
+  ...
+# Subtest: 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+ok 6 - 45 позиций · Обзор пропускает выполненное и занятое, объясняет ожидание и пустую очередь
+  ---
+  duration_ms: 3937.496588
+  type: 'test'
+  ...
+# Subtest: Девятая позиция · ручной шаг, остановка и вопрос в одной очереди
+ok 7 - Девятая позиция · ручной шаг, остановка и вопрос в одной очереди
+  ---
+  duration_ms: 9273.380825
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 58711.471579
+exit=0
+Tue Dec 29 04:35:27 UTC 2026

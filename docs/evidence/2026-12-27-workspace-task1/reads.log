@@ -1,0 +1,58 @@
+Tue Dec 29 03:53:54 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/isolate node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reads.progress --test-name-pattern=Состояние и исходники|Версия HTML test/workspace-api.test.mjs
+ M lib/commands.mjs
+ M lib/projects.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/index.html
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs     | 23 ++++++++------
+ lib/projects.mjs     | 13 ++++----
+ lib/state.mjs        |  3 +-
+ web/chat-history.mjs | 22 +++++++++-----
+ web/chat-routes.mjs  | 10 +++++--
+ web/chat.mjs         |  6 +++-
+ web/index.html       |  4 ++-
+ web/server.mjs       | 84 +++++++++++++++++++++++++++++++++++++---------------
+ 8 files changed, 111 insertions(+), 54 deletions(-)
+e4d14ba94fba0b4ff4f7184ff51c6ff279984bf3a5fb08d5bc7c8fd7cf5a0dd1  scripts/workspace-perf.mjs
+3c924c3384866cc6443575f0bec1da33c8c64b2cd36996f70301648fbf38e087  test/workspace-api.test.mjs
+f696b1796940af0976024fb952510c06cb4a8d685f44f6b5acd224a39cf39a99  lib/commands.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+37f148a5dc22b06e549809df1f023ef3c6c09d86813bd92a061d78dd4e62b588  web/server.mjs
+TAP version 13
+# Subtest: Состояние и исходники читаются один раз на запрос, после ошибки видна новая версия
+ok 1 - Состояние и исходники читаются один раз на запрос, после ошибки видна новая версия
+  ---
+  duration_ms: 2219.460586
+  type: 'test'
+  ...
+# Subtest: Версия HTML меняется вместе с содержимым, сжатие и ответ 304 сохраняют точную страницу
+ok 2 - Версия HTML меняется вместе с содержимым, сжатие и ответ 304 сохраняют точную страницу
+  ---
+  duration_ms: 2189.553946
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4932.243993
+exit=0
+Tue Dec 29 03:53:59 UTC 2026

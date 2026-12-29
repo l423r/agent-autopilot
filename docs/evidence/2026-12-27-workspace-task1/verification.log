@@ -1,0 +1,107 @@
+Tue Dec 29 04:44:57 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+python3 - docs/evidence/2026-12-27-workspace-task1
+from pathlib import Path
+import math,sys,hashlib,collections,json,re
+e=Path(sys.argv[1])
+def check(f):
+ data=(e/(f+'.log')).read_text()
+ assert data.count('exit=0\n') == 1, f
+ versions=re.findall(r'^([0-9a-f]{64})  ((?:test|scripts|web|lib)/.*)$',data,re.M)
+ assert len(versions)==15,(f,len(versions))
+ for h,p in versions:assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==h,p
+ return data
+def perf(f):
+ data=(e/(f+'.log')).read_text() if f=='baseline-final' else check(f)
+ rows=[json.loads(line) for line in data.splitlines() if line.startswith('{')]
+ assert all('pageError' not in row for row in rows)
+ assert 'exit=0\n' in data
+ raw=collections.defaultdict(list)
+ stat={}
+ for r in rows:
+  if 'key'in r:stat[r['key']]=r;continue
+  if r.get('phase') not in ('warm','cold'):continue
+  prefix=str(r['count'])+'/'+r['phase']+'/'
+  for k,v in r.get('api',{}).items():raw[prefix+'api/'+k].extend(t for t,size in v)
+  for k,v in r.get('ui',{}).items():raw[prefix+r['profile']+'/'+k].append(v)
+ assert stat.keys()==raw.keys()
+ for k,r in stat.items():
+  values=sorted(raw[k])
+  c,phase,target,name=k.split('/')
+  assert len(values)==r['n']==(5 if phase=='cold' else 30)*(int(c) if target=='api' else 1)
+  for q,p in (('p50',.5),('p95',.95),('max',1)): assert r[q]==values[math.ceil(len(values)*p)-1], (q,k)
+  if f=='api-final' and target=='api':
+   if name=='overview':assert r['max']<3000 if phase=='cold' else r['p95']<min(1000,(1443.81 if c=='1' else 2946.73)/2)
+   elif phase=='warm':assert r['p95']<=200,k
+ print(f,len(stat),'series verified',sum(len(items) for items in raw.values()),'samples')
+ return stat
+def tap(f):
+ data=check(f)
+ names=re.findall('^ *ok [0-9]+ - (.+)$',data,re.M)
+ sub=re.findall('^ *# Subtest: (.+)$',data,re.M)
+ assert names and collections.Counter(names)==collections.Counter(sub), (f,len(names),len(sub))
+ assert not re.search('^ *not ok ',data,re.M)
+ assert re.findall('^# (?:tests|pass|fail|cancelled|skipped|todo) ([0-9]+)$',data,re.M)==[str(len(names))]*2+['0']*4
+ print(f,len(names),'passed, names and counts match, repetitions:',[(n,c) for n,c in collections.Counter(names).items() if c>1])
+ return names
+
+a=perf('baseline-final')
+b=perf('api-final')
+verified={}
+for name in ['api-tests-online','access-online','data','adjacent-final','overview-stand','transitions-final']:
+ verified[name]=tap(name)
+assert len(verified['api-tests-online'])==110
+assert len(verified['access-online'])==19
+assert verified['api-tests-online']==tap('api-tests-final')
+assert verified['access-online']==tap('access-verified')
+assert verified['overview-stand']==tap('overview-regression')
+for start,stop,repeat in [('transitions','queue-selected','transitions-final'),('adjacent','click-online','adjacent-final')]:
+ d=(e/(start+'.log')).read_text()
+ assert collections.Counter(re.findall('^ *not ok [0-9]+ - (.+)$',d,re.M))==collections.Counter(tap(stop))
+ assert collections.Counter(re.findall('^ *# Subtest: (.+)$',d,re.M))==collections.Counter(verified[repeat])
+print('All originally failed names present in targeted repeats and entire affected groups')
+for r in [json.loads(x[2:]) for x in check('transitions-final').splitlines() if x.startswith('# {"width":')]:
+ assert len(r['times'])==10 and max(r['times'])==r['p95']<=2000
+ print('Settings',r['width'],r['times'],r['p95'])
+rows=[json.loads(line) for line in check('overview-speed').splitlines() if line.startswith('{"count"')]
+assert len(rows)==4
+for r in rows:
+ n=r['count']
+ assert r['rounds']==(3 if r['phase']=='cold' else 20)
+ assert r['overview']['n']==n*r['rounds']
+ if r['phase']=='cold':assert r['overview']['max']<3000
+ else:assert r['overview']['p95']<min(1000,(1443.81 if n==1 else 2946.73)/2)
+print('overview-speed repetitions and thresholds OK')
+for f in [e.parent.parent/'plans/2026-12-27-workspace.progress.md']:
+ for link in re.findall(r'\]\(([^)]+)\)',f.read_text()):
+  assert (f.parent/link).exists(),link
+ print('Journal links OK')
+for p in e.rglob('*'):
+ if not p.is_file():continue
+ assert not p.stat().st_mode & 0o111,p
+ raw=p.read_bytes()
+ if p.suffix=='.png':assert len(raw)<4*1024**2 and raw.startswith(b'\x89PNG')
+ else:assert len(raw)<1024**2 and chr(0) not in raw.decode('utf8'),p
+print('UTF-8 without NUL and log sizes, PNG signatures and file modes OK')
+
+--- Results ---
+baseline-final 232 series verified 4695 samples
+api-final 118 series verified 2475 samples
+api-tests-online 110 passed, names and counts match, repetitions: []
+access-online 19 passed, names and counts match, repetitions: []
+data 98 passed, names and counts match, repetitions: []
+adjacent-final 47 passed, names and counts match, repetitions: []
+overview-stand 66 passed, names and counts match, repetitions: []
+transitions-final 47 passed, names and counts match, repetitions: []
+api-tests-final 110 passed, names and counts match, repetitions: []
+access-verified 19 passed, names and counts match, repetitions: []
+overview-regression 66 passed, names and counts match, repetitions: []
+queue-selected 7 passed, names and counts match, repetitions: []
+click-online 2 passed, names and counts match, repetitions: []
+All originally failed names present in targeted repeats and entire affected groups
+Settings 1440 [164, 160, 134, 117, 139, 144, 113, 138, 138, 265] 265
+Settings 390 [218, 285, 225, 194, 272, 209, 188, 278, 224, 226] 285
+overview-speed repetitions and thresholds OK
+Journal links OK
+UTF-8 without NUL and log sizes, PNG signatures and file modes OK
+exit=0

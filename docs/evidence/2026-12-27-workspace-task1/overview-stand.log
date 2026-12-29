@@ -1,0 +1,479 @@
+Tue Dec 29 04:35:27 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/stand python3 /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/overview-stand.progress test/overview-speed.test.mjs test/overview.test.mjs test/overview-resources.test.mjs test/overview-curator.test.mjs test/web-overview.test.mjs test/web-workers.test.mjs
+ M lib/commands.mjs
+ M lib/memory-sources.mjs
+ M lib/overview.mjs
+ M lib/projects.mjs
+ M lib/report-events.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/control.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs       |  24 +++++-----
+ lib/memory-sources.mjs |  24 +++++++---
+ lib/overview.mjs       |  33 ++++++++++++--
+ lib/projects.mjs       |  13 +++---
+ lib/report-events.mjs  |  20 ++++++---
+ lib/state.mjs          |   3 +-
+ web/chat-history.mjs   |  22 +++++++---
+ web/chat-routes.mjs    |  10 +++--
+ web/chat.mjs           |   6 ++-
+ web/control.mjs        |  18 ++++----
+ web/index.html         |   4 +-
+ web/reports.mjs        |  10 ++---
+ web/server.mjs         | 116 +++++++++++++++++++++++++++++++++++--------------
+ 13 files changed, 209 insertions(+), 94 deletions(-)
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+466d6c0525b819b7b830f271d54cede0745d6b7931dcc733d97dd2a2108c4bdb  test/workspace-api.test.mjs
+cf156ab1bc1660cae0baa80bc16472f1e992a4a2ba2da975c1fd859ceb9b7039  lib/commands.mjs
+aaa043ccf359ca55e4c943890ad4a38bebaa20a8f69e242833ff44cde31fb33c  lib/memory-sources.mjs
+b9b15f6a6c628ac4078a4f9fc9d1b51672909feb124ad523b038110f92cab637  lib/overview.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+c8f9ac39ebaa9e1dacf1daf593248efc793123f47668aee30baa4d74fc2225ab  lib/report-events.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+f7e638183250101cb2d759f3d5bca0c7e19d31d945411fb92cfea748674ab772  web/control.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+5d47c6b1317386ada1f3e571b71d0b5cf0f5e3afba6251051f9f6af84c8cf744  web/reports.mjs
+9a3a5431ca9c5eb3678854ece8f44baba14fe98b5c61d8090132a298d77de664  web/server.mjs
+TAP version 13
+# Subtest: Куратор виден в шапке Обзора при 1440 px
+ok 1 - Куратор виден в шапке Обзора при 1440 px
+  ---
+  duration_ms: 4867.157483
+  type: 'test'
+  ...
+# Subtest: Куратор виден в шапке Обзора при 390 px
+ok 2 - Куратор виден в шапке Обзора при 390 px
+  ---
+  duration_ms: 4907.583155
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 390 px
+ok 3 - длинное имя проекта в обоих входах в Куратор при 390 px
+  ---
+  duration_ms: 5841.283251
+  type: 'test'
+  ...
+# Subtest: длинное имя проекта в обоих входах в Куратор при 1440 px
+ok 4 - длинное имя проекта в обоих входах в Куратор при 1440 px
+  ---
+  duration_ms: 6121.558185
+  type: 'test'
+  ...
+# Subtest: на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+ok 5 - на холодном Обзоре выбор проекта сохраняет фильтр, ввод и изоляцию настроек
+  ---
+  duration_ms: 6677.035227
+  type: 'test'
+  ...
+# Subtest: поиск сверяет текущий план в момент выбора проекта
+ok 6 - поиск сверяет текущий план в момент выбора проекта
+  ---
+  duration_ms: 4621.886991
+  type: 'test'
+  ...
+# Subtest: второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+ok 7 - второй исполнитель открывает план из «Сейчас», даже если в каталоге первым идёт другой
+  ---
+  duration_ms: 5447.966334
+  type: 'test'
+  ...
+# Subtest: совпадение имён с недоступным проектом не подменяет выбранный проект
+ok 8 - совпадение имён с недоступным проектом не подменяет выбранный проект
+  ---
+  duration_ms: 4753.030967
+  type: 'test'
+  ...
+# Subtest: выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+ok 9 - выбранный проект открывает свежий план, выдерживает задержку, ошибку и повтор
+  ---
+  duration_ms: 5965.485719
+  type: 'test'
+  ...
+# Subtest: после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+ok 10 - после ошибки загрузки каталог открывается повторно и показывает пустое состояние
+  ---
+  duration_ms: 5131.19714
+  type: 'test'
+  ...
+# Subtest: overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+ok 11 - overview shows 89% remaining for the tagged weekly window and keeps old installations read-only
+  ---
+  duration_ms: 77.035786
+  type: 'test'
+  ...
+# Subtest: same event and touches do not build history or make an old forecast current
+ok 12 - same event and touches do not build history or make an old forecast current
+  ---
+  duration_ms: 131.047053
+  type: 'test'
+  ...
+# Subtest: forecast needs three spaced observations over 24 hours within the same account and reset period
+ok 13 - forecast needs three spaced observations over 24 hours within the same account and reset period
+  ---
+  duration_ms: 192.222443
+  type: 'test'
+  ...
+# Subtest: Claude history discards a drop in usage, stays bounded and tolerates a failed write
+ok 14 - Claude history discards a drop in usage, stays bounded and tolerates a failed write
+  ---
+  duration_ms: 3364.519916
+  type: 'test'
+  ...
+# Subtest: server reports missing, partial and critical metrics without paths or raw errors
+ok 15 - server reports missing, partial and critical metrics without paths or raw errors
+  ---
+  duration_ms: 9.646694
+  type: 'test'
+  ...
+# Subtest: overview uses a live dispatcher restriction but drops an expired heartbeat
+ok 16 - overview uses a live dispatcher restriction but drops an expired heartbeat
+  ---
+  duration_ms: 71.965828
+  type: 'test'
+  ...
+# Subtest: GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+ok 17 - GET /api/overview returns quotas and host telemetry without refreshing usage or writing history
+  ---
+  duration_ms: 225.720952
+  type: 'test'
+  ...
+# Subtest: a successful Codex task records aggregate usage from the session when stdout has no quota
+ok 18 - a successful Codex task records aggregate usage from the session when stdout has no quota
+  ---
+  duration_ms: 552.176014
+  type: 'test'
+  ...
+# Subtest: Сводка отчётов не перечитывает состояние для клиентского текста
+ok 19 - Сводка отчётов не перечитывает состояние для клиентского текста
+  ---
+  duration_ms: 313.446405
+  type: 'test'
+  ...
+# Subtest: Обзор совпадает с полной выборкой при изменении планов, решений, очереди, чатов и отчётов
+ok 20 - Обзор совпадает с полной выборкой при изменении планов, решений, очереди, чатов и отчётов
+  ---
+  duration_ms: 3037.875383
+  type: 'test'
+  ...
+# Subtest: empty installation needs no migration, chosen project, chat or report service
+ok 21 - empty installation needs no migration, chosen project, chat or report service
+  ---
+  duration_ms: 28.659479
+  type: 'test'
+  ...
+# Subtest: legacy run, real positions, first pending manual step, duplicate targets and private data
+ok 22 - legacy run, real positions, first pending manual step, duplicate targets and private data
+  ---
+  duration_ms: 32.460783
+  type: 'test'
+  ...
+# Subtest: two live assignments use one version, separate task counts, pauses, stops and timed retries
+ok 23 - two live assignments use one version, separate task counts, pauses, stops and timed retries
+  ---
+  duration_ms: 115.352285
+  type: 'test'
+  ...
+# Subtest: broken queue, optional readers and unsafe text cannot spoil the other sections
+ok 24 - broken queue, optional readers and unsafe text cannot spoil the other sections
+  ---
+  duration_ms: 19.95128
+  type: 'test'
+  ...
+# Subtest: damaged imported snapshot never resurrects legacy work
+ok 25 - damaged imported snapshot never resurrects legacy work
+  ---
+  duration_ms: 10.878885
+  type: 'test'
+  ...
+# Subtest: one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+ok 26 - one slot shows actual holds, drops resolved manual steps and reports only the newest cycle
+  ---
+  duration_ms: 53.329632
+  type: 'test'
+  ...
+# Subtest: bad legacy target cannot hide a valid row or transfer its question to another project
+ok 27 - bad legacy target cannot hide a valid row or transfer its question to another project
+  ---
+  duration_ms: 14.672123
+  type: 'test'
+  ...
+# Subtest: a removed active file does not make the worker disappear or disclose its private data
+ok 28 - a removed active file does not make the worker disappear or disclose its private data
+  ---
+  duration_ms: 12.279501
+  type: 'test'
+  ...
+# Subtest: overview review: configured notification credential is hidden even in a short label
+ok 29 - overview review: configured notification credential is hidden even in a short label
+  ---
+  duration_ms: 5.412619
+  type: 'test'
+  ...
+# Subtest: private paths, configured command token and opaque reasons stay out of public fields
+ok 30 - private paths, configured command token and opaque reasons stay out of public fields
+  ---
+  duration_ms: 55.038972
+  type: 'test'
+  ...
+# Subtest: missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+ok 31 - missing queued plan keeps its position and reason, while an unregistered path remains inaccessible
+  ---
+  duration_ms: 13.604121
+  type: 'test'
+  ...
+# Subtest: unreadable legacy state does not hide plans, queue or reports
+ok 32 - unreadable legacy state does not hide plans, queue or reports
+  ---
+  duration_ms: 13.189623
+  type: 'test'
+  ...
+# Subtest: выполненный план на паузе не попадает в предстоящую работу
+ok 33 - выполненный план на паузе не попадает в предстоящую работу
+  ---
+  duration_ms: 65.723086
+  type: 'test'
+  ...
+# Subtest: карточка выбирает проект, план, задачу, цикл и версию даже при одинаковых названиях
+ok 34 - карточка выбирает проект, план, задачу, цикл и версию даже при одинаковых названиях
+  ---
+  duration_ms: 248.235317
+  type: 'test'
+  ...
+# Subtest: повторный запуск и открытый цикл не подставляют прежний отчёт, история переживает пропажу плана
+ok 35 - повторный запуск и открытый цикл не подставляют прежний отчёт, история переживает пропажу плана
+  ---
+  duration_ms: 227.363889
+  type: 'test'
+  ...
+# Subtest: ручной шаг сохраняет исходный номер, новую редакцию и вопрос отличаем от проверки
+ok 36 - ручной шаг сохраняет исходный номер, новую редакцию и вопрос отличаем от проверки
+  ---
+  duration_ms: 101.626334
+  type: 'test'
+  ...
+# Subtest: нет отчёта, сборка, пустой итог и новая редакция с тем же reportId различимы
+ok 37 - нет отчёта, сборка, пустой итог и новая редакция с тем же reportId различимы
+  ---
+  duration_ms: 144.847412
+  type: 'test'
+  ...
+# Subtest: снимки проходят штатную проверку, откат той же версии снимает адрес только своего проекта
+ok 38 - снимки проходят штатную проверку, откат той же версии снимает адрес только своего проекта
+  ---
+  duration_ms: 147.502688
+  type: 'test'
+  ...
+# Subtest: новая редакция плана не получает данные прежней карточки без явного выбора истории
+ok 39 - новая редакция плана не получает данные прежней карточки без явного выбора истории
+  ---
+  duration_ms: 141.514626
+  type: 'test'
+  ...
+# Subtest: текст длинного ручного критерия не теряется из-за встроенного адреса
+ok 40 - текст длинного ручного критерия не теряется из-за встроенного адреса
+  ---
+  duration_ms: 26.177655
+  type: 'test'
+  ...
+# Subtest: снимок визуальной приёмки не подменяется рабочим файлом или битой копией
+ok 41 - снимок визуальной приёмки не подменяется рабочим файлом или битой копией
+  ---
+  duration_ms: 130.700093
+  type: 'test'
+  ...
+# Subtest: при отсутствии основного плана привязка проекта берётся из реестра
+ok 42 - при отсутствии основного плана привязка проекта берётся из реестра
+  ---
+  duration_ms: 30.40745
+  type: 'test'
+  ...
+# Subtest: повтор той же задачи без правок плана не наследует ссылку предыдущей попытки
+ok 43 - повтор той же задачи без правок плана не наследует ссылку предыдущей попытки
+  ---
+  duration_ms: 44.029959
+  type: 'test'
+  ...
+# Subtest: GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+ok 44 - GET combines live rollback evidence, latest three results and separate activity, without chat text or writes
+  ---
+  duration_ms: 408.587363
+  type: 'test'
+  ...
+# Subtest: Обзор различает версии с общим длинным началом и скрывает небезопасные подписи
+ok 45 - Обзор различает версии с общим длинным началом и скрывает небезопасные подписи
+  ---
+  duration_ms: 161.793393
+  type: 'test'
+  ...
+# Subtest: temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+ok 46 - temporary Caddy protects /pult/overview, validates pairs and rejects stale or cross-origin control
+  ---
+  duration_ms: 3739.614403
+  type: 'test'
+  ...
+# Subtest: a replaced project directory cannot take over a different project’s plan or chat binding
+ok 47 - a replaced project directory cannot take over a different project’s plan or chat binding
+  ---
+  duration_ms: 125.360753
+  type: 'test'
+  ...
+# Subtest: карточка видит запуск при завершающем слеше в каталоге проекта
+ok 48 - карточка видит запуск при завершающем слеше в каталоге проекта
+  ---
+  duration_ms: 285.768168
+  type: 'test'
+  ...
+# Subtest: worker cards preserve current and waiting runs, and commands address one version and plan
+ok 49 - worker cards preserve current and waiting runs, and commands address one version and plan
+  ---
+  duration_ms: 432.50814
+  type: 'test'
+  ...
+# Subtest: rejects invalid addresses/settings/methods without writing and applies valid settings
+ok 50 - rejects invalid addresses/settings/methods without writing and applies valid settings
+  ---
+  duration_ms: 283.051862
+  type: 'test'
+  ...
+# Subtest: compatible routes preserve explicit targets and protect active repositories and stale ticks
+ok 51 - compatible routes preserve explicit targets and protect active repositories and stale ticks
+  ---
+  duration_ms: 549.025268
+  type: 'test'
+  ...
+# Subtest: Caddy shields the phone API from guests and forwards only the authenticated owner
+ok 52 - Caddy shields the phone API from guests and forwards only the authenticated owner
+  ---
+  duration_ms: 3693.07779
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 360
+ok 53 - worker dashboard: live updates, addressed taps, outage and chat at 360
+  ---
+  duration_ms: 5474.230631
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 390
+ok 54 - worker dashboard: live updates, addressed taps, outage and chat at 390
+  ---
+  duration_ms: 5001.78199
+  type: 'test'
+  ...
+# Subtest: worker dashboard: live updates, addressed taps, outage and chat at 1280
+ok 55 - worker dashboard: live updates, addressed taps, outage and chat at 1280
+  ---
+  duration_ms: 4977.170378
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-LtRrPq/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-LtRrPq/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: review: a failed manual commit holds the repository until addressed review
+ok 56 - review: a failed manual commit holds the repository until addressed review
+  ---
+  duration_ms: 350.022633
+  type: 'test'
+  ...
+# Subtest: review: legacy manual tick rejects conflicting path fields before writing
+ok 57 - review: legacy manual tick rejects conflicting path fields before writing
+  ---
+  duration_ms: 128.408781
+  type: 'test'
+  ...
+# Subtest: owner policy cannot be widened through the dashboard, saved settings or phone
+ok 58 - owner policy cannot be widened through the dashboard, saved settings or phone
+  ---
+  duration_ms: 164.567777
+  type: 'test'
+  ...
+# Subtest: idle reasons are readable in CLI and status without disclosing private profile or paths
+ok 59 - idle reasons are readable in CLI and status without disclosing private profile or paths
+  ---
+  duration_ms: 387.292822
+  type: 'test'
+  ...
+# Subtest: dashboard saves quota without pinning the light memory floor to the general default
+ok 60 - dashboard saves quota without pinning the light memory floor to the general default
+  ---
+  duration_ms: 2585.216086
+  type: 'test'
+  ...
+# Subtest: dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+ok 61 - dashboard reloads the same owner thresholds as the dispatcher without changing state directory
+  ---
+  duration_ms: 211.515446
+  type: 'test'
+  ...
+# Subtest: Статус · очередь, статистика и возврат из истории без команды
+ok 62 - Статус · очередь, статистика и возврат из истории без команды
+  ---
+  duration_ms: 2288.038376
+  type: 'test'
+  ...
+# Subtest: Настройки Пульта проверяют владельца при записи и не передают права соседнему клиенту
+ok 63 - Настройки Пульта проверяют владельца при записи и не передают права соседнему клиенту
+  ---
+  duration_ms: 3712.745658
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-r9rokU/alpha/plan.md не закоммичена: fatal: not a git repository (or any parent up to mount point /var/tmp/autopilot)
+# Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+# Отметка Task 1 в /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-r9rokU/alpha/plan.md не закоммичена: fatal: not a git repository (or any parent up to mount point /var/tmp/autopilot)
+# Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+# Subtest: manual without Git records explicit completion only on the last confirmed step
+ok 64 - manual without Git records explicit completion only on the last confirmed step
+  ---
+  duration_ms: 259.210301
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-76hCSG/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-76hCSG/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: manual review binds the original final step, changed=false
+ok 65 - manual review binds the original final step, changed=false
+  ---
+  duration_ms: 467.555897
+  type: 'test'
+  ...
+# Отметка Task 1 в /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-TUM2qZ/alpha/plan.md не закоммичена: fatal: Unable to create '/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/ap-workers-web-TUM2qZ/alpha/.git/index.lock': File exists.
+# Another git process seems to be running in this repository, e.g.
+# an editor opened by 'git commit'. Please make sure all processes
+# are terminated then try again. If it still fails, a git process
+# may have crashed in this repository earlier:
+# remove the file manually to continue.
+# Subtest: manual review binds the original final step, changed=true
+ok 66 - manual review binds the original final step, changed=true
+  ---
+  duration_ms: 331.903476
+  type: 'test'
+  ...
+1..66
+# tests 66
+# suites 0
+# pass 66
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104114.111107
+exit=0
+Tue Dec 29 04:37:11 UTC 2026

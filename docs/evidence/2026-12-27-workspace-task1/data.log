@@ -1,0 +1,650 @@
+Tue Dec 29 04:17:07 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/xiso python3 /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/data.progress test/commands.test.mjs test/projects.test.mjs test/state.test.mjs test/report-data.test.mjs test/report-events.test.mjs test/report-pdf.test.mjs test/result-acceptance.test.mjs test/memory-api.test.mjs
+ M lib/commands.mjs
+ M lib/memory-sources.mjs
+ M lib/overview.mjs
+ M lib/projects.mjs
+ M lib/report-events.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/control.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs       |  24 +++++-----
+ lib/memory-sources.mjs |  24 +++++++---
+ lib/overview.mjs       |  33 ++++++++++++--
+ lib/projects.mjs       |  13 +++---
+ lib/report-events.mjs  |  20 ++++++---
+ lib/state.mjs          |   3 +-
+ web/chat-history.mjs   |  22 +++++++---
+ web/chat-routes.mjs    |  10 +++--
+ web/chat.mjs           |   6 ++-
+ web/control.mjs        |  18 ++++----
+ web/index.html         |   4 +-
+ web/reports.mjs        |  10 ++---
+ web/server.mjs         | 116 +++++++++++++++++++++++++++++++++++--------------
+ 13 files changed, 209 insertions(+), 94 deletions(-)
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+466d6c0525b819b7b830f271d54cede0745d6b7931dcc733d97dd2a2108c4bdb  test/workspace-api.test.mjs
+cf156ab1bc1660cae0baa80bc16472f1e992a4a2ba2da975c1fd859ceb9b7039  lib/commands.mjs
+aaa043ccf359ca55e4c943890ad4a38bebaa20a8f69e242833ff44cde31fb33c  lib/memory-sources.mjs
+b9b15f6a6c628ac4078a4f9fc9d1b51672909feb124ad523b038110f92cab637  lib/overview.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+c8f9ac39ebaa9e1dacf1daf593248efc793123f47668aee30baa4d74fc2225ab  lib/report-events.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+f7e638183250101cb2d759f3d5bca0c7e19d31d945411fb92cfea748674ab772  web/control.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+5d47c6b1317386ada1f3e571b71d0b5cf0f5e3afba6251051f9f6af84c8cf744  web/reports.mjs
+9a3a5431ca9c5eb3678854ece8f44baba14fe98b5c61d8090132a298d77de664  web/server.mjs
+TAP version 13
+# Subtest: parseCommand recognises whitelisted words, case and edge spaces ignored
+ok 1 - parseCommand recognises whitelisted words, case and edge spaces ignored
+  ---
+  duration_ms: 2.721263
+  type: 'test'
+  ...
+# Subtest: parseCommand rejects everything else
+ok 2 - parseCommand rejects everything else
+  ---
+  duration_ms: 0.57897
+  type: 'test'
+  ...
+# Subtest: pause when idle stops now
+ok 3 - pause when idle stops now
+  ---
+  duration_ms: 0.795393
+  type: 'test'
+  ...
+# Subtest: pause while a task runs waits for the task
+ok 4 - pause while a task runs waits for the task
+  ---
+  duration_ms: 0.332302
+  type: 'test'
+  ...
+# Subtest: pause when already stopped changes nothing
+ok 5 - pause when already stopped changes nothing
+  ---
+  duration_ms: 0.543004
+  type: 'test'
+  ...
+# Subtest: resume clears halted attempts
+ok 6 - resume clears halted attempts
+  ---
+  duration_ms: 1.614233
+  type: 'test'
+  ...
+# Subtest: resume wakes a sleeping autopilot
+ok 7 - resume wakes a sleeping autopilot
+  ---
+  duration_ms: 0.657273
+  type: 'test'
+  ...
+# Subtest: resume while busy changes nothing
+ok 8 - resume while busy changes nothing
+  ---
+  duration_ms: 0.522081
+  type: 'test'
+  ...
+# Subtest: resume while busy cancels a pending pause
+ok 9 - resume while busy cancels a pending pause
+  ---
+  duration_ms: 0.93493
+  type: 'test'
+  ...
+# Subtest: status replies with the summary
+ok 10 - status replies with the summary
+  ---
+  duration_ms: 0.986898
+  type: 'test'
+  ...
+# Subtest: unknown command lists the known ones
+ok 11 - unknown command lists the known ones
+  ---
+  duration_ms: 0.542149
+  type: 'test'
+  ...
+# Subtest: statusText shows progress and next task
+ok 12 - statusText shows progress and next task
+  ---
+  duration_ms: 15.532527
+  type: 'test'
+  ...
+# Subtest: statusText: модель текущей задачи
+ok 13 - statusText: модель текущей задачи
+  ---
+  duration_ms: 3.153521
+  type: 'test'
+  ...
+# Subtest: statusText starts with now title and details, then retains the old summary
+ok 14 - statusText starts with now title and details, then retains the old summary
+  ---
+  duration_ms: 0.976691
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+ok 15 - Caddy /pult/ memory matrix, scoped versions, export/restore and explicit Git publication
+  ---
+  duration_ms: 5026.186657
+  type: 'test'
+  ...
+# Subtest: message link survives pagination, reset keeps the rule with an unavailable source
+ok 16 - message link survives pagination, reset keeps the rule with an unavailable source
+  ---
+  duration_ms: 4045.0519
+  type: 'test'
+  ...
+# Subtest: document versions flag drift and reject unsafe sources, global preferences require explicit scope
+ok 17 - document versions flag drift and reject unsafe sources, global preferences require explicit scope
+  ---
+  duration_ms: 4141.595178
+  type: 'test'
+  ...
+# Subtest: Git preview bound to HEAD and exact rule, excludes private metadata and preserves the index
+ok 18 - Git preview bound to HEAD and exact rule, excludes private metadata and preserves the index
+  ---
+  duration_ms: 5286.701967
+  type: 'test'
+  ...
+# Subtest: Git rejects private text, busy workers, locked index and substituted directories
+ok 19 - Git rejects private text, busy workers, locked index and substituted directories
+  ---
+  duration_ms: 5336.22943
+  type: 'test'
+  ...
+# Subtest: Git remains authoritative until a reviewed replacement is published, failed ref update rolls back
+ok 20 - Git remains authoritative until a reviewed replacement is published, failed ref update rolls back
+  ---
+  duration_ms: 5266.581623
+  type: 'test'
+  ...
+# Subtest: dispatcher assignment blocks Git publication without mutating worker state
+ok 21 - dispatcher assignment blocks Git publication without mutating worker state
+  ---
+  duration_ms: 3820.313873
+  type: 'test'
+  ...
+# Subtest: Git never copies the source message or older private revisions
+ok 22 - Git never copies the source message or older private revisions
+  ---
+  duration_ms: 4600.149285
+  type: 'test'
+  ...
+# Subtest: large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+ok 23 - large backups round-trip through the panel, stale and damaged snapshots cannot replace data
+  ---
+  duration_ms: 4742.907313
+  type: 'test'
+  ...
+# Subtest: unsafe source and Git paths are rejected, private file links never enter a preview
+ok 24 - unsafe source and Git paths are rejected, private file links never enter a preview
+  ---
+  duration_ms: 4202.123633
+  type: 'test'
+  ...
+# Subtest: failed local snapshot write cannot leave a commit or change the index
+ok 25 - failed local snapshot write cannot leave a commit or change the index
+  ---
+  duration_ms: 4152.189693
+  type: 'test'
+  ...
+# Subtest: owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+ok 26 - owner socket guards every memory route, guest, forged scope, stale version and revoked rights
+  ---
+  duration_ms: 4903.539355
+  type: 'test'
+  ...
+# Subtest: owner export before and after automatic storage restores both versions and rejects substitutions
+ok 27 - owner export before and after automatic storage restores both versions and rejects substitutions
+  ---
+  duration_ms: 4515.008386
+  type: 'test'
+  ...
+# Subtest: owner note filters, policy, source scope, protected operations and stale writes
+ok 28 - owner note filters, policy, source scope, protected operations and stale writes
+  ---
+  duration_ms: 5387.81712
+  type: 'test'
+  ...
+# Subtest: listProjects без projects → один проект из старых полей
+ok 29 - listProjects без projects → один проект из старых полей
+  ---
+  duration_ms: 3.702364
+  type: 'test'
+  ...
+# Subtest: listProjects с projects → name по умолчанию из папки
+ok 30 - listProjects с projects → name по умолчанию из папки
+  ---
+  duration_ms: 0.587998
+  type: 'test'
+  ...
+# Subtest: progressPathFor: progressPath проекта или <план>.progress.md
+ok 31 - progressPathFor: progressPath проекта или <план>.progress.md
+  ---
+  duration_ms: 0.498983
+  type: 'test'
+  ...
+# Subtest: listPlans пропускает *.progress.md, progressPath, подпапки и не-.md; считает прогресс
+ok 32 - listPlans пропускает *.progress.md, progressPath, подпапки и не-.md; считает прогресс
+  ---
+  duration_ms: 11.087851
+  type: 'test'
+  ...
+# Subtest: listPlans: нет папки → пустой список
+ok 33 - listPlans: нет папки → пустой список
+  ---
+  duration_ms: 0.716414
+  type: 'test'
+  ...
+# Subtest: findPlan: найденный план и защита от чужих путей
+ok 34 - findPlan: найденный план и защита от чужих путей
+  ---
+  duration_ms: 5.996018
+  type: 'test'
+  ...
+# Subtest: effectiveConfig: без active.json — исходные пути, с ним — новые
+ok 35 - effectiveConfig: без active.json — исходные пути, с ним — новые
+  ---
+  duration_ms: 1.950897
+  type: 'test'
+  ...
+# Subtest: requestSwitch дважды → takeSwitch отдаёт второй, повторный → null
+ok 36 - requestSwitch дважды → takeSwitch отдаёт второй, повторный → null
+  ---
+  duration_ms: 33.929248
+  type: 'test'
+  ...
+# Subtest: applySwitch пишет active.json и сбрасывает состояние
+ok 37 - applySwitch пишет active.json и сбрасывает состояние
+  ---
+  duration_ms: 33.588455
+  type: 'test'
+  ...
+# Subtest: mentionContext: два проекта в одном сообщении → две строки
+ok 38 - mentionContext: два проекта в одном сообщении → две строки
+  ---
+  duration_ms: 2.122446
+  type: 'test'
+  ...
+# Subtest: mentionContext: одно имя дважды → одна строка; знаки препинания после имени
+ok 39 - mentionContext: одно имя дважды → одна строка; знаки препинания после имени
+  ---
+  duration_ms: 1.164205
+  type: 'test'
+  ...
+# Subtest: mentionContext: адрес почты, неизвестное имя, имя-префикс → null
+ok 40 - mentionContext: адрес почты, неизвестное имя, имя-префикс → null
+  ---
+  duration_ms: 0.370976
+  type: 'test'
+  ...
+# Subtest: mentionContext: регистр не важен
+ok 41 - mentionContext: регистр не важен
+  ---
+  duration_ms: 1.20011
+  type: 'test'
+  ...
+# Subtest: projectError: нет plansDir, нет projectDir, нет папки → текст; исправный → null
+ok 42 - projectError: нет plansDir, нет projectDir, нет папки → текст; исправный → null
+  ---
+  duration_ms: 0.358224
+  type: 'test'
+  ...
+# Subtest: битая запись в projects не ломает findPlan и mentionContext для остальных
+ok 43 - битая запись в projects не ломает findPlan и mentionContext для остальных
+  ---
+  duration_ms: 1.042169
+  type: 'test'
+  ...
+# Subtest: effectiveConfig: active.json без progressPath
+ok 44 - effectiveConfig: active.json без progressPath
+  ---
+  duration_ms: 2.053864
+  type: 'test'
+  ...
+# Subtest: projectByDir: запись без projectDir не роняет поиск (переключение плана в демоне)
+ok 45 - projectByDir: запись без projectDir не роняет поиск (переключение плана в демоне)
+  ---
+  duration_ms: 0.332935
+  type: 'test'
+  ...
+# Subtest: applySwitch с from хранит попытки по плану: возврат к плану не сбрасывает счётчики
+ok 46 - applySwitch с from хранит попытки по плану: возврат к плану не сбрасывает счётчики
+  ---
+  duration_ms: 74.425093
+  type: 'test'
+  ...
+# Subtest: applySwitch с maxAttempts: исчерпанный счётчик плана не возвращается, остальные — да
+ok 47 - applySwitch с maxAttempts: исчерпанный счётчик плана не возвращается, остальные — да
+  ---
+  duration_ms: 47.817771
+  type: 'test'
+  ...
+# Subtest: queueSwitch ставит план первым, только если очередь есть
+ok 48 - queueSwitch ставит план первым, только если очередь есть
+  ---
+  duration_ms: 19.04802
+  type: 'test'
+  ...
+# Subtest: chat projects use canonical directories and keep identity through a rename
+ok 49 - chat projects use canonical directories and keep identity through a rename
+  ---
+  duration_ms: 38.043191
+  type: 'test'
+  ...
+# Subtest: a removed project stays detached even when its name or path is reused
+ok 50 - a removed project stays detached even when its name or path is reused
+  ---
+  duration_ms: 128.097797
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 51 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 37.682519
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 52 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 7.104522
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 53 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 10.024891
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 54 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 6.651096
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 55 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 5.908335
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 56 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 3.635941
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 57 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 3.199436
+  type: 'test'
+  ...
+# Subtest: явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+ok 58 - явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+  ---
+  duration_ms: 4.154352
+  type: 'test'
+  ...
+# Subtest: адрес принадлежит выбранному результату и точному свидетельству в этой среде
+ok 59 - адрес принадлежит выбранному результату и точному свидетельству в этой среде
+  ---
+  duration_ms: 4.277497
+  type: 'test'
+  ...
+# Subtest: legacy restart before queue removal recovers one report and one notification
+ok 60 - legacy restart before queue removal recovers one report and one notification
+  ---
+  duration_ms: 1392.626672
+  type: 'test'
+  ...
+# Subtest: legacy restart after queue removal recovers one report and one notification
+ok 61 - legacy restart after queue removal recovers one report and one notification
+  ---
+  duration_ms: 1403.687836
+  type: 'test'
+  ...
+# Subtest: standalone once includes the final run and retains history across a reopen
+ok 62 - standalone once includes the final run and retains history across a reopen
+  ---
+  duration_ms: 2102.335564
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=false
+ok 63 - last manual tick saves immediately, daemon recheck is idempotent, workers=false
+  ---
+  duration_ms: 1267.177879
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=true
+ok 64 - last manual tick saves immediately, daemon recheck is idempotent, workers=true
+  ---
+  duration_ms: 1659.800371
+  type: 'test'
+  ...
+# Subtest: failed report write preserves completion, error and explicit retry, without rerunning
+ok 65 - failed report write preserves completion, error and explicit retry, without rerunning
+  ---
+  duration_ms: 878.206049
+  type: 'test'
+  ...
+# Subtest: old done state imports only on request, no writes to the plan, queue, runs or notifications
+ok 66 - old done state imports only on request, no writes to the plan, queue, runs or notifications
+  ---
+  duration_ms: 473.422987
+  type: 'test'
+  ...
+# Subtest: two processes complete same-named plans and replay each event without collisions
+ok 67 - two processes complete same-named plans and replay each event without collisions
+  ---
+  duration_ms: 653.058034
+  type: 'test'
+  ...
+# Subtest: old run replay cannot close a reopened cycle or overwrite its current report
+ok 68 - old run replay cannot close a reopened cycle or overwrite its current report
+  ---
+  duration_ms: 117.101497
+  type: 'test'
+  ...
+# Subtest: dispatcher restart after committing done state, before writing the report
+ok 69 - dispatcher restart after committing done state, before writing the report
+  ---
+  duration_ms: 1385.515635
+  type: 'test'
+  ...
+# Subtest: journal write failure keeps the completed queue entry until it can be recorded
+ok 70 - journal write failure keeps the completed queue entry until it can be recorded
+  ---
+  duration_ms: 875.892168
+  type: 'test'
+  ...
+# Subtest: standalone done retains a fallback when the completion journal is unavailable
+ok 71 - standalone done retains a fallback when the completion journal is unavailable
+  ---
+  duration_ms: 1311.100692
+  type: 'test'
+  ...
+# Subtest: missing report remains addressable for retry without changing history
+ok 72 - missing report remains addressable for retry without changing history
+  ---
+  duration_ms: 54.677322
+  type: 'test'
+  ...
+# Subtest: configured shared journal contributes only the completed plan’s result
+ok 73 - configured shared journal contributes only the completed plan’s result
+  ---
+  duration_ms: 522.010106
+  type: 'test'
+  ...
+# Subtest: standalone daemon observes a reopened plan closed on disk without resume or queue
+ok 74 - standalone daemon observes a reopened plan closed on disk without resume or queue
+  ---
+  duration_ms: 1896.36402
+  type: 'test'
+  ...
+# Subtest: preview pages come from the downloadable PDF, with Cyrillic, wrapping, only approved text and stripped pixels
+ok 75 - preview pages come from the downloadable PDF, with Cyrillic, wrapping, only approved text and stripped pixels
+  ---
+  duration_ms: 4887.704233
+  type: 'test'
+  ...
+# Subtest: rejects unsafe copy, external or arbitrary files, malformed images and cross-project references
+ok 76 - rejects unsafe copy, external or arbitrary files, malformed images and cross-project references
+  ---
+  duration_ms: 2975.320105
+  type: 'test'
+  ...
+# Subtest: a hard link cannot import a raster belonging to a different project
+ok 77 - a hard link cannot import a raster belonging to a different project
+  ---
+  duration_ms: 270.143968
+  type: 'test'
+  ...
+# Subtest: rejects internal hosts, log lines and model statistics even in the edited next steps
+ok 78 - rejects internal hosts, log lines and model statistics even in the edited next steps
+  ---
+  duration_ms: 463.760993
+  type: 'test'
+  ...
+# Subtest: phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+ok 79 - phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+  ---
+  duration_ms: 4777.001769
+  type: 'test'
+  ...
+# Subtest: review: PDF excludes model usage, private chat identifiers and internal host names
+ok 80 - review: PDF excludes model usage, private chat identifiers and internal host names
+  ---
+  duration_ms: 350.801012
+  type: 'test'
+  ...
+# Subtest: завершение без приёмки, повтор, копия и новая версия при том же reportId
+ok 81 - завершение без приёмки, повтор, копия и новая версия при том же reportId
+  ---
+  duration_ms: 502.083836
+  type: 'test'
+  ...
+# Subtest: испорченную историю нельзя заменить пустой или частично прочитанной
+ok 82 - испорченную историю нельзя заменить пустой или частично прочитанной
+  ---
+  duration_ms: 319.316972
+  type: 'test'
+  ...
+# Subtest: ручной шаг ведёт в штатную отметку только первой открытой проверки
+ok 83 - ручной шаг ведёт в штатную отметку только первой открытой проверки
+  ---
+  duration_ms: 4177.366478
+  type: 'test'
+  ...
+# Subtest: пауза, вопрос, остановка и новая работа исключают приёмку прежнего отчёта
+ok 84 - пауза, вопрос, остановка и новая работа исключают приёмку прежнего отчёта
+  ---
+  duration_ms: 586.305902
+  type: 'test'
+  ...
+# Subtest: живая проверка требует подтверждённого адреса, откат не стирает отметку
+ok 85 - живая проверка требует подтверждённого адреса, откат не стирает отметку
+  ---
+  duration_ms: 503.936205
+  type: 'test'
+  ...
+# Subtest: отчёт без итогов и провал проверки не получают действие приёмки
+ok 86 - отчёт без итогов и провал проверки не получают действие приёмки
+  ---
+  duration_ms: 574.588132
+  type: 'test'
+  ...
+# Subtest: карточка и вложения по правам проекта, приёмка и замечания только владельцу через защищённый POST
+ok 87 - карточка и вложения по правам проекта, приёмка и замечания только владельцу через защищённый POST
+  ---
+  duration_ms: 4442.549478
+  type: 'test'
+  ...
+# Subtest: замечания ручных шагов разделены, чужая вкладка не может отметить шаг или отправить согласие
+ok 88 - замечания ручных шагов разделены, чужая вкладка не может отметить шаг или отправить согласие
+  ---
+  duration_ms: 3972.769616
+  type: 'test'
+  ...
+# Subtest: ссылка визуальной проверки требует именно демо той же сборки, адрес нормализуется
+ok 89 - ссылка визуальной проверки требует именно демо той же сборки, адрес нормализуется
+  ---
+  duration_ms: 526.053504
+  type: 'test'
+  ...
+# Subtest: прерванная запись сохраняет историю, повтор добавляет только недостающее событие
+ok 90 - прерванная запись сохраняет историю, повтор добавляет только недостающее событие
+  ---
+  duration_ms: 331.134713
+  type: 'test'
+  ...
+# Subtest: перезапуск пульта сохраняет квитанцию, исходный отчёт и клиентский PDF
+    # Subtest: открытие замечаний и подтверждение
+    ok 1 - открытие замечаний и подтверждение
+      ---
+      duration_ms: 5620.960489
+      type: 'test'
+      ...
+    # Subtest: чтение в новом экземпляре и повтор после потери ответа
+    ok 2 - чтение в новом экземпляре и повтор после потери ответа
+      ---
+      duration_ms: 4518.613911
+      type: 'test'
+      ...
+    1..2
+ok 91 - перезапуск пульта сохраняет квитанцию, исходный отчёт и клиентский PDF
+  ---
+  duration_ms: 10370.13251
+  type: 'test'
+  ...
+# Subtest: missing file → idle
+ok 92 - missing file → idle
+  ---
+  duration_ms: 3.732055
+  type: 'test'
+  ...
+# Subtest: state roundtrip leaves no temp files
+ok 93 - state roundtrip leaves no temp files
+  ---
+  duration_ms: 25.334972
+  type: 'test'
+  ...
+# Subtest: legacy state without heartbeat/run remains readable
+ok 94 - legacy state without heartbeat/run remains readable
+  ---
+  duration_ms: 17.008611
+  type: 'test'
+  ...
+# Subtest: heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+ok 95 - heartbeat preserves every status and run; output timestamps are throttled at 15 seconds
+  ---
+  duration_ms: 236.605706
+  type: 'test'
+  ...
+# Subtest: legacy model marks in state normalize on read without rewriting history or actual model
+ok 96 - legacy model marks in state normalize on read without rewriting history or actual model
+  ---
+  duration_ms: 44.194005
+  type: 'test'
+  ...
+1..96
+# tests 98
+# suites 0
+# pass 98
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 126009.330613
+exit=0
+Tue Dec 29 04:19:13 UTC 2026

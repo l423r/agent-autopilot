@@ -1,0 +1,134 @@
+--- isolate ---
+set -eu
+exec 8<"$PWD" 9<"$TMPDIR"
+mount --make-rprivate /
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/9 "$TMPDIR"
+exec 8<&- 9<&-
+cd "$PWD"
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
+ip link set lo up
+test -s "$AUTOPILOT_TEST_PROGRESS_REPORTER"
+test -f web/index.html
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+exec "$@"
+--- xprep ---
+set -eu
+mkdir -p "$TMPDIR/x11"
+for pkg in x11-utils x11-xserver-utils xdotool libxdo3 libxxf86dga1; do
+  path=$(apt-cache show "$pkg" | awk '/^Filename:/ {print $2;exit}')
+  check=$(apt-cache show "$pkg" | awk '/^SHA256:/ {print $2;exit}')
+  file="$TMPDIR/${path##*/}"
+  if ! test -s "$file"; then curl -fsS --max-time 25 -o "$file" "https://archive.ubuntu.com/ubuntu/$path"; fi
+  echo "$check  $file" | sha256sum -c -
+  dpkg-deb -x "$file" "$TMPDIR/x11"
+done
+--- xiso ---
+set -eu
+exec 8<"$PWD" 9<"$TMPDIR"
+mount --make-rprivate /
+mount -t overlay overlay -o ro,lowerdir="$TMPDIR/x11/usr:/usr" /usr
+umask 022
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/9 "$TMPDIR"
+exec 8<&- 9<&-
+cd "$PWD"
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
+ip link set lo up
+test -s "$AUTOPILOT_TEST_PROGRESS_REPORTER"
+test -f web/index.html
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+exec "$@"
+--- reap.py ---
+import os,sys
+pid=os.fork()
+if pid==0:
+    os.setsid()
+    os.execvp(sys.argv[1],sys.argv[1:])
+while True:
+    end,code=os.wait()
+    if pid==end:
+        sys.exit(os.waitstatus_to_exitcode(code))
+--- Package SHA256 from apt-cache show ---
+Package: x11-utils
+Filename: pool/main/x/x11-utils/x11-utils_7.7+6build2_amd64.deb
+SHA256: ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74
+Package: x11-xserver-utils
+Filename: pool/main/x/x11-xserver-utils/x11-xserver-utils_7.7+10build2_amd64.deb
+SHA256: ed933dc434b230239073640278f6eada663e6321e831f1f487743f8bf0558356
+Package: xdotool
+Filename: pool/universe/x/xdotool/xdotool_3.20160805.1-5build1_amd64.deb
+SHA256: 58a202c74bce31ca2d72d4d514942a5ab6191932696adc5d21d909c9216b13cb
+Package: libxdo3
+Filename: pool/universe/x/xdotool/libxdo3_3.20160805.1-5build1_amd64.deb
+SHA256: 3506c2824a74255439813f824a1629387452d52c6efd6d7916b8b54e458175e8
+Package: libxxf86dga1
+Filename: pool/main/libx/libxxf86dga/libxxf86dga1_1.1.5-1build1_amd64.deb
+SHA256: bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20
+--- diag.mjs ---
+import { registerHooks } from 'node:module';
+registerHooks({ load(url, ctx, next) {
+ const out=next(url,ctx);
+ if (url.endsWith('test/project-workspace.test.mjs')) {
+  const cmd="await button(page.locator('#tab-status'), 'Есть замечания').click();";
+  out.source=String(out.source).replace(cmd,cmd.slice(0,-1)+`.catch(async err=>{
+    console.log(JSON.stringify(await page.locator('#waiting-list button').last().evaluate(n=>{
+      const shape = e => [e.tagName,e.id,e.className,[...['x','y','width','height'].map(f=>e.getBoundingClientRect()[f])], getComputedStyle(e).pointerEvents,e.scrollTop];
+      let p=n,parents=[];
+      while(p){parents.push(shape(p));p=p.parentElement}
+      const {x,y,width,height}=n.getBoundingClientRect();
+      return {parents,at:document.elementsFromPoint(x+width/2,y+height/2).map(shape), section:document.querySelector('section.active').id};
+    })));
+    await page.screenshot({path:process.env.DIAG_DIR+'/status-'+width+'.png'});
+    throw err;
+  });`);
+ }
+ return out;
+}});
+
+--- online ---
+set -eu
+exec 8<"$PWD" 9<"$TMPDIR"
+mount --make-rprivate /
+mount -t overlay overlay -o ro,lowerdir="$TMPDIR/x11/usr:/usr" /usr
+umask 022
+mount -t tmpfs -o size=1G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/9 "$TMPDIR"
+exec 8<&- 9<&-
+cd "$PWD"
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+test -s "$AUTOPILOT_TEST_PROGRESS_REPORTER"
+test -f web/index.html
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+exec "$@"
+--- stand ---
+set -eu
+exec 8<"$PWD" 9<"$TMPDIR"
+mount --make-rprivate /
+mount -t overlay overlay -o ro,lowerdir="$TMPDIR/x11/usr:/usr" /usr
+umask 022
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/9 "$TMPDIR"
+exec 8<&- 9<&-
+cd "$PWD"
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+test -s "$AUTOPILOT_TEST_PROGRESS_REPORTER"
+test -f web/index.html
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+exec "$@"

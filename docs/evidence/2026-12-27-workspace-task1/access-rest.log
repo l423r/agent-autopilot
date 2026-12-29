@@ -1,0 +1,145 @@
+Tue Dec 29 04:02:59 UTC 2026
+ad1440e2436970dc88bba3b64697dda75416a7cc
+v22.23.3
+Linux x86_64 TZ=UTC temporary HOME/TMPDIR
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/xiso python3 /var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/reap.py node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/22c721f4-e244-4b18-8ea8-fbaf0818d0b7-Task_1/access-rest.progress --test-name-pattern=\^\(project\ panel\ opens\|Caddy\ protects\ curator\|curator\ dialog\ preserves\|План\ и\ ручной\ шаг\|Гость\ защищённого\ пульта\|Старая\ очередь\|disabled\ desktop\|only\ the\ private\ panel\|two\ actual\ displays\|upgrade\,\ reconnect\|view-only\ parser\|screen-specific\ ACL\|an\ expired\ panel\|no-video\ runs\) test/control-access.test.mjs test/desktop-access.test.mjs
+ M lib/commands.mjs
+ M lib/memory-sources.mjs
+ M lib/overview.mjs
+ M lib/projects.mjs
+ M lib/report-events.mjs
+ M lib/state.mjs
+ M web/chat-history.mjs
+ M web/chat-routes.mjs
+ M web/chat.mjs
+ M web/control.mjs
+ M web/index.html
+ M web/reports.mjs
+ M web/server.mjs
+?? scripts/workspace-perf.mjs
+?? test/workspace-api.test.mjs
+ lib/commands.mjs       |  24 +++++-----
+ lib/memory-sources.mjs |   7 ++-
+ lib/overview.mjs       |  33 ++++++++++++--
+ lib/projects.mjs       |  13 +++---
+ lib/report-events.mjs  |  23 +++++++---
+ lib/state.mjs          |   3 +-
+ web/chat-history.mjs   |  22 +++++++---
+ web/chat-routes.mjs    |  10 +++--
+ web/chat.mjs           |   6 ++-
+ web/control.mjs        |  18 ++++----
+ web/index.html         |   4 +-
+ web/reports.mjs        |  10 ++---
+ web/server.mjs         | 116 +++++++++++++++++++++++++++++++++++--------------
+ 13 files changed, 197 insertions(+), 92 deletions(-)
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+903d36db1a2033c7efa12bc65ba823edcd391660cfdea199c150bc3bd07e2281  test/workspace-api.test.mjs
+cf156ab1bc1660cae0baa80bc16472f1e992a4a2ba2da975c1fd859ceb9b7039  lib/commands.mjs
+98428125797e48179c201755e3078536c5ebf373f8feba0abe487d47601fc6b7  lib/memory-sources.mjs
+b9b15f6a6c628ac4078a4f9fc9d1b51672909feb124ad523b038110f92cab637  lib/overview.mjs
+29f5a089fa343da2c4209c5417c8c662e75f9746e2f757a75cb35c1b1f85fa40  lib/projects.mjs
+0280676beadf55b841d037d96df9762ac94eddcf7349c7995910bae8f5922329  lib/report-events.mjs
+8628f17c97534d9d26c78a47203e63990c91c17ce7e8c84311048929eb10d839  lib/state.mjs
+546d07b34652db5ad380cb3bc9b673ccd82c7d2430e186013a57d53ec2205f48  web/chat-history.mjs
+aaf44a317c3faca330f5a67af255cde203aa0e875fbf1eeebb8dc0fe2cc12364  web/chat-routes.mjs
+fb1ccb5f27e54bb908ae634112b62e702d9a5ca0640a7419b9a4f7e287b4604c  web/chat.mjs
+f7e638183250101cb2d759f3d5bca0c7e19d31d945411fb92cfea748674ab772  web/control.mjs
+6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc  web/index.html
+5d47c6b1317386ada1f3e571b71d0b5cf0f5e3afba6251051f9f6af84c8cf744  web/reports.mjs
+9a3a5431ca9c5eb3678854ece8f44baba14fe98b5c61d8090132a298d77de664  web/server.mjs
+TAP version 13
+# Subtest: project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+ok 1 - project panel opens the exact plan and linked chat, returns to the draft on desktop and phone
+  ---
+  duration_ms: 9748.011463
+  type: 'test'
+  ...
+# Subtest: Caddy protects curator settings, freezes the series and serializes owner actions
+ok 2 - Caddy protects curator settings, freezes the series and serializes owner actions
+  ---
+  duration_ms: 4022.285399
+  type: 'test'
+  ...
+# Subtest: curator dialog preserves the draft and opens from project cards, keyboard and touch
+ok 3 - curator dialog preserves the draft and opens from project cards, keyboard and touch
+  ---
+  duration_ms: 8844.728256
+  type: 'test'
+  ...
+# Subtest: План и ручной шаг · права, версия, чистое чтение и изоляция обсуждения и материалов
+ok 4 - План и ручной шаг · права, версия, чистое чтение и изоляция обсуждения и материалов
+  ---
+  duration_ms: 4142.585442
+  type: 'test'
+  ...
+# Subtest: Гость защищённого пульта не отмечает ручной шаг старым адресом
+ok 5 - Гость защищённого пульта не отмечает ручной шаг старым адресом
+  ---
+  duration_ms: 3687.873825
+  type: 'test'
+  ...
+# Subtest: Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска
+ok 6 - Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска
+  ---
+  duration_ms: 3977.081254
+  type: 'test'
+  ...
+# Subtest: disabled desktop does not register routes
+ok 7 - disabled desktop does not register routes
+  ---
+  duration_ms: 135.205632
+  type: 'test'
+  ...
+# Subtest: only the private panel socket authenticates a subject, never Basic, TCP headers or client flags
+ok 8 - only the private panel socket authenticates a subject, never Basic, TCP headers or client flags
+  ---
+  duration_ms: 154.299103
+  type: 'test'
+  ...
+# Subtest: two actual displays, filtered frames, owner snapshot, no input even across split or joined messages
+ok 9 - two actual displays, filtered frames, owner snapshot, no input even across split or joined messages
+  ---
+  duration_ms: 9375.151495
+  type: 'test'
+  ...
+# Subtest: upgrade, reconnect and idle revocation bind origin, login, ACL, generation and current task
+ok 10 - upgrade, reconnect and idle revocation bind origin, login, ACL, generation and current task
+  ---
+  duration_ms: 1219.809731
+  type: 'test'
+  ...
+# Subtest: view-only parser drops all input, clipboard, resize and extension bytes before upstream
+ok 11 - view-only parser drops all input, clipboard, resize and extension bytes before upstream
+  ---
+  duration_ms: 5.554459
+  type: 'test'
+  ...
+# Subtest: screen-specific ACL, stale process identity and disabling desktop revoke live access
+ok 12 - screen-specific ACL, stale process identity and disabling desktop revoke live access
+  ---
+  duration_ms: 821.763744
+  type: 'test'
+  ...
+# Subtest: an expired panel session is refused without relying on the browser to discard its cookie
+ok 13 - an expired panel session is refused without relying on the browser to discard its cookie
+  ---
+  duration_ms: 89.953061
+  type: 'test'
+  ...
+# Subtest: no-video runs have distinct stable opaque keys even with identical labels
+ok 14 - no-video runs have distinct stable opaque keys even with identical labels
+  ---
+  duration_ms: 120.297505
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48112.840429
+exit=0
+Tue Dec 29 04:03:48 UTC 2026

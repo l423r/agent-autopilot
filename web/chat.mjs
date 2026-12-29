@@ -797,7 +797,11 @@ function fileChat({
     meter: () => guard(displayMeter),
     answerText: (answer, author) => guard(() => answerText(answer, undefined, author).text),
     questions: includePrivate => guard(() => questions(topic, undefined, includePrivate)),
-    page: (before, includePrivate) => guard(() => page(before, topic, includePrivate)),
+    page: (before, includePrivate, limit) => guard(() => page(before, topic, includePrivate, limit)),
+    // The page and the meter describe the same guarded topic revision.
+    readPage: (before, includePrivate, limit) => guard(() => ({
+      ...page(before, topic, includePrivate, limit), meter: displayMeter(),
+    })),
     message: id => guard(() => history(1, undefined, id)[0]),
     request: id => guard(() => history(1, id)[0]),
     discussionRows: () => guard(discussionRows),
