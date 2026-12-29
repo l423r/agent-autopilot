@@ -1,0 +1,91 @@
+2026-12-29T22:16:48Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/review-red.spec '--test-name-pattern=blocked delivery keeps|upstream mismatch is actionable|ahead and behind keep' test/git-delivery.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+0671fc9c07746c2a21da56a4623458e246220caef04785989b6aed675b286ba5 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+51d4e115768a990198cf2154807570c658235303b10069f8b642cda9cd2394b1 lib/dispatcher.mjs
+3aa68ad691c69d3c4f99c77f5de1d1f85841760013b5ae8680ac5b9bfeb3969b lib/git-delivery.mjs
+faf2776a8c216a558ca44fdeac6127c66153d84eb7ce54f72ce547b9b591a01d lib/git-recovery.mjs
+7f3c7b99eece405b06bd1eedeaea81a398d79dad2306b3727c65bdbb4b45fa20 lib/queue.mjs
+2ce60fdff45d3125e319f2694913adeeea7e49fecfec8c17bd1a943b4050bef8 lib/recovery-resume.mjs
+488c00f769ec1dd445465b7896027584d88c8410ec80986a4e1650dbf34b9f9c lib/recovery-stages.mjs
+170cdbf39267c45c0777f014d6cca4589c03a11c26a8b7bd3ea77987503c5551 lib/worker-git.mjs
+d83a75ff617ef3ff0c3458fb45ec16ffcbe6781fd23077ae3e16c5569604cae8 lib/worker-resources.mjs
+8ff854747d1effa49a7b4b26496e6ab109b3a4c4985116751453c4426a7d08cc lib/worker-transfer.mjs
+7390aa0c4ef8bd07010f517efe84773042c3e1c25717d34b352ddfa4ea085fce test/curator-git-resume.test.mjs
+a2f21685670c976b435910404a47f33cec950ff481b0988bf40acc45454f297e test/git-delivery.test.mjs
+e87ac69c86777df17e94eb455b5c560f2591622dee8873face0988bc9e89c939 test/idle-recovery.test.mjs
+efddccd153bb9fb19b9a30f371f6d6f0143c479b7a09eff65a8a70ec55a4b34d test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: blocked delivery keeps its hold if another task replaces the one under review
+not ok 1 - blocked delivery keeps its hold if another task replaces the one under review
+  ---
+  duration_ms: 2751.501949
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:591:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:598:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: ahead and behind keep the actual reason in overview: ahead
+not ok 2 - ahead and behind keep the actual reason in overview: ahead
+  ---
+  duration_ms: 910.095579
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:603:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /локальный коммит/. Input:
+"    "
+    'Открыть задачу'
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Открыть задачу'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:612:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ahead and behind keep the actual reason in overview: behind
+not ok 3 - ahead and behind keep the actual reason in overview: behind
+  ---
+  duration_ms: 964.492486
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:603:41'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /отстаёт/. Input:
+"    "
+    'Открыть задачу'
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Открыть задачу'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:612:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5062.737796
+peak_rss_bytes 237985792 memory_stop False exit 1

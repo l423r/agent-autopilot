@@ -1,0 +1,148 @@
+2026-12-29T22:14:13Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/git-red.spec '--test-name-pattern=pending Git retry|queued retry refuses a replaced|ordinary delivery compares|README overlap' test/git-delivery.test.mjs test/curator-git-resume.test.mjs test/idle-recovery.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+0671fc9c07746c2a21da56a4623458e246220caef04785989b6aed675b286ba5 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+1c30126147a651f122cf5a01c31718bda673c53c976beabef68897140887900c lib/queue.mjs
+2ce60fdff45d3125e319f2694913adeeea7e49fecfec8c17bd1a943b4050bef8 lib/recovery-resume.mjs
+488c00f769ec1dd445465b7896027584d88c8410ec80986a4e1650dbf34b9f9c lib/recovery-stages.mjs
+7390aa0c4ef8bd07010f517efe84773042c3e1c25717d34b352ddfa4ea085fce test/curator-git-resume.test.mjs
+c848fcaac32f8a547d2d7440e3f31cf0f662eb62233b03245999a36144630971 test/git-delivery.test.mjs
+e87ac69c86777df17e94eb455b5c560f2591622dee8873face0988bc9e89c939 test/idle-recovery.test.mjs
+efddccd153bb9fb19b9a30f371f6d6f0143c479b7a09eff65a8a70ec55a4b34d test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: pending Git retry keeps its revision across intake until the addressed assignment starts
+not ok 1 - pending Git retry keeps its revision across intake until the addressed assignment starts
+  ---
+  duration_ms: 6136.141716
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/curator-git-resume.test.mjs:437:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+"    "
+    + 'c197ad38c511c9ddd0105b1f8e8bb6e7dfc3bf18'
+    - '8ab42c3ea8e49d29fc6205e73a69b1b63d5e326e'
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '8ab42c3ea8e49d29fc6205e73a69b1b63d5e326e'
+  actual: 'c197ad38c511c9ddd0105b1f8e8bb6e7dfc3bf18'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/curator-git-resume.test.mjs:442:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: queued retry refuses a replaced transfer receipt after review
+not ok 2 - queued retry refuses a replaced transfer receipt after review
+  ---
+  duration_ms: 6974.355905
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/curator-git-resume.test.mjs:453:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+"    "
+    + 'called\nresumed\n'
+    - 'called\n'
+               ^
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    called
+"    "
+  actual: |-
+    called
+    resumed
+"    "
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/curator-git-resume.test.mjs:462:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ordinary delivery compares both tips before start
+not ok 3 - ordinary delivery compares both tips before start
+  ---
+  duration_ms: 3209.071326
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:571:61'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+"    "
+    + undefined
+    - 'upstream'
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'upstream'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:581:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: ordinary delivery compares both tips after lost response
+not ok 4 - ordinary delivery compares both tips after lost response
+  ---
+  duration_ms: 3105.877351
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:571:61'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+"    "
+    + undefined
+    - 'upstream'
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'upstream'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/git-delivery.test.mjs:581:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: README overlap gives one addressed comparison without exposing either version or granting retry
+not ok 5 - README overlap gives one addressed comparison without exposing either version or granting retry
+  ---
+  duration_ms: 5751.239825
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:132:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /README\.md.*строк.*2/i. Input:
+"    "
+    'Открыть задачу'
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Открыть задачу'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:170:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26431.402763
+peak_rss_bytes 258801664 memory_stop False exit 1

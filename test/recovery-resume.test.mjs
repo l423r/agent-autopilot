@@ -274,7 +274,7 @@ test('fresh assignment reopens operator proof, stops on a changed checkout and d
   const next = f.runs()[1];
   const perform = () => recovery.runRecoveryChecks(f.cfg, next.runId, io);
   assert.equal((await perform()).phase, 'complete');
-  assert.deepEqual(io.calls, io.stages.map(s => s.command));
+  assert.deepEqual(io.calls, ['targeted', 'review', 'targeted', ...io.stages.slice(2).map(s => s.command)]);
   io.calls.length = 0;
   writeFileSync(join(next.reports.checkout, 'new-source.mjs'), 'export default 1;');
   assert.equal((await perform()).phase, 'complete');

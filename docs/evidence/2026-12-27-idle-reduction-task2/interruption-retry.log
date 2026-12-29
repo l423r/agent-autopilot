@@ -1,0 +1,74 @@
+2026-12-29T22:11:34Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/interruption-retry.spec '--test-name-pattern=verified interruption|damaged private input|interrupted full TAP|fresh assignment reopens|incomplete full, wrong TAP|same failure twice|lost and substituted operator input|two workers keep separate resources' test/idle-recovery.test.mjs test/recovery-resume.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+0671fc9c07746c2a21da56a4623458e246220caef04785989b6aed675b286ba5 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+1c30126147a651f122cf5a01c31718bda673c53c976beabef68897140887900c lib/queue.mjs
+79d7c2da4703df4a02323d0f450589011cf907ae389c7a6a5d780e0225300e24 lib/recovery-resume.mjs
+488c00f769ec1dd445465b7896027584d88c8410ec80986a4e1650dbf34b9f9c lib/recovery-stages.mjs
+8fb85cd447c619275684ed58fb2c5f6ddb029b308284b96df8e48ea27fe1ad2c test/idle-recovery.test.mjs
+efddccd153bb9fb19b9a30f371f6d6f0143c479b7a09eff65a8a70ec55a4b34d test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: verified interruption skips retry timer with clean tree
+ok 1 - verified interruption skips retry timer with clean tree
+  ---
+  duration_ms: 4105.570434
+  type: 'test'
+  ...
+# Subtest: verified interruption skips retry timer with owner edits
+ok 2 - verified interruption skips retry timer with owner edits
+  ---
+  duration_ms: 4354.003722
+  type: 'test'
+  ...
+# Subtest: damaged private input at interruption preserves the checkout and blocks replay
+ok 3 - damaged private input at interruption preserves the checkout and blocks replay
+  ---
+  duration_ms: 1322.768983
+  type: 'test'
+  ...
+# Subtest: interrupted full TAP requires related tests again and two interruptions stop the cycle
+ok 4 - interrupted full TAP requires related tests again and two interruptions stop the cycle
+  ---
+  duration_ms: 1993.151597
+  type: 'test'
+  ...
+# Subtest: incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+ok 5 - incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+  ---
+  duration_ms: 4098.601074
+  type: 'test'
+  ...
+# Subtest: fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+ok 6 - fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+  ---
+  duration_ms: 4372.842328
+  type: 'test'
+  ...
+# Subtest: two workers keep separate resources during timeout and restart
+ok 7 - two workers keep separate resources during timeout and restart
+  ---
+  duration_ms: 3371.022704
+  type: 'test'
+  ...
+# Subtest: lost and substituted operator input waits without consuming a retry or trusting a forged marker
+ok 8 - lost and substituted operator input waits without consuming a retry or trusting a forged marker
+  ---
+  duration_ms: 6699.863332
+  type: 'test'
+  ...
+# Subtest: same failure twice stops with a diagnosis even with budget left
+ok 9 - same failure twice stops with a diagnosis even with budget left
+  ---
+  duration_ms: 4813.029383
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35914.894095
+peak_rss_bytes 263086080 memory_stop False exit 0

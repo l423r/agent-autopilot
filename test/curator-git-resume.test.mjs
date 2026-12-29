@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import { recoverAhead } from '../lib/git-recovery.mjs';
+import { drainIntakes, intakeCommand } from '../lib/plan-intake.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 import { registerPlan, recordAssignment, updateWorkerState } from '../lib/worker-state.mjs';
 import { controlWorkers } from '../lib/worker-controls.mjs';
@@ -431,4 +432,34 @@ test('a saved owner decision on the affected task requires manual review', async
   assert.deepEqual(f.state().blocks, f.snapshot.blocks);
   assert.equal(f.receipt().resume, 'manual');
   assert.equal(f.runs().length, 2);
+});
+
+test('pending Git retry keeps its revision across intake until the addressed assignment starts', async t => {
+  const f = await confirmed(t);
+  await transition(f);
+  const { planId } = intakeCommand(f.cfg, ['submit', 'a', 'later.md'], Buffer.from('### Task 1: Later\n- [ ] text\n'));
+  drainIntakes(f.cfg, f.state());
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.blocked.revision);
+  assert.ok(f.state().planIntakes[planId]);
+  await f.start('once').success();
+  const next = f.runs().at(-1);
+  assert.equal(next.gitRetryOf, f.blocked.runId);
+  assert.equal(next.revision, f.blocked.revision);
+  assert.equal(read(f.path('calls')), 'called\nresumed\n');
+  assert.equal(read(f.path('sent')), 'a\n');
+  assert.equal(f.state().plans[planId].intake.commit, git(f.dir, 'rev-parse', 'HEAD'));
+});
+
+test('queued retry refuses a replaced transfer receipt after review', async t => {
+  const f = await confirmed(t);
+  await transition(f);
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+    s.runs[f.question.runId].reports.proof.transfer = '1'.repeat(64);
+  });
+  const design = f.state().queue.find(id => f.state().plans[id].planPath === 'design.md');
+  workerCommand(f.cfg, f.state().version, { type: 'pause', planId: design });
+  await f.start('once').success();
+  assert.equal(read(f.path('calls')), 'called\n');
+  assert.equal(read(f.path('sent')), 'a\n');
+  assert.equal(f.state().plans[f.blocked.planId].gitRetryOf, f.blocked.runId);
 });

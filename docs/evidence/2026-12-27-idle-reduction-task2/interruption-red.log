@@ -1,0 +1,129 @@
+2026-12-29T22:11:01Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/interruption-red.spec test/idle-recovery.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+0671fc9c07746c2a21da56a4623458e246220caef04785989b6aed675b286ba5 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+8fb85cd447c619275684ed58fb2c5f6ddb029b308284b96df8e48ea27fe1ad2c test/idle-recovery.test.mjs
+TAP version 13
+# Subtest: verified interruption skips retry timer with clean tree
+not ok 1 - verified interruption skips retry timer with clean tree
+  ---
+  duration_ms: 1628.003587
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:46:36'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+"    "
+    + '2026-12-29T22:41:03.068Z'
+    - '2026-12-29T22:11:03.068Z'
+                     ^
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-29T22:11:03.068Z'
+  actual: '2026-12-29T22:41:03.068Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:51:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: verified interruption skips retry timer with owner edits
+not ok 2 - verified interruption skips retry timer with owner edits
+  ---
+  duration_ms: 1474.844044
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:46:36'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+"    "
+    + '2026-12-29T22:41:04.536Z'
+    - '2026-12-29T22:11:04.536Z'
+                     ^
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-12-29T22:11:04.536Z'
+  actual: '2026-12-29T22:41:04.536Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:51:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: damaged private input at interruption preserves the checkout and blocks replay
+not ok 3 - damaged private input at interruption preserves the checkout and blocks replay
+  ---
+  duration_ms: 1471.627311
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:72:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+"    "
+    + undefined
+    - 'conflict'
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'conflict'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:77:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: interrupted full TAP requires related tests again and two interruptions stop the cycle
+not ok 4 - interrupted full TAP requires related tests again and two interruptions stop the cycle
+  ---
+  duration_ms: 1776.704808
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:85:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+"    "
+      [
+        'related',
+        'review',
+        'all',
+    -   'related',
+        'all'
+      ]
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'related'
+    1: 'review'
+    2: 'all'
+    3: 'related'
+    4: 'all'
+  actual:
+    0: 'related'
+    1: 'review'
+    2: 'all'
+    3: 'all'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:107:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6796.947666
+peak_rss_bytes 252887040 memory_stop False exit 1

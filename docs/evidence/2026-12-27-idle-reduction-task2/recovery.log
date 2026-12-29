@@ -1,0 +1,346 @@
+2026-12-29T22:18:02Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/recovery.spec test/recovery-resume.test.mjs test/idle-recovery.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+d2c2a4018bbc566d08d8759708042c1d8bcd4ffe2e5367c11b8cefe757739398 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+51d4e115768a990198cf2154807570c658235303b10069f8b642cda9cd2394b1 lib/dispatcher.mjs
+3aa68ad691c69d3c4f99c77f5de1d1f85841760013b5ae8680ac5b9bfeb3969b lib/git-delivery.mjs
+faf2776a8c216a558ca44fdeac6127c66153d84eb7ce54f72ce547b9b591a01d lib/git-recovery.mjs
+941a5ee94f30ce3b771ed5e37cffaef4c7666dae475c49c2cb5ac999cd852e5c lib/queue.mjs
+2ce60fdff45d3125e319f2694913adeeea7e49fecfec8c17bd1a943b4050bef8 lib/recovery-resume.mjs
+488c00f769ec1dd445465b7896027584d88c8410ec80986a4e1650dbf34b9f9c lib/recovery-stages.mjs
+170cdbf39267c45c0777f014d6cca4589c03a11c26a8b7bd3ea77987503c5551 lib/worker-git.mjs
+d83a75ff617ef3ff0c3458fb45ec16ffcbe6781fd23077ae3e16c5569604cae8 lib/worker-resources.mjs
+8ff854747d1effa49a7b4b26496e6ab109b3a4c4985116751453c4426a7d08cc lib/worker-transfer.mjs
+7390aa0c4ef8bd07010f517efe84773042c3e1c25717d34b352ddfa4ea085fce test/curator-git-resume.test.mjs
+a2f21685670c976b435910404a47f33cec950ff481b0988bf40acc45454f297e test/git-delivery.test.mjs
+e87ac69c86777df17e94eb455b5c560f2591622dee8873face0988bc9e89c939 test/idle-recovery.test.mjs
+efddccd153bb9fb19b9a30f371f6d6f0143c479b7a09eff65a8a70ec55a4b34d test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: verified interruption skips retry timer with clean tree
+ok 1 - verified interruption skips retry timer with clean tree
+  ---
+  duration_ms: 4007.762338
+  type: 'test'
+  ...
+# Subtest: verified interruption skips retry timer with owner edits
+ok 2 - verified interruption skips retry timer with owner edits
+  ---
+  duration_ms: 4357.145305
+  type: 'test'
+  ...
+# Subtest: damaged private input at interruption preserves the checkout and blocks replay
+ok 3 - damaged private input at interruption preserves the checkout and blocks replay
+  ---
+  duration_ms: 1369.75908
+  type: 'test'
+  ...
+# Subtest: interrupted full TAP requires related tests again and two interruptions stop the cycle
+ok 4 - interrupted full TAP requires related tests again and two interruptions stop the cycle
+  ---
+  duration_ms: 2215.332911
+  type: 'test'
+  ...
+# Subtest: late release receipt from the original assignment stops the entire checkpoint chain
+ok 5 - late release receipt from the original assignment stops the entire checkpoint chain
+  ---
+  duration_ms: 3380.155789
+  type: 'test'
+  ...
+# Subtest: README overlap gives one addressed comparison without exposing either version or granting retry
+ok 6 - README overlap gives one addressed comparison without exposing either version or granting retry
+  ---
+  duration_ms: 5903.45881
+  type: 'test'
+  ...
+# Subtest: timeout preserves uncommitted files, index and journal, restart continues once without a chat lock
+ok 7 - timeout preserves uncommitted files, index and journal, restart continues once without a chat lock
+  ---
+  duration_ms: 5422.017936
+  type: 'test'
+  ...
+# Subtest: 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+ok 8 - 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+  ---
+  duration_ms: 4067.667153
+  type: 'test'
+  ...
+# Subtest: operator wait costs no attempts, verified private inputs survive yield and disappear after confirmation
+ok 9 - operator wait costs no attempts, verified private inputs survive yield and disappear after confirmation
+  ---
+  duration_ms: 4778.012237
+  type: 'test'
+  ...
+# Subtest: restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle
+ok 10 - restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle
+  ---
+  duration_ms: 5334.496355
+  type: 'test'
+  ...
+# Subtest: incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+ok 11 - incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+  ---
+  duration_ms: 4091.706794
+  type: 'test'
+  ...
+# Subtest: release request during interrupted execution is status-only, never an automatic retry
+ok 12 - release request during interrupted execution is status-only, never an automatic retry
+  ---
+  duration_ms: 2530.367266
+  type: 'test'
+  ...
+# Subtest: operator lease protects inputs through a stopped executor
+ok 13 - operator lease protects inputs through a stopped executor
+  ---
+  duration_ms: 1512.218857
+  type: 'test'
+  ...
+# Subtest: fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+ok 14 - fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+  ---
+  duration_ms: 4619.453501
+  type: 'test'
+  ...
+# Subtest: closed inputs cannot reach the journal delivery, public progress or executor log
+ok 15 - closed inputs cannot reach the journal delivery, public progress or executor log
+  ---
+  duration_ms: 1467.849385
+  type: 'test'
+  ...
+# Subtest: exhaustion preserves the snapshot, only owner retries, forged runId and path rejected
+ok 16 - exhaustion preserves the snapshot, only owner retries, forged runId and path rejected
+  ---
+  duration_ms: 5285.452228
+  type: 'test'
+  ...
+# Subtest: no automatic write after owner
+ok 17 - no automatic write after owner
+  ---
+  duration_ms: 3194.158055
+  type: 'test'
+  ...
+# Subtest: no automatic write after index
+ok 18 - no automatic write after index
+  ---
+  duration_ms: 3098.931071
+  type: 'test'
+  ...
+# Subtest: no automatic write after revision
+ok 19 - no automatic write after revision
+  ---
+  duration_ms: 2981.669681
+  type: 'test'
+  ...
+# Subtest: no automatic write after unknown commit
+ok 20 - no automatic write after unknown commit
+  ---
+  duration_ms: 3181.368693
+  type: 'test'
+  ...
+# Subtest: no automatic write after ignored dependency
+ok 21 - no automatic write after ignored dependency
+  ---
+  duration_ms: 3140.441958
+  type: 'test'
+  ...
+# Subtest: no automatic write after linked dependency
+ok 22 - no automatic write after linked dependency
+  ---
+  duration_ms: 3112.334861
+  type: 'test'
+  ...
+# Subtest: no automatic write after path
+ok 23 - no automatic write after path
+  ---
+  duration_ms: 3105.717601
+  type: 'test'
+  ...
+# Subtest: no automatic write after legacy
+ok 24 - no automatic write after legacy
+  ---
+  duration_ms: 2818.94479
+  type: 'test'
+  ...
+# Subtest: no automatic write after pause
+ok 25 - no automatic write after pause
+  ---
+  duration_ms: 2747.115681
+  type: 'test'
+  ...
+# Subtest: two workers keep separate resources during timeout and restart
+ok 26 - two workers keep separate resources during timeout and restart
+  ---
+  duration_ms: 3542.29657
+  type: 'test'
+  ...
+# Subtest: conflicting HTML edits keep both versions and identify the conflicting file
+ok 27 - conflicting HTML edits keep both versions and identify the conflicting file
+  ---
+  duration_ms: 1395.297663
+  type: 'test'
+  ...
+# Subtest: lost and substituted operator input waits without consuming a retry or trusting a forged marker
+ok 28 - lost and substituted operator input waits without consuming a retry or trusting a forged marker
+  ---
+  duration_ms: 6784.742783
+  type: 'test'
+  ...
+# Subtest: same failure twice stops with a diagnosis even with budget left
+ok 29 - same failure twice stops with a diagnosis even with budget left
+  ---
+  duration_ms: 4802.000752
+  type: 'test'
+  ...
+# Subtest: the last safe step boundary frees a worker before its hard timeout
+ok 30 - the last safe step boundary frees a worker before its hard timeout
+  ---
+  duration_ms: 5247.53752
+  type: 'test'
+  ...
+# Subtest: daemon crash stops the verified writer and continues its registered checkout after restart
+ok 31 - daemon crash stops the verified writer and continues its registered checkout after restart
+  ---
+  duration_ms: 4223.027252
+  type: 'test'
+  ...
+# Subtest: resumed delivery requires both live tips after acceptance and never retries a lost reply
+ok 32 - resumed delivery requires both live tips after acceptance and never retries a lost reply
+  ---
+  duration_ms: 5460.979483
+  type: 'test'
+  ...
+# Subtest: operator proof summary follows the assigned run and contains only counters
+ok 33 - operator proof summary follows the assigned run and contains only counters
+  ---
+  duration_ms: 2166.066009
+  type: 'test'
+  ...
+# Subtest: restart during a displaced Git file restores the original and releases only the transaction lock
+ok 34 - restart during a displaced Git file restores the original and releases only the transaction lock
+  ---
+  duration_ms: 2007.550594
+  type: 'test'
+  ...
+# Subtest: installed local dependency links are bound to their target and cannot escape checkout
+ok 35 - installed local dependency links are bound to their target and cannot escape checkout
+  ---
+  duration_ms: 3056.065674
+  type: 'test'
+  ...
+# Subtest: resumed delivery pins the object even with a branch named after the commit
+ok 36 - resumed delivery pins the object even with a branch named after the commit
+  ---
+  duration_ms: 5387.871537
+  type: 'test'
+  ...
+# Subtest: private input blocked in commit message
+ok 37 - private input blocked in commit message
+  ---
+  duration_ms: 1472.928262
+  type: 'test'
+  ...
+# Subtest: private input blocked in filename
+ok 38 - private input blocked in filename
+  ---
+  duration_ms: 1583.731183
+  type: 'test'
+  ...
+# Subtest: private input blocked in filename without trailing newline
+ok 39 - private input blocked in filename without trailing newline
+  ---
+  duration_ms: 1392.857876
+  type: 'test'
+  ...
+# Subtest: private input blocked in question
+ok 40 - private input blocked in question
+  ---
+  duration_ms: 1189.45296
+  type: 'test'
+  ...
+# Subtest: private input blocked in question without trailing newline
+ok 41 - private input blocked in question without trailing newline
+  ---
+  duration_ms: 1159.743753
+  type: 'test'
+  ...
+# Subtest: no early checkpoint during exclusive task
+ok 42 - no early checkpoint during exclusive task
+  ---
+  duration_ms: 5513.558623
+  type: 'test'
+  ...
+# Subtest: no early checkpoint during release request
+ok 43 - no early checkpoint during release request
+  ---
+  duration_ms: 5483.817402
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on auth
+ok 44 - resumed task keeps its checkpoint and budget on auth
+  ---
+  duration_ms: 3579.711772
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on limit
+ok 45 - resumed task keeps its checkpoint and budget on limit
+  ---
+  duration_ms: 3506.988599
+  type: 'test'
+  ...
+# Subtest: failed exit after release request cannot reopen the task or erase the request
+ok 46 - failed exit after release request cannot reopen the task or erase the request
+  ---
+  duration_ms: 1793.30266
+  type: 'test'
+  ...
+# Subtest: checkpoint preserves a port reserved by the task scope
+ok 47 - checkpoint preserves a port reserved by the task scope
+  ---
+  duration_ms: 4119.23731
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against ambiguous name
+ok 48 - first operator delivery protects against ambiguous name
+  ---
+  duration_ms: 2922.332156
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against lost reply
+ok 49 - first operator delivery protects against lost reply
+  ---
+  duration_ms: 2443.091285
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against different tips
+ok 50 - first operator delivery protects against different tips
+  ---
+  duration_ms: 2535.469223
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against diverged before start
+ok 51 - first operator delivery protects against diverged before start
+  ---
+  duration_ms: 896.857682
+  type: 'test'
+  ...
+# Subtest: operator material never appears in diagnostics or journal for invalid path
+ok 52 - operator material never appears in diagnostics or journal for invalid path
+  ---
+  duration_ms: 1413.339656
+  type: 'test'
+  ...
+# Subtest: operator material never appears in diagnostics or journal for short value
+ok 53 - operator material never appears in diagnostics or journal for short value
+  ---
+  duration_ms: 1549.34685
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 53
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 175288.416233
+peak_rss_bytes 266584064 memory_stop False exit 0

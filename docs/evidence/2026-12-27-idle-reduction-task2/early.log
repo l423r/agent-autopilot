@@ -1,0 +1,63 @@
+2026-12-29T22:09:37Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/early.spec '--test-name-pattern=71cdc39 single journal|incomplete full, wrong TAP|release request during interrupted|conflicting HTML edits|restart from a confirmed Task 2|interruption between review|foreign staged version|external failure before the journal' test/recovery-resume.test.mjs test/curator-git-resume.test.mjs test/git-isolation.test.mjs test/git-stalls.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+0671fc9c07746c2a21da56a4623458e246220caef04785989b6aed675b286ba5 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+TAP version 13
+# Subtest: restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+ok 1 - restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+  ---
+  duration_ms: 7553.701968
+  type: 'test'
+  ...
+# Subtest: interruption between review and retry rolls back both, restart cannot grant the same retry twice
+ok 2 - interruption between review and retry rolls back both, restart cannot grant the same retry twice
+  ---
+  duration_ms: 7689.404808
+  type: 'test'
+  ...
+# Subtest: foreign staged version of the destination survives unchanged
+ok 3 - foreign staged version of the destination survives unchanged
+  ---
+  duration_ms: 1764.761748
+  type: 'test'
+  ...
+# Subtest: external failure before the journal commit requires explicit retry
+ok 4 - external failure before the journal commit requires explicit retry
+  ---
+  duration_ms: 4736.605942
+  type: 'test'
+  ...
+# Subtest: 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+ok 5 - 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+  ---
+  duration_ms: 3982.837745
+  type: 'test'
+  ...
+# Subtest: incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+ok 6 - incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+  ---
+  duration_ms: 4220.194158
+  type: 'test'
+  ...
+# Subtest: release request during interrupted execution is status-only, never an automatic retry
+ok 7 - release request during interrupted execution is status-only, never an automatic retry
+  ---
+  duration_ms: 2542.665375
+  type: 'test'
+  ...
+# Subtest: conflicting HTML edits keep both versions and identify the conflicting file
+ok 8 - conflicting HTML edits keep both versions and identify the conflicting file
+  ---
+  duration_ms: 1481.740254
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35388.412591
+peak_rss_bytes 319635456 memory_stop False exit 0

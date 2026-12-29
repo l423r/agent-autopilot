@@ -1,0 +1,68 @@
+2026-12-29T22:12:44Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/release-retry.spec '--test-name-pattern=late release receipt|verified interruption|release request during interrupted|failed exit after release|resumed task keeps|fresh assignment reopens' test/idle-recovery.test.mjs test/recovery-resume.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+0671fc9c07746c2a21da56a4623458e246220caef04785989b6aed675b286ba5 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+1c30126147a651f122cf5a01c31718bda673c53c976beabef68897140887900c lib/queue.mjs
+2ce60fdff45d3125e319f2694913adeeea7e49fecfec8c17bd1a943b4050bef8 lib/recovery-resume.mjs
+488c00f769ec1dd445465b7896027584d88c8410ec80986a4e1650dbf34b9f9c lib/recovery-stages.mjs
+849d1c4be6ac0373b80f4d62145c98a4c53a989a86f19f56101d01b9a0cb7593 test/idle-recovery.test.mjs
+efddccd153bb9fb19b9a30f371f6d6f0143c479b7a09eff65a8a70ec55a4b34d test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: verified interruption skips retry timer with clean tree
+ok 1 - verified interruption skips retry timer with clean tree
+  ---
+  duration_ms: 3982.50377
+  type: 'test'
+  ...
+# Subtest: verified interruption skips retry timer with owner edits
+ok 2 - verified interruption skips retry timer with owner edits
+  ---
+  duration_ms: 4382.408983
+  type: 'test'
+  ...
+# Subtest: late release receipt from the original assignment stops the entire checkpoint chain
+ok 3 - late release receipt from the original assignment stops the entire checkpoint chain
+  ---
+  duration_ms: 3628.633922
+  type: 'test'
+  ...
+# Subtest: release request during interrupted execution is status-only, never an automatic retry
+ok 4 - release request during interrupted execution is status-only, never an automatic retry
+  ---
+  duration_ms: 2581.560465
+  type: 'test'
+  ...
+# Subtest: fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+ok 5 - fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+  ---
+  duration_ms: 4723.196018
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on auth
+ok 6 - resumed task keeps its checkpoint and budget on auth
+  ---
+  duration_ms: 3679.767103
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on limit
+ok 7 - resumed task keeps its checkpoint and budget on limit
+  ---
+  duration_ms: 3658.66357
+  type: 'test'
+  ...
+# Subtest: failed exit after release request cannot reopen the task or erase the request
+ok 8 - failed exit after release request cannot reopen the task or erase the request
+  ---
+  duration_ms: 1895.893379
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29359.696206
+peak_rss_bytes 254717952 memory_stop False exit 0

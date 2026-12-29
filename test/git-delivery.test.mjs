@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { overview } from '../lib/overview.mjs';
 import { workerSummary, workersView } from '../lib/now.mjs';
 import { updateWorkerState } from '../lib/worker-state.mjs';
 import { workerCommand } from '../lib/queue.mjs';
@@ -566,4 +567,50 @@ esac`));
   assert.equal(existsSync(f.path('started-b')), true);
   assert.equal(existsSync(f.path('delayed')), false);
   assert.equal(f.state().planLifecycles[0].completedAt, undefined);
+});
+
+for (const when of ['before start', 'after lost response']) test('ordinary delivery compares both tips ' + when, async t => {
+  const f = setup(t, 'lost');
+  const reader = f.path('read.git');
+  git(f.dir, 'clone', '-q', '--bare', '.', reader);
+  git(f.dir, 'config', 'remote.origin.pushurl', f.bare);
+  git(f.dir, 'config', 'remote.origin.url', reader);
+  const before = when === 'before start';
+  if (before) git(reader, 'update-ref', '-d', 'refs/heads/main');
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(run.blocker, 'upstream');
+  assert.equal(Boolean(run.process), !before);
+  assert.notEqual(run.delivery?.phase, 'confirmed');
+  assert.equal(f.head(), before ? f.base : run.commit);
+  await f.start('once').success();
+  assert.equal(f.runs().length, 1);
+  assert.equal(f.attempts().length, before ? 0 : 1);
+});
+
+test('blocked delivery keeps its hold if another task replaces the one under review', async t => {
+  const f = setup(t, 'unknown');
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(run.blocker, 'unknown');
+  const before = f.state();
+  f.put('a/plan.md', '### Task 2: Different task\n- [ ] text\n');
+  assert.throws(() => workerCommand(f.cfg, before.version, { type: 'review', planId: run.planId, taskId: run.taskId }));
+  assert.deepEqual(f.state(), before);
+  assert.equal(f.attempts().length, 1);
+});
+
+for (const side of ['ahead', 'behind']) test('ahead and behind keep the actual reason in overview: ' + side, async t => {
+  const f = setup(t, 'ok');
+  if (side === 'behind') advance(f);
+  else git(f.dir, 'commit', '--allow-empty', '-qm', 'owner');
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(run.blocker, side);
+  const items = overview(f.cfg).decisions.items.filter(item => item.planId === run.planId);
+  assert.equal(items.length, 1);
+  assert.match(items[0].text, side === 'ahead' ? /локальный коммит/ : /отстаёт/);
+  assert.match(items[0].text, /Сверьте HEAD.*чтения.*записи/);
+  assert.doesNotMatch(items[0].text, /private-token|ap-dispatch/);
+  assert.equal(f.attempts().length, 0);
 });

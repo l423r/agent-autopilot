@@ -1,0 +1,43 @@
+2026-12-29T22:12:30Z d744e84c18c80e898160a5d3e97c070eab786d32 v22.23.3 Linux x86_64 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=$TMPDIR/node-test-progress.mjs --test-reporter-destination=$TMPDIR/release-red.spec '--test-name-pattern=late release receipt' test/idle-recovery.test.mjs
+limit_bytes 3758096384 reserve_bytes 2147483648
+0671fc9c07746c2a21da56a4623458e246220caef04785989b6aed675b286ba5 docs/evidence/2026-12-27-idle-reduction-task2/stand.py
+1c30126147a651f122cf5a01c31718bda673c53c976beabef68897140887900c lib/queue.mjs
+79d7c2da4703df4a02323d0f450589011cf907ae389c7a6a5d780e0225300e24 lib/recovery-resume.mjs
+488c00f769ec1dd445465b7896027584d88c8410ec80986a4e1650dbf34b9f9c lib/recovery-stages.mjs
+849d1c4be6ac0373b80f4d62145c98a4c53a989a86f19f56101d01b9a0cb7593 test/idle-recovery.test.mjs
+efddccd153bb9fb19b9a30f371f6d6f0143c479b7a09eff65a8a70ec55a4b34d test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: late release receipt from the original assignment stops the entire checkpoint chain
+not ok 1 - late release receipt from the original assignment stops the entire checkpoint chain
+  ---
+  duration_ms: 4504.07603
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:115:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+"    "
+    true !== false
+"    "
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f7ecb923-4309-4b66-b97c-59bb7b9f9c5b/test/idle-recovery.test.mjs:126:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4934.828793
+peak_rss_bytes 237625344 memory_stop False exit 1
