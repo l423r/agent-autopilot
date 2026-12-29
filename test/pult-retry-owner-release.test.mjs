@@ -87,7 +87,7 @@ async function cold(f, dir, key, inspect) {
   } finally { child.kill(); await closed; }
 }
 
-async function guardedPair(t, f, cli, webPid, installed, expected, probe) {
+async function guardedPair(t, f, cli, installed, expected, cycle) {
   const snapshot = f.state();
   const guard = randomUUID();
   updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
@@ -105,20 +105,27 @@ async function guardedPair(t, f, cli, webPid, installed, expected, probe) {
       assert.ok(daemon.exitCode === null && Date.now() - began < 40000, 'dispatcher heartbeat');
       await sleep(50);
     }
-    const web = processIdentity(webPid);
-    assert.equal(livePid(f.path('state/daemon.lock')), daemon.pid);
-    assert.equal(livePid(f.path('state/web/server.pid')), webPid);
-    assert.ok(read('/proc/' + webPid + '/cmdline').split('\0').includes(join(installed, 'web/server.mjs')));
+    const identity = processIdentity(daemon.pid);
+    assert.ok(identity);
     const visible = '/proc/' + daemon.pid + '/root' + join(installed, file);
-    assert.equal(sha(readFileSync(visible)), expected.previousModule);
-    assert.equal(digest(installed), expected.previous);
-    await probe();
-    assert.deepEqual(processIdentity(webPid), web);
-    assert.equal(f.state().policyGuard, guard);
-    assert.deepEqual(f.state().runs, snapshot.runs);
-    assert.deepEqual(f.state().queue, snapshot.queue);
-    t.diagnostic(JSON.stringify({ webPid, dispatcher: daemon.pid, tree: digest(cli), host: digest(installed),
-      dispatcherView: sha(readFileSync(visible)) }));
+    await cycle(async (webPid, probe) => {
+      const web = processIdentity(webPid);
+      assert.equal(livePid(f.path('state/daemon.lock')), daemon.pid);
+      assert.equal(livePid(f.path('state/web/server.pid')), webPid);
+      assert.ok(read('/proc/' + webPid + '/cmdline').split('\0').includes(join(installed, 'web/server.mjs')));
+      assert.equal(sha(readFileSync(visible)), expected.previousModule);
+      assert.equal(digest(installed), expected.previous);
+      await probe();
+      assert.deepEqual(processIdentity(webPid), web);
+      assert.deepEqual(processIdentity(daemon.pid), identity);
+      assert.equal(f.state().policyGuard, guard);
+      assert.deepEqual(f.state().runs, snapshot.runs);
+      assert.deepEqual(f.state().queue, snapshot.queue);
+      const tree = digest(cli);
+      t.diagnostic(JSON.stringify({ webPid, dispatcher: daemon.pid, tree, host: digest(installed),
+        dispatcherView: sha(readFileSync(visible)) }));
+      return tree;
+    });
   } finally {
     daemon.kill();
     await closed;
@@ -172,71 +179,96 @@ test('cold web processes use only the private mount, enforce owner access and re
   const { controlWorkers } = await import(join(dir, 'next', file));
   const queue = f.state().queue;
   const pids = new Set();
-  for (const key of ['previous', 'next', 'next', 'previous']) {
-    await cold(f, dir, key, async pid => {
-      assert.ok(!pids.has(pid));
-      pids.add(pid);
-      const actual = view(pid, installed, dir, m, key);
-      assert.equal(actual.module, key === 'next' ? m.sources[file] : m.previousModule);
-      assert.throws(() => view(pid, installed, dir, m, key === 'next' ? 'previous' : 'next'));
-      assert.equal(sha(readFileSync(join(installed, file))), m.previousModule);
-      assert.equal(digest(installed), original);
-      assert.equal((await fetch(url)).status, 401);
-      const response = await fetch(url, { headers: { authorization } });
-      assert.equal(response.status, 200);
-      assert.equal(sha(Buffer.from(await response.arrayBuffer())), m.trio);
-      t.diagnostic(JSON.stringify({ key, pid, ...actual }));
-      if (key !== 'next') return;
-      await guardedPair(t, f, pids.size === 2 ? installed : join(pair, 'next'), pid, installed, m, async () => {
-        for (const route of ['api/workers', 'api/chats']) {
-          const res = await fetch(url + route, { headers: { authorization } });
-          assert.equal(res.status, 200);
-          assert.ok(await res.json());
-        }
-      });
-      worktree.verify(pair, manifest);
-      let checkpoint;
-      for (const type of ['externalHold', 'unfinished', 'checkpoint', 'resumeOf']) {
-        const cmd = halted(f, type, checkpoint);
-        const before = f.state();
-        if (type === 'checkpoint') checkpoint = before.events.at(-1).runId;
-        assert.equal(await post(cmd), 401);
-        assert.equal(await post(cmd, authorization, 'https://other.invalid'), 403);
-        assert.equal(await post(cmd, guestAuthorization), 403);
-        assert.equal(await post({ ...cmd, type: 'review' }, guestAuthorization), 403);
-        assert.equal(await post({ ...cmd, planId: queue[1] }, authorization), 400);
-        assert.equal(await post({ ...cmd, planId: sha('unknown') }, authorization), 404);
-        assert.equal(await post({ ...cmd, version: cmd.version - 1 }, authorization), 409);
-        assert.throws(() => controlWorkers(cfg, cmd, { phoneId: randomUUID() }), { status: 403 });
-        assert.deepEqual(f.state(), before);
-        assert.equal(await post(cmd, authorization), 200);
-        const after = f.state();
-        assert.equal(after.version, cmd.version + 1);
-        assert.equal(after.plans[cmd.planId].status, 'idle');
-        assert.equal(await post(cmd, authorization), 409);
-        assert.deepEqual(f.state(), after);
-        assert.deepEqual(after.queue, queue);
-        assert.deepEqual(after.runs, before.runs);
-        assert.ok(!existsSync(f.path('calls')));
-      }
-      const ordinary = halted(f, 'ordinary');
-      assert.equal(await post(ordinary, guestAuthorization), 200);
-      for (const type of ['pause', 'resume']) {
-        const before = f.state();
-        assert.equal(await post({ type, planId: queue[1], version: before.version }, guestAuthorization), 200);
-        assert.equal(f.state().plans[queue[1]].paused, type === 'pause');
-        assert.deepEqual(f.state().plans[queue[0]], before.plans[queue[0]]);
-      }
+  const observed = new Map([[original, []], [manifest.next, []]]);
+  async function checkCommands() {
+    let checkpoint;
+    for (const type of ['externalHold', 'unfinished', 'checkpoint', 'resumeOf']) {
+      const cmd = halted(f, type, checkpoint);
+      const before = f.state();
+      if (type === 'checkpoint') checkpoint = before.events.at(-1).runId;
+      assert.equal(await post(cmd), 401);
+      assert.equal(await post(cmd, authorization, 'https://other.invalid'), 403);
+      assert.equal(await post(cmd, guestAuthorization), 403);
+      assert.equal(await post({ ...cmd, type: 'review' }, guestAuthorization), 403);
+      assert.equal(await post({ ...cmd, planId: queue[1] }, authorization), 400);
+      assert.equal(await post({ ...cmd, planId: sha('unknown') }, authorization), 404);
+      assert.equal(await post({ ...cmd, version: cmd.version - 1 }, authorization), 409);
+      assert.throws(() => controlWorkers(cfg, cmd, { phoneId: randomUUID() }), { status: 403 });
+      assert.deepEqual(f.state(), before);
+      assert.equal(await post(cmd, authorization), 200);
+      const after = f.state();
+      assert.equal(after.version, cmd.version + 1);
+      assert.equal(after.plans[cmd.planId].status, 'idle');
+      assert.equal(await post(cmd, authorization), 409);
+      assert.deepEqual(f.state(), after);
+      assert.deepEqual(after.queue, queue);
+      assert.deepEqual(after.runs, before.runs);
       assert.ok(!existsSync(f.path('calls')));
-    });
-    if (pids.size === 1) {
-      f.put('state/web/history.jsonl', 'history\n');
-      assert.equal(backup(dir, cfg, m), digest(join(dir, 'backup')));
     }
+    const ordinary = halted(f, 'ordinary');
+    assert.equal(await post(ordinary, guestAuthorization), 200);
+    for (const type of ['pause', 'resume']) {
+      const before = f.state();
+      assert.equal(await post({ type, planId: queue[1], version: before.version }, guestAuthorization), 200);
+      assert.equal(f.state().plans[queue[1]].paused, type === 'pause');
+      assert.deepEqual(f.state().plans[queue[0]], before.plans[queue[0]]);
+    }
+    assert.ok(!existsSync(f.path('calls')));
+  }
+
+  for (const cli of [installed, join(pair, 'next')]) {
+    const held = halted(f, 'externalHold');
+    await guardedPair(t, f, cli, installed, m, async inspect => {
+      for (const key of ['previous', 'next', 'next', 'previous']) {
+        await cold(f, dir, key, async pid => {
+          assert.ok(!pids.has(pid));
+          pids.add(pid);
+          const actual = view(pid, installed, dir, m, key);
+          assert.equal(actual.module, key === 'next' ? m.sources[file] : m.previousModule);
+          assert.throws(() => view(pid, installed, dir, m, key === 'next' ? 'previous' : 'next'));
+          assert.equal(sha(readFileSync(join(installed, file))), m.previousModule);
+          assert.equal(digest(installed), original);
+          assert.equal((await fetch(url)).status, 401);
+          const response = await fetch(url, { headers: { authorization } });
+          assert.equal(response.status, 200);
+          assert.equal(sha(Buffer.from(await response.arrayBuffer())), m.trio);
+          t.diagnostic(JSON.stringify({ key, pid, ...actual }));
+          const tree = await inspect(pid, async () => {
+            for (const route of ['api/workers', 'api/chats']) {
+              const res = await fetch(url + route, { headers: { authorization } });
+              assert.equal(res.status, 200);
+              assert.ok(await res.json());
+            }
+            if (key === 'next') {
+              const before = f.state();
+              assert.equal(await post({ ...held, version: before.version }, guestAuthorization), 403);
+              assert.deepEqual(f.state(), before);
+            }
+          });
+          observed.get(tree).push(key);
+        });
+        if (pids.size === 1) {
+          f.put('state/web/history.jsonl', 'history\n');
+          assert.equal(backup(dir, cfg, m), digest(join(dir, 'backup')));
+        }
+        verify(dir);
+        worktree.verify(pair, manifest);
+        assert.deepEqual(f.state().queue, queue);
+        assert.equal(read(f.path('state/web/history.jsonl')), 'history\n');
+      }
+    });
+    // Creating the next fixture assignment requires a released dispatcher guard.
+    await cold(f, dir, 'next', async pid => {
+      view(pid, installed, dir, m, 'next');
+      assert.equal(await post({ ...held, version: f.state().version }, authorization), 200);
+      await checkCommands();
+    });
     verify(dir);
     assert.deepEqual(f.state().queue, queue);
     assert.equal(read(f.path('state/web/history.jsonl')), 'history\n');
   }
+  for (const [tree, sequence] of observed)
+    assert.deepEqual(sequence, ['previous', 'next', 'next', 'previous'], tree);
 });
 
 

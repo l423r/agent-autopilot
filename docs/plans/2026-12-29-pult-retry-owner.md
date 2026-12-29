@@ -13,8 +13,8 @@
 
 ### Task 2: Проверить установку, обе пары служб и откат на стенде · model: advanced
 
-- [ ] TZ=UTC node scripts/pult-retry-owner-release.mjs rehearse --isolated — отдельная репетиция обновления, перезапуска, потери ответа и отката с фактическим предшественником, входом Caddy, проверкой unit, чатов и состояния. Повторить с будущим диспетчером. Ожидается неизменный хеш на хосте и правильный модуль в процессе Пульта.
-- [ ] На каждой паре отдельно TZ=UTC node --test --test-name-pattern='^only the owner can retry an external failure (before commit|after archival)$' test/git-stalls.test.mjs — оба выбранных теста 2/2, проверить фактический путь загруженного модуля и запрет гостю без изменения состояния. Отдельно TZ=UTC node --test test/worktree-release.test.mjs test/pult-retry-owner-release.test.mjs — совместимость, откат, недопустимый пакет и повторная передача.
+- [x] TZ=UTC node scripts/pult-retry-owner-release.mjs rehearse --isolated — отдельная репетиция обновления, перезапуска, потери ответа и отката с фактическим предшественником, входом Caddy, проверкой unit, чатов и состояния. Повторить с будущим диспетчером. Ожидается неизменный хеш на хосте и правильный модуль в процессе Пульта.
+- [x] На каждой паре отдельно TZ=UTC node --test --test-name-pattern='^only the owner can retry an external failure (before commit|after archival)$' test/git-stalls.test.mjs — оба выбранных теста 2/2, проверить фактический путь загруженного модуля и запрет гостю без изменения состояния. Отдельно TZ=UTC node --test test/worktree-release.test.mjs test/pult-retry-owner-release.test.mjs — совместимость, откат, недопустимый пакет и повторная передача.
 
 ### Task 3: Независимое ревью и полный прогон версии Пульта · model: advanced
 
