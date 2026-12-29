@@ -163,8 +163,9 @@ for (const workers of [false, true]) {
     const bin = join(root, 'executor');
     writeFileSync(bin, `#!/bin/sh
 set -eu
-echo called >> ../calls
-printf '%s' "$*" > ../prompt
+d=$(dirname "$0")
+echo called >> "$d/calls"
+printf '%s' "$*" > "$d/prompt"
 sed -i '2s/\\[ \\]/[x]/' docs/test.md
 echo 'Review: Сверить сетку' > docs/test.progress.md
 git add docs

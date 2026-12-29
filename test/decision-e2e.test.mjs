@@ -138,10 +138,14 @@ function installExecutor({ put, cfg, path }) {
 const fs = require('node:fs');
 const prompt = fs.readFileSync(0, 'utf8');
 const runId = process.env.AUTOPILOT_RUN_ID;
-fs.appendFileSync('../calls', JSON.stringify({ prompt, runId }) + '\\n');
+fs.appendFileSync(__dirname + '/calls', JSON.stringify({ prompt, runId }) + '\\n');
 const plan = prompt.includes('speed.md') ? 'speed.md' : 'plan.md';
 fs.writeFileSync(plan, fs.readFileSync(plan, 'utf8').replace('[ ]', '[x]'));
-require('node:child_process').execFileSync('git', ['commit', '-qm', 'done', '--', plan]);
+const journal = process.env.AUTOPILOT_TRANSFER_JOURNAL;
+fs.appendFileSync(journal, 'done\\n');
+const git = args => require('node:child_process').execFileSync('git', args);
+git(['add', plan, journal]);
+git(['commit', '-qm', 'done']);
 `);
 }
 

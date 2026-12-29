@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,38 +15,39 @@ const plan = '### Task 1: Notes · model: light\n<!-- workload: light -->\n- [ ]
 
 const executor = `#!/bin/sh
 set -eu
-name=$(basename "$PWD")
-echo "$name" >> ../calls
+d=$(dirname "$0")
+name=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+echo "$name" >> "$d/calls"
 echo "output-$name"
 printf '{"type":"start","step":1,"text":"working-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
-echo "$$ $TMPDIR" > "../started-$name"
-if test -e "../orphan-$name"; then
+echo "$$ $TMPDIR" > "$d/started-$name"
+if test -e "$d/orphan-$name"; then
   sleep 30 &
-  echo "$!" > ../descendant
-  while test -e "../orphan-$name"; do sleep 0.02; done
+  echo "$!" > "$d/descendant"
+  while test -e "$d/orphan-$name"; do sleep 0.02; done
   exit 1
 fi
-while test -e "../hold-$name"; do sleep 0.02; done
-if test -e ../measure; then sleep 0.25; fi
-if test -e "../question-$name"; then
+while test -e "$d/hold-$name"; do sleep 0.02; done
+if test -e "$d/measure"; then sleep 0.25; fi
+if test -e "$d/question-$name"; then
   echo '{"type":"needs-decision","question":"Which file?"}' >> "$AUTOPILOT_STEP_REPORT"
   exit 0
 fi
-if test -e "../solo-$name"; then
+if test -e "$d/solo-$name"; then
   case "$*" in *needs-solo*) echo '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"; exit 0;; esac
 fi
-if test -e "../partial-$name"; then
+if test -e "$d/partial-$name"; then
   echo partial > partial
   git add partial
   git commit -qm partial
   exit 1
 fi
-if test -e "../crash-$name"; then echo partial > partial; kill -KILL "$$"; fi
-if test -e "../dirty-$name"; then echo partial > partial; exit 1; fi
+if test -e "$d/crash-$name"; then echo partial > partial; kill -KILL "$$"; fi
+if test -e "$d/dirty-$name"; then echo partial > partial; exit 1; fi
 sed -i 's/\\[ \\]/[x]/' plan.md
 git commit -qm done -- plan.md
-touch "../committed-$name"
-while test -e "../after-$name"; do sleep 0.02; done
+touch "$d/committed-$name"
+while test -e "$d/after-$name"; do sleep 0.02; done
 printf '{"type":"done","step":1,"text":"done-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
 `;
 
@@ -75,7 +76,7 @@ function fixture(t, names, options = {}, memoryKiB = 9999999, base = tmpdir()) {
   const put = (name, value = '') => writeFileSync(path(name), value, { mode: 0o700 });
   put('config.json', JSON.stringify(cfg));
   put('state/queue.json', JSON.stringify(projects));
-  put('fake', cfg.pushAfterTask ? deliveryExecutor : executor);
+  put('fake', deliveryExecutor);
   mkdirSync(path('bin'));
   put('bin/git', `#!/bin/sh
 if test "$1" = ls-remote && test -e ../unavailable; then exit 128; fi
@@ -225,4 +226,19 @@ export function editedPlans(t, names = ['a']) {
   git(dir, 'commit', '-qam', '6d664d6');
   f.put('fake', deliveryExecutor.replace('commit -qm done', 'commit -qm fc877c5'));
   return { ...f, dir, bare, peer, head: git(dir, 'rev-parse', 'HEAD') };
+}
+
+// Simulate the independent owner outside the executor's read-only mounts.
+export async function ownerDuring(f, edit) {
+  f.put('fake', read(f.path('fake')) + `
+d=$(dirname "$0")
+git rev-parse HEAD > "$d/worker-head"
+touch "$d/worker-waiting"
+while test ! -f "$d/owner-ready"; do sleep 0.01; done
+`);
+  const job = f.start('once');
+  await f.wait(() => existsSync(f.path('worker-waiting')));
+  edit(f.path('a'), read(f.path('worker-head')).trim());
+  f.put('owner-ready');
+  await job.success();
 }

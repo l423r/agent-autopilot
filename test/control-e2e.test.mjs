@@ -234,15 +234,15 @@ const { execFileSync } = require('node:child_process');
 const file = ${JSON.stringify(target.planPath)};
 const journal = ${JSON.stringify(target.progressPath)};
 const prompt = process.argv[3];
-fs.appendFileSync('../prompts', JSON.stringify(prompt) + '\\n');
+fs.appendFileSync(__dirname + '/prompts', JSON.stringify(prompt) + '\\n');
 const parts = fs.readFileSync(file, 'utf8').split(/(?=^### Task )/m);
 const i = parts.findIndex(text => text.includes('- [ ]'));
 parts[i] = parts[i].replaceAll('- [ ]', '- [x]');
 fs.writeFileSync(file, parts.join(''));
 fs.appendFileSync(journal, 'Task ' + i + ' выполнена\\n');
 if (i === parts.length - 1) {
-  const data = JSON.parse(fs.readFileSync('../report.json'));
-  for (const { href } of data.links) fs.copyFileSync('../' + href, href);
+  const data = JSON.parse(fs.readFileSync(__dirname + '/report.json'));
+  for (const { href } of data.links) fs.copyFileSync(__dirname + '/' + href, href);
   data.at = new Date().toISOString();
   fs.appendFileSync(journal, '\\x60\\x60\\x60report-result\\n' + JSON.stringify(data) + '\\n\\x60\\x60\\x60\\n');
   execFileSync('git', ['add', ...data.links.map(link => link.href)]);

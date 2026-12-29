@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { inspectTree, reconcile } from '../lib/worker-git.mjs';
-import { fixture, git, logFixture, plan, read } from './fixtures/parallel.mjs';
+import { fixture, git, ownerDuring, logFixture, plan, read } from './fixtures/parallel.mjs';
 
 const hash = text => createHash('sha256').update(text).digest('hex');
 const file = 'web/chat.mjs';
@@ -16,7 +16,7 @@ assert.equal(answer(), 42);
 // The executor sees only the committed input. A second writer can change
 // the original in parallel. The local bare repository imports only the requested SHA.
 async function runCase(t, { base, owner, task, mixed, capture = false, dependent = false,
-  conflict = false, action = '', before = '', after = '', expired = true, live = owner, setup, largeJournal = false, success = false }) {
+  ownerEdit, conflict = false, action = '', before = '', after = '', expired = true, live = owner, setup, largeJournal = false, success = false }) {
   const f = fixture(t, ['a'], { pushAfterTask: true });
   const dir = f.path('a');
   mkdirSync(f.path('a/web'));
@@ -62,14 +62,15 @@ ${action}
 git commit -qm done
 ${after}
 `);
-  await f.start('once').success();
+  if (ownerEdit) await ownerDuring(f, ownerEdit);
+  else await f.start('once').success();
   const state = f.state();
   const [run] = Object.values(state.runs);
   assert.equal(run.revision, revision);
   if (run.reports.ownerV1[0].text || !setup) assert.equal(run.reports.ownerV1[0].text, hash(owner));
   assert.notEqual(read(f.path('cwd')).trim(), dir);
   const result = await reconcile(f.cfg, run, false, run.result);
-  const blocked = conflict || capture || dependent || (!!action || !!before || !!after || !!setup) && !success;
+  const blocked = ownerEdit || conflict || capture || dependent || (!!action || !!before || !!after || !!setup) && !success;
   assert.equal(git(origin, 'rev-parse', 'main'), blocked ? revision : run.commit);
   assert.equal(read(f.path('a/' + file)), blocked ? live : mixed);
   if (blocked) {
@@ -257,7 +258,7 @@ export function answer() {
 
 test('removing the local line leaves a clean checkout but loses the initial bytes', async t => {
   const c = separate();
-  const r = await runCase(t, { ...c, live: c.base, before: 'git -C "$d/a" restore web/chat.mjs' });
+  const r = await runCase(t, { ...c, live: c.base, ownerEdit: dir => git(dir, 'restore', file) });
   assert.equal(git(r.dir, 'status', '--porcelain'), '');
   blocked(r);
 });
@@ -366,7 +367,7 @@ for (const [label, action] of Object.entries({
 
 test('owner edits the same file while the clean check is running', async t => {
   const c = separate();
-  blocked(await runCase(t, { ...c, live: c.owner + '// changed\n', before: 'echo "// changed" >> "$d/a/web/chat.mjs"' }));
+  blocked(await runCase(t, { ...c, live: c.owner + '// changed\n', ownerEdit: dir => writeFileSync(dir + '/' + file, '// changed\n', { flag: 'a' }) }));
 });
 
 test('foreign staged version of the destination survives unchanged', async t => {

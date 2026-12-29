@@ -135,14 +135,15 @@ for (const stage of ['before', 'after', 'sending']) {
     const [r] = f.runs();
     assert.ok(r.finishedAt);
     assert.equal(active((r.pushProcess ?? r.process).pid), false);
-    assert.equal(existsSync(r.tmpDir), false);
+    assert.ok(existsSync(r.tmpDir) && existsSync(r.reports.checkout));
     assert.equal(read(f.path('calls')), 'a\n');
+    assert.equal(f.state().blocks[r.planId], r.runId);
+    assert.equal(f.state().plans[r.planId].status, 'halted');
+    const head = git(f.path('a'), 'rev-parse', 'HEAD');
+    assert.equal(head, stage === 'sending' ? r.commit : r.revision);
     if (stage === 'after') {
-      assert.equal(f.state().plans[r.planId].status, 'done');
-      assert.equal(r.commit, git(f.path('a'), 'rev-parse', 'HEAD'));
-    } else {
-      assert.equal(f.state().blocks[r.planId], r.runId);
-      assert.match(f.state().plans[r.planId].reason, /сверк/);
+      assert.equal(git(r.reports.checkout, 'rev-parse', 'HEAD^'), r.revision);
+      assert.match(read(join(r.reports.checkout, 'plan.md')), /\[x\]/);
     }
     if (stage === 'sending') assert.equal(read(f.path('sent')), 'a\n');
   });
@@ -159,7 +160,7 @@ test('SIGTERM drains both groups and leaves neither task eligible for blind retr
   for (const r of f.runs()) {
     assert.equal(f.state().blocks[r.planId], r.runId);
     assert.equal(active(r.process.pid), false);
-    assert.equal(existsSync(r.tmpDir), false);
+    assert.ok(existsSync(r.tmpDir) && existsSync(r.reports.checkout));
   }
   await f.start('once').success();
   assert.equal(f.runs().length, 2);
@@ -382,10 +383,7 @@ test('a failed task leaving a partial commit requires review even with clean sta
   assert.equal(f.state().blocks[r.planId], r.runId);
 });
 
-// A detached task must also record its journal entry. The common clean
-// repository fixture only commits plan.md.
-const isolatedExecutor = executor.replace('git commit -qm done -- plan.md',
-  'echo done >> progress.md; git add progress.md plan.md; git commit -qm done');
+const isolatedExecutor = deliveryExecutor;
 
 test('existing unrelated local edits are preserved on successful completion', async t => {
   const f = fixture(t, ['a']);
@@ -625,7 +623,8 @@ test('exhausted quota holds the queue, return to one preserves commits, blocks a
   await f.start().success();
   assert.equal(f.state().workerCount, 1);
   assert.equal(f.state().blocks[b], block);
-  assert.equal(read(f.path('b/partial')), 'partial\n');
+  assert.equal(existsSync(f.path('b/partial')), false);
+  assert.equal(read(join(f.state().runs[block].reports.checkout, 'partial')), 'partial\n');
   assert.equal(git(f.path('a'), 'rev-parse', 'HEAD'), commit);
   assert.match(read(f.path('a/plan.md')), /\[x\]/);
   assert.equal(f.state().plans[c].status, 'done');
@@ -667,7 +666,7 @@ function approve(f, name, file) {
 test('limited assignment prompt bounds checks and yields before heavy work without penalty', async t => {
   const f = fixture(t, ['a']);
   approve(f, 'a', 'src/main.mjs');
-  f.put('fake', executor.replace('echo "$name"', 'printf "%s" "$*" > ../prompt; echo "$name"'));
+  f.put('fake', executor.replace('echo "$name"', 'printf "%s" "$*" > "$d/prompt"; echo "$name"'));
   f.put('solo-a');
   await f.start('once').success();
   assert.match(read(f.path('prompt')), /node --check src\/main.mjs/);
@@ -725,7 +724,7 @@ function panelFixture(t, names = ['panel'], options) {
   const base = g('rev-parse', 'HEAD');
   const scratch = f.path('evidence');
   mkdirSync(scratch);
-  f.put('fake', deliveryExecutor.replace('name=$(basename "$PWD")', `if test -f web/server.mjs; then
+  f.put('fake', deliveryExecutor.replace('d=$(dirname "$0")', `if test -f web/server.mjs; then
   evidence=${scratch}
   pwd > "$evidence/cwd"
   printf '%s\\n' "$HOME" "\${XDG_DATA_HOME-}" "$AUTOPILOT_CONFIG" "\${PORT-}" "\${WEB_PORT-}" "\${INHERITED_TEST_ONLY-}" > "$evidence/env"
@@ -747,7 +746,7 @@ function panelFixture(t, names = ['panel'], options) {
   while test -e "$evidence/after"; do sleep 0.02; done
   exit 0
 fi
-name=$(basename "$PWD")`));
+d=$(dirname "$0")`));
   return { ...f, root, g, base, cwd: () => read(join(scratch, 'cwd')).trim(),
     hold: () => f.put('evidence/hold'), releasePanel: () => rmSync(join(scratch, 'hold')),
     started: () => existsSync(join(scratch, 'started')) };
@@ -904,15 +903,13 @@ for (const stage of ['before', 'after', 'sending']) {
     const [r] = f.runs();
     assert.equal(r.result, 'interrupted');
     assert.equal(f.g('show', ':other'), 'staged');
-    if (stage === 'after') {
-      assert.equal(f.state().plans[r.planId].status, 'done');
-      assert.equal(f.g('rev-parse', 'HEAD'), r.commit);
-      assert.equal(existsSync(f.cwd()), false);
-    } else {
-      assert.equal(f.state().blocks[r.planId], r.runId);
-      assert.equal(read(join(f.cwd(), 'web/server.mjs')), 'changed\n');
-    }
-    if (stage === 'before') assert.equal(f.g('rev-parse', 'HEAD'), f.base);
+    if (stage === 'before') {
+      assert.ok(r.checkpoint);
+      assert.equal(f.state().plans[r.planId].resumeOf, r.runId);
+    } else assert.equal(f.state().blocks[r.planId], r.runId);
+    assert.equal(read(join(f.cwd(), 'web/server.mjs')), 'changed\n');
+    assert.equal(f.g('rev-parse', 'HEAD'), stage === 'sending' ? r.commit : f.base);
+    if (stage === 'after') assert.equal(git(f.cwd(), 'rev-parse', 'HEAD^'), f.base);
     if (stage === 'sending') assert.equal(read(f.path('sent')), 'panel\n');
   });
 }

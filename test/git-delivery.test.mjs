@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { workerSummary, workersView } from '../lib/now.mjs';
 import { updateWorkerState } from '../lib/worker-state.mjs';
 import { workerCommand } from '../lib/queue.mjs';
 import { intakeCommand, drainIntakes } from '../lib/plan-intake.mjs';
-import { editedPlans, fixture, git, read } from './fixtures/parallel.mjs';
+import { editedPlans, fixture, ownerDuring, git, read } from './fixtures/parallel.mjs';
 
 // Never invoke a real push. Only the local bare repository can import the
 // requested object, and the worker has to observe the branch independently.
@@ -81,8 +81,7 @@ for (const mode of ['lost', 'retry']) test('confirm the actual branch after ' + 
 
 test('exit zero and a local tracking ref are insufficient to confirm receipt', async t => {
   const f = setup(t, 'empty');
-  f.put('fake', read(f.path('fake')) + '\ngit update-ref refs/remotes/origin/main HEAD\n');
-  await f.start('once').success();
+  await ownerDuring(f, (root, sha) => git(root, 'update-ref', 'refs/remotes/origin/main', sha));
   const [run] = f.runs();
   assert.equal(f.head(), f.base);
   assert.equal(f.state().blocks[run.planId], run.runId);
@@ -224,14 +223,14 @@ for (const [mode, code, pattern, count] of [
 ]) test('one actionable blocker in status, journal and notification: ' + mode, async t => {
   const f = setup(t, mode);
   if (mode === 'behind') advance(f);
-  if (mode === 'upstream') f.put('fake', read(f.path('fake')) + '\ngit remote set-url --push origin ../other.git\n');
   if (mode === 'conflict') f.put('fake', read(f.path('fake')) + '\necho owner > local\n');
   if (mode === 'dependency') {
     f.cfg.projects[0].gitDependencies = ['local.mjs'];
     f.put('a/local.mjs', 'private-token');
   }
   captureNotices(f);
-  await f.start('once').success();
+  if (mode === 'upstream') await ownerDuring(f, root => git(root, 'remote', 'set-url', '--push', 'origin', '../other.git'));
+  else await f.start('once').success();
   await f.start('once').success();
   const s = f.state();
   const [run] = f.runs();
@@ -261,6 +260,9 @@ test('legacy pending with checked boxes has no permission to send or replay', as
     const run = s.runs[saved.runId];
     delete run.delivery;
     delete run.reports.destination;
+    delete run.reports.checkout;
+    delete run.reports.isolation;
+    delete run.reports.proof;
     delete run.commit;
   });
   await f.start('once').success();
@@ -300,9 +302,8 @@ test('new blocker survives a crash after finalization and is announced only once
 
 test('history graft cannot hide an unknown parent from delivery checks', async t => {
   const f = setup(t, 'ok');
-  f.put('fake', read(f.path('fake')).replace('sed -i', 'git commit --allow-empty -qm unknown\nsed -i')
-    + '\necho "$(git rev-parse HEAD) $(git rev-parse HEAD~2)" > .git/info/grafts\n');
-  await f.start('once').success();
+  f.put('fake', read(f.path('fake')).replace('sed -i', 'git commit --allow-empty -qm unknown\nsed -i'));
+  await ownerDuring(f, (root, sha) => writeFileSync(root + '/.git/info/grafts', sha + ' ' + f.base + '\n'));
   assert.equal(f.attempts().length, 0);
   assert.equal(f.head(), f.base);
   assert.equal(f.runs()[0].blocker, 'conflict');
@@ -415,7 +416,8 @@ test('review: a shared task cannot deliver an ignored submodule', async t => {
 git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),module"
 git commit -qm done`));
   await f.start('once').success();
-  assert.match(git(f.dir, 'ls-tree', 'HEAD', 'module'), /^160000 /);
+  assert.match(git(f.runs()[0].reports.checkout, 'ls-tree', 'HEAD', 'module'), /^160000 /);
+  assert.equal(git(f.dir, 'ls-tree', 'HEAD', 'module'), '');
   assert.equal(f.attempts().length, 0);
   assert.equal(f.head(), f.base);
   assert.equal(f.runs()[0].blocker, 'conflict');

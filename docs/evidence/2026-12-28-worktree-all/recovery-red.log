@@ -1,0 +1,254 @@
+2026-12-29T02:27:10+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/progress-$name.spec --test-name-pattern=^(SIGKILL (before|after|sending) commit: reconcile once, never replay a task or transfer|SIGTERM drains both groups and leaves neither task eligible for blind retry|recover both commits after dispatcher SIGKILL, then select one slot without replay|panel recovery: crash (before|after|sending) commit or transfer, no second assignment|exhausted quota holds the queue, return to one preserves commits, blocks and pending work|recovery stops an owned descendant when the group leader has already exited|a stale identity cannot kill an unrelated PID or clean another temporary directory)$ test/parallel-runner.test.mjs test/parallel-development.test.mjs
+ M lib/dispatcher.mjs
+ M lib/runner.mjs
+ M lib/worker-panel.mjs
+ M test/fixtures/parallel.mjs
+ M test/parallel-development.test.mjs
+ M test/parallel-runner.test.mjs
+ M test/recovery-resume.test.mjs
+?? test/worktree-all.test.mjs
+56df7bc2e2505cbb2a098600f48e76f8419535445befec3d250ba1ed02d260f2  lib/dispatcher.mjs
+4a5013cef9bfc6c4d1e355ee26b57249ba83691e60fbd2e215bfb201f227d895  lib/runner.mjs
+7322f8b4ccc36d95b38103acc451634edb3bee615d07f057ced33c7f6fbb2a8d  lib/worker-panel.mjs
+addec537b002f0729da66d4fce09e901c81b6aac4b3f82425b4b5b329bb208ff  test/fixtures/parallel.mjs
+427947f7caffc636595a2302c239b733ff183dc50ef48ce6fe64180befc81075  test/parallel-development.test.mjs
+dede47e4e16683e5ac0c79e6956b76773a3a1c71ed8096cca094eb909b24c697  test/parallel-runner.test.mjs
+ba6146fe11f6b3de19bff686b66aca8d27d14c24b910424e4ac0bc0f9512ff19  test/recovery-resume.test.mjs
+3c7a922269bb2ef693bce0403ab08fad0db585d3454852ad19ba938886a93cf4  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: recover both commits after dispatcher SIGKILL, then select one slot without replay
+not ok 1 - recover both commits after dispatcher SIGKILL, then select one slot without replay
+  ---
+  duration_ms: 3321.922734
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-development.test.mjs:160:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(r.finishedAt && !existsSync(r.tmpDir))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-development.test.mjs:179:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: SIGKILL before commit: reconcile once, never replay a task or transfer
+not ok 2 - SIGKILL before commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 2130.257419
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:121:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'fd3b7993-1a00-4309-a2d8-556decca7812'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'fd3b7993-1a00-4309-a2d8-556decca7812'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:144:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: SIGKILL after commit: reconcile once, never replay a task or transfer
+not ok 3 - SIGKILL after commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 2144.175707
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:121:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:138:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: SIGKILL sending commit: reconcile once, never replay a task or transfer
+not ok 4 - SIGKILL sending commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 3288.532022
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:121:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:138:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: SIGTERM drains both groups and leaves neither task eligible for blind retry
+not ok 5 - SIGTERM drains both groups and leaves neither task eligible for blind retry
+  ---
+  duration_ms: 1713.265858
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:151:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '81c24f7c-e1b3-4f88-bb42-7fd1d97e6811'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '81c24f7c-e1b3-4f88-bb42-7fd1d97e6811'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:160:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a stale identity cannot kill an unrelated PID or clean another temporary directory
+ok 6 - a stale identity cannot kill an unrelated PID or clean another temporary directory
+  ---
+  duration_ms: 1431.906462
+  type: 'test'
+  ...
+# Subtest: recovery stops an owned descendant when the group leader has already exited
+not ok 7 - recovery stops an owned descendant when the group leader has already exited
+  ---
+  duration_ms: 1602.189077
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:500:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '85ed9d63-27f1-4515-9099-837ab3c209ef'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '85ed9d63-27f1-4515-9099-837ab3c209ef'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:515:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+not ok 8 - exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+  ---
+  duration_ms: 63139.17866
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:602:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(block)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:618:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: panel recovery: crash before commit or transfer, no second assignment
+not ok 9 - panel recovery: crash before commit or transfer, no second assignment
+  ---
+  duration_ms: 2326.812759
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:888:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '78afdb3a-7627-4f8e-836a-6b4b4627ba2d'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '78afdb3a-7627-4f8e-836a-6b4b4627ba2d'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:909:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: panel recovery: crash after commit or transfer, no second assignment
+not ok 10 - panel recovery: crash after commit or transfer, no second assignment
+  ---
+  duration_ms: 2317.423556
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:888:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'halted' !== 'done'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'done'
+  actual: 'halted'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:905:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: panel recovery: crash sending commit or transfer, no second assignment
+ok 11 - panel recovery: crash sending commit or transfer, no second assignment
+  ---
+  duration_ms: 3494.833698
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 2
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84028.520365
+exit=1

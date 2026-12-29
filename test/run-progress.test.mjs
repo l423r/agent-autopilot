@@ -10,7 +10,7 @@ import { runIteration } from '../lib/runner.mjs';
 import { trackSteps } from '../lib/step-progress.mjs';
 import { overview } from '../lib/overview.mjs';
 import { workerContext } from '../lib/commands.mjs';
-import { executor, fixture, git, plan, read } from './fixtures/parallel.mjs';
+import { deliveryExecutor as executor, fixture, git, plan, read } from './fixtures/parallel.mjs';
 
 const sample = `
   import { describe, it } from 'node:test';
@@ -40,19 +40,19 @@ function projects(t) {
     export AUTOPILOT_TEST_KIND=targeted AUTOPILOT_TEST_PUBLIC_NAMES='["public error"]'
     check() {
       "${process.execPath}" --test --test-reporter=tap --test-reporter-destination=stdout \\
-        --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="../$2.spec" \\
-        "../$1.mjs" > "../$2.tap" || test $? = 1
-      touch "../ready-$2"
+        --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$d/$2.spec" \\
+        "$d/$1.mjs" > "$d/$2.tap" || test $? = 1
+      touch "$d/ready-$2"
     }
-    while test -e ../hold-before; do sleep 0.02; done
+    while test -e "$d/hold-before"; do sleep 0.02; done
     if test -n "\${AUTOPILOT_TEST_PROGRESS_REPORTER:-}"; then
       check "$name" "$name"
       if test "$name" = a; then
-        while test -e ../hold-repeat; do sleep 0.02; done
+        while test -e "$d/hold-repeat"; do sleep 0.02; done
         check b retry
       fi
     else
-      touch "../missing-$name"
+      touch "$d/missing-$name"
     fi
   `));
   return f;
@@ -232,7 +232,7 @@ test('dispatcher restart retains a partial Node run and ignores a torn step repo
     printf '%s\\n' '{"type":"start","step":1,"text":"Проверяю поля"}' >> "$AUTOPILOT_STEP_REPORT"
     printf '%s' '{"type":"done","step":1,"text":"Проверено"}' >> "$AUTOPILOT_STEP_REPORT"
     export AUTOPILOT_TEST_KIND=full
-    exec "${process.execPath}" --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" ../slow.mjs > ../output
+    exec "${process.execPath}" --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" "$(dirname "$0")/slow.mjs" > "$(dirname "$0")/output"
   `);
   const daemon = f.start('once');
   const current = () => workerContext(f.cfg, f.state()).active[0]?.runProgress;
@@ -253,11 +253,31 @@ test('dispatcher restart retains a partial Node run and ignores a torn step repo
   assert.equal(final.tests.stale, true);
   assert.equal(final.tests.completed, 1);
   assert.equal(final.tests.total, undefined);
-  assert.equal(existsSync(saved.tmpDir), false);
+  assert.equal(existsSync(saved.tmpDir), true);
+  assert.equal(existsSync(saved.reports.checkout), true);
 });
 
 test('one burst of reports saves the latest step once, including the final drain', async t => {
   const f = fixture(t, ['a']);
+  // The two durable Git receipts are independent of step reporting.
+  f.put('host.mjs', read(f.path('host.mjs')) + `
+    const rename = fs.renameSync;
+    const seen = new Set();
+    fs.renameSync = (src, dest) => {
+      rename(src, dest);
+      if (!dest.endsWith('/workers/state.json')) return;
+      const state = JSON.parse(read(dest));
+      const event = state.events.at(-1);
+      if (event.type !== 'updated') return;
+      const run = state.runs[event.runId];
+      for (const field of ['isolation', 'proof']) {
+        if (!run?.reports[field] || seen.has(field)) continue;
+        seen.add(field);
+        fs.appendFileSync('receipts', field + '\\n');
+      }
+    };
+    syncBuiltinESMExports();
+  `);
   const starts = Array.from({ length: 20 }, (_, i) =>
     JSON.stringify({ type: 'start', step: 1, text: 'Проверяю поле ' + i }));
   f.put('fake', executor.replace('echo "output-$name"',
@@ -269,5 +289,7 @@ test('one burst of reports saves the latest step once, including the final drain
   assert.equal(run.taskProgress.recentResults.at(-1).text, 'done-a');
   // One process registration, a possible live poll, and the final drain.
   const updates = state.events.filter(e => e.runId === run.runId && e.type === 'updated');
-  assert.ok(updates.length <= 3, 'too many worker state writes: ' + updates.length);
+  const receipts = read(f.path('receipts')).trim().split('\n');
+  assert.deepEqual(receipts, ['isolation', 'proof']);
+  assert.ok(updates.length - receipts.length <= 3, 'too many worker state writes: ' + updates.length);
 });

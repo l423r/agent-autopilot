@@ -1,0 +1,85 @@
+2026-12-29T02:28:07+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/progress-$name.spec --test-name-pattern=^(lost dispatcher after opening the transport never sends a second time|dispatcher refuses a substituted checkout even with matching detached commit and pointer)$ test/worktree-all.test.mjs
+ M lib/dispatcher.mjs
+ M lib/runner.mjs
+ M lib/worker-panel.mjs
+ M test/fixtures/parallel.mjs
+ M test/parallel-development.test.mjs
+ M test/parallel-runner.test.mjs
+ M test/recovery-resume.test.mjs
+?? test/worktree-all.test.mjs
+56df7bc2e2505cbb2a098600f48e76f8419535445befec3d250ba1ed02d260f2  lib/dispatcher.mjs
+4a5013cef9bfc6c4d1e355ee26b57249ba83691e60fbd2e215bfb201f227d895  lib/runner.mjs
+7322f8b4ccc36d95b38103acc451634edb3bee615d07f057ced33c7f6fbb2a8d  lib/worker-panel.mjs
+addec537b002f0729da66d4fce09e901c81b6aac4b3f82425b4b5b329bb208ff  test/fixtures/parallel.mjs
+427947f7caffc636595a2302c239b733ff183dc50ef48ce6fe64180befc81075  test/parallel-development.test.mjs
+dede47e4e16683e5ac0c79e6956b76773a3a1c71ed8096cca094eb909b24c697  test/parallel-runner.test.mjs
+ba6146fe11f6b3de19bff686b66aca8d27d14c24b910424e4ac0bc0f9512ff19  test/recovery-resume.test.mjs
+00e2b5357468a04fe976b32fc19e6d739b0307c267ccf1001a39e063d5a6ca94  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: lost dispatcher after opening the transport never sends a second time
+not ok 1 - lost dispatcher after opening the transport never sends a second time
+  ---
+  duration_ms: 4435.129031
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/worktree-all.test.mjs:194:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'a\na\n' !== 'a\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    a
+    
+  actual: |-
+    a
+    a
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/worktree-all.test.mjs:208:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: dispatcher refuses a substituted checkout even with matching detached commit and pointer
+not ok 2 - dispatcher refuses a substituted checkout even with matching detached commit and pointer
+  ---
+  duration_ms: 1872.673192
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/worktree-all.test.mjs:215:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'a33c139dfbb58c5cc18a50bd6447b94985d2906b'
+    - 'e1f37f73e93a8e77a80023a88729bb3751124015'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'e1f37f73e93a8e77a80023a88729bb3751124015'
+  actual: 'a33c139dfbb58c5cc18a50bd6447b94985d2906b'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/worktree-all.test.mjs:226:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6571.58217
+exit=1

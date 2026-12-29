@@ -1,0 +1,143 @@
+2026-12-29T02:29:42+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/progress-$name.spec --test-name-pattern=^(SIGKILL (before|after|sending) commit: reconcile once, never replay a task or transfer|SIGTERM drains both groups and leaves neither task eligible for blind retry|recover both commits after dispatcher SIGKILL, then select one slot without replay|panel recovery: crash (before|after|sending) commit or transfer, no second assignment|exhausted quota holds the queue, return to one preserves commits, blocks and pending work|recovery stops an owned descendant when the group leader has already exited|a stale identity cannot kill an unrelated PID or clean another temporary directory)$ test/parallel-runner.test.mjs test/parallel-development.test.mjs
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/recovery-resume.mjs
+ M lib/runner.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-state.mjs
+ M test/fixtures/parallel.mjs
+ M test/parallel-development.test.mjs
+ M test/parallel-runner.test.mjs
+ M test/recovery-resume.test.mjs
+?? test/worktree-all.test.mjs
+e73da34a55812d8ce3461894429a57ed328494cc8207a071e93c43a00fb8f5ba  lib/dispatcher.mjs
+5cf8bd03fddf030e8efdc515538b2e236093c0869f405eaf6b49ba9fc05b2be0  lib/git-delivery.mjs
+539c38a230d9f9acabbf42b75daa5d70b55017158cc4f33866f7713edfa5f38f  lib/recovery-resume.mjs
+4a5013cef9bfc6c4d1e355ee26b57249ba83691e60fbd2e215bfb201f227d895  lib/runner.mjs
+61a455a5fd64f3eacb6cfbc288717076e16db0d32f0e4282ab93b1dcca8e8bdf  lib/worker-panel.mjs
+3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e  lib/worker-state.mjs
+addec537b002f0729da66d4fce09e901c81b6aac4b3f82425b4b5b329bb208ff  test/fixtures/parallel.mjs
+b4a9e26f06bc7177b1d766e14381abe622293dfe03f97e8b80588c2f5bff77ff  test/parallel-development.test.mjs
+23fea8f38cc597273fc8b4f64013db61b3ed513d9ca0f223f0cf0e608b4385b0  test/parallel-runner.test.mjs
+ba6146fe11f6b3de19bff686b66aca8d27d14c24b910424e4ac0bc0f9512ff19  test/recovery-resume.test.mjs
+00e2b5357468a04fe976b32fc19e6d739b0307c267ccf1001a39e063d5a6ca94  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: recover both commits after dispatcher SIGKILL, then select one slot without replay
+ok 1 - recover both commits after dispatcher SIGKILL, then select one slot without replay
+  ---
+  duration_ms: 3123.363541
+  type: 'test'
+  ...
+# Subtest: SIGKILL before commit: reconcile once, never replay a task or transfer
+ok 2 - SIGKILL before commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 2104.022857
+  type: 'test'
+  ...
+# Subtest: SIGKILL after commit: reconcile once, never replay a task or transfer
+ok 3 - SIGKILL after commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 2041.238709
+  type: 'test'
+  ...
+# Subtest: SIGKILL sending commit: reconcile once, never replay a task or transfer
+ok 4 - SIGKILL sending commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 3448.752678
+  type: 'test'
+  ...
+# Subtest: SIGTERM drains both groups and leaves neither task eligible for blind retry
+ok 5 - SIGTERM drains both groups and leaves neither task eligible for blind retry
+  ---
+  duration_ms: 2617.901363
+  type: 'test'
+  ...
+# Subtest: a stale identity cannot kill an unrelated PID or clean another temporary directory
+ok 6 - a stale identity cannot kill an unrelated PID or clean another temporary directory
+  ---
+  duration_ms: 1511.722614
+  type: 'test'
+  ...
+# Subtest: recovery stops an owned descendant when the group leader has already exited
+ok 7 - recovery stops an owned descendant when the group leader has already exited
+  ---
+  duration_ms: 1573.629002
+  type: 'test'
+  ...
+# Subtest: exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+ok 8 - exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+  ---
+  duration_ms: 4939.800275
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash before commit or transfer, no second assignment
+not ok 9 - panel recovery: crash before commit or transfer, no second assignment
+  ---
+  duration_ms: 304.801299
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:890:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot access 'r' before initialization"
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:894:17)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  ...
+# Subtest: panel recovery: crash after commit or transfer, no second assignment
+not ok 10 - panel recovery: crash after commit or transfer, no second assignment
+  ---
+  duration_ms: 189.327188
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:890:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot access 'r' before initialization"
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:896:42)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: panel recovery: crash sending commit or transfer, no second assignment
+not ok 11 - panel recovery: crash sending commit or transfer, no second assignment
+  ---
+  duration_ms: 183.87094
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:890:3'
+  failureType: 'testCodeFailure'
+  error: "Cannot access 'r' before initialization"
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:896:42)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 8
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19390.980431
+exit=1

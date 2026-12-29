@@ -1,0 +1,660 @@
+2026-12-29T02:53:12+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/progress-$name.spec test/git-isolation.test.mjs test/git-stalls.test.mjs test/git-delivery.test.mjs
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/recovery-resume.mjs
+ M lib/runner.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-state.mjs
+ M test/control-e2e.test.mjs
+ M test/decision-e2e.test.mjs
+ M test/fixtures/parallel.mjs
+ M test/git-delivery.test.mjs
+ M test/git-isolation.test.mjs
+ M test/memory-import.test.mjs
+ M test/parallel-development.test.mjs
+ M test/parallel-runner.test.mjs
+ M test/recovery-resume.test.mjs
+ M test/run-chat-e2e.test.mjs
+ M test/run-progress.test.mjs
+ M test/system-curator-e2e.test.mjs
+?? test/worktree-all.test.mjs
+222ab53955b9ca701e4cede3c02a4d3fa07b2cceec265738757a24b7ef77b91a  README.md
+14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d  lib/dispatcher.mjs
+5cf8bd03fddf030e8efdc515538b2e236093c0869f405eaf6b49ba9fc05b2be0  lib/git-delivery.mjs
+bca5b1f66b8d5fd244ce52d06f8ac8fdab8a7c4d5dd0708b2fc71780658add3f  lib/queue.mjs
+539c38a230d9f9acabbf42b75daa5d70b55017158cc4f33866f7713edfa5f38f  lib/recovery-resume.mjs
+4a5013cef9bfc6c4d1e355ee26b57249ba83691e60fbd2e215bfb201f227d895  lib/runner.mjs
+decdc47e2e561bf47e150130ce6499d66792571b77af739064da5023cab08095  lib/worker-panel.mjs
+3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e  lib/worker-state.mjs
+1967a7863b6624c88e72aff44a49a82a51d5de6d7f56f15487779a6a8003cb03  test/control-e2e.test.mjs
+1415a8c0cb36237652cb08365018ddec01224792e30ce8086bb400692fd4c4b9  test/decision-e2e.test.mjs
+a5a134bc8918504853925c03e9b94f8d793fad2f34276969f1a08a85f7dfcc5f  test/fixtures/parallel.mjs
+0addadb587c3b542cb947bd559410a22f2179189635f863fe914bfba7d58f4e3  test/git-delivery.test.mjs
+00fcaa291de9d730ade1035ca522f3435c453cae01671c1d7ea72c5e96c980b4  test/git-isolation.test.mjs
+0bd9da28f79eeec32158556ae7e1ebf2236d648daf4044f615263d56fae022e9  test/memory-import.test.mjs
+b4a9e26f06bc7177b1d766e14381abe622293dfe03f97e8b80588c2f5bff77ff  test/parallel-development.test.mjs
+052ddbd2e551c495a666a961f942da76f3af78c1bc31136b9934d2a666d8310d  test/parallel-runner.test.mjs
+854fb4364ba3648514ab592a2b32a801d41b1562e6beb6f9b14cf9a737a96a3a  test/recovery-resume.test.mjs
+dcf182498a2f1dfeddc3675f3a75207988c9e5ae5e1eb03312d593abe41014ac  test/run-chat-e2e.test.mjs
+13e9d526ea7ccef3a84e7cdc536a51c69986886c0a3fa4b889dc0026ec088015  test/run-progress.test.mjs
+da10a1a187167b0d57fd1d6fbfef5db7db65160d46d4f5f15dfa42962dcbe60f  test/system-curator-e2e.test.mjs
+6c2f9bb1520d9dd6f109241398b3cc89ff52cbba3dced59dcb065aab243c2007  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: confirm the actual branch after lost
+ok 1 - confirm the actual branch after lost
+  ---
+  duration_ms: 3869.000392
+  type: 'test'
+  ...
+# Subtest: confirm the actual branch after retry
+ok 2 - confirm the actual branch after retry
+  ---
+  duration_ms: 5263.904196
+  type: 'test'
+  ...
+# Subtest: exit zero and a local tracking ref are insufficient to confirm receipt
+ok 3 - exit zero and a local tracking ref are insufficient to confirm receipt
+  ---
+  duration_ms: 3470.588927
+  type: 'test'
+  ...
+# Subtest: do not send a local commit outside the verified chain
+ok 4 - do not send a local commit outside the verified chain
+  ---
+  duration_ms: 1177.447552
+  type: 'test'
+  ...
+# Subtest: restart at verified never replays the release
+ok 5 - restart at verified never replays the release
+  ---
+  duration_ms: 4839.609727
+  type: 'test'
+  ...
+# Subtest: restart at ready never replays the release
+ok 6 - restart at ready never replays the release
+  ---
+  duration_ms: 4998.696676
+  type: 'test'
+  ...
+# Subtest: restart at sending never replays the release
+ok 7 - restart at sending never replays the release
+  ---
+  duration_ms: 6068.286206
+  type: 'test'
+  ...
+# Subtest: restart at checking never replays the release
+ok 8 - restart at checking never replays the release
+  ---
+  duration_ms: 5085.094003
+  type: 'test'
+  ...
+# Subtest: restart at retry never replays the release
+ok 9 - restart at retry never replays the release
+  ---
+  duration_ms: 6014.063344
+  type: 'test'
+  ...
+# Subtest: restart at confirmed never replays the release
+ok 10 - restart at confirmed never replays the release
+  ---
+  duration_ms: 4640.945229
+  type: 'test'
+  ...
+# Subtest: restart at blocked never replays the release
+ok 11 - restart at blocked never replays the release
+  ---
+  duration_ms: 4266.328305
+  type: 'test'
+  ...
+# Subtest: restart after acceptance confirms a descendant on the server without a second transfer
+ok 12 - restart after acceptance confirms a descendant on the server without a second transfer
+  ---
+  duration_ms: 4487.522887
+  type: 'test'
+  ...
+# Subtest: two verified plan intake receipts bridge the remote base and assigned revision
+ok 13 - two verified plan intake receipts bridge the remote base and assigned revision
+  ---
+  duration_ms: 5247.029167
+  type: 'test'
+  ...
+# Subtest: delivery retry budget is durable and never consumes a task attempt
+ok 14 - delivery retry budget is durable and never consumes a task attempt
+  ---
+  duration_ms: 5769.022863
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: network
+ok 15 - one actionable blocker in status, journal and notification: network
+  ---
+  duration_ms: 2703.863793
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: unknown
+ok 16 - one actionable blocker in status, journal and notification: unknown
+  ---
+  duration_ms: 4148.360895
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: reject
+ok 17 - one actionable blocker in status, journal and notification: reject
+  ---
+  duration_ms: 4000.467757
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: behind
+ok 18 - one actionable blocker in status, journal and notification: behind
+  ---
+  duration_ms: 1547.923608
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: upstream
+ok 19 - one actionable blocker in status, journal and notification: upstream
+  ---
+  duration_ms: 2908.01922
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: conflict
+ok 20 - one actionable blocker in status, journal and notification: conflict
+  ---
+  duration_ms: 1964.824983
+  type: 'test'
+  ...
+# Subtest: one actionable blocker in status, journal and notification: dependency
+ok 21 - one actionable blocker in status, journal and notification: dependency
+  ---
+  duration_ms: 1674.645076
+  type: 'test'
+  ...
+# Subtest: legacy pending with checked boxes has no permission to send or replay
+ok 22 - legacy pending with checked boxes has no permission to send or replay
+  ---
+  duration_ms: 3227.56378
+  type: 'test'
+  ...
+# Subtest: disabled transfer and changed endpoint after restart cannot grant a retry
+ok 23 - disabled transfer and changed endpoint after restart cannot grant a retry
+  ---
+  duration_ms: 8225.013674
+  type: 'test'
+  ...
+# Subtest: new blocker survives a crash after finalization and is announced only once
+ok 24 - new blocker survives a crash after finalization and is announced only once
+  ---
+  duration_ms: 3546.356612
+  type: 'test'
+  ...
+# Subtest: history graft cannot hide an unknown parent from delivery checks
+ok 25 - history graft cannot hide an unknown parent from delivery checks
+  ---
+  duration_ms: 1992.3413
+  type: 'test'
+  ...
+# Subtest: registration revoked before the transfer, unrelated project still finishes
+ok 26 - registration revoked before the transfer, unrelated project still finishes
+  ---
+  duration_ms: 5543.642813
+  type: 'test'
+  ...
+# Subtest: a concurrent remote advance invalidates the previously authorized retry
+ok 27 - a concurrent remote advance invalidates the previously authorized retry
+  ---
+  duration_ms: 3837.182333
+  type: 'test'
+  ...
+# Subtest: no delivery probes or retries when automatic transfer is off
+ok 28 - no delivery probes or retries when automatic transfer is off
+  ---
+  duration_ms: 2114.497425
+  type: 'test'
+  ...
+# Subtest: confirmed transfer cannot complete a task reopened before finalization
+ok 29 - confirmed transfer cannot complete a task reopened before finalization
+  ---
+  duration_ms: 3237.822338
+  type: 'test'
+  ...
+# Subtest: a late state report cannot replace evidence or bypass the retry delay
+ok 30 - a late state report cannot replace evidence or bypass the retry delay
+  ---
+  duration_ms: 2733.62841
+  type: 'test'
+  ...
+# Subtest: a changed upstream fetch URL also invalidates a pinned push URL
+ok 31 - a changed upstream fetch URL also invalidates a pinned push URL
+  ---
+  duration_ms: 2761.698072
+  type: 'test'
+  ...
+# Subtest: a transfer cannot proceed after a parallel edit at the last upstream check
+ok 32 - a transfer cannot proceed after a parallel edit at the last upstream check
+  ---
+  duration_ms: 2314.308835
+  type: 'test'
+  ...
+# Subtest: review: hidden index edits during the upstream check stop a shared transfer
+ok 33 - review: hidden index edits during the upstream check stop a shared transfer
+  ---
+  duration_ms: 2374.106063
+  type: 'test'
+  ...
+# Subtest: review: a shared task cannot deliver an ignored submodule
+ok 34 - review: a shared task cannot deliver an ignored submodule
+  ---
+  duration_ms: 1364.857612
+  type: 'test'
+  ...
+# Subtest: 33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin
+ok 35 - 33bafb1 → 6d664d6 → fc877c5 waits for the two edited plans to reach origin
+  ---
+  duration_ms: 3996.91953
+  type: 'test'
+  ...
+# Subtest: delivery preflight behind
+ok 36 - delivery preflight behind
+  ---
+  duration_ms: 973.756209
+  type: 'test'
+  ...
+# Subtest: delivery preflight split
+ok 37 - delivery preflight split
+  ---
+  duration_ms: 927.17297
+  type: 'test'
+  ...
+# Subtest: delivery preflight changed
+ok 38 - delivery preflight changed
+  ---
+  duration_ms: 831.269056
+  type: 'test'
+  ...
+# Subtest: delivery preflight transient
+ok 39 - delivery preflight transient
+  ---
+  duration_ms: 4191.856582
+  type: 'test'
+  ...
+# Subtest: delivery preflight network
+ok 40 - delivery preflight network
+  ---
+  duration_ms: 1927.938188
+  type: 'test'
+  ...
+# Subtest: remote race after preflight leaves a completed task for review without replay
+ok 41 - remote race after preflight leaves a completed task for review without replay
+  ---
+  duration_ms: 3317.087614
+  type: 'test'
+  ...
+# Subtest: first confirmation survives restart and later movement of the accepted branch
+ok 42 - first confirmation survives restart and later movement of the accepted branch
+  ---
+  duration_ms: 3551.94311
+  type: 'test'
+  ...
+# Subtest: remote integration after delivery requires the live target and does not change local refs
+ok 43 - remote integration after delivery requires the live target and does not change local refs
+  ---
+  duration_ms: 4274.505801
+  type: 'test'
+  ...
+# Subtest: a blocked integration probe does not delay an independent assignment
+ok 44 - a blocked integration probe does not delay an independent assignment
+  ---
+  duration_ms: 6399.332276
+  type: 'test'
+  ...
+# Subtest: chat-steer Task 6: seven disjoint hunks, shared brace = true
+ok 45 - chat-steer Task 6: seven disjoint hunks, shared brace = true
+  ---
+  duration_ms: 4882.041519
+  type: 'test'
+  ...
+# Subtest: chat-steer Task 6: seven disjoint hunks, shared brace = false
+ok 46 - chat-steer Task 6: seven disjoint hunks, shared brace = false
+  ---
+  duration_ms: 4309.083421
+  type: 'test'
+  ...
+# Subtest: chat-steer Task 6: competing edits of the same return statement
+ok 47 - chat-steer Task 6: competing edits of the same return statement
+  ---
+  duration_ms: 2338.200718
+  type: 'test'
+  ...
+# Subtest: shifted launcher next to a shared env result needs evidence of the original comment removal
+ok 48 - shifted launcher next to a shared env result needs evidence of the original comment removal
+  ---
+  duration_ms: 4363.798006
+  type: 'test'
+  ...
+# Subtest: several insertions break exact three-line context but round-trip in both directions
+ok 49 - several insertions break exact three-line context but round-trip in both directions
+  ---
+  duration_ms: 4414.781449
+  type: 'test'
+  ...
+# Subtest: removing the local line leaves a clean checkout but loses the initial bytes
+ok 50 - removing the local line leaves a clean checkout but loses the initial bytes
+  ---
+  duration_ms: 2081.332599
+  type: 'test'
+  ...
+# Subtest: intermediate capture and undo pollute history even with an exact final tree
+ok 51 - intermediate capture and undo pollute history even with an exact final tree
+  ---
+  duration_ms: 2524.028378
+  type: 'test'
+  ...
+# Subtest: mixed-only success fails the clean test before integration
+ok 52 - mixed-only success fails the clean test before integration
+  ---
+  duration_ms: 2054.59046
+  type: 'test'
+  ...
+# Subtest: exact ranges distinguish repeated text from competing substitutions
+ok 53 - exact ranges distinguish repeated text from competing substitutions
+  ---
+  duration_ms: 176.022489
+  type: 'test'
+  ...
+# Subtest: private checkout before execution, missing dependency = false
+ok 54 - private checkout before execution, missing dependency = false
+  ---
+  duration_ms: 1513.991367
+  type: 'test'
+  ...
+# Subtest: private checkout before execution, missing dependency = true
+ok 55 - private checkout before execution, missing dependency = true
+  ---
+  duration_ms: 1168.294395
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after missing journal entry
+ok 56 - no transfer or overwrite after missing journal entry
+  ---
+  duration_ms: 2125.240459
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after journal rewrite
+ok 57 - no transfer or overwrite after journal rewrite
+  ---
+  duration_ms: 2063.010255
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after plan rewrite
+ok 58 - no transfer or overwrite after plan rewrite
+  ---
+  duration_ms: 1818.345744
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after journal capture and reversal
+ok 59 - no transfer or overwrite after journal capture and reversal
+  ---
+  duration_ms: 1879.046003
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after mode
+ok 60 - no transfer or overwrite after mode
+  ---
+  duration_ms: 2036.882586
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after binary
+ok 61 - no transfer or overwrite after binary
+  ---
+  duration_ms: 2415.33694
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after link
+ok 62 - no transfer or overwrite after link
+  ---
+  duration_ms: 2007.080014
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after rename
+ok 63 - no transfer or overwrite after rename
+  ---
+  duration_ms: 1936.664073
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after submodule
+ok 64 - no transfer or overwrite after submodule
+  ---
+  duration_ms: 1756.051988
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after foreign history
+ok 65 - no transfer or overwrite after foreign history
+  ---
+  duration_ms: 1906.249642
+  type: 'test'
+  ...
+# Subtest: no transfer or overwrite after uncommitted work
+ok 66 - no transfer or overwrite after uncommitted work
+  ---
+  duration_ms: 1988.220321
+  type: 'test'
+  ...
+# Subtest: owner edits the same file while the clean check is running
+ok 67 - owner edits the same file while the clean check is running
+  ---
+  duration_ms: 2001.712627
+  type: 'test'
+  ...
+# Subtest: foreign staged version of the destination survives unchanged
+ok 68 - foreign staged version of the destination survives unchanged
+  ---
+  duration_ms: 2062.353231
+  type: 'test'
+  ...
+# Subtest: the shim receives only the verified commit, mismatching proofs fail closed
+ok 69 - the shim receives only the verified commit, mismatching proofs fail closed
+  ---
+  duration_ms: 4891.675329
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at before ref keeps both versions
+ok 70 - transfer interruption or edit at before ref keeps both versions
+  ---
+  duration_ms: 2938.380853
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at after ref keeps both versions
+ok 71 - transfer interruption or edit at after ref keeps both versions
+  ---
+  duration_ms: 2583.532055
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at mode before send keeps both versions
+ok 72 - transfer interruption or edit at mode before send keeps both versions
+  ---
+  duration_ms: 2769.758446
+  type: 'test'
+  ...
+# Subtest: transfer interruption or edit at index at gate keeps both versions
+ok 73 - transfer interruption or edit at index at gate keeps both versions
+  ---
+  duration_ms: 3447.031236
+  type: 'test'
+  ...
+# Subtest: failed clean check after commit cannot authorize integration
+ok 74 - failed clean check after commit cannot authorize integration
+  ---
+  duration_ms: 1859.202293
+  type: 'test'
+  ...
+# Subtest: missing local import of a declared test is identified before expensive execution
+ok 75 - missing local import of a declared test is identified before expensive execution
+  ---
+  duration_ms: 1169.98659
+  type: 'test'
+  ...
+# Subtest: known chat dependency is checked in the committed tree before startup
+ok 76 - known chat dependency is checked in the committed tree before startup
+  ---
+  duration_ms: 1342.243732
+  type: 'test'
+  ...
+# Subtest: no local bytes enter Git objects through a successful transfer
+ok 77 - no local bytes enter Git objects through a successful transfer
+  ---
+  duration_ms: 3797.735443
+  type: 'test'
+  ...
+# Subtest: private index must contain exactly the expected entries and flags
+ok 78 - private index must contain exactly the expected entries and flags
+  ---
+  duration_ms: 2244.126301
+  type: 'test'
+  ...
+# Subtest: review: no shared execution with unreadable Git status
+ok 79 - review: no shared execution with unreadable Git status
+  ---
+  duration_ms: 810.579105
+  type: 'test'
+  ...
+# Subtest: review: no shared execution with index changed after reservation
+ok 80 - review: no shared execution with index changed after reservation
+  ---
+  duration_ms: 843.3139
+  type: 'test'
+  ...
+# Subtest: review: revoked project cannot integrate the private commit
+ok 81 - review: revoked project cannot integrate the private commit
+  ---
+  duration_ms: 1611.932534
+  type: 'test'
+  ...
+# Subtest: review: swapping a parent at link time cannot redirect a transfer
+ok 82 - review: swapping a parent at link time cannot redirect a transfer
+  ---
+  duration_ms: 1798.413756
+  type: 'test'
+  ...
+# Subtest: review: repository diff settings cannot hide an intermediate gitlink
+ok 83 - review: repository diff settings cannot hide an intermediate gitlink
+  ---
+  duration_ms: 1600.687974
+  type: 'test'
+  ...
+# Subtest: new PNG and large append-only journal survive isolated delivery
+ok 84 - new PNG and large append-only journal survive isolated delivery
+  ---
+  duration_ms: 4230.48723
+  type: 'test'
+  ...
+# Subtest: af08ace → 96f33f3 reports a forbidden log, not an owner edit
+ok 85 - af08ace → 96f33f3 reports a forbidden log, not an owner edit
+  ---
+  duration_ms: 1724.041213
+  type: 'test'
+  ...
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=true
+ok 86 - 1400ad1 error keeps the journal private across restart, dirty=true
+  ---
+  duration_ms: 6276.760921
+  type: 'test'
+  ...
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=false
+ok 87 - 1400ad1 error keeps the journal private across restart, dirty=false
+  ---
+  duration_ms: 5837.23959
+  type: 'test'
+  ...
+# Subtest: external failure before the journal commit requires explicit retry
+ok 88 - external failure before the journal commit requires explicit retry
+  ---
+  duration_ms: 5917.209268
+  type: 'test'
+  ...
+# Subtest: zero exit with only a journal commit never reports success
+ok 89 - zero exit with only a journal commit never reports success
+  ---
+  duration_ms: 5851.660644
+  type: 'test'
+  ...
+# Subtest: two projects preserve the failed external run through restart and manual Git recovery
+ok 90 - two projects preserve the failed external run through restart and manual Git recovery
+  ---
+  duration_ms: 15354.714493
+  type: 'test'
+  ...
+# a: 2b43f2f0f599040b4f3bb0f5e98bf1a1b4f174df -> 4b91eea6ab8cb4697a90a7f7036beaa14227af9b -> owner e370fff4e3a2cefc63cc7c6860515d8c7f28beeb -> 6c3ea39fd943942cba8e9ea053102f70c53d8c22, private: 058821e54855078e464199fdd1afb155f68ec24d
+# b: 0727e53364305bed771b9262356e65831a31a229 -> 0c6069926eb82674e656affc6f36905bc2470be2, runs=5, external=1, deliveries=3, blocked attempts=0
+# Subtest: d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+ok 91 - d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+  ---
+  duration_ms: 6006.148158
+  type: 'test'
+  ...
+# Subtest: dispatcher dies before private journal publication
+ok 92 - dispatcher dies before private journal publication
+  ---
+  duration_ms: 6458.001676
+  type: 'test'
+  ...
+# Subtest: dispatcher dies after private journal publication
+ok 93 - dispatcher dies after private journal publication
+  ---
+  duration_ms: 6630.904889
+  type: 'test'
+  ...
+# Subtest: only the owner can retry an external failure before commit
+ok 94 - only the owner can retry an external failure before commit
+  ---
+  duration_ms: 9873.375621
+  type: 'test'
+  ...
+# Subtest: only the owner can retry an external failure after archival
+ok 95 - only the owner can retry an external failure after archival
+  ---
+  duration_ms: 9927.665098
+  type: 'test'
+  ...
+# Subtest: a replaced temporary directory cannot hide an outstanding release on restart
+ok 96 - a replaced temporary directory cannot hide an outstanding release on restart
+  ---
+  duration_ms: 2844.436048
+  type: 'test'
+  ...
+# Subtest: a different private receipt cannot replace the original or release the hold
+ok 97 - a different private receipt cannot replace the original or release the hold
+  ---
+  duration_ms: 2997.640919
+  type: 'test'
+  ...
+# Subtest: restart before exit classification keeps the journal and marks the run interrupted
+ok 98 - restart before exit classification keeps the journal and marks the run interrupted
+  ---
+  duration_ms: 4863.924137
+  type: 'test'
+  ...
+# Subtest: release marker remains status-only even with a durable journal
+ok 99 - release marker remains status-only even with a durable journal
+  ---
+  duration_ms: 2348.302798
+  type: 'test'
+  ...
+# Subtest: rewriting the journal in an intermediate commit retains the checkout for review
+ok 100 - rewriting the journal in an intermediate commit retains the checkout for review
+  ---
+  duration_ms: 1288.619868
+  type: 'test'
+  ...
+1..100
+# tests 100
+# suites 0
+# pass 100
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 158375.853085
+exit=0

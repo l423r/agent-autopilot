@@ -1,0 +1,793 @@
+2026-12-29T02:49:05+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/progress-$name.spec test/worktree-all.test.mjs test/parallel-runner.test.mjs test/parallel-development.test.mjs
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/queue.mjs
+ M lib/recovery-resume.mjs
+ M lib/runner.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-state.mjs
+ M test/control-e2e.test.mjs
+ M test/decision-e2e.test.mjs
+ M test/fixtures/parallel.mjs
+ M test/git-delivery.test.mjs
+ M test/git-isolation.test.mjs
+ M test/memory-import.test.mjs
+ M test/parallel-development.test.mjs
+ M test/parallel-runner.test.mjs
+ M test/recovery-resume.test.mjs
+ M test/run-chat-e2e.test.mjs
+ M test/run-progress.test.mjs
+ M test/system-curator-e2e.test.mjs
+?? test/worktree-all.test.mjs
+222ab53955b9ca701e4cede3c02a4d3fa07b2cceec265738757a24b7ef77b91a  README.md
+14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d  lib/dispatcher.mjs
+5cf8bd03fddf030e8efdc515538b2e236093c0869f405eaf6b49ba9fc05b2be0  lib/git-delivery.mjs
+bca5b1f66b8d5fd244ce52d06f8ac8fdab8a7c4d5dd0708b2fc71780658add3f  lib/queue.mjs
+539c38a230d9f9acabbf42b75daa5d70b55017158cc4f33866f7713edfa5f38f  lib/recovery-resume.mjs
+4a5013cef9bfc6c4d1e355ee26b57249ba83691e60fbd2e215bfb201f227d895  lib/runner.mjs
+decdc47e2e561bf47e150130ce6499d66792571b77af739064da5023cab08095  lib/worker-panel.mjs
+3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e  lib/worker-state.mjs
+1967a7863b6624c88e72aff44a49a82a51d5de6d7f56f15487779a6a8003cb03  test/control-e2e.test.mjs
+1415a8c0cb36237652cb08365018ddec01224792e30ce8086bb400692fd4c4b9  test/decision-e2e.test.mjs
+a5a134bc8918504853925c03e9b94f8d793fad2f34276969f1a08a85f7dfcc5f  test/fixtures/parallel.mjs
+0addadb587c3b542cb947bd559410a22f2179189635f863fe914bfba7d58f4e3  test/git-delivery.test.mjs
+00fcaa291de9d730ade1035ca522f3435c453cae01671c1d7ea72c5e96c980b4  test/git-isolation.test.mjs
+0bd9da28f79eeec32158556ae7e1ebf2236d648daf4044f615263d56fae022e9  test/memory-import.test.mjs
+b4a9e26f06bc7177b1d766e14381abe622293dfe03f97e8b80588c2f5bff77ff  test/parallel-development.test.mjs
+052ddbd2e551c495a666a961f942da76f3af78c1bc31136b9934d2a666d8310d  test/parallel-runner.test.mjs
+854fb4364ba3648514ab592a2b32a801d41b1562e6beb6f9b14cf9a737a96a3a  test/recovery-resume.test.mjs
+dcf182498a2f1dfeddc3675f3a75207988c9e5ae5e1eb03312d593abe41014ac  test/run-chat-e2e.test.mjs
+13e9d526ea7ccef3a84e7cdc536a51c69986886c0a3fa4b889dc0026ec088015  test/run-progress.test.mjs
+da10a1a187167b0d57fd1d6fbfef5db7db65160d46d4f5f15dfa42962dcbe60f  test/system-curator-e2e.test.mjs
+6c2f9bb1520d9dd6f109241398b3cc89ff52cbba3dced59dcb065aab243c2007  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: use the ratio of median wall times, count only the common interval
+ok 1 - use the ratio of median wall times, count only the common interval
+  ---
+  duration_ms: 3.212918
+  type: 'test'
+  ...
+# Subtest: one failed check leaves its task open and preserves its successful neighbour
+ok 2 - one failed check leaves its task open and preserves its successful neighbour
+  ---
+  duration_ms: 3598.545543
+  type: 'test'
+  ...
+# Subtest: recheck the second assignment when free memory drops from 3072 to 3071 MiB
+ok 3 - recheck the second assignment when free memory drops from 3072 to 3071 MiB
+  ---
+  duration_ms: 5816.571754
+  type: 'test'
+  ...
+# Subtest: recover both commits after dispatcher SIGKILL, then select one slot without replay
+ok 4 - recover both commits after dispatcher SIGKILL, then select one slot without replay
+  ---
+  duration_ms: 3888.975092
+  type: 'test'
+  ...
+# Subtest: a shared resource serializes two otherwise eligible developments
+ok 5 - a shared resource serializes two otherwise eligible developments
+  ---
+  duration_ms: 6067.969384
+  type: 'test'
+  ...
+# Subtest: two repositories: simulated 4 GiB, queue a,b
+ok 6 - two repositories: simulated 4 GiB, queue a,b
+  ---
+  duration_ms: 37336.405367
+  type: 'test'
+  ...
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":1,"count":1,"reason":"full","elapsedMs":5643,"cpuMs":4570,"peakKiB":199860,"hostAvailableMiB":7231.48828125,"swapInPages":0,"swapOutPages":0,"runIds":["e495a10b-4831-40f4-9976-c6ad6464e72e","e5fe661d-5874-46c1-9b8b-7b70bd274248"],"intervals":[[1798512566514,1798512568544],[1798512568845,1798512571196]],"work":[[1798512566912,1798512567726],[1798512569254,1798512570328]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":1,"count":2,"reason":"development-memory","elapsedMs":6023,"cpuMs":4730,"peakKiB":200844,"hostAvailableMiB":7130.99609375,"swapInPages":0,"swapOutPages":0,"runIds":["c3bde952-d200-4e8c-a5d2-6dd825645f62","6900ebc7-615c-4394-8131-c702026fe0ad"],"intervals":[[1798512572407,1798512574821],[1798512575071,1798512577569]],"work":[[1798512572858,1798512573844],[1798512575441,1798512576318]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":2,"count":2,"reason":"development-memory","elapsedMs":5441,"cpuMs":4550,"peakKiB":199808,"hostAvailableMiB":7168.2109375,"swapInPages":0,"swapOutPages":0,"runIds":["434e7f1b-d5fc-4d46-870d-0f6f376fe662","8275d53c-1b89-4c6e-beb3-fde45f19f589"],"intervals":[[1798512578784,1798512580955],[1798512581266,1798512583418]],"work":[[1798512579222,1798512580063],[1798512581641,1798512582603]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":2,"count":1,"reason":"full","elapsedMs":6306,"cpuMs":4620,"peakKiB":196808,"hostAvailableMiB":7206.140625,"swapInPages":0,"swapOutPages":0,"runIds":["810f387d-c571-4762-a23c-f9567ac3ca8e","496b0f7f-fa4b-4ffd-8e5d-b33c9e964603"],"intervals":[[1798512584628,1798512587022],[1798512587291,1798512590054]],"work":[[1798512585073,1798512586218],[1798512587841,1798512588951]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":3,"count":1,"reason":"full","elapsedMs":5841,"cpuMs":4690,"peakKiB":200212,"hostAvailableMiB":7259.73046875,"swapInPages":0,"swapOutPages":0,"runIds":["093ed8b1-9fc2-4fa1-a4f1-d7676fc84d69","51c48216-3b69-47fa-bba0-084194129818"],"intervals":[[1798512591163,1798512593390],[1798512593678,1798512596021]],"work":[[1798512591557,1798512592337],[1798512594073,1798512594942]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","round":3,"count":2,"reason":"development-memory","elapsedMs":6073,"cpuMs":5170,"peakKiB":198924,"hostAvailableMiB":7375.375,"swapInPages":0,"swapOutPages":0,"runIds":["ec64344f-5887-4398-9123-e59dda3ada89","e38eb95d-53f0-42eb-ab92-35d2f1e29fda"],"intervals":[[1798512597277,1798512599793],[1798512600218,1798512602509]],"work":[[1798512597735,1798512598754],[1798512600688,1798512601576]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ab","serialMs":5841,"twoSlotsMs":6023,"speedup":0.9697825004150755}
+# Subtest: two repositories: simulated 4 GiB, queue b,a
+ok 7 - two repositories: simulated 4 GiB, queue b,a
+  ---
+  duration_ms: 34458.043338
+  type: 'test'
+  ...
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":1,"count":1,"reason":"full","elapsedMs":5472,"cpuMs":4390,"peakKiB":195420,"hostAvailableMiB":7440.703125,"swapInPages":0,"swapOutPages":0,"runIds":["d42cb519-4632-4b0b-a560-f46bb65f6dbc","1fb274aa-7849-48ae-a8bf-4fcb5b3d4f2a"],"intervals":[[1798512603927,1798512606030],[1798512606419,1798512608417]],"work":[[1798512604329,1798512605201],[1798512606781,1798512607426]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":1,"count":2,"reason":"development-memory","elapsedMs":5397,"cpuMs":4880,"peakKiB":209588,"hostAvailableMiB":7463.66796875,"swapInPages":0,"swapOutPages":0,"runIds":["9cee1430-ee37-4c5d-a58f-0011cdd1ff4a","13e52bd0-1b71-409f-a4f2-63c8123a46fa"],"intervals":[[1798512609539,1798512611985],[1798512612240,1798512614267]],"work":[[1798512610030,1798512611117],[1798512612594,1798512613476]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":2,"count":2,"reason":"development-memory","elapsedMs":5961,"cpuMs":4960,"peakKiB":198864,"hostAvailableMiB":7424.234375,"swapInPages":0,"swapOutPages":0,"runIds":["b7bdcca4-47f8-4f00-a450-faf061ef874d","ac6a49e3-5ac1-4346-b420-b6ca80e679e6"],"intervals":[[1798512615222,1798512617675],[1798512617907,1798512620373]],"work":[[1798512615601,1798512616851],[1798512618292,1798512619460]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":2,"count":1,"reason":"full","elapsedMs":5313,"cpuMs":4500,"peakKiB":198772,"hostAvailableMiB":7180.80859375,"swapInPages":0,"swapOutPages":0,"runIds":["c1599ace-31af-4114-ab97-e65baca48aa1","32e447e2-b830-41ff-83b8-7c1eccb3b98b"],"intervals":[[1798512621546,1798512623503],[1798512623761,1798512625939]],"work":[[1798512621949,1798512622754],[1798512624082,1798512625016]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":3,"count":1,"reason":"full","elapsedMs":5107,"cpuMs":4600,"peakKiB":197488,"hostAvailableMiB":7227.99609375,"swapInPages":0,"swapOutPages":0,"runIds":["bdcccece-de18-459c-a631-046218658c0f","29ad0904-1b0d-4158-9724-facca4436fad"],"intervals":[[1798512627191,1798512629304],[1798512629579,1798512631525]],"work":[[1798512627710,1798512628518],[1798512629956,1798512630801]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","round":3,"count":2,"reason":"development-memory","elapsedMs":5227,"cpuMs":4960,"peakKiB":213884,"hostAvailableMiB":7640.3984375,"swapInPages":0,"swapOutPages":0,"runIds":["c9bca87b-effa-424d-abf4-af1694b0f505","dc983f81-a4cc-41bd-a809-b821c8e6928c"],"intervals":[[1798512632564,1798512634722],[1798512634963,1798512637040]],"work":[[1798512632936,1798512633836],[1798512635341,1798512636267]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":4,"memoryMiB":2560,"order":"ba","serialMs":5313,"twoSlotsMs":5397,"speedup":0.9844357976653697}
+# Subtest: two repositories: simulated 8 GiB, queue a,b
+ok 8 - two repositories: simulated 8 GiB, queue a,b
+  ---
+  duration_ms: 28564.827159
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":1,"reason":"full","elapsedMs":5228,"cpuMs":4600,"peakKiB":198724,"hostAvailableMiB":7542.15234375,"swapInPages":0,"swapOutPages":0,"runIds":["022f18c2-49f1-47d5-9b73-04e0ec6e5f80","595c0bae-21ab-49a9-b22c-3561a72e534c"],"intervals":[[1798512638226,1798512640148],[1798512640457,1798512642679]],"work":[[1798512638677,1798512639425],[1798512640921,1798512641794]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":1,"count":2,"reason":null,"elapsedMs":3796,"cpuMs":4680,"peakKiB":303260,"hostAvailableMiB":7553.8671875,"swapInPages":0,"swapOutPages":0,"runIds":["9245f231-fe3e-4bba-b867-de10838dd882","cc1228bd-3489-47a4-8ff2-ee408cc3f63c"],"intervals":[[1798512643694,1798512646347],[1798512644178,1798512646751]],"work":[[1798512644127,1798512644951],[1798512644538,1798512645388]],"overlapMs":2169,"workMs":413,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":2,"reason":null,"elapsedMs":3968,"cpuMs":4610,"peakKiB":304584,"hostAvailableMiB":7571.8984375,"swapInPages":0,"swapOutPages":0,"runIds":["ab0c66b8-fe73-41da-8684-fedcc90b3cfd","1a86048b-7668-4715-9da5-710f6d7a372a"],"intervals":[[1798512647977,1798512650538],[1798512648356,1798512650948]],"work":[[1798512648321,1798512649107],[1798512648734,1798512649745]],"overlapMs":2182,"workMs":373,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":2,"count":1,"reason":"full","elapsedMs":4929,"cpuMs":4650,"peakKiB":198212,"hostAvailableMiB":7783.7109375,"swapInPages":0,"swapOutPages":0,"runIds":["d3240944-5140-49e2-96f1-f600e211e5b4","d58e9ddc-e31f-4de9-ba15-9b7520d4a294"],"intervals":[[1798512651982,1798512653909],[1798512654206,1798512656218]],"work":[[1798512652342,1798512653143],[1798512654543,1798512655430]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":1,"reason":"full","elapsedMs":5188,"cpuMs":4730,"peakKiB":196608,"hostAvailableMiB":7717.35546875,"swapInPages":0,"swapOutPages":0,"runIds":["399cf42e-b21b-445d-a13d-c43c9f7f490a","607a4009-52b3-4f80-8b29-ff1f87fee8a8"],"intervals":[[1798512657143,1798512659120],[1798512659384,1798512661637]],"work":[[1798512657491,1798512658338],[1798512659749,1798512660799]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","round":3,"count":2,"reason":null,"elapsedMs":3714,"cpuMs":4730,"peakKiB":303760,"hostAvailableMiB":7726.25390625,"swapInPages":0,"swapOutPages":0,"runIds":["7a6868be-8e90-4e54-bc88-83363558e8a8","29a0f3b7-7f4b-472c-9210-eee7e10123f7"],"intervals":[[1798512662636,1798512665211],[1798512663030,1798512665591]],"work":[[1798512663000,1798512663941],[1798512663485,1798512664414]],"overlapMs":2181,"workMs":456,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ab","serialMs":5188,"twoSlotsMs":3796,"speedup":1.3667017913593256}
+# Subtest: two repositories: simulated 8 GiB, queue b,a
+ok 9 - two repositories: simulated 8 GiB, queue b,a
+  ---
+  duration_ms: 29077.217194
+  type: 'test'
+  ...
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":1,"reason":"full","elapsedMs":4886,"cpuMs":4670,"peakKiB":199040,"hostAvailableMiB":7721.32421875,"swapInPages":0,"swapOutPages":0,"runIds":["48cf7bdc-10fb-43e1-98d6-f618124378cd","cb0bfdce-3bef-44b0-b116-7bcbe298ce3e"],"intervals":[[1798512666778,1798512668805],[1798512669084,1798512670929]],"work":[[1798512667139,1798512668017],[1798512669400,1798512670217]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":1,"count":2,"reason":null,"elapsedMs":3784,"cpuMs":4720,"peakKiB":304012,"hostAvailableMiB":7699.16015625,"swapInPages":0,"swapOutPages":0,"runIds":["b828e959-5c9b-4ed4-8ef8-0d8110ca37d6","609aaaaa-cb79-4157-a922-cfba62efccf3"],"intervals":[[1798512672118,1798512674556],[1798512672531,1798512674982]],"work":[[1798512672477,1798512673275],[1798512672853,1798512673748]],"overlapMs":2025,"workMs":422,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":2,"reason":null,"elapsedMs":4027,"cpuMs":4950,"peakKiB":303060,"hostAvailableMiB":7736.984375,"swapInPages":0,"swapOutPages":0,"runIds":["c2255ff6-63fe-4e7b-8509-1ef0773dc9d9","108a0b24-3a1e-484c-8ca9-7d3ef4912da6"],"intervals":[[1798512675949,1798512678766],[1798512676380,1798512679190]],"work":[[1798512676346,1798512677355],[1798512676785,1798512677778]],"overlapMs":2386,"workMs":570,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":2,"count":1,"reason":"full","elapsedMs":5322,"cpuMs":4650,"peakKiB":198624,"hostAvailableMiB":7774.36328125,"swapInPages":0,"swapOutPages":0,"runIds":["7d827409-41ab-4759-8442-c91fa4d604d2","01075b8a-e6dc-49fb-ba59-b0b23dd543a9"],"intervals":[[1798512680485,1798512682897],[1798512683240,1798512685056]],"work":[[1798512680888,1798512681910],[1798512683557,1798512684319]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":1,"reason":"full","elapsedMs":4993,"cpuMs":4450,"peakKiB":198244,"hostAvailableMiB":7756.60546875,"swapInPages":0,"swapOutPages":0,"runIds":["94164bea-d2bc-4cab-b070-9b24dc3c8b59","01336520-b8eb-4097-9936-41dc99b1daf3"],"intervals":[[1798512686173,1798512688235],[1798512688467,1798512690348]],"work":[[1798512686505,1798512687297],[1798512688787,1798512689674]],"overlapMs":0,"workMs":0,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","round":3,"count":2,"reason":null,"elapsedMs":4087,"cpuMs":4760,"peakKiB":303132,"hostAvailableMiB":7694.93359375,"swapInPages":0,"swapOutPages":0,"runIds":["ba6ffc31-c868-40c1-b0ce-bc42c905defa","94edb1af-62f2-486c-b5cb-4b1e1338410b"],"intervals":[[1798512691435,1798512694256],[1798512691895,1798512694704]],"work":[[1798512691830,1798512692696],[1798512692325,1798512693297]],"overlapMs":2361,"workMs":371,"errors":0}
+# {"ramGiB":8,"memoryMiB":6656,"order":"ba","serialMs":4993,"twoSlotsMs":4027,"speedup":1.2398808045691583}
+# Subtest: once after import records one assignment, its Git revision, process, progress and result
+ok 10 - once after import records one assignment, its Git revision, process, progress and result
+  ---
+  duration_ms: 2131.025411
+  type: 'test'
+  ...
+# Subtest: two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+ok 11 - two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+  ---
+  duration_ms: 6588.383943
+  type: 'test'
+  ...
+# Subtest: one timeout preserves its later neighbour, output and TMPDIR
+ok 12 - one timeout preserves its later neighbour, output and TMPDIR
+  ---
+  duration_ms: 4828.560558
+  type: 'test'
+  ...
+# Subtest: SIGKILL before commit: reconcile once, never replay a task or transfer
+ok 13 - SIGKILL before commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 2679.746188
+  type: 'test'
+  ...
+# Subtest: SIGKILL after commit: reconcile once, never replay a task or transfer
+ok 14 - SIGKILL after commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 3217.463599
+  type: 'test'
+  ...
+# Subtest: SIGKILL sending commit: reconcile once, never replay a task or transfer
+ok 15 - SIGKILL sending commit: reconcile once, never replay a task or transfer
+  ---
+  duration_ms: 3490.086896
+  type: 'test'
+  ...
+# Subtest: SIGTERM drains both groups and leaves neither task eligible for blind retry
+ok 16 - SIGTERM drains both groups and leaves neither task eligible for blind retry
+  ---
+  duration_ms: 2819.844406
+  type: 'test'
+  ...
+# Subtest: a stale identity cannot kill an unrelated PID or clean another temporary directory
+ok 17 - a stale identity cannot kill an unrelated PID or clean another temporary directory
+  ---
+  duration_ms: 1468.321284
+  type: 'test'
+  ...
+# Subtest: an unfinished dirty tree blocks its shared resource, independent work continues
+ok 18 - an unfinished dirty tree blocks its shared resource, independent work continues
+  ---
+  duration_ms: 3203.713763
+  type: 'test'
+  ...
+# Subtest: a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+ok 19 - a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+  ---
+  duration_ms: 5227.531741
+  type: 'test'
+  ...
+# Subtest: phone pause during two runs holds the third, notifications identify the correct plan and task
+ok 20 - phone pause during two runs holds the third, notifications identify the correct plan and task
+  ---
+  duration_ms: 7398.407882
+  type: 'test'
+  ...
+# Subtest: manual wait persists and rechecks, a decision parks only its own plan
+ok 21 - manual wait persists and rechecks, a decision parks only its own plan
+  ---
+  duration_ms: 5286.166194
+  type: 'test'
+  ...
+# Subtest: a light task can yield for a solo run without losing an attempt
+ok 22 - a light task can yield for a solo run without losing an attempt
+  ---
+  duration_ms: 5201.306807
+  type: 'test'
+  ...
+# Subtest: autopilot tasks hold both slots even from a linked worktree
+ok 23 - autopilot tasks hold both slots even from a linked worktree
+  ---
+  duration_ms: 4267.972646
+  type: 'test'
+  ...
+# Subtest: cleanup never follows a replacement of the worker TMPDIR
+ok 24 - cleanup never follows a replacement of the worker TMPDIR
+  ---
+  duration_ms: 2022.77207
+  type: 'test'
+  ...
+# Subtest: a failed task leaving a partial commit requires review even with clean status
+ok 25 - a failed task leaving a partial commit requires review even with clean status
+  ---
+  duration_ms: 1195.260555
+  type: 'test'
+  ...
+# Subtest: existing unrelated local edits are preserved on successful completion
+ok 26 - existing unrelated local edits are preserved on successful completion
+  ---
+  duration_ms: 2217.337034
+  type: 'test'
+  ...
+# Subtest: partial commit with an owner edit: preserved
+ok 27 - partial commit with an owner edit: preserved
+  ---
+  duration_ms: 3428.843149
+  type: 'test'
+  ...
+# {"dirtyChanged":true,"uncertain":false,"blocked":false,"pushStatus":"sent","pushProcess":true,"calls":"sent\\n","origin":"34a9062d7372cb79572a49ac43b356c37a66b7b2"}
+# Subtest: partial commit with an owner edit: damaged
+ok 28 - partial commit with an owner edit: damaged
+  ---
+  duration_ms: 1350.561157
+  type: 'test'
+  ...
+# Subtest: partial commit with an owner edit: unrelated
+ok 29 - partial commit with an owner edit: unrelated
+  ---
+  duration_ms: 3648.339773
+  type: 'test'
+  ...
+# {"dirtyChanged":false,"uncertain":false,"blocked":false,"pushStatus":"sent","pushProcess":true,"calls":"sent\\n","origin":"489f2da336e7db14d71040b9325291d94acb4f7a"}
+# Subtest: a commit with a required but unconfirmed transfer remains blocked across config changes
+ok 30 - a commit with a required but unconfirmed transfer remains blocked across config changes
+  ---
+  duration_ms: 2299.649868
+  type: 'test'
+  ...
+# Subtest: recovery stops an owned descendant when the group leader has already exited
+ok 31 - recovery stops an owned descendant when the group leader has already exited
+  ---
+  duration_ms: 1827.245302
+  type: 'test'
+  ...
+# Subtest: two legacy callers with the same timestamp and task keep independent logs and temporary files
+ok 32 - two legacy callers with the same timestamp and task keep independent logs and temporary files
+  ---
+  duration_ms: 197.019123
+  type: 'test'
+  ...
+# Subtest: once refreshes an overdue heartbeat without taking a second assignment
+ok 33 - once refreshes an overdue heartbeat without taking a second assignment
+  ---
+  duration_ms: 2344.833578
+  type: 'test'
+  ...
+# Subtest: isolated queue: each Task 1 commits exactly once, mode legacy
+ok 34 - isolated queue: each Task 1 commits exactly once, mode legacy
+  ---
+  duration_ms: 2481.123657
+  type: 'test'
+  ...
+# {"mode":"legacy","elapsedMs":2165,"peakKiB":100152,"launches":3,"timeline":[{"name":"a","waitMs":563,"committedMs":858},{"name":"b","waitMs":1101,"committedMs":1412},{"name":"c","waitMs":1692,"committedMs":1970}]}
+# Subtest: isolated queue: each Task 1 commits exactly once, mode 1
+ok 35 - isolated queue: each Task 1 commits exactly once, mode 1
+  ---
+  duration_ms: 5936.961504
+  type: 'test'
+  ...
+# {"mode":1,"elapsedMs":5626,"peakKiB":113428,"launches":3,"timeline":[{"name":"c","waitMs":1006,"committedMs":1281},{"name":"a","waitMs":2637,"committedMs":2927},{"name":"b","waitMs":4258,"committedMs":4537}]}
+# Subtest: isolated queue: each Task 1 commits exactly once, mode 2
+ok 36 - isolated queue: each Task 1 commits exactly once, mode 2
+  ---
+  duration_ms: 5563.459286
+  type: 'test'
+  ...
+# {"mode":2,"elapsedMs":5300,"peakKiB":112728,"launches":3,"timeline":[{"name":"c","waitMs":1012,"committedMs":1757},{"name":"a","waitMs":1452,"committedMs":1725},{"name":"b","waitMs":3979,"committedMs":4259}]}
+# Subtest: exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+ok 37 - exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+  ---
+  duration_ms: 5185.964698
+  type: 'test'
+  ...
+# Subtest: review: a commit deleting an open checkbox must not trigger a transfer or advance the plan
+ok 38 - review: a commit deleting an open checkbox must not trigger a transfer or advance the plan
+  ---
+  duration_ms: 1314.113348
+  type: 'test'
+  ...
+# Subtest: review: a commit marking another task cannot skip that task on restart
+ok 39 - review: a commit marking another task cannot skip that task on restart
+  ---
+  duration_ms: 1162.440766
+  type: 'test'
+  ...
+# Subtest: limited assignment prompt bounds checks and yields before heavy work without penalty
+ok 40 - limited assignment prompt bounds checks and yields before heavy work without penalty
+  ---
+  duration_ms: 2450.197761
+  type: 'test'
+  ...
+# Subtest: limited assignment stops admitting neighbours after local config revocation
+ok 41 - limited assignment stops admitting neighbours after local config revocation
+  ---
+  duration_ms: 3105.628667
+  type: 'test'
+  ...
+# Subtest: limited assignment with an unapproved commit requires review before transfer
+ok 42 - limited assignment with an unapproved commit requires review before transfer
+  ---
+  duration_ms: 1299.185223
+  type: 'test'
+  ...
+# Subtest: panel isolation keeps the live checkout untouched until verified and preserves staged hunks
+ok 43 - panel isolation keeps the live checkout untouched until verified and preserves staged hunks
+  ---
+  duration_ms: 2279.81242
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with extra and never sends
+ok 44 - panel isolation preserves work on conflict with extra and never sends
+  ---
+  duration_ms: 1803.367834
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with foreign and never sends
+ok 45 - panel isolation preserves work on conflict with foreign and never sends
+  ---
+  duration_ms: 2034.048939
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with head and never sends
+ok 46 - panel isolation preserves work on conflict with head and never sends
+  ---
+  duration_ms: 2093.169162
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with revoked and never sends
+ok 47 - panel isolation preserves work on conflict with revoked and never sends
+  ---
+  duration_ms: 1887.139296
+  type: 'test'
+  ...
+# Subtest: panel isolation preserves work on conflict with merge and never sends
+ok 48 - panel isolation preserves work on conflict with merge and never sends
+  ---
+  duration_ms: 2063.14646
+  type: 'test'
+  ...
+# Subtest: panel isolation falls back to solo on an already changed destination
+ok 49 - panel isolation falls back to solo on an already changed destination
+  ---
+  duration_ms: 2060.14564
+  type: 'test'
+  ...
+# Subtest: panel isolation cannot overwrite a change hidden by assume-unchanged
+ok 50 - panel isolation cannot overwrite a change hidden by assume-unchanged
+  ---
+  duration_ms: 1984.671261
+  type: 'test'
+  ...
+# Subtest: panel isolation refuses swapped checkboxes belonging to a different task
+ok 51 - panel isolation refuses swapped checkboxes belonging to a different task
+  ---
+  duration_ms: 1229.103742
+  type: 'test'
+  ...
+# Subtest: panel isolation falls back once when Git cannot create a worktree
+ok 52 - panel isolation falls back once when Git cannot create a worktree
+  ---
+  duration_ms: 1005.916443
+  type: 'test'
+  ...
+# Subtest: panel recovery: simultaneous completion and owner pause, first panel
+ok 53 - panel recovery: simultaneous completion and owner pause, first panel
+  ---
+  duration_ms: 5638.370151
+  type: 'test'
+  ...
+# Subtest: panel recovery: simultaneous completion and owner pause, first a
+ok 54 - panel recovery: simultaneous completion and owner pause, first a
+  ---
+  duration_ms: 6895.930418
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash before commit or transfer, no second assignment
+ok 55 - panel recovery: crash before commit or transfer, no second assignment
+  ---
+  duration_ms: 2267.205927
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash after commit or transfer, no second assignment
+ok 56 - panel recovery: crash after commit or transfer, no second assignment
+  ---
+  duration_ms: 2426.168087
+  type: 'test'
+  ...
+# Subtest: panel recovery: crash sending commit or transfer, no second assignment
+ok 57 - panel recovery: crash sending commit or transfer, no second assignment
+  ---
+  duration_ms: 3719.055413
+  type: 'test'
+  ...
+# Subtest: panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+ok 58 - panel recovery: needs-solo moves allowed work once, waits for neighbour and resumes without penalty
+  ---
+  duration_ms: 6381.545836
+  type: 'test'
+  ...
+# Subtest: panel refuses a dirty initial checkout before the executor starts
+ok 59 - panel refuses a dirty initial checkout before the executor starts
+  ---
+  duration_ms: 1360.495803
+  type: 'test'
+  ...
+# Subtest: panel keeps its bounded prompt even when the owner enables just one slot
+ok 60 - panel keeps its bounded prompt even when the owner enables just one slot
+  ---
+  duration_ms: 2604.439537
+  type: 'test'
+  ...
+# {
+#   names: [ 'analysis', 'panel' ],
+#   ms: 4597,
+#   peakKiB: 248216,
+#   times: [ [ 1367, 2212 ], [ 2121, 2717 ] ],
+#   overlap: 91
+# }
+# Subtest: policy trial: concurrent executors, first analysis
+ok 61 - policy trial: concurrent executors, first analysis
+  ---
+  duration_ms: 4953.704177
+  type: 'test'
+  ...
+# {
+#   names: [ 'panel', 'analysis' ],
+#   ms: 4984,
+#   peakKiB: 233764,
+#   times: [ [ 2049, 2977 ], [ 2339, 2450 ] ],
+#   overlap: 111
+# }
+# { seconds: 0, swap: 0, memoryMiB: 4000, result: 'swap' }
+# { seconds: 60, swap: 0, memoryMiB: 4000, result: 'sampling' }
+# { seconds: 90, swap: 0, memoryMiB: 4000, result: 'panel' }
+# { seconds: 91, swap: 1, memoryMiB: 4000, result: 'swap' }
+# { seconds: 150, swap: 1, memoryMiB: 4000, result: 'swap' }
+# { seconds: 151, swap: 1, memoryMiB: 4000, result: 'sampling' }
+# { seconds: 181, swap: 1, memoryMiB: 4000, result: 'panel' }
+# { seconds: 182, swap: 1, memoryMiB: 1100, result: 'memory' }
+# { seconds: 183, swap: 1, memoryMiB: 500, result: 'critical-memory' }
+# local edit: panel-dirty, reports 4/5: solo, policy at 3600001 ms: solo first
+# Subtest: policy trial: concurrent executors, first panel
+ok 62 - policy trial: concurrent executors, first panel
+  ---
+  duration_ms: 5312.626909
+  type: 'test'
+  ...
+# Subtest: policy trial: swap, recovery, low memory, solo exclusions and drain
+ok 63 - policy trial: swap, recovery, low memory, solo exclusions and drain
+  ---
+  duration_ms: 1788.034236
+  type: 'test'
+  ...
+# {
+#   names: [ 'analysis', 'tests' ],
+#   memoryMiB: 1024,
+#   readPages: 11,
+#   overlap: 2642
+# }
+# Subtest: policy trial: light processes overlap at 1024 MiB after a small read, first analysis
+ok 64 - policy trial: light processes overlap at 1024 MiB after a small read, first analysis
+  ---
+  duration_ms: 4871.766998
+  type: 'test'
+  ...
+# {
+#   names: [ 'tests', 'analysis' ],
+#   memoryMiB: 1024,
+#   readPages: 11,
+#   overlap: 2405
+# }
+# Subtest: policy trial: light processes overlap at 1024 MiB after a small read, first tests
+ok 65 - policy trial: light processes overlap at 1024 MiB after a small read, first tests
+  ---
+  duration_ms: 4643.33471
+  type: 'test'
+  ...
+# Subtest: policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues
+ok 66 - policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues
+  ---
+  duration_ms: 4795.877015
+  type: 'test'
+  ...
+# Subtest: panel isolation checks local changes to read-only test inputs before preparing a worktree
+ok 67 - panel isolation checks local changes to read-only test inputs before preparing a worktree
+  ---
+  duration_ms: 2617.796019
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, next task
+ok 68 - review: development commit protects plan and journal, next task
+  ---
+  duration_ms: 1877.195407
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, journal
+ok 69 - review: development commit protects plan and journal, journal
+  ---
+  duration_ms: 1321.926057
+  type: 'test'
+  ...
+# Subtest: review: development commit protects plan and journal, append
+ok 70 - review: development commit protects plan and journal, append
+  ---
+  duration_ms: 3372.873457
+  type: 'test'
+  ...
+# Subtest: two consecutive partial commits preserve owner bytes and release the repository
+ok 71 - two consecutive partial commits preserve owner bytes and release the repository
+  ---
+  duration_ms: 7709.731652
+  type: 'test'
+  ...
+# Subtest: two consecutive partial commits preserve owner bytes and release the repository with multiple hunks
+ok 72 - two consecutive partial commits preserve owner bytes and release the repository with multiple hunks
+  ---
+  duration_ms: 6210.142193
+  type: 'test'
+  ...
+# Subtest: owner proof rejects captured
+ok 73 - owner proof rejects captured
+  ---
+  duration_ms: 1722.324117
+  type: 'test'
+  ...
+# Subtest: owner proof rejects staged
+ok 74 - owner proof rejects staged
+  ---
+  duration_ms: 1631.302183
+  type: 'test'
+  ...
+# Subtest: owner proof rejects transient
+ok 75 - owner proof rejects transient
+  ---
+  duration_ms: 1282.392363
+  type: 'test'
+  ...
+# Subtest: owner proof rejects untracked
+ok 76 - owner proof rejects untracked
+  ---
+  duration_ms: 1219.116139
+  type: 'test'
+  ...
+# Subtest: owner proof rejects binary
+ok 77 - owner proof rejects binary
+  ---
+  duration_ms: 1264.636636
+  type: 'test'
+  ...
+# Subtest: owner proof rejects symlink
+ok 78 - owner proof rejects symlink
+  ---
+  duration_ms: 1235.886408
+  type: 'test'
+  ...
+# Subtest: owner proof rejects rename
+ok 79 - owner proof rejects rename
+  ---
+  duration_ms: 1421.433639
+  type: 'test'
+  ...
+# Subtest: owner proof rejects deleted
+ok 80 - owner proof rejects deleted
+  ---
+  duration_ms: 1624.960646
+  type: 'test'
+  ...
+# Subtest: owner proof rejects mode
+ok 81 - owner proof rejects mode
+  ---
+  duration_ms: 1151.332969
+  type: 'test'
+  ...
+# Subtest: owner proof rejects same-stat capture
+ok 82 - owner proof rejects same-stat capture
+  ---
+  duration_ms: 1466.969837
+  type: 'test'
+  ...
+# Subtest: owner proof rejects ambiguous context
+ok 83 - owner proof rejects ambiguous context
+  ---
+  duration_ms: 1211.279644
+  type: 'test'
+  ...
+# Subtest: cross-project dispatcher runs two unmarked development tasks concurrently
+ok 84 - cross-project dispatcher runs two unmarked development tasks concurrently
+  ---
+  duration_ms: 3577.844052
+  type: 'test'
+  ...
+# Subtest: experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged
+ok 85 - experimental CPU lanes inherit sparse cpusets and keep solo runs unchanged
+  ---
+  duration_ms: 0.882644
+  type: 'test'
+  ...
+# Subtest: af08ace → 96f33f3 executor fixes staged logs before its only commit
+ok 86 - af08ace → 96f33f3 executor fixes staged logs before its only commit
+  ---
+  duration_ms: 6598.722686
+  type: 'test'
+  ...
+# Subtest: 33bafb1 → 6d664d6 stops before fc877c5, another repository finishes
+ok 87 - 33bafb1 → 6d664d6 stops before fc877c5, another repository finishes
+  ---
+  duration_ms: 3312.034472
+  type: 'test'
+  ...
+# Subtest: limited panel keeps operator inputs and path restrictions over a checkpoint
+ok 88 - limited panel keeps operator inputs and path restrictions over a checkpoint
+  ---
+  duration_ms: 3707.288537
+  type: 'test'
+  ...
+# Subtest: limited panel blocks a damaged checkpoint without a reservation loop
+ok 89 - limited panel blocks a damaged checkpoint without a reservation loop
+  ---
+  duration_ms: 1990.887241
+  type: 'test'
+  ...
+# Subtest: limited panel never integrates a commit after a crash before process registration
+ok 90 - limited panel never integrates a commit after a crash before process registration
+  ---
+  duration_ms: 2925.401158
+  type: 'test'
+  ...
+# Subtest: dispatcher accounts for all Codex turns across long output and ignores stderr
+ok 91 - dispatcher accounts for all Codex turns across long output and ignores stderr
+  ---
+  duration_ms: 2861.027699
+  type: 'test'
+  ...
+# Subtest: clean ordinary assignment is detached even without delivery
+ok 92 - clean ordinary assignment is detached even without delivery
+  ---
+  duration_ms: 2126.691949
+  type: 'test'
+  ...
+# Subtest: interruption preserves both indexes, drafts, ignored files and foreign checkout
+ok 93 - interruption preserves both indexes, drafts, ignored files and foreign checkout
+  ---
+  duration_ms: 1231.870079
+  type: 'test'
+  ...
+# Subtest: executor cannot write the project by absolute path or move shared refs
+ok 94 - executor cannot write the project by absolute path or move shared refs
+  ---
+  duration_ms: 1980.964314
+  type: 'test'
+  ...
+# Subtest: no shared fallback on git failure
+ok 95 - no shared fallback on git failure
+  ---
+  duration_ms: 837.215193
+  type: 'test'
+  ...
+# Subtest: no shared fallback on dependency failure
+ok 96 - no shared fallback on dependency failure
+  ---
+  duration_ms: 949.155103
+  type: 'test'
+  ...
+# Subtest: no shared fallback on disk failure
+ok 97 - no shared fallback on disk failure
+  ---
+  duration_ms: 1003.262481
+  type: 'test'
+  ...
+# Subtest: temporary base inside a project is rejected before creating directories
+ok 98 - temporary base inside a project is rejected before creating directories
+  ---
+  duration_ms: 1013.560476
+  type: 'test'
+  ...
+# Subtest: light neighbours and solo retry have distinct registrations and private test paths
+ok 99 - light neighbours and solo retry have distinct registrations and private test paths
+  ---
+  duration_ms: 5090.468983
+  type: 'test'
+  ...
+# Subtest: committed dependencies are tested without copying owner modules or running install scripts
+ok 100 - committed dependencies are tested without copying owner modules or running install scripts
+  ---
+  duration_ms: 4558.696152
+  type: 'test'
+  ...
+# Subtest: lost dispatcher after opening the transport never sends a second time
+ok 101 - lost dispatcher after opening the transport never sends a second time
+  ---
+  duration_ms: 3237.02625
+  type: 'test'
+  ...
+# Subtest: dispatcher refuses a substituted checkout even with matching detached commit and pointer
+ok 102 - dispatcher refuses a substituted checkout even with matching detached commit and pointer
+  ---
+  duration_ms: 1226.508715
+  type: 'test'
+  ...
+# Subtest: completed local checkout is reclaimed on restart only after the durable result
+ok 103 - completed local checkout is reclaimed on restart only after the durable result
+  ---
+  duration_ms: 2845.767834
+  type: 'test'
+  ...
+# Subtest: completed delivered checkout is reclaimed on restart only after the durable result
+ok 104 - completed delivered checkout is reclaimed on restart only after the durable result
+  ---
+  duration_ms: 3467.583454
+  type: 'test'
+  ...
+# Subtest: new ignored owner file survives successful transfer and restart
+ok 105 - new ignored owner file survives successful transfer and restart
+  ---
+  duration_ms: 3223.576458
+  type: 'test'
+  ...
+# Subtest: preparation failure cannot remove a foreign registered checkout
+ok 106 - preparation failure cannot remove a foreign registered checkout
+  ---
+  duration_ms: 784.175046
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: foreign
+ok 107 - restart cannot delete a replaced or changed checkout: foreign
+  ---
+  duration_ms: 2448.12673
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: index
+ok 108 - restart cannot delete a replaced or changed checkout: index
+  ---
+  duration_ms: 2556.731426
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: active
+ok 109 - restart cannot delete a replaced or changed checkout: active
+  ---
+  duration_ms: 3031.539318
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: ignored
+ok 110 - restart cannot delete a replaced or changed checkout: ignored
+  ---
+  duration_ms: 2862.781346
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: untracked
+ok 111 - restart cannot delete a replaced or changed checkout: untracked
+  ---
+  duration_ms: 2660.529423
+  type: 'test'
+  ...
+1..111
+# tests 111
+# suites 0
+# pass 111
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 246720.024235
+exit=0

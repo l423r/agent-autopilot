@@ -1,0 +1,61 @@
+2026-12-29T02:22:49+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/dev/null test/worktree-all.test.mjs
+?? test/worktree-all.test.mjs
+657f6737063bf193bcad1b46c124f9a4ccec8f7065acf051fab13387487e1220  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: clean ordinary assignment is detached even without delivery
+not ok 1 - clean ordinary assignment is detached even without delivery
+  ---
+  duration_ms: 1034.219432
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/worktree-all.test.mjs:33:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be strictly unequal to:
+    
+    '/tmp/ap-dispatch-IZk5Am/a'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '/tmp/ap-dispatch-IZk5Am/a'
+  actual: '/tmp/ap-dispatch-IZk5Am/a'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/worktree-all.test.mjs:40:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: interruption preserves both indexes, drafts, ignored files and foreign checkout
+ok 2 - interruption preserves both indexes, drafts, ignored files and foreign checkout
+  ---
+  duration_ms: 1155.617682
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2448.106863
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: EINVAL: invalid argument, fsync
+Emitted 'error' event on WriteStream instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  errno: -22,
+  code: 'EINVAL',
+  syscall: 'fsync'
+}
+
+Node.js v22.23.3
+exit=1

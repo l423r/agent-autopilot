@@ -44,11 +44,11 @@ function trainingProjects(t) {
     import { setTimeout as sleep } from 'node:timers/promises';
     test('Заполнение', () => {});
     if (['Каталог', 'retry'].includes(process.env.BATCH)) test('Цена со скидкой', () => {
-      if (!existsSync('../received') || !readFileSync('../received', 'utf8').includes('Утверждённый прайс'))
+      if (!existsSync(new URL('./received', import.meta.url)) || !readFileSync(new URL('./received', import.meta.url), 'utf8').includes('Утверждённый прайс'))
         throw Error('private-detail');
     });
     test('Сохранение', async () => {
-      while (existsSync('../hold-tests')) await sleep(20);
+      while (existsSync(new URL('./hold-tests', import.meta.url))) await sleep(20);
     });
   `);
   // Only the two executor CLIs are stand-ins. Each invocation runs Node
@@ -56,9 +56,10 @@ function trainingProjects(t) {
   f.put('fake', `#!/bin/sh
 set -eu
 unset NODE_TEST_CONTEXT
-BATCH=$(basename "$PWD")
-if test "$BATCH" = Каталог && test -e ../asked; then
-  cat > ../received
+d=$(dirname "$0")
+BATCH=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+if test "$BATCH" = Каталог && test -e "$d/asked"; then
+  cat > "$d/received"
   BATCH=retry
 elif grep -Fq '[x]' plan.md; then
   BATCH=next
@@ -67,21 +68,23 @@ export BATCH AUTOPILOT_TEST_KIND=targeted AUTOPILOT_TEST_PUBLIC_NAMES='["Цен�
 echo '{"type":"start","step":1,"text":"Проверяю данные"}' >> "$AUTOPILOT_STEP_REPORT"
 code=0
 "${process.execPath}" --test --test-reporter=tap --test-reporter-destination=stdout \\
-  --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="../$BATCH.spec" \\
-  ../checks.mjs > "../$BATCH.tap" || code=$?
+  --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$d/$BATCH.spec" \\
+  "$d/checks.mjs" > "$d/$BATCH.tap" || code=$?
 if test "$BATCH" = Каталог; then
   test "$code" = 1
-  touch ../asked
+  touch "$d/asked"
   echo '${JSON.stringify(decision)}' >> "$AUTOPILOT_STEP_REPORT"
   exit 0
 fi
 test "$code" = 0
 if test "$BATCH" = next; then
-  touch ../next-ready
-  while test -e ../hold-next; do sleep 0.02; done
+  touch "$d/next-ready"
+  while test -e "$d/hold-next"; do sleep 0.02; done
 fi
 sed -i '0,/\\[ \\]/s/\\[ \\]/[x]/' plan.md
-git commit -qm done -- plan.md
+echo done >> progress.md
+git add plan.md progress.md
+git commit -qm done
 echo '{"type":"done","step":1,"text":"Данные проверены"}' >> "$AUTOPILOT_STEP_REPORT"
 `);
   return f;

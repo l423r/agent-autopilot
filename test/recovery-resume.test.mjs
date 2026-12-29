@@ -5,7 +5,7 @@ import { controlWorkers } from '../lib/worker-controls.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, linkSync, mkdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fixture, git, read } from './fixtures/parallel.mjs';
+import { fixture, git, ownerDuring, read } from './fixtures/parallel.mjs';
 import { heldResources } from '../lib/worker-resources.mjs';
 import { removeStale } from '../lib/tmpclean.mjs';
 import { tick } from '../scripts/system-curator.mjs';
@@ -379,10 +379,12 @@ test('two workers keep separate resources during timeout and restart', async t =
 set -eu
 d=$(dirname "$0")
 if test -f owner; then exit 77; fi
-if test "$(basename "$PWD")" = b; then
+if test "$(git rev-parse --git-common-dir)" = "$d/b/.git"; then
   touch "$d/other"
   while test ! -f "$d/first"; do sleep 0.01; done
   sed -i 's/\\[ \\]/[x]/' plan.md
+  echo done >> progress.md
+  git add progress.md
   git commit -qam done
 else
   touch "$d/first"
@@ -581,10 +583,10 @@ test('installed local dependency links are bound to their target and cannot esca
 test('resumed delivery pins the object even with a branch named after the commit', async t => {
   const f = interrupted(t);
   await f.start('once').success();
-  f.put('fake', finish + 'git update-ref "refs/heads/$(git rev-parse HEAD)" HEAD^\n');
+  f.put('fake', finish);
   f.put('bin/git', read(f.path('bin/git')).replace('for spec do :; done',
     'for spec do :; done\necho "$spec" > ../source'));
-  await f.start('once').success();
+  await ownerDuring(f, (dir, sha) => git(dir, 'update-ref', 'refs/heads/' + sha, sha + '^'));
   const [, next] = f.runs();
   assert.ok(next.resumeOf && next.commit);
   assert.equal(read(f.path('source')).trim(), next.commit + '^{commit}:refs/heads/main');
@@ -716,9 +718,10 @@ sed -i 's/\\[ \\]/[x]/' plan.md
 echo done > progress.md
 git add .
 git commit -qm completed
-${mode === 'ambiguous name' ? 'git update-ref "refs/heads/$(git rev-parse HEAD)" HEAD^' : ''}
 `);
-    await f.start('once').success();
+    if (mode === 'ambiguous name')
+      await ownerDuring(f, (dir, sha) => git(dir, 'update-ref', 'refs/heads/' + sha, sha + '^'));
+    else await f.start('once').success();
     const [run] = f.runs();
     if (mode === 'diverged before start') {
       assert.ok(!existsSync(f.path('called')) && !existsSync(f.path('sent')));

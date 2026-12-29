@@ -1,0 +1,104 @@
+2026-12-29T02:24:58+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/progress-$name.spec --test-name-pattern=^(once after import records one assignment, its Git revision, process, progress and result|one failed check leaves its task open and preserves its successful neighbour|confirm the actual branch after lost|two workers keep separate resources during timeout and restart)$ test/parallel-runner.test.mjs test/parallel-development.test.mjs test/git-delivery.test.mjs test/recovery-resume.test.mjs
+ M lib/dispatcher.mjs
+ M lib/runner.mjs
+ M lib/worker-panel.mjs
+?? test/worktree-all.test.mjs
+4b69738311961b47f902fd5acde1ec24fc84bfb35bb044bda3ba853739770856  lib/dispatcher.mjs
+4a5013cef9bfc6c4d1e355ee26b57249ba83691e60fbd2e215bfb201f227d895  lib/runner.mjs
+5ff3ffd47293c5266176c21ad39083d8557d0ceff1a910476e66c3368ddec304  lib/worker-panel.mjs
+a6b3547ffef50ccde6ba9458a6e70ba03121de25d4a21d76bec7eef309f2bb76  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: confirm the actual branch after lost
+not ok 1 - confirm the actual branch after lost
+  ---
+  duration_ms: 2877.523905
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:53:39'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/tmp/ap-dispatch-YMaMeV/calls'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    read (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/fixtures/parallel.mjs:12:22)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:77:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: one failed check leaves its task open and preserves its successful neighbour
+not ok 2 - one failed check leaves its task open and preserves its successful neighbour
+  ---
+  duration_ms: 3229.414768
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-development.test.mjs:86:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'ok' !== 'error'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'error'
+  actual: 'ok'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-development.test.mjs:91:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: once after import records one assignment, its Git revision, process, progress and result
+not ok 3 - once after import records one assignment, its Git revision, process, progress and result
+  ---
+  duration_ms: 1324.974983
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:22:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/tmp/ap-dispatch-jH2TS9/calls'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    read (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/fixtures/parallel.mjs:12:22)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/parallel-runner.test.mjs:27:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: two workers keep separate resources during timeout and restart
+not ok 4 - two workers keep separate resources during timeout and restart
+  ---
+  duration_ms: 3902.926651
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/recovery-resume.test.mjs:375:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'timeout' !== 'ok'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ok'
+  actual: 'timeout'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/recovery-resume.test.mjs:396:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4596.75396
+exit=1

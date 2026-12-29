@@ -1,0 +1,277 @@
+2026-12-29T02:29:50+00:00
+377c31ce84dba07d3f86879030a2baf41e3a4408
+v22.23.3
+git version 2.43.0
+TMPDIR=/tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/progress-$name.spec --test-name-pattern=^(removing the local line leaves a clean checkout but loses the initial bytes|owner edits the same file while the clean check is running|exit zero and a local tracking ref are insufficient to confirm receipt|one actionable blocker in status, journal and notification: upstream|history graft cannot hide an unknown parent from delivery checks|review: a shared task cannot deliver an ignored submodule|resumed delivery pins the object even with a branch named after the commit|first operator delivery protects against ambiguous name|legacy pending with checked boxes has no permission to send or replay)$ test/git-isolation.test.mjs test/git-delivery.test.mjs test/recovery-resume.test.mjs
+ M lib/dispatcher.mjs
+ M lib/git-delivery.mjs
+ M lib/recovery-resume.mjs
+ M lib/runner.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-state.mjs
+ M test/fixtures/parallel.mjs
+ M test/parallel-development.test.mjs
+ M test/parallel-runner.test.mjs
+ M test/recovery-resume.test.mjs
+?? test/worktree-all.test.mjs
+e73da34a55812d8ce3461894429a57ed328494cc8207a071e93c43a00fb8f5ba  lib/dispatcher.mjs
+5cf8bd03fddf030e8efdc515538b2e236093c0869f405eaf6b49ba9fc05b2be0  lib/git-delivery.mjs
+539c38a230d9f9acabbf42b75daa5d70b55017158cc4f33866f7713edfa5f38f  lib/recovery-resume.mjs
+4a5013cef9bfc6c4d1e355ee26b57249ba83691e60fbd2e215bfb201f227d895  lib/runner.mjs
+61a455a5fd64f3eacb6cfbc288717076e16db0d32f0e4282ab93b1dcca8e8bdf  lib/worker-panel.mjs
+3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e  lib/worker-state.mjs
+addec537b002f0729da66d4fce09e901c81b6aac4b3f82425b4b5b329bb208ff  test/fixtures/parallel.mjs
+b4a9e26f06bc7177b1d766e14381abe622293dfe03f97e8b80588c2f5bff77ff  test/parallel-development.test.mjs
+23fea8f38cc597273fc8b4f64013db61b3ed513d9ca0f223f0cf0e608b4385b0  test/parallel-runner.test.mjs
+ba6146fe11f6b3de19bff686b66aca8d27d14c24b910424e4ac0bc0f9512ff19  test/recovery-resume.test.mjs
+00e2b5357468a04fe976b32fc19e6d739b0307c267ccf1001a39e063d5a6ca94  test/worktree-all.test.mjs
+TAP version 13
+# Subtest: exit zero and a local tracking ref are insufficient to confirm receipt
+not ok 1 - exit zero and a local tracking ref are insufficient to confirm receipt
+  ---
+  duration_ms: 1558.819059
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:82:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:89:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: one actionable blocker in status, journal and notification: upstream
+not ok 2 - one actionable blocker in status, journal and notification: upstream
+  ---
+  duration_ms: 1834.559843
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:224:4'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /upstream/i. Input:
+    
+    'Не подтверждено сохранение локальных правок Git. Сохраните обе версии и проверьте историю и индекс перед сверкой.'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: 'Не подтверждено сохранение локальных правок Git. Сохраните обе версии и проверьте историю и индекс перед сверкой.'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:242:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: legacy pending with checked boxes has no permission to send or replay
+not ok 3 - legacy pending with checked boxes has no permission to send or replay
+  ---
+  duration_ms: 3348.457023
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:256:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'conflict'
+    - 'unknown'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'unknown'
+  actual: 'conflict'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:270:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: history graft cannot hide an unknown parent from delivery checks
+ok 4 - history graft cannot hide an unknown parent from delivery checks
+  ---
+  duration_ms: 1345.005544
+  type: 'test'
+  ...
+# Subtest: review: a shared task cannot deliver an ignored submodule
+not ok 5 - review: a shared task cannot deliver an ignored submodule
+  ---
+  duration_ms: 1405.815553
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:411:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^160000 /. Input:
+    
+    ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-delivery.test.mjs:418:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: removing the local line leaves a clean checkout but loses the initial bytes
+not ok 6 - removing the local line leaves a clean checkout but loses the initial bytes
+  ---
+  duration_ms: 1828.796326
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-isolation.test.mjs:258:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'const localOnly = n => n;\n' +
+    - '// header\n' +
+        'export function answer() {\n' +
+        '  const input = 40;\n' +
+        '  const delta = 2;\n' +
+        '  const total = input + delta;\n' +
+        '  return input;\n' +
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    // header
+    export function answer() {
+      const input = 40;
+      const delta = 2;
+      const total = input + delta;
+      return input;
+    }
+    
+  actual: |-
+    const localOnly = n => n;
+    export function answer() {
+      const input = 40;
+      const delta = 2;
+      const total = input + delta;
+      return input;
+    }
+    
+  operator: 'strictEqual'
+  stack: |-
+    runCase (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-isolation.test.mjs:74:10)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-isolation.test.mjs:260:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: owner edits the same file while the clean check is running
+not ok 7 - owner edits the same file while the clean check is running
+  ---
+  duration_ms: 1474.833954
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-isolation.test.mjs:367:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+      'const localOnly = n => n;\n' +
+        'export function answer() {\n' +
+        '  const input = 40;\n' +
+        '  const delta = 2;\n' +
+        '  const total = input + delta;\n' +
+        '  return input;\n' +
+    +   '}\n'
+    -   '}\n' +
+    -   '// changed\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    const localOnly = n => n;
+    export function answer() {
+      const input = 40;
+      const delta = 2;
+      const total = input + delta;
+      return input;
+    }
+    // changed
+    
+  actual: |-
+    const localOnly = n => n;
+    export function answer() {
+      const input = 40;
+      const delta = 2;
+      const total = input + delta;
+      return input;
+    }
+    
+  operator: 'strictEqual'
+  stack: |-
+    runCase (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-isolation.test.mjs:74:10)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/git-isolation.test.mjs:369:11)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: resumed delivery pins the object even with a branch named after the commit
+not ok 8 - resumed delivery pins the object even with a branch named after the commit
+  ---
+  duration_ms: 3647.279309
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/recovery-resume.test.mjs:583:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(next.resumeOf && next.commit)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/recovery-resume.test.mjs:591:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: first operator delivery protects against ambiguous name
+not ok 9 - first operator delivery protects against ambiguous name
+  ---
+  duration_ms: 1342.258344
+  type: 'test'
+  location: '/var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/recovery-resume.test.mjs:697:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(run.reports.operator && run.commit && !run.resumeOf)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-4b60e76b-3f13-45ed-b9c2-578f1646e3c5/test/recovery-resume.test.mjs:730:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 1
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10184.975886
+exit=1

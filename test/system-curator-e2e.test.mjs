@@ -53,7 +53,7 @@ if test -f title.txt; then
   echo worker > title.txt
   git add title.txt
 else
-  basename "$PWD" >> "$d/calls"
+  basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" >> "$d/calls"
 fi
 sed -i 's/\\[ \\]/[x]/' plan.md
 echo done >> progress.md

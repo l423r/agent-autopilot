@@ -38,19 +38,20 @@ const taskId = 'Task 1';
 const executor = `#!/bin/sh
 set -eu
 unset NODE_TEST_CONTEXT
-name=$(basename "$PWD")
-echo "$name" >> ../calls
-date +%s%3N > "../begin-$name"
-while test -f "../hold-$name"; do sleep 0.02; done
+d=$(dirname "$0")
+name=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+echo "$name" >> "$d/calls"
+date +%s%3N > "$d/begin-$name"
+while test -f "$d/hold-$name"; do sleep 0.02; done
 sed -i 's/a - b/a + b/' add.mjs
-if test -f "../fail-$name"; then sed -i "s/a + b/a * b/" add.mjs; fi
+if test -f "$d/fail-$name"; then sed -i "s/a + b/a * b/" add.mjs; fi
 ${check}
 sed -i 's/\\[ \\]/[x]/' plan.md
 echo "verified-$name" >> progress.md
 git add plan.md progress.md add.mjs
 git commit -qm verified
-date +%s%3N > "../end-$name"
-while test -f "../after-$name"; do sleep 0.02; done
+date +%s%3N > "$d/end-$name"
+while test -f "$d/after-$name"; do sleep 0.02; done
 `;
 
 function development(t, names, { memoryMiB = 6656, count = 2, conflict = false, benchmark = false } = {}) {
@@ -175,10 +176,13 @@ test('recover both commits after dispatcher SIGKILL, then select one slot withou
   assert.deepEqual(f.runs().map(r => r.runId), initial.map(r => r.runId));
   assert.deepEqual(read(f.path('calls')).trim().split('\n').sort(), ['a', 'b']);
   for (const r of f.runs()) {
-    assert.ok(r.finishedAt && !existsSync(r.tmpDir));
-    assert.equal(f.state().plans[r.planId].status, 'done');
-    assert.equal(r.commit, git(r.projectDir, 'rev-parse', 'HEAD'));
-    assert.equal(read(f.path(r.project + '/progress.md')), 'verified-' + r.project + '\n');
+    assert.ok(r.finishedAt && existsSync(r.tmpDir));
+    assert.equal(f.state().blocks[r.planId], r.runId);
+    assert.equal(f.state().plans[r.planId].status, 'halted');
+    assert.equal(r.revision, git(r.projectDir, 'rev-parse', 'HEAD'));
+    assert.equal(git(r.reports.checkout, 'rev-parse', 'HEAD^'), r.revision);
+    assert.equal(git(r.reports.checkout, 'show', 'HEAD:progress.md'), 'verified-' + r.project);
+    assert.equal(existsSync(f.path(r.project + '/progress.md')), false);
   }
 });
 
