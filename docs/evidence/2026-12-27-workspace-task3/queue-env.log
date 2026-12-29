@@ -1,0 +1,26 @@
+Tue Dec 29 13:48:20 UTC 2026
+fc0c3261ca4cafd1683d7df0ebaea843e64c3522
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        82G   43G   39G  53% /
+mount -t tmpfs -o size=2G,mode=1777 tmpfs /var/tmp
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
++ unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w3/stand python3 logs/w3/reap.py node --input-type=module -e '
+import {workerSettings,workingPaths,sampleHost,hostRestriction} from "./lib/worker-budget.mjs"
+const cfg={stateDir:process.env.TMPDIR,workers:{count:2}}, paths=workingPaths(cfg,[]), sample=sampleHost(paths), settings=workerSettings(cfg)
+console.log({disksGiB:sample.disksGiB,criticalDiskGiB:settings.criticalDiskGiB,reason:hostRestriction(sample,paths,settings)})'
+{ disksGiB: [ 2, 2 ], criticalDiskGiB: 2, reason: 'disk' }
++ echo exit=0
+exit=0
+Tue Dec 29 13:48:20 UTC 2026
+fc0c3261ca4cafd1683d7df0ebaea843e64c3522
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        82G   43G   39G  53% /
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
++ unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w3/stand python3 logs/w3/reap.py node --input-type=module -e '
+import {workerSettings,workingPaths,sampleHost,hostRestriction} from "./lib/worker-budget.mjs"
+const cfg={stateDir:process.env.TMPDIR,workers:{count:2}}, paths=workingPaths(cfg,[]), sample=sampleHost(paths), settings=workerSettings(cfg)
+console.log({disksGiB:sample.disksGiB,criticalDiskGiB:settings.criticalDiskGiB,reason:hostRestriction(sample,paths,settings)})'
+{ disksGiB: [ 12, 12 ], criticalDiskGiB: 2, reason: 'cpu' }
++ echo exit=0
+exit=0

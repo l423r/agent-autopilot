@@ -292,3 +292,34 @@ test('return has priority over pending input and discards queued or late command
   receive({ mode: 'view' });
   assert.deepEqual(sent.map(c => c.id), [1, 2]);
 });
+
+test('Рабочий стол · повтор чтения, пустой список и роль наблюдателя при длинном названии', async t => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  page.setDefaultTimeout(4500);
+  const root = 'http://127.0.0.1/api/desktop';
+  let state = 'failed';
+  const screen = { project: 'Контроль'.repeat(20), taskId: 'Task 18', role: 'viewer', available: false, runKey: 'example' };
+  await page.route('**/*', route => {
+    const url = route.request().url();
+    if (url === root) return state === 'failed' ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({ json: { screens: state === 'empty' ? [] : [screen] } });
+    if (url === root + '/session') return route.fulfill({ json: { csrf: 'session' } });
+    if (url === root + '/view') return route.fulfill({ path: 'web/desktop-view.html' });
+    if (url.startsWith(root + '/assets/')) return route.fulfill({ path: 'web/' + url.split('/').at(-1) });
+    return route.abort();
+  });
+  await page.goto(root + '/view');
+  await page.getByText(/Связь потеряна/).waitFor();
+  const retry = page.getByRole('button', { name: 'Повторить подключение' });
+  assert.ok(await retry.isVisible());
+  state = 'empty';
+  await retry.click();
+  await page.getByText('Нет доступных рабочих столов').waitFor();
+  state = 'observer';
+  await page.getByRole('button', { name: 'Обновить список' }).click();
+  await page.getByText('Наблюдатель', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /Снимок|Взять управление/ }).count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});

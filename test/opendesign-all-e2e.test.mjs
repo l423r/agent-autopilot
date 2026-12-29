@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -185,7 +187,11 @@ async function open(t, address = '?' + query({ projectId, chatId })) {
           if (css.position === 'fixed' || n.matches(':modal')) break;
         }
       });
-      if (crop) clipped.push([id, width, crop]);
+      if (crop) clipped.push([id, width, crop, await control.evaluate(el => {
+        const panel = el.closest('.scroll');
+        return { box: el.getBoundingClientRect().toJSON(), viewport: panel?.getBoundingClientRect().toJSON(),
+          height: panel?.clientHeight, offset: getComputedStyle(el).outlineOffset };
+      })]);
       if (process.env.OPENDESIGN_SHOTS && [1440, 390].includes(width)) {
         // Playwright's screenshot helper resets the CDP viewport before capturing.
         const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
@@ -569,17 +575,28 @@ test('Очередь сообщений', async t => {
 });
 
 test('Поток и варианты', async t => {
-  const { p, one, btn, enter } = await open(t, '#tab=overview');
   const scope = { projectId, chatId };
   const runId = 'catalog';
   const question = { questionId: 'season', runId, status: 'open', title: 'Какой раздел разместить первым?',
     options: ['Сезонные предложения и товары для путешествий', 'Новинки'], start: 0, end: 0, index: 0 };
   let busy = true;
+  // A 204 permanently closes EventSource. Reconnect to a live fixture before
+  // testing the independent history outage in each scene.
+  const events = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Access-Control-Allow-Origin': f.origin });
+    res.write('event: busy\ndata: ' + JSON.stringify({ ...scope, busy, canSteer: busy,
+      runId: busy ? runId : null, questions: [question] }) + '\n\n');
+  });
+  t.after(() => { events.close(); events.closeAllConnections(); });
+  events.listen(0, '127.0.0.1');
+  await once(events, 'listening');
+  const { p, one, btn, scene } = await open(t, '#tab=overview');
   await p.route('**/api/history?*', r => r.fulfill({ json: {
     ...scope, busy, canSteer: busy, runId: busy ? runId : null, version: 'v1',
     entries: [{ id: 'm1', role: 'assistant', text: 'Список готов.', runId }], questions: [question],
   } }));
-  await p.route('**/api/events?*', r => r.fulfill({ status: 204 }));
+  await p.route('**/api/events?*', r => r.continue({ url: 'http://127.0.0.1:' + events.address().port + '/events' }));
+  await p.route('**/api/events?*', r => r.fulfill({ status: 204 }), { times: 1 });
   await p.route('**/api/stop', r => {
     assert.equal(r.request().postDataJSON().runId, runId);
     busy = false;
@@ -587,15 +604,21 @@ test('Поток и варианты', async t => {
   });
   await p.goto(f.url + '?' + query(scope));
   await one('#input').fill('Покажи список');
+  const warning = one('#chat-notice.bad');
+  await warning.filter({ hasText: 'Связь с чатом прервалась' }).waitFor();
+  await warning.getByRole('button', { name: 'Повторить' }).click();
+  await warning.waitFor({ state: 'detached' });
+  const stop = await scene('stream', '#stop-btn');
   const stopped = p.waitForResponse('**/api/stop');
-  await enter('stream', '#stop-btn');
+  await stop.press('Enter');
   assert.ok((await stopped).ok() && !busy);
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await one('#send-btn').waitFor();
   await p.getByRole('radio', { name: 'Новинки' }).check();
   await p.route('**/api/chat', r => r.fulfill({ status: 409, json: { error: 'Вопрос уже закрыт' } }));
+  const send = await scene('options', btn('Отправить ответ'));
   const posted = p.waitForRequest('**/api/chat');
-  await enter('options', btn('Отправить ответ'));
+  await send.press('Enter');
   assert.equal((await posted).postDataJSON().answer.optionIndex, 1);
   assert.equal(await one('#input').inputValue(), 'Покажи список');
 });

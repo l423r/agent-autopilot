@@ -322,3 +322,65 @@ test('Отчёт · готовность, версия выкладки и кл�
   await count.waitFor();
   assert.equal(await count.innerText(), 'Готовых отчётов · 2 из 3 · Всё время');
 });
+
+test('Предпросмотр · ошибка и новая копия после правок без утечки служебных полей', async t => {
+  const { cfg, click, queued } = await fixture(t);
+  retryReport(cfg, queued.id);
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(4500);
+  const posts = [];
+  await page.route('**/api/reports/pdf', route => {
+    posts.push(route.request().postDataJSON());
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDb8AAAAASUVORK5CYII=';
+    return posts.length === 1 ? route.abort() :
+      route.fulfill({ json: { id: queued.id, pdf: 'copy' + posts.length, pages: [png, png] } });
+  });
+  await page.goto(click);
+  await page.locator('#report-card-content').getByRole('button', { name: 'PDF для заказчика' }).click();
+  const root = page.locator('#report-pdf'), input = root.locator('textarea').first();
+  const submit = root.getByRole('button', { name: 'Предпросмотр PDF' });
+  await input.fill('Итоги проверки');
+  await submit.click();
+  await root.locator('[role=status]:not(:empty)').waitFor();
+  assert.equal(await input.inputValue(), 'Итоги проверки');
+  assert.equal(await root.getByRole('link', { name: 'Скачать PDF' }).count(), 0);
+  for (const number of [2, 3]) {
+    await submit.click();
+    const download = root.getByRole('link', { name: 'Скачать PDF' });
+    await download.waitFor();
+    assert.match(await download.getAttribute('href'), new RegExp('copy' + number));
+    assert.equal(await root.getByText('Страница 2 из 2', { exact: true }).count(), 1);
+    const zoom = root.getByRole('button', { name: 'Страница 2', exact: true });
+    await zoom.click();
+    assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
+    await root.getByRole('button', { name: 'Изменить текст и снимки' }).click();
+    assert.equal(await download.count(), 0);
+    await input.fill('Новые итоги');
+  }
+  assert.equal(posts.length, 3);
+  assert.ok(JSON.stringify(posts[2]).includes('Новые итоги'));
+  for (const item of [literal, longerVersion, improvement]) assert.ok(!JSON.stringify(posts).includes(item));
+});
+
+test('Материалы отчёта · повтор чтения снимка не сбрасывает выбранную карточку', async t => {
+  const { cfg, click, queued } = await fixture(t);
+  retryReport(cfg, queued.id);
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(4500);
+  let broken = true;
+  await page.route('**/api/reports/image?*', route => broken ? route.abort() : route.continue());
+  await page.goto(click);
+  const list = page.locator('.report-pictures');
+  await list.getByText(/снимок недоступен/).waitFor();
+  broken = false;
+  const retry = list.getByRole('button', { name: 'Повторить загрузку снимка' });
+  assert.equal(await retry.count(), 1);
+  await retry.click();
+  await page.waitForFunction(() => document.querySelector('.report-pictures img')?.naturalWidth > 0);
+  assert.equal(page.url(), click);
+  assert.ok(await list.getByRole('link', { name: 'Снимок осмотра' }).isVisible());
+});

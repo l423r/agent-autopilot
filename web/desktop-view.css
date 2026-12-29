@@ -10,19 +10,19 @@
 }
 .desktop-page {
   margin: 0;
-  background: #14121f;
-  color: #f4f0ff;
+  background: #19191e;
+  color: #f4f3fa;
   font: 15px/1.45 Inter, system-ui, sans-serif;
   color-scheme: dark;
 }
 #tab-desktop .desktop-view { width: 100%; overflow-y: auto; }
 .desktop-view {
-  --desktop-bg: #14121f;
-  --desktop-panel: #1d1b2c;
-  --desktop-border: #39344c;
-  --desktop-muted: #b6aecb;
-  --desktop-accent: #723de6;
-  --desktop-text: #f4f0ff;
+  --desktop-bg: #19191e;
+  --desktop-panel: #25252c;
+  --desktop-border: #333239;
+  --desktop-muted: #aaa8b8;
+  --desktop-accent: #c2afff;
+  --desktop-text: #f4f3fa;
   max-width: 1120px;
   box-sizing: border-box;
   font-variant-numeric: tabular-nums;
@@ -48,14 +48,14 @@
   font: inherit;
   color: var(--desktop-text);
   border: 1px solid transparent;
-  background: #282539;
+  background: #2b2b33;
   border-radius: 8px;
   min-height: 44px; min-width: 44px;
   padding: 6px 10px;
 }
 .desktop-view button { cursor: pointer; }
 .desktop-view button, .desktop-view h3 { max-width: 100%; overflow-wrap: anywhere; }
-.desktop-view button[aria-pressed="true"], .desktop-view button:hover:not(:disabled) { background: #49356d; }
+.desktop-view button[aria-pressed="true"], .desktop-view button:hover:not(:disabled) { background: #443956; }
 .desktop-view button:focus-visible, .desktop-keyboard input:focus-visible {
   outline: 2px solid #d5b9ff; outline-offset: 1px; scroll-margin-block: 4px;
 }
@@ -79,8 +79,8 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #392957;
-  color: #d3b7ff;
+  background: #342c49;
+  color: #c2afff;
   font-weight: 650;
 }
 .desktop-number[data-secondary] { background: #153739; color: #64e6c6; }
@@ -196,17 +196,24 @@
   border-radius: 14px;
 }
 .desktop-card-header > div { min-width: 0; }
-.desktop-mode, .desktop-scale { font-size: 13px; color: #d3b7ff; }
-.desktop-mode { border-radius: 8px; background: #392957; padding: 5px 8px; }
+.desktop-mode, .desktop-scale { font-size: 13px; color: #c2afff; }
+.desktop-mode { border-radius: 8px; background: #342c49; padding: 5px 8px; }
 .desktop-scale { min-width: 42px; text-align: center; }
-.desktop-card .desktop-progress:has(strong) { background: #282539; }
+.desktop-card .desktop-progress:has(strong) { background: #2b2b33; }
 .desktop-progress a { display: inline-flex; min-height: 44px; align-items: center; }
 .desktop-stage[data-notice]::after {
   content: attr(data-notice); pointer-events: none; position: absolute; inset: 0;
-  display: grid; place-items: center; background: #14121f; color: var(--desktop-muted); text-align: center;
+  display: grid; place-items: center; background: #19191e; color: var(--desktop-muted); text-align: center;
 }
 .desktop-actions .desktop-icon:hover:not(:disabled) { color: white; }
-.desktop-view .desktop-primary, .desktop-return button, .desktop-control-actions button:first-child { color: white; }
+.desktop-view .desktop-primary, .desktop-return button, .desktop-control-actions button:first-child:not(:disabled) { color: #19191e; }
+.desktop-view > [role=status]:not([hidden]) { margin-block: 18px 10px; }
+.desktop-role { color: var(--desktop-muted); font-size: 12px; }
+.desktop-full .desktop-role { display: none; }
+.desktop-card-header .desktop-task { display: inline; }
+.desktop-role::before { content: ' · '; }
+.desktop-view .desktop-primary:hover:not(:disabled),
+.desktop-view .desktop-control-actions button:first-child:hover:not(:disabled) { background: #d7caff; }
 .desktop-keyboard { font-size: 14px; }
 .desktop-keyboard input { font-size: 16px; }
 @media (max-width: 640px) {

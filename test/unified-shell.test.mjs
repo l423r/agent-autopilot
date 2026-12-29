@@ -531,7 +531,11 @@ test('общие стили пульта: шрифт, поверхность, к
   assert.equal(await page.locator('#report-pdf-edit').isVisible(), false);
   assert.deepEqual(await styles(filter, 'background-color', 'border-color', 'border-radius', 'font-family'), field);
   const panel = await styles(page.locator('#report-filters'), 'background-color', 'border-color');
-  assert.deepEqual(panel, ['rgb(29, 27, 44)', 'rgb(57, 52, 76)']);
+  assert.deepEqual(panel, ['rgb(37, 37, 44)', 'rgb(51, 50, 57)']);
+  assert.deepEqual(await styles(page.locator('#report-list'), 'background-color', 'border-color'), panel);
+  const a = await page.locator('#report-filters').boundingBox();
+  const b = await page.locator('#report-list').boundingBox();
+  assert.ok(a.x + a.width < b.x, 'Фильтры и результаты рядом на широком экране');
   await page.getByRole('button', { name: 'Идеи, лимиты, чат', exact: true }).click();
   await page.getByRole('button', { name: 'Лимиты', exact: true }).click();
   await page.getByText('Нет данных о лимитах', { exact: true }).waitFor();

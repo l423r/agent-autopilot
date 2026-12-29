@@ -395,3 +395,22 @@ test('missing or replaced project binding blocks only the assignment that needs 
   assert.equal(select().target.planId, command.planId);
   assert.equal(state().decisions.length, 1);
 });
+
+test('Черновик решения · чтение вопроса и первое открытие чата относятся к одному владельцу', async t => {
+  const { url, tcp, authorization, guestAuthorization, scope, bytes } = await fixture(t);
+  const before = bytes();
+  const address = 'api/decisions?' + new URLSearchParams(scope);
+  const owner = await fetch(url + address, { headers: { authorization } });
+  assert.equal(owner.status, 200);
+  const guest = await fetch(url + address, { headers: { authorization: guestAuthorization } });
+  assert.equal(guest.status, 403);
+  const local = await fetch(tcp + address, { headers: { 'x-pult-user': 'owner' } });
+  assert.equal(local.status, 401);
+  for (const denied of [guest, local]) assert.equal(denied.headers.get('x-pult-workspace'), null);
+  const chat = await fetch(url + 'api/chats', { headers: { authorization } });
+  assert.equal(chat.status, 200);
+  const key = chat.headers.get('x-pult-workspace');
+  assert.ok(key);
+  assert.equal(owner.headers.get('x-pult-workspace'), key);
+  assert.deepEqual(bytes(), before);
+});

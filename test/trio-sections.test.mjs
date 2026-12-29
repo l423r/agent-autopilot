@@ -62,6 +62,7 @@ test('Статус · занятость, ожидание, три график�
   await page.locator('#workers-title').waitFor();
   await page.locator('#workers-reason').getByText('Текущая задача выполняется одна').waitFor();
   assert.equal(await page.locator('#status-load canvas').count(), 3);
+  assert.ok(await page.locator('#status-load').getByRole('button', { name: 'Обновить показатели' }).isHidden());
   await page.locator('#status-load').getByText('24 %').waitFor();
   await page.locator('#status-load').getByText('45 %').waitFor();
   await page.locator('#status-load').getByText('5,2 ГиБ').waitFor();
@@ -232,7 +233,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     };
     await page.goto(url + '#tab=chat');
     await input.fill('Черновик для проверки');
-    await page.locator('#overview-projects button').first().waitFor({ state: 'attached' });
+    // The mobile chat drawer has its own catalogue. The Overview filter loads on first use.
+    await page.locator('#chat-projects button[data-project]').first().waitFor({ state: 'attached' });
+    if (mobile) assert.deepEqual(requests, [], 'Чат на телефоне не запрашивает Обзор или исполнителей');
+    else await page.locator('#overview-projects button').first().waitFor({ state: 'attached' });
     requests.length = 0;
     for (let i = 0; i < 10; i++) {
       if (i % 3 === 1) {
@@ -240,6 +244,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         await home.click();
         await (await response).finished();
         await page.locator('#overview-grid .overview-card-work').first().waitFor();
+        await page.locator('#overview-projects button').first().waitFor({ state: 'attached' });
         if (i === 1) await snap('home' + width);
       }
       if (i % 3 === 2) {
@@ -371,4 +376,134 @@ test('Настройки не ждут Обзора, восстанавлива�
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.equal(await count.inputValue(), '1');
   assert.deepEqual(await count.boundingBox(), box);
+});
+
+// Hold the first read so that a fast local response cannot hide the loading state.
+async function interruptRead(page, path, open, loading) {
+  let resume;
+  const gate = new Promise(resolve => { resume = resolve; });
+  await page.route('**/api/' + path, async route => {
+    await gate;
+    await route.fulfill({ status: 503, json: { error: 'Нет связи со стендом' } });
+  }, { times: 1 });
+  try {
+    await open();
+    await loading.waitFor();
+  } finally { resume(); }
+}
+
+test('Очередь плана · ожидание, отказ, пустой список и перечитывание без команды', async t => {
+  const { page, url, screens } = await setup(t);
+  const writes = [];
+  page.on('request', r => { if (r.method() === 'POST') writes.push(r.url()); });
+  const box = page.locator('#queue-box');
+  await interruptRead(page, 'queue', async () => {
+    await page.goto(url + '#tab=plan');
+    await box.locator('summary').first().click();
+  }, box.getByText('Читаю очередь…'));
+  const retry = box.getByRole('button', { name: 'Повторить чтение' });
+  await retry.waitFor();
+  await page.route('**/api/queue', r => r.fulfill({ json: { items: [], waiting: [] } }), { times: 1 });
+  await retry.click();
+  await box.getByText('Очередь пуста').waitFor();
+  await page.locator('#plan-refresh').click();
+  await box.locator('.qname').first().waitFor();
+  await page.route('**/api/queue', r => r.abort(), { times: 1 });
+  await page.locator('#plan-refresh').click();
+  await retry.waitFor();
+  assert.equal(await box.locator('.qrow').count(), 0, 'Нет управления устаревшими позициями');
+  await retry.click();
+  await box.locator('.qname').first().waitFor();
+  await screens('queue');
+  assert.deepEqual(writes, []);
+});
+
+test('Ресурсы и диспетчер · раздельный повтор чтения, пустая статистика и длинные данные', async t => {
+  const { page, url } = await setup(t);
+  let failed = true, reads = 0;
+  await page.route('**/api/server-metrics*', r => failed
+    ? r.fulfill({ status: 503, json: {} }) : r.fallback());
+  await page.route('**/api/status', r => ++reads === 1 ? r.abort() :
+    r.fulfill({ json: { text: 'Диагностика'.repeat(120), stats: '' } }));
+  await page.goto(url + '#tab=status');
+  const metrics = page.locator('#status-load');
+  await metrics.getByText('Показатели сервера недоступны').waitFor();
+  const retry = metrics.getByRole('button', { name: 'Обновить показатели' });
+  assert.ok(await retry.isVisible());
+  failed = false;
+  await retry.click();
+  await page.locator('#load-cpu').filter({ hasText: /%/ }).waitFor();
+  assert.ok(await retry.isHidden());
+  assert.equal(reads, 1);
+  await page.getByRole('button', { name: 'Обновить статистику' }).click();
+  await page.locator('#stats-summary').getByText('Запусков пока нет').waitFor();
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(await page.locator('#tab-status .scroll').evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.equal(reads, 2);
+});
+
+test('Вторичные разделы · ожидание, пустые данные и повтор на том же экране', async t => {
+  const { page, url, screens } = await setup(t);
+  const tab = name => () => page.goto(url + '#tab=' + name);
+  await interruptRead(page, 'limits', tab('limits'), page.locator('#limits').getByText('Загружаю…'));
+  const limits = page.locator('#limits');
+  await limits.getByText('Нет связи со стендом').waitFor();
+  await page.route('**/api/limits', r => r.fulfill({ json: { accounts: [] } }), { times: 1 });
+  await limits.getByRole('button', { name: 'Повторить' }).click();
+  await limits.getByText('Нет доступных учётных записей.').waitFor();
+  await page.route('**/api/limits', r => r.fulfill({ json: { accounts: [{ name: 'Исполнитель'.repeat(16),
+    week: { percent: 15 }, fiveHour: { percent: 30 } }] } }), { times: 1 });
+  await limits.getByRole('button', { name: 'Повторить' }).click();
+  await limits.getByText(/осталось 85%/).waitFor();
+  await screens('limits');
+  await interruptRead(page, 'worker-history?*', tab('worker-history'), page.getByText('Загружаю историю…'));
+  await page.locator('#worker-history-retry').click();
+  await page.locator('#worker-history-result').selectOption('error');
+  await page.locator('#worker-history-empty').waitFor();
+  await screens('history');
+  await interruptRead(page, 'reports?*', tab('reports'), page.getByText('Загружаю отчёты…'));
+  await page.locator('#report-overview-message button').click();
+  await page.locator('#report-list').getByText('За выбранный период отчётов нет.').waitFor();
+  await screens('filters');
+  await tab('plan')();
+  const modal = page.locator('#workspace-dialog');
+  for (const [label, path, pending, empty] of [
+    ['Куратор', 'curator', 'Загружаю настройки…', 'Журнал действий · 0'],
+    ['Релизы', 'releases', 'Загружаю версии…', 'Отчётов пока нет'],
+  ]) {
+    await interruptRead(page, 'control/' + path + '?*', async () => {
+      await page.getByRole('button', { name: 'Управление планом' }).click();
+      await page.locator('#plan-actions').getByText(label, { exact: true }).click();
+    }, modal.getByText(pending));
+    await modal.getByRole('button', { name: 'Повторить' }).click();
+    await modal.getByText(empty).waitFor();
+    await screens(path);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('Память и идеи · после отказа чтения доступны пустой список и поиск без записи', async t => {
+  const { page, url } = await setup(t);
+  const writes = [];
+  page.on('request', r => { if (r.method() === 'POST' && /api\/(memory|ideas)/.test(r.url())) writes.push(r.url()); });
+  await page.goto(url + '#tab=chat');
+  await page.locator('#input:enabled').waitFor();
+  await page.locator('[data-tab=overview]').click();
+  await page.goto(url + '#tab=settings');
+  const content = page.locator('#project-content');
+  await interruptRead(page, 'memory?*', () => page.locator('#settings-memory').click(),
+    content.getByText('Загрузка памяти…'));
+  await content.getByRole('button', { name: 'Повторить', exact: true }).click();
+  await content.getByText('Карточки не найдены').waitFor();
+  await content.getByRole('searchbox').fill('Нет совпадений'.repeat(10));
+  await page.locator('#project-back').click();
+  await page.locator('#topic-actions summary').click();
+  const ideas = page.locator('.ideas-inbox');
+  await interruptRead(page, 'ideas?*', () => page.locator('#topic-menu').getByText('Идеи проекта').click(),
+    ideas.getByText('Загружаю идеи…'));
+  await ideas.getByRole('button', { name: 'Повторить' }).click();
+  await ideas.getByText('Здесь пока нет идей').waitFor();
+  await ideas.getByLabel('Поиск по тексту').fill('Новая идея'.repeat(12));
+  await ideas.getByText('Совпадений нет').waitFor();
+  assert.deepEqual(writes, []);
 });

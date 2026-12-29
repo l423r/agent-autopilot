@@ -78,8 +78,11 @@ export function releaseViewer({ projectId, name }, { el, api, action, dialog, mo
       controls.append(action('Сверить результат', () => submit({ environment, action: 'reconcile', id: pending })));
     } else {
       if (deploy) controls.append(action('Выложить на ' + title.toLowerCase(), () => preview(environment, deploy)));
-      if (rollback) controls.append(action('Откатить ' + title.toLowerCase(), () => preview(environment, rollback)));
-      else card.append(note('Откат недоступен'));
+      if (rollback) {
+        const revert = action('Откатить ' + title.toLowerCase(), () => preview(environment, rollback));
+        revert.classList.add('rollback');
+        controls.append(revert);
+      } else card.append(note('Откат недоступен'));
     }
     if (controls.childElementCount) card.append(controls);
     return card;

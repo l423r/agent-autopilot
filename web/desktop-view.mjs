@@ -188,7 +188,9 @@ export function mountDesktop(root) {
   const shell = element('div', '', 'desktop-view');
   root.replaceChildren(shell);
   if (root.id !== 'tab-desktop') shell.append(heading);
-  shell.append(nav, status, list);
+  const retry = button('Повторить подключение', refresh);
+  retry.hidden = true;
+  shell.append(nav, status, retry, list);
   const css = new URL('./desktop-view.css', import.meta.url).href;
   if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href === css)) {
     const link = element('link');
@@ -223,6 +225,7 @@ export function mountDesktop(root) {
     const title = element('div');
     const task = element('div', card.taskId, 'desktop-muted desktop-task');
     title.append(element('h3', card.project), task);
+    if (card.role) title.append(element('span', card.role === 'owner' ? 'Владелец' : 'Наблюдатель', 'desktop-role'));
     const runtime = element('span', '', 'desktop-muted');
     const leave = button('Выйти', collapse, 'desktop-leave');
     leave.setAttribute('aria-label', 'Выйти из полноэкранного режима');
@@ -516,14 +519,16 @@ export function mountDesktop(root) {
       ({ screens } = await (await get(api, { signal: request.signal })).json());
       if (!active) return;
       status.textContent = screens.length ? '' : 'Нет доступных рабочих столов';
-      status.hidden = Boolean(screens.length);
+      status.hidden = retry.hidden = Boolean(screens.length);
+      retry.textContent = 'Обновить список';
       redraw();
     } catch (error) {
       if (!active) return;
       if (error.status === 401) csrf = undefined;
       screens = [];
       redraw();
-      status.hidden = false;
+      status.hidden = retry.hidden = false;
+      retry.textContent = 'Повторить подключение';
       status.textContent = error.status === 401 || error.status === 403 ? 'Нет доступа к рабочему столу' : 'Связь потеряна. Повторяем подключение…';
     } finally { busy = false; }
   }

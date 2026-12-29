@@ -1614,9 +1614,10 @@
   :root:not([data-theme=light]) :is(#tab-overview,#tab-plan,#tab-status,#report-card,#tab-settings,.shell-header) {
     --panel: #232329; --panel2: #292930; --line: #323238; --accent: #b9a2ff;
   }
+  :root { --section-width: 1180px; }
   .shell-header { border-color: transparent; }
   @media(min-width:1120px) {
-    .shell-header { width: min(896px, calc(100% - 64px)); margin-inline: auto; }
+    .shell-header { width: min(var(--section-width), calc(100% - 64px)); margin-inline: auto; }
     .shell-header h1 { font-size: 30px; }
     #overview-rail #overview-projects .overview-project { min-height: 46px; border-radius: 9px; }
   }
@@ -1626,7 +1627,7 @@
   #overview-system-monitor { order: 3; }
   #overview-grid > :is(#overview-work,#overview-queue,#overview-results), #overview-grid :is(.overview-main,.overview-context) > div,
   #overview-grid :is(.choice-summary,.quick-answer), #tab-plan .scroll > * {
-    max-width: 896px; width: 100%; margin-inline: auto;
+    max-width: var(--section-width); width: 100%; margin-inline: auto;
   }
   #overview-queue { margin-top: -12px; }
   #overview-scroll .overview-heading { margin-bottom: 8px; }
@@ -1758,7 +1759,7 @@
     #rail-settings[aria-current] { background: var(--tint); color: var(--accent); }
   }
   :is(#tab-status,#tab-reports,#tab-settings) .scroll { padding-top: 10px; }
-  :is(#tab-status,#tab-reports,#tab-settings) .scroll > * { width: 100%; max-width: 896px; margin-inline: auto; }
+  :is(#tab-status,#tab-reports,#tab-settings) .scroll > * { width: 100%; max-width: var(--section-width); margin-inline: auto; }
   .settings-sheet { padding-bottom: 36px; overflow-wrap: anywhere; }
   :is(.settings-sheet,#status-load) h2, #report-card-content h2, #report-card-content h3:not([hidden]) {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -1912,6 +1913,105 @@
     #composer.paired-actions .attach { min-width: 44px; }
   }
 
+  /* The list, inspectors and dialogs share the workspace surfaces in both themes. */
+  :root:not([data-theme=light]) :is(main > section:not(#tab-chat), dialog, #report-card, .shell-header) {
+    --panel: var(--box); --panel2: #2b2b33; --line: #333239; --muted: #aaa8b8;
+    --accent: #c2afff; --tint: #342c49; --ok: #62dcb7;
+  }
+  :is(#tab-status,#tab-limits,#tab-reports,#tab-settings,#tab-worker-history,dialog) :is(.worker-card,.memory-card,.report-panel,.limit,.history-controls,.history-chart-card) {
+    border-radius: var(--radius-panel); min-width: 0; overflow-wrap: anywhere;
+  }
+  :is(#workspace-dialog,#visual-dialog,#settings-review,#worker-history-card,#queue-confirm,#plan-actions) {
+    background: var(--bg); box-shadow: 0 16px 70px #0005;
+  }
+  :is(#workspace-dialog,#visual-dialog,#settings-review,#worker-history-card,#queue-confirm,#report-pdf,#report-overview) .btn:not(.ghost):not(.stop) {
+    background: var(--accent); color: var(--ink); border-color: transparent; font-weight: 600;
+  }
+  :is(#worker-history-card,#workspace-dialog,#visual-dialog,#report-pdf,.memory-card) :is(button,summary) {
+    min-height: 44px; overflow-wrap: anywhere; max-width: 100%;
+  }
+  :is(.memory-card,.curator,.ideas-inbox,.releases,.history-content) h3 { letter-spacing: -.02em; }
+  .curator > .memory-card, .memory-list .memory-card, .releases .memory-card, .ideas-list .memory-card {
+    padding: 14px; background: var(--box);
+  }
+  .curator-times, .release-change, .history-meta, .read-time { font-variant-numeric: tabular-nums; }
+  .read-time { color: var(--muted); font-weight: 450; font-size: 13px; }
+  .read-time:empty { display: none; }
+  .queue-controls .queue-remove, .releases .rollback, .curator .stop-watch {
+    color: var(--bad); border-color: color-mix(in srgb,var(--bad) 50%,transparent);
+  }
+  #workers-queue .worker-card, .queue .qrow { border-inline-start-width: 3px; }
+  .status-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #status-load .metric-strip b { font-variant-numeric: tabular-nums; }
+  #tab-limits .screen-title { font-size: 22px; }
+  #limits .limit { padding: 16px; }
+  .limit-account { color: var(--muted); font-size: 14px; }
+  .pdf-caption { margin-top: 20px; font-size: 14px; color: var(--muted); }
+  /* In landscape the available scrollport can be just one 44px action high. */
+  #chat-decision a:focus-visible, .question-fields .btn:focus-visible {
+    outline-offset: -3px; scroll-margin-block: 0;
+  }
+  #report-pdf .pdf-page:focus-visible { outline-offset: -3px; }
+  #report-pdf .pdf-sheet { border: 1px solid var(--line); }
+  #report-pdf .pdf-actions { align-items: center; }
+  #report-overview .screen-title { font-size: 22px; }
+  @media(min-width:1120px) {
+    :is(#tab-limits,#tab-worker-history) .scroll > * { width: 100%; max-width: var(--section-width); }
+    :is(#tab-status,#tab-reports,#tab-settings,#tab-limits,#tab-worker-history) .scroll { padding-inline: 32px; }
+    #report-overview { display: grid; grid-template-columns: minmax(230px,26%) minmax(0,1fr); column-gap: 24px; align-items: start; }
+    #report-overview .screen-title { grid-column: 1/-1; }
+    #report-filters { position: sticky; top: 0; max-height: calc(100dvh - 220px); overflow: auto; grid-row: 2/span 2; }
+    #report-filters .report-filters { grid-template-columns: 1fr; gap: 14px; }
+    #report-overview-content, #report-overview-message { grid-column: 2; min-width: 0; }
+    #report-overview-message:empty { display: none; }
+    #report-overview-content { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    #report-overview-content > * { grid-column: 1/-1; margin: 0; }
+    #report-overview-content > :is(#report-summary,#report-current) { grid-column: auto; }
+    #workers-queue .worker-card { padding: 16px; }
+    .settings-sheet { display: grid; grid-template-columns: minmax(250px,32%) minmax(0,1fr); column-gap: 28px;
+      grid-template-rows: repeat(4,max-content) 1fr auto; align-items: start; }
+    .settings-sheet > * { grid-column: 1; min-width: 0; }
+    .settings-sheet > h2:nth-of-type(3) { grid-area: 1 / 2; margin-top: 0; }
+    #settings-policy { grid-area: 2 / 2 / 6; }
+    #settings-message { grid-area: 6 / 2; }
+    #settings-policy > p:first-child { margin-top: 0; }
+    .settings-sheet > .settings-card .setting-row { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 14px; }
+    .settings-sheet > .settings-card button { grid-column: 2; justify-self: start; }
+    #settings-policy .setting-row { flex-wrap: wrap; }
+  }
+
+  /* Task links keep a shareable address independent of the Overview filter. */
+  .plan-index { display: none; }
+  .plan-related { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-block: 12px; }
+  .plan-related .overview-button { font-size: 13px; padding-inline: 8px; }
+  .plan-step { display: block; color: var(--accent); margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  #worker-plan.reading .tasks > :is(.phase,.task:not(.addressed)),
+  #worker-plan.reading .plan-action.other-task { display: none; }
+  #worker-plan .tasks > .task:only-of-type, #worker-plan.reading .tasks > .task.open { border-radius: var(--radius-panel); }
+  @media(max-width:1119px) {
+    #worker-plan.reading:has(.plan-index):not(.hidden) ~ :is(#queue-box,h2,#projects) { display: none; }
+  }
+  #worker-plan:not(.reading) .task-back { display: none; }
+  #worker-plan .task-back { min-height: 44px; margin-bottom: 6px; color: var(--accent); }
+  @media(min-width:1120px) {
+    #tab-plan .scroll { padding-inline: 32px; }
+    #worker-plan:has(.plan-index) {
+      display: grid; grid-template-columns: minmax(0,1fr) clamp(235px,21vw,320px); column-gap: 28px;
+      align-items: start;
+    }
+    #worker-plan > * { min-width: 0; grid-column: 1; }
+    #worker-plan > .plan-index {
+      display: grid; grid-column: 2; grid-row: 1 / span 7; position: sticky; top: 0;
+      max-height: calc(100dvh - 230px); overflow: auto; scrollbar-width: thin;
+      border-left: 1px solid var(--line); padding-left: 16px;
+    }
+    .plan-index h3 { margin: 10px 12px; font-size: 15px; }
+    .plan-index a { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 11px 12px;
+      font-size: 14px; border-radius: 9px; color: var(--text); text-decoration: none; }
+    .plan-index a:is(:hover,[aria-current]) { background: var(--tint); color: var(--accent); }
+    .plan-index a:focus-visible { outline-offset: -2px; }
+    .plan-index small { flex: 0 0 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  }
   /* workspace27 · project and topic lists share one drawer on narrow screens. */
   :root:not([data-theme=light]) :is(#topics-panel, #tab-chat, #shell-nav, #shell-context) {
     --rail: #151519; --bg: #19191e; --surface: #1b1b20;
@@ -1971,7 +2071,7 @@
     body:has(#tab-chat.active.topics-inline) #shell-brand { width: var(--project-width); }
     /* The shared banner keeps its original bounds above the wider workspace. */
     body:has(#tab-chat.active.topics-inline) #shell-header {
-      grid-column: 1 / -1; width: min(896px, calc(100% - 338px)); justify-self: center; margin-inline: 274px 0;
+      grid-column: 1 / -1; width: min(var(--section-width), calc(100% - 338px)); justify-self: center; margin-inline: 274px 0;
     }
     #tab-chat.plan-open .workspace-head #plan-preview { display: none; }
     #chat-projects button { justify-content: flex-start; }
@@ -2542,6 +2642,7 @@
   <section id="tab-limits">
     <div class="scroll">
       <h2 class="screen-title">Остаток до сброса</h2>
+      <span class="read-time" id="limits-time" role="status"></span>
       <div id="limits"></div>
     </div>
   </section>
@@ -2633,6 +2734,7 @@
       </div>
       <div id="status-stats">
         <h2>Статистика запусков</h2>
+        <span class="read-time" id="stats-read" role="status">Читаю статистику…</span>
         <div id="stats-summary"></div>
         <details id="stats-source"><summary>Исходные строки</summary>
           <pre class="status-text" id="run-stats">…</pre>
@@ -2867,7 +2969,7 @@ for (const [id, tab] of [['worker-history-entry', 'worker-history'], ['worker-hi
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
     event.preventDefault();
-    if (id === 'worker-history-back' && history.state?.fromStatus) history.back();
+    if (id === 'worker-history-back' && (history.state?.fromStatus || history.state?.fromPlan)) history.back();
     else goToTab(tab);
   });
 }
@@ -2914,14 +3016,17 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   $('report-plan-return').classList.toggle('hidden', !fromReport);
   if (name === 'worker-history') {
     const back = $('worker-history-back');
-    back.textContent = history.state?.fromStatus ? 'К статусу' : 'К Обзору';
-    back.href = withChatContext(tabHash(history.state?.fromStatus ? 'status' : 'overview'));
-    return workerHistory.enter();
+    const from = history.state?.fromPlan;
+    back.textContent = from ? 'К задаче' : history.state?.fromStatus ? 'К статусу' : 'К Обзору';
+    back.href = withChatContext(from || tabHash(history.state?.fromStatus ? 'status' : 'overview'));
+    return workerHistory.enter(new URLSearchParams(location.hash.slice(1)).get('projectId'));
   }
   // Start the form before the background reads for the rail and header.
   const settings = name === 'settings' && openSettings();
   if (!overview) {
-    if (inlineProjectPicker()) loadShellProjects();
+    // Plan already reads the same overview. Populate the project picker from
+    // that in-flight read so opening Settings from a direct plan needs no second GET.
+    if (inlineProjectPicker() || name === 'plan') loadShellProjects();
     if (name !== 'status' && (leavingOverview || !nowRequest)) loadNow();
   }
   if (name === 'chat' && restore) showChatMain();
@@ -2943,7 +3048,10 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
     section.textContent = 'Подключение к рабочему столу…';
     return import('./api/desktop/assets/desktop-view.mjs').then(({ mountDesktop }) => {
       if (currentTab === 'desktop' && !mountedDesktop) mountedDesktop = mountDesktop(section);
-    }).catch(() => { if (!mountedDesktop) section.textContent = 'Рабочий стол недоступен'; });
+    }).catch(() => {
+      if (!mountedDesktop && currentTab === 'desktop') section.replaceChildren(el('p', 'bad', 'Рабочий стол недоступен'),
+        workerButton('Повторить подключение', () => showTab('desktop')));
+    });
   }
   if (name === 'limits') loadLimits();
 }
@@ -3159,20 +3267,31 @@ let renderedQueue, queueRequest = 0;
 async function loadQueueView() {
   const request = ++queueRequest;
   let q;
-  try { q = await api('api/queue'); } catch { return; }
+  if (!renderedQueue) $('queue').replaceChildren(el('p', 'meta', 'Читаю очередь…'));
+  try { q = await api('api/queue'); }
+  catch (error) { q = { error: error.message, items: [], waiting: [] }; }
   if (request !== queueRequest) return;
   const signature = JSON.stringify(q);
+  if (q.error) {
+    renderedQueue = null;
+    $('queue-box').querySelector('summary').textContent = 'Очередь недоступна';
+    for (const root of [$('queue'), $('next-queue')]) {
+      root.replaceChildren(el('p', 'bad', 'Очередь не читается: ' + q.error),
+        workerButton('Повторить чтение', loadQueueView));
+    }
+    $('waiting-list').replaceChildren();
+    $('waiting').classList.add('hidden');
+    return;
+  }
   if (renderedQueue === signature) return;
   renderedQueue = signature;
   const focus = document.activeElement.closest('.qrow') && queueFocus(document.activeElement);
-  $('queue-box').querySelector('summary').textContent = q.error ? 'Очередь недоступна' : 'Вся очередь (' + q.items.length + ')';
+  $('queue-box').querySelector('summary').textContent = 'Вся очередь (' + q.items.length + ')';
   const openControls = openQueueControls($('queue'));
   queueGroups($('queue'), q.items, item => queueRow({ ...item, version: q.version }, openControls), 'Очередь пуста');
-  const note = $('queue-note');
-  note.classList.toggle('hidden', !q.error);
-  if (q.error) { note.className = 'note bad'; note.textContent = `Очередь не читается: ${q.error}`; }
+  $('queue-note').classList.add('hidden');
   queueGroups($('next-queue'), q.items.filter(item => !item.waiting), item => queueRow(item),
-    q.error ? 'Очередь не читается: ' + q.error : q.items.length ? 'Нет готовых задач' : 'Очередь пуста');
+    q.items.length ? 'Нет готовых задач' : 'Очередь пуста');
   restoreQueueFocus(focus);
   const wl = $('waiting-list');
   wl.replaceChildren(...q.waiting.map(w => {
@@ -3275,6 +3394,23 @@ function renderRunStats(stats, runStats) {
   if (runStats.skipped) box.append(el('p', 'meta', 'Пропущено строк в журнале · ' + runStats.skipped));
 }
 
+let statisticsRequest = 0;
+async function loadStatistics() {
+  const request = ++statisticsRequest;
+  try {
+    const { text, stats, runStats } = await api('api/status');
+    if (request !== statisticsRequest) return;
+    $('status-text').textContent = text || 'Нет данных диспетчера';
+    renderRunStats(stats, runStats);
+    $('stats-read').textContent = 'Получено в ' + reportTime.format(Date.now());
+  } catch (err) {
+    if (request !== statisticsRequest) return;
+    $('status-text').textContent = 'Не удалось получить статус: ' + err.message;
+    renderRunStats('Статистика запусков недоступна');
+    $('stats-read').replaceChildren(workerButton('Обновить статистику', loadStatistics));
+  }
+}
+
 let statusRequest = 0;
 async function loadStatus() {
   const request = ++statusRequest;
@@ -3287,18 +3423,7 @@ async function loadStatus() {
   await Promise.all([
     loadQueueView(),
     loadNow(),
-    (async () => {
-      try {
-        const { text, stats, runStats } = await api('api/status');
-        if (request !== statusRequest) return;
-        $('status-text').textContent = text;
-        renderRunStats(stats, runStats);
-      } catch (err) {
-        if (request !== statusRequest) return;
-        $('status-text').textContent = `Не удалось получить статус: ${err.message}`;
-        renderRunStats('Статистика запусков недоступна');
-      }
-    })(),
+    loadStatistics(),
   ]);
 }
 
@@ -3377,6 +3502,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
   const key = JSON.stringify([renderedAddress, project, plan]);
   const refreshing = panel.dataset.key === key && !panel.classList.contains('hidden') && panel.querySelector('.plan-summary');
   if (!refreshing) {
+    panel.classList.remove('reading');
     panel.dataset.key = key;
     panel.replaceChildren(title, close, tasks);
     panel.parentElement.scrollTop = 0;
@@ -3435,7 +3561,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
     const top = panel.parentElement.scrollTop;
     const opened = refreshing ? [...panel.querySelectorAll('.task.open')].map(n => n.dataset.id)
       : [target?.id ?? context.active];
-    if (refreshing && context.active && context.active !== panel.querySelector('.tasks > .current')?.dataset.id)
+    if (refreshing && !target && context.active && context.active !== panel.querySelector('.tasks > .current')?.dataset.id)
       opened.push(context.active);
     const expanded = refreshing ? [...panel.querySelectorAll('.plan-tech[open]')].map(n => n.closest('[data-id]').dataset.id) : [];
     const previousSlot = refreshing && panel.querySelector('.plan-action');
@@ -3458,6 +3584,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       overviewLink('К отложенным вопросам', tabHash('status'), 'arrow-right', 'text', true));
     panel.append(tasks);
     renderTasks(tasks, data, new Set(opened), context);
+    if (data.tasks.length) planNavigation(panel, tasks, data, context, target, catalogProject);
     const slotTask = [...tasks.children].find(n => n.dataset.id === state.attention?.taskId);
     if (context.slot.hasChildNodes()) placePlanAction(tasks, slotTask, context.slot);
     if (refreshing) {
@@ -3486,6 +3613,7 @@ async function openAddressedPlan({ project, projectId, plan, planId, taskId, ste
       if (attention.reason === 'question' && data.projectId) tasks.append(notice);
       else tasks.prepend(notice);
     }
+    if (taskId && !target && !attention) tasks.prepend(el('li', 'note', 'Задача больше недоступна. Выберите другую.'));
     if (refreshing || !new URLSearchParams(location.hash.slice(1)).has('plan')) return;
     const focusStep = attention?.questionStep ?? step;
     const stepRow = focusStep > 0 && [...tasks.children].find(row => row.dataset.id === taskId)
@@ -6463,7 +6591,7 @@ async function openSettings() {
     const format = value => Array.isArray(value) ? value.map(p => names.get(p) ?? 'Проект вне очереди').join(', ') || 'нет'
       : typeof value === 'boolean' ? value ? 'да' : 'нет' : String(value);
     const scope = 'Изменения вступят в силу при следующем назначении. Запущенные задачи продолжат работу.';
-    policy.replaceChildren(el('p', 'meta', scope), form);
+    policy.replaceChildren(el('p', 'meta', scope), form, el('p', 'read-time', 'Получено в ' + reportTime.format(Date.now())));
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (check.disabled || !current() || dialog.open) return;
@@ -6534,6 +6662,7 @@ async function loadLimits() {
   let data;
   try { data = await api('api/limits'); } catch (err) { data = { error: err.message }; }
   if (request !== limitsRequest) return;
+  $('limits-time').textContent = data?.accounts?.length ? 'Получено в ' + reportTime.format(Date.now()) : '';
   if (!Array.isArray(data?.accounts) || !data.accounts.length) {
     const block = el('div', 'limit');
     block.append(el('div', 'lname', 'Нет данных о лимитах'), el('div', 'meta', data?.error || 'Нет доступных учётных записей.'),
@@ -6721,7 +6850,7 @@ async function overviewAction(card, ref) {
         [ref.project, task + (queue?.total ? ' из ' + queue.total : '')].join(' · ')));
       link.className = 'overview-button amber';
       link.replaceChildren('Выбрать вариант', outline('arrow-right'));
-      hero.append(line, action.querySelector('h3'), el('p', '', pending.reason + ' ' + pending.consequence), link);
+      hero.append(line, action.querySelector('h3'), el('p', '', [pending.reason, pending.action, pending.consequence].filter(Boolean).join(' ')), link);
       const quick = el('div', 'quick-answer');
       const heading = card.parentElement.querySelector(':scope > .overview-heading');
       heading.querySelector('h2').textContent = 'Ответить здесь · ' + ref.project;
@@ -7063,6 +7192,7 @@ function refreshDecisionViews(planId) {
 
 // The first action precedes the list. Later questions follow the completed tasks.
 function placePlanAction(list, task, slot) {
+  slot.classList.toggle('other-task', Boolean(task && !task.classList.contains('addressed')));
   if (!task || task === list.querySelector(':scope > .task')) {
     if (slot.nextElementSibling !== list) list.before(slot);
   } else {
@@ -7156,6 +7286,11 @@ function taskContent(body, source, task, ctx) {
     } else plain.push(line);
   }
   body.innerHTML = renderMarkdown(planMaterial(plain.join('\n')));
+  if (ctx.timeline && !task.done && task.boxes) {
+    const steps = [...body.querySelectorAll('li.task')];
+    const next = steps.findIndex(row => !row.classList.contains('done'));
+    if (next >= 0) body.prepend(el('strong', 'plan-step', 'Шаг ' + (next + 1) + ' из ' + task.boxes));
+  }
   if (technical.length) {
     const details = el('details', 'plan-tech');
     const summary = el('summary', '', 'Технические подробности');
@@ -7438,6 +7573,61 @@ function showPlanPicker(projects, project, path, view) {
   if (!focus.isConnected) nodes.find(n => n.href ? n.href === focus.href : n.tagName === focus.tagName)?.focus({ preventScroll: true });
 }
 
+function planNavigation(panel, tasks, data, ctx, target, project) {
+  const ref = { project: ctx.project, plan: ctx.plan, planId: data.planId };
+  const index = el('nav', 'plan-index');
+  index.setAttribute('aria-label', 'Задачи плана');
+  index.append(el('h3', '', 'Задачи плана'));
+  for (const [i, task] of data.tasks.entries()) {
+    const link = overviewLink(task.title, overviewPlanHash({ ...ref, taskId: task.id }));
+    link.className = '';
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented && task === target && !panel.classList.contains('reading')) {
+        if (selected.classList.contains('open')) panel.classList.add('reading');
+        else selected.firstElementChild.click();
+        selected.firstElementChild.focus();
+      }
+    });
+    link.prepend(el('small', task.done ? 'ok' : '', task.done ? '✓' : String(i + 1)));
+    if (task.id === (target?.id ?? ctx.active)) link.setAttribute('aria-current', 'step');
+    index.append(link);
+  }
+  const related = el('div', 'plan-related');
+  const projectId = data.projectId ?? project?.projectId;
+  related.append(overviewLink(projectId ? 'Журнал проекта' : 'Журнал запусков',
+    tabHash('worker-history', projectId ? { projectId } : {}), 'activity', 'text', false,
+    href => navigate(href, { fromPlan: location.hash || tabHash('plan') })),
+    overviewLink('Материалы проекта', tabHash('reports', { project: ctx.project }), 'files', 'text'));
+  panel.append(index, related);
+  const rows = [...tasks.children].filter(row => row.dataset.id);
+  const selected = rows.find(row => row.dataset.id === target?.id);
+  selected?.classList.add('addressed');
+  panel.classList.toggle('reading', Boolean(selected?.classList.contains('open')));
+  const back = workerButton('К списку задач', () => selected?.firstElementChild.click());
+  back.classList.add('task-back');
+  tasks.before(back);
+  // Returning to the list is local: keep the actual form and its unsubmitted answer.
+  tasks.addEventListener('click', event => {
+    const head = event.target.closest('.tasks > .task > button');
+    if (!head) return;
+    const row = head.parentElement;
+    if (panel.classList.contains('reading')) {
+      panel.classList.remove('reading');
+      head.focus();
+      head.scrollIntoView({ block: 'nearest' });
+    } else if (row === selected && row.classList.contains('open')) {
+      panel.classList.add('reading');
+      head.scrollIntoView({ block: 'nearest' });
+    } else if (!planWide.matches && row.classList.contains('open')) {
+      navigate(overviewPlanHash({ ...ref, taskId: row.dataset.id }));
+    }
+  });
+  if (selected) {
+    const link = index.querySelector('[aria-current]');
+    index.scrollTop = link.offsetTop - index.clientHeight / 2;
+  }
+}
+
 function planHeading(panel, title, ctx, data, project, info) {
   const { label, attention, running, technical } = ctx.state;
   const heading = el('div', 'plan-summary');
@@ -7455,8 +7645,8 @@ function planHeading(panel, title, ctx, data, project, info) {
     if (info && !info.finished && !running && !project.runningPlans?.includes(info.planPath)
         && !(project.active && project.currentPlan === info.planPath && !project.runningPlans?.length))
       add('Запустить', () => switchTo(project, info, button));
-    add('Вся очередь', () => { $('queue-box').open = true; $('queue-box').querySelector('summary').focus(); });
-    add('Все проекты', () => $('projects').querySelector('button')?.focus());
+    add('Вся очередь', () => { panel.classList.remove('reading'); $('queue-box').open = true; $('queue-box').querySelector('summary').focus(); });
+    add('Все проекты', () => { panel.classList.remove('reading'); $('projects').querySelector('button')?.focus(); });
     add('Закрыть', () => {});
     menu.showModal();
   });
@@ -7961,11 +8151,13 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
   }
   const filters = reportFiltersFor(project.name);
   reportPeriod.value = filters.period;
-  if (resetChoices && !quiet) {
+  if (!quiet) {
     content.classList.add('hidden');
+    message.append(el('p', 'report-panel meta', 'Загружаю отчёты…'));
+  }
+  if (resetChoices && !quiet) {
     reportPeriod.disabled = true;
     $('report-plan-filter').classList.add('hidden');
-    message.append(el('p', 'report-panel meta', 'Загружаю отчёты…'));
   }
   const pdfButton = $('report-pdf-edit');
   if (!quiet) pdfButton.disabled = true;
@@ -8007,7 +8199,12 @@ async function loadReportOverview({ resetChoices = false, quiet = false } = {}) 
     content.classList.remove('hidden');
     if (resetChoices && !quiet) reportScroll.scrollTop = listScroll;
   } catch (err) {
-    if (request !== reportRequest || quiet) return;
+    if (request !== reportRequest) return;
+    if (quiet) {
+      message.replaceChildren(el('p', 'meta', 'Не удалось обновить отчёты. Показаны предыдущие данные.'),
+        reportButton('Повторить загрузку', () => loadReportOverview({ resetChoices: true })));
+      return;
+    }
     message.replaceChildren(el('p', 'bad', `Не удалось загрузить отчёты. ${err.message}`),
       reportButton('Повторить загрузку', () => loadReportOverview({ resetChoices: true })));
   } finally {
@@ -8098,6 +8295,7 @@ async function editReportPdf(project, items, query) {
       try {
         const { id, pdf, pages } = await api('api/reports/pdf', { project, ...period, items });
         if (request !== reportRequest) return;
+        if (!pages?.length) throw new Error('В предпросмотре нет страниц. Запросите его ещё раз.');
         const images = pages.map((png, i) => {
           const image = el('img');
           image.alt = 'Страница ' + (i + 1);
@@ -8119,7 +8317,7 @@ async function editReportPdf(project, items, query) {
         });
         actions.append(edit);
         preview.append(el('p', 'meta', 'Страниц · ' + pages.length + '. Нажмите на страницу для увеличения.'));
-        for (const image of images) {
+        for (const [i, image] of images.entries()) {
           const sheet = el('div', 'pdf-sheet');
           const zoom = el('button', 'pdf-page');
           zoom.type = 'button';
@@ -8127,12 +8325,12 @@ async function editReportPdf(project, items, query) {
           zoom.onclick = () => zoom.setAttribute('aria-pressed', String(zoom.getAttribute('aria-pressed') !== 'true'));
           zoom.append(image);
           sheet.append(zoom);
-          preview.append(sheet);
+          preview.append(el('div', 'pdf-caption', 'Страница ' + (i + 1) + ' из ' + pages.length), sheet);
         }
         const download = el('a', 'btn', 'Скачать PDF');
         download.href = reportPath('/pdf', { project, id, pdf });
         download.download = 'report.pdf';
-        preview.prepend(download);
+        preview.prepend(download, el('span', 'read-time', ' Подготовлено в ' + reportTime.format(Date.now())));
         message.textContent = '';
         form.classList.add('hidden');
         edit.focus({ preventScroll: true });
@@ -8142,7 +8340,9 @@ async function editReportPdf(project, items, query) {
       } finally { submit.disabled = false; }
     };
   } catch (error) {
+    if (request !== reportRequest) return;
     message.textContent = error.message;
+    if (items.length <= 50) actions.append(reportButton('Повторить загрузку', () => editReportPdf(project, items, query)));
   }
 }
 
@@ -8267,19 +8467,31 @@ function renderReportCard(project, card) {
       image.alt = text;
       image.loading = 'lazy';
       image.src = reportPath('/image', { project, id: card.id, index });
-      image.addEventListener('error', () => frame.replaceChildren(el('p', 'meta', text + ' · снимок недоступен')));
+      function allowRetry(link, img) {
+        img.addEventListener('error', () => {
+          const failure = el('div');
+          failure.append(el('p', 'meta', text + ' · снимок недоступен'),
+            reportButton('Повторить загрузку снимка', () => {
+              failure.replaceWith(link);
+              img.src = link.href;
+              link.focus({ preventScroll: true });
+            }));
+          link.replaceWith(failure);
+        });
+      }
       const a = el('a', '', text);
       a.href = image.src;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.append(image);
+      allowRetry(a, image);
       frame.append(a);
       if (pictures.childElementCount < 2) {
         const preview = a.cloneNode(true);
         const thumb = preview.querySelector('img');
         thumb.loading = 'eager';
         thumb.alt = '';
-        thumb.addEventListener('error', () => preview.replaceWith(el('p', 'meta', text + ' · снимок недоступен')));
+        allowRetry(preview, thumb);
         pictures.append(preview);
       }
       return frame;
@@ -9520,7 +9732,9 @@ function openCurator(project, choice, { requirePlanChoice = false, issuePlanId }
           list.append(el('li', '', plans.find(p => p.planId === id)?.planTitle ?? 'План недоступен'));
         state.append(list);
       }
-      actions.append(action('Остановить', () => submit({ action: 'stop' })));
+      const stop = action('Остановить', () => submit({ action: 'stop' }));
+      stop.classList.add('stop-watch');
+      actions.append(stop);
     }
     if (data.status !== 'Выключен') state.append(el('p', '', data.status));
     state.append(el('p', 'curator-times', 'Последняя проверка · ' + time(data.lastAt) +
@@ -11238,11 +11452,27 @@ function serverMetricsVisible() {
   return (currentTab === 'overview' || currentTab === 'status' && workerView) && document.visibilityState === 'visible';
 }
 
+for (const id of ['load-note', 'server-metrics-message']) {
+  const refresh = workerButton('Обновить показатели', () => {
+    if (serverMetrics.request || !serverMetricsVisible()) return;
+    clearTimeout(serverMetrics.next);
+    pollServerMetrics();
+  });
+  refresh.classList.add('hidden');
+  $(id).after(refresh);
+}
+function metricsMessage(message) {
+  for (const id of ['load-note', 'server-metrics-message']) {
+    $(id).textContent = message;
+    $(id).nextElementSibling.classList.toggle('hidden', !message);
+  }
+}
+
 function updateMetricsFreshness() {
   clearTimeout(serverMetrics.stale);
   if (serverMetrics.sampled == null) return;
   const remaining = metricsStaleAfter - (performance.now() - serverMetrics.sampled);
-  $('load-note').textContent = $('server-metrics-message').textContent = remaining <= 0 ? 'Данные устарели' : '';
+  metricsMessage(remaining <= 0 ? 'Данные устарели' : '');
   if (remaining > 0) serverMetrics.stale = setTimeout(updateMetricsFreshness, remaining);
 }
 
@@ -11272,7 +11502,7 @@ async function pollServerMetrics() {
     }
     renderServerMetrics(data.latest, data.workers);
   } catch {
-    if (current() && serverMetrics.sampled == null) $('load-note').textContent = $('server-metrics-message').textContent = 'Показатели сервера недоступны';
+    if (current() && serverMetrics.sampled == null) metricsMessage('Показатели сервера недоступны');
   } finally {
     if (current()) {
       serverMetrics.request = null;

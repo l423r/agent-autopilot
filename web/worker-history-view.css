@@ -285,3 +285,15 @@
 .history-content { max-width: 960px; }
 .history-chart-card { border-top: 2px solid var(--accent); }
 .history-badge, .history-event-time { font-size: 13px; }
+
+.history-controls, .history-chart-card, #worker-history-card .history-card-fields {
+  background: var(--box);
+  border-radius: var(--radius-panel);
+}
+.history-event:focus-visible { outline-offset: -2px; }
+.history-card-fields dd { overflow-wrap: anywhere; min-width: 0; }
+@media (min-width: 1120px) {
+  .history-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); column-gap: 24px; }
+  .history-controls > div.history-filters { grid-column: 2; grid-row: 1 / span 3; align-content: center; }
+  .history-controls > :not(div.history-filters) { grid-column: 1; }
+}

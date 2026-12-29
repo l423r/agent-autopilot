@@ -90,6 +90,16 @@ for (const width of [1440, 390]) test('Обзор → адресный выбо�
   await card.getByText(question).waitFor();
   assert.ok(await card.getByRole('radio', { name: /Одной строкой/ }).isChecked());
   assert.equal(f.state().decisions?.length ?? 0, 0);
+  if (width === 1440) {
+    await main.locator('.plan-index').getByRole('link', { name: /Проверить печать/ }).click();
+    await main.locator('[data-id="Task 4"].open').waitFor();
+    await main.locator('.plan-action').waitFor({ state: 'attached' });
+    assert.ok(await card.isHidden(), 'В другой задаче нет формы ответа на вопрос по протоколу');
+    await page.goBack();
+    await card.getByText(question).waitFor();
+    assert.ok(await card.getByRole('radio', { name: /Одной строкой/ }).isChecked());
+    assert.equal(f.state().decisions?.length ?? 0, 0);
+  }
   await confirm.press('Enter');
   await card.waitFor({ state: 'hidden' });
   assert.deepEqual(f.state().decisions.map(d => [d.planId, d.answer]), [[planId,'Одной строкой']]);
@@ -129,4 +139,58 @@ test('Длинный план · переход к задаче, обсужде�
   await page.locator('#worker-plan').getByText('План не найден', { exact: true }).waitFor();
   assert.equal(await page.locator('#worker-plan .task').count(), 0);
   assert.equal(f.state().decisions?.length ?? 0, 0);
+});
+
+test('План · указатель задач, текущий шаг, журнал проекта и возврат на телефоне', async t => {
+  const f = await panel(t, { names: ['Гараж', 'Мастерская'] });
+  f.put('Мастерская/plan.md', plan);
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 },
+    extraHTTPHeaders: { authorization: f.authorization } });
+  page.setDefaultTimeout(5000);
+  const before = f.state();
+  await page.goto(f.url + '#' + new URLSearchParams({ tab: 'plan', project: 'Мастерская', plan: 'plan.md' }));
+  const main = page.locator('#worker-plan');
+  await main.locator('.current.open').waitFor();
+  const index = main.getByRole('navigation', { name: 'Задачи плана' });
+  assert.equal(await index.getByRole('link').count(), 5);
+  assert.match(await index.locator('[aria-current=step]').innerText(), /Протокол осмотра/);
+  const current = main.locator('.current .body');
+  await current.getByText('Шаг 2 из 2', { exact: true }).waitFor();
+  const a = await index.boundingBox(), b = await current.boundingBox();
+  assert.ok(a.x >= b.x + b.width || b.x >= a.x + a.width);
+  if (process.env.TRIO_SCREENS) await page.screenshot({ path: join(process.env.TRIO_SCREENS, 'index1440.png') });
+  await index.getByRole('link', { name: /Проверить печать/ }).click();
+  const task = main.locator('[data-id="Task 4"].open');
+  await task.waitFor();
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('task'), 'Task 4');
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await main.locator('.tasks > .task:visible').count(), 1);
+  assert.ok(await index.isHidden());
+  assert.ok(await page.locator('#projects').isHidden());
+  const materials = main.getByRole('link', { name: 'Материалы проекта' });
+  assert.equal(new URLSearchParams(new URL(await materials.evaluate(a => a.href)).hash.slice(1)).get('project'), 'Мастерская');
+  if (process.env.TRIO_SCREENS) await page.screenshot({ path: join(process.env.TRIO_SCREENS, 'detail390.png') });
+  await main.getByRole('link', { name: 'Журнал проекта' }).click();
+  await page.locator('#worker-history-project').waitFor();
+  assert.ok(await page.locator('#worker-history-project').inputValue());
+  await page.getByRole('link', { name: 'К задаче', exact: true }).click();
+  await task.waitFor();
+  await main.getByRole('button', { name: 'К списку задач' }).click();
+  assert.equal(await main.locator('.tasks > .task:visible').count(), 5);
+  assert.equal(await main.locator('.tasks > .task .body:visible').count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.closest('[data-id]')?.dataset.id), 'Task 4');
+  await page.keyboard.press('Enter');
+  await task.waitFor();
+  assert.equal(await main.locator('.tasks > .task:visible').count(), 1);
+  await main.getByRole('button', { name: 'К списку задач' }).click();
+  await main.locator('[data-id="Task 3"] > button').click();
+  await main.locator('[data-id="Task 3"].open').waitFor();
+  assert.equal(await main.locator('.tasks > .task:visible').count(), 1);
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('task'), 'Task 3');
+  await page.goto(page.url().replace('Task+3', 'Task+99'));
+  await main.getByText(/Задача больше недоступна/).waitFor();
+  assert.equal(await main.locator('.tasks > .task:visible').count(), 5);
+  assert.deepEqual(f.state(), before);
 });

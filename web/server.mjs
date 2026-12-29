@@ -800,14 +800,6 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
     const route = req.method === 'GET' && path.startsWith('/uploads/') ? chats.serveUpload : routes[`${req.method} ${path}`];
     if (!route) return sendJson(res, 404, { error: 'Не найдено' });
     req.panelIdentity = () => panelIdentity(req, viaProxy);
-    // Partition tab-local drafts only. Never authorize from a browser storage key.
-    if (req.method === 'GET' && ['/api/chats', '/api/history', '/api/chat/queue'].includes(path)) {
-      const identity = req.panelIdentity();
-      const basic = !viaProxy && /^Basic (\S+)$/i.exec(req.headers.authorization ?? '');
-      const login = basic ? Buffer.from(basic[1], 'base64').toString().split(':', 1)[0] : '';
-      const viewer = identity ? ['proxy', identity.subject, Boolean(identity.owner)] : ['local', login];
-      res.setHeader('X-Pult-Workspace', digest(JSON.stringify(viewer)));
-    }
     const confirmOwner = () => req.panelIdentity()?.owner ?? null;
     const results = path === '/api/results' || path.startsWith('/api/results/');
     if (results && (!viaProxy || !trustedSocket?.() || !req.headers['x-pult-user']))
@@ -823,6 +815,14 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       if (!owner) return sendJson(res, viaProxy ? 403 : 401, { error: 'Нужен вход владельца' });
       if (req.method === 'POST' && req.headers.origin !== owner.proxyOrigin)
         return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
+    }
+    // Partition tab-local drafts only. Never authorize from a browser storage key.
+    if (req.method === 'GET' && ['/api/chats', '/api/history', '/api/chat/queue', '/api/decisions'].includes(path)) {
+      const identity = req.panelIdentity();
+      const basic = !viaProxy && /^Basic (\S+)$/i.exec(req.headers.authorization ?? '');
+      const login = basic ? Buffer.from(basic[1], 'base64').toString().split(':', 1)[0] : '';
+      const viewer = identity ? ['proxy', identity.subject, Boolean(identity.owner)] : ['local', login];
+      res.setHeader('X-Pult-Workspace', digest(JSON.stringify(viewer)));
     }
     if (path.startsWith('/api/system-curator/')) {
       if (!owner) return sendJson(res, 403, { error: 'Нет доступа' });

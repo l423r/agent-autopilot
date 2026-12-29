@@ -1,0 +1,118 @@
+Tue Dec 29 14:06:37 UTC 2026
+fc0c3261ca4cafd1683d7df0ebaea843e64c3522
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+Linux x64 isolated HOME TMPDIR=private-var-tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted local fixtures source build TRIO_SCREENS=DESKTOP_SCREENSHOTS=REPORTS_UI_SCREENSHOTS=off
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w3/stand python3 logs/w3/reap.py xvfb-run -a -s -screen\ 0\ 1440x900x24\ -nolisten\ tcp\ -noreset node --test --test-concurrency=2 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/7441839a-2ae7-4263-8e4b-89b8fd0e0a3b-Task_3/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/7441839a-2ae7-4263-8e4b-89b8fd0e0a3b-Task_3/map-dimensions.progress --test-name-pattern=\^Поток\ и\ варианты\$ test/opendesign-all-e2e.test.mjs
+4c270963418665062ba455a8cf8a946f31bd7d71805c4986ea95942347645b04  web/index.html
+48e15807849d51c00db03a9bcc13d2a3925c13944f1ab905be4525d1a6e89e9d  web/release-view.mjs
+6e83d87721ca8ac57dec4b1629b3cdec728f0baf7233088610e96ee1731a1106  web/desktop-view.css
+0648e8f92aa2ff5c04d6c9a5f23bf7e81ad5c6b16dfe5331abea07257c3dbe23  web/desktop-view.html
+90355f6ec89f3e370e48b830a68057995576d618731f0dfe66872556a6f9edf9  web/desktop-view.mjs
+2e5fed475a6382c3a548f7521a931010507a96189731996892dfeb850a506b47  web/worker-history-view.css
+59aa8fadb96da72436ded402a6086050b30dce00da1fc344861a5d7171b6ba3d  web/worker-history-view.mjs
+fbabf41bf96cdad5f2ab6b18c39e7705f4c108d1cb5b0d8f5b6d7a9603169895  test/trio-plan.test.mjs
+f24ddb5a0e9e344d11b89013561575edcd2abb10517921843dc56ff38481b439  test/trio-sections.test.mjs
+88b51b617caf5f94438ac89e3792090779ce6b7ffc203f75da41bdc9c30784d2  test/web-desktop.test.mjs
+3363e5900c5b9cac3ab596db98b2f29ed5da159501399fbe70c658f90c16ed72  test/web-reports-ui.test.mjs
+f2013dcf50b44227e21efee80fc48e78859b5abdfa585aed1d5689949386eade  test/unified-shell.test.mjs
+6d42c45f13474480f57f8058ed113ffb438f48cae3a798716facdcfe93f0b54a  test/opendesign-all-e2e.test.mjs
+6d42c45f13474480f57f8058ed113ffb438f48cae3a798716facdcfe93f0b54a  test/opendesign-all-e2e.test.mjs
+TAP version 13
+# stream ✓ Стоп
+# options ✓ Отправить ответ
+# Subtest: Поток и варианты
+not ok 1 - Поток и варианты
+  ---
+  duration_ms: 9475.262124
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7441839a-2ae7-4263-8e4b-89b8fd0e0a3b/test/opendesign-all-e2e.test.mjs:577:1'
+  failureType: 'hookFailed'
+  error: |-
+    Рамка клавиатурного фокуса видна целиком
+    + actual - expected
+
+    + [
+    +   [
+    +     'options',
+    +     844,
+    +     'chat-scroll',
+    +     {
+    +       box: {
+    +         bottom: 162,
+    +         height: 44,
+    +         left: 30,
+    +         right: 184.859375,
+    +         top: 118,
+    +         width: 154.859375,
+    +         x: 30,
+    +         y: 118
+    +       },
+    +       height: 44,
+    +       offset: '-3px',
+    +       viewport: {
+    +         bottom: 156,
+    +         height: 44,
+    +         left: 11,
+    +         right: 833,
+    +         top: 112,
+    +         width: 822,
+    +         x: 11,
+    +         y: 112
+    +       }
+    +     }
+    +   ]
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      0: 'options'
+      1: 844
+      2: 'chat-scroll'
+      3:
+        box:
+          x: 30
+          y: 118
+          width: 154.859375
+          height: 44
+          top: 118
+          right: 184.859375
+          bottom: 162
+          left: 30
+        viewport:
+          x: 11
+          y: 112
+          width: 822
+          height: 44
+          top: 112
+          right: 833
+          bottom: 156
+          left: 11
+        height: 44
+        offset: '-3px'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7441839a-2ae7-4263-8e4b-89b8fd0e0a3b/test/opendesign-all-e2e.test.mjs:105:24)
+    TestHook.runInAsyncScope (node:async_hooks:214:14)
+    TestHook.run (node:internal/test_runner/test:1047:25)
+    TestHook.run (node:internal/test_runner/test:1354:18)
+    TestHook.run (node:internal/util:580:20)
+    Test.runHook (node:internal/test_runner/test:965:20)
+    async after (node:internal/test_runner/test:1005:9)
+    async Test.run (node:internal/test_runner/test:1070:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11167.947151
+exit=1

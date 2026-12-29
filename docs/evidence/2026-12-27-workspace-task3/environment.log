@@ -1,0 +1,132 @@
+Tue Dec 29 14:16:22 UTC 2026
+fc0c3261ca4cafd1683d7df0ebaea843e64c3522
+Linux 6.8.0-88-generic x86_64
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+libxdo3_1%3a3.20160805.1-5build1_amd64.deb
+libxxf86dga1_2%3a1.1.5-1build1_amd64.deb
+x11-utils_7.7+6build2_amd64.deb
+x11-xserver-utils_7.7+10build2_amd64.deb
+xdotool_1%3a3.20160805.1-5build1_amd64.deb
+X11 probe, isolated only:
+xdotool version 3.20160805.1
+  dimensions:    1440x900 pixels (366x229 millimeters)
+exit=0
+Source + tests diff vs HEAD, SHA256
+da85bd9d7aaaca7f6b4c32b22f37291243272e45c3d9a4e906ee6590cb3143c9  -
+2c1dfa595eade29c29288f734412d7591fed1a5b24ccb90356966fab19a6b005  test/decision-api.test.mjs
+6d42c45f13474480f57f8058ed113ffb438f48cae3a798716facdcfe93f0b54a  test/opendesign-all-e2e.test.mjs
+fbabf41bf96cdad5f2ab6b18c39e7705f4c108d1cb5b0d8f5b6d7a9603169895  test/trio-plan.test.mjs
+f24ddb5a0e9e344d11b89013561575edcd2abb10517921843dc56ff38481b439  test/trio-sections.test.mjs
+f2013dcf50b44227e21efee80fc48e78859b5abdfa585aed1d5689949386eade  test/unified-shell.test.mjs
+88b51b617caf5f94438ac89e3792090779ce6b7ffc203f75da41bdc9c30784d2  test/web-desktop.test.mjs
+3363e5900c5b9cac3ab596db98b2f29ed5da159501399fbe70c658f90c16ed72  test/web-reports-ui.test.mjs
+6e83d87721ca8ac57dec4b1629b3cdec728f0baf7233088610e96ee1731a1106  web/desktop-view.css
+90355f6ec89f3e370e48b830a68057995576d618731f0dfe66872556a6f9edf9  web/desktop-view.mjs
+3d94ccec28391b242856498b08338e8c620fd142d056c979fedfd6c8e0d001c6  web/index.html
+48e15807849d51c00db03a9bcc13d2a3925c13944f1ab905be4525d1a6e89e9d  web/release-view.mjs
+4b5f2b546bd90d2092f54616939a565ae04901bcc306f87baf9963819ccb986f  web/server.mjs
+2e5fed475a6382c3a548f7521a931010507a96189731996892dfeb850a506b47  web/worker-history-view.css
+59aa8fadb96da72436ded402a6086050b30dce00da1fc344861a5d7171b6ba3d  web/worker-history-view.mjs
+Local test programs, starting from the worktree root. Private overlay from locally extracted debs, no shared display or network. No build.
+---- logs/w3/stand
+set -eu
+exec 8<"$PWD" 9<"$TMPDIR"
+mount --make-rprivate /
+mount -t overlay overlay -o ro,lowerdir="$TMPDIR/x11/usr:/usr" /usr
+umask 022
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/9 "$TMPDIR"
+exec 8<&- 9<&-
+cd "$PWD"
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+test -s "$AUTOPILOT_TEST_PROGRESS_REPORTER"
+test -f web/index.html
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file TMPDIR=/var/tmp
+exec "$@"
+---- logs/w3/reap.py
+import os,sys
+pid=os.fork()
+if pid==0:
+    os.setsid()
+    os.execvp(sys.argv[1],sys.argv[1:])
+while True:
+    end,code=os.wait()
+    if pid==end:
+        sys.exit(os.waitstatus_to_exitcode(code))
+---- logs/w3/run
+set -eu
+name="$1"; shift
+export AUTOPILOT_TEST_KIND=targeted TZ=UTC
+D="$TMPDIR"
+
+dest=docs/evidence/2026-12-27-workspace-task3/$name.log
+if [ -n "${SHOTS:-}" ]; then export TRIO_SCREENS="$PWD/logs/w3/$name"; mkdir -p "$TRIO_SCREENS"; export DESKTOP_SCREENSHOTS="$TRIO_SCREENS" REPORTS_UI_SCREENSHOTS="$TRIO_SCREENS"; fi
+cmd=(unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w3/stand python3 logs/w3/reap.py xvfb-run -a -s "-screen 0 1440x900x24 -nolisten tcp -noreset" node --test --test-concurrency=2 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$D/$name.progress" "$@")
+{
+date -u; git rev-parse HEAD; node -v; chromium --version
+echo "Linux x64 isolated HOME TMPDIR=private-var-tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted local fixtures source build TRIO_SCREENS=DESKTOP_SCREENSHOTS=REPORTS_UI_SCREENSHOTS=${TRIO_SCREENS:-off}"
+printf '%q ' "${cmd[@]}"; echo
+sha256sum web/{index.html,server.mjs,release-view.mjs,desktop-view.*,worker-history-view.*} test/{trio-plan,trio-sections,web-desktop,web-reports-ui,unified-shell,opendesign-all-e2e,decision-api}.test.mjs $(printf '%s\n' "$@" | grep '^test/')
+set +e
+"${cmd[@]}"
+code=$?
+echo "exit=$code"
+} > "$dest" 2>&1
+sed -i 's/[[:blank:]]*$//' "$dest"
+grep -aE '^not ok|^# (tests|pass|fail|skipped|cancelled|todo)|exit=' "$dest"
+exit $code
+---- logs/w3/verify.py
+from pathlib import Path
+from collections import Counter
+import re,sys,hashlib,subprocess
+root=Path("docs/evidence/2026-12-27-workspace-task3")
+head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+changes=set(subprocess.check_output(["git","diff","HEAD","--name-only","--","test","web"],text=True).splitlines())
+print("Base",head,"+ changed source and test files",len(changes))
+for name in sys.argv[1:]:
+    log=(root/(name+".log")).read_text()
+    assert head in log
+    sums={path:digest for digest,path in re.findall(r"^([a-f0-9]{64})  ((?:test|web)/.+)$",log,re.M)}
+    assert changes<=sums.keys(),changes-sums.keys()
+    for path,digest in sums.items():
+        assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest,path
+    assert log.endswith('exit=0\n')
+    assert not re.search(r'^not ok|# (?:SKIP|TODO)\b',log,re.M)
+    data=dict(re.findall(r"^# (tests|pass|fail|skipped|cancelled|todo) (\d+)$",log,re.M))
+    actual=re.findall(r'^ok (\d+) - (.+)$',log,re.M)
+    expected=re.findall(r'^# Subtest: (.+)$',log,re.M)
+    assert len(actual)>0 and [title for _,title in actual]==expected
+    assert list(range(1,len(actual)+1))==[int(i) for i,title in actual]
+    assert data==dict(tests=str(len(actual)),fail="0",cancelled="0",skipped="0",todo="0",**{"pass":str(len(actual))}),data
+    print(name, data,"exit=0, sha256 matched for",len(sums),"files")
+    for title,count in Counter(expected).items():
+        print(f'{count} × {title}')
+    assert len(expected)==len(set(expected))
+REPORTS_FLOW_ARTIFACTS=logs/w3/flow-ready for flow-ready, logs/w3/flow for flow.
+set -eu
+d=docs/evidence/2026-12-27-workspace-task3
+python3 logs/w3/verify.py navigation-ready sections-ready screens-ready related workspace-ready flow-ready > "$d/verification.log"
+grep 'exit=0' "$d/verification.log"
+python3 - <<'PY' >> "$d/verification.log"
+from pathlib import Path
+from collections import Counter
+import re, json
+d=Path('docs/evidence/2026-12-27-workspace-task3')
+wanted=re.findall(r'^\| .*\(evidence/opendesign-all/([a-z]+)\.png\) \|$',Path('docs/opendesign-screens.md').read_text(),re.M)
+reached=re.findall(r'^# ([a-z]+) ✓ ',(d/'screens-ready.log').read_text(),re.M)
+assert len(wanted)==len(set(wanted))==74 and Counter(reached)==Counter(wanted)
+print('All 74 UI scene IDs matched once, including', ' '.join(reached))
+pairs=[json.loads(line[2:]) for line in (d/'sections-ready.log').read_text().splitlines() if line.startswith('# {"width":') and 'settingsReads' in line]
+assert [s['width'] for s in pairs]==[1440,390]
+for s in pairs:
+ assert len(s['times'])==10 and s['p95']==max(s['times'])<=2000 and s['settingsReads']==0 and s['requests'].count('workers')==10
+ print(s['width'],len(s['times']),'settings openings, 0 extra overview requests, p95',s['p95'],'ms')
+PY
+tail -3 "$d/verification.log"

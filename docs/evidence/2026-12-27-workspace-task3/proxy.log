@@ -1,0 +1,16 @@
+Tue Dec 29 13:55:35 UTC 2026
+fc0c3261ca4cafd1683d7df0ebaea843e64c3522
++ unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w3/stand python3 logs/w3/reap.py node --input-type=module -e '
+import {panel} from "./test/fixtures/system-curator-panel.mjs";
+const cleanup=[];
+try {
+const p=await panel({after:fn=>cleanup.push(fn)});
+const denied=await fetch(p.url);
+const response=await fetch(p.url,{headers:{authorization:p.authorization}});
+console.log(denied.status,response.status);
+if(denied.status!==401||response.status!==200) process.exitCode=1;
+} finally {for(const fn of cleanup.reverse()) await fn()}'
+401 200
++ code=0
++ set +x
+exit=0

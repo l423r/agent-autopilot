@@ -1,0 +1,97 @@
+Tue Dec 29 13:40:07 UTC 2026
+fc0c3261ca4cafd1683d7df0ebaea843e64c3522
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+Linux x64 isolated HOME TMPDIR=private-var-tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted local fixtures source build TRIO_SCREENS=/var/tmp/autopilot/task-7441839a-2ae7-4263-8e4b-89b8fd0e0a3b/logs/w3/services1
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w3/stand python3 logs/w3/reap.py xvfb-run -a -s -screen\ 0\ 1440x900x24\ -nolisten\ tcp\ -noreset node --test --test-concurrency=2 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/7441839a-2ae7-4263-8e4b-89b8fd0e0a3b-Task_3/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/7441839a-2ae7-4263-8e4b-89b8fd0e0a3b-Task_3/services1.progress --test-name-pattern=общие\ стили\ пульта\|Очередь\ плана\ ·\|Ресурсы\ и\ диспетчер\ ·\|Вторичные\ разделы\ ·\|Рабочий\ стол\ ·\ повтор\ чтения\|Предпросмотр\ ·\ ошибка\|Статус\ ·\ занятость\|Настройки\ владельца\ ·\|Отчёт\ ·\ снимки test/trio-sections.test.mjs test/web-reports-ui.test.mjs test/web-desktop.test.mjs test/unified-shell.test.mjs
+9a9ee5d95dc596de8083f2cf60fcd9f3b1797d1418c95dc2425f838a66316e5d  web/index.html
+48e15807849d51c00db03a9bcc13d2a3925c13944f1ab905be4525d1a6e89e9d  web/release-view.mjs
+6e83d87721ca8ac57dec4b1629b3cdec728f0baf7233088610e96ee1731a1106  web/desktop-view.css
+0648e8f92aa2ff5c04d6c9a5f23bf7e81ad5c6b16dfe5331abea07257c3dbe23  web/desktop-view.html
+473d235639c0328e7ba5bde7ddcb4976bb8ea0bb9d7ab0279261b4fa64f4606c  web/desktop-view.mjs
+c648a917b4540e215bbdcabdfc96b09648185b31a01bdd420169777e0dc8633c  web/worker-history-view.css
+59aa8fadb96da72436ded402a6086050b30dce00da1fc344861a5d7171b6ba3d  web/worker-history-view.mjs
+fc39b1725daf73cce2c511c2c9ee18899f826db7c8164ad4daa19dfd876f175d  test/trio-plan.test.mjs
+700e28ea9d7623731afe1b78d25fa81dbc20bcae0fc3243abe35b8b0b26426bb  test/trio-sections.test.mjs
+88b51b617caf5f94438ac89e3792090779ce6b7ffc203f75da41bdc9c30784d2  test/web-desktop.test.mjs
+700e28ea9d7623731afe1b78d25fa81dbc20bcae0fc3243abe35b8b0b26426bb  test/trio-sections.test.mjs
+a9d99cc9a5f875e38e443f9483ba5408728da757891a42ff6bc4bbb6cbd4f4a8  test/web-reports-ui.test.mjs
+88b51b617caf5f94438ac89e3792090779ce6b7ffc203f75da41bdc9c30784d2  test/web-desktop.test.mjs
+f2013dcf50b44227e21efee80fc48e78859b5abdfa585aed1d5689949386eade  test/unified-shell.test.mjs
+TAP version 13
+# Subtest: Статус · занятость, ожидание, три графика и остатки двух окон
+not ok 1 - Статус · занятость, ожидание, три графика и остатки двух окон
+  ---
+  duration_ms: 11061.004655
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7441839a-2ae7-4263-8e4b-89b8fd0e0a3b/test/trio-sections.test.mjs:35:1'
+  failureType: 'testCodeFailure'
+  error: 'Остатки за неделю перекрыты навигацией'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7441839a-2ae7-4263-8e4b-89b8fd0e0a3b/test/trio-sections.test.mjs:71:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Настройки владельца · локальная тема, панель, сверка и отклонённое сохранение
+ok 2 - Настройки владельца · локальная тема, панель, сверка и отклонённое сохранение
+  ---
+  duration_ms: 6974.453855
+  type: 'test'
+  ...
+# Subtest: Отчёт · снимки, проверки, версия и доказательства отдельно от клиентской копии
+ok 3 - Отчёт · снимки, проверки, версия и доказательства отдельно от клиентской копии
+  ---
+  duration_ms: 6357.209563
+  type: 'test'
+  ...
+# Subtest: Очередь плана · ожидание, отказ, пустой список и перечитывание без команды
+ok 4 - Очередь плана · ожидание, отказ, пустой список и перечитывание без команды
+  ---
+  duration_ms: 6040.846276
+  type: 'test'
+  ...
+# Subtest: Ресурсы и диспетчер · раздельный повтор чтения, пустая статистика и длинные данные
+ok 5 - Ресурсы и диспетчер · раздельный повтор чтения, пустая статистика и длинные данные
+  ---
+  duration_ms: 7863.309355
+  type: 'test'
+  ...
+# Subtest: Вторичные разделы · ожидание, пустые данные и повтор на том же экране
+ok 6 - Вторичные разделы · ожидание, пустые данные и повтор на том же экране
+  ---
+  duration_ms: 8256.422198
+  type: 'test'
+  ...
+# Subtest: общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+ok 7 - общие стили пульта: шрифт, поверхность, кнопки, поля и клавиатурный фокус
+  ---
+  duration_ms: 7592.606872
+  type: 'test'
+  ...
+# Subtest: Рабочий стол · повтор чтения, пустой список и роль наблюдателя при длинном названии
+ok 8 - Рабочий стол · повтор чтения, пустой список и роль наблюдателя при длинном названии
+  ---
+  duration_ms: 1268.335816
+  type: 'test'
+  ...
+# Subtest: Предпросмотр · ошибка и новая копия после правок без утечки служебных полей
+ok 9 - Предпросмотр · ошибка и новая копия после правок без утечки служебных полей
+  ---
+  duration_ms: 2904.379498
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 8
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 47927.626905
+exit=1

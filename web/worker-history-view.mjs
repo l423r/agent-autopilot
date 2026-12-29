@@ -354,7 +354,8 @@ function cardContent(row, navigate, close) {
 
 export function workerHistoryView(api, navigate) {
   const get = suffix => document.getElementById('worker-history-' + suffix);
-  const state = restoreState();
+  let state = restoreState();
+  let projectScope;
   const period = get('period'), project = get('project'), worker = get('worker'), result = get('result');
   const dates = get('dates'), scale = get('scale'), chart = get('chart'), journal = get('journal');
   const card = get('card'), body = get('card-body'), status = get('status'), retry = get('retry');
@@ -372,6 +373,7 @@ export function workerHistoryView(api, navigate) {
   }
 
   function save() {
+    if (projectScope) return;
     try { sessionStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
   }
 
@@ -592,8 +594,13 @@ export function workerHistoryView(api, navigate) {
   };
 
   return {
-    enter() {
-      if (active) return;
+    enter(projectId) {
+      const scope = /^[a-f0-9-]{36}$/i.test(projectId) ? projectId : null;
+      if (active && scope === projectScope) return;
+      if (active) this.leave();
+      projectScope = scope;
+      state = restoreState();
+      if (scope) Object.assign(state, { project: scope, worker: '', result: '', rows: pageSize, top: 0 });
       active = true;
       syncControls();
       projects();
