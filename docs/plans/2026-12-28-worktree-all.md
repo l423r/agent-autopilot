@@ -23,5 +23,5 @@
 
 ### Task 4: Подготовить отчёт о переходе на Worktree · model: standard
 <!-- report: v1 -->
-- [ ] Сохранить docs/worktree-all-result.md с матрицей проектов и режимов, доказательствами, ограничениями, условиями выпуска и отката без потери незавершённой работы. Разделить проверенный код и фактически установленную версию.
-- [ ] Записать фактические итоги в журнал в JSON-блоке report-result с version: 1, planId, at UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at UTC, ссылки evidence), клиентскими client.results и client.nextSteps. Для выкладки, ошибки и отката каждой версии и среды требовать подтверждения, без доказательств unconfirmed или пустой массив.
+- [x] Сохранить docs/worktree-all-result.md с матрицей проектов и режимов, доказательствами, ограничениями, условиями выпуска и отката без потери незавершённой работы. Разделить проверенный код и фактически установленную версию.
+- [x] Записать фактические итоги в журнал в JSON-блоке report-result с version: 1, planId, at UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at UTC, ссылки evidence), клиентскими client.results и client.nextSteps. Для выкладки, ошибки и отката каждой версии и среды требовать подтверждения, без доказательств unconfirmed или пустой массив.
