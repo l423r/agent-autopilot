@@ -1,0 +1,231 @@
+Mon Dec 28 23:35:32 UTC 2026
+9f29cabf2afde249a924c9e25b0c20387a0f3575
+ M README.md
+ M lib/dispatcher.mjs
+ M lib/queue.mjs
+ M lib/worker-panel.mjs
+ M lib/worker-transfer.mjs
+ M test/git-stalls.test.mjs
+d7a5532cdc2c55bf4e774a0380479ab18fa916417a0da4b387448724eeceeae0  -
+v22.23.3
+git version 2.43.0
+Linux, no build, TMPDIR=/var/tmp/autopilot/task-f5ab94e0-b84b-4f29-b706-c21c5cae436a/T AUTOPILOT_TEST_KIND=targeted
+cae6396b091fafbfa3ee50606a1fdc86acc5b10597fd38e06654a2eb049aa3a3  lib/dispatcher.mjs
+168c5e4726c24ad67602e8c4cd07a44a8022dfa8d5980b186e5cc847933c2e4e  lib/queue.mjs
+815c7440028fd9067c516c12085bbb21390bd05b70898c2c0356af5c534f9919  lib/worker-panel.mjs
+3428afc6d2ed0a528d27a3515d0464fb75ca5f2229a6c9a700b4075d7d6bc2ac  lib/worker-transfer.mjs
+f942aea934e3a9bcf9024737dafaf471f9700cf67298530033f5b4c220d009b7  test/git-stalls.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+TZ=UTC node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/stalls3/review-curator.spec --test-reporter=tap --test-reporter-destination=stdout test/curator-git-proof.test.mjs test/curator-git-resume.test.mjs
+TAP version 13
+# Subtest: dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn
+ok 1 - dd04d02 → intake f1c7ef3 → d508f15 leaves Task 9 waiting and stops Task 8 before spawn
+  ---
+  duration_ms: 3328.266783
+  type: 'test'
+  ...
+# Task 9 needs-decision/skipped, checkout removed, Task 8 ahead, one executor invocation
+# Retained proof fields: source, target, index, dirty, files, transfer
+# Subtest: live base and equal HEAD both require a complete chain and leave the question open
+ok 2 - live base and equal HEAD both require a complete chain and leave the question open
+  ---
+  duration_ms: 4942.290322
+  type: 'test'
+  ...
+# Subtest: journal alone is sufficient, including a linear transfer of two commits
+ok 3 - journal alone is sufficient, including a linear transfer of two commits
+  ---
+  duration_ms: 3500.429576
+  type: 'test'
+  ...
+# Subtest: reject a transferred source even after external synchronization
+ok 4 - reject a transferred source even after external synchronization
+  ---
+  duration_ms: 3196.001507
+  type: 'test'
+  ...
+# Subtest: reject a transferred partial checkbox even after external synchronization
+ok 5 - reject a transferred partial checkbox even after external synchronization
+  ---
+  duration_ms: 3377.065152
+  type: 'test'
+  ...
+# Subtest: reject a transferred unapproved log even after external synchronization
+ok 6 - reject a transferred unapproved log even after external synchronization
+  ---
+  duration_ms: 3312.50907
+  type: 'test'
+  ...
+# Subtest: reject a transferred empty foreign insertion even after external synchronization
+ok 7 - reject a transferred empty foreign insertion even after external synchronization
+  ---
+  duration_ms: 3249.302832
+  type: 'test'
+  ...
+# Subtest: a report needs the same explicit owner grant at verification
+ok 8 - a report needs the same explicit owner grant at verification
+  ---
+  duration_ms: 3430.883074
+  type: 'test'
+  ...
+# Subtest: a report grant revoked during execution cannot be restored retroactively
+ok 9 - a report grant revoked during execution cannot be restored retroactively
+  ---
+  duration_ms: 3415.243244
+  type: 'test'
+  ...
+# Subtest: foreign journal append by the same author before reservation is not a transfer
+ok 10 - foreign journal append by the same author before reservation is not a transfer
+  ---
+  duration_ms: 3157.418257
+  type: 'test'
+  ...
+# Subtest: split destinations require the same live read and write tips
+ok 11 - split destinations require the same live read and write tips
+  ---
+  duration_ms: 3689.938878
+  type: 'test'
+  ...
+# Subtest: restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+ok 12 - restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+  ---
+  duration_ms: 6727.348546
+  type: 'test'
+  ...
+# Subtest: interruption between review and retry rolls back both, restart cannot grant the same retry twice
+ok 13 - interruption between review and retry rolls back both, restart cannot grant the same retry twice
+  ---
+  duration_ms: 7060.000054
+  type: 'test'
+  ...
+# Subtest: second ahead on the requeued task cannot cause another send or automatic retry
+ok 14 - second ahead on the requeued task cannot cause another send or automatic retry
+  ---
+  duration_ms: 6547.412751
+  type: 'test'
+  ...
+# Subtest: changed plan after atomic retry and before assignment cannot turn it into a deployment
+ok 15 - changed plan after atomic retry and before assignment cannot turn it into a deployment
+  ---
+  duration_ms: 5750.835446
+  type: 'test'
+  ...
+# Subtest: queued retry rechecks destination before reservation
+ok 16 - queued retry rechecks destination before reservation
+  ---
+  duration_ms: 5780.199102
+  type: 'test'
+  ...
+# Subtest: queued retry rechecks control before reservation
+ok 17 - queued retry rechecks control before reservation
+  ---
+  duration_ms: 5472.017717
+  type: 'test'
+  ...
+# Subtest: queued retry rechecks owner edits before reservation
+ok 18 - queued retry rechecks owner edits before reservation
+  ---
+  duration_ms: 5495.840864
+  type: 'test'
+  ...
+# Subtest: confirmed receipt never authorizes a send or release after upstream moves
+ok 19 - confirmed receipt never authorizes a send or release after upstream moves
+  ---
+  duration_ms: 5659.919786
+  type: 'test'
+  ...
+# Subtest: queued retry refuses a rewind even if the missing tail is a verified intake
+ok 20 - queued retry refuses a rewind even if the missing tail is a verified intake
+  ---
+  duration_ms: 6995.184927
+  type: 'test'
+  ...
+# Subtest: a rewind during the retried task cannot resend an intake with the new result
+ok 21 - a rewind during the retried task cannot resend an intake with the new result
+  ---
+  duration_ms: 8188.524346
+  type: 'test'
+  ...
+# Subtest: queued retry checks the read tip even when the write tip is unchanged
+ok 22 - queued retry checks the read tip even when the write tip is unchanged
+  ---
+  duration_ms: 5773.082769
+  type: 'test'
+  ...
+# Subtest: queued retry checks control at the child gate after a slow probe
+ok 23 - queued retry checks control at the child gate after a slow probe
+  ---
+  duration_ms: 6326.297261
+  type: 'test'
+  ...
+# Subtest: old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+ok 24 - old snapshot without proof, closed and changed tasks, pauses, manual steps and limits retain the block
+  ---
+  duration_ms: 11007.710941
+  type: 'test'
+  ...
+# Subtest: owner review and stale version supersede a wake without granting retry
+ok 25 - owner review and stale version supersede a wake without granting retry
+  ---
+  duration_ms: 6607.31966
+  type: 'test'
+  ...
+# Subtest: exclusive task cannot opt into automatic retry through plan text
+ok 26 - exclusive task cannot opt into automatic retry through plan text
+  ---
+  duration_ms: 5310.895214
+  type: 'test'
+  ...
+# Subtest: one addressed owner notice and journal link for a successful retry, without plan text or credentials
+ok 27 - one addressed owner notice and journal link for a successful retry, without plan text or credentials
+  ---
+  duration_ms: 6950.469641
+  type: 'test'
+  ...
+# Subtest: owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery
+ok 28 - owner sees a concrete refusal and guest, anonymous, TCP and phone cannot review or initiate recovery
+  ---
+  duration_ms: 9368.562668
+  type: 'test'
+  ...
+# Subtest: a running panel denies guest review when recovery was enabled after startup
+ok 29 - a running panel denies guest review when recovery was enabled after startup
+  ---
+  duration_ms: 6812.437877
+  type: 'test'
+  ...
+# Subtest: unproven delivery needs manual comparison and emits one refusal without remote data
+ok 30 - unproven delivery needs manual comparison and emits one refusal without remote data
+  ---
+  duration_ms: 3957.089764
+  type: 'test'
+  ...
+# Subtest: damaged worker file does not erase the existing owner monitor or journal
+ok 31 - damaged worker file does not erase the existing owner monitor or journal
+  ---
+  duration_ms: 4846.938346
+  type: 'test'
+  ...
+# Subtest: another project keeps its hold and an assigned retry receipt cannot be consumed twice
+ok 32 - another project keeps its hold and an assigned retry receipt cannot be consumed twice
+  ---
+  duration_ms: 6944.585913
+  type: 'test'
+  ...
+# Subtest: a saved owner decision on the affected task requires manual review
+ok 33 - a saved owner decision on the affected task requires manual review
+  ---
+  duration_ms: 5442.623409
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 143524.786198
+exit=0
+Mon Dec 28 23:37:56 UTC 2026

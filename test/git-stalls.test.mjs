@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { intakeCommand, drainIntakes } from '../lib/plan-intake.mjs';
 import { workerCommand } from '../lib/queue.mjs';
+import { controlWorkers } from '../lib/worker-controls.mjs';
 import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { tick } from '../scripts/system-curator.mjs';
 import { deliveryExecutor, fixture, git, read } from './fixtures/parallel.mjs';
+import { panel } from './fixtures/system-curator-panel.mjs';
 
 const monitor = {
   inspect: () => ({ services: { dispatcher: 'active' }, daemonLock: 'held', compatible: true,
@@ -129,6 +131,32 @@ for (const dirty of [true, false]) test('1400ad1 error keeps the journal private
   const f = incident(t, dirty);
   await f.start('once').success();
   await verify(t, f, dirty);
+});
+
+test('external failure before the journal commit requires explicit retry', async t => {
+  const f = incident(t, false);
+  f.put('config.json', JSON.stringify({ ...f.cfg, retryMinutes: 0 }));
+  f.put('fake', read(f.path('fake')).split("echo 'Запрос")[0] + 'exit 1\n');
+  await f.start('once').success();
+  const [failed] = f.runs();
+  assert.equal(failed.result, 'error');
+  assert.equal(failed.reports.unfinished, undefined);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.base);
+  f.put('fake', next);
+  await f.start('once').success();
+  await f.start('once').success();
+  assert.deepEqual(f.runs().map(r => r.taskId), ['Task 4', 'Task 5']);
+  assert.equal(f.state().plans[failed.planId].status, 'halted');
+  assert.deepEqual(f.state().blocks, {});
+  assert.equal(read(f.path('calls')), 'external\nnext\n');
+  assert.equal(read(f.path('sent')), 'a\n');
+});
+
+test('zero exit with only a journal commit never reports success', async t => {
+  const f = incident(t, false);
+  f.put('fake', read(f.path('fake')).replace('exit 1', 'exit 0'));
+  await f.start('once').success();
+  await verify(t, f, false);
 });
 
 test('two projects preserve the failed external run through restart and manual Git recovery', async t => {
@@ -257,8 +285,7 @@ test('d111b7e and 40b4bc6 outside intake require owner sync and addressed review
   assert.equal(read(f.path('calls')), 'a\n');
 });
 
-for (const phase of ['before', 'after']) test('dispatcher dies ' + phase + ' private journal publication', async t => {
-  const f = incident(t, true);
+async function crashAtPublication(f, phase) {
   const preload = read(f.path('host.mjs'));
   f.put('host.mjs', preload + `
     const rename = fs.renameSync;
@@ -274,7 +301,61 @@ for (const phase of ['before', 'after']) test('dispatcher dies ' + phase + ' pri
   assert.equal(run.finishedAt, null);
   assert.equal(read(join(run.reports.checkout, 'progress.md')), journal);
   assert.equal(existsSync(join(f.cfg.stateDir, 'workers', 'unfinished', run.runId + '.json')), phase === 'after');
+  return run;
+}
+
+for (const phase of ['before', 'after']) test('dispatcher dies ' + phase + ' private journal publication', async t => {
+  const f = incident(t, true);
+  await crashAtPublication(f, phase);
   await verify(t, f, true);
+});
+
+for (const stage of ['before commit', 'after archival']) {
+  test('only the owner can retry an external failure ' + stage, async t => {
+    const f = incident(t, false);
+    if (stage === 'after archival') await crashAtPublication(f, 'after');
+    else {
+      f.put('fake', '#!/bin/sh\necho external >> "$(dirname "$0")/calls"\nexit 1\n');
+      await f.start('once').success();
+    }
+    f.put('fake', next);
+    await f.start('once').success();
+    const [{ planId, taskId }, following] = f.runs();
+    assert.equal(following.pushStatus, 'sent');
+    assert.deepEqual(f.state().blocks, {});
+    const { url, authorization, guestAuthorization, origin } = await panel(t, { instance: f });
+    const before = f.state();
+    assert.equal(before.plans[planId].status, 'halted');
+    const command = { type: 'retry', planId, taskId, version: before.version };
+    const retry = auth => fetch(url + 'api/workers/command', {
+      method: 'POST', headers: { authorization: auth, origin, 'content-type': 'application/json' },
+      body: JSON.stringify(command),
+    });
+    assert.equal((await retry(guestAuthorization)).status, 403);
+    assert.throws(() => controlWorkers(f.cfg, command, { phoneId: 'ntfy' }), { status: 403 });
+    assert.deepEqual(f.state(), before);
+    assert.equal((await retry(authorization)).status, 200);
+    assert.equal(f.state().plans[planId].status, 'idle');
+    assert.equal((await retry(authorization)).status, 409);
+    assert.equal(read(f.path('calls')), 'external\nnext\n');
+  });
+}
+
+test('a replaced temporary directory cannot hide an outstanding release on restart', async t => {
+  const f = incident(t, false);
+  f.put('fake', read(f.path('fake')).replace('exit 1', 'touch "$TMPDIR/release-request"\nexit 1'));
+  const run = await crashAtPublication(f, 'before');
+  renameSync(run.tmpDir, f.path('original'));
+  mkdirSync(run.tmpDir, { mode: 0o700 });
+  f.put('fake', next);
+  await f.start('once').success();
+  assert.equal(f.state().blocks[run.planId], run.runId);
+  assert.equal(f.state().runs[run.runId].blocker, 'unknown');
+  assert.ok(existsSync(f.path('original/release-request')));
+  assert.equal(JSON.parse(read(join(f.cfg.stateDir, 'workers', 'unfinished', run.runId + '.json'))).journal, journal);
+  assert.equal(read(join(run.reports.checkout, 'progress.md')), journal);
+  assert.equal(read(f.path('calls')), 'external\n');
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), f.base);
 });
 
 test('a different private receipt cannot replace the original or release the hold', async t => {
