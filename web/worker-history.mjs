@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { lstatSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { historyResults, historyTimestamp, workerHistory } from '../lib/worker-history.mjs';
+import { planTimes } from '../lib/plan-times.mjs';
+import { historyResults, historyTimestamp, historyTitle, workerHistory } from '../lib/worker-history.mjs';
 import { uuid, validate } from '../lib/worker-snapshot.mjs';
 import { listProjects, progressPathFor } from '../lib/projects.mjs';
 import { attentionText, memoryProject, sensitive } from '../lib/memory-sources.mjs';
@@ -18,12 +19,17 @@ const invalid = () => { throw new RangeError('Invalid query'); };
 function parameters(url) {
   if (url.length > 1024) invalid();
   const q = new URL(url, 'http://x').searchParams;
-  const keys = q.has('view') ? ['from', 'to', 'view']
+  const plans = q.get('view') === 'plans';
+  const keys = plans ? ['view', 'from', 'to', 'days', 'projectId', 'limit', 'cursor']
+    : q.has('view') ? ['from', 'to', 'view']
     : ['from', 'to', 'projectId', 'workerNumber', 'result', 'limit', 'cursor', 'runId'];
   for (const key of q.keys()) if (!keys.includes(key) || q.getAll(key).length !== 1) invalid();
-  const from = historyTimestamp(q.get('from')), to = historyTimestamp(q.get('to'));
-  if (!(to > from && to - from <= 31 * day)) invalid();
-  if (q.has('view') && q.get('view') !== 'cpu') invalid();
+  const preset = plans && !q.has('from') && !q.has('to');
+  if (q.has('days') && (!preset || !['7', '30'].includes(q.get('days')))) invalid();
+  const from = preset ? undefined : historyTimestamp(q.get('from'));
+  const to = preset ? undefined : historyTimestamp(q.get('to'));
+  if (!preset && !(to > from && to - from <= 31 * day)) invalid();
+  if (!plans && q.has('view') && q.get('view') !== 'cpu') invalid();
   for (const key of ['projectId', 'runId']) if (q.has(key) && !uuid(q.get(key))) invalid();
   if (q.has('workerNumber') && !['1', '2', 'unknown'].includes(q.get('workerNumber'))) invalid();
   if (q.has('result') && !historyResults.includes(q.get('result'))) invalid();
@@ -31,7 +37,7 @@ function parameters(url) {
   if (!/^[1-9]\d{0,2}$/.test(limit) || +limit > 200) invalid();
   const cursor = q.get('cursor');
   if (cursor !== null && (!uuid(cursor.slice(0, 36)) || !/^\.[1-9]\d{0,4}$/.test(cursor.slice(36)))) invalid();
-  return { ...Object.fromEntries(q), from, to, limit: +limit };
+  return { ...Object.fromEntries(q), from, to, days: preset ? Number(q.get('days') ?? 7) : undefined, limit: +limit };
 }
 
 function projectsFor(cfg, identity) {
@@ -42,7 +48,8 @@ function projectsFor(cfg, identity) {
     if (!uuid(id)) continue;
     const current = projectFor(cfg, id);
     projects.set(current.projectDir, { projectId: id, project: attentionText(current.name, cfg) ?? 'Проект',
-      plansDir: current.plansDir, progressPath: current.progressPath });
+      plansDir: current.plansDir, progressPath: current.progressPath,
+      targetBranch: current.targetBranch ?? cfg.targetBranch });
   }
   return projects;
 }
@@ -75,8 +82,11 @@ function linksFor(attempt, target, owner, cfg) {
       || [cfg.ntfyCommandToken, cfg.ntfyToken, cfg.ntfyTopic].some(value => value && plan.includes(value))) return links;
   const file = resolve(root, plan);
   const stat = lstatSync(file, { throwIfNoEntry: false });
-  if (stat?.isFile() && stat.nlink === 1 && realpathSync(file) === file)
-    links.task = '#' + new URLSearchParams({ tab: 'plan', project, projectId, plan, planId, task: taskId });
+  if (stat?.isFile() && stat.nlink === 1 && realpathSync(file) === file) {
+    const params = { tab: 'plan', project, projectId, plan, planId };
+    if (attempt.instanceId) links.plan = '#' + new URLSearchParams(params);
+    if (taskId) links.task = '#' + new URLSearchParams({ ...params, task: taskId });
+  }
   return links;
 }
 
@@ -85,6 +95,33 @@ function linksFor(attempt, target, owner, cfg) {
 function safeLabel(value, accounts, fallback = null) {
   if (!value || /\/\S/u.test(value) || accounts.some(name => value.includes(name))) return fallback;
   return value.slice(0, 512);
+}
+
+function listedPlan({ projectDir: root, planPath: plan }, project) {
+  return dirname(resolve(root, plan)) === resolve(root, project.plansDir)
+    && plan.endsWith('.md') && !plan.endsWith('.progress.md') && plan !== progressPathFor(project, plan);
+}
+
+function planSnapshot(cfg, projects, query, owner, now) {
+  const state = readSnapshot(cfg);
+  const accounts = (cfg.accounts ?? []).map(a => a.name);
+  const { from, to, days, projectId } = query;
+  const restricted = !owner || Object.values(state.plans).some(p => !projects.has(p.projectDir));
+  const { rows, ...summary } = planTimes(state, { projects, from, to, days, projectId, now,
+    restricted, log: completions(cfg), includePlan: listedPlan });
+  const targets = new Map();
+  for (const row of rows) {
+    const saved = state.plans[row.planId] ?? state.planIntakes[row.planId];
+    const run = state.runs[row.runId];
+    const live = !row.replacedAt && state.plans[row.planId];
+    row.planTitle = safeLabel(historyTitle(run?.planTitle, cfg), accounts);
+    if (row.taskId?.length > 32) row.taskId = null;
+    targets.set(row.instanceId, { root: saved.projectDir, plan: live ? saved.planPath : null,
+      journal: run && run.planId === row.planId && (run.finishedAt ||
+        (saved.status === 'running' && saved.currentTask === run.taskId)) });
+  }
+  const pageSize = Math.min(query.limit, 100);
+  return { rows, summary, targets, pageSize, count: Math.ceil(rows.length / pageSize) };
 }
 
 function snapshot(cfg, projects, query, owner) {
@@ -99,8 +136,7 @@ function snapshot(cfg, projects, query, owner) {
       restricted = true;
       continue;
     }
-    const listed = dirname(resolve(root, plan)) === resolve(root, project.plansDir)
-      && plan.endsWith('.md') && !plan.endsWith('.progress.md') && plan !== progressPathFor(project, plan);
+    const listed = listedPlan(saved, project);
     targets.set(runId, { root, plan: listed ? plan : null, journal: !!run.finishedAt ||
       (saved.status === 'running' && saved.currentTask === run.taskId) });
     runs[runId] = { ...run, project: project.project };
@@ -145,21 +181,29 @@ export function createHistoryReader(sendJson) {
     if (!identity.owner && !projects.size) return reject(403, 'Нет доступа');
     if (query.projectId && ![...projects.values()].some(p => p.projectId === query.projectId))
       return reject(404, 'Проект недоступен');
-    const key = JSON.stringify([identity.subject, !!identity.owner, ...projects, from, to, limit,
+    const key = JSON.stringify([identity.subject, !!identity.owner, ...projects, view, query.days, from, to, limit,
       query.projectId, query.workerNumber, query.result, query.runId]);
     const now = Date.now();
     for (const [id, page] of pages) if (now >= page.expires) pages.delete(id);
     const id = cursor?.slice(0, 36) ?? randomUUID();
     const index = cursor ? Number(cursor.slice(37)) : 0;
-    const page = cursor ? pages.get(id) : snapshot(cfg, projects, query, identity.owner);
+    const page = cursor ? pages.get(id) : view === 'plans'
+      ? planSnapshot(cfg, projects, query, identity.owner, now) : snapshot(cfg, projects, query, identity.owner);
     if (!page) return reject(410, 'Обновите историю');
     const offset = index * page.pageSize;
-    const total = page.attempts.length;
     if (cursor && (page.key !== key || index >= page.count)) return reject(400, 'Неверная страница');
+    const total = (page.rows ?? page.attempts).length;
     if (query.runId && !total) return reject(404, 'Запуск недоступен');
     if (!cursor && page.count > 1) {
       if (pages.size >= 4) pages.delete(pages.keys().next().value);
       pages.set(id, { ...page, key, expires: now + 120_000 });
+    }
+    const nextCursor = index + 1 < page.count ? id + '.' + (index + 1) : null;
+    if (view === 'plans') {
+      const rows = page.rows.slice(offset, offset + page.pageSize).map(row => ({
+        ...row, links: linksFor(row, page.targets.get(row.instanceId), identity.owner, cfg),
+      }));
+      return sendJson(res, 200, { ...page.summary, total, rows, nextCursor });
     }
     const attempts = page.attempts.slice(offset, offset + page.pageSize).map(row => ({
       ...row, links: linksFor(row, page.targets.get(row.runId), identity.owner, cfg),
@@ -167,7 +211,6 @@ export function createHistoryReader(sendJson) {
     const workers = page.workers.map(w => ({ ...w,
       intervals: w.intervals.slice(index * intervalLimit, (index + 1) * intervalLimit),
     }));
-    const nextCursor = index + 1 < page.count ? id + '.' + (index + 1) : null;
     return sendJson(res, 200, { from, to, total, attempts, workers, loadLabel: page.loadLabel, nextCursor });
   };
 }

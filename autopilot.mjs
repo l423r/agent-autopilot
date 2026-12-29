@@ -773,7 +773,16 @@ function queueCommand(cfg, args) {
   }
 }
 
-function stats(cfg, args) {
+async function stats(cfg, args) {
+  if (args[0] === '--plan-times') {
+    const { planTimeStats } = await import('./lib/plan-time-stats.mjs');
+    try { console.log(planTimeStats(cfg, args.slice(1))); }
+    catch {
+      console.error('Проверьте снимок и параметры stats --plan-times [--days 7|30] [--project <имя>] [--json]');
+      process.exitCode = 2;
+    }
+    return;
+  }
   const i = args.indexOf('--plan');
   const plan = i === -1 ? null : basename(args[i + 1] ?? '');
   console.log(statsText(readRunStats(cfg.logDir, plan)));
@@ -858,7 +867,7 @@ else if (cmd === 'intake') {
   }
 }
 else if (cmd === 'workers') workersCommand(cfg, process.argv.slice(3));
-else if (cmd === 'stats') stats(cfg, process.argv.slice(3));
+else if (cmd === 'stats') await stats(cfg, process.argv.slice(3));
 else if (cmd === 'queue') withStateLock(cfg.stateDir, () => queueCommand(cfg, process.argv.slice(3)));
 else {
   console.log('Использование: autopilot.mjs run | once | status | resume | stats [--plan <файл плана>] | queue list|add|remove|up | intake submit|status <project> <file.md> | workers [list|command]');

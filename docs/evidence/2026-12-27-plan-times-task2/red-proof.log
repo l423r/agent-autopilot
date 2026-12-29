@@ -1,0 +1,127 @@
+Tue Dec 29 19:20:54 UTC 2026
+d585315e1887d399a7c33f0459f90ca867fa8835
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-proof.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern=\^plan\ history\ \(checks\|keeps\|does\|labels\) test/plan-times.test.mjs
+ M lib/worker-history.mjs
+?? lib/plan-time-evidence.mjs
+?? lib/plan-times.mjs
+?? test/plan-times.test.mjs
+fbdde98ff9e55cb8d68bc7cadb710abbd856eb68c8e8f16a858a43a8c6b9a700  lib/plan-time-evidence.mjs
+6339f6a777b2c9c8d60a4ccf15b51bd93f28d1c133ef62c9ab416535ca04c18d  lib/plan-times.mjs
+194d3786dc0faec9ed7abfe64904b7030a6d9cd32cc9cf9304254280ce86252d  lib/worker-history.mjs
+a698daf9498d07449008bb782bd80f155cfc33bec3b54a517578ced771e6dd6f  test/plan-times.test.mjs
+TAP version 13
+# Subtest: plan history checks the original transfer fingerprint and never treats a local commit alone as acceptance
+not ok 1 - plan history checks the original transfer fingerprint and never treats a local commit alone as acceptance
+  ---
+  duration_ms: 14.497315
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:242:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    1 !== 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:253:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: plan history keeps one instance per time range even if lifecycles arrive in reverse order
+not ok 2 - plan history keeps one instance per time range even if lifecycles arrive in reverse order
+  ---
+  duration_ms: 1.774159
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:256:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 3600000
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3600000
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:264:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: plan history does not infer a start after an earlier assigned process disappeared or was retried with reset counters
+not ok 3 - plan history does not infer a start after an earlier assigned process disappeared or was retried with reset counters
+  ---
+  duration_ms: 1.991536
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:270:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + '2026-12-01T10:00:00.000Z'
+    - null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: '2026-12-01T10:00:00.000Z'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:279:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: plan history labels estimated endpoints, uses a real even median and isolates the previous period
+not ok 4 - plan history labels estimated endpoints, uses a real even median and isolates the previous period
+  ---
+  duration_ms: 3.074799
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:282:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + undefined
+    - 'estimated'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'estimated'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:291:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 285.039707
+exit=1

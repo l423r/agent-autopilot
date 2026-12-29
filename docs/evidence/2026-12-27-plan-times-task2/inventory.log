@@ -1,0 +1,57 @@
+TZ=UTC node "$TMPDIR/plan-time-inventory.mjs" docs/evidence/2026-12-27-plan-times-task2/{history,web,stats,lifecycle}-final.log
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+const names = globalThis.registeredNames = [];
+const source = 'export function after(){};export function test(name){globalThis.registeredNames.push(name)};export default test;';
+registerHooks({resolve(id, context, next) {
+  if (id === 'node:test') return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(source)};
+  return next(id,context);
+}});
+for (const path of process.argv.slice(2)) {
+  const tap = readFileSync(path, 'utf8');
+  const command = tap.split('\n')[4];
+  const pattern = RegExp(command.match(/--test-name-pattern=([^ ]+)/)?.[1]?.replaceAll('\\', '') ?? '');
+  const files = command.match(/test\/[\w-]+\.test\.mjs/g);
+  const expected = [];
+  console.log(path);
+  const checks = [...tap.matchAll(/^([0-9a-f]{64})  (\S+)$/gm)];
+  assert.equal(checks.length, 8);
+  for (const [, hash, file] of checks)
+    assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), hash, file);
+  for (const file of files) {
+    names.length = 0;
+    await import(resolve(file) + '?' + expected.length);
+    const selected = names.filter(name => pattern.test(name));
+    assert.ok(selected.length,file);
+    console.log(file, selected.length);
+    expected.push(...selected);
+  }
+  const actual = [...tap.matchAll(/^ok \d+ - (.+)$/gm)].map(m=>m[1]);
+  const subtests = [...tap.matchAll(/^# Subtest: (.+)$/gm)].map(m=>m[1]);
+  assert.deepEqual(actual, subtests);
+  assert.deepEqual(expected.sort(),actual.sort());
+  for (const key of ['tests','pass']) assert.ok(tap.includes('\n# '+key+' '+actual.length+'\n'));
+  for (const key of ['fail','cancelled','skipped','todo']) assert.ok(tap.includes('\n# '+key+' 0\n'));
+  assert.ok(tap.endsWith('exit=0\n'));
+  console.log('matched all names and multiplicities', actual.length, 'distinct', new Set(actual).size, 'SHA-256 OK');
+}
+docs/evidence/2026-12-27-plan-times-task2/history-final.log
+test/plan-times.test.mjs 18
+test/worker-history.test.mjs 14
+test/worker-history-state.test.mjs 10
+matched all names and multiplicities 42 distinct 42 SHA-256 OK
+docs/evidence/2026-12-27-plan-times-task2/web-final.log
+test/web-worker-history.test.mjs 10
+test/control-access.test.mjs 11
+matched all names and multiplicities 21 distinct 21 SHA-256 OK
+docs/evidence/2026-12-27-plan-times-task2/stats-final.log
+test/cli.test.mjs 2
+test/performance-audit.test.mjs 1
+matched all names and multiplicities 3 distinct 3 SHA-256 OK
+docs/evidence/2026-12-27-plan-times-task2/lifecycle-final.log
+test/plan-lifecycle.test.mjs 11
+matched all names and multiplicities 11 distinct 11 SHA-256 OK
+exit=0

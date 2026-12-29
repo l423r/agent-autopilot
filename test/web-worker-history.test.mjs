@@ -171,7 +171,7 @@ test('10,000 attempts with equal starts stay stable across insert and result ref
   assert.equal((await f.get({ limit: 1 })).total, 10001);
 });
 
-const queries = [{}, { runId: id(1) }, { view: 'cpu' }];
+const queries = [{}, { runId: id(1) }, { view: 'cpu' }, { view: 'plans' }];
 const deniedMethods = ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'];
 const grant = f => ({ subject: 'guest', role: 'viewer', projectDir: f.cfg.projectDir });
 
@@ -300,4 +300,68 @@ test('long titles with 4096 changes stay within the response budget without losi
   } while (cursor);
   assert.deepEqual(totals, [4096, 4096]);
   assert.equal(attempts, 200);
+});
+
+test('plan times scope counts, comparison, rows, links and frozen cursors before aggregation', async t => {
+  const f = direct(t);
+  seed(f);
+  updateWorkerState(f.cfg.stateDir, null, 'heartbeat', s => {
+    const hidden = registerPlan(s, { ...f.cfg.projects[0], planPath: 'other/hidden.md' });
+    const extra = registerPlan(s, { ...f.cfg.projects[1], planPath: 'previous.md' });
+    s.planLifecycles = [...s.queue, hidden.planId, extra.planId].map((planId, i) => ({
+      planId, instanceId: id(10 + i),
+      createdAt: at(-200), creation: { source: 'document', commit: 'a'.repeat(40) },
+      startedAt: at(-100), start: { source: 'manual', taskId: 'Task 1', step: 1 },
+      closedAt: at(i === 3 ? -5 : 20 + i), closure: { source: 'manual', taskId: 'Task 1', step: 1 },
+      completedAt: at(i === 3 ? -5 : 20 + i), final: { kind: 'no-git', planHash: 'a'.repeat(64) },
+    }));
+    s.runs[id(1)].planTitle = 'PRIVATE';
+  });
+  f.cfg.desktop = { acl: [grant(f)] };
+  await f.boot();
+  const before = f.state();
+  const view = 'plans', guest = { subject: 'guest' };
+  const full = await f.get({ view });
+  assert.equal(full.current.count, 2);
+  assert.equal(full.previous.count, 1);
+  assert.equal(full.total, 3);
+  const a = full.rows.find(row => row.planId === before.queue[0]);
+  const b = full.rows.find(row => row.planId === before.queue[1]);
+  assert.equal(a.cycleMs, 120 * 60_000);
+  assert.equal(a.completion, 'no-git');
+  assert.equal(new URLSearchParams(a.links.task.slice(1)).get('planId'), a.planId);
+  assert.ok(a.links.journal);
+  assert.equal((await f.get({ view, projectId: b.projectId })).total, 1);
+  await f.get({ view, projectId: b.projectId }, 404, guest);
+  const page = await f.get({ view, limit: 1 }, 200, guest);
+  assert.equal(page.total, 2);
+  assert.equal(page.current.count, 1);
+  assert.equal(page.previous.count, 0);
+  assert.equal(page.current.cycleMs.exact.medianMs, a.cycleMs);
+  assert.ok(page.nextCursor);
+  assert.ok(!page.rows[0].links.journal);
+  assert.ok(!JSON.stringify(page).includes(b.projectId));
+  assert.ok(!JSON.stringify(page).includes(b.planId));
+  const next = { view, limit: 1, cursor: page.nextCursor };
+  await f.get(next, 400);
+  await f.get({ limit: 1, cursor: next.cursor }, 400, guest);
+  const second = await f.get(next, 200, guest);
+  assert.deepEqual(second.rows[0].links, {});
+  assert.equal(second.nextCursor, null);
+  assert.deepEqual(before, f.state());
+  f.cfg.desktop.acl = [];
+  await f.get(next, 403, guest);
+});
+
+test('plan times accept bounded presets or explicit windows and reject unrelated filters', async t => {
+  const f = direct(t);
+  await f.boot();
+  for (const days of [7, 30]) {
+    const result = await f.get(endpoint + '?view=plans&days=' + days);
+    assert.equal(result.current.to - result.current.from, days * 86_400_000);
+    assert.equal(result.total, 2);
+    assert.equal(result.current.count, 0);
+  }
+  for (const query of [{ view: 'plans', days: 7 }, { view: 'plans', result: 'ok' }, { view: 'plans', runId: id(1) },
+    endpoint + '?view=plans&from=' + at(0), endpoint + '?view=plans&days=999']) await f.get(query, 400);
 });

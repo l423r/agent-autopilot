@@ -1,0 +1,50 @@
+Tue Dec 29 19:22:17 UTC 2026
+d585315e1887d399a7c33f0459f90ca867fa8835
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-cli.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern=\^plan\ times\ CLI test/plan-times.test.mjs
+ M lib/worker-history.mjs
+ M test/web-worker-history.test.mjs
+?? lib/plan-time-evidence.mjs
+?? lib/plan-times.mjs
+?? test/plan-times.test.mjs
+cfe277e71416155a7563d076fdca788ab2172b46b40d96f7c05ffd305d77a6f3  lib/plan-time-evidence.mjs
+002ddc111c8ccb8ee44921cb717f9bde062d08e68f04bb5ed40ec4b44385ba77  lib/plan-times.mjs
+194d3786dc0faec9ed7abfe64904b7030a6d9cd32cc9cf9304254280ce86252d  lib/worker-history.mjs
+8aa6c3565bb420ab19612a32e9e5e80795a41f4597036cd6104a0958ce0d7b52  test/plan-times.test.mjs
+75b46d3cdbcd9d99cee61a6c5f7ebd6d616c2f939d6645ceed4893d53fc95bb1  test/web-worker-history.test.mjs
+TAP version 13
+# Subtest: plan times CLI compares 7 and 30 days, filters one configured project and leaves snapshots untouched
+not ok 1 - plan times CLI compares 7 and 30 days, filters one configured project and leaves snapshots untouched
+  ---
+  duration_ms: 504.370398
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:299:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /За 7 дней.*1/. Input:
+
+    'Запусков пока нет\n'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Запусков пока нет
+
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:317:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 767.029644
+exit=1

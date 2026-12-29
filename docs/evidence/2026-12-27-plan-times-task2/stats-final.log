@@ -1,0 +1,50 @@
+Tue Dec 29 19:25:52 UTC 2026
+d585315e1887d399a7c33f0459f90ca867fa8835
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/stats-final.spec" --test-reporter=tap --test-reporter-destination=stdout --test-concurrency=2 --test-name-pattern=stats test/cli.test.mjs test/performance-audit.test.mjs
+ M autopilot.mjs
+ M lib/worker-history.mjs
+ M test/web-worker-history.test.mjs
+ M web/worker-history.mjs
+?? lib/plan-time-evidence.mjs
+?? lib/plan-time-stats.mjs
+?? lib/plan-times.mjs
+?? test/plan-times.test.mjs
+40aba4e385ce01de2cd78876377b12f322b4e94ffb992300c6bd84aefd5673bd  autopilot.mjs
+ef2c8a08983594e79e6b0e46ddf00a905d07d200a9cb2e2a691e5a9b404026db  lib/plan-time-evidence.mjs
+7083a02a6c7f468f970decdb9d673d947f84c649440f0114fe32bfc21935e06b  lib/plan-time-stats.mjs
+c45825e569449a61f41541d4fe63785d976a796990ee587c58a3ab471d4050ae  lib/plan-times.mjs
+194d3786dc0faec9ed7abfe64904b7030a6d9cd32cc9cf9304254280ce86252d  lib/worker-history.mjs
+4ce69ad8f44b83824158931af62c42722ff20531294547e8d7f23677fd258266  test/plan-times.test.mjs
+75b46d3cdbcd9d99cee61a6c5f7ebd6d616c2f939d6645ceed4893d53fc95bb1  test/web-worker-history.test.mjs
+c21fc8be923e83b5f70c59b854c6dbc622e71751dd2a504b8e8216104214cd0c  web/worker-history.mjs
+TAP version 13
+# Subtest: task models end to end: once ×3 with fake-claude.sh → run log, runs.jsonl, stats
+ok 1 - task models end to end: once ×3 with fake-claude.sh → run log, runs.jsonl, stats
+  ---
+  duration_ms: 1981.182161
+  type: 'test'
+  ...
+# Subtest: codex: ordinary, [planner], ordinary → codex, claude, codex; runs record executors and stats group by level
+ok 2 - codex: ordinary, [planner], ordinary → codex, claude, codex; runs record executors and stats group by level
+  ---
+  duration_ms: 1084.287374
+  type: 'test'
+  ...
+# Subtest: legacy stats text is preserved for an isolated runs.jsonl
+ok 3 - legacy stats text is preserved for an isolated runs.jsonl
+  ---
+  duration_ms: 342.047943
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3476.855018
+exit=0

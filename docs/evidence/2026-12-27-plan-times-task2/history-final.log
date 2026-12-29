@@ -1,0 +1,287 @@
+Tue Dec 29 19:24:44 UTC 2026
+d585315e1887d399a7c33f0459f90ca867fa8835
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/history-final.spec" --test-reporter=tap --test-reporter-destination=stdout test/plan-times.test.mjs test/worker-history.test.mjs test/worker-history-state.test.mjs
+ M autopilot.mjs
+ M lib/worker-history.mjs
+ M test/web-worker-history.test.mjs
+ M web/worker-history.mjs
+?? lib/plan-time-evidence.mjs
+?? lib/plan-time-stats.mjs
+?? lib/plan-times.mjs
+?? test/plan-times.test.mjs
+40aba4e385ce01de2cd78876377b12f322b4e94ffb992300c6bd84aefd5673bd  autopilot.mjs
+ef2c8a08983594e79e6b0e46ddf00a905d07d200a9cb2e2a691e5a9b404026db  lib/plan-time-evidence.mjs
+7083a02a6c7f468f970decdb9d673d947f84c649440f0114fe32bfc21935e06b  lib/plan-time-stats.mjs
+c45825e569449a61f41541d4fe63785d976a796990ee587c58a3ab471d4050ae  lib/plan-times.mjs
+194d3786dc0faec9ed7abfe64904b7030a6d9cd32cc9cf9304254280ce86252d  lib/worker-history.mjs
+4ce69ad8f44b83824158931af62c42722ff20531294547e8d7f23677fd258266  test/plan-times.test.mjs
+75b46d3cdbcd9d99cee61a6c5f7ebd6d616c2f939d6645ceed4893d53fc95bb1  test/web-worker-history.test.mjs
+c21fc8be923e83b5f70c59b854c6dbc622e71751dd2a504b8e8216104214cd0c  web/worker-history.mjs
+TAP version 13
+# Subtest: plan clock separates registration and queue from six hours lead and four hours cycle
+ok 1 - plan clock separates registration and queue from six hours lead and four hours cycle
+  ---
+  duration_ms: 4.285178
+  type: 'test'
+  ...
+# Subtest: plan clock counts midnight, both daylight saving changes and pauses in elapsed time
+ok 2 - plan clock counts midnight, both daylight saving changes and pauses in elapsed time
+  ---
+  duration_ms: 0.807197
+  type: 'test'
+  ...
+# Subtest: plan clock unites retries, clips evidence and keeps tests and review inside work
+ok 3 - plan clock unites retries, clips evidence and keeps tests and review inside work
+  ---
+  duration_ms: 4.765739
+  type: 'test'
+  ...
+# Subtest: plan clock keeps open, cancelled, zero, unknown and estimated metrics separate
+ok 4 - plan clock keeps open, cancelled, zero, unknown and estimated metrics separate
+  ---
+  duration_ms: 0.880571
+  type: 'test'
+  ...
+# Subtest: plan history compares equal periods, weekly count, median, nearest rank p90 and metric coverage by plan
+ok 5 - plan history compares equal periods, weekly count, median, nearest rank p90 and metric coverage by plan
+  ---
+  duration_ms: 16.174883
+  type: 'test'
+  ...
+# Subtest: plan history joins a legacy report to its delivery once despite duplicates, log rotation and a missing creation
+ok 6 - plan history joins a legacy report to its delivery once despite duplicates, log rotation and a missing creation
+  ---
+  duration_ms: 4.894483
+  type: 'test'
+  ...
+# Subtest: plan history never promotes a retained retry, assignment, import or stale report to first start or final merge
+ok 7 - plan history never promotes a retained retry, assignment, import or stale report to first start or final merge
+  ---
+  duration_ms: 1.421706
+  type: 'test'
+  ...
+# Subtest: plan history respects aliases, replacement boundaries, reopens and waiting drafts without duplicating plans
+ok 8 - plan history respects aliases, replacement boundaries, reopens and waiting drafts without duplicating plans
+  ---
+  duration_ms: 1.452603
+  type: 'test'
+  ...
+# Subtest: plan history attributes observed holds and test details without extending stale samples or leaking other slots
+ok 9 - plan history attributes observed holds and test details without extending stale samples or leaking other slots
+  ---
+  duration_ms: 3.166261
+  type: 'test'
+  ...
+# Subtest: plan history binds the nightly window and review duration to the exact group version
+ok 10 - plan history binds the nightly window and review duration to the exact group version
+  ---
+  duration_ms: 2.795957
+  type: 'test'
+  ...
+# Subtest: plan history checks the original transfer fingerprint and never treats a local commit alone as acceptance
+ok 11 - plan history checks the original transfer fingerprint and never treats a local commit alone as acceptance
+  ---
+  duration_ms: 2.71016
+  type: 'test'
+  ...
+# Subtest: plan history keeps one instance per time range even if lifecycles arrive in reverse order
+ok 12 - plan history keeps one instance per time range even if lifecycles arrive in reverse order
+  ---
+  duration_ms: 0.607201
+  type: 'test'
+  ...
+# Subtest: plan history does not infer a start after an earlier assigned process disappeared or was retried with reset counters
+ok 13 - plan history does not infer a start after an earlier assigned process disappeared or was retried with reset counters
+  ---
+  duration_ms: 0.667604
+  type: 'test'
+  ...
+# Subtest: plan history labels estimated endpoints, uses a real even median and isolates the previous period
+ok 14 - plan history labels estimated endpoints, uses a real even median and isolates the previous period
+  ---
+  duration_ms: 1.198934
+  type: 'test'
+  ...
+# Subtest: plan times CLI compares 7 and 30 days, filters one configured project and leaves snapshots untouched
+ok 15 - plan times CLI compares 7 and 30 days, filters one configured project and leaves snapshots untouched
+  ---
+  duration_ms: 2638.666107
+  type: 'test'
+  ...
+# Subtest: plan history caps a live night wait at the next cutoff, keeps an open Git hold and stops at stale heartbeat
+ok 16 - plan history caps a live night wait at the next cutoff, keeps an open Git hold and stops at stale heartbeat
+  ---
+  duration_ms: 1.760753
+  type: 'test'
+  ...
+# Subtest: plan history ignores contradictory path bindings and untrusted extra fields in closure receipts
+ok 17 - plan history ignores contradictory path bindings and untrusted extra fields in closure receipts
+  ---
+  duration_ms: 0.933855
+  type: 'test'
+  ...
+# Subtest: plan history never links a new instance to the old queue timestamp or duplicates the upper week boundary
+ok 18 - plan history never links a new instance to the old queue timestamp or duplicates the upper week boundary
+  ---
+  duration_ms: 0.720237
+  type: 'test'
+  ...
+# (node:3373218) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+ok 19 - snapshot sample: an error, a retry, an interrupted delivery and an open assignment
+  ---
+  duration_ms: 643.172183
+  type: 'test'
+  ...
+# Assignment fields: account, allowSolo, attempt, executor, finishedAt, heartbeatAt, lastOutputAt, locks, maxAttempts, model, planHash, planId, planPath, planTitle, process, profile, progressPath, project, projectDir, pushStatus, reports, revision, runId, startedAt, taskId, taskTitle, tmpDir, total, workerNumber, workload
+# Subtest: one assignment transaction reserves a free number, including after 2 → 1 → 2
+ok 20 - one assignment transaction reserves a free number, including after 2 → 1 → 2
+  ---
+  duration_ms: 682.405754
+  type: 'test'
+  ...
+# Subtest: empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+ok 21 - empty installation and legacy runs are read unchanged, an unnumbered run consumes capacity
+  ---
+  duration_ms: 426.918841
+  type: 'test'
+  ...
+# Subtest: global pause and exclusive work affect only available slots, no scheduler side effects
+ok 22 - global pause and exclusive work affect only available slots, no scheduler side effects
+  ---
+  duration_ms: 220.150993
+  type: 'test'
+  ...
+# Subtest: two legacy runs have no known numbers and stale controls cannot revive a lost observation
+ok 23 - two legacy runs have no known numbers and stale controls cannot revive a lost observation
+  ---
+  duration_ms: 289.201581
+  type: 'test'
+  ...
+# Subtest: observation records only changes, closes gaps at the last heartbeat and bounds growth
+ok 24 - observation records only changes, closes gaps at the last heartbeat and bounds growth
+  ---
+  duration_ms: 168.07208
+  type: 'test'
+  ...
+# Subtest: scheduler distinguishes CPU, configuration, quota, login and local plan holds
+ok 25 - scheduler distinguishes CPU, configuration, quota, login and local plan holds
+  ---
+  duration_ms: 239.090278
+  type: 'test'
+  ...
+# Subtest: dispatcher records a quota wait and a clean stop without recording account names
+ok 26 - dispatcher records a quota wait and a clean stop without recording account names
+  ---
+  duration_ms: 503.62423
+  type: 'test'
+  ...
+# Subtest: unchanged polls do not write, a policy change with the same reason is recorded
+ok 27 - unchanged polls do not write, a policy change with the same reason is recorded
+  ---
+  duration_ms: 2552.925745
+  type: 'test'
+  ...
+# Subtest: abrupt loss and restart preserve the same attempt, graceful stop ends observation
+ok 28 - abrupt loss and restart preserve the same attempt, graceful stop ends observation
+  ---
+  duration_ms: 1775.072242
+  type: 'test'
+  ...
+# Subtest: dispatcher IDs join the log once, retaining retries and original titles without plan files
+ok 29 - dispatcher IDs join the log once, retaining retries and original titles without plan files
+  ---
+  duration_ms: 14.719637
+  type: 'test'
+  ...
+# Subtest: overlapping unnumbered runs have separate lanes, reusable at the right boundary
+ok 30 - overlapping unnumbered runs have separate lanes, reusable at the right boundary
+  ---
+  duration_ms: 0.782526
+  type: 'test'
+  ...
+# Subtest: task completion, attempt result and failed delivery are independent, including retries
+ok 31 - task completion, attempt result and failed delivery are independent, including retries
+  ---
+  duration_ms: 2.691648
+  type: 'test'
+  ...
+# Subtest: only allowlisted fields and safe progress are shown, never private messages or another task’s log
+ok 32 - only allowlisted fields and safe progress are shown, never private messages or another task’s log
+  ---
+  duration_ms: 2.777228
+  type: 'test'
+  ...
+# Subtest: only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+ok 33 - only a current assignment with a fresh heartbeat runs until now, lost observations stop early
+  ---
+  duration_ms: 1.268189
+  type: 'test'
+  ...
+# Subtest: hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+ok 34 - hour: 30 and 15 busy minutes give 50% and 25%, independent of filters or overlaps
+  ---
+  duration_ms: 3.094344
+  type: 'test'
+  ...
+# Subtest: 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+ok 35 - 15 of 30 observed minutes give 50%, gaps, disabled slots and stops are distinct
+  ---
+  duration_ms: 0.876002
+  type: 'test'
+  ...
+# Subtest: empty data, busy without a task, controls after observedAt and future hours
+ok 36 - empty data, busy without a task, controls after observedAt and future hours
+  ---
+  duration_ms: 0.677687
+  type: 'test'
+  ...
+# Subtest: UTC midnight uses [from, to), clips at now and preserves original timestamps
+ok 37 - UTC midnight uses [from, to), clips at now and preserves original timestamps
+  ---
+  duration_ms: 1.147961
+  type: 'test'
+  ...
+# Subtest: DST gaps and repeated hours use explicit offsets and elapsed UTC time
+ok 38 - DST gaps and repeated hours use explicit offsets and elapsed UTC time
+  ---
+  duration_ms: 0.939826
+  type: 'test'
+  ...
+# Subtest: corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+ok 39 - corrupt rows and slot codes cannot leak, poison neighbors or create coverage
+  ---
+  duration_ms: 1.208885
+  type: 'test'
+  ...
+# Subtest: a lost assignment with only a start stays in the journal as a point, never earns busy time
+ok 40 - a lost assignment with only a start stays in the journal as a point, never earns busy time
+  ---
+  duration_ms: 8.870813
+  type: 'test'
+  ...
+# Subtest: long original title survives plan deletion, missing completion log and display filters
+ok 41 - long original title survives plan deletion, missing completion log and display filters
+  ---
+  duration_ms: 0.397419
+  type: 'test'
+  ...
+# Subtest: invalid calendar dates and local times never become UTC observations
+ok 42 - invalid calendar dates and local times never become UTC observations
+  ---
+  duration_ms: 0.379524
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 42
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7886.586605
+exit=0

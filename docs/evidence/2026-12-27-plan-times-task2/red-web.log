@@ -1,0 +1,72 @@
+Tue Dec 29 19:22:18 UTC 2026
+d585315e1887d399a7c33f0459f90ca867fa8835
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-web.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern=\^plan\ times\  test/web-worker-history.test.mjs
+ M lib/worker-history.mjs
+ M test/web-worker-history.test.mjs
+?? lib/plan-time-evidence.mjs
+?? lib/plan-times.mjs
+?? test/plan-times.test.mjs
+cfe277e71416155a7563d076fdca788ab2172b46b40d96f7c05ffd305d77a6f3  lib/plan-time-evidence.mjs
+002ddc111c8ccb8ee44921cb717f9bde062d08e68f04bb5ed40ec4b44385ba77  lib/plan-times.mjs
+194d3786dc0faec9ed7abfe64904b7030a6d9cd32cc9cf9304254280ce86252d  lib/worker-history.mjs
+8aa6c3565bb420ab19612a32e9e5e80795a41f4597036cd6104a0958ce0d7b52  test/plan-times.test.mjs
+75b46d3cdbcd9d99cee61a6c5f7ebd6d616c2f939d6645ceed4893d53fc95bb1  test/web-worker-history.test.mjs
+TAP version 13
+# Subtest: plan times scope counts, comparison, rows, links and frozen cursors before aggregation
+not ok 1 - plan times scope counts, comparison, rows, links and frozen cursors before aggregation
+  ---
+  duration_ms: 385.24106
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/web-worker-history.test.mjs:305:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /api/worker-history?from=2026-12-01T00%3A00%3A00.000Z&to=2026-12-01T01%3A00%3A00.000Z&view=plans {"error":"Неверные параметры истории"}
+
+    400 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    IncomingMessage.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/web-worker-history.test.mjs:60:20)
+    IncomingMessage.emit (node:events:531:35)
+    endReadableNT (node:internal/streams/readable:1698:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+  ...
+# Subtest: plan times accept bounded presets or explicit windows and reject unrelated filters
+not ok 2 - plan times accept bounded presets or explicit windows and reject unrelated filters
+  ---
+  duration_ms: 226.596598
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/web-worker-history.test.mjs:356:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /api/worker-history?view=plans&days=7 {"error":"Неверные параметры истории"}
+
+    400 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    IncomingMessage.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/web-worker-history.test.mjs:60:20)
+    IncomingMessage.emit (node:events:531:35)
+    endReadableNT (node:internal/streams/readable:1698:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1096.815239
+exit=1

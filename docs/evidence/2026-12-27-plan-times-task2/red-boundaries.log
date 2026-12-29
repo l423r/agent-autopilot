@@ -1,0 +1,113 @@
+Tue Dec 29 19:24:14 UTC 2026
+d585315e1887d399a7c33f0459f90ca867fa8835
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/red-boundaries.spec" --test-reporter=tap --test-reporter-destination=stdout --test-name-pattern=\^plan\ history\ \(caps\|ignores\|never\ links\) test/plan-times.test.mjs
+ M autopilot.mjs
+ M lib/worker-history.mjs
+ M test/web-worker-history.test.mjs
+ M web/worker-history.mjs
+?? lib/plan-time-evidence.mjs
+?? lib/plan-time-stats.mjs
+?? lib/plan-times.mjs
+?? test/plan-times.test.mjs
+40aba4e385ce01de2cd78876377b12f322b4e94ffb992300c6bd84aefd5673bd  autopilot.mjs
+2e276f3ece9defc89aefc7b618488cb8f612cc7c40e669c5ccbb08202bba2bc5  lib/plan-time-evidence.mjs
+7083a02a6c7f468f970decdb9d673d947f84c649440f0114fe32bfc21935e06b  lib/plan-time-stats.mjs
+002ddc111c8ccb8ee44921cb717f9bde062d08e68f04bb5ed40ec4b44385ba77  lib/plan-times.mjs
+194d3786dc0faec9ed7abfe64904b7030a6d9cd32cc9cf9304254280ce86252d  lib/worker-history.mjs
+8bb23820fcbc095e070fb260408c1a56a21eda0e1feb1eb0e053efe9512a7ca2  test/plan-times.test.mjs
+75b46d3cdbcd9d99cee61a6c5f7ebd6d616c2f939d6645ceed4893d53fc95bb1  test/web-worker-history.test.mjs
+c21fc8be923e83b5f70c59b854c6dbc622e71751dd2a504b8e8216104214cd0c  web/worker-history.mjs
+TAP version 13
+# Subtest: plan history caps a live night wait at the next cutoff, keeps an open Git hold and stops at stale heartbeat
+not ok 1 - plan history caps a live night wait at the next cutoff, keeps an open Git hold and stops at stale heartbeat
+  ---
+  duration_ms: 15.823703
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:329:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    0 !== 3600000
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3600000
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:336:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: plan history ignores contradictory path bindings and untrusted extra fields in closure receipts
+not ok 2 - plan history ignores contradictory path bindings and untrusted extra fields in closure receipts
+  ---
+  duration_ms: 3.016374
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:348:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + {
+    +   text: 'PRIVATE'
+    + }
+    - 'Task 1'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Task 1'
+  actual:
+    text: 'PRIVATE'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:354:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: plan history never links a new instance to the old queue timestamp or duplicates the upper week boundary
+not ok 3 - plan history never links a new instance to the old queue timestamp or duplicates the upper week boundary
+  ---
+  duration_ms: 2.876761
+  type: 'test'
+  location: '/var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:360:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    27000000 !== null
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 27000000
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-133d2564-bc61-4342-bdc1-986ac16db7fa/test/plan-times.test.mjs:366:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 305.413375
+exit=1

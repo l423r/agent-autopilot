@@ -1,0 +1,100 @@
+Tue Dec 29 19:25:56 UTC 2026
+d585315e1887d399a7c33f0459f90ca867fa8835
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/lifecycle-final.spec" --test-reporter=tap --test-reporter-destination=stdout test/plan-lifecycle.test.mjs
+ M autopilot.mjs
+ M lib/worker-history.mjs
+ M test/web-worker-history.test.mjs
+ M web/worker-history.mjs
+?? lib/plan-time-evidence.mjs
+?? lib/plan-time-stats.mjs
+?? lib/plan-times.mjs
+?? test/plan-times.test.mjs
+40aba4e385ce01de2cd78876377b12f322b4e94ffb992300c6bd84aefd5673bd  autopilot.mjs
+ef2c8a08983594e79e6b0e46ddf00a905d07d200a9cb2e2a691e5a9b404026db  lib/plan-time-evidence.mjs
+7083a02a6c7f468f970decdb9d673d947f84c649440f0114fe32bfc21935e06b  lib/plan-time-stats.mjs
+c45825e569449a61f41541d4fe63785d976a796990ee587c58a3ab471d4050ae  lib/plan-times.mjs
+194d3786dc0faec9ed7abfe64904b7030a6d9cd32cc9cf9304254280ce86252d  lib/worker-history.mjs
+4ce69ad8f44b83824158931af62c42722ff20531294547e8d7f23677fd258266  test/plan-times.test.mjs
+75b46d3cdbcd9d99cee61a6c5f7ebd6d616c2f939d6645ceed4893d53fc95bb1  test/web-worker-history.test.mjs
+c21fc8be923e83b5f70c59b854c6dbc622e71751dd2a504b8e8216104214cd0c  web/worker-history.mjs
+TAP version 13
+# (node:3377642) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: intake records first valid waiting draft before publication and preserves both times
+ok 1 - intake records first valid waiting draft before publication and preserves both times
+  ---
+  duration_ms: 554.392774
+  type: 'test'
+  ...
+# Subtest: import and unlaunched reservations never start a cycle, first live pid survives retry
+ok 2 - import and unlaunched reservations never start a cycle, first live pid survives retry
+  ---
+  duration_ms: 226.627864
+  type: 'test'
+  ...
+# Subtest: queue changes and proven rename retain one instance, reusing a deleted path creates another
+ok 3 - queue changes and proven rename retain one instance, reusing a deleted path creates another
+  ---
+  duration_ms: 392.888837
+  type: 'test'
+  ...
+# Subtest: target branch waits for a verified merge
+ok 4 - target branch waits for a verified merge
+  ---
+  duration_ms: 3956.753859
+  type: 'test'
+  ...
+# Subtest: target branch waits for a verified squash
+ok 5 - target branch waits for a verified squash
+  ---
+  duration_ms: 3479.279662
+  type: 'test'
+  ...
+# Subtest: cancel and reopen preserve first start and supersede the old final version
+ok 6 - cancel and reopen preserve first start and supersede the old final version
+  ---
+  duration_ms: 3869.619401
+  type: 'test'
+  ...
+# Subtest: old process before upgrade prevents a retry from claiming an exact first start
+ok 7 - old process before upgrade prevents a retry from claiming an exact first start
+  ---
+  duration_ms: 189.533666
+  type: 'test'
+  ...
+# Subtest: snapshot upgrade preserves empty and partial history, failed edits never change disk
+ok 8 - snapshot upgrade preserves empty and partial history, failed edits never change disk
+  ---
+  duration_ms: 161.2845
+  type: 'test'
+  ...
+# Subtest: corrupt milestones cannot be read, silently replaced or saved
+ok 9 - corrupt milestones cannot be read, silently replaced or saved
+  ---
+  duration_ms: 248.891433
+  type: 'test'
+  ...
+# Subtest: wrong final receipt, timestamp or target cannot replace an accepted result
+ok 10 - wrong final receipt, timestamp or target cannot replace an accepted result
+  ---
+  duration_ms: 2661.415589
+  type: 'test'
+  ...
+# Subtest: removing an imported plan records only the known cancellation and no invented start or queue time
+ok 11 - removing an imported plan records only the known cancellation and no invented start or queue time
+  ---
+  duration_ms: 99.133552
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16207.248606
+exit=0
