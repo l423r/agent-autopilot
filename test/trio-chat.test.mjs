@@ -148,6 +148,11 @@ test('Длинная переписка · возврат к сообщению,
   const page = await w.tab(w.scope);
   await page.setViewportSize({ width: 1912, height: 924 });
   await page.locator('#chat-task').waitFor();
+  const older = button(page, 'Загрузить предыдущие сообщения');
+  await older.waitFor();
+  assert.equal(await page.locator('#msgs .msg').count(), 50);
+  await older.click();
+  await older.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#msgs .msg').count(), 60);
   assert.equal(await page.locator('.chat-proof').count(), 0);
   await shot(page, 'wide');

@@ -847,6 +847,9 @@ test('Task 3 · графики используют широкую област�
   await chart.waitFor();
   await page.goBack();
   await page.waitForFunction(() => document.activeElement?.id === 'status-metrics-link');
+  // Returning focus can precede the last overview response. Drain the
+  // intercepted requests before the fixture closes its server and proxy.
+  await page.unrouteAll({ behavior: 'wait' });
   assert.deepEqual(posts, []);
 });
 

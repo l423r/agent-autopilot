@@ -321,3 +321,120 @@ for (const change of ['foreign', 'index', 'active', 'ignored', 'untracked'])
     assert.equal(git(dir, 'rev-parse', 'HEAD'), r.commit);
     assert.ok(git(f.root, 'worktree', 'list', '--porcelain').includes('worktree ' + dir + '\n'));
   });
+
+test('interrupted transport keeps an unknown outcome across restart', async t => {
+  const f = ordinary(t, { pushAfterTask: true });
+  const bare = f.connect('a');
+  f.put('sending-a');
+  const daemon = f.start('once');
+  await f.wait(() => existsSync(f.path('sent')));
+  daemon.child.kill('SIGTERM');
+  await daemon.success();
+  rmSync(f.path('sending-a'));
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.equal(read(f.path('sent')), 'a\n');
+  assert.equal(r.blocker, 'unknown');
+  assert.equal(git(bare, 'rev-parse', 'main'), f.base);
+  assert.equal(git(r.reports.checkout, 'rev-parse', 'HEAD'), r.commit);
+});
+
+test('detached helper keeps its worktree and prevents transfer', async t => {
+  const f = ordinary(t);
+  f.put('fake', start + finish + `
+setsid sh -c 'echo "$$" > "$1/helper"; exec sleep 60' sh "$d" </dev/null >/dev/null 2>&1 &
+while ! test -s "$d/helper"; do sleep 0.02; done
+`);
+  await f.start('once').success();
+  const helper = Number(read(f.path('helper')));
+  t.after(() => { try { process.kill(helper); } catch {} });
+  process.kill(helper, 0);
+  const [r] = f.runs();
+  assert.equal(git(f.root, 'rev-parse', 'HEAD'), f.base);
+  assert.equal(r.blocker, 'conflict');
+  assert.ok(existsSync(r.reports.checkout));
+  assert.ok(existsSync(r.tmpDir));
+});
+
+test('late ignored file survives the final cleanup boundary', async t => {
+  const f = ordinary(t);
+  f.put('bin/git', read(f.path('bin/git')).replace('#!/bin/sh', `#!/bin/sh
+case "$*" in
+  *"worktree remove"*|*"worktree move"*)
+    if test ! -f ../injected; then
+      touch ../injected
+      echo keep > "$(cat ../cwd)/.env"
+    fi;;
+esac`));
+  f.put('fake', start + finish);
+  await f.start('once').success();
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.ok(existsSync(f.path('injected')));
+  assert.equal(read(join(r.reports.checkout, '.env')), 'keep\n');
+  assert.equal(git(r.reports.checkout, 'rev-parse', 'HEAD'), r.commit);
+});
+
+test('primary CLI and Git identity survive private HOME without copying settings', async t => {
+  const f = ordinary(t);
+  for (const key of ['user.name', 'user.email']) git(f.root, 'config', '--unset', key);
+  f.put('.gitconfig', '[user]\nname = Stand Author\nemail = author@example.invalid\n');
+  f.put('host.mjs', read(f.path('host.mjs')) + `\nprocess.env.HOME = process.cwd();`);
+  f.put('fake', start + `
+test "$HOME" != "$d" && test ! -e "$HOME/.gitconfig" && test ! -e "$HOME/.claude"
+printf '%s' "\${CLAUDE_CONFIG_DIR-}" > "$d/account"
+` + finish);
+  await f.start('once').success();
+  assert.equal(read(f.path('account')), f.path('.claude'));
+  assert.equal(git(f.root, 'log', '-1', '--format=%an %ae %cn %ce'),
+    'Stand Author author@example.invalid Stand Author author@example.invalid');
+});
+
+test('graphical assignment enters the registered checkout without gaining owner privileges', async t => {
+  const f = ordinary(t);
+  f.cfg.desktop = { enabled: true, windowManager: 'openbox', tasks: [
+    { projectDir: f.root, planPath: 'plan.md', taskId: 'Task 1' },
+  ] };
+  f.put('config.json', JSON.stringify(f.cfg));
+  const bin = f.path('../screen-' + f.root.split('/').at(-2));
+  writeFileSync(bin, `#!/bin/sh
+set -eu
+test "$(id -u)" -ge 1000000
+test -z "\${CLAUDE_CONFIG_DIR-}"
+case "$(pwd)" in "${f.cfg.tmpBase}"/task-*) ;; *) exit 99;; esac
+test ! -w "${f.root}/source"
+xdpyinfo >/dev/null
+echo '{"type":"needs-decision","question":"Which screen?"}' >> "$AUTOPILOT_STEP_REPORT"
+`, { mode: 0o755, flag: 'wx' });
+  t.after(() => rmSync(bin, { force: true }));
+  f.put('host.mjs', read(f.path('host.mjs')) + '\nprocess.env.AUTOPILOT_CLAUDE = ' + JSON.stringify(bin));
+  await f.start('once').success();
+  const [r] = f.runs();
+  assert.ok(r.process, f.state().plans[r.planId].reason);
+  assert.equal(r.result, 'needs-decision');
+  assert.equal(f.state().plans[r.planId].question, 'Which screen?');
+  assert.equal(r.reports.proof.target, f.base);
+});
+
+test('restart reclaims the same registered checkout after the cleanup move', async t => {
+  const f = ordinary(t);
+  f.put('bin/git', read(f.path('bin/git')).replace('#!/bin/sh', `#!/bin/sh
+case "$*" in
+  *"worktree move"*)
+    /usr/bin/git "$@" || exit 1
+    for target do :; done
+    echo "$target" > ../moved
+    kill -KILL "$PPID"
+    exit 0;;
+esac`));
+  assert.equal(await f.start('once').exit, 'SIGKILL');
+  const [r] = f.runs();
+  const moved = read(f.path('moved')).trim();
+  assert.ok(r.finishedAt && r.reports.cleanup);
+  assert.equal(git(moved, 'rev-parse', 'HEAD'), r.commit);
+  await f.start('once').success();
+  assert.equal(existsSync(moved), false);
+  assert.equal(existsSync(r.tmpDir), false);
+  assert.equal(git(f.root, 'worktree', 'list', '--porcelain').match(/^worktree /gm).length, 1);
+  assert.equal(read(f.path('calls')), 'a\n');
+});

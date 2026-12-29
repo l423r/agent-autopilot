@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { chromium } from 'playwright-core';
@@ -290,7 +291,7 @@ const fs = require('node:fs');
 const argv = process.argv.slice(2);
 const input = fs.readFileSync(0, 'utf8');
 const prompt = input || (argv[0] === 'exec' ? argv.at(-1) : argv[1]);
-fs.writeFileSync('../' + process.env.AUTOPILOT_RUN_ID, JSON.stringify({ argv, prompt }));
+fs.writeFileSync(__dirname + '/' + process.env.AUTOPILOT_RUN_ID, JSON.stringify({ argv, prompt }));
 console.log(prompt);
 console.error(prompt);
 if (prompt.includes('${marker}')) {
@@ -323,6 +324,8 @@ process.exitCode = 1;
     assert.ok(!JSON.stringify(run).includes(marker));
   }
   assert.equal(fs.existsSync(path('executed')), false);
+  for (const { run } of [first, second])
+    assert.equal(fs.existsSync(join(dirname(run.reports.checkout), 'executed')), false);
   assert.equal(state().plans[speed].status, 'waiting-user');
   assert.equal(state().decisions.length, 1);
   retry();

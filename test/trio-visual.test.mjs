@@ -11,7 +11,7 @@ import { panel } from './fixtures/system-curator-panel.mjs';
 import { workspace, input, button } from './fixtures/chat-steer-workspace.mjs';
 
 const refs = 'docs/design/pult-trio';
-const version = 'ec4e45368d1be42c1bb50792b23126c57f3c45dd4e3cc1d535d9d7c1ccaf1778';
+const version = '6da4af63f5e6e51db7eb195b7e05a4c3051421619329a3fdf984cbc02f3fa9dc';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const destination = process.env.TRIO_SCREENS;
 const screens = mkdtempSync(join(tmpdir(), 'trio-visual-'));
@@ -72,6 +72,12 @@ test('Ввод и отправка на 360×800 и при клавиатуре,
   assert.equal(hash(await (await page.request.get(page.url())).body()), version);
   const draft = 'Когда закончится проверка, покажите снимки и верните меня к этому сообщению.';
   await input(page).fill(draft);
+  const older = button(page, 'Загрузить предыдущие сообщения');
+  await older.waitFor();
+  assert.equal(await page.locator('#msgs .msg').count(), 50);
+  await older.tap();
+  await older.waitFor({ state: 'hidden' });
+  await page.locator('#msgs .msg').last().scrollIntoViewIfNeeded();
   for (const height of [800, 460]) {
     if (height === 460) {
       await button(page, 'Светлая тема').tap();

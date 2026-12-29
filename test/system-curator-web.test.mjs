@@ -229,10 +229,14 @@ test('owner can use the monitor on the Overview and guest sees no card', async t
   await page.waitForFunction(planId => document.activeElement?.dataset.planId === planId, target);
   await page.goBack();
 
+  const projectA = card.getByText(/^a \/ /);
+  await projectA.waitFor();
   await page.getByRole('button', { name: 'Фильтр проектов' }).click();
   await page.getByRole('dialog', { name: 'Проекты' }).getByRole('button', { name: 'b', exact: true }).click();
+  // Both rows were visible before the asynchronous filter request.
+  await projectA.waitFor({ state: 'detached' });
   await card.getByText(/^b \/ /).waitFor();
-  assert.equal(await card.getByText(/^a \/ /).count(), 0);
+  assert.equal(await projectA.count(), 0);
 
   const mode = card.getByRole('button', { name: 'Отключить контроль' });
   await mode.focus();
