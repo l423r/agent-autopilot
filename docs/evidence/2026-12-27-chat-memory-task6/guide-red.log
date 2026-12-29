@@ -1,0 +1,65 @@
+2026-12-29T02:17:20Z
+b61fd38450c24903b5fbf67d135043a4d4d85090
+?? docs/evidence/2026-12-27-chat-memory-task6/
+node=v22.23.3 TZ=UTC TMPDIR=worktree/node_modules AUTOPILOT_TEST_KIND=targeted
+SHA-256 входных файлов:
+4502fe16f3815dbfee9710a39238863a44f6279a4cfe3898413caedd0c00861e  docs/plans/2026-12-27-chat-memory.md
+2709516c2a061e1321310941d7843cd94a4ee170bea8cfff97cbcc4eef11d731  docs/plans/2026-12-27-chat-memory.progress.md
+bb636c1fecf07864dd9ab38cd3c6c5aac13881b112315fcce21749fb53d36315  docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs
+node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-name-pattern=Инструкция\ содержит docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs
+TAP version 13
+# Subtest: Инструкция содержит правила, замеры и проверяемые ссылки
+not ok 1 - Инструкция содержит правила, замеры и проверяемые ссылки
+  ---
+  duration_ms: 1.940829
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs:39:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/chat-memory-result.md'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:440:20)
+    read (file:///var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs:25:22)
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs:40:17)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+✖ Инструкция содержит правила, замеры и проверяемые ссылки (1.940829ms)
+1..1
+# tests 1
+ℹ tests 1
+# suites 0
+ℹ suites 0
+# pass 0
+ℹ pass 0
+# fail 1
+ℹ fail 1
+# cancelled 0
+ℹ cancelled 0
+# skipped 0
+ℹ skipped 0
+# todo 0
+ℹ todo 0
+# duration_ms 191.899847
+ℹ duration_ms 191.899847
+
+✖ failing tests:
+
+test at docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs:39:1
+✖ Инструкция содержит правила, замеры и проверяемые ссылки (1.940829ms)
+  Error: ENOENT: no such file or directory, open '/var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/chat-memory-result.md'
+      at readFileSync (node:fs:440:20)
+      at read (file:///var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs:25:22)
+      at TestContext.<anonymous> (file:///var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/evidence/2026-12-27-chat-memory-task6/verify-artifacts.mjs:40:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/var/tmp/autopilot/task-d45db054-fec0-478c-8280-4a70ac2409ec/docs/chat-memory-result.md'
+  }
+exit=1
