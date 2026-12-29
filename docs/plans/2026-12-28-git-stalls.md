@@ -19,5 +19,5 @@
 
 ### Task 4: Подготовить отчёт о причине остановок и исправлении · model: standard
 <!-- report: v1 -->
-- [ ] Записать docs/git-stalls-result.md с воспроизведением до и после, проверками, порядком восстановления и ограничениями до выпуска.
-- [ ] В журнал записать JSON-блок report-result с version: 1, planId, at UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at UTC, ссылки evidence), client.results и client.nextSteps для заказчика. Требовать подтверждения выкладки, ошибки и отката каждой версии и среды, без доказательств unconfirmed или пустой массив.
+- [x] Записать docs/git-stalls-result.md с воспроизведением до и после, проверками, порядком восстановления и ограничениями до выпуска.
+- [x] В журнал записать JSON-блок report-result с version: 1, planId, at UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at UTC, ссылки evidence), client.results и client.nextSteps для заказчика. Требовать подтверждения выкладки, ошибки и отката каждой версии и среды, без доказательств unconfirmed или пустой массив.
