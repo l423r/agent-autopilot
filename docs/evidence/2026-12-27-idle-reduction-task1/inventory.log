@@ -1,0 +1,93 @@
+TAP check (separate declaration inventory in Node v22.23.3, TZ=UTC)
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+const [log, ...args] = process.argv.slice(2);
+const pattern = new RegExp(args.find(arg => arg.startsWith('--test-name-pattern='))?.split('=')[1] ?? '');
+const tap = readFileSync(log, 'utf8');
+const names = globalThis.registeredNames = [];
+const source = 'export function test(name){globalThis.registeredNames.push(name)}; export default test;';
+registerHooks({resolve(id, context, next) {
+  if (id === 'node:test') return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(source)};
+  return next(id,context);
+}});
+const expected = [];
+for (const file of args.filter(arg => arg.endsWith('.mjs'))) {
+  await import(resolve(file));
+  const selected = names.splice(0).filter(name => pattern.test(name));
+  assert.ok(selected.length, file);
+  expected.push(...selected);
+  console.log(file, selected.length);
+}
+const actual = Array.from(tap.matchAll(/^ok (\d+) - (.*)$/gm), ([_,i,name],idx) => {
+  assert.equal(+i, idx + 1);
+  return name.replaceAll('\\#','#');
+});
+assert.deepEqual(actual.sort(), expected.sort());
+assert.ok(tap.includes('1..'+expected.length+'\n# tests '+expected.length+'\n# suites 0\n# pass '+expected.length+
+  '\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n'));
+assert.doesNotMatch(tap, /^(not ok|Bail out!)/m);
+assert.ok(tap.endsWith('exit=0\n'));
+console.log(log, actual.length, 'TAP exact names, multiplicity, ordinal numbers, plan, counts, exit OK');
+
+test/idle-dispatch.test.mjs 11
+test/queue.test.mjs 58
+test/parallel-candidates.test.mjs 18
+test/worker-budget.test.mjs 33
+docs/evidence/2026-12-27-idle-reduction-task1/targeted.log 120 TAP exact names, multiplicity, ordinal numbers, plan, counts, exit OK
+test/git-plan-intake.test.mjs 25
+test/plan-lifecycle.test.mjs 11
+test/parallel-policy.test.mjs 35
+test/nightly-schedule.test.mjs 19
+docs/evidence/2026-12-27-idle-reduction-task1/adjacent.log 90 TAP exact names, multiplicity, ordinal numbers, plan, counts, exit OK
+test/parallel-runner.test.mjs 12
+test/git-delivery.test.mjs 1
+test/curator-git-delivery.test.mjs 3
+test/system-curator-recovery.test.mjs 2
+docs/evidence/2026-12-27-idle-reduction-task1/related.log 18 TAP exact names, multiplicity, ordinal numbers, plan, counts, exit OK
+test/recovery-resume.test.mjs 4
+test/curator-git-resume.test.mjs 2
+test/git-isolation.test.mjs 1
+test/git-stalls.test.mjs 1
+docs/evidence/2026-12-27-idle-reduction-task1/early.log 8 TAP exact names, multiplicity, ordinal numbers, plan, counts, exit OK
+test/recovery-resume.test.mjs 4
+test/curator-git-resume.test.mjs 2
+test/git-isolation.test.mjs 1
+test/git-stalls.test.mjs 1
+docs/evidence/2026-12-27-idle-reduction-task1/safety.log 8 TAP exact names, multiplicity, ordinal numbers, plan, counts, exit OK
+baseline
+lib/queue.mjs: OK
+lib/dispatcher.mjs: OK
+lib/worker-resources.mjs: OK
+lib/plan-intake.mjs: OK
+scripts/idle-replay.mjs: OK
+test/idle-dispatch.test.mjs: OK
+targeted
+lib/queue.mjs: OK
+lib/dispatcher.mjs: OK
+lib/worker-resources.mjs: OK
+lib/plan-intake.mjs: OK
+scripts/idle-replay.mjs: OK
+test/idle-dispatch.test.mjs: OK
+adjacent
+lib/queue.mjs: OK
+lib/dispatcher.mjs: OK
+lib/worker-resources.mjs: OK
+lib/plan-intake.mjs: OK
+scripts/idle-replay.mjs: OK
+test/idle-dispatch.test.mjs: OK
+related
+lib/queue.mjs: OK
+lib/dispatcher.mjs: OK
+lib/worker-resources.mjs: OK
+lib/plan-intake.mjs: OK
+scripts/idle-replay.mjs: OK
+test/idle-dispatch.test.mjs: OK
+safety
+lib/queue.mjs: OK
+lib/dispatcher.mjs: OK
+lib/worker-resources.mjs: OK
+lib/plan-intake.mjs: OK
+scripts/idle-replay.mjs: OK
+test/idle-dispatch.test.mjs: OK

@@ -1,0 +1,148 @@
+2026-12-29T11:36:59+00:00
+a71befb0b5edca4cb5c7b025ab117a230010baeb
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=2 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=<temporary-file> --test-name-pattern=once\ after\ import\|two\ Task\ 1\ processes\|an\ unfinished\ dirty\ tree\|a\ slow\ failed\ transfer\|phone\ pause\ during\|manual\ wait\ persists\|a\ light\ task\ can\ yield\|once\ refreshes\ an\ overdue\|exhausted\ quota\ holds\|policy\ trial:\ dashboard\ shows\|policy\ trial:\ light\ processes\|a\ blocked\ integration\ probe\|a\ live\ dispatcher\ still\ handles\|already\ running\ dispatcher\ handles\|rechecks\ critical\ capacity\|advertises\ support\ for\ this\ invocation\|real\ conflict\ keeps\ pending test/parallel-runner.test.mjs test/git-delivery.test.mjs test/curator-git-delivery.test.mjs test/system-curator-recovery.test.mjs
+ M lib/dispatcher.mjs
+ M lib/plan-intake.mjs
+ M lib/queue.mjs
+ M lib/worker-resources.mjs
+?? scripts/idle-replay.mjs
+?? test/idle-dispatch.test.mjs
+d97d176ceef45b38d54803cb7d3f0c81ed86736b0311c15320f9b4138449398a  lib/queue.mjs
+321645c54f587a8d88ebc28ec560906095d78d723dd73a88395c5b14fd70fc75  lib/dispatcher.mjs
+f5168cba9a8c4079458fb41dfb937263d15e9237d8d6ceb844261e9045202380  lib/worker-resources.mjs
+783c232c9c91e5bda55f906edccf690d69dc697c8c9dedfd08970721dcf9e6de  lib/plan-intake.mjs
+735a7ecd0b9f16f02ddf6a74e7c8b5f039b296991d23af61f18268d78fca02c6  scripts/idle-replay.mjs
+c2cf59f60bfaf2a0309341d5ce0c9843a86537b56e54d600780481c739c1180a  test/idle-dispatch.test.mjs
+TAP version 13
+# Subtest: a live dispatcher still handles a fresh wake after changing the primary plan
+ok 1 - a live dispatcher still handles a fresh wake after changing the primary plan
+  ---
+  duration_ms: 7293.551277
+  type: 'test'
+  ...
+# Subtest: the already running dispatcher handles the wake without restarting or running an executor
+ok 2 - the already running dispatcher handles the wake without restarting or running an executor
+  ---
+  duration_ms: 7644.801131
+  type: 'test'
+  ...
+# Subtest: dispatcher rechecks critical capacity after the observer wakes it
+ok 3 - dispatcher rechecks critical capacity after the observer wakes it
+  ---
+  duration_ms: 3888.794829
+  type: 'test'
+  ...
+# Subtest: a blocked integration probe does not delay an independent assignment
+ok 4 - a blocked integration probe does not delay an independent assignment
+  ---
+  duration_ms: 7195.140264
+  type: 'test'
+  ...
+# Subtest: once after import records one assignment, its Git revision, process, progress and result
+ok 5 - once after import records one assignment, its Git revision, process, progress and result
+  ---
+  duration_ms: 2115.712826
+  type: 'test'
+  ...
+# Subtest: two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+ok 6 - two Task 1 processes meet at a barrier, a switch and another daemon cannot start a third
+  ---
+  duration_ms: 6486.901125
+  type: 'test'
+  ...
+# Subtest: an unfinished dirty tree blocks its shared resource, independent work continues
+ok 7 - an unfinished dirty tree blocks its shared resource, independent work continues
+  ---
+  duration_ms: 3312.212851
+  type: 'test'
+  ...
+# Subtest: a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+ok 8 - a slow failed transfer holds its resource until reconciliation without delaying a neighbour
+  ---
+  duration_ms: 5214.564561
+  type: 'test'
+  ...
+# Subtest: phone pause during two runs holds the third, notifications identify the correct plan and task
+ok 9 - phone pause during two runs holds the third, notifications identify the correct plan and task
+  ---
+  duration_ms: 6547.073021
+  type: 'test'
+  ...
+# Subtest: manual wait persists and rechecks, a decision parks only its own plan
+ok 10 - manual wait persists and rechecks, a decision parks only its own plan
+  ---
+  duration_ms: 4707.034038
+  type: 'test'
+  ...
+# Subtest: a light task can yield for a solo run without losing an attempt
+ok 11 - a light task can yield for a solo run without losing an attempt
+  ---
+  duration_ms: 4542.23988
+  type: 'test'
+  ...
+# Subtest: once refreshes an overdue heartbeat without taking a second assignment
+ok 12 - once refreshes an overdue heartbeat without taking a second assignment
+  ---
+  duration_ms: 3977.712056
+  type: 'test'
+  ...
+# Subtest: exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+ok 13 - exhausted quota holds the queue, return to one preserves commits, blocks and pending work
+  ---
+  duration_ms: 5232.675243
+  type: 'test'
+  ...
+# {
+#   names: [ 'analysis', 'tests' ],
+#   memoryMiB: 1024,
+#   readPages: 11,
+#   overlap: 1851
+# }
+# Subtest: policy trial: light processes overlap at 1024 MiB after a small read, first analysis
+ok 14 - policy trial: light processes overlap at 1024 MiB after a small read, first analysis
+  ---
+  duration_ms: 3662.811796
+  type: 'test'
+  ...
+# {
+#   names: [ 'tests', 'analysis' ],
+#   memoryMiB: 1024,
+#   readPages: 11,
+#   overlap: 1588
+# }
+# Subtest: policy trial: light processes overlap at 1024 MiB after a small read, first tests
+ok 15 - policy trial: light processes overlap at 1024 MiB after a small read, first tests
+  ---
+  duration_ms: 3309.91225
+  type: 'test'
+  ...
+# Subtest: policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues
+ok 16 - policy trial: dashboard shows the memory refusal at 1023 MiB while one worker continues
+  ---
+  duration_ms: 3696.790256
+  type: 'test'
+  ...
+# Subtest: real conflict keeps pending and review intact while independent work proceeds
+ok 17 - real conflict keeps pending and review intact while independent work proceeds
+  ---
+  duration_ms: 5094.680723
+  type: 'test'
+  ...
+# Subtest: dispatcher advertises support for this invocation and consumes wake without polling
+ok 18 - dispatcher advertises support for this invocation and consumes wake without polling
+  ---
+  duration_ms: 2249.722812
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 60936.371628
+exit=0

@@ -1,0 +1,76 @@
+2026-12-29T11:38:05+00:00
+a71befb0b5edca4cb5c7b025ab117a230010baeb
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=2 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=<temporary-file> --test-name-pattern=71cdc39\ single\ journal\|incomplete\ full\,\ wrong\ TAP\|release\ request\ during\ interrupted\|conflicting\ HTML\ edits\|restart\ from\ a\ confirmed\ Task\ 2\|interruption\ between\ review\|foreign\ staged\ version\|external\ failure\ before\ the\ journal test/recovery-resume.test.mjs test/curator-git-resume.test.mjs test/git-isolation.test.mjs test/git-stalls.test.mjs
+ M lib/dispatcher.mjs
+ M lib/plan-intake.mjs
+ M lib/queue.mjs
+ M lib/worker-resources.mjs
+?? scripts/idle-replay.mjs
+?? test/idle-dispatch.test.mjs
+d97d176ceef45b38d54803cb7d3f0c81ed86736b0311c15320f9b4138449398a  lib/queue.mjs
+321645c54f587a8d88ebc28ec560906095d78d723dd73a88395c5b14fd70fc75  lib/dispatcher.mjs
+f5168cba9a8c4079458fb41dfb937263d15e9237d8d6ceb844261e9045202380  lib/worker-resources.mjs
+783c232c9c91e5bda55f906edccf690d69dc697c8c9dedfd08970721dcf9e6de  lib/plan-intake.mjs
+735a7ecd0b9f16f02ddf6a74e7c8b5f039b296991d23af61f18268d78fca02c6  scripts/idle-replay.mjs
+c2cf59f60bfaf2a0309341d5ce0c9843a86537b56e54d600780481c739c1180a  test/idle-dispatch.test.mjs
+TAP version 13
+# Subtest: restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+ok 1 - restart from a confirmed Task 2 snapshot reviews only Task 8 and retries once within its budget
+  ---
+  duration_ms: 8234.956899
+  type: 'test'
+  ...
+# Subtest: interruption between review and retry rolls back both, restart cannot grant the same retry twice
+ok 2 - interruption between review and retry rolls back both, restart cannot grant the same retry twice
+  ---
+  duration_ms: 8460.739591
+  type: 'test'
+  ...
+# Subtest: foreign staged version of the destination survives unchanged
+ok 3 - foreign staged version of the destination survives unchanged
+  ---
+  duration_ms: 2001.162428
+  type: 'test'
+  ...
+# Subtest: external failure before the journal commit requires explicit retry
+ok 4 - external failure before the journal commit requires explicit retry
+  ---
+  duration_ms: 5216.075524
+  type: 'test'
+  ...
+# Subtest: 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+ok 5 - 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+  ---
+  duration_ms: 4064.633726
+  type: 'test'
+  ...
+# Subtest: incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+ok 6 - incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+  ---
+  duration_ms: 4696.690444
+  type: 'test'
+  ...
+# Subtest: release request during interrupted execution is status-only, never an automatic retry
+ok 7 - release request during interrupted execution is status-only, never an automatic retry
+  ---
+  duration_ms: 2636.256407
+  type: 'test'
+  ...
+# Subtest: conflicting HTML edits keep both versions and identify the conflicting file
+ok 8 - conflicting HTML edits keep both versions and identify the conflicting file
+  ---
+  duration_ms: 1413.211466
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21333.603527
+exit=0

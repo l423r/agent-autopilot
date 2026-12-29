@@ -1,0 +1,38 @@
+2026-12-29T11:31:42+00:00
+a71befb0b5edca4cb5c7b025ab117a230010baeb
+v22.23.3
+Linux x86_64
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=2 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=<temporary-file> --test-name-pattern=idle intake waits|idle dispatcher wakes for intake test/idle-dispatch.test.mjs
+ M lib/dispatcher.mjs
+ M lib/queue.mjs
+ M lib/worker-resources.mjs
+?? scripts/idle-replay.mjs
+?? test/idle-dispatch.test.mjs
+bd222a54addb42e848cc4d71355e569b372a2a6460f8ede6be6887b9a54a1fc6  lib/queue.mjs
+a0fc9f67c7850ba7742491eceb170c4820e14fceb19580138aad42d21b5bbb66  lib/dispatcher.mjs
+f5168cba9a8c4079458fb41dfb937263d15e9237d8d6ceb844261e9045202380  lib/worker-resources.mjs
+2d71903934e61d01c8299c91b7d5ee53f5bbe7327600f16e3f4ec4f3127f14c9  scripts/idle-replay.mjs
+26ea9f3cac3cffb82af8cf590fa19c94d10fd3816bc348f80bf41f3cf947bde1  test/idle-dispatch.test.mjs
+TAP version 13
+# Subtest: idle dispatcher wakes for intake and completion while a conflicting project waits
+ok 1 - idle dispatcher wakes for intake and completion while a conflicting project waits
+  ---
+  duration_ms: 5417.166292
+  type: 'test'
+  ...
+# Subtest: idle intake waits for a chat writer even when all prior plans are paused
+ok 2 - idle intake waits for a chat writer even when all prior plans are paused
+  ---
+  duration_ms: 2847.920033
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8676.378812
+exit=0
