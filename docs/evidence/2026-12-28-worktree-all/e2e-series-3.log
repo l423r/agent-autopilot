@@ -1,0 +1,162 @@
+2026-12-29T04:53:26+00:00
+aa131164c0700b39317ad4f761de8ef9908437e9
+Linux x86_64
+v22.23.3
+git version 2.43.0
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+Source, no build. New temporary repositories, local bare upstream via fetch.
+TMPDIR=/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/C TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/wta/e2e-series-3.spec test/worktree-all-e2e.test.mjs test/git-isolation-e2e.test.mjs test/curator-git-e2e.test.mjs
+?? test/worktree-all-e2e.test.mjs
+6f6601713f7a80025d1a5274d98ef1d7357bb21635f3fcf6e8f014ff1774cd9b  test/worktree-all-e2e.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+a5a134bc8918504853925c03e9b94f8d793fad2f34276969f1a08a85f7dfcc5f  test/fixtures/parallel.mjs
+81af29a2d2ba283195823baeda6b4b4a4ab68828abb74724ac0334c8027f4dc9  test/fixtures/git-incident.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+dd386fcf0841e47aa0d878785b46fe0440ccf2405647b436692ad1c9a7cccd7e  -
+TAP version 13
+# Subtest: disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+ok 1 - disabled Git recovery leaves the question and hold intact and explains manual review to the owner
+  ---
+  duration_ms: 4699.037522
+  type: 'test'
+  ...
+# Subtest: unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+ok 2 - unknown commit stops delivery and retry with an actionable explanation even on the next cycle
+  ---
+  duration_ms: 5208.641361
+  type: 'test'
+  ...
+# Subtest: real transfer conflict keeps both edits for review without a send or automatic retry
+ok 3 - real transfer conflict keeps both edits for review without a send or automatic retry
+  ---
+  duration_ms: 2661.800852
+  type: 'test'
+  ...
+# Subtest: two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+ok 4 - two cycles sync Task 9, run an independent project and start only Task 8 once while preserving chats and conflict
+  ---
+  duration_ms: 12428.147124
+  type: 'test'
+  ...
+# Subtest: Chromium owner overview before the block, on refusal and after recovery links to the open task
+ok 5 - Chromium owner overview before the block, on refusal and after recovery links to the open task
+  ---
+  duration_ms: 28293.48067
+  type: 'test'
+  ...
+# Chromium 156.0.8078.4
+# Subtest: fd90571, expired Curator, 1/1, restart=false, conflict=false
+ok 6 - fd90571, expired Curator, 1/1, restart=false, conflict=false
+  ---
+  duration_ms: 8194.999779
+  type: 'test'
+  ...
+# Task 6: confirmed, transfers=1, next=a/Task 7
+# Subtest: fd90571, expired Curator, 1/1, restart=false, conflict=true
+ok 7 - fd90571, expired Curator, 1/1, restart=false, conflict=true
+  ---
+  duration_ms: 4439.764462
+  type: 'test'
+  ...
+# Task 6: conflict, transfers=0, next=b/Task 1
+# Subtest: fd90571, expired Curator, 1/1, restart=true, conflict=false
+ok 8 - fd90571, expired Curator, 1/1, restart=true, conflict=false
+  ---
+  duration_ms: 8540.44895
+  type: 'test'
+  ...
+# Task 6: confirmed, transfers=1, next=a/Task 7
+# Subtest: fd90571, expired Curator, 1/1, restart=true, conflict=true
+ok 9 - fd90571, expired Curator, 1/1, restart=true, conflict=true
+  ---
+  duration_ms: 5358.099187
+  type: 'test'
+  ...
+# Task 6: conflict, transfers=0, next=b/Task 1
+# Subtest: night queue: normal
+ok 10 - night queue: normal
+  ---
+  duration_ms: 12981.693296
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: night queue: conflict
+ok 11 - night queue: conflict
+  ---
+  duration_ms: 5911.444043
+  type: 'test'
+  ...
+# runs=2, attempts=1, accepted=1, blocks=1
+# Subtest: night queue: offline
+ok 12 - night queue: offline
+  ---
+  duration_ms: 13721.188802
+  type: 'test'
+  ...
+# runs=4, attempts=5, accepted=4, blocks=0
+# Subtest: night queue: lost
+ok 13 - night queue: lost
+  ---
+  duration_ms: 12417.103972
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: night queue: stalled
+ok 14 - night queue: stalled
+  ---
+  duration_ms: 11981.06632
+  type: 'test'
+  ...
+# runs=4, attempts=4, accepted=4, blocks=0
+# Subtest: clean projects deliver successive tasks from distinct detached checkouts
+ok 15 - clean projects deliver successive tasks from distinct detached checkouts
+  ---
+  duration_ms: 7855.81169
+  type: 'test'
+  ...
+# Subtest: concurrent guide edits preserve both versions and only the independent project advances
+ok 16 - concurrent guide edits preserve both versions and only the independent project advances
+  ---
+  duration_ms: 4755.986776
+  type: 'test'
+  ...
+# Subtest: restart before transfer resumes the original index, draft and journal exactly once
+ok 17 - restart before transfer resumes the original index, draft and journal exactly once
+  ---
+  duration_ms: 9251.788977
+  type: 'test'
+  ...
+# Subtest: dirty project restarts without repeating transfer or delivery at verified
+ok 18 - dirty project restarts without repeating transfer or delivery at verified
+  ---
+  duration_ms: 8667.565953
+  type: 'test'
+  ...
+# verified: a982e84f9d01135298f00146b084ef57d6dc7917 -> 17c9a6fc903f075b1e7332b657adb74107d82402 -> 2f90c7ba952d83ff4f2f5e14bc18383c8f6ad282, sends=a,a,b, checkouts=0
+# Subtest: dirty project restarts without repeating transfer or delivery at checking
+ok 19 - dirty project restarts without repeating transfer or delivery at checking
+  ---
+  duration_ms: 9169.506637
+  type: 'test'
+  ...
+# checking: 781af0b2f0526e2a0e3eae8cf0a88ac33d02c7c3 -> 33406d2148a28d3f66be6f285a06fb6e3a0e10a3 -> d6ddab57919db10fdb841f3a6e34e11e72b3ec83, sends=a,a,b, checkouts=0
+# Subtest: dirty project restarts without repeating transfer or delivery at finished
+ok 20 - dirty project restarts without repeating transfer or delivery at finished
+  ---
+  duration_ms: 8875.904655
+  type: 'test'
+  ...
+# finished: aaa2aeabbd62ed35c2f824545af9e71e08508120 -> c068ba99349a0dcbe08374f597e1d64b4ad5ff2d -> 873e0b54704565fb2e41a09ffa41b0670333fa7d, sends=a,a,b, checkouts=0
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 83809.085798
+exit=0

@@ -1,0 +1,69 @@
+2026-12-29T04:47:32+00:00
+aa131164c0700b39317ad4f761de8ef9908437e9
+Linux x86_64
+v22.23.3
+git version 2.43.0
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+Source, no build. New temporary repositories, local bare upstream via fetch.
+TMPDIR=/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/R TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/wta/e2e-red.spec --test-name-pattern=\^clean\ projects\ deliver\ successive\ tasks\ from\ distinct\ detached\ checkouts\$ test/worktree-all-e2e.test.mjs
+?? test/worktree-all-e2e.test.mjs
+6cdab856d4187c6553add983aa06be25d4b8b7294fed8058d8aa6dd4667f015d  test/worktree-all-e2e.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+a5a134bc8918504853925c03e9b94f8d793fad2f34276969f1a08a85f7dfcc5f  test/fixtures/parallel.mjs
+81af29a2d2ba283195823baeda6b4b4a4ab68828abb74724ac0334c8027f4dc9  test/fixtures/git-incident.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+dd386fcf0841e47aa0d878785b46fe0440ccf2405647b436692ad1c9a7cccd7e  -
+NODE_OPTIONS=--import=/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/logs/wta/before.mjs; Task 1 lib modules from 377c31ce84dba07d3f86879030a2baf41e3a4408
+import { registerHooks } from 'node:module';
+import { readFileSync, existsSync } from 'node:fs';
+const lib = new URL('../../lib/', import.meta.url).href;
+registerHooks({ load(url, ctx, next) {
+  if (url.startsWith(lib)) {
+    const path = new URL(url.slice(lib.length)+'.txt', import.meta.url);
+    if (existsSync(path)) return {format:'module',source:readFileSync(path,'utf8'),shortCircuit:true};
+  }
+  return next(url,ctx);
+}});
+cae6396b091fafbfa3ee50606a1fdc86acc5b10597fd38e06654a2eb049aa3a3  logs/wta/dispatcher.mjs.txt
+6fd543a6dc9cfe2bcec4ab322b788f540c4a6660598d1f907158fc0100f6c08f  logs/wta/git-delivery.mjs.txt
+ad2ca3652135637e461e6580faa1f0995e31c7becdfe0ac9ffe6c094ffeb5b5f  logs/wta/queue.mjs.txt
+a6a6610599beb512fcf15b6f3feeeebece347dbbbe6c2a4e8fd8adc20cbf9b12  logs/wta/recovery-resume.mjs.txt
+29fbf1ee1e897e9be1d3ad1aabfcd68a14d7271d2513fb2f8388eb55ca870b2b  logs/wta/runner.mjs.txt
+815c7440028fd9067c516c12085bbb21390bd05b70898c2c0356af5c534f9919  logs/wta/worker-panel.mjs.txt
+759c1f33cb036b81e5a72b9732be9f4f4005dc14a262b03d6b5d57b66d7f7d88  logs/wta/worker-state.mjs.txt
+TAP version 13
+# Subtest: clean projects deliver successive tasks from distinct detached checkouts
+not ok 1 - clean projects deliver successive tasks from distinct detached checkouts
+  ---
+  duration_ms: 3748.287907
+  type: 'test'
+  location: '/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/test/worktree-all-e2e.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be strictly unequal to:
+
+    '/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/R/ap-dispatch-CBFoS7/a'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/R/ap-dispatch-CBFoS7/a'
+  actual: '/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/R/ap-dispatch-CBFoS7/a'
+  operator: 'notStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/test/worktree-all-e2e.test.mjs:58:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4060.164305
+exit=1

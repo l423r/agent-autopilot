@@ -1,0 +1,68 @@
+2026-12-29T04:49:23+00:00
+aa131164c0700b39317ad4f761de8ef9908437e9
+Linux x86_64
+v22.23.3
+git version 2.43.0
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+Source, no build. New temporary repositories, local bare upstream via fetch.
+TMPDIR=/var/tmp/autopilot/task-090e9cb4-8930-4311-ad77-bc9e88e88b9d/M TZ=UTC AUTOPILOT_TEST_KIND=targeted
+node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=logs/wta/e2e-matrix.spec test/worktree-all-e2e.test.mjs
+?? test/worktree-all-e2e.test.mjs
+6f6601713f7a80025d1a5274d98ef1d7357bb21635f3fcf6e8f014ff1774cd9b  test/worktree-all-e2e.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+a5a134bc8918504853925c03e9b94f8d793fad2f34276969f1a08a85f7dfcc5f  test/fixtures/parallel.mjs
+81af29a2d2ba283195823baeda6b4b4a4ab68828abb74724ac0334c8027f4dc9  test/fixtures/git-incident.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+dd386fcf0841e47aa0d878785b46fe0440ccf2405647b436692ad1c9a7cccd7e  -
+TAP version 13
+# Subtest: clean projects deliver successive tasks from distinct detached checkouts
+ok 1 - clean projects deliver successive tasks from distinct detached checkouts
+  ---
+  duration_ms: 7744.40994
+  type: 'test'
+  ...
+# Subtest: concurrent guide edits preserve both versions and only the independent project advances
+ok 2 - concurrent guide edits preserve both versions and only the independent project advances
+  ---
+  duration_ms: 4676.445488
+  type: 'test'
+  ...
+# Subtest: restart before transfer resumes the original index, draft and journal exactly once
+ok 3 - restart before transfer resumes the original index, draft and journal exactly once
+  ---
+  duration_ms: 9072.797701
+  type: 'test'
+  ...
+# Subtest: dirty project restarts without repeating transfer or delivery at verified
+ok 4 - dirty project restarts without repeating transfer or delivery at verified
+  ---
+  duration_ms: 8666.470551
+  type: 'test'
+  ...
+# verified: ac814b684761c581694f10c8a2a4c4b8da440702 -> e02f889e88134884741d954939dba66a0a316fce -> 745fe2abab355b3c52207c8ccda1170a09b4e3c0, sends=a,a,b, checkouts=0
+# Subtest: dirty project restarts without repeating transfer or delivery at checking
+ok 5 - dirty project restarts without repeating transfer or delivery at checking
+  ---
+  duration_ms: 8394.109295
+  type: 'test'
+  ...
+# checking: 369f0c0b1d547575662af1d6f316b2e601aca988 -> df60605254c73060249a8dda3bbbf5585fa1412f -> 4f1930a1a8ccfd17ebfed888ff59b9b394f9e865, sends=a,a,b, checkouts=0
+# Subtest: dirty project restarts without repeating transfer or delivery at finished
+ok 6 - dirty project restarts without repeating transfer or delivery at finished
+  ---
+  duration_ms: 8280.833583
+  type: 'test'
+  ...
+# finished: a346e4c443dd8be87d04362e80401a35e8d22302 -> e2f32950202c63e62001edcbb30b8673310160f6 -> c52738384ab519edc7d5626a518c856877ae8095, sends=a,a,b, checkouts=0
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 47098.514932
+exit=0
