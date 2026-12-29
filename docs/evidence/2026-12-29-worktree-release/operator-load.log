@@ -1,0 +1,30 @@
+2026-12-29T11:20:04+00:00
+25c69ac2bb6050ab2a4752d4043e247cbc73986c
+126f89e073b098fbdd7a47f92ee86d15095c943838f6ab9ce6c34645dc7a40ac  scripts/worktree-release.mjs
+Standalone copy of lib and scripts, TZ=UTC node --input-type=module, no workspace or state
+exit=1
+Reproduction with diagnostics:
+node:internal/modules/package_json_reader:314
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'ws' imported from /var/tmp/autopilot/80eaa7ae-6726-4bd4-ab07-4905572df571-Task_1/operator-probe/lib/desktop-control.mjs
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)
+    at packageResolve (node:internal/modules/esm/resolve:772:81)
+    at moduleResolve (node:internal/modules/esm/resolve:859:18)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v22.23.3
+exit=1
+2026-12-29T11:20:16+00:00
+Standalone copy of lib and scripts with verified next/node_modules/ws, TZ=UTC node --input-type=module
+verified package d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba node v22.23.3 ws 8802a8a7950ca52d9e8261b9626bdf1041d98ada1ad638050529c7653742f078
+exit=0
+ws confirmed, operator digest 7963b1898d38306648076ae3d533e8e6324691f8a0949b78f720ecf2419e2d7a package d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba
+exit=0
