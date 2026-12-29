@@ -29,6 +29,10 @@ import { runReleaseCli } from './operator-release.mjs';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const base = '7533e46cc8f99b5534cb50570cb808766fa013a9';
 const trio = 'b35f24836a872013564660709b6a9fb804df004b';
+// Task 1 fixed the dispatcher payload. The operator and assignment still
+// follow the reviewed HEAD, which may also contain unrelated plans.
+const dispatcherRevision = 'a71befb0b5edca4cb5c7b025ab117a230010baeb';
+const dispatcherVersion = 'd5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba';
 const hash = data => sha(JSON.stringify(data));
 const oldPage = 'web/index.html';
 const inventory = '037c513b08a6db15742d82cd2a1fbc8e623442a643e4bbe8541b2b06ecc5de20';
@@ -97,7 +101,7 @@ export function build(dir, inputs = process.env.WORKTREE_INPUTS ?? tmpdir()) {
   const previous = predecessor(dir, inputs);
   const next = join(dir, 'next');
   for (const file of new Set([...Object.keys(previous), ...modules]))
-    put(next, file, modules.includes(file) ? bytes(join(root, file)) : bytes(join(dir, 'previous', file)));
+    put(next, file, modules.includes(file) ? blob(dispatcherRevision, file) : bytes(join(dir, 'previous', file)));
   const m = identity(previous, fileHashes(next));
   writeJsonAtomic(dir, 'manifest.json', m);
   verify(dir, m);
@@ -110,8 +114,8 @@ export function verify(dir, expected) {
   checkTree(after);
   const previous = fileHashes(before), next = fileHashes(after);
   const m = identity(previous, next);
-  check(m.previous === predecessorHash && same(m, expected) && same(m, json(join(dir, 'manifest.json'))) &&
-    same(next, { ...previous, ...m.sources }) && modules.every(file => sha(bytes(join(root, file))) === next[file]),
+  check(m.previous === predecessorHash && m.version === dispatcherVersion && same(m, expected)
+    && same(m, json(join(dir, 'manifest.json'))) && same(next, { ...previous, ...m.sources }),
   'package-changed');
   return m;
 }
@@ -435,8 +439,10 @@ function source(run, cfg, m) {
     && sha(gitSync(repo, ['ls-files', '-v', '--stage', '-z', '--full-name'])) === run.reports.index, 'owner-changed');
   for (const file of policies)
     check(bytes(join(repo, file)).equals(bytes(join(journal, 'previous', file))), 'owner-changed');
+  git('merge-base', '--is-ancestor', dispatcherRevision, head);
   for (const [file, pin] of Object.entries(m.sources))
-    check(sha(gitSync(repo, ['cat-file', 'blob', head + ':' + file], { encoding: 'buffer' })) === pin, 'source-changed');
+    check(sha(gitSync(repo, ['cat-file', 'blob', dispatcherRevision + ':' + file], { encoding: 'buffer' })) === pin,
+      'source-changed');
   for (const tree of ['scripts', 'lib']) {
     const files = fileHashes(join(root, tree));
     check(same(Object.keys(files), git('ls-tree', '-r', '--name-only', head, '--', tree).split('\n')

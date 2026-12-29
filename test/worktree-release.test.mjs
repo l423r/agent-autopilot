@@ -100,6 +100,8 @@ test('pinned panel-only tree, local policies, locked dependencies and old panel 
   const f = fixture(t, ['a']);
   const dir = f.path('release');
   const m = build(dir);
+  // Later commits from other plans must not enter this dispatcher release.
+  assert.equal(m.version, 'd5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba');
   const old = join(dir, 'previous'), next = join(dir, 'next');
   const before = fileHashes(old), after = fileHashes(next);
   assert.equal(before['web/index.html'], 'ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9');
@@ -155,8 +157,16 @@ test('stand starts original command and candidate on isolated guarded state, ver
   mkdirSync(f.path('state/system-curator'));
   f.put('state/system-curator/check-queue', 'queued');
   f.put('state/runs.jsonl', 'history\n');
-  mkdirSync(f.path('tmp/task-saved'), { recursive: true });
+  const savedTree = f.path('tmp/task-saved');
+  git(f.path('a'), 'worktree', 'add', '-q', '--detach', savedTree, 'HEAD');
+  f.put('tmp/task-saved/.gitignore', 'ignored\n');
   f.put('tmp/task-saved/ignored', 'draft');
+  f.put('tmp/task-saved/plan.md', 'staged\n');
+  git(savedTree, 'add', 'plan.md');
+  f.put('tmp/task-saved/plan.md', 'unfinished\n');
+  const registrations = git(f.path('a'), 'worktree', 'list', '--porcelain');
+  const index = git(savedTree, 'rev-parse', '--git-path', 'index');
+  const originalIndex = readFileSync(index);
   const m = build(dir);
   const state = updateWorkerState(cfg.stateDir, null, 'updated', s => {
     s.block = 'paused';
@@ -174,6 +184,9 @@ test('stand starts original command and candidate on isolated guarded state, ver
     assert.equal(f.state().paused, true);
     for (const file of ['state/system-curator/check-queue', 'state/runs.jsonl', 'config.json'])
       assert.equal(read(join(dir, 'backup', file)), read(f.path(file)));
+    assert.equal(git(f.path('a'), 'worktree', 'list', '--porcelain'), registrations);
+    assert.deepEqual(readFileSync(index), originalIndex);
+    assert.equal(read(f.path('tmp/task-saved/plan.md')), 'unfinished\n');
     assert.equal(read(f.path('tmp/task-saved/ignored')), 'draft');
   }
 });

@@ -1,0 +1,32 @@
+2026-12-29T11:43:18+00:00
+a139f9fbf3c325f9d88982b4bb14cd8127a42614
+ M scripts/worktree-release.mjs
+ M test/worktree-release.test.mjs
+e5c793068f3d1862269a349d9cd77c7ecd676fbf7dc6c38aad124ed4ce5ec680  -
+60b6f67eef1084afbc0f312ad0162bac1f2d292b1d041ea736f80f64146766cf  scripts/worktree-release.mjs
+487a3cf90279ec780b111d618932b10d4d3a2ca6bec0f578c081c2a2c169d3ab  test/worktree-release.test.mjs
+6f6601713f7a80025d1a5274d98ef1d7357bb21635f3fcf6e8f014ff1774cd9b  test/worktree-all-e2e.test.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+Linux x86_64 node v22.23.3 git version 2.43.0 TZ=UTC TMPDIR=/tmp HOME=/tmp/home GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file mount,pid,ipc,net (loopback only) private /tmp /run setsid AUTOPILOT_TEST_KIND=targeted
+stand=t2-inventory
+TZ=UTC bash /var/tmp/autopilot/59180702-87a7-4db1-adb0-02a410622336-Task_2/verify-t2
+WORKTREE_OUTPUT=<private>/t2-package TZ=UTC node scripts/worktree-release.mjs prepare --isolated
+{"base":"7533e46cc8f99b5534cb50570cb808766fa013a9","trio":"b35f24836a872013564660709b6a9fb804df004b","baseline":"ca9c682ed0adb5fa890dd478bb40287ac7bde5f58ee40aa2b0a5a454dbb008f1","inventory":"037c513b08a6db15742d82cd2a1fbc8e623442a643e4bbe8541b2b06ecc5de20","node":"v22.23.3","runtime":"fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48","previous":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","next":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","dependencies":"2eac1a4d45ba2a6765f54f45b79ab5a066f1c78cf4f14f035b5c5e39810a0658","lock":"78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6","sources":{"lib/classify.mjs":"761a568e3c67a6678e58280f2ccbd5d69538dfecc790e7d74a6e2cc2f16e73e2","lib/desktop-session.mjs":"5c31f08ad3203ec98de59a565a9a7ace6b220e7c6f6a72959534e70de1ad8c61","lib/desktop-test-progress.mjs":"62e2d079c95e40461a850cbf9fa485d189c34ddce3861b9bb6861eea9f970285","lib/dispatcher.mjs":"14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d","lib/git-delivery.mjs":"51382d11e0a14c72f0919e9cc1dc0792df7e2e22f897a2fcdc6cab78c29450d2","lib/plan-acceptance.mjs":"57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c","lib/plan-lifecycle.mjs":"a9a8d25edff7e0b2cc521475cbadb32f66da874f3995fa9071865e0205e9fc26","lib/queue.mjs":"9a12069aafc87607e756d61afcc389615956682c7e9301ca6a3ff7d9d901d519","lib/recovery-resume.mjs":"9d921cbb351ad57ab6d7d95d56ba4d144984ec3d5dcfe5fb5d0837b9debb10fc","lib/recovery-stages.mjs":"ec44960867f7a2cdc676f676d35342e0a2cc69e45d8563309b03643387016709","lib/runner.mjs":"40ca23622f26b2e975082e67d9c9388e59848f3b3f048a01ca03d2966d59b6c0","lib/tmpclean.mjs":"5ebdd1a6b50a58e8c2a35635d4ec38906ba7414b8deaa11a6443f723ed56a5e1","lib/worker-controls.mjs":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","lib/worker-panel.mjs":"f1fc976a7bc2cd38f91dbf41c342dcfee697bc0707c1ee3026dead924a78423c","lib/worker-snapshot.mjs":"c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec","lib/worker-state.mjs":"3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e","lib/worker-transfer.mjs":"6a8c2d7c3b97106dd05d60d0d53d9e71e324ed7d44e13749d58fc6351a72d188"},"version":"d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba"}
+excluded later change lib/dispatcher.mjs
+excluded later change lib/queue.mjs
+file:///tmp/operator/scripts/git-isolation-release.mjs:32
+const check = (ok, code) => { if (!ok) throw Error(code); };
+                                             ^
+
+Error: unsafe-directory
+    at check (file:///tmp/operator/scripts/git-isolation-release.mjs:32:46)
+    at files (file:///tmp/operator/scripts/git-isolation-release.mjs:46:3)
+    at fileHashes (file:///tmp/operator/scripts/git-isolation-release.mjs:53:29)
+    at file:///var/tmp/autopilot/task-59180702-87a7-4db1-adb0-02a410622336/[eval1]:17:26
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+Node.js v22.23.3
+2026-12-29T11:43:26+00:00
+exit=1

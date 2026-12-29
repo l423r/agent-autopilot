@@ -1,0 +1,178 @@
+2026-12-29T11:42:28+00:00
+a139f9fbf3c325f9d88982b4bb14cd8127a42614
+ M scripts/worktree-release.mjs
+ M test/worktree-release.test.mjs
+e5c793068f3d1862269a349d9cd77c7ecd676fbf7dc6c38aad124ed4ce5ec680  -
+60b6f67eef1084afbc0f312ad0162bac1f2d292b1d041ea736f80f64146766cf  scripts/worktree-release.mjs
+487a3cf90279ec780b111d618932b10d4d3a2ca6bec0f578c081c2a2c169d3ab  test/worktree-release.test.mjs
+6f6601713f7a80025d1a5274d98ef1d7357bb21635f3fcf6e8f014ff1774cd9b  test/worktree-all-e2e.test.mjs
+12f7063577e30cd8e5705cfc7dfe121dbc27d18a680d6fcaa929702cb7956d2a  test/curator-git-e2e.test.mjs
+82765d5bd5af491039609fbd2ea6b0167fc3241f9a0b0fdcee4fa0172d1e3752  test/git-isolation-e2e.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+Linux x86_64 node v22.23.3 git version 2.43.0 TZ=UTC TMPDIR=/tmp HOME=/tmp/home GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file mount,pid,ipc,net (loopback only) private /tmp /run setsid AUTOPILOT_TEST_KIND=targeted
+stand=t2-rehearsal
+TZ=UTC node scripts/worktree-release.mjs rehearse --isolated
+TAP version 13
+# Subtest: 1400ad1 archives only the unfinished journal and keeps the branch deliverable
+ok 1 - 1400ad1 archives only the unfinished journal and keeps the branch deliverable
+  ---
+  duration_ms: 1457.030852
+  type: 'test'
+  ...
+# Subtest: 190ede7 archives only the unfinished journal and keeps the branch deliverable
+ok 2 - 190ede7 archives only the unfinished journal and keeps the branch deliverable
+  ---
+  duration_ms: 3773.739107
+  type: 'test'
+  ...
+# Subtest: solo yield with code and required delivery keeps the unconfirmed worktree for review
+ok 3 - solo yield with code and required delivery keeps the unconfirmed worktree for review
+  ---
+  duration_ms: 1184.066233
+  type: 'test'
+  ...
+# Subtest: offline npm ci budget accommodates the measured 40 second project with headroom
+ok 4 - offline npm ci budget accommodates the measured 40 second project with headroom
+  ---
+  duration_ms: 2951.340807
+  type: 'test'
+  ...
+# Subtest: pinned panel-only tree, local policies, locked dependencies and old panel survive the dispatcher overlay
+ok 5 - pinned panel-only tree, local policies, locked dependencies and old panel survive the dispatcher overlay
+  ---
+  duration_ms: 12418.982636
+  type: 'test'
+  ...
+# {"previous":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","next":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","dependencies":"2eac1a4d45ba2a6765f54f45b79ab5a066f1c78cf4f14f035b5c5e39810a0658","sources":{"lib/classify.mjs":"761a568e3c67a6678e58280f2ccbd5d69538dfecc790e7d74a6e2cc2f16e73e2","lib/desktop-session.mjs":"5c31f08ad3203ec98de59a565a9a7ace6b220e7c6f6a72959534e70de1ad8c61","lib/desktop-test-progress.mjs":"62e2d079c95e40461a850cbf9fa485d189c34ddce3861b9bb6861eea9f970285","lib/dispatcher.mjs":"14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d","lib/git-delivery.mjs":"51382d11e0a14c72f0919e9cc1dc0792df7e2e22f897a2fcdc6cab78c29450d2","lib/plan-acceptance.mjs":"57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c","lib/plan-lifecycle.mjs":"a9a8d25edff7e0b2cc521475cbadb32f66da874f3995fa9071865e0205e9fc26","lib/queue.mjs":"9a12069aafc87607e756d61afcc389615956682c7e9301ca6a3ff7d9d901d519","lib/recovery-resume.mjs":"9d921cbb351ad57ab6d7d95d56ba4d144984ec3d5dcfe5fb5d0837b9debb10fc","lib/recovery-stages.mjs":"ec44960867f7a2cdc676f676d35342e0a2cc69e45d8563309b03643387016709","lib/runner.mjs":"40ca23622f26b2e975082e67d9c9388e59848f3b3f048a01ca03d2966d59b6c0","lib/tmpclean.mjs":"5ebdd1a6b50a58e8c2a35635d4ec38906ba7414b8deaa11a6443f723ed56a5e1","lib/worker-controls.mjs":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","lib/worker-panel.mjs":"f1fc976a7bc2cd38f91dbf41c342dcfee697bc0707c1ee3026dead924a78423c","lib/worker-snapshot.mjs":"c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec","lib/worker-state.mjs":"3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e","lib/worker-transfer.mjs":"6a8c2d7c3b97106dd05d60d0d53d9e71e324ed7d44e13749d58fc6351a72d188"}}
+# Subtest: stand starts original command and candidate on isolated guarded state, verifies backup and returns
+ok 6 - stand starts original command and candidate on isolated guarded state, verifies backup and returns
+  ---
+  duration_ms: 68279.227183
+  type: 'test'
+  ...
+# Subtest: operator requires live owner approval, matching version, fresh review and complete full TAP
+ok 7 - operator requires live owner approval, matching version, fresh review and complete full TAP
+  ---
+  duration_ms: 196.120473
+  type: 'test'
+  ...
+# Subtest: wrong run, marker, stale preflight and foreign lock cause no external action
+ok 8 - wrong run, marker, stale preflight and foreign lock cause no external action
+  ---
+  duration_ms: 336.197161
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement permits status only and the operator waits for exit and resources
+ok 9 - lost acknowledgement permits status only and the operator waits for exit and resources
+  ---
+  duration_ms: 353.237447
+  type: 'test'
+  ...
+# Subtest: failed health returns previous command under guard without restoring stale state
+ok 10 - failed health returns previous command under guard without restoring stale state
+  ---
+  duration_ms: 372.469827
+  type: 'test'
+  ...
+# Subtest: drop-in changes only dispatcher ExecStart and refuses foreign files
+ok 11 - drop-in changes only dispatcher ExecStart and refuses foreign files
+  ---
+  duration_ms: 141.105388
+  type: 'test'
+  ...
+# Subtest: requested rollback uses one new guard and preserves later queue decisions
+ok 12 - requested rollback uses one new guard and preserves later queue decisions
+  ---
+  duration_ms: 529.407721
+  type: 'test'
+  ...
+# Subtest: interrupted stop returns once and stays rolled back on the next operator pass
+ok 13 - interrupted stop returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 389.302545
+  type: 'test'
+  ...
+# Subtest: interrupted backup returns once and stays rolled back on the next operator pass
+ok 14 - interrupted backup returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 399.879526
+  type: 'test'
+  ...
+# Subtest: interrupted start returns once and stays rolled back on the next operator pass
+ok 15 - interrupted start returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 356.275057
+  type: 'test'
+  ...
+# Subtest: interrupted health returns once and stays rolled back on the next operator pass
+ok 16 - interrupted health returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 331.758819
+  type: 'test'
+  ...
+# Subtest: restart in switching only restores the old command, failed return keeps the guard
+ok 17 - restart in switching only restores the old command, failed return keeps the guard
+  ---
+  duration_ms: 302.453591
+  type: 'test'
+  ...
+# Subtest: isolated task cannot use any live mode
+ok 18 - isolated task cannot use any live mode
+  ---
+  duration_ms: 1.851035
+  type: 'test'
+  ...
+# Subtest: status detects a replaced claim and never re-enqueues a lost request
+ok 19 - status detects a replaced claim and never re-enqueues a lost request
+  ---
+  duration_ms: 215.691955
+  type: 'test'
+  ...
+# Subtest: wrong checkout and a different process after acceptance cannot trigger a switch
+ok 20 - wrong checkout and a different process after acceptance cannot trigger a switch
+  ---
+  duration_ms: 325.712641
+  type: 'test'
+  ...
+# Subtest: TAP from another selection cannot pass using inflated summary counters
+ok 21 - TAP from another selection cannot pass using inflated summary counters
+  ---
+  duration_ms: 130.130353
+  type: 'test'
+  ...
+# Subtest: dispatcher package runs the assignment in its own Worktree and the old panel reads the result
+ok 22 - dispatcher package runs the assignment in its own Worktree and the old panel reads the result
+  ---
+  duration_ms: 11125.395691
+  type: 'test'
+  ...
+# Subtest: operator validates the installed command and reserve before writing a release claim
+ok 23 - operator validates the installed command and reserve before writing a release claim
+  ---
+  duration_ms: 152.076138
+  type: 'test'
+  ...
+# Subtest: foreign pause or changed authorization at switch refuses without stop and without unlocking anyone else
+ok 24 - foreign pause or changed authorization at switch refuses without stop and without unlocking anyone else
+  ---
+  duration_ms: 553.009833
+  type: 'test'
+  ...
+# Subtest: incomplete independent backup and missing host checks prevent owner authorization
+ok 25 - incomplete independent backup and missing host checks prevent owner authorization
+  ---
+  duration_ms: 160.199388
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106714.478627
+{"phase":"rehearsed","base":"7533e46cc8f99b5534cb50570cb808766fa013a9","trio":"b35f24836a872013564660709b6a9fb804df004b","baseline":"ca9c682ed0adb5fa890dd478bb40287ac7bde5f58ee40aa2b0a5a454dbb008f1","inventory":"037c513b08a6db15742d82cd2a1fbc8e623442a643e4bbe8541b2b06ecc5de20","node":"v22.23.3","runtime":"fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48","previous":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","next":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","dependencies":"2eac1a4d45ba2a6765f54f45b79ab5a066f1c78cf4f14f035b5c5e39810a0658","lock":"78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6","sources":{"lib/classify.mjs":"761a568e3c67a6678e58280f2ccbd5d69538dfecc790e7d74a6e2cc2f16e73e2","lib/desktop-session.mjs":"5c31f08ad3203ec98de59a565a9a7ace6b220e7c6f6a72959534e70de1ad8c61","lib/desktop-test-progress.mjs":"62e2d079c95e40461a850cbf9fa485d189c34ddce3861b9bb6861eea9f970285","lib/dispatcher.mjs":"14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d","lib/git-delivery.mjs":"51382d11e0a14c72f0919e9cc1dc0792df7e2e22f897a2fcdc6cab78c29450d2","lib/plan-acceptance.mjs":"57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c","lib/plan-lifecycle.mjs":"a9a8d25edff7e0b2cc521475cbadb32f66da874f3995fa9071865e0205e9fc26","lib/queue.mjs":"9a12069aafc87607e756d61afcc389615956682c7e9301ca6a3ff7d9d901d519","lib/recovery-resume.mjs":"9d921cbb351ad57ab6d7d95d56ba4d144984ec3d5dcfe5fb5d0837b9debb10fc","lib/recovery-stages.mjs":"ec44960867f7a2cdc676f676d35342e0a2cc69e45d8563309b03643387016709","lib/runner.mjs":"40ca23622f26b2e975082e67d9c9388e59848f3b3f048a01ca03d2966d59b6c0","lib/tmpclean.mjs":"5ebdd1a6b50a58e8c2a35635d4ec38906ba7414b8deaa11a6443f723ed56a5e1","lib/worker-controls.mjs":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","lib/worker-panel.mjs":"f1fc976a7bc2cd38f91dbf41c342dcfee697bc0707c1ee3026dead924a78423c","lib/worker-snapshot.mjs":"c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec","lib/worker-state.mjs":"3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e","lib/worker-transfer.mjs":"6a8c2d7c3b97106dd05d60d0d53d9e71e324ed7d44e13749d58fc6351a72d188"},"version":"d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba"}
+2026-12-29T11:44:23+00:00
+exit=0
