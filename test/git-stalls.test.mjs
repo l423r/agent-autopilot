@@ -419,3 +419,91 @@ test('rewriting the journal in an intermediate commit retains the checkout for r
   assert.deepEqual(readFileSync(f.path('a/.git/index')), f.index);
   assert.equal(read(f.path('a/progress.md')), prior);
 });
+
+function openJournal(t, intake = false) {
+  const f = fixture(t, ['a'], options);
+  const dir = f.path('a');
+  const label = intake ? '49c2056' : 'b1b1233';
+  const task = intake ? 3 : 4;
+  f.put('a/plan.md', '### Task ' + task + ': Review\n- [ ] Check\n');
+  f.put('a/other.md', '### Task 5: Notes\n- [ ] Save\n');
+  writeFileSync(f.path('a/progress.md'), prior);
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-qm', 'plans');
+  const bare = f.connect('a');
+  const base = git(bare, 'rev-parse', 'main');
+  updateWorkerState(f.cfg.stateDir, null, 'queue', s => {
+    s.queue.push(registerPlan(s, { projectDir: dir, planPath: 'other.md', progressPath: 'other.progress.md' }).planId);
+  });
+  if (intake) {
+    const { planId } = intakeCommand(f.cfg, ['submit', 'a', 'release.md'], Buffer.from('### Task 1: Release\n- [ ] Test\n'));
+    drainIntakes(f.cfg, f.state());
+    assert.equal(f.state().plans[planId].intake.parent, base);
+  }
+  f.put('fake', `#!/bin/sh
+set -eu
+echo failed >> "$(dirname "$0")/calls"
+echo '${label}' >> progress.md
+git commit -qm ${label} -- progress.md
+echo '{"type":"needs-decision","kind":"technical","question":"Ошибка проверки","reason":"Проверка прервана"}' >> "$AUTOPILOT_STEP_REPORT"
+`);
+  return { ...f, dir, bare, base, label };
+}
+
+for (const intake of [false, true]) test('open journal ' + (intake
+  ? '49c2056 after b41cbca edbd292c-2e15-4adb-8754-d413ec814a7a'
+  : 'b1b1233 36df029f-0f05-4a62-8333-ad3e16bc5047'), async t => {
+  const f = openJournal(t, intake);
+  await f.start('once').success();
+  const [failed] = f.runs();
+  assert.equal(failed.result, 'error');
+  assert.equal(failed.pushStatus, 'sent');
+  assert.equal(failed.delivery.base, f.base);
+  assert.equal(failed.delivery.attempts, 1);
+  assert.equal(failed.delivery.tip, failed.commit);
+  assert.equal(git(f.bare, 'rev-parse', 'main'), failed.commit);
+  assert.equal(git(f.bare, 'show', 'main:progress.md'), prior + f.label);
+  assert.match(read(f.path('a/plan.md')), /\[ \]/);
+  assert.equal(f.state().plans[failed.planId].technical.reason, 'Проверка прервана');
+  f.put('fake', next);
+  await f.start('once').success();
+  const [, following] = f.runs();
+  assert.equal(following.taskId, 'Task 5');
+  assert.equal(following.revision, failed.commit);
+  assert.equal(following.pushStatus, 'sent');
+  assert.deepEqual(f.state().blocks, {});
+  assert.equal(read(f.path('sent')), 'a\na\n');
+});
+
+for (const mode of ['crash', 'lost', 'unknown']) test('open journal transport ' + mode, async t => {
+  const f = openJournal(t, true);
+  const script = read(f.path('bin/git')).replace('exec /usr/bin/git -C', '/usr/bin/git -C');
+  f.put('bin/git', mode === 'unknown' ? script.split('/usr/bin/git -C')[0] + 'exit 1\n'
+    : script + (mode === 'crash' ? 'kill -KILL "$PPID"\n' : 'exit 1\n'));
+  if (mode === 'crash') {
+    assert.equal(await f.start('once').exit, 'SIGKILL');
+    updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.paused = true; });
+  } else await f.start('once').success();
+  if (mode !== 'lost') await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(run.result, 'error');
+  assert.equal(run.delivery.attempts, 1);
+  if (mode === 'crash') assert.equal(f.state().plans[run.planId].technical.reason, 'Проверка прервана');
+  assert.equal(run.delivery.phase, mode === 'unknown' ? 'blocked' : 'confirmed');
+  assert.equal(git(f.bare, 'rev-parse', 'main'), mode === 'unknown' ? f.base : run.commit);
+  assert.equal(read(f.path('sent')), 'a\n');
+  assert.match(read(f.path('a/plan.md')), /\[ \]/);
+});
+
+for (const mode of ['foreign', 'upstream', 'extra edge']) test('open journal rejects ' + mode, async t => {
+  const f = openJournal(t, true);
+  if (mode === 'foreign') git(f.dir, 'commit', '--allow-empty', '-qm', 'foreign');
+  if (mode === 'upstream') f.put('fake', read(f.path('fake')) + '\ntouch "$(dirname "$0")/unavailable"\n');
+  if (mode === 'extra edge') f.put('fake', read(f.path('fake')).replace('echo failed',
+    'echo foreign > code; git add code; git commit -qm code; git rm -q code; git commit -qm undo; echo failed'));
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(f.state().blocks[run.planId], run.runId);
+  assert.equal(git(f.bare, 'rev-parse', 'main'), f.base);
+  assert.equal(existsSync(f.path('sent')), false);
+});

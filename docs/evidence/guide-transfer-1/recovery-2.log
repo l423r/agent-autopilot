@@ -1,0 +1,71 @@
+Wed Dec 30 13:54:19 UTC 2026
+294d2facb5bf2957b7d5d61d04edd3349d02325c
+v22.23.3
+git version 2.43.0
+Linux x86_64
+TMPDIR=/var/tmp HOME=$PWD/logs/home GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file mount,pid,ipc,net loopback Ubuntu x11-utils libxxf86dga1 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+3fe21b582636b6698e5c25ff032edfe0adf9db480d60f37b351b7e76da67f1bf  test/guide-pdf-transfer.test.mjs
+39ca8c9821f4f2657e4db55e33a5c56d34748e91d5c63ed5e22e11cb7b2f9ece  README.md
+1e0f02c783c9ba99142c16d8356e46673662658fc4a1f15669c659168853bb40  lib/dispatcher.mjs
+0e9c091f785430147e9ccc33c866662111fd4f1296de64460fc6388e1a0f6a98  lib/git-delivery.mjs
+642d66ae705354fc76f0824ec45fa6e5f7d93be02fb944520dbb9335d90e18bc  lib/queue.mjs
+452f57ef8b80decbf0211e20a799461e5d24f5cb1d1255927894988569708176  lib/recovery-resume.mjs
+922ba7234dbe4cd420003986312d37accb097b72df161bfb5e979dec2aae35e1  lib/worker-git.mjs
+2983308a99f5b961a2ce438634b51f99c0debf25d0edd529f59dd95e11589234  lib/worker-panel.mjs
+e6a8e61fe2921d02c817367f4d87cfa437f9d2312a5a881aa8bfd3041d52ad00  lib/worker-snapshot.mjs
+b48989d91e80bdbbd34ebe099259727da51ebd7ac32bc29eaf6ed82dd38b9218  lib/worker-transfer.mjs
+b1a5d6d25ea14d380e5bf42ca9b85c217839f2b2759b45b631e8630e4014d788  test/git-stalls.test.mjs
+8b924b35de98c75abc9c0d12f36559ba6e0e290ae5374a5f71f9b6f1563487cf  test/recovery-resume.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20  logs/tools/dga.deb
+ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74  logs/tools/x11.deb
+5cbb9169660ba45117dd22b0f34e2acdfd3f002efe8b6bc9278f3b3b303a2e63  logs/targeted.sh
+bb90ac9a2d518748ab760b1cbd80661731f3765120449c3980dfce516bb607b9  logs/stand.sh
+node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=stderr --test-name-pattern=\^guide\ \(recovery\|rejects\ a\ forged\|rejects\ journal\)\|\^private\ draft\ \(receipt\|cannot\)\|\^open\ journal\ transport\ crash test/git-stalls.test.mjs test/guide-pdf-transfer.test.mjs test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: open journal transport crash
+ok 1 - open journal transport crash
+  ---
+  duration_ms: 4772.005787
+  type: 'test'
+  ...
+# Subtest: guide recovery restores only the verified original PDF
+ok 2 - guide recovery restores only the verified original PDF
+  ---
+  duration_ms: 1119.718878
+  type: 'test'
+  ...
+# Subtest: guide rejects a forged profile on the wrong registered checkout
+ok 3 - guide rejects a forged profile on the wrong registered checkout
+  ---
+  duration_ms: 342.960083
+  type: 'test'
+  ...
+# Subtest: guide rejects journal rewrite alongside valid replacement
+ok 4 - guide rejects journal rewrite alongside valid replacement
+  ---
+  duration_ms: 858.984811
+  type: 'test'
+  ...
+# Subtest: private draft receipt survives crash before final state, attempt cap prevents repeat
+ok 5 - private draft receipt survives crash before final state, attempt cap prevents repeat
+  ---
+  duration_ms: 4941.087587
+  type: 'test'
+  ...
+# Subtest: private draft cannot be used as a parent of the completed result
+ok 6 - private draft cannot be used as a parent of the completed result
+  ---
+  duration_ms: 3907.361072
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12637.705684
+exit=0

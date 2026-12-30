@@ -1,0 +1,691 @@
+Wed Dec 30 13:54:59 UTC 2026
+294d2facb5bf2957b7d5d61d04edd3349d02325c
+v22.23.3
+git version 2.43.0
+Linux x86_64
+TMPDIR=/var/tmp HOME=$PWD/logs/home GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file mount,pid,ipc,net loopback Ubuntu x11-utils libxxf86dga1 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+3fe21b582636b6698e5c25ff032edfe0adf9db480d60f37b351b7e76da67f1bf  test/guide-pdf-transfer.test.mjs
+c675a66795981a170b37d490f19cd834c2e509431c9032a140fc36014dad85e1  README.md
+1e0f02c783c9ba99142c16d8356e46673662658fc4a1f15669c659168853bb40  lib/dispatcher.mjs
+0e9c091f785430147e9ccc33c866662111fd4f1296de64460fc6388e1a0f6a98  lib/git-delivery.mjs
+642d66ae705354fc76f0824ec45fa6e5f7d93be02fb944520dbb9335d90e18bc  lib/queue.mjs
+452f57ef8b80decbf0211e20a799461e5d24f5cb1d1255927894988569708176  lib/recovery-resume.mjs
+922ba7234dbe4cd420003986312d37accb097b72df161bfb5e979dec2aae35e1  lib/worker-git.mjs
+2983308a99f5b961a2ce438634b51f99c0debf25d0edd529f59dd95e11589234  lib/worker-panel.mjs
+e6a8e61fe2921d02c817367f4d87cfa437f9d2312a5a881aa8bfd3041d52ad00  lib/worker-snapshot.mjs
+b48989d91e80bdbbd34ebe099259727da51ebd7ac32bc29eaf6ed82dd38b9218  lib/worker-transfer.mjs
+b1a5d6d25ea14d380e5bf42ca9b85c217839f2b2759b45b631e8630e4014d788  test/git-stalls.test.mjs
+8b924b35de98c75abc9c0d12f36559ba6e0e290ae5374a5f71f9b6f1563487cf  test/recovery-resume.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20  logs/tools/dga.deb
+ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74  logs/tools/x11.deb
+5cbb9169660ba45117dd22b0f34e2acdfd3f002efe8b6bc9278f3b3b303a2e63  logs/targeted.sh
+bb90ac9a2d518748ab760b1cbd80661731f3765120449c3980dfce516bb607b9  logs/stand.sh
+node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=stderr test/git-stalls.test.mjs test/worktree-all.test.mjs test/recovery-resume.test.mjs
+TAP version 13
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=true
+ok 1 - 1400ad1 error keeps the journal private across restart, dirty=true
+  ---
+  duration_ms: 5140.878589
+  type: 'test'
+  ...
+# Subtest: 1400ad1 error keeps the journal private across restart, dirty=false
+ok 2 - 1400ad1 error keeps the journal private across restart, dirty=false
+  ---
+  duration_ms: 5557.515703
+  type: 'test'
+  ...
+# Subtest: external failure before the journal commit requires explicit retry
+ok 3 - external failure before the journal commit requires explicit retry
+  ---
+  duration_ms: 4979.665616
+  type: 'test'
+  ...
+# Subtest: zero exit with only a journal commit never reports success
+ok 4 - zero exit with only a journal commit never reports success
+  ---
+  duration_ms: 5154.051398
+  type: 'test'
+  ...
+# Subtest: two projects preserve the failed external run through restart and manual Git recovery
+ok 5 - two projects preserve the failed external run through restart and manual Git recovery
+  ---
+  duration_ms: 13059.164158
+  type: 'test'
+  ...
+# a: 2881dd67bbdede987448a82085d36501f471f2a2 -> 2472469b3b4365cee5d5fbb35bf8f55ea4643e6f -> owner 504ee6e10849d0375b04da49ac6c1059df0b450a -> 7e9590bf1af8bf9b807c6a036fdf46adad5ba191, private: 146a483a3a104eea6272cce04501b8f7f5687025
+# b: 929ed4b38164064fc1e898c2b67e5f582cd6e8bd -> f5d59a60afcf5e4876bc0a2c0675999aba3bc444, runs=5, external=1, deliveries=3, blocked attempts=0
+# Subtest: d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+ok 6 - d111b7e and 40b4bc6 outside intake require owner sync and addressed review then retry
+  ---
+  duration_ms: 4796.064942
+  type: 'test'
+  ...
+# Subtest: dispatcher dies before private journal publication
+ok 7 - dispatcher dies before private journal publication
+  ---
+  duration_ms: 5460.602251
+  type: 'test'
+  ...
+# Subtest: dispatcher dies after private journal publication
+ok 8 - dispatcher dies after private journal publication
+  ---
+  duration_ms: 5527.557645
+  type: 'test'
+  ...
+# Subtest: only the owner can retry an external failure before commit
+ok 9 - only the owner can retry an external failure before commit
+  ---
+  duration_ms: 8152.850531
+  type: 'test'
+  ...
+# Subtest: only the owner can retry an external failure after archival
+ok 10 - only the owner can retry an external failure after archival
+  ---
+  duration_ms: 9023.51867
+  type: 'test'
+  ...
+# Subtest: a replaced temporary directory cannot hide an outstanding release on restart
+ok 11 - a replaced temporary directory cannot hide an outstanding release on restart
+  ---
+  duration_ms: 2755.283482
+  type: 'test'
+  ...
+# Subtest: a different private receipt cannot replace the original or release the hold
+ok 12 - a different private receipt cannot replace the original or release the hold
+  ---
+  duration_ms: 2682.731143
+  type: 'test'
+  ...
+# Subtest: restart before exit classification keeps the journal and marks the run interrupted
+ok 13 - restart before exit classification keeps the journal and marks the run interrupted
+  ---
+  duration_ms: 5177.213822
+  type: 'test'
+  ...
+# Subtest: release marker remains status-only even with a durable journal
+ok 14 - release marker remains status-only even with a durable journal
+  ---
+  duration_ms: 2722.436178
+  type: 'test'
+  ...
+# Subtest: rewriting the journal in an intermediate commit retains the checkout for review
+ok 15 - rewriting the journal in an intermediate commit retains the checkout for review
+  ---
+  duration_ms: 1417.317309
+  type: 'test'
+  ...
+# Subtest: open journal b1b1233 36df029f-0f05-4a62-8333-ad3e16bc5047
+ok 16 - open journal b1b1233 36df029f-0f05-4a62-8333-ad3e16bc5047
+  ---
+  duration_ms: 5853.745012
+  type: 'test'
+  ...
+# Subtest: open journal 49c2056 after b41cbca edbd292c-2e15-4adb-8754-d413ec814a7a
+ok 17 - open journal 49c2056 after b41cbca edbd292c-2e15-4adb-8754-d413ec814a7a
+  ---
+  duration_ms: 6923.58956
+  type: 'test'
+  ...
+# Subtest: open journal transport crash
+ok 18 - open journal transport crash
+  ---
+  duration_ms: 4531.252021
+  type: 'test'
+  ...
+# Subtest: open journal transport lost
+ok 19 - open journal transport lost
+  ---
+  duration_ms: 4067.000969
+  type: 'test'
+  ...
+# Subtest: open journal transport unknown
+ok 20 - open journal transport unknown
+  ---
+  duration_ms: 4208.115001
+  type: 'test'
+  ...
+# Subtest: open journal rejects foreign
+ok 21 - open journal rejects foreign
+  ---
+  duration_ms: 1574.569535
+  type: 'test'
+  ...
+# Subtest: open journal rejects upstream
+ok 22 - open journal rejects upstream
+  ---
+  duration_ms: 3079.063198
+  type: 'test'
+  ...
+# Subtest: open journal rejects extra edge
+ok 23 - open journal rejects extra edge
+  ---
+  duration_ms: 2276.425999
+  type: 'test'
+  ...
+# Subtest: timeout preserves uncommitted files, index and journal, restart continues once without a chat lock
+ok 24 - timeout preserves uncommitted files, index and journal, restart continues once without a chat lock
+  ---
+  duration_ms: 5457.59083
+  type: 'test'
+  ...
+# Subtest: 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+ok 25 - 71cdc39 single journal receipt without intake: curator verifies only this ahead and sends once
+  ---
+  duration_ms: 4383.111892
+  type: 'test'
+  ...
+# Subtest: operator wait costs no attempts, verified private inputs survive yield and disappear after confirmation
+ok 26 - operator wait costs no attempts, verified private inputs survive yield and disappear after confirmation
+  ---
+  duration_ms: 5267.546379
+  type: 'test'
+  ...
+# Subtest: restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle
+ok 27 - restart after 2393/2393 and five rehearsals replays only the sixth, exact inputs invalidate the cycle
+  ---
+  duration_ms: 5621.021015
+  type: 'test'
+  ...
+# Subtest: incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+ok 28 - incomplete full, wrong TAP names, duplicates and repeat failure never count as a finished suite
+  ---
+  duration_ms: 4328.280373
+  type: 'test'
+  ...
+# Subtest: release request during interrupted execution is status-only, never an automatic retry
+ok 29 - release request during interrupted execution is status-only, never an automatic retry
+  ---
+  duration_ms: 2566.195771
+  type: 'test'
+  ...
+# Subtest: operator lease protects inputs through a stopped executor
+ok 30 - operator lease protects inputs through a stopped executor
+  ---
+  duration_ms: 1723.327646
+  type: 'test'
+  ...
+# Subtest: fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+ok 31 - fresh assignment reopens operator proof, stops on a changed checkout and does not reuse incomplete full
+  ---
+  duration_ms: 4654.488542
+  type: 'test'
+  ...
+# Subtest: closed inputs cannot reach the journal delivery, public progress or executor log
+ok 32 - closed inputs cannot reach the journal delivery, public progress or executor log
+  ---
+  duration_ms: 1786.281524
+  type: 'test'
+  ...
+# Subtest: exhaustion preserves the snapshot, only owner retries, forged runId and path rejected
+ok 33 - exhaustion preserves the snapshot, only owner retries, forged runId and path rejected
+  ---
+  duration_ms: 5293.463056
+  type: 'test'
+  ...
+# Subtest: no automatic write after owner
+ok 34 - no automatic write after owner
+  ---
+  duration_ms: 3110.516709
+  type: 'test'
+  ...
+# Subtest: no automatic write after index
+ok 35 - no automatic write after index
+  ---
+  duration_ms: 3022.982086
+  type: 'test'
+  ...
+# Subtest: no automatic write after revision
+ok 36 - no automatic write after revision
+  ---
+  duration_ms: 3031.909111
+  type: 'test'
+  ...
+# Subtest: no automatic write after unknown commit
+ok 37 - no automatic write after unknown commit
+  ---
+  duration_ms: 3428.956808
+  type: 'test'
+  ...
+# Subtest: no automatic write after ignored dependency
+ok 38 - no automatic write after ignored dependency
+  ---
+  duration_ms: 3240.347333
+  type: 'test'
+  ...
+# Subtest: no automatic write after linked dependency
+ok 39 - no automatic write after linked dependency
+  ---
+  duration_ms: 3283.814677
+  type: 'test'
+  ...
+# Subtest: no automatic write after path
+ok 40 - no automatic write after path
+  ---
+  duration_ms: 3383.669888
+  type: 'test'
+  ...
+# Subtest: no automatic write after legacy
+ok 41 - no automatic write after legacy
+  ---
+  duration_ms: 2923.278227
+  type: 'test'
+  ...
+# Subtest: no automatic write after pause
+ok 42 - no automatic write after pause
+  ---
+  duration_ms: 2811.402061
+  type: 'test'
+  ...
+# Subtest: two workers keep separate resources during timeout and restart
+ok 43 - two workers keep separate resources during timeout and restart
+  ---
+  duration_ms: 3525.022241
+  type: 'test'
+  ...
+# Subtest: conflicting HTML edits keep both versions and identify the conflicting file
+ok 44 - conflicting HTML edits keep both versions and identify the conflicting file
+  ---
+  duration_ms: 1432.279659
+  type: 'test'
+  ...
+# Subtest: lost and substituted operator input waits without consuming a retry or trusting a forged marker
+ok 45 - lost and substituted operator input waits without consuming a retry or trusting a forged marker
+  ---
+  duration_ms: 7064.635297
+  type: 'test'
+  ...
+# Subtest: same failure twice stops with a diagnosis even with budget left
+ok 46 - same failure twice stops with a diagnosis even with budget left
+  ---
+  duration_ms: 4916.002321
+  type: 'test'
+  ...
+# Subtest: the last safe step boundary frees a worker before its hard timeout
+ok 47 - the last safe step boundary frees a worker before its hard timeout
+  ---
+  duration_ms: 5151.96316
+  type: 'test'
+  ...
+# Subtest: daemon crash stops the verified writer and continues its registered checkout after restart
+ok 48 - daemon crash stops the verified writer and continues its registered checkout after restart
+  ---
+  duration_ms: 4457.343437
+  type: 'test'
+  ...
+# Subtest: resumed delivery requires both live tips after acceptance and never retries a lost reply
+ok 49 - resumed delivery requires both live tips after acceptance and never retries a lost reply
+  ---
+  duration_ms: 5365.000453
+  type: 'test'
+  ...
+# Subtest: operator proof summary follows the assigned run and contains only counters
+ok 50 - operator proof summary follows the assigned run and contains only counters
+  ---
+  duration_ms: 2191.885795
+  type: 'test'
+  ...
+# Subtest: restart during a displaced Git file restores the original and releases only the transaction lock
+ok 51 - restart during a displaced Git file restores the original and releases only the transaction lock
+  ---
+  duration_ms: 2406.992188
+  type: 'test'
+  ...
+# Subtest: installed local dependency links are bound to their target and cannot escape checkout
+ok 52 - installed local dependency links are bound to their target and cannot escape checkout
+  ---
+  duration_ms: 2763.314648
+  type: 'test'
+  ...
+# Subtest: resumed delivery pins the object even with a branch named after the commit
+ok 53 - resumed delivery pins the object even with a branch named after the commit
+  ---
+  duration_ms: 5125.671991
+  type: 'test'
+  ...
+# Subtest: private input blocked in commit message
+ok 54 - private input blocked in commit message
+  ---
+  duration_ms: 1499.604934
+  type: 'test'
+  ...
+# Subtest: private input blocked in filename
+ok 55 - private input blocked in filename
+  ---
+  duration_ms: 1546.581505
+  type: 'test'
+  ...
+# Subtest: private input blocked in filename without trailing newline
+ok 56 - private input blocked in filename without trailing newline
+  ---
+  duration_ms: 1479.195635
+  type: 'test'
+  ...
+# Subtest: private input blocked in question
+ok 57 - private input blocked in question
+  ---
+  duration_ms: 1122.318231
+  type: 'test'
+  ...
+# Subtest: private input blocked in question without trailing newline
+ok 58 - private input blocked in question without trailing newline
+  ---
+  duration_ms: 1236.821658
+  type: 'test'
+  ...
+# Subtest: no early checkpoint during exclusive task
+ok 59 - no early checkpoint during exclusive task
+  ---
+  duration_ms: 5565.238259
+  type: 'test'
+  ...
+# Subtest: no early checkpoint during release request
+ok 60 - no early checkpoint during release request
+  ---
+  duration_ms: 5540.945936
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on auth
+ok 61 - resumed task keeps its checkpoint and budget on auth
+  ---
+  duration_ms: 3817.460769
+  type: 'test'
+  ...
+# Subtest: resumed task keeps its checkpoint and budget on limit
+ok 62 - resumed task keeps its checkpoint and budget on limit
+  ---
+  duration_ms: 3847.163614
+  type: 'test'
+  ...
+# Subtest: failed exit after release request cannot reopen the task or erase the request
+ok 63 - failed exit after release request cannot reopen the task or erase the request
+  ---
+  duration_ms: 1791.411847
+  type: 'test'
+  ...
+# Subtest: checkpoint preserves a port reserved by the task scope
+ok 64 - checkpoint preserves a port reserved by the task scope
+  ---
+  duration_ms: 4172.182466
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against ambiguous name
+ok 65 - first operator delivery protects against ambiguous name
+  ---
+  duration_ms: 3184.927183
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against lost reply
+ok 66 - first operator delivery protects against lost reply
+  ---
+  duration_ms: 2448.935526
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against different tips
+ok 67 - first operator delivery protects against different tips
+  ---
+  duration_ms: 2635.921972
+  type: 'test'
+  ...
+# Subtest: first operator delivery protects against diverged before start
+ok 68 - first operator delivery protects against diverged before start
+  ---
+  duration_ms: 991.68485
+  type: 'test'
+  ...
+# Subtest: operator material never appears in diagnostics or journal for invalid path
+ok 69 - operator material never appears in diagnostics or journal for invalid path
+  ---
+  duration_ms: 1433.292917
+  type: 'test'
+  ...
+# Subtest: operator material never appears in diagnostics or journal for short value
+ok 70 - operator material never appears in diagnostics or journal for short value
+  ---
+  duration_ms: 1529.139866
+  type: 'test'
+  ...
+# Subtest: private draft 41cf7d1f-8e91-4a15-b61b-74a8e2819b94
+ok 71 - private draft 41cf7d1f-8e91-4a15-b61b-74a8e2819b94
+  ---
+  duration_ms: 8321.460089
+  type: 'test'
+  ...
+# Subtest: private draft 80be05ab-19e4-4f5e-b8e3-18f0b58bd005
+ok 72 - private draft 80be05ab-19e4-4f5e-b8e3-18f0b58bd005
+  ---
+  duration_ms: 8666.730519
+  type: 'test'
+  ...
+# Subtest: private draft journal and unstaged files
+ok 73 - private draft journal and unstaged files
+  ---
+  duration_ms: 8660.134693
+  type: 'test'
+  ...
+# Subtest: private draft stops on index
+ok 74 - private draft stops on index
+  ---
+  duration_ms: 2708.22425
+  type: 'test'
+  ...
+# Subtest: private draft stops on receipt
+ok 75 - private draft stops on receipt
+  ---
+  duration_ms: 2751.326784
+  type: 'test'
+  ...
+# Subtest: private draft stops on owner
+ok 76 - private draft stops on owner
+  ---
+  duration_ms: 2802.212561
+  type: 'test'
+  ...
+# Subtest: private draft stops on release
+ok 77 - private draft stops on release
+  ---
+  duration_ms: 1473.543903
+  type: 'test'
+  ...
+# Subtest: private draft stops on legacy
+ok 78 - private draft stops on legacy
+  ---
+  duration_ms: 2280.508942
+  type: 'test'
+  ...
+# Subtest: private draft stops on upstream
+ok 79 - private draft stops on upstream
+  ---
+  duration_ms: 2598.117096
+  type: 'test'
+  ...
+# Subtest: private draft stops on head
+ok 80 - private draft stops on head
+  ---
+  duration_ms: 2719.884888
+  type: 'test'
+  ...
+# Subtest: private draft stops on repeat
+ok 81 - private draft stops on repeat
+  ---
+  duration_ms: 3931.885312
+  type: 'test'
+  ...
+# Subtest: private draft receipt survives crash before final state, attempt cap prevents repeat
+ok 82 - private draft receipt survives crash before final state, attempt cap prevents repeat
+  ---
+  duration_ms: 5093.831929
+  type: 'test'
+  ...
+# Subtest: private draft cannot be used as a parent of the completed result
+ok 83 - private draft cannot be used as a parent of the completed result
+  ---
+  duration_ms: 3674.119255
+  type: 'test'
+  ...
+# Subtest: clean ordinary assignment is detached even without delivery
+ok 84 - clean ordinary assignment is detached even without delivery
+  ---
+  duration_ms: 2045.392346
+  type: 'test'
+  ...
+# Subtest: interruption preserves both indexes, drafts, ignored files and foreign checkout
+ok 85 - interruption preserves both indexes, drafts, ignored files and foreign checkout
+  ---
+  duration_ms: 1193.215973
+  type: 'test'
+  ...
+# Subtest: executor cannot write the project by absolute path or move shared refs
+ok 86 - executor cannot write the project by absolute path or move shared refs
+  ---
+  duration_ms: 1945.973624
+  type: 'test'
+  ...
+# Subtest: no shared fallback on git failure
+ok 87 - no shared fallback on git failure
+  ---
+  duration_ms: 892.435774
+  type: 'test'
+  ...
+# Subtest: no shared fallback on dependency failure
+ok 88 - no shared fallback on dependency failure
+  ---
+  duration_ms: 1069.819147
+  type: 'test'
+  ...
+# Subtest: no shared fallback on disk failure
+ok 89 - no shared fallback on disk failure
+  ---
+  duration_ms: 742.05718
+  type: 'test'
+  ...
+# Subtest: temporary base inside a project is rejected before creating directories
+ok 90 - temporary base inside a project is rejected before creating directories
+  ---
+  duration_ms: 726.883474
+  type: 'test'
+  ...
+# Subtest: light neighbours and solo retry have distinct registrations and private test paths
+ok 91 - light neighbours and solo retry have distinct registrations and private test paths
+  ---
+  duration_ms: 4302.069929
+  type: 'test'
+  ...
+# Subtest: committed dependencies are tested without copying owner modules or running install scripts
+ok 92 - committed dependencies are tested without copying owner modules or running install scripts
+  ---
+  duration_ms: 3081.36432
+  type: 'test'
+  ...
+# Subtest: lost dispatcher after opening the transport never sends a second time
+ok 93 - lost dispatcher after opening the transport never sends a second time
+  ---
+  duration_ms: 3020.705812
+  type: 'test'
+  ...
+# Subtest: dispatcher refuses a substituted checkout even with matching detached commit and pointer
+ok 94 - dispatcher refuses a substituted checkout even with matching detached commit and pointer
+  ---
+  duration_ms: 1119.574714
+  type: 'test'
+  ...
+# Subtest: completed local checkout is reclaimed on restart only after the durable result
+ok 95 - completed local checkout is reclaimed on restart only after the durable result
+  ---
+  duration_ms: 2499.989653
+  type: 'test'
+  ...
+# Subtest: completed delivered checkout is reclaimed on restart only after the durable result
+ok 96 - completed delivered checkout is reclaimed on restart only after the durable result
+  ---
+  duration_ms: 3447.365172
+  type: 'test'
+  ...
+# Subtest: new ignored owner file survives successful transfer and restart
+ok 97 - new ignored owner file survives successful transfer and restart
+  ---
+  duration_ms: 2770.238633
+  type: 'test'
+  ...
+# Subtest: preparation failure cannot remove a foreign registered checkout
+ok 98 - preparation failure cannot remove a foreign registered checkout
+  ---
+  duration_ms: 934.361845
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: foreign
+ok 99 - restart cannot delete a replaced or changed checkout: foreign
+  ---
+  duration_ms: 2399.970398
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: index
+ok 100 - restart cannot delete a replaced or changed checkout: index
+  ---
+  duration_ms: 2524.079869
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: active
+ok 101 - restart cannot delete a replaced or changed checkout: active
+  ---
+  duration_ms: 2270.568971
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: ignored
+ok 102 - restart cannot delete a replaced or changed checkout: ignored
+  ---
+  duration_ms: 2532.048726
+  type: 'test'
+  ...
+# Subtest: restart cannot delete a replaced or changed checkout: untracked
+ok 103 - restart cannot delete a replaced or changed checkout: untracked
+  ---
+  duration_ms: 2270.121477
+  type: 'test'
+  ...
+# Subtest: interrupted transport keeps an unknown outcome across restart
+ok 104 - interrupted transport keeps an unknown outcome across restart
+  ---
+  duration_ms: 2734.929145
+  type: 'test'
+  ...
+# Subtest: detached helper keeps its worktree and prevents transfer
+ok 105 - detached helper keeps its worktree and prevents transfer
+  ---
+  duration_ms: 1125.291473
+  type: 'test'
+  ...
+# Subtest: late ignored file survives the final cleanup boundary
+ok 106 - late ignored file survives the final cleanup boundary
+  ---
+  duration_ms: 2393.403062
+  type: 'test'
+  ...
+# Subtest: primary CLI and Git identity survive private HOME without copying settings
+ok 107 - primary CLI and Git identity survive private HOME without copying settings
+  ---
+  duration_ms: 2105.693409
+  type: 'test'
+  ...
+# Subtest: graphical assignment enters the registered checkout without gaining owner privileges
+ok 108 - graphical assignment enters the registered checkout without gaining owner privileges
+  ---
+  duration_ms: 1630.09376
+  type: 'test'
+  ...
+# Subtest: restart reclaims the same registered checkout after the cleanup move
+ok 109 - restart reclaims the same registered checkout after the cleanup move
+  ---
+  duration_ms: 2585.860084
+  type: 'test'
+  ...
+1..109
+# tests 109
+# suites 0
+# pass 109
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 213703.267707
+exit=0

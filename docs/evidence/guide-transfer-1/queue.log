@@ -1,0 +1,533 @@
+Wed Dec 30 14:00:10 UTC 2026
+294d2facb5bf2957b7d5d61d04edd3349d02325c
+v22.23.3
+git version 2.43.0
+Linux x86_64
+TMPDIR=/var/tmp HOME=$PWD/logs/home GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file mount,pid,ipc,net loopback Ubuntu x11-utils libxxf86dga1 TZ=UTC AUTOPILOT_TEST_KIND=targeted
+3fe21b582636b6698e5c25ff032edfe0adf9db480d60f37b351b7e76da67f1bf  test/guide-pdf-transfer.test.mjs
+c675a66795981a170b37d490f19cd834c2e509431c9032a140fc36014dad85e1  README.md
+1e0f02c783c9ba99142c16d8356e46673662658fc4a1f15669c659168853bb40  lib/dispatcher.mjs
+0e9c091f785430147e9ccc33c866662111fd4f1296de64460fc6388e1a0f6a98  lib/git-delivery.mjs
+642d66ae705354fc76f0824ec45fa6e5f7d93be02fb944520dbb9335d90e18bc  lib/queue.mjs
+452f57ef8b80decbf0211e20a799461e5d24f5cb1d1255927894988569708176  lib/recovery-resume.mjs
+922ba7234dbe4cd420003986312d37accb097b72df161bfb5e979dec2aae35e1  lib/worker-git.mjs
+2983308a99f5b961a2ce438634b51f99c0debf25d0edd529f59dd95e11589234  lib/worker-panel.mjs
+e6a8e61fe2921d02c817367f4d87cfa437f9d2312a5a881aa8bfd3041d52ad00  lib/worker-snapshot.mjs
+b48989d91e80bdbbd34ebe099259727da51ebd7ac32bc29eaf6ed82dd38b9218  lib/worker-transfer.mjs
+b1a5d6d25ea14d380e5bf42ca9b85c217839f2b2759b45b631e8630e4014d788  test/git-stalls.test.mjs
+8b924b35de98c75abc9c0d12f36559ba6e0e290ae5374a5f71f9b6f1563487cf  test/recovery-resume.test.mjs
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20  logs/tools/dga.deb
+ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74  logs/tools/x11.deb
+5cbb9169660ba45117dd22b0f34e2acdfd3f002efe8b6bc9278f3b3b303a2e63  logs/targeted.sh
+bb90ac9a2d518748ab760b1cbd80661731f3765120449c3980dfce516bb607b9  logs/stand.sh
+node --test --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=stderr test/queue.test.mjs test/worker-state.test.mjs
+TAP version 13
+# Subtest: loadQueue: no file → empty queue, no error
+ok 1 - loadQueue: no file → empty queue, no error
+  ---
+  duration_ms: 7.298943
+  type: 'test'
+  ...
+# Subtest: saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+ok 2 - saveQueue then loadQueue round-trips; write is atomic (no temp files left)
+  ---
+  duration_ms: 27.624104
+  type: 'test'
+  ...
+# Subtest: saveQueue creates the state dir
+ok 3 - saveQueue creates the state dir
+  ---
+  duration_ms: 22.192692
+  type: 'test'
+  ...
+# Subtest: loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+ok 4 - loadQueue: broken file → empty items with error, no throw (Review Focus 4)
+  ---
+  duration_ms: 1.756499
+  type: 'test'
+  ...
+# Subtest: loadQueue: drops malformed entries with an error, keeps valid ones
+ok 5 - loadQueue: drops malformed entries with an error, keeps valid ones
+  ---
+  duration_ms: 1.19436
+  type: 'test'
+  ...
+# Subtest: enqueue appends to the end with addedAt; same plan is not duplicated
+ok 6 - enqueue appends to the end with addedAt; same plan is not duplicated
+  ---
+  duration_ms: 3.466014
+  type: 'test'
+  ...
+# Subtest: enqueue front puts plan first, moving an existing entry and keeping its addedAt
+ok 7 - enqueue front puts plan first, moving an existing entry and keeping its addedAt
+  ---
+  duration_ms: 2.434745
+  type: 'test'
+  ...
+# Subtest: enqueue does not mutate the input
+ok 8 - enqueue does not mutate the input
+  ---
+  duration_ms: 1.114996
+  type: 'test'
+  ...
+# Subtest: removeAt and moveUp use 0-based indices; out of range → unchanged
+ok 9 - removeAt and moveUp use 0-based indices; out of range → unchanged
+  ---
+  duration_ms: 1.043082
+  type: 'test'
+  ...
+# Subtest: pickNext: empty queue → no target, nothing waiting
+ok 10 - pickNext: empty queue → no target, nothing waiting
+  ---
+  duration_ms: 0.827639
+  type: 'test'
+  ...
+# Subtest: pickNext: first plan with a runnable next task wins
+ok 11 - pickNext: first plan with a runnable next task wins
+  ---
+  duration_ms: 0.509845
+  type: 'test'
+  ...
+# Subtest: pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+ok 12 - pickNext: skips a user-waiting plan and reports it; planner tasks are runnable
+  ---
+  duration_ms: 0.342818
+  type: 'test'
+  ...
+# Subtest: pickNext: skips finished plans and lists them in doneTargets
+ok 13 - pickNext: skips finished plans and lists them in doneTargets
+  ---
+  duration_ms: 0.416859
+  type: 'test'
+  ...
+# Subtest: pickNext: reports every waiting plan, also those after the target
+ok 14 - pickNext: reports every waiting plan, also those after the target
+  ---
+  duration_ms: 0.381506
+  type: 'test'
+  ...
+# Subtest: pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+ok 15 - pickNext: two waiting + one done → no target, both waiting (Review Focus 1)
+  ---
+  duration_ms: 0.423705
+  type: 'test'
+  ...
+# Subtest: pickNext: all finished → no target, no waiting (caller reports done)
+ok 16 - pickNext: all finished → no target, no waiting (caller reports done)
+  ---
+  duration_ms: 0.303219
+  type: 'test'
+  ...
+# Subtest: pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+ok 17 - pickNext: plan file gone → skipped into missing, choice goes on (Review Focus 5)
+  ---
+  duration_ms: 2.089292
+  type: 'test'
+  ...
+# Subtest: pickNext: returned target is the queue entry itself
+ok 18 - pickNext: returned target is the queue entry itself
+  ---
+  duration_ms: 0.235412
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: a plan above the current one that became runnable
+ok 19 - shouldPreempt: a plan above the current one that became runnable
+  ---
+  duration_ms: 6.845324
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: only plans above the current one count
+ok 20 - shouldPreempt: only plans above the current one count
+  ---
+  duration_ms: 0.777229
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: done or missing plans above are ignored
+ok 21 - shouldPreempt: done or missing plans above are ignored
+  ---
+  duration_ms: 4.620539
+  type: 'test'
+  ...
+# Subtest: shouldPreempt: current plan not in the queue → null
+ok 22 - shouldPreempt: current plan not in the queue → null
+  ---
+  duration_ms: 0.983115
+  type: 'test'
+  ...
+# Subtest: enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+ok 23 - enqueue and shouldPreempt treat "/p/" and "/p", "./x.md" and "x.md" as the same plan
+  ---
+  duration_ms: 4.314583
+  type: 'test'
+  ...
+# Subtest: queue add stores absolute plan and progress paths relative to the project
+ok 24 - queue add stores absolute plan and progress paths relative to the project
+  ---
+  duration_ms: 1422.754624
+  type: 'test'
+  ...
+# Subtest: enqueue rejects plans outside the project, including sibling prefixes
+ok 25 - enqueue rejects plans outside the project, including sibling prefixes
+  ---
+  duration_ms: 1.376114
+  type: 'test'
+  ...
+# Subtest: enqueue deduplicates absolute and relative paths in both orders without mutating input
+ok 26 - enqueue deduplicates absolute and relative paths in both orders without mutating input
+  ---
+  duration_ms: 1.5156
+  type: 'test'
+  ...
+# Subtest: loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+ok 27 - loadQueue normalizes legacy absolute plan and progress paths and preserves metadata
+  ---
+  duration_ms: 2.260231
+  type: 'test'
+  ...
+# Subtest: queue add rejects an outside path before checking existence and leaves the queue intact
+ok 28 - queue add rejects an outside path before checking existence and leaves the queue intact
+  ---
+  duration_ms: 1147.542878
+  type: 'test'
+  ...
+# Subtest: workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+ok 29 - workers: afan1 stays running, svoydev asks once, third takes the slot, answer resumes exactly once
+  ---
+  duration_ms: 559.183051
+  type: 'test'
+  ...
+# Subtest: workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+ok 30 - workers: priority follows manual order, three urgent assignments yield to oldest ready normal
+  ---
+  duration_ms: 679.195309
+  type: 'test'
+  ...
+# Subtest: workers: a background plan ages at one hour and resets its wait after service
+ok 31 - workers: a background plan ages at one hour and resets its wait after service
+  ---
+  duration_ms: 266.93298
+  type: 'test'
+  ...
+# Subtest: workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+ok 32 - workers: manual task releases its place until the last box, old switch aliases keep one entry and pauses
+  ---
+  duration_ms: 349.287134
+  type: 'test'
+  ...
+# Subtest: workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+ok 33 - workers: retry is deferred per plan, log prose is inert, only the exhausted task resets
+  ---
+  duration_ms: 622.877025
+  type: 'test'
+  ...
+# Subtest: workers: auth affects the assigned account without changing attempt or model
+ok 34 - workers: auth affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 373.697233
+  type: 'test'
+  ...
+# Subtest: workers: limit affects the assigned account without changing attempt or model
+ok 35 - workers: limit affects the assigned account without changing attempt or model
+  ---
+  duration_ms: 480.187996
+  type: 'test'
+  ...
+# Subtest: workers: exclude git conflicts through finalization and until review of uncertain changes
+ok 36 - workers: exclude git conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 406.456945
+  type: 'test'
+  ...
+# Subtest: workers: exclude journal conflicts through finalization and until review of uncertain changes
+ok 37 - workers: exclude journal conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 321.367714
+  type: 'test'
+  ...
+# Subtest: workers: exclude nested conflicts through finalization and until review of uncertain changes
+ok 38 - workers: exclude nested conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 325.817678
+  type: 'test'
+  ...
+# Subtest: workers: exclude resource conflicts through finalization and until review of uncertain changes
+ok 39 - workers: exclude resource conflicts through finalization and until review of uncertain changes
+  ---
+  duration_ms: 359.378392
+  type: 'test'
+  ...
+# Subtest: workers: command and completion serialize in either order, stale task selection fails closed
+ok 40 - workers: command and completion serialize in either order, stale task selection fails closed
+  ---
+  duration_ms: 413.309038
+  type: 'test'
+  ...
+# Subtest: workers: private decision report is validated and prompted for both executors
+ok 41 - workers: private decision report is validated and prompted for both executors
+  ---
+  duration_ms: 502.498317
+  type: 'test'
+  ...
+# Subtest: workers: a second limit renews the only account deadline without charging an attempt
+ok 42 - workers: a second limit renews the only account deadline without charging an attempt
+  ---
+  duration_ms: 360.225449
+  type: 'test'
+  ...
+# Subtest: workers: an old switch without a journal promotes once, including across priorities
+ok 43 - workers: an old switch without a journal promotes once, including across priorities
+  ---
+  duration_ms: 266.91751
+  type: 'test'
+  ...
+# Subtest: workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+ok 44 - workers: legacy standalone plan remains eligible until explicitly removed, viewing it cannot enqueue it
+  ---
+  duration_ms: 141.822388
+  type: 'test'
+  ...
+# Subtest: workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+ok 45 - workers: a missing push confirmation keeps the repository blocked, review cannot replay a failed task
+  ---
+  duration_ms: 423.315208
+  type: 'test'
+  ...
+# Subtest: workers: a concurrent pause and completion preserve both writes on disk
+ok 46 - workers: a concurrent pause and completion preserve both writes on disk
+  ---
+  duration_ms: 628.073755
+  type: 'test'
+  ...
+# Subtest: workers: an imported exhausted counter can be retried only for the first unfinished task
+ok 47 - workers: an imported exhausted counter can be retried only for the first unfinished task
+  ---
+  duration_ms: 165.437855
+  type: 'test'
+  ...
+# Subtest: workers: corrupted resource claims cannot silently allow a second assignment
+ok 48 - workers: corrupted resource claims cannot silently allow a second assignment
+  ---
+  duration_ms: 163.650174
+  type: 'test'
+  ...
+# Subtest: workers: two active runs cannot shorten a shared account limit by finishing out of order
+ok 49 - workers: two active runs cannot shorten a shared account limit by finishing out of order
+  ---
+  duration_ms: 320.573733
+  type: 'test'
+  ...
+# Subtest: workers: old halted and pause-after-task require independent explicit actions
+ok 50 - workers: old halted and pause-after-task require independent explicit actions
+  ---
+  duration_ms: 190.480738
+  type: 'test'
+  ...
+# Subtest: workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+ok 51 - workers: changing the viewed plan cannot transfer a legacy hold or authorize a retry
+  ---
+  duration_ms: 248.472829
+  type: 'test'
+  ...
+# Subtest: review: promotion and removal cannot resurrect an imported standalone plan
+ok 52 - review: promotion and removal cannot resurrect an imported standalone plan
+  ---
+  duration_ms: 161.416149
+  type: 'test'
+  ...
+# Subtest: review: legacy account wait also applies to the next project
+ok 53 - review: legacy account wait also applies to the next project
+  ---
+  duration_ms: 152.109198
+  type: 'test'
+  ...
+# Subtest: review: an ambiguous task number never gets assigned
+ok 54 - review: an ambiguous task number never gets assigned
+  ---
+  duration_ms: 105.911289
+  type: 'test'
+  ...
+# Subtest: review: phase pause has a direct resume action and no stale reason
+ok 55 - review: phase pause has a direct resume action and no stale reason
+  ---
+  duration_ms: 134.164935
+  type: 'test'
+  ...
+# Subtest: review: old auth blocks the same account across the queue
+ok 56 - review: old auth blocks the same account across the queue
+  ---
+  duration_ms: 127.95963
+  type: 'test'
+  ...
+# Subtest: review: legacy queue missing the active plan keeps its unfinished work
+ok 57 - review: legacy queue missing the active plan keeps its unfinished work
+  ---
+  duration_ms: 124.935993
+  type: 'test'
+  ...
+# Subtest: review: reassignment rejects changed task text even with the same id and state version
+ok 58 - review: reassignment rejects changed task text even with the same id and state version
+  ---
+  duration_ms: 132.852739
+  type: 'test'
+  ...
+# Subtest: relative, absolute and symlink spellings identify one plan, a shared journal does not
+ok 59 - relative, absolute and symlink spellings identify one plan, a shared journal does not
+  ---
+  duration_ms: 8.016063
+  type: 'test'
+  ...
+# Subtest: legacy CLI commands keep concurrent additions even when reading the queue is slow
+ok 60 - legacy CLI commands keep concurrent additions even when reading the queue is slow
+  ---
+  duration_ms: 1864.183198
+  type: 'test'
+  ...
+# Subtest: an unverifiable start time cannot authorize killing a process
+ok 61 - an unverifiable start time cannot authorize killing a process
+  ---
+  duration_ms: 4.2691
+  type: 'test'
+  ...
+# Subtest: empty directory imports the configured primary once, without touching the markdown
+ok 62 - empty directory imports the configured primary once, without touching the markdown
+  ---
+  duration_ms: 39.326948
+  type: 'test'
+  ...
+# Subtest: legacy import preserves paused, deadlines, counters, queue order and account data
+ok 63 - legacy import preserves paused, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 51.002808
+  type: 'test'
+  ...
+# Subtest: legacy import preserves sleeping, deadlines, counters, queue order and account data
+ok 64 - legacy import preserves sleeping, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 49.562509
+  type: 'test'
+  ...
+# Subtest: legacy import preserves auth, deadlines, counters, queue order and account data
+ok 65 - legacy import preserves auth, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 49.997548
+  type: 'test'
+  ...
+# Subtest: legacy import preserves halted, deadlines, counters, queue order and account data
+ok 66 - legacy import preserves halted, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 43.436301
+  type: 'test'
+  ...
+# Subtest: legacy import preserves waiting-user, deadlines, counters, queue order and account data
+ok 67 - legacy import preserves waiting-user, deadlines, counters, queue order and account data
+  ---
+  duration_ms: 49.589627
+  type: 'test'
+  ...
+# Subtest: live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+ok 68 - live daemon or child and unreadable or incompatible files leave the legacy directory unchanged
+  ---
+  duration_ms: 65.535652
+  type: 'test'
+  ...
+# Subtest: corrupt or unsupported worker snapshot never falls back to stale legacy data
+ok 69 - corrupt or unsupported worker snapshot never falls back to stale legacy data
+  ---
+  duration_ms: 77.160688
+  type: 'test'
+  ...
+# Subtest: concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+ok 70 - concurrent CLI and pause commands serialize on one version, stale and failed edits leave no changes
+  ---
+  duration_ms: 582.111136
+  type: 'test'
+  ...
+# Subtest: two Task 1 assignments have independent identities, reports and a safe return to one worker
+ok 71 - two Task 1 assignments have independent identities, reports and a safe return to one worker
+  ---
+  duration_ms: 182.485627
+  type: 'test'
+  ...
+# Subtest: invalid account data and an inconsistent plan identity cannot silently change the target
+ok 72 - invalid account data and an inconsistent plan identity cannot silently change the target
+  ---
+  duration_ms: 28.877504
+  type: 'test'
+  ...
+# Subtest: legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+ok 73 - legacy CLI status shows the primary assignment and late reports cannot overwrite a retry
+  ---
+  duration_ms: 482.775752
+  type: 'test'
+  ...
+# Subtest: failed rename during import or commit leaves only the previous readable state
+ok 74 - failed rename during import or commit leaves only the previous readable state
+  ---
+  duration_ms: 370.080416
+  type: 'test'
+  ...
+# Subtest: output timestamps address a run, and heartbeat ticks do not grow the transition history
+ok 75 - output timestamps address a run, and heartbeat ticks do not grow the transition history
+  ---
+  duration_ms: 96.059438
+  type: 'test'
+  ...
+# Subtest: overlapping writes from the same process cannot overwrite a newer version
+ok 76 - overlapping writes from the same process cannot overwrite a newer version
+  ---
+  duration_ms: 26.349037
+  type: 'test'
+  ...
+# Subtest: review: first CLI addition preserves the active standalone plan
+ok 77 - review: first CLI addition preserves the active standalone plan
+  ---
+  duration_ms: 471.47184
+  type: 'test'
+  ...
+# Subtest: review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+ok 78 - review: CLI resume after login releases auth without clearing limits, attempts or project pauses
+  ---
+  duration_ms: 368.356831
+  type: 'test'
+  ...
+# Subtest: review: codexOnly import binds the legacy deadline to the actual executor
+ok 79 - review: codexOnly import binds the legacy deadline to the actual executor
+  ---
+  duration_ms: 21.485845
+  type: 'test'
+  ...
+# Subtest: review: invalid legacy auth data must not be coerced into account names
+ok 80 - review: invalid legacy auth data must not be coerced into account names
+  ---
+  duration_ms: 9.181855
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=null has usable status
+ok 81 - legacy completed plan with no next task and currentTask=null has usable status
+  ---
+  duration_ms: 859.363141
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask="" has usable status
+ok 82 - legacy completed plan with no next task and currentTask="" has usable status
+  ---
+  duration_ms: 818.840525
+  type: 'test'
+  ...
+# Subtest: legacy completed plan with no next task and currentTask=undefined has usable status
+ok 83 - legacy completed plan with no next task and currentTask=undefined has usable status
+  ---
+  duration_ms: 643.690301
+  type: 'test'
+  ...
+1..83
+# tests 83
+# suites 0
+# pass 83
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12623.409218
+exit=0

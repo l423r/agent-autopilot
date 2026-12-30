@@ -3,9 +3,9 @@ import * as recovery from '../lib/recovery-resume.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { controlWorkers } from '../lib/worker-controls.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, linkSync, mkdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { readFileSync, existsSync, linkSync, mkdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fixture, git, ownerDuring, read } from './fixtures/parallel.mjs';
+import { deliveryExecutor, fixture, git, ownerDuring, read } from './fixtures/parallel.mjs';
 import { heldResources } from '../lib/worker-resources.mjs';
 import { removeStale } from '../lib/tmpclean.mjs';
 import { tick } from '../scripts/system-curator.mjs';
@@ -763,3 +763,165 @@ git commit -qm completed
     assert.ok(!existsSync(f.path('sent')));
   });
 }
+
+function draftCommit(t, mode, options = {}) {
+  const f = fixture(t, ['a', 'b'], { pushAfterTask: true, retryMinutes: 0, maxAttempts: 4, ...options });
+  const a = f.connect('a'), b = f.connect('b');
+  const root = f.path('a');
+  const base = git(a, 'rev-parse', 'main');
+  const index = readFileSync(join(root, '.git/index'));
+  f.put('a/owner', 'preserve');
+  f.put('fake', `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+echo attempt >> "$d/calls"
+echo diagnostic >> progress.md
+echo private-source > code.js
+echo private-log > check.log
+git add progress.md
+${mode === 'unstaged' ? 'node "$AUTOPILOT_TRANSFER_CHECK" --check-index' : 'git add check.log code.js'}
+${mode === 'artifact' ? 'printf "\\000unsupported" > result.pdf; git add result.pdf' : ''}
+git commit -qm incomplete
+git rev-parse HEAD > "$d/target"
+${mode === 'release' ? 'touch "$TMPDIR/release-request"' : ''}
+exit 1
+`);
+  return { ...f, root, base, a, b, index };
+}
+
+const completeDraft = `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+echo resumed >> "$d/calls"
+test "$(git rev-parse HEAD)" = "$AUTOPILOT_TRANSFER_BASE"
+test "$(cat code.js)" = private-source
+test "$(cat check.log)" = private-log
+test "$(cat progress.md)" = diagnostic
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo verified >> progress.md
+git add .
+node "$AUTOPILOT_TRANSFER_CHECK" --check-index
+git commit -qm verified
+`;
+
+function privateDraft(f) {
+  const [r] = f.runs();
+  assert.equal(r.result, 'error');
+  assert.deepEqual(f.state().blocks, {});
+  assert.equal(r.pushStatus, 'skipped');
+  assert.ok(!r.delivery && !r.commit && !r.reports.proof && r.checkpoint);
+  assert.equal(heldResources(f.state(), f.cfg).length, 0);
+  assert.equal(git(f.root, 'rev-parse', 'HEAD'), f.base);
+  assert.equal(git(f.a, 'rev-parse', 'main'), f.base);
+  assert.deepEqual(readFileSync(join(f.root, '.git/index')), f.index);
+  assert.equal(read(f.path('a/owner')), 'preserve');
+  assert.ok(!existsSync(f.path('a/code.js')) && !existsSync(f.path('sent')));
+  const path = join(f.cfg.stateDir, 'workers/resume', r.runId + '.json');
+  assert.equal(statSync(path).mode & 0o077, 0);
+  assert.equal(git(r.reports.checkout, 'rev-parse', 'HEAD'), read(f.path('target')).trim());
+  for (const file of ['state/workers/state.json', 'logs/runs.jsonl'])
+    assert.doesNotMatch(read(f.path(file)), /private-source|private-log/);
+  return r;
+}
+
+for (const [mode, incident] of [['committed', '41cf7d1f-8e91-4a15-b61b-74a8e2819b94'],
+  ['artifact', '80be05ab-19e4-4f5e-b8e3-18f0b58bd005'], ['unstaged', 'journal and unstaged files']])
+  test('private draft ' + incident, async t => {
+    const f = draftCommit(t, mode);
+    await f.start('once').success();
+    const first = privateDraft(f);
+    if (mode === 'artifact') assert.match(f.state().plans[first.planId].technical.reason, /result.pdf.*PDF/);
+    updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.plans[first.planId].paused = true; });
+    f.put('fake', completeDraft.replace(/echo resumed[\s\S]*?sed -i/, 'sed -i'));
+    await f.start('once').success();
+    assert.equal(f.runs()[1].project, 'b');
+    assert.equal(git(f.b, 'rev-parse', 'main'), f.runs()[1].commit);
+    updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.plans[first.planId].paused = false; });
+    f.put('fake', completeDraft.replace('git add .', mode === 'artifact' ? 'git restore --staged result.pdf; mv result.pdf "$TMPDIR/rejected"; git add .' : 'git add .'));
+    await f.start('once').success();
+    const resumed = f.runs()[2];
+    assert.equal(resumed.resumeOf, first.runId);
+    assert.equal(resumed.pushStatus, 'sent');
+    assert.equal(git(f.a, 'rev-parse', 'main^'), f.base);
+    assert.equal(git(f.a, 'show', 'main:progress.md'), 'diagnostic\nverified');
+    assert.equal(read(f.path('calls')), 'attempt\nresumed\n');
+    assert.equal(read(f.path('sent')), 'b\na\n');
+  });
+
+for (const mode of ['index', 'receipt', 'owner', 'release', 'legacy', 'upstream', 'head', 'repeat'])
+  test('private draft stops on ' + mode, async t => {
+    const f = draftCommit(t, mode);
+    await f.start('once').success();
+    const [first] = f.runs();
+    if (mode === 'release') {
+      assert.equal(f.state().blocks[first.planId], first.runId);
+      assert.ok(!first.checkpoint);
+      return;
+    }
+    privateDraft(f);
+    if (mode === 'index') git(f.root, 'add', 'owner');
+    if (mode === 'owner') f.put('a/owner', 'changed');
+    if (mode === 'receipt') writeFileSync(join(f.cfg.stateDir, 'workers/resume', first.runId + '.json'), '{}');
+    if (mode === 'upstream') git(f.root, 'remote', 'set-url', 'origin', f.b);
+    if (mode === 'head') git(first.reports.checkout, 'commit', '-qm', 'unknown', '--allow-empty');
+    if (mode === 'legacy') updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+      delete s.runs[first.runId].reports.isolation;
+      delete s.runs[first.runId].checkpoint;
+      delete s.plans[first.planId].resumeOf;
+      s.plans[first.planId].status = 'halted';
+      s.blocks[first.planId] = first.runId;
+      s.plans[s.queue[1]].paused = true;
+    });
+    updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.plans[s.queue[1]].paused = true; });
+    await f.start('once').success();
+    if (mode === 'repeat') {
+      assert.equal(f.state().plans[first.planId].status, 'halted');
+      assert.ok(f.runs()[1].checkpoint);
+      await f.start('once').success();
+      assert.equal(read(f.path('calls')), 'attempt\nattempt\n');
+    } else {
+      assert.ok(f.state().blocks[first.planId]);
+      assert.equal(read(f.path('calls')), 'attempt\n');
+    }
+    assert.equal(git(f.a, 'rev-parse', 'main'), f.base);
+    assert.ok(!existsSync(f.path('sent')));
+    assert.equal(read(join(first.reports.checkout, 'code.js')), 'private-source\n');
+  });
+
+test('private draft receipt survives crash before final state, attempt cap prevents repeat', async t => {
+  const f = draftCommit(t, 'committed', { maxAttempts: 1 });
+  const preload = read(f.path('host.mjs'));
+  f.put('host.mjs', preload + `
+    const rename = fs.renameSync;
+    fs.renameSync = (src, dest) => {
+      rename(src, dest);
+      if (dest.includes('/workers/resume/')) process.kill(process.pid, 'SIGKILL');
+    };
+    syncBuiltinESMExports();`);
+  assert.equal(await f.start('once').exit, 'SIGKILL');
+  f.put('host.mjs', preload);
+  const [interrupted] = f.runs();
+  const file = join(f.cfg.stateDir, 'workers/resume', interrupted.runId + '.json');
+  const original = read(file);
+  f.put('fake', deliveryExecutor);
+  await f.start('once').success();
+  const [r, neighbor] = f.runs();
+  assert.equal(read(file), original);
+  assert.equal(r.result, 'interrupted');
+  assert.equal(r.checkpoint.target, read(f.path('target')).trim());
+  assert.equal(f.state().plans[r.planId].status, 'halted');
+  assert.equal(neighbor.project, 'b');
+  assert.equal(neighbor.pushStatus, 'sent');
+  assert.equal(git(f.a, 'rev-parse', 'main'), f.base);
+});
+
+test('private draft cannot be used as a parent of the completed result', async t => {
+  const f = draftCommit(t, 'committed');
+  await f.start('once').success();
+  const r = privateDraft(f);
+  f.put('fake', completeDraft.replace('sed -i', 'git update-ref --no-deref HEAD "$(cat "$d/target")"\nsed -i'));
+  await f.start('once').success();
+  assert.ok(f.state().blocks[r.planId]);
+  assert.equal(git(f.a, 'rev-parse', 'main'), f.base);
+  assert.equal(git(f.root, 'rev-parse', 'HEAD'), f.base);
+});
