@@ -232,3 +232,55 @@ test('Длинный ответ с заголовком сохраняет пе�
   assert.deepEqual(await layout(), reading);
   assert.equal(await input(page).inputValue(), 'Проверь также дверь');
 });
+
+for (const distance of [240, 48]) test('Ответ истории после отправки не сбрасывает начатую прокрутку' +
+  (distance === 48 ? ' на 48 пикселей' : ''), async t => {
+  const w = await workspace(t, 'gate');
+  w.seed();
+  const page = await w.tab(w.scope, { mobile: true });
+  const scroll = page.locator('#chat-scroll');
+  const pending = Promise.withResolvers();
+  await page.route('**/api/chat', r => r.fulfill({ status: 202, json: { ...w.scope, runId: 'sending' } }));
+  await page.route('**/api/history?*', async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.entries.push({ role: 'user', text: 'Проверь детали', id: 'sending' });
+    await pending.promise;
+    await route.fulfill({ json: data });
+  });
+  await input(page).fill('Проверь детали');
+  const read = page.waitForRequest('**/api/history?*');
+  await button(page, 'Отправить').tap();
+  await read;
+  const reading = await scroll.evaluate((el, pixels) => el.scrollTop -= pixels, distance);
+  await page.locator('#chat-scroll:not(.follow-end)').waitFor();
+  pending.resolve();
+  await page.locator('#message-sending').waitFor();
+  assert.ok(reading > 0);
+  assert.equal(await scroll.evaluate(el => el.scrollTop), reading);
+});
+
+test('Фоновое обновление не перечитывает только что открытый план чата', async t => {
+  const w = await example(t);
+  const page = await w.tab(w.scope);
+  await page.addInitScript(() => {
+    const interval = window.setInterval;
+    window.setInterval = (fn, delay, ...args) => {
+      if (delay === 15000) window.tick = fn;
+      return interval(fn, delay, ...args);
+    };
+  });
+  const calls = [];
+  page.on('request', r => calls.push(new URL(r.url()).pathname));
+  await page.reload();
+  await page.locator('#chat-plan-body li').first().waitFor({ state: 'attached' });
+  calls.length = 0;
+  const refreshed = page.waitForResponse(r => hasPath(r, 'chats'));
+  await page.evaluate(() => window.tick());
+  await refreshed;
+  assert.ok(calls.includes('/pult/api/now'));
+  assert.deepEqual(calls.filter(p => p === '/pult/api/projects' || p === '/pult/api/control'), []);
+  const resumed = page.waitForResponse(r => hasPath(r, 'control'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  assert.equal((await resumed).status(), 200);
+});

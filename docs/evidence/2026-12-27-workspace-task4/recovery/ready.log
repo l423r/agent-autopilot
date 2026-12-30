@@ -1,0 +1,45 @@
+Wed Dec 30 12:56:12 UTC 2026
+dfb3fde2685263e41acf0dc92dbee53a1d29945a
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+Linux x64 isolated mount PID IPC network, private tmpfs, HOME and browser, source, no build. TZ=UTC AUTOPILOT_TEST_KIND=targeted W27=off WORKSPACE_MATRIX=off
+xvfb-run -a bash -ec xdotool\ version\;\ xsetroot\ -solid\ navy\;\ xprop\ -root\;\ ip\ route\;\ df\ -h\ /var/tmp\;\ python3\ -c\ \"import\ tkinter\"\;\ node\ --input-type=module\ -e\ \"import\ \{chromium\}\ from\ \\\"playwright-core\\\"\;\ const\ b=await\ chromium.launch\(\{executablePath:\\\"/usr/bin/chromium\\\"\}\)\;\ console.log\(await\ \(await\ b.newPage\(\)\).evaluate\(\(\)=\>navigator.onLine\)\)\;\ await\ b.close\(\)\"
+ M test/opendesign-all-e2e.test.mjs
+ M test/overview-live.test.mjs
+ M test/workspace-api.test.mjs
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+2a285955e8c5bc601a5ff7b2b7d48e9777d84e358e6930cf9d94e8b857c72ff4  test/opendesign-all-e2e.test.mjs
+391f15d48d87db0dbc76e2865411e32e843219d3419771656575ba58e9f9eabb  web/index.html
+3f6f635a33b3304b91036459959827f46bba5edb83ac1ce86bccf96b7184e5f6  test/report-pdf.test.mjs
+4b5f2b546bd90d2092f54616939a565ae04901bcc306f87baf9963819ccb986f  web/server.mjs
+56ff48195c0499ee3002aa852d42fea8fb785d544df17331de3f5a91f27bc6cd  test/overview-live.test.mjs
+58b33cad1aa63f57b857a901d3ab480fc7ce516218ea1c07307e2f4dfa9cf630  test/workspace-api.test.mjs
+6e83d87721ca8ac57dec4b1629b3cdec728f0baf7233088610e96ee1731a1106  web/desktop-view.css
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+xdotool version 3.20160805.1
+_XKB_RULES_NAMES(STRING) = "evdev", "pc105", "us", "", ""
+192.0.2.0/24 dev localtest proto kernel scope link src 192.0.2.1
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs            12G  4.0K   12G   1% /var/tmp
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'tkinter'
+Error in sys.excepthook:
+Traceback (most recent call last):
+  File "/usr/lib/python3/dist-packages/apport_python_hook.py", line 228, in partial_apport_excepthook
+    return apport_excepthook(binary, exc_type, exc_obj, exc_tb)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3/dist-packages/apport_python_hook.py", line 114, in apport_excepthook
+    report["ExecutableTimestamp"] = str(int(os.stat(binary).st_mtime))
+                                            ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/-c'
+
+Original exception was:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'tkinter'
+children: none
+/var/tmp profiles 0 remaining []
+/tmp profiles 0 remaining ['.X11-unix']
+Wed Dec 30 12:56:12 UTC 2026
+exit=1

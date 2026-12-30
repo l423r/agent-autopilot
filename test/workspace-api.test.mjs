@@ -345,3 +345,17 @@ test('Шесть отчётов используют один снимок па�
     assert.deepEqual(read(), expected);
   } finally { mock.mock.restore(); syncBuiltinESMExports(); }
 });
+
+test('Приёмка Пульта различает холодное содержимое, отклик и прогретый переход', async () => {
+  const { budget } = await import('../scripts/workspace-perf.mjs');
+  assert.equal(typeof budget, 'function');
+  assert.equal(budget('cold', 'phone', 'chat'), 3000);
+  assert.equal(budget('cold', 'pc', 'settings'), 2000);
+  assert.equal(budget('cold', 'phone', 'shortTopic'), 600);
+  for (const profile of ['pc', 'phone']) {
+    assert.equal(budget('warm', profile, 'projectFrame'), 100);
+    assert.equal(budget('warm', profile, 'input'), 100);
+    assert.equal(budget('warm', profile, 'settings'), profile === 'pc' ? 300 : 600);
+    assert.equal(budget('warm', profile, 'model'), Infinity);
+  }
+});

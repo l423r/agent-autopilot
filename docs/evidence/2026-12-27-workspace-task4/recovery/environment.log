@@ -1,0 +1,84 @@
+Wed Dec 30 12:57:14 UTC 2026
+dfb3fde2685263e41acf0dc92dbee53a1d29945a
+ docs/plans/2026-12-27-workspace.md          | 11 ++++++++---
+ docs/plans/2026-12-29-guide-pdf-transfer.md |  7 +++++--
+ 2 files changed, 13 insertions(+), 5 deletions(-)
+git diff --binary 2e2db91 0221366 | git apply --check && git diff --binary 2e2db91 0221366 | git apply (exit 0)
+5b857ebdd6c036532fc6ff59d4b434c5783b97d670a67bd38e9a5f6dddd500e8  -
+205 files match 0221366
+ab9f058d0bfdacb5b3ae6d19c7436e0696e4df762c7b5c65d2334b591ff7c1f4  scripts/workspace-acceptance.mjs
+5bc3b1bada91e08194ce46dfdca8641008c1caabc455b1568c3c5593debc45c0  scripts/workspace-perf.mjs
+2a285955e8c5bc601a5ff7b2b7d48e9777d84e358e6930cf9d94e8b857c72ff4  test/opendesign-all-e2e.test.mjs
+56ff48195c0499ee3002aa852d42fea8fb785d544df17331de3f5a91f27bc6cd  test/overview-live.test.mjs
+51f6a8ba72f202f51a14a519f0b3eedf7992ca8ecfd0802316a31dba2c0d45bd  test/trio-chat.test.mjs
+58b33cad1aa63f57b857a901d3ab480fc7ce516218ea1c07307e2f4dfa9cf630  test/workspace-api.test.mjs
+897007b4df1ae8370d56fbf917a029ea0fabdb9283c4149402b29c8903fe4602  test/workspace-navigation.test.mjs
+efe65290e46a845dc0f3e40a285cebac372104772ee2f0cf894b60f4c8c50b0a  test/workspace-perf.test.mjs
+e93e2a25a81f773e03277933a982ec206ea399984a9b46fe07fcec068c1b4023  web/desktop-view.css
+e513f8c63b7b5302d2ea5330bc2cc140df0bde8cd6443db2ba99b859fba6ff07  web/index.html
+3506c2824a74255439813f824a1629387452d52c6efd6d7916b8b54e458175e8  /var/tmp/autopilot/d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67-Task_4/debs/libxdo3_3.20160805.1-5build1_amd64.deb
+bc029b3f329fa95ee46f8b8b826d703971ab74c1c688f8bc74d222db257f9f20  /var/tmp/autopilot/d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67-Task_4/debs/libxxf86dga1_1.1.5-1build1_amd64.deb
+ffcc681f98ad4bd1857456f09c5464b5bdcb95a1162582899b2d93abaf361c74  /var/tmp/autopilot/d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67-Task_4/debs/x11-utils_7.7+6build2_amd64.deb
+ed933dc434b230239073640278f6eada663e6321e831f1f487743f8bf0558356  /var/tmp/autopilot/d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67-Task_4/debs/x11-xserver-utils_7.7+10build2_amd64.deb
+58a202c74bce31ca2d72d4d514942a5ab6191932696adc5d21d909c9216b13cb  /var/tmp/autopilot/d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67-Task_4/debs/xdotool_3.20160805.1-5build1_amd64.deb
+X11: private /usr overlay, verified package hashes. DESKTOP_SCREENSHOTS=W27 REPORT_PDF_SCREENSHOT=W27/pdf360.png for required.
+set -eu
+name=$1; shift
+export TZ=UTC AUTOPILOT_TEST_KIND=targeted
+if [[ $1 == test ]]; then
+ shift
+ set -- node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/$name.tap-progress" "$@"
+fi
+case $name in
+ red|fixes|required*|accept*|matrix*)
+ export W27="$PWD/$D/$name"
+ mkdir -p "$W27"
+ if [[ $name == required* ]]; then export DESKTOP_SCREENSHOTS="$W27" REPORT_PDF_SCREENSHOT="$W27/pdf360.png"; fi;;
+esac
+out=$D/$name.log
+{
+ date -u; git rev-parse HEAD; node -v; chromium --version
+ echo "Linux x64 isolated mount PID IPC network, private tmpfs, HOME and browser, source, no build. TZ=UTC AUTOPILOT_TEST_KIND=targeted W27=${W27:-off} WORKSPACE_MATRIX=${WORKSPACE_MATRIX:-off}"
+ printf '%q ' "$@"; echo
+ git status --short web scripts test lib
+ sha256sum web/{index.html,server.mjs,desktop-view.css} test/{opendesign-all-e2e,overview-live,report-pdf}.test.mjs scripts/workspace*.mjs package-lock.json $(git diff HEAD --name-only -- web lib test scripts) $(printf '%s\n' "$@" | grep '^test/') $(git ls-files -o --exclude-standard -- scripts test) | sort -u
+ set +e
+ unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w4/ns "$@"
+ rc=$?
+ date -u; echo "exit=$rc"
+} > "$out" 2>&1
+sed -i 's/[[:blank:]]*$//' "$out"
+grep -E '^not ok|^# (tests|pass|fail|skipped|cancelled|todo)|exit=|^children:|profiles ' "$out"
+exit "$rc"
+set -eu
+mount --make-rprivate /
+exec 7<"$PWD" 8<"$TMPDIR"
+mount -t overlay overlay -o ro,lowerdir="$TMPDIR/x11/usr:/usr" /usr
+for t in /var/tmp /tmp; do mount -t tmpfs -o size=12G,mode=1777 tmpfs "$t"; done
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/7 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/8 "$TMPDIR"
+exec 7<&- 8<&-
+cd "$PWD"
+ip link set lo up
+ip link add localtest type dummy
+ip addr add 192.0.2.1/24 dev localtest
+ip link set localtest up
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 TMPDIR=/var/tmp GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file
+exec python3 logs/w4/children.py "$@"
+import os,sys,time,glob
+child=os.fork()
+if not child:
+    os.setsid()
+    os.execvp(sys.argv[1],sys.argv[1:])
+while True:
+    pid,status=os.wait()
+    if pid==child: break
+for i in range(150):
+    try:
+        if not os.waitpid(-1,os.WNOHANG)[0]: time.sleep(.02)
+    except ChildProcessError: break
+print("children:",open('/proc/1/task/1/children').read().strip() or "none")
+for base in ['/var/tmp','/tmp']:
+    print(base, 'profiles',len(glob.glob(base+'/playwright*')), 'remaining',sorted(n for n in os.listdir(base) if n!='autopilot'))
+sys.exit(os.waitstatus_to_exitcode(status))

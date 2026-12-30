@@ -40,7 +40,19 @@ export async function workspace(root) {
     return { projectId: projects[i % projects.length].projectId, chatId, title: 'Тема ' + i };
   });
   writeFileSync(registry, JSON.stringify([...JSON.parse(readFileSync(registry)), ...topics]));
-  return { cfg, topics };
+  // Both clients append replies. Restore only the two fixture histories
+  // between independent series, after the previous server has exited.
+  const seeds = [8, 16].map(index => {
+    const file = join(chats, topics[index].chatId, 'history.jsonl');
+    return { file, original: readFileSync(file) };
+  });
+  function resetHistories() {
+    for (const { file, original } of seeds) {
+      writeFileSync(file, original);
+      assert.deepEqual(readFileSync(file), original);
+    }
+  }
+  return { cfg, topics, resetHistories };
 }
 
 // Separate instrumented process. Nested stages overlap and are never used
@@ -137,8 +149,8 @@ async function serve(cfg, instrument) {
   });
 }
 
-async function session(cfg, instrument, run) {
-  const child = fork(process.argv[1], ['serve', JSON.stringify(cfg), instrument ? 'profile' : '']);
+export async function session(cfg, instrument, run) {
+  const child = fork(new URL(import.meta.url), ['serve', JSON.stringify(cfg), instrument ? 'profile' : '']);
   const exited = once(child, 'exit');
   const receive = () => new Promise((resolve, reject) => {
     const failed = () => reject(Error('Panel exited'));
@@ -211,14 +223,12 @@ async function apiRound(origin, metrics, topic, count, phase, index) {
 }
 
 async function benchmark(mode) {
-  assert.ok(['baseline', 'api', 'final', 'smoke'].includes(mode));
+  assert.ok(['baseline', 'api', 'final', 'smoke', 'stability'].includes(mode));
   const smoke = mode === 'smoke';
   const root = mkdtempSync(join(tmpdir(), 'ws-'));
   let browser;
   try {
-    const { cfg, topics } = await workspace(root);
-    const file = join(cfg.stateDir, 'web/chats', topics[8].chatId, 'history.jsonl');
-    const original = readFileSync(file);
+    const { cfg, topics, resetHistories } = await workspace(root);
     log({ mode, node: process.version, projects: 8, plans: 58, topics: 200, messages: [2000, '199x40'],
       decisions: 3, reports: 46, runs: 369, units: 'ms, bytes', api: '[wall,body]', profile: '[calls,inclusive ms]' });
     await session(cfg, true, (origin, metrics) => apiRound(origin, metrics, topics[0], 1, 'profile', 0));
@@ -226,8 +236,11 @@ async function benchmark(mode) {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN ?? '/usr/bin/chromium',
       args: ['--disable-background-networking', '--no-sandbox'] });
     log({ chromium: browser.version(), desktop: '1440x900', mobile: '390x844, RTT 80ms, 10 Mbit/s, CPU x4' });
+    if (mode === 'stability') {
+      return await session(cfg, false, async origin => assert.deepEqual(await stability(browser, origin, topics), []));
+    }
     for (const count of smoke ? [2] : [1, 2]) {
-      writeFileSync(file, original);
+      resetHistories();
       const cold = smoke ? 1 : 5, warm = smoke ? 2 : 30;
       for (let i = 0; i < cold; i++) await session(cfg, false, async (origin, metrics) => {
         await apiRound(origin, metrics, topics[0], count, 'cold', i);
@@ -237,7 +250,12 @@ async function benchmark(mode) {
         }
       });
     }
-    summarize(mode);
+    let extra = [];
+    if (mode === 'final') {
+      resetHistories();
+      await session(cfg, false, async origin => { extra = await stability(browser, origin, topics); });
+    }
+    summarize(mode, extra);
   } finally {
     await browser?.close();
     rmSync(root, { recursive: true, force: true });
@@ -249,8 +267,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   else await benchmark(process.argv[2]);
 }
 
-async function client(browser, mobile) {
-  const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+export async function client(browser, mobile, viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }) {
+  const page = await browser.newPage({ viewport,
     isMobile: mobile, hasTouch: mobile, timezoneId: 'UTC' });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -268,17 +286,25 @@ async function client(browser, mobile) {
     }).observe({ type: 'longtask', buffered: true });
     window.painted = () => new Promise(resolve => requestAnimationFrame(() =>
       requestAnimationFrame(() => resolve(performance.now()))));
-    for (const name of ['click', 'input']) addEventListener(name, () => {
+    for (const name of ['click', 'input']) addEventListener(name, event => {
+      // Opening the current task calls click() again after the network wait.
+      if (!event.isTrusted) return;
       window.actionAt = performance.now();
       window.feedback = painted();
     }, true);
+    window.subscriptions = new Set();
     const original = window.EventSource;
     window.EventSource = class extends original {
       constructor(...args) {
         super(...args);
+        subscriptions.add(this);
         this.addEventListener('done', e => {
           window.stream = { at: performance.now(), text: JSON.parse(e.data).text };
         });
+      }
+      close() {
+        subscriptions.delete(this);
+        super.close();
       }
     };
   });
@@ -320,6 +346,7 @@ async function action(c, name, selector, text, trigger, cold = false) {
     !r.url().includes('view=cpu') && r.status() === 200);
   if (!cold) await page.evaluate(sel => {
     window.previousChild = document.querySelector(sel)?.firstChild ?? null;
+    window.actionAt = NaN;
   }, selector);
   try {
     await trigger();
@@ -328,11 +355,13 @@ async function action(c, name, selector, text, trigger, cold = false) {
       await page.evaluate(() => { window.previousChild = null; });
     }
     await visible(page, selector, text);
+    if (name === 'settings') assert.equal(await page.locator('#settings-policy select[name=count]').inputValue(), '2');
     const [paint, feedback] = await page.evaluate(async cold => {
       const end = await painted();
       return cold ? [end, performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? end]
         : [end - actionAt, (await feedback) - actionAt];
     }, cold);
+    assert.ok(Number.isFinite(paint) && Number.isFinite(feedback), 'Missing action: ' + name);
     times[name] = round(paint);
     times[name + 'Frame'] = round(feedback);
   } catch (error) {
@@ -381,9 +410,16 @@ async function send(c, text) {
     field.value = 'Черновик';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     const input = (await painted()) - start;
+    const scroll = document.querySelector('#chat-scroll');
+    const before = scroll.scrollTop;
+    const startScroll = performance.now();
+    scroll.scrollTop += before > 50 ? -48 : 48;
+    const scrollMs = (await painted()) - startScroll;
+    const moved = Math.abs(scroll.scrollTop - before);
+    scroll.scrollTop = before;
     const view = await (await pending).json();
     if (!view.completed?.items.length || field.value !== 'Черновик') throw Error('Lost input or overview');
-    return input;
+    return { input: Math.round(input), scroll: Math.round(scrollMs), moved };
   });
   await page.waitForFunction(text => window.stream?.text.includes(text) &&
     document.querySelector('#msgs').innerText.includes('Ответ ' + text), text);
@@ -396,7 +432,9 @@ async function send(c, text) {
   // Verify the exact last reply after navigating back to a growing topic.
   if (c.shortPage) c.lastReply = 'Ответ ' + text;
   const [start, end] = result.reply.split(' ').slice(-2).map(Number);
-  Object.assign(times, { input: round(await heavy), accepted: round(timing.startTime + timing.responseEnd - result.start),
+  const { input, scroll, moved } = await heavy;
+  assert.ok(moved > 0, 'No scroll during stream');
+  Object.assign(times, { input, scroll, accepted: round(timing.startTime + timing.responseEnd - result.start),
     model: 250, modelTimerLag: end - start - 250, delivery: round(result.stream - end), streamPaint: round(result.paint - result.stream),
     answer: round(result.paint - result.start) });
 }
@@ -406,7 +444,7 @@ async function browserSeries({ browser, origin, metrics, count, topics, cold, wa
   const tabs = [
     ['overview', '.overview-card-work', 'Проект 1'],
     ['worker-history', '.history-track-title', 'Исполнитель', '#worker-history-entry'],
-    ['plan', '#projects', 'Проект 1'],
+    ['plan', mode === 'baseline' ? '#projects' : '#worker-plan .plan-summary', 'Проект 1'],
     ['status', '#workers-active', 'Проект 1'],
     ['reports', '#report-count', '6 из 6'],
     ['limits', '#limits', '89%', '#limits-btn'],
@@ -485,13 +523,106 @@ async function browserSeries({ browser, origin, metrics, count, topics, cold, wa
   await together(async c => { await trace(c, [count, 'warm']); await c.page.close(); });
 }
 
-function summarize(mode) {
-  const failures = [];
+export function budget(phase, profile, name) {
+  const interaction = ['search', 'shortTopic', 'topic', 'project'].includes(name.replace(/Frame$/, ''));
+  const entry = phase === 'cold' && !interaction;
+  if (name === 'input' || name === 'scroll' || !entry && name.endsWith('Frame')) return 100;
+  if (interaction || ['overview', 'worker-history', 'plan', 'status', 'reports', 'limits', 'settings', 'chat'].includes(name))
+    return entry ? (profile === 'pc' ? 2000 : 3000) : (profile === 'pc' ? 300 : 600);
+  // Model time, server acknowledgement and delivery are separate diagnostics.
+  return Infinity;
+}
+
+// Keep the additional repetitions outside the baseline waterfall and its
+// minute-long observation windows. Each page starts in an independent profile.
+async function stability(browser, origin, topics) {
+  const limits = [];
+  function summary(label, values, target) {
+    const sorted = values.toSorted((a, b) => a - b);
+    const n = values.length;
+    const p95 = sorted[Math.ceil(n * .95) - 1];
+    log({ label, n, p50: sorted[Math.ceil(n / 2) - 1], p95, max: sorted.at(-1), target });
+    if (p95 > target) limits.push(label);
+  }
+  for (const [width, height] of [[1912, 924], [1440, 900], [1120, 900], [768, 1024], [390, 844], [360, 800]]) {
+    const mobile = width <= 768;
+    const c = await client(browser, mobile, { width, height });
+    const { page, requests } = c;
+    c.times = {};
+    await page.goto(origin + '/?' + address(topics[8]));
+    await visible(page, '#msgs', 'задаче 8, сообщение 39');
+    assert.equal(await page.locator('#msgs .msg').count(), 40);
+    await page.locator('#chat-plan-body li').first().waitFor({ state: 'attached' });
+    const settings = [], feedback = [];
+    for (let i = 0; i < 10; i++) {
+      await page.locator('#menu-btn:visible,#overview-settings:visible').first().click();
+      const start = requests.length;
+      await action(c, 'settings', '#settings-policy form', 'Исполнители', () => page.locator('#menu-settings').click());
+      assert.equal(requests.slice(start).filter(([, path]) => path === '/api/workers').length, 1);
+      settings.push(c.times.settings);
+      feedback.push(c.times.settingsFrame);
+      await page.locator('[data-tab=chat]').click();
+      await page.locator('#message-m39').waitFor();
+    }
+    log({ width, settings, feedback });
+    summary(width + '/settings', settings, mobile ? 600 : 300);
+    summary(width + '/settingsFrame', feedback, 100);
+    if (width === 1440 || width === 390) {
+      const samples = [];
+      for (let index = 0; index < 50; index++) {
+        const projectId = topics[index % 2 ? 0 : 1].projectId;
+        await showTopics(page);
+        const start = requests.length;
+        await action(c, 'project', '#msgs', 'сообщение 39', () =>
+          page.locator('#chat-projects [data-project="' + projectId + '"]').click());
+        const params = new URL(page.url()).searchParams;
+        assert.equal(params.get('projectId'), projectId);
+        const number = topics.findIndex(t => t.projectId === projectId && t.chatId === params.get('chatId'));
+        assert.ok(number > 0);
+        await page.locator('#message-m39').getByText('задаче ' + number + ', сообщение 39').waitFor();
+        await page.locator('#chat-plan-body li').first().waitFor({ state: 'attached' });
+        await page.waitForFunction(() => subscriptions.size === 1 && [...subscriptions][0].readyState === 1);
+        const calls = requests.slice(start).map(([, path]) => path);
+        const stats = await page.evaluate(() => ({
+          subscriptions: subscriptions.size, dom: document.querySelectorAll('*').length,
+          messages: document.querySelectorAll('#msgs .msg').length,
+        }));
+        log({ width, index, calls, ...stats, project: c.times.project, frame: c.times.projectFrame });
+        for (const endpoint of ['/api/history', '/api/events']) assert.equal(calls.filter(p => p === endpoint).length, 1);
+        assert.equal(stats.messages, 40);
+        samples.push({ ...stats, calls: calls.length, ...c.times });
+      }
+      for (const field of ['dom', 'calls']) {
+        const peak = rows => Math.max(...rows.map(s => s[field]));
+        // Compare both alternating projects. A 15-second poll can coincide with a switch.
+        assert.ok(peak(samples.slice(-10)) <= peak(samples.slice(0, 10)) + (field === 'calls' ? 3 : 2), field);
+      }
+      summary(width + '/project', samples.map(s => s.project), mobile ? 600 : 300);
+      summary(width + '/projectFrame', samples.map(s => s.projectFrame), 100);
+    }
+    await trace(c, [width, 'stability']);
+    await page.close();
+  }
+  return limits;
+}
+
+function summarize(mode, failures) {
+  const reference = new Map();
+  if (mode === 'final') {
+    const baseline = readFileSync(new URL('../docs/evidence/2026-12-27-workspace-task1/baseline-final.log', import.meta.url), 'utf8');
+    for (const line of baseline.split('\n').filter(line => line.startsWith('{"key":'))) {
+      const row = JSON.parse(line);
+      reference.set(row.key, row);
+    }
+  }
   for (const [key, values] of series) {
     const [count, phase, target, name] = key.split('/');
     const sorted = values.toSorted((a, b) => a - b);
     const n = sorted.length, p95 = sorted[Math.ceil(n * .95) - 1], max = sorted.at(-1);
-    log({ key, n, p50: sorted[Math.ceil(n / 2) - 1], p95, max });
+    const before = reference.get(key);
+    log({ key, n, p50: sorted[Math.ceil(n / 2) - 1], p95, max,
+      ...(before && { before: [before.p50, before.p95, before.max] }) });
+    if (before) assert.equal(n, before.n);
     if (mode === 'smoke') continue;
     assert.equal(n, (phase === 'cold' ? 5 : 30) * (target === 'api' ? +count : 1));
     if (mode === 'baseline') continue;
@@ -501,7 +632,8 @@ function summarize(mode) {
         if (phase === 'cold' ? max >= 3000 : p95 > Math.min(1000, (count === '1' ? 1443.81 : 2946.73) / 2))
           failures.push(key);
       } else if (phase === 'warm' && p95 > 200) failures.push(key);
-    }
+    } else if (mode === 'final' && p95 > budget(phase, target, name)) failures.push(key);
   }
+  for (const key of reference.keys()) assert.ok(series.has(key), 'Missing baseline series ' + key);
   assert.deepEqual(failures, []);
 }

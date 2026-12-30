@@ -40,9 +40,17 @@ test('Проекты рядом с темами, последний чат, то
   await ready(page);
   await input(page).fill('Сверить цвет');
   await page.locator('#chat-scroll').evaluate(n => { n.scrollTop = 201; });
+  await page.locator('#topic-list').evaluate(list => {
+    window.topicPaints = 0;
+    new MutationObserver(records => {
+      for (const record of records)
+        for (const node of record.addedNodes) if (node.tagName === 'UL') window.topicPaints++;
+    }).observe(list, { childList: true });
+  });
   await project(page, 'Мастерская').click();
   await address(page, w.other);
   await ready(page);
+  assert.equal(await page.evaluate(() => window.topicPaints), 1, 'Один список недавних тем за переход');
   assert.equal(await input(page).inputValue(), '');
   await input(page).fill('Проверь дверь');
   await page.reload();

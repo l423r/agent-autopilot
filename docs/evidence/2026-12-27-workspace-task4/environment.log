@@ -1,0 +1,67 @@
+Task 4. Local worktree only, Node from sources, no build, no connection to live services.
+Private PID, IPC, mounts and network, no outgoing route. No external model.
+Initial before.log used only lo. From red.log onwards dummy interface for navigator.onLine.
+From header-voice.log onward tmpfs size limit 12G matching Task 3 (initially 2G).
+WORKSPACE_MATRIX=1 for matrix.log and header-voice.log, enabled in the mandatory script for the map.
+Tue Dec 29 22:41:53 UTC 2026
+5d525be8dbe2160634533b2b3f3a66af820d9206
+Linux x86_64
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+2.6.2
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+775bee403ca961f0704d5b6b115c309a520e22b5e8dbfcd820c5a3b30a275e47  docs/evidence/2026-12-27-workspace-task1/baseline-final.log
+c3ed23ddc43abad4b71ea0d7774dd2666f20f9bc8de7f5c45cebad7fa1c53cd6  docs/design/workspace27/chat.html
+cbb90f6dc4c6713868e8cf86340f21125f7c7d5b3df0859096795cdbbd2e3d3c  docs/design/workspace27/sections.html
+7210fa315cabcf88bfea1f9bf352cae7e7760247fc1bd77e00c3c75c16d0f278  docs/design/workspace27/tools.html
+logs/w4/run
+set -eu
+name="$1"; shift
+export AUTOPILOT_TEST_KIND=targeted TZ=UTC
+dest=docs/evidence/2026-12-27-workspace-task4/$name.log
+if [[ $1 == test ]]; then
+ shift
+ set -- node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination="$TMPDIR/$name.progress" "$@"
+fi
+{
+date -u; git rev-parse HEAD; node -v; chromium --version
+echo "Linux x64 isolated loopback HOME TMPDIR=private-var-tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted source, no build. W27=${W27:-off}"
+printf '%q ' "$@"; echo
+git status --porcelain -- web scripts test lib
+sha256sum web/{index.html,server.mjs,desktop-view.css} test/{opendesign-all-e2e,overview-live,report-pdf}.test.mjs scripts/workspace*.mjs $(git diff HEAD --name-only -- web lib test scripts) $(printf '%s\n' "$@" | grep '^test/') | sort -u
+set +e
+unshare --mount --pid --fork --mount-proc --ipc --net --kill-child bash logs/w4/stand "$@"
+code=$?
+date -u
+echo "exit=$code"
+} > "$dest" 2>&1
+sed -i 's/[[:blank:]]*$//' "$dest"
+grep -aE '^not ok|^# (tests|pass|fail|skipped|cancelled|todo)|exit=' "$dest"
+exit $code
+logs/w4/stand
+set -eu
+exec 8<"$PWD" 9<"$TMPDIR"
+mount --make-rprivate /
+mount -t tmpfs -o size=12G,mode=1777 tmpfs /var/tmp
+mkdir -p "$PWD" "$TMPDIR"
+mount --no-canonicalize --bind /proc/self/fd/8 "$PWD"
+mount --no-canonicalize --bind /proc/self/fd/9 "$TMPDIR"
+exec 8<&- 9<&-
+cd "$PWD"
+mount -t tmpfs -o size=512M,mode=1777 tmpfs /tmp
+ip link set lo up
+ip link add stand type dummy
+ip addr add 192.0.2.1/24 dev stand
+ip link set stand up
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=file TMPDIR=/var/tmp
+exec python3 logs/w4/reap.py "$@"
+logs/w4/reap.py
+import os,sys
+pid=os.fork()
+if pid==0:
+    os.setsid()
+    os.execvp(sys.argv[1],sys.argv[1:])
+while True:
+    end,code=os.wait()
+    if pid==end:
+        sys.exit(os.waitstatus_to_exitcode(code))

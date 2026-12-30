@@ -370,7 +370,7 @@
   #report-pdf .pdf-actions .btn { padding-inline: 10px; font-size: 15px; }
   #report-pdf .pdf-sheet { overflow-x: auto; margin: 10px 0; }
   #report-pdf .pdf-page { display: block; width: 100%; border: 0; padding: 0; cursor: zoom-in; }
-  #report-pdf .pdf-page[aria-pressed=true] { width: max(100%, 1018px); cursor: zoom-out; }
+  #report-pdf .pdf-page[aria-pressed=true] { width: max(100%, 1018px); max-width: none; cursor: zoom-out; }
   #report-pdf .pdf-page img { display: block; width: 100%; }
   #report-pdf a.btn { color: #fff; display: inline-flex; align-items: center; text-decoration: none; }
   #report-import button { margin-top: 8px; }
@@ -1355,7 +1355,7 @@
     body:has(#tab-chat.active) main { grid-row: 2 / 4; background: var(--bg); }
     body:has(#tab-chat.active) #shell-header { pointer-events: none; }
     body:has(#tab-chat.active) #pill {
-      position: absolute; z-index: 1; top: 23px; right: 124px; max-width: min(27vw, calc(100vw - 1060px));
+      position: absolute; z-index: 1; top: 23px; right: 124px; max-width: min(27vw, calc(100vw - 970px));
       font-size: 13px; pointer-events: auto;
     }
     body:has([data-tab=desktop]) #pill { max-width: max(0px, min(22vw, calc(100vw - 1210px))); overflow: hidden; }
@@ -1576,10 +1576,10 @@
     }
     body:has(#tab-chat.active:not(.view-project)) .shell-status:has(#dot.idle) { display: none; }
     body:has(#tab-chat.active:not(.view-project)) .shell-status {
-      position: absolute; left: 94px; right: 138px; top: calc(env(safe-area-inset-top) + 35px);
-      align-items: center; pointer-events: none; z-index: 1;
+      position: absolute; left: 56px; right: 226px; top: calc(env(safe-area-inset-top) + 43px);
+      align-items: flex-start; font-size: 11px; pointer-events: none; z-index: 1;
     }
-    body.shell-one-row:has(#tab-chat.active:not(.view-project)) .shell-status { top: calc(env(safe-area-inset-top) + 28px); }
+    body.shell-one-row:has(#tab-chat.active:not(.view-project)) .shell-status { top: calc(env(safe-area-inset-top) + 36px); }
     #pill { max-width: 100%; }
     #pill .dot { width: 6px; height: 6px; }
     body:has(#dot:not(.idle)) #tab-chat #chat-title { padding-bottom: 17px; font-size: 14px; }
@@ -1598,6 +1598,11 @@
     #plan-preview:not([hidden]) { display: none; }
     #chat-scroll { padding-top: 4px; }
     .chat-day { margin-bottom: -4px; }
+  }
+  @media (max-width: 389px) {
+    body:has(#tab-chat.active:not(.view-project)) .pill-prefix {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
   }
   @media (max-width: 379px) {
     body:has(#dot.idle) #tab-chat #chat-title { flex-direction: column; align-items: center; }
@@ -2975,6 +2980,8 @@ for (const [id, tab] of [['worker-history-entry', 'worker-history'], ['worker-hi
 }
 
 function showTab(name, { fromReport = false, restore = true } = {}) {
+  // Read viewport geometry before changing the layout of the whole shell.
+  if (name === 'chat' || currentTab === 'chat') fitChatViewport(name);
   if (currentTab === 'chat' && name !== 'chat') {
     closePreview();
     preserveFocus();
@@ -2988,6 +2995,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   const leavingHistory = currentTab === 'worker-history' && name !== 'worker-history';
   if (leavingHistory) workerHistory.leave();
   const leavingOverview = currentTab === 'overview' && name !== 'overview';
+  if (leavingOverview) acceptanceReads?.abort();
   currentTab = name;
   setShellMenu(false);
   if ($('overview-filter-dialog').open) $('overview-filter-dialog').close();
@@ -3012,7 +3020,6 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   for (const section of document.querySelectorAll('main section')) section.classList.toggle('active', section.id === `tab-${name}`);
   syncServerMetrics();
   if (name === 'chat') syncTopics();
-  fitChatViewport();
   $('report-plan-return').classList.toggle('hidden', !fromReport);
   if (name === 'worker-history') {
     const back = $('worker-history-back');
@@ -3026,7 +3033,7 @@ function showTab(name, { fromReport = false, restore = true } = {}) {
   if (!overview) {
     // Plan already reads the same overview. Populate the project picker from
     // that in-flight read so opening Settings from a direct plan needs no second GET.
-    if (inlineProjectPicker() || name === 'plan') loadShellProjects();
+    if (name !== 'status' && (inlineProjectPicker() || name === 'plan')) loadShellProjects();
     if (name !== 'status' && (leavingOverview || !nowRequest)) loadNow();
   }
   if (name === 'chat' && restore) showChatMain();
@@ -3415,6 +3422,8 @@ let statusRequest = 0;
 async function loadStatus() {
   const request = ++statusRequest;
   if (currentTab === 'status') {
+    // Retry an incomplete rail on the same in-flight overview as the limits.
+    if (inlineProjectPicker()) loadShellProjects();
     const current = () => request === statusRequest && currentTab === 'status';
     readOverview(AbortSignal.timeout(10000)).then(view => {
       if (current()) statusLimits(view.limits);
@@ -3755,7 +3764,9 @@ function renderWorkers(view) {
   const pill = view.active.length ? `работает · ${view.active.length} из ${view.count}`
     : view.paused ? 'пауза' : view.reasonLabel || 'ожидает';
   $('dot').className = `dot ${view.active.length ? 'working' : view.paused ? 'paused' : view.reason === 'down' ? 'down' : 'idle'}`;
-  $('pill-text').textContent = pill;
+  if (view.active.length) $('pill-text').replaceChildren(el('span', 'pill-prefix', 'работает · '),
+    view.active.length + ' из ' + view.count);
+  else $('pill-text').textContent = pill;
   $('pill').title = pill;
   const signature = JSON.stringify(visible);
   if (signature === workerSignature) {
@@ -3937,7 +3948,6 @@ let streamBubble = null;
 let streamText = '';
 let renderQueued = false;
 
-const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
 const atChatEnd = () => scroller.clientHeight > 0 && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
 // Remember whether the reader was at the end before a width change reflows long messages.
 let followingChatEnd = false;
@@ -4305,7 +4315,7 @@ $('suggest-btn').addEventListener('click', () => {
 function paintStream() {
   renderQueued = false;
   if (!busy) return;
-  const stick = nearBottom();
+  const stick = atChatEnd();
   if (!streamBubble) {
     msgs.querySelector('.empty')?.remove();
     streamBubble = bubble('assistant', '');
@@ -4431,10 +4441,10 @@ function topicFor(scope) {
   return catalog.find(p => p.projectId === scope?.projectId)?.topics.find(t => t.chatId === scope.chatId);
 }
 
-function displayChatTitle() {
+function displayChatTitle(sync = true) {
   const project = catalog.find(p => p.projectId === selected?.projectId);
   workspace.classList.toggle('project-available', Boolean(project && project.projectId !== 'general'));
-  syncTopics();
+  if (sync) syncTopics();
   const title = topicFor(selected)?.title || (selected?.projectId === 'general' ? 'Общий' : 'Переписка');
   $('chat-title').title = title;
   const currentLink = topicFor(selected) && document.body.classList.contains('shell-compact') && overviewRail.matches;
@@ -4629,8 +4639,8 @@ function resetConversation(target) {
   mentionBox.classList.add('hidden');
   renderHistory([]);
   setBusy(false);
-  displayChatTitle();
-  if (target && topicView === 'topics' && !$('topic-search').value.trim()) renderTopics();
+  // chooseTopic synchronizes the drawer after closing it.
+  displayChatTitle(!target);
   $('topic-actions').open = false;
 }
 
@@ -4653,6 +4663,7 @@ async function chooseTopic(scope, { messageId, write = true, replace = false, fo
   preserveFocus();
   resetConversation(target);
   showChatMain(false);
+  if (topicView === 'topics' && !$('topic-search').value.trim()) renderTopics();
   const draft = stateFor(target);
   // Only restore immediately on a same-page return to a known, accessible topic.
   if (draft.loaded && topicFor(target)) restoreComposer(target);
@@ -4992,7 +5003,7 @@ async function loadHistory({ scope = selected, initialize = false, messageId, to
       stateFor(scope).loaded = true;
       restoreComposer(scope);
     }
-    const sticking = nearBottom();
+    const sticking = atChatEnd();
     const previousTop = scroller.scrollTop;
     const previousStreamTop = streamTop();
     const previousRun = runId;
@@ -5419,14 +5430,14 @@ new ResizeObserver(() => {
   autosize();
 }).observe($('chat-main'));
 
-function fitChatViewport() {
+function fitChatViewport(tab) {
   const viewport = window.visualViewport;
   const height = viewport?.scale === 1 ? viewport.height : window.innerHeight;
   document.body.style.setProperty('--chat-height', height + 'px');
   document.body.style.setProperty('--chat-offset', (viewport?.scale === 1 ? viewport.offsetTop : 0) + 'px');
   document.body.classList.toggle('chat-short', height < 600);
   // At high zoom the status and actions still need two rows. Reserve space above the chat keyboard.
-  const keyboard = height < window.innerHeight && $('tab-chat').classList.contains('active');
+  const keyboard = height < window.innerHeight && (typeof tab === 'string' ? tab === 'chat' : $('tab-chat').classList.contains('active'));
   document.body.classList.toggle('shell-one-row', height < 600 && (window.innerWidth >= 640 || keyboard));
 }
 window.visualViewport?.addEventListener('resize', fitChatViewport);
@@ -6086,8 +6097,9 @@ async function sendMessage(mode = displayedChat?.run ? 'discussion' : 'execute')
     if (active) {
       chatNotice('');
       autosize();
+      // Start following now. A reader who scrolls during the GET takes priority.
+      toBottom();
       await loadHistory({ scope: selected });
-      if (showing(scope)) toBottom();
     }
   } catch (error) {
     if (current(scope)) {
@@ -6374,7 +6386,7 @@ function paintChatQueue(scope) {
 }
 
 function paintSteerDraft(keepScroll = false) {
-  const stick = keepScroll && nearBottom();
+  const stick = keepScroll && atChatEnd();
   const top = keepScroll && scroller.scrollTop;
   const previousStreamTop = keepScroll && streamTop();
   $('steer-draft')?.remove();
@@ -9098,12 +9110,11 @@ for (const mode of ['archive', 'trash']) $('topic-' + mode).addEventListener('cl
 });
 
 // Leave space for the conversation and the topic list beside the desktop shell.
-function topicsFit() {
-  return window.innerWidth >= 1174;
-}
+const topicsWidth = matchMedia('(min-width: 1174px)');
+const topicsFit = () => topicsWidth.matches;
 
 function syncTopics() {
-  if (!workspace.clientWidth) return;
+  if (!workspace.classList.contains('active')) return;
   const only = workspace.classList.contains('project-topics-only');
   const fits = topicsFit();
   const compact = document.body.classList.contains('shell-compact');
@@ -9122,7 +9133,8 @@ function syncTopics() {
   workspace.classList.toggle('view-topics', only || overlay);
   $('topics-toggle').setAttribute('aria-expanded', String(inline || overlay || only));
   $('chat-main').inert = $('project-panel').inert = overlay;
-  if (focusInTopics && (overlay || inline) && focus.getClientRects().length) focus.focus({ preventScroll: true });
+  if (focusInTopics && (overlay || inline) && document.activeElement !== focus && focus.getClientRects().length)
+    focus.focus({ preventScroll: true });
   if (focusInTopics && !only && !overlay && (!inline || document.activeElement === $('topic-back')))
     $('topics-toggle').focus({ preventScroll: true });
 }
@@ -9443,6 +9455,7 @@ const taskStrip = $('chat-task');
 const sheetLayout = matchMedia('(max-width: 1119px)');
 let planRead = 0;
 let planStamp;
+let planStarted = -Infinity;
 let readingPlace;
 function firstVisibleMessage() {
   const top = scroller.getBoundingClientRect().top;
@@ -9590,6 +9603,7 @@ async function loadChatPlan(scope, refresh = false) {
     placeholder('Загрузка плана…');
   }
   if (!available) return;
+  planStarted = performance.now();
   try {
     const signal = AbortSignal.any([planController.signal, chatReads.signal, AbortSignal.timeout(10000)]);
     const [projects, catalog] = await Promise.all([
@@ -11136,6 +11150,20 @@ function renderOverviewQueue({ queue, now, resources }) {
   listAnchor.after(list);
 }
 
+let acceptanceReads;
+function refreshAcceptanceLabels(box) {
+  // Keep connections available for navigation. A new page or search
+  // supersedes the whole batch, including cards still waiting to start.
+  acceptanceReads?.abort();
+  acceptanceReads = new AbortController();
+  const { signal } = acceptanceReads;
+  const pending = [...box.querySelectorAll('.acceptance-label')];
+  async function next() {
+    while (!signal.aborted && pending.length) await pending.shift().refresh(signal);
+  }
+  for (let i = 0; i < 2; i++) next();
+}
+
 function renderOverviewResults({ completed, results, generatedAt }) {
   const box = $('overview-results');
   const first = results.items;
@@ -11143,7 +11171,7 @@ function renderOverviewResults({ completed, results, generatedAt }) {
   const items = [...first, ...(completed?.items ?? []).filter(item => !recent.has(item.planId))];
   const stamp = JSON.stringify([overviewProject, results.status, items]);
   if (box.resultStamp === stamp) {
-    for (const label of box.querySelectorAll('.acceptance-label')) label.refresh();
+    refreshAcceptanceLabels(box);
     return;
   }
   box.resultStamp = stamp;
@@ -11178,23 +11206,22 @@ function renderOverviewResults({ completed, results, generatedAt }) {
         card.append(accepted);
         actions.append(resultLink(item, 'primary'));
         accepted.classList.add('acceptance-label');
-        let request = 0;
-        accepted.refresh = async () => {
-          const id = ++request;
+        accepted.refresh = async signal => {
           let label;
           try {
-            const data = await api('api/results?' + new URLSearchParams(resultParams(item)), undefined, AbortSignal.timeout(12000));
+            const data = await api('api/results?' + new URLSearchParams(resultParams(item)), undefined,
+              AbortSignal.any([signal, AbortSignal.timeout(12000)]));
             label = resultAcceptanceLabel(data);
           } catch { label = 'Сведения о приёмке недоступны'; }
-          if (id === request && accepted.textContent !== label) accepted.textContent = label;
+          if (!signal.aborted && accepted.textContent !== label) accepted.textContent = label;
         };
-        accepted.refresh();
       }
       actions.append(item.reportId ? overviewLink('Открыть отчёт', reportHash(item.reportId), 'arrow-right', 'text', true)
         : overviewLink('К плану', overviewPlanHash(item), 'arrow-right', 'text', true));
       card.append(actions);
       rows.append(card);
     }
+    refreshAcceptanceLabels(box);
     if (!matching.length || results.status !== 'ok') rows.append(overviewNotice(results.status,
       items.length ? 'Поиск не нашёл результатов' : 'Завершённых планов пока нет'));
     if (matching.length > pageSize) {
@@ -11973,7 +12000,7 @@ function switchChatProject(projectId, replace = false) {
   if (topic) {
     browseProject = projectId;
     $('topic-project').value = browseProject;
-    renderTopics();
+    if (selected && keyOf(selected) === keyOf(topic) && displayedChat) renderTopics();
     return chooseTopic(topic, { replace });
   }
   const href = tabHash('chat', { project: project.name });
@@ -12183,7 +12210,10 @@ function refreshPanel(resume = false) {
     loadCatalog(true);
     if (resume) resumeChat();
     else refreshChatQueue();
-    if (displayedChat && !taskStrip.hidden && !workspace.matches('.view-project')) loadChatPlan(selected, true);
+    // A project switch already starts its own plan reads. Don't cancel and
+    // restart them on a coincident poll. A foreground resume always rechecks.
+    if (displayedChat && !taskStrip.hidden && !workspace.matches('.view-project') &&
+        (resume || performance.now() - planStarted >= 1000)) loadChatPlan(selected, true);
   }
   if (currentTab === 'reports') refreshReportOverview();
 }

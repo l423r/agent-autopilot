@@ -99,6 +99,14 @@ async function open(t, address = '?' + query({ projectId, chatId })) {
     }));
     return r.fulfill({ json: { latest: history.at(-1), history, cursor: 'sample', reset: true, workers: { busy: 1, total: 1 } } });
   });
+  let actions = 0;
+  if (process.env.WORKSPACE_MATRIX) {
+    await p.exposeFunction('countActivation', () => { actions++; });
+    await p.addInitScript(() => {
+      addEventListener('click', e => { if (e.isTrusted) window.countActivation(); }, true);
+      addEventListener('keydown', e => { if (e.key === 'Escape') window.countActivation(); }, true);
+    });
+  }
   await go(address);
   const cdp = await p.context().newCDPSession(p);
   const clipped = [];
@@ -137,6 +145,7 @@ async function open(t, address = '?' + query({ projectId, chatId })) {
     }
     await p.keyboard.press('Shift');
     const shots = [];
+    const ratios = [];
     for (const [width, height, scale = 1] of sizes) {
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width, height, deviceScaleFactor: scale, mobile: false,
@@ -169,6 +178,20 @@ async function open(t, address = '?' + query({ projectId, chatId })) {
           return { clear, ring, overflow, rect: r.toJSON(), active: document.activeElement.id };
       }, id);
       assert.equal(problem, undefined, id + ' ' + width + ' ' + JSON.stringify(problem));
+      if (process.env.WORKSPACE_MATRIX) ratios.push(await control.evaluate(el => {
+        const rgb = color => color.match(/[\d.]+/g).map(Number);
+        const luminance = channels => channels.slice(0, 3).reduce((sum, channel, i) => {
+          const n = channel / 255;
+          return sum + [.2126, .7152, .0722][i] * (n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+        }, 0);
+        const stack = [];
+        for (let node = el; node; node = node.parentElement) stack.unshift(rgb(getComputedStyle(node).backgroundColor));
+        const blend = (base, top) => base.map((v, i) => v + (top[i] - v) * (top[3] ?? 1));
+        const background = stack.reduce(blend, [255, 255, 255]);
+        const bg = luminance(background);
+        const fg = luminance(blend(background, rgb(getComputedStyle(el).color)));
+        return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05);
+      }));
       const crop = await control.evaluate(el => {
         const node = parseFloat(getComputedStyle(el).outlineWidth) ? el : el.parentElement;
         const style = getComputedStyle(node);
@@ -200,6 +223,11 @@ async function open(t, address = '?' + query({ projectId, chatId })) {
         shots.push(png);
       }
     }
+    if (ratios.length) {
+      console.log('matrix', id, 'activations', actions, 'contrast', Math.min(...ratios).toFixed(2), 'sizes', ratios.length);
+      actions = 0;
+      assert.ok(Math.min(...ratios) >= 4.5, id + ' contrast ' + ratios);
+    }
     if (shots.length) {
       const pair = new PNG({ width: 1846, height: 900 });
       PNG.bitblt(shots[0], pair, 0, 0, 1440, 900, 0, 0);
@@ -222,6 +250,7 @@ async function open(t, address = '?' + query({ projectId, chatId })) {
 // At 200% zoom a 1440×900 display has 720×450 CSS pixels at DPR 2.
 const seen = new Set();
 const sizes = [[360, 800], [768, 1024], [1440, 900], [720, 450, 2], [844, 390], [390, 844]];
+if (process.env.WORKSPACE_MATRIX) sizes.unshift([1912, 924], [1120, 900]);
 
 test('Темы', async t => {
   const { p, one, scene } = await open(t);
@@ -742,7 +771,11 @@ test('Отчёт и PDF', async t => {
   assert.equal(await text.inputValue(), 'Теперь доступен поиск по размеру');
   await enter('pdf', btn('Предпросмотр PDF'));
   await one('.pdf-page').waitFor({ timeout: 15000 });
+  const fit = await one('.pdf-page img').boundingBox();
+  assert.ok(fit.width > 0);
   await one('.pdf-page').press('Enter');
+  if (process.env.W27) await p.screenshot({ path: join(process.env.W27, 'zoom.png') });
+  assert.ok((await one('.pdf-page img').boundingBox()).width > 2 * fit.width, 'PDF zoom');
   assert.equal(await one('.pdf-page').getAttribute('aria-pressed'), 'true');
   await one('.pdf-page').press('Enter');
   const download = await scene('print', p.getByRole('link', { name: 'Скачать PDF' }));
@@ -848,6 +881,17 @@ test('Рабочие столы', async t => {
     await p.getByText(/Связь потеряна. Повторяем подключение/).waitFor();
     failed = false;
     await one('.desktop-stage canvas').waitFor();
+    if (id === 'desktop') {
+      await p.setViewportSize({ width: 412, height: 884 });
+      const second = p.getByRole('button', { name: 'На весь экран', exact: true }).nth(1);
+      await second.waitFor();
+      await p.evaluate(() => document.fonts.ready);
+      const box = await second.boundingBox();
+      const nav = await one('#shell-nav').boundingBox();
+      console.log('desktop controls', box.y + box.height, nav.y);
+      if (process.env.W27) await p.screenshot({ path: join(process.env.W27, 'dual.png') });
+      assert.ok(box.y + box.height <= nav.y, 'Both action bars above navigation');
+    }
     await enter(id, one('.desktop-switch button:has-text("Витрина")'));
     await btn('Взять управление').waitFor();
     assert.equal(await one('.desktop-card h3').innerText(), project);

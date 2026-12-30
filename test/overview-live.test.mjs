@@ -403,10 +403,14 @@ test('Неполная сводка в Статусе не мешает загр
   const errors = [];
   page.on('pageerror', error => errors.push(error.stack));
   await page.route('**/api/overview', route => route.fulfill({ json: {} }), { times: 1 });
+  const reads = [];
+  page.on('request', r => { if (r.url().endsWith('/api/overview')) reads.push(r.method()); });
   await page.goto(new URL('?partial#tab=status', page.url()).href);
   await page.locator('#status-remaining').getByText('Нет данных о лимитах').waitFor();
   await tick(page);
   await page.locator('#status-remaining').getByText('89%').waitFor();
   assert.deepEqual(errors, []);
+  assert.deepEqual(reads, ['GET', 'GET']);
+  if (process.env.W27) await page.screenshot({ path: join(process.env.W27, 'status.png') });
   await button(page.locator('#overview-projects'), 'Альфа').waitFor();
 });

@@ -1,0 +1,135 @@
+Wed Dec 30 12:56:25 UTC 2026
+dfb3fde2685263e41acf0dc92dbee53a1d29945a
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+Linux x64 isolated mount PID IPC network, private tmpfs, HOME and browser, source, no build. TZ=UTC AUTOPILOT_TEST_KIND=targeted W27=/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/docs/evidence/2026-12-27-workspace-task4/recovery/red WORKSPACE_MATRIX=off
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67-Task_4/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67-Task_4/red.tap-progress --test-name-pattern=\^\(Рабочие\ столы\|Отчёт\ и\ PDF\|Неполная\ сводка\ в\ Статусе\ не\ мешает\ загрузить\ проекты\ при\ следующем\ обновлении\|phone\ editor\ uses\ filtered\ plans\,\ lets\ the\ owner\ fill\ old\ text\ and\ invalidates\ the\ preview\ after\ edits\|Приёмка\ Пульта\ различает\ холодное\ содержимое\,\ отклик\ и\ прогретый\ переход\)\$ test/opendesign-all-e2e.test.mjs test/overview-live.test.mjs test/report-pdf.test.mjs test/workspace-api.test.mjs
+ M test/opendesign-all-e2e.test.mjs
+ M test/overview-live.test.mjs
+ M test/workspace-api.test.mjs
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+2a285955e8c5bc601a5ff7b2b7d48e9777d84e358e6930cf9d94e8b857c72ff4  test/opendesign-all-e2e.test.mjs
+391f15d48d87db0dbc76e2865411e32e843219d3419771656575ba58e9f9eabb  web/index.html
+3f6f635a33b3304b91036459959827f46bba5edb83ac1ce86bccf96b7184e5f6  test/report-pdf.test.mjs
+4b5f2b546bd90d2092f54616939a565ae04901bcc306f87baf9963819ccb986f  web/server.mjs
+56ff48195c0499ee3002aa852d42fea8fb785d544df17331de3f5a91f27bc6cd  test/overview-live.test.mjs
+58b33cad1aa63f57b857a901d3ab480fc7ce516218ea1c07307e2f4dfa9cf630  test/workspace-api.test.mjs
+6e83d87721ca8ac57dec4b1629b3cdec728f0baf7233088610e96ee1731a1106  web/desktop-view.css
+78caa8bd019f35fadb29f230c6a3017e10c68aff9e321ea5cfa93c92863aa0e6  package-lock.json
+TAP version 13
+# report ✓ К плану
+# materials ✓ До
+# pdf ✓ Предпросмотр PDF
+# Subtest: Отчёт и PDF
+not ok 1 - Отчёт и PDF
+  ---
+  duration_ms: 11206.807697
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/opendesign-all-e2e.test.mjs:743:1'
+  failureType: 'testCodeFailure'
+  error: 'PDF zoom'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/opendesign-all-e2e.test.mjs:778:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    process.callbackTrampoline (node:internal/async_hooks:130:17)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# desktop controls 820.6875 815
+# Subtest: Рабочие столы
+not ok 2 - Рабочие столы
+  ---
+  duration_ms: 2974.178307
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/opendesign-all-e2e.test.mjs:846:1'
+  failureType: 'testCodeFailure'
+  error: 'Both action bars above navigation'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/opendesign-all-e2e.test.mjs:893:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Неполная сводка в Статусе не мешает загрузить проекты при следующем обновлении
+not ok 3 - Неполная сводка в Статусе не мешает загрузить проекты при следующем обновлении
+  ---
+  duration_ms: 5801.115813
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/overview-live.test.mjs:401:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 3500ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#overview-projects').getByRole('button', { name: 'Альфа', exact: true }) to be visible[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/overview-live.test.mjs:415:61)
+  ...
+# Subtest: phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+not ok 4 - phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+  ---
+  duration_ms: 4646.717606
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/report-pdf.test.mjs:168:1'
+  failureType: 'testCodeFailure'
+  error: 'На телефоне можно увеличить страницу'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/report-pdf.test.mjs:205:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Приёмка Пульта различает холодное содержимое, отклик и прогретый переход
+not ok 5 - Приёмка Пульта различает холодное содержимое, отклик и прогретый переход
+  ---
+  duration_ms: 7.476644
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/workspace-api.test.mjs:349:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'undefined'
+    - 'function'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'function'
+  actual: 'undefined'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d137f4b2-9e7a-49b2-be3c-4ac8bfe09c67/test/workspace-api.test.mjs:351:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29480.738353
+children: none
+/var/tmp profiles 0 remaining []
+/tmp profiles 0 remaining []
+Wed Dec 30 12:56:54 UTC 2026
+exit=1

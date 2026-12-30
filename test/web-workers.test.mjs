@@ -311,16 +311,20 @@ for (const width of [360, 390, 1280]) {
       const refresh = () => page.dispatchEvent('#status-refresh', 'click');
       const top = () => page.locator('#tab-status .scroll').evaluate(node => { node.scrollTop = 0; });
       const screen = phase => checkScreen(page, width, phase);
-      let releaseHistory;
+      let releaseHistory, heldHistory;
       const historyHold = new Promise(resolve => { releaseHistory = resolve; });
-      await page.route('**/api/history', async route => {
+      await page.route('**/api/history?*', async route => {
+        heldHistory = route.request();
         await historyHold;
         await route.continue();
       }, { times: 1 });
       await page.goto(base);
+      const historyRequest = page.waitForRequest('**/api/history?*');
       await page.locator('[data-tab=chat]').click();
+      const firstRead = await historyRequest;
       const awaitingTopic = await page.locator('#input').isDisabled();
       releaseHistory();
+      assert.ok(heldHistory === firstRead, 'Первый запрос истории темы должен ждать снятия блокировки');
       assert.equal(awaitingTopic, true, 'Загрузка темы не должна затирать текст, введённый до загрузки черновика');
       await page.fill('#input', 'Локальная проверка чата');
       await page.tap('#send-btn');

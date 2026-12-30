@@ -1,0 +1,101 @@
+Tue Dec 29 22:33:09 UTC 2026
+5d525be8dbe2160634533b2b3f3a66af820d9206
+v22.23.3
+Google Chrome for Testing 156.0.8078.4
+Linux x64 isolated loopback HOME TMPDIR=private-var-tmp TZ=UTC AUTOPILOT_TEST_KIND=targeted source, no build. W27=/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/docs/evidence/2026-12-27-workspace-task4/before
+node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/f706ba32-abc7-43cc-98c1-68f40e6af198-Task_4/node-test-progress.mjs --test-reporter-destination=/var/tmp/autopilot/f706ba32-abc7-43cc-98c1-68f40e6af198-Task_4/before.progress --test-name-pattern=\^\(Рабочие\ столы\|Отчёт\ и\ PDF\|Неполная\ сводка\ в\ Статусе\ не\ мешает\ загрузить\ проекты\ при\ следующем\ обновлении\|phone\ editor\ uses\ filtered\ plans\,\ lets\ the\ owner\ fill\ old\ text\ and\ invalidates\ the\ preview\ after\ edits\)\$ test/opendesign-all-e2e.test.mjs test/overview-live.test.mjs test/report-pdf.test.mjs
+ M test/opendesign-all-e2e.test.mjs
+ M test/overview-live.test.mjs
+1433be77eb61ff291843ad9ff45fe43e13d2b08f79fc8822ce992f9a6fd0f354  scripts/workspace-perf.mjs
+391f15d48d87db0dbc76e2865411e32e843219d3419771656575ba58e9f9eabb  web/index.html
+3f6f635a33b3304b91036459959827f46bba5edb83ac1ce86bccf96b7184e5f6  test/report-pdf.test.mjs
+4b5f2b546bd90d2092f54616939a565ae04901bcc306f87baf9963819ccb986f  web/server.mjs
+56ff48195c0499ee3002aa852d42fea8fb785d544df17331de3f5a91f27bc6cd  test/overview-live.test.mjs
+6e83d87721ca8ac57dec4b1629b3cdec728f0baf7233088610e96ee1731a1106  web/desktop-view.css
+711a412872e68d79492edf6f6c2dff163641f4277ad3fcf26d6003575a636ca7  test/opendesign-all-e2e.test.mjs
+TAP version 13
+# Subtest: Отчёт и PDF
+not ok 1 - Отчёт и PDF
+  ---
+  duration_ms: 12494.345276
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/opendesign-all-e2e.test.mjs:714:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 7000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#workers-offline:not(.hidden)').first() to be detached[22m
+    [2m    18 × locator resolved to hidden <div role="alert" class="note bad" id="workers-offline">…</div>[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    scene (/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/opendesign-all-e2e.test.mjs:136:20)
+    async enter (/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/opendesign-all-e2e.test.mjs:217:37)
+    async TestContext.<anonymous> (/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/opendesign-all-e2e.test.mjs:722:5)
+  ...
+# desktop controls 820.6875 815
+# Subtest: Рабочие столы
+not ok 2 - Рабочие столы
+  ---
+  duration_ms: 2817.408966
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/opendesign-all-e2e.test.mjs:815:1'
+  failureType: 'testCodeFailure'
+  error: 'Both action bars above navigation'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/opendesign-all-e2e.test.mjs:862:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Неполная сводка в Статусе не мешает загрузить проекты при следующем обновлении
+not ok 3 - Неполная сводка в Статусе не мешает загрузить проекты при следующем обновлении
+  ---
+  duration_ms: 5882.005134
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/overview-live.test.mjs:401:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 3500ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#overview-projects').getByRole('button', { name: 'Альфа', exact: true }) to be visible[22m
+
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/overview-live.test.mjs:415:61)
+  ...
+# Subtest: phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+not ok 4 - phone editor uses filtered plans, lets the owner fill old text and invalidates the preview after edits
+  ---
+  duration_ms: 4265.660303
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/report-pdf.test.mjs:168:1'
+  failureType: 'testCodeFailure'
+  error: 'На телефоне можно увеличить страницу'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-f706ba32-abc7-43cc-98c1-68f40e6af198/test/report-pdf.test.mjs:205:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29720.693272
+Tue Dec 29 22:33:39 UTC 2026
+exit=1
