@@ -896,21 +896,47 @@ for (const stage of ['before', 'after', 'sending']) {
     await f.wait(() => existsSync(f.path({ before: 'evidence/started', after: 'evidence/committed', sending: 'sent' }[stage])));
     p.child.kill('SIGKILL');
     assert.equal(await p.exit, 'SIGKILL');
+    // Observe the restored edits without recreating them or appending the journal again.
+    if (stage === 'before') f.put('fake', `#!/bin/sh
+set -eu
+pwd >> "${f.path('evidence/resumed')}"
+exec sleep 60
+`);
     if (stage === 'sending') f.put('unavailable');
     await f.start('once').success();
-    await f.start('once').success();
-    assert.equal(f.runs().length, 1);
-    const [r] = f.runs();
+    const runs = f.runs();
+    assert.equal(runs.length, stage === 'before' ? 2 : 1);
+    const [r, resume] = runs;
     assert.equal(r.result, 'interrupted');
+    assert.equal(r.revision, f.base);
+    assert.equal(r.reports.checkout, f.cwd());
+    await f.start('once').success();
+    assert.deepEqual(f.runs().map(run => run.runId), runs.map(run => run.runId));
     assert.equal(f.g('show', ':other'), 'staged');
+    assert.equal(read(f.path('panel/other')), 'unstaged\n');
     if (stage === 'before') {
-      assert.ok(r.checkpoint);
-      assert.equal(f.state().plans[r.planId].resumeOf, r.runId);
+      assert.equal(r.checkpoint.count, 2);
+      assert.equal(resume.resumeOf, r.runId);
+      assert.equal(resume.attempt, 2);
+      assert.equal(resume.planId, r.planId);
+      assert.equal(resume.taskId, r.taskId);
+      assert.equal(resume.revision, f.base);
+      assert.equal(resume.reports.checkout, r.reports.checkout);
+      assert.equal(read(f.path('evidence/resumed')), f.cwd() + '\n');
+      assert.equal(resume.result, 'timeout');
+      assert.equal(resume.checkpoint.count, 2);
+      assert.equal(f.state().plans[r.planId].resumeOf, resume.runId);
+      assert.equal(git(f.cwd(), 'rev-parse', 'HEAD'), f.base);
+      assert.equal(git(f.cwd(), 'diff', '--cached', '--name-only'), '');
+      assert.equal(read(join(f.cwd(), 'progress.md')), 'progress\n');
+      assert.ok(runs.every(run => !run.commit && run.pushStatus === 'skipped'));
     } else assert.equal(f.state().blocks[r.planId], r.runId);
     assert.equal(read(join(f.cwd(), 'web/server.mjs')), 'changed\n');
     assert.equal(f.g('rev-parse', 'HEAD'), stage === 'sending' ? r.commit : f.base);
     if (stage === 'after') assert.equal(git(f.cwd(), 'rev-parse', 'HEAD^'), f.base);
     if (stage === 'sending') assert.equal(read(f.path('sent')), 'panel\n');
+    else assert.equal(existsSync(f.path('sent')), false);
+    assert.equal(git(f.path('panel.git'), 'rev-parse', 'main'), f.base);
   });
 }
 

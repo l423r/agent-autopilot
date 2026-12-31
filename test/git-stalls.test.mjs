@@ -7,7 +7,7 @@ import { workerCommand } from '../lib/queue.mjs';
 import { controlWorkers } from '../lib/worker-controls.mjs';
 import { registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 import { tick } from '../scripts/system-curator.mjs';
-import { deliveryExecutor, fixture, git, read } from './fixtures/parallel.mjs';
+import { deliveryExecutor, fixture, git, ownerDuring, read } from './fixtures/parallel.mjs';
 import { panel } from './fixtures/system-curator-panel.mjs';
 
 const monitor = {
@@ -420,12 +420,12 @@ test('rewriting the journal in an intermediate commit retains the checkout for r
   assert.equal(read(f.path('a/progress.md')), prior);
 });
 
-function openJournal(t, intake = false) {
+function openJournal(t, intake = false, markdown) {
   const f = fixture(t, ['a'], options);
   const dir = f.path('a');
   const label = intake ? '49c2056' : 'b1b1233';
   const task = intake ? 3 : 4;
-  f.put('a/plan.md', '### Task ' + task + ': Review\n- [ ] Check\n');
+  f.put('a/plan.md', markdown ?? '### Task ' + task + ': Review\n- [ ] Check\n');
   f.put('a/other.md', '### Task 5: Notes\n- [ ] Save\n');
   writeFileSync(f.path('a/progress.md'), prior);
   git(dir, 'add', '.');
@@ -449,6 +449,30 @@ echo '{"type":"needs-decision","kind":"technical","question":"Ошибка пр�
 `);
   return { ...f, dir, bare, base, label };
 }
+
+test('open journal for local review keeps the prohibition on publishing private inputs', async t => {
+  const f = openJournal(t, true, 'Не публиковать закрытые входы.\n\n### Task 3: Независимое ревью\n'
+    + '- [ ] Свежий ревьюер в новой сессии проверяет точный состав.\n'
+    + '- [ ] На итоговой версии после исправлений выполнить TZ=UTC npm test с подготовкой полного набора.\n');
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(run.result, 'error');
+  assert.equal(run.pushStatus, 'sent');
+  assert.equal(git(f.bare, 'rev-parse', 'main'), run.commit);
+  assert.equal(git(f.bare, 'show', 'main:progress.md'), prior + f.label);
+});
+
+test('open journal sends the verified object despite a branch named after its SHA', async t => {
+  const f = openJournal(t);
+  f.put('bin/git', read(f.path('bin/git')).replace('for spec do :; done',
+    'for spec do :; done\necho "$spec" >> ../source'));
+  await ownerDuring(f, (root, sha) => git(root, 'update-ref', 'refs/heads/' + sha, f.base));
+  const [run] = f.runs();
+  assert.equal(read(f.path('source')).trim(), run.commit + '^{commit}:refs/heads/main');
+  assert.equal(run.pushStatus, 'sent');
+  assert.equal(git(f.bare, 'rev-parse', 'main'), run.commit);
+  assert.equal(git(f.dir, 'rev-parse', 'refs/heads/' + run.commit), f.base);
+});
 
 for (const intake of [false, true]) test('open journal ' + (intake
   ? '49c2056 after b41cbca edbd292c-2e15-4adb-8754-d413ec814a7a'

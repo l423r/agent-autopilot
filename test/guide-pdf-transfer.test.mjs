@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
+import CRC from 'pngjs/lib/crc.js';
 import { fixture, git } from './fixtures/parallel.mjs';
 import { workerResources } from '../lib/worker-resources.mjs';
 import { inspectTree, reconcile } from '../lib/worker-git.mjs';
@@ -163,6 +164,13 @@ test('ASU accepts all 33 replacements, never as a guide assignment', async t => 
   await refused(await setup(t, files), /PNG|PDF/);
   await refused(await setup(t, files, { ...asu, taskId: 'Task 2' }), /PNG|PDF/);
   await refused(await setup(t, files, { ...asu, project: 'x' }), /PNG|PDF/);
+});
+
+test('ASU rejects PNG with extra scanlines despite a valid header CRC', async t => {
+  const extra = png(2);
+  extra.writeUInt32BE(3, 20);
+  extra.writeInt32BE(CRC.crc32(extra.subarray(12, 29)), 29);
+  await refused(await setup(t, [[images[0], png(1), extra]], asu), /\.png.*PNG/);
 });
 
 for (const [label, path, prior, next] of [

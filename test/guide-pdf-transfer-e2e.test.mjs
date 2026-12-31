@@ -9,7 +9,7 @@ import { drainIntakes, intakeCommand } from '../lib/plan-intake.mjs';
 import { heldResources } from '../lib/worker-resources.mjs';
 import { reconcile } from '../lib/worker-git.mjs';
 import { registerPlan, replaceQueue, updateWorkerState } from '../lib/worker-state.mjs';
-import { deliveryExecutor, fixture, git, read } from './fixtures/parallel.mjs';
+import { deliveryExecutor, fixture, git, ownerDuring, read } from './fixtures/parallel.mjs';
 import { MiB, guide, pdfs, pdf, put, asu, tz, images, png } from './fixtures/guide-assets.mjs';
 
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -126,6 +126,17 @@ for (const [name, paths] of [['role PDF', [pdfs[0]]], ['TZ PDF', [tz]], ['guide 
     delivered(t, f);
   });
 }
+
+test('guide PDF sends the verified object despite a branch named after its SHA', async t => {
+  const f = setup(t, guides, [pdfs[0]]);
+  f.put('bin/git', read(f.path('bin/git')).replace('for spec do :; done',
+    'for spec do :; done\necho "$spec" >> ../source'));
+  await ownerDuring(f, (_, sha) => git(f.dir, 'update-ref', 'refs/heads/' + sha, f.base));
+  const [run] = f.runs();
+  assert.equal(read(f.path('source')).trim(), run.commit + '^{commit}:refs/heads/main');
+  assert.equal(git(f.dir, 'rev-parse', 'refs/heads/' + run.commit), f.base);
+  delivered(t, f);
+});
 
 for (const [name, paths] of [['23 PNG', images], ['10 PDF', [...pdfs, tz]]]) {
   test('ASU replaces ' + name, async t => {
@@ -343,6 +354,27 @@ esac
     t.diagnostic(`${phase} target=${target} blocked, originals preserved, sends=0, neighbor=confirmed`);
   });
 }
+
+test('guide PDF blocks a lost reply at the original remote SHA without resending', async t => {
+  const f = setup(t, guides, [pdfs[0]]);
+  f.put('bin/git', read(f.path('bin/git')).replace('for spec do :; done',
+    'if test "$name" = afan1; then exit 1; fi\nfor spec do :; done'));
+  await f.start('once').success();
+  assert.deepEqual(f.sent(), ['afan1']);
+  await neighbor(f);
+  await f.start('once').success();
+  const [run] = f.runs();
+  assert.equal(f.runs().length, 2);
+  assert.equal(run.delivery.phase, 'blocked');
+  assert.equal(run.delivery.reason, 'unknown');
+  assert.equal(run.delivery.attempts, 1);
+  assert.equal(f.state().blocks[run.planId], run.runId);
+  assert.deepEqual(f.sent(), ['afan1', 'neighbor']);
+  assert.equal(git(f.bare, 'rev-parse', 'main'), f.base);
+  assert.equal(git(f.dir, 'rev-parse', 'HEAD'), read(f.path('target')).trim());
+  assert.deepEqual(readFileSync(join(f.dir, pdfs[0])), f.files[0].next);
+  f.owners();
+});
 
 test('nine guide PDFs and manifest reconfirm the remote SHA after a lost reply', async t => {
   const f = setup(t, guides, pdfs);

@@ -764,8 +764,12 @@ git commit -qm completed
   });
 }
 
-function draftCommit(t, mode, options = {}) {
+function draftCommit(t, mode, options = {}, action) {
   const f = fixture(t, ['a', 'b'], { pushAfterTask: true, retryMinutes: 0, maxAttempts: 4, ...options });
+  if (action) {
+    f.put('a/plan.md', '### Task 1: Work\n- [ ] ' + action + '\n');
+    git(f.path('a'), 'commit', '-qam', 'external task');
+  }
   const a = f.connect('a'), b = f.connect('b');
   const root = f.path('a');
   const base = git(a, 'rev-parse', 'main');
@@ -778,6 +782,7 @@ echo attempt >> "$d/calls"
 echo diagnostic >> progress.md
 echo private-source > code.js
 echo private-log > check.log
+${mode === 'chain' ? 'git add code.js; git commit -qm private-parent' : ''}
 git add progress.md
 ${mode === 'unstaged' ? 'node "$AUTOPILOT_TRANSFER_CHECK" --check-index' : 'git add check.log code.js'}
 ${mode === 'artifact' ? 'printf "\\000unsupported" > result.pdf; git add result.pdf' : ''}
@@ -846,6 +851,31 @@ for (const [mode, incident] of [['committed', '41cf7d1f-8e91-4a15-b61b-74a8e2819
     assert.equal(git(f.a, 'show', 'main:progress.md'), 'diagnostic\nverified');
     assert.equal(read(f.path('calls')), 'attempt\nresumed\n');
     assert.equal(read(f.path('sent')), 'b\na\n');
+  });
+
+for (const action of ['Выполнить npm publish', 'Отправить письмо клиенту',
+  'Отправить отчёт клиенту по электронной почте', 'gh release create v1',
+  'curl -X POST https://example.invalid/invoices', 'scp report.pdf client:/inbox/', 'unknown-tool perform-action',
+  'npm test && unknown-tool perform-action', 'Проверить файлы. Выполнить unknown-tool perform-action',
+  'Проверить файлы\n  unknown-tool perform-action', 'test-tool perform-action', 'npm test-other',
+  'Check https://localhost.example.org/', 'Check https://127.0.0.1.example.org/',
+  'Передать результаты клиенту по электронной почте', 'Передать точную ревизию заказчику',
+  'Передать отдельным результатом Task 4 отчёт на team@example.invalid',
+  'Проверить файлы, затем unknown-tool perform-action', 'Проверить файлы и затем npm unpublish example --force',
+  'Check files then unknown-tool perform-action', 'npm test <(unknown-tool perform-action)',
+  'Проверить файлы, затем выполнить unknown-tool perform-action', 'Проверить файлы и выполнить unknown-tool perform-action',
+  'Check files then run unknown-tool perform-action', 'npm test `unknown-tool perform-action`'])
+  test('private draft never retries external action ' + action.replace('\n  ', ' / '), async t => {
+    const f = draftCommit(t, 'committed', {}, action);
+    updateWorkerState(f.cfg.stateDir, null, 'pause', s => { s.plans[s.queue[1]].paused = true; });
+    await f.start('once').success();
+    const [run] = f.runs();
+    await f.start('once').success();
+    assert.equal(read(f.path('calls')), 'attempt\n');
+    assert.ok(!run.checkpoint && !run.delivery);
+    assert.equal(f.state().blocks[run.planId], run.runId);
+    assert.equal(git(f.a, 'rev-parse', 'main'), f.base);
+    assert.equal(read(join(run.reports.checkout, 'code.js')), 'private-source\n');
   });
 
 for (const mode of ['index', 'receipt', 'owner', 'release', 'legacy', 'upstream', 'head', 'repeat'])
@@ -924,4 +954,19 @@ test('private draft cannot be used as a parent of the completed result', async t
   assert.ok(f.state().blocks[r.planId]);
   assert.equal(git(f.a, 'rev-parse', 'main'), f.base);
   assert.equal(git(f.root, 'rev-parse', 'HEAD'), f.base);
+});
+
+test('private draft rejects an intermediate parent from a multi-commit attempt', async t => {
+  const f = draftCommit(t, 'chain');
+  await f.start('once').success();
+  const r = privateDraft(f);
+  const parent = git(r.reports.checkout, 'rev-parse', 'HEAD^');
+  assert.notEqual(parent, f.base);
+  f.put('fake', completeDraft.replace('sed -i', 'git update-ref --no-deref HEAD ' + parent + '\nsed -i'));
+  await f.start('once').success();
+  assert.equal(f.runs()[1].resumeOf, r.runId);
+  assert.equal(git(f.a, 'rev-parse', 'main'), f.base);
+  assert.equal(git(f.root, 'rev-parse', 'HEAD'), f.base);
+  assert.ok(f.state().blocks[r.planId]);
+  assert.ok(!existsSync(f.path('sent')));
 });
