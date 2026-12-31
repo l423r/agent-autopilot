@@ -140,6 +140,10 @@ export function compatible(dir, stateDir) {
 
 const predecessorHash = '4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0';
 const policies = ['autopilot.mjs', 'lib/decide.mjs', 'lib/notify.mjs', 'lib/prompt.mjs'];
+const cycleTime = '447d2d7fb3894304baa29823d3610d8c48c4ec93';
+const cycleParent = 'd585315e1887d399a7c33f0459f90ca867fa8835';
+const previousCli = 'd9649ea60f73ac26f2eecfe45180186e3c6ce083e6898fa7023677f5010d1e92';
+const combinedCli = '15021e52d1d61a3762abcde60077baf90568923ee8b4cb4cef0e87b8af8eb188';
 
 export function backup(dir, cfg, m, dest = dir) {
   verify(dir, m);
@@ -471,6 +475,23 @@ export function rollback(dir, io, id) {
   return request;
 }
 
+// The stand replays the pinned stats change over previousCli and verifies
+// combinedCli byte for byte. Never merge, patch or stage owner files here.
+function verifyPolicies(repo, journal, git, head) {
+  for (const file of policies) {
+    const local = bytes(join(repo, file));
+    const previous = bytes(join(journal, 'previous', file));
+    if (file === 'autopilot.mjs') check(sha(previous) === previousCli, 'base-changed');
+    if (local.equals(previous)) continue;
+    check(file === 'autopilot.mjs' && sha(local) === combinedCli, 'owner-changed');
+    check(git('rev-list', '--parents', '-1', cycleTime) === cycleTime + ' ' + cycleParent
+      && git('merge-base', cycleTime, head) === cycleTime
+      && git('ls-tree', head, '--', file) === git('ls-tree', cycleTime, '--', file)
+      && sha(gitSync(repo, ['cat-file', 'blob', head + ':' + file], { encoding: 'buffer' }))
+        === '40aba4e385ce01de2cd78876377b12f322b4e94ffb992300c6bd84aefd5673bd', 'source-changed');
+  }
+}
+
 export function verifyTask4Source(run, cfg, m, plan, journal) {
   const repo = cfg.autopilotDir;
   const git = (...args) => gitSync(repo, args).trimEnd();
@@ -481,12 +502,14 @@ export function verifyTask4Source(run, cfg, m, plan, journal) {
     && git('rev-parse', '--abbrev-ref', '@{upstream}') === 'origin/main'
     && git('ls-remote', '--exit-code', '--refs', 'origin', branch) === head + '\t' + branch
     && destination(repo, branch)?.id === endpoint.id, 'wrong-upstream');
-  const current = inspectChanges(repo, gitSync(repo, ['status', '--porcelain=v2', '--no-renames',
-    '-z', '--untracked-files=all', '--ignore-submodules=none']));
-  check(current.dirty === run.reports.dirty && same(current.ownerV1, run.reports.ownerV1)
-    && sha(gitSync(repo, ['ls-files', '-v', '--stage', '-z', '--full-name'])) === run.reports.index, 'owner-changed');
-  for (const file of policies)
-    check(bytes(join(repo, file)).equals(bytes(join(journal, 'previous', file))), 'owner-changed');
+  function verifyOwnerSnapshot() {
+    const current = inspectChanges(repo, gitSync(repo, ['status', '--porcelain=v2', '--no-renames',
+      '-z', '--untracked-files=all', '--ignore-submodules=none']));
+    check(current.dirty === run.reports.dirty && same(current.ownerV1, run.reports.ownerV1)
+      && sha(gitSync(repo, ['ls-files', '-v', '--stage', '-z', '--full-name'])) === run.reports.index, 'owner-changed');
+    verifyPolicies(repo, journal, git, head);
+  }
+  verifyOwnerSnapshot();
   git('merge-base', '--is-ancestor', dispatcherRevision, head);
   for (const [file, pin] of Object.entries(m.sources))
     check(sha(gitSync(repo, ['cat-file', 'blob', dispatcherRevision + ':' + file], { encoding: 'buffer' })) === pin,
@@ -503,6 +526,9 @@ export function verifyTask4Source(run, cfg, m, plan, journal) {
   const task = nextTask(parsePlan(markdown));
   check(sha(markdown) === run.planHash && task?.id === 'Task 4' && task.kind === 'planner'
     && bytes(join(repo, plan)).toString() === markdown, 'wrong-plan');
+  // A swap between two permitted CLI versions is still a new owner edit.
+  // Recheck the assignment snapshot after walking the operator trees.
+  verifyOwnerSnapshot();
   check(git('rev-parse', 'HEAD') === head, 'source-changed');
 }
 

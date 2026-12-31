@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deliveryExecutor, fixture, git, read } from './fixtures/parallel.mjs';
 import { digest, fileHashes } from '../scripts/git-isolation-release.mjs';
+import { combineEdits, inspectTree } from '../lib/worker-git.mjs';
+import { destinationId, gitSync } from '../lib/worker-resources.mjs';
 import { updateWorkerState } from '../lib/worker-snapshot.mjs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -192,10 +194,154 @@ test('stand starts original command and candidate on isolated guarded state, ver
 });
 
 const plan = 'docs/plans/2026-12-29-worktree-release.md';
+const cycle = '447d2d7fb3894304baa29823d3610d8c48c4ec93';
+const parent = 'd585315e1887d399a7c33f0459f90ca867fa8835';
+const cli = 'autopilot.mjs';
+const webPlan = 'docs/plans/2026-12-29-pult-retry-owner.md';
+
+// Use the real pinned history, but a disposable main, index, upstream and
+// Task 4 assignment. Only public sources enter this fixture's Git objects.
+async function releaseSource(t, path = plan, { ancestor = cycle, changeHead = false } = {}) {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const repo = f.path('a'), dir = f.path('package');
+  const release = path === plan ? await api() : await import('../scripts/pult-retry-owner-release.mjs');
+  const manifest = release.build(dir);
+  const { verifyTask4Source } = await api();
+  const file = name => join(repo, name);
+  const previous = name => readFileSync(join(dir, 'previous', name));
+  const command = (...args) => git(repo, ...args);
+  writeFileSync(file('.git/objects/info/alternates'), git('.', 'rev-parse', '--path-format=absolute', '--git-path', 'objects') + '\n');
+  for (const tree of ['scripts', 'lib']) cpSync(tree, file(tree), { recursive: true });
+  mkdirSync(file('docs/plans'), { recursive: true });
+  const markdown = read(path).replace(/^- \[[ x]\]/gm, (_, i, text) =>
+    i < text.indexOf('### Task 4:') ? '- [x]' : '- [ ]');
+  writeFileSync(file(path), markdown);
+  const blob = rev => gitSync('.', ['cat-file', 'blob', rev + ':' + cli]);
+  const before = blob(parent), after = blob(cycle);
+  assert.equal(command('rev-list', '--parents', '-1', cycle), cycle + ' ' + parent);
+  assert.equal(blob('HEAD'), after);
+  writeFileSync(file(cli), after + (changeHead ? '\n' : ''), { mode: 0o755 });
+  command('add', '.');
+  const revision = command('commit-tree', command('write-tree'), '-p', ancestor, '-m', 'Task 4 fixture');
+  command('update-ref', 'HEAD', revision);
+  const bare = f.connect('a');
+  command('update-ref', 'refs/remotes/origin/main', revision);
+  for (const name of [cli, 'lib/decide.mjs', 'lib/notify.mjs', 'lib/prompt.mjs'])
+    writeFileSync(file(name), previous(name));
+
+  const old = previous(cli).toString();
+  const combined = combineEdits(f.path('.'), before, old, after);
+  const changes = (base, local) => {
+    const lines = local.split('\n');
+    return base.split('\n').flatMap((line, i) => line === lines[i] ? [] : [i + 1]);
+  };
+  assert.deepEqual(changes(before, old), [207, 313, 329]);
+  assert.deepEqual(changes(after, combined), [207, 313, 329]);
+  assert.equal(sha(old), 'd9649ea60f73ac26f2eecfe45180186e3c6ce083e6898fa7023677f5010d1e92');
+  assert.equal(sha(combined), '15021e52d1d61a3762abcde60077baf90568923ee8b4cb4cef0e87b8af8eb188');
+  assert.ok(previous(cli).equals(readFileSync(join(dir, 'next', cli))));
+  const snapshot = async () => {
+    const { branch, dirty, ownerV1, index } = await inspectTree({ projectDir: repo }, { git: true });
+    return { revision, planHash: sha(markdown), reports: { branch, dirty, ownerV1, index, destination: destinationId(repo, branch) } };
+  };
+  const verify = run => verifyTask4Source(run, { autopilotDir: repo }, manifest, path, dir);
+  return { f, file, previous, combined, bare, command, manifest, snapshot, verify };
+}
+
+for (const path of [plan, webPlan]) {
+  test('Task 4 accepts the exact predecessor and only its Cycle Time combination for ' + path, async t => {
+    const source = await releaseSource(t, path);
+    source.verify(await source.snapshot());
+    writeFileSync(source.file(cli), source.combined);
+    source.verify(await source.snapshot());
+    assert.equal(sha(read(source.file(cli))), sha(source.combined));
+  });
+}
+
+for (const [reason, options] of [['missing ancestor', { ancestor: parent }], ['changed HEAD blob', { changeHead: true }]]) {
+  test('Task 4 rejects matching Cycle Time bytes with ' + reason, async t => {
+    const source = await releaseSource(t, plan, options);
+    writeFileSync(source.file(cli), source.combined);
+    const run = await source.snapshot();
+    assert.throws(() => source.verify(run), /source-changed/);
+  });
+}
+
+test('Task 4 rejects extra bytes, different notifications and other policy edits even in a fresh snapshot', async t => {
+  const { file, previous, combined, snapshot, verify } = await releaseSource(t);
+  const lines = combined.split('\n');
+  lines[206] = read(cli).split('\n')[206];
+  for (const data of [combined + ' ', lines.join('\n'), read(cli)]) {
+    writeFileSync(file(cli), data);
+    const run = await snapshot();
+    assert.throws(() => verify(run), /owner-changed/);
+  }
+  writeFileSync(file(cli), combined);
+  for (const name of ['lib/decide.mjs', 'lib/notify.mjs', 'lib/prompt.mjs']) {
+    writeFileSync(file(name), previous(name) + ' ');
+    const run = await snapshot();
+    assert.throws(() => verify(run), /owner-changed/);
+    writeFileSync(file(name), previous(name));
+  }
+});
+
+test('Task 4 rejects index, owner snapshot, source, destination and upstream drift with Cycle Time', async t => {
+  const { file, combined, snapshot, verify, command, manifest, bare } = await releaseSource(t);
+  writeFileSync(file(cli), combined);
+  const run = await snapshot();
+  const reports = patch => ({ ...run, reports: { ...run.reports, ...patch } });
+  assert.throws(() => verify(reports({ ownerV1: [] })), /owner-changed/);
+  assert.throws(() => verify(reports({ destination: sha('other') })), /wrong-upstream/);
+  const name = Object.keys(manifest.sources)[0], original = manifest.sources[name];
+  manifest.sources[name] = sha('other');
+  assert.throws(() => verify(run), /source-changed/);
+  manifest.sources[name] = original;
+  command('update-index', '--assume-unchanged', 'plan.md');
+  assert.throws(() => verify(run), /owner-changed/);
+  command('update-index', '--no-assume-unchanged', 'plan.md');
+  git(bare, 'update-ref', 'refs/heads/main', cycle);
+  assert.throws(() => verify(run), /wrong-upstream/);
+});
+
+test('Task 4 rejects a CLI swap during source verification', async t => {
+  const { file, previous, combined, snapshot, verify, manifest } = await releaseSource(t);
+  writeFileSync(file(cli), combined);
+  const run = await snapshot();
+  // Change the checkout after the first policy check, while the verifier
+  // reads the payload pins. Both versions would pass in separate snapshots.
+  const pins = manifest.sources;
+  Object.defineProperty(manifest, 'sources', { get() {
+    writeFileSync(file(cli), previous(cli));
+    return pins;
+  } });
+  assert.throws(() => verify(run), /owner-changed/);
+});
+
+for (const stage of ['before handoff', 'after handoff']) {
+  test('Task 4 rejects a swap between allowed CLI files ' + stage + ' without stopping a service', async t => {
+    const { transfer, advance } = await api();
+    const source = await releaseSource(t);
+    writeFileSync(source.file(cli), source.combined);
+    const f = operator(t, source.f, await source.snapshot());
+    f.io.validate = source.verify;
+    assert.equal(transfer(f.dir, 'preflight', f.io).phase, 'ready');
+    if (stage === 'before handoff') {
+      writeFileSync(source.file(cli), source.previous(cli));
+      assert.throws(() => transfer(f.dir, 'handoff', f.io), /owner-changed/);
+      assert.deepEqual(f.calls, []);
+    } else {
+      assert.equal(transfer(f.dir, 'handoff', f.io).phase, 'waiting');
+      await f.finish();
+      writeFileSync(source.file(cli), source.previous(cli));
+      assert.equal(advance(f.dir, f.io).phase, 'refused');
+      assert.deepEqual(f.calls, ['enqueue']);
+    }
+  });
+}
+
 const daemon = 'agent-autopilot.service';
 const tap = 'ok 1 - green\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
-function operator(t) {
-  const f = fixture(t, ['a'], { pushAfterTask: true });
+function operator(t, f = fixture(t, ['a'], { pushAfterTask: true }), snapshot) {
   const dir = f.path('journal');
   mkdirSync(dir, { mode: 0o700 });
   const install = f.path('install'), cfg = { ...f.cfg, autopilotDir: f.path('a') };
@@ -211,8 +357,10 @@ function operator(t) {
     const p = registerPlan(s, { projectDir: cfg.autopilotDir, planPath: plan, progressPath: plan.replace('.md', '.progress.md') });
     s.queue.push(p.planId);
     const r = recordAssignment(s, { planId: p.planId, taskId: 'Task 4', revision: head, tmpDir: tmp,
-      reports: { branch: 'refs/heads/main', pushRequired: true, destination: pin('origin'), tmpIdentity: tmpIdentity(tmp) } },
+      reports: { branch: 'refs/heads/main', pushRequired: true, destination: pin('origin'), tmpIdentity: tmpIdentity(tmp),
+        ...snapshot?.reports } },
     new Date().toISOString());
+    if (snapshot) r.planHash = snapshot.planHash;
     r.process = processIdentity(child.pid);
     return r;
   });

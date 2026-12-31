@@ -1,0 +1,39 @@
+2026-12-31T15:09:04,756676945+00:00
+f6823794d13025a7e2d3abe725f6225e24b1db50
+f48072c20f2f9181726b990ff300a4ba8900981959c6393001e3521bb64e0d69  -
+566c016b938f00bfddcbf1fba53156b902bcde8add554b16fcb8b49614bbdc43  scripts/worktree-release.mjs
+7f342fb3802785e96e77e81d83fbd093740e965f1d47341b5e5626a3a11dd771  scripts/pult-retry-owner-release.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+5947c5683a3fb0767ef85215ccb94ff2377532a20294dfe387dbdc1f052a2ed6  test/pult-retry-owner-release.test.mjs
+4ce69ad8f44b83824158931af62c42722ff20531294547e8d7f23677fd258266  test/plan-times.test.mjs
+Environment: task1-ready.log, GIT_ALLOW_PROTOCOL=file GIT_CONFIG_NOSYSTEM=1 PANEL_BASE_TEST=1 operator inputs as in 45f9b3b ready.log, TZ=UTC AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/tmp/progress.spec --test-name-pattern=\^Task\ 4\ rejects\ a\ CLI\ swap\ during\ source\ verification\$ test/worktree-release.test.mjs
+TAP version 13
+# Subtest: Task 4 rejects a CLI swap during source verification
+not ok 1 - Task 4 rejects a CLI swap during source verification
+  ---
+  duration_ms: 9270.837023
+  type: 'test'
+  location: '/var/tmp/autopilot/task-fbc10adf-89d0-4828-a4df-65e8024af80c/test/worktree-release.test.mjs:306:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-fbc10adf-89d0-4828-a4df-65e8024af80c/test/worktree-release.test.mjs:317:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9570.086641
+2026-12-31T15:09:14,473588877+00:00
+exit=1
