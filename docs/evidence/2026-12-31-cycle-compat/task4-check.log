@@ -1,0 +1,792 @@
+Task 4 acceptance | UTC | Final targeted tests: 28/28. No live operations.
+
+--- artifact-red.log ---
+2026-12-31T16:54:39Z
+7d72a77ffe67748d34afae1b4487e2fc293bcc1e
+v22.23.3
+command: node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4/node-test-progress.mjs --test-reporter-destination=logs/cycle-compat-task4/node-progress.log --test-name-pattern=\^operator\ artifact\ links\ exact\ evidence\ and\ preserves\ the\ release\ protocol\$ logs/cycle-compat-task4/accept.test.mjs
+TAP version 13
+# Subtest: operator artifact links exact evidence and preserves the release protocol
+not ok 1 - operator artifact links exact evidence and preserves the release protocol
+  ---
+  duration_ms: 6.261588
+  type: 'test'
+  location: '/var/tmp/autopilot/task-d13a4560-c7a7-4ec5-9b90-8d066a47943b/logs/cycle-compat-task4/accept.test.mjs:29:1'
+  failureType: 'testCodeFailure'
+  error: 'docs/cycle-compat-result.md is missing'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d13a4560-c7a7-4ec5-9b90-8d066a47943b/logs/cycle-compat-task4/accept.test.mjs:30:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 230.133203
+exit=1
+2026-12-31T16:54:39Z
+
+--- artifact-green.log ---
+2026-12-31T16:55:47Z
+7d72a77ffe67748d34afae1b4487e2fc293bcc1e
+?? docs/cycle-compat-result.md
+v22.23.3
+command: node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4/node-test-progress.mjs --test-reporter-destination=logs/cycle-compat-task4/node-progress.log --test-name-pattern=\^operator\ artifact\ links\ exact\ evidence\ and\ preserves\ the\ release\ protocol\$ logs/cycle-compat-task4/accept.test.mjs
+TAP version 13
+# Subtest: operator artifact links exact evidence and preserves the release protocol
+ok 1 - operator artifact links exact evidence and preserves the release protocol
+  ---
+  duration_ms: 18.874894
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 242.874797
+exit=0
+2026-12-31T16:55:47Z
+
+--- evidence.log ---
+2026-12-31T16:56:14Z
+7d72a77ffe67748d34afae1b4487e2fc293bcc1e
+?? docs/cycle-compat-result.md
+v22.23.3
+command: python3 logs/cycle-compat-task4/verify.py
+Reviewed tracked files outside docs: 760, aggregate SHA-256 matches inventory
+Review, raw TAP, decoded rehearsal, 27 detail records and recovered npm output match
+Single source TAP: 2901/2901, exact names and order, 11 conditional and 9 new, zero failures, cancellations, skips or TODO
+exit=0
+2026-12-31T16:56:15Z
+
+--- report-red.log (JSON strings per line, decode and concatenate for original bytes) ---
+"2026-12-31T16:56:25Z\n"
+"7d72a77ffe67748d34afae1b4487e2fc293bcc1e\n"
+"?? docs/cycle-compat-result.md\n"
+"v22.23.3\n"
+"command: node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4/node-test-progress.mjs --test-reporter-destination=logs/cycle-compat-task4/node-progress.log --test-name-pattern=\\^Pult\\ reads\\ one\\ final\\ result\\ with\\ usable\\ evidence\\ and\\ no\\ release\\ claim\\$ logs/cycle-compat-task4/accept.test.mjs\n"
+"TAP version 13\n"
+"# Subtest: Pult reads one final result with usable evidence and no release claim\n"
+"not ok 1 - Pult reads one final result with usable evidence and no release claim\n"
+"  ---\n"
+"  duration_ms: 5.532911\n"
+"  type: 'test'\n"
+"  location: '/var/tmp/autopilot/task-d13a4560-c7a7-4ec5-9b90-8d066a47943b/logs/cycle-compat-task4/accept.test.mjs:64:1'\n"
+"  failureType: 'testCodeFailure'\n"
+"  error: |-\n"
+"    Expected values to be strictly equal:\n"
+"    + actual - expected\n"
+"    \n"
+"    + 'unavailable'\n"
+"    - 'read'\n"
+"    \n"
+"  code: 'ERR_ASSERTION'\n"
+"  name: 'AssertionError'\n"
+"  expected: 'read'\n"
+"  actual: 'unavailable'\n"
+"  operator: 'strictEqual'\n"
+"  stack: |-\n"
+"    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d13a4560-c7a7-4ec5-9b90-8d066a47943b/logs/cycle-compat-task4/accept.test.mjs:66:10)\n"
+"    Test.runInAsyncScope (node:async_hooks:214:14)\n"
+"    Test.run (node:internal/test_runner/test:1047:25)\n"
+"    Test.start (node:internal/test_runner/test:944:17)\n"
+"    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n"
+"  ...\n"
+"1..1\n"
+"# tests 1\n"
+"# suites 0\n"
+"# pass 0\n"
+"# fail 1\n"
+"# cancelled 0\n"
+"# skipped 0\n"
+"# todo 0\n"
+"# duration_ms 186.050865\n"
+"exit=1\n"
+"2026-12-31T16:56:25Z\n"
+
+--- report-red-missing.log (JSON strings per line, decode and concatenate for original bytes) ---
+"2026-12-31T16:56:36Z\n"
+"7d72a77ffe67748d34afae1b4487e2fc293bcc1e\n"
+"?? docs/cycle-compat-result.md\n"
+"v22.23.3\n"
+"command: node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4/node-test-progress.mjs --test-reporter-destination=logs/cycle-compat-task4/node-progress.log --test-name-pattern=\\^Pult\\ reads\\ one\\ final\\ result\\ with\\ usable\\ evidence\\ and\\ no\\ release\\ claim\\$ logs/cycle-compat-task4/accept.test.mjs\n"
+"TAP version 13\n"
+"# Subtest: Pult reads one final result with usable evidence and no release claim\n"
+"not ok 1 - Pult reads one final result with usable evidence and no release claim\n"
+"  ---\n"
+"  duration_ms: 7.353858\n"
+"  type: 'test'\n"
+"  location: '/var/tmp/autopilot/task-d13a4560-c7a7-4ec5-9b90-8d066a47943b/logs/cycle-compat-task4/accept.test.mjs:64:1'\n"
+"  failureType: 'testCodeFailure'\n"
+"  error: |-\n"
+"    one report-result for Task 4 is required\n"
+"    \n"
+"    0 !== 1\n"
+"    \n"
+"  code: 'ERR_ASSERTION'\n"
+"  name: 'AssertionError'\n"
+"  expected: 1\n"
+"  actual: 0\n"
+"  operator: 'strictEqual'\n"
+"  stack: |-\n"
+"    TestContext.<anonymous> (file:///var/tmp/autopilot/task-d13a4560-c7a7-4ec5-9b90-8d066a47943b/logs/cycle-compat-task4/accept.test.mjs:68:10)\n"
+"    Test.runInAsyncScope (node:async_hooks:214:14)\n"
+"    Test.run (node:internal/test_runner/test:1047:25)\n"
+"    Test.start (node:internal/test_runner/test:944:17)\n"
+"    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n"
+"  ...\n"
+"1..1\n"
+"# tests 1\n"
+"# suites 0\n"
+"# pass 0\n"
+"# fail 1\n"
+"# cancelled 0\n"
+"# skipped 0\n"
+"# todo 0\n"
+"# duration_ms 196.344511\n"
+"exit=1\n"
+"2026-12-31T16:56:37Z\n"
+
+--- report-green.log ---
+2026-12-31T16:57:00Z
+7d72a77ffe67748d34afae1b4487e2fc293bcc1e
+ M docs/plans/2026-12-31-cycle-compat.progress.md
+?? docs/cycle-compat-result.md
+v22.23.3
+command: node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4/node-test-progress.mjs --test-reporter-destination=logs/cycle-compat-task4/node-progress.log --test-name-pattern=\^Pult\ reads\ one\ final\ result\ with\ usable\ evidence\ and\ no\ release\ claim\$ logs/cycle-compat-task4/accept.test.mjs
+TAP version 13
+# Subtest: Pult reads one final result with usable evidence and no release claim
+ok 1 - Pult reads one final result with usable evidence and no release claim
+  ---
+  duration_ms: 12.665127
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 228.649239
+exit=0
+2026-12-31T16:57:01Z
+
+--- final.log ---
+2026-12-31T16:57:36Z
+7d72a77ffe67748d34afae1b4487e2fc293bcc1e
+ M docs/plans/2026-12-31-cycle-compat.md
+ M docs/plans/2026-12-31-cycle-compat.progress.md
+?? docs/cycle-compat-result.md
+v22.23.3
+command: node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4/node-test-progress.mjs --test-reporter-destination=logs/cycle-compat-task4/node-progress.log logs/cycle-compat-task4/accept.test.mjs test/report-data.test.mjs test/report-events.test.mjs
+TAP version 13
+# Subtest: operator artifact links exact evidence and preserves the release protocol
+ok 1 - operator artifact links exact evidence and preserves the release protocol
+  ---
+  duration_ms: 14.670793
+  type: 'test'
+  ...
+# Subtest: reviewed release sources and original release instructions are unchanged
+ok 2 - reviewed release sources and original release instructions are unchanged
+  ---
+  duration_ms: 73.564255
+  type: 'test'
+  ...
+# Subtest: Pult reads one final result with usable evidence and no release claim
+ok 3 - Pult reads one final result with usable evidence and no release claim
+  ---
+  duration_ms: 6.59515
+  type: 'test'
+  ...
+# Subtest: handover only closes the compatibility task and appends the journal
+ok 4 - handover only closes the compatibility task and appends the journal
+  ---
+  duration_ms: 32.149812
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 5 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 28.842205
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 6 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 5.993466
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 7 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 7.359374
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 8 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 5.293296
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 9 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 7.044859
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 10 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 4.157617
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 11 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 4.837061
+  type: 'test'
+  ...
+# Subtest: явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+ok 12 - явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+  ---
+  duration_ms: 3.193714
+  type: 'test'
+  ...
+# Subtest: адрес принадлежит выбранному результату и точному свидетельству в этой среде
+ok 13 - адрес принадлежит выбранному результату и точному свидетельству в этой среде
+  ---
+  duration_ms: 4.950269
+  type: 'test'
+  ...
+# Subtest: legacy restart before queue removal recovers one report and one notification
+ok 14 - legacy restart before queue removal recovers one report and one notification
+  ---
+  duration_ms: 1490.749465
+  type: 'test'
+  ...
+# Subtest: legacy restart after queue removal recovers one report and one notification
+ok 15 - legacy restart after queue removal recovers one report and one notification
+  ---
+  duration_ms: 1340.273201
+  type: 'test'
+  ...
+# Subtest: standalone once includes the final run and retains history across a reopen
+ok 16 - standalone once includes the final run and retains history across a reopen
+  ---
+  duration_ms: 2024.58651
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=false
+ok 17 - last manual tick saves immediately, daemon recheck is idempotent, workers=false
+  ---
+  duration_ms: 1391.216137
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=true
+ok 18 - last manual tick saves immediately, daemon recheck is idempotent, workers=true
+  ---
+  duration_ms: 1447.971346
+  type: 'test'
+  ...
+# Subtest: failed report write preserves completion, error and explicit retry, without rerunning
+ok 19 - failed report write preserves completion, error and explicit retry, without rerunning
+  ---
+  duration_ms: 932.081796
+  type: 'test'
+  ...
+# Subtest: old done state imports only on request, no writes to the plan, queue, runs or notifications
+ok 20 - old done state imports only on request, no writes to the plan, queue, runs or notifications
+  ---
+  duration_ms: 554.78078
+  type: 'test'
+  ...
+# Subtest: two processes complete same-named plans and replay each event without collisions
+ok 21 - two processes complete same-named plans and replay each event without collisions
+  ---
+  duration_ms: 629.35646
+  type: 'test'
+  ...
+# Subtest: old run replay cannot close a reopened cycle or overwrite its current report
+ok 22 - old run replay cannot close a reopened cycle or overwrite its current report
+  ---
+  duration_ms: 133.577732
+  type: 'test'
+  ...
+# Subtest: dispatcher restart after committing done state, before writing the report
+ok 23 - dispatcher restart after committing done state, before writing the report
+  ---
+  duration_ms: 1464.105207
+  type: 'test'
+  ...
+# Subtest: journal write failure keeps the completed queue entry until it can be recorded
+ok 24 - journal write failure keeps the completed queue entry until it can be recorded
+  ---
+  duration_ms: 953.771455
+  type: 'test'
+  ...
+# Subtest: standalone done retains a fallback when the completion journal is unavailable
+ok 25 - standalone done retains a fallback when the completion journal is unavailable
+  ---
+  duration_ms: 1298.34247
+  type: 'test'
+  ...
+# Subtest: missing report remains addressable for retry without changing history
+ok 26 - missing report remains addressable for retry without changing history
+  ---
+  duration_ms: 61.799862
+  type: 'test'
+  ...
+# Subtest: configured shared journal contributes only the completed plan’s result
+ok 27 - configured shared journal contributes only the completed plan’s result
+  ---
+  duration_ms: 526.000004
+  type: 'test'
+  ...
+# Subtest: standalone daemon observes a reopened plan closed on disk without resume or queue
+ok 28 - standalone daemon observes a reopened plan closed on disk without resume or queue
+  ---
+  duration_ms: 1950.97974
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17301.78157
+exit=0
+2026-12-31T16:57:53Z
+
+--- evidence-verified.log ---
+2026-12-31T16:58:19Z
+7d72a77ffe67748d34afae1b4487e2fc293bcc1e
+ M docs/plans/2026-12-31-cycle-compat.md
+ M docs/plans/2026-12-31-cycle-compat.progress.md
+?? docs/cycle-compat-result.md
+v22.23.3
+TZ=UTC TMPDIR=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4 AUTOPILOT_TEST_KIND=
+ea88fdccbf603a469054e632375dd23543adc64f4664c4a9026d4a1ef701a9f6  docs/cycle-compat-result.md
+a5d61c78c50a55c70d90a884c84525a7707aedfce9e814d1e9d365180aabcd6d  docs/plans/2026-12-31-cycle-compat.md
+d668b79c1beb4e01ea9fa9d8e6d3b8a7b993ff98290774e5020ef87be6b3c951  docs/plans/2026-12-31-cycle-compat.progress.md
+command: python3 logs/cycle-compat-task4/verify.py
+Reviewed tracked files outside docs: 760, aggregate SHA-256 matches inventory
+Review, raw TAP, decoded rehearsal, 27 detail records and recovered npm output match
+Single source TAP: 2901/2901, exact names and order, 11 conditional and 9 new, zero failures, cancellations, skips or TODO
+exit=0
+2026-12-31T16:58:20Z
+
+--- runtime.log ---
+2026-12-31T16:58:20Z
+LC_ALL=C find node_modules -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f  -
+sha256sum "$(command -v node)"
+fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48  /usr/local/bin/node
+
+--- final-verified.log ---
+2026-12-31T16:58:11Z
+7d72a77ffe67748d34afae1b4487e2fc293bcc1e
+ M docs/plans/2026-12-31-cycle-compat.md
+ M docs/plans/2026-12-31-cycle-compat.progress.md
+?? docs/cycle-compat-result.md
+v22.23.3
+TZ=UTC TMPDIR=/var/tmp/autopilot/task-d13a4560-c7a7-4ec5-9b90-8d066a47943b/logs/cycle-compat-task4/tmp AUTOPILOT_TEST_KIND=targeted
+ea88fdccbf603a469054e632375dd23543adc64f4664c4a9026d4a1ef701a9f6  docs/cycle-compat-result.md
+a5d61c78c50a55c70d90a884c84525a7707aedfce9e814d1e9d365180aabcd6d  docs/plans/2026-12-31-cycle-compat.md
+d668b79c1beb4e01ea9fa9d8e6d3b8a7b993ff98290774e5020ef87be6b3c951  docs/plans/2026-12-31-cycle-compat.progress.md
+command: node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/d13a4560-c7a7-4ec5-9b90-8d066a47943b-Task_4/node-test-progress.mjs --test-reporter-destination=logs/cycle-compat-task4/node-progress.log logs/cycle-compat-task4/accept.test.mjs test/report-data.test.mjs test/report-events.test.mjs
+TAP version 13
+# Subtest: operator artifact links exact evidence and preserves the release protocol
+ok 1 - operator artifact links exact evidence and preserves the release protocol
+  ---
+  duration_ms: 13.257701
+  type: 'test'
+  ...
+# Subtest: reviewed release sources and original release instructions are unchanged
+ok 2 - reviewed release sources and original release instructions are unchanged
+  ---
+  duration_ms: 78.187151
+  type: 'test'
+  ...
+# Subtest: Pult reads one final result with usable evidence and no release claim
+ok 3 - Pult reads one final result with usable evidence and no release claim
+  ---
+  duration_ms: 6.112693
+  type: 'test'
+  ...
+# Subtest: handover only closes the compatibility task and appends the journal
+ok 4 - handover only closes the compatibility task and appends the journal
+  ---
+  duration_ms: 35.412147
+  type: 'test'
+  ...
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 5 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 31.580015
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 6 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 7.344182
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 7 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 7.368304
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 8 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 5.657664
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 9 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 8.052246
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 10 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 4.863375
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 11 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 6.629687
+  type: 'test'
+  ...
+# Subtest: явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+ok 12 - явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+  ---
+  duration_ms: 5.593277
+  type: 'test'
+  ...
+# Subtest: адрес принадлежит выбранному результату и точному свидетельству в этой среде
+ok 13 - адрес принадлежит выбранному результату и точному свидетельству в этой среде
+  ---
+  duration_ms: 10.680658
+  type: 'test'
+  ...
+# Subtest: legacy restart before queue removal recovers one report and one notification
+ok 14 - legacy restart before queue removal recovers one report and one notification
+  ---
+  duration_ms: 1384.346338
+  type: 'test'
+  ...
+# Subtest: legacy restart after queue removal recovers one report and one notification
+ok 15 - legacy restart after queue removal recovers one report and one notification
+  ---
+  duration_ms: 1364.371923
+  type: 'test'
+  ...
+# Subtest: standalone once includes the final run and retains history across a reopen
+ok 16 - standalone once includes the final run and retains history across a reopen
+  ---
+  duration_ms: 2136.062805
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=false
+ok 17 - last manual tick saves immediately, daemon recheck is idempotent, workers=false
+  ---
+  duration_ms: 1624.506559
+  type: 'test'
+  ...
+# Subtest: last manual tick saves immediately, daemon recheck is idempotent, workers=true
+ok 18 - last manual tick saves immediately, daemon recheck is idempotent, workers=true
+  ---
+  duration_ms: 1505.148435
+  type: 'test'
+  ...
+# Subtest: failed report write preserves completion, error and explicit retry, without rerunning
+ok 19 - failed report write preserves completion, error and explicit retry, without rerunning
+  ---
+  duration_ms: 978.995458
+  type: 'test'
+  ...
+# Subtest: old done state imports only on request, no writes to the plan, queue, runs or notifications
+ok 20 - old done state imports only on request, no writes to the plan, queue, runs or notifications
+  ---
+  duration_ms: 458.615092
+  type: 'test'
+  ...
+# Subtest: two processes complete same-named plans and replay each event without collisions
+ok 21 - two processes complete same-named plans and replay each event without collisions
+  ---
+  duration_ms: 572.049487
+  type: 'test'
+  ...
+# Subtest: old run replay cannot close a reopened cycle or overwrite its current report
+ok 22 - old run replay cannot close a reopened cycle or overwrite its current report
+  ---
+  duration_ms: 118.115573
+  type: 'test'
+  ...
+# Subtest: dispatcher restart after committing done state, before writing the report
+ok 23 - dispatcher restart after committing done state, before writing the report
+  ---
+  duration_ms: 1409.79195
+  type: 'test'
+  ...
+# Subtest: journal write failure keeps the completed queue entry until it can be recorded
+ok 24 - journal write failure keeps the completed queue entry until it can be recorded
+  ---
+  duration_ms: 893.649385
+  type: 'test'
+  ...
+# Subtest: standalone done retains a fallback when the completion journal is unavailable
+ok 25 - standalone done retains a fallback when the completion journal is unavailable
+  ---
+  duration_ms: 1208.463755
+  type: 'test'
+  ...
+# Subtest: missing report remains addressable for retry without changing history
+ok 26 - missing report remains addressable for retry without changing history
+  ---
+  duration_ms: 57.143298
+  type: 'test'
+  ...
+# Subtest: configured shared journal contributes only the completed plan’s result
+ok 27 - configured shared journal contributes only the completed plan’s result
+  ---
+  duration_ms: 516.110633
+  type: 'test'
+  ...
+# Subtest: standalone daemon observes a reopened plan closed on disk without resume or queue
+ok 28 - standalone daemon observes a reopened plan closed on disk without resume or queue
+  ---
+  duration_ms: 1874.780528
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17137.531464
+exit=0
+2026-12-31T16:58:28Z
+
+--- run.sh ---
+#!/usr/bin/env bash
+set -u
+log=$1
+shift
+{
+  date -u +%FT%TZ
+  git rev-parse HEAD
+  git status --short
+  node --version
+  printf 'TZ=%s TMPDIR=%s AUTOPILOT_TEST_KIND=%s\n' "${TZ:-}" "${TMPDIR:-}" "${AUTOPILOT_TEST_KIND:-}"
+  sha256sum docs/cycle-compat-result.md docs/plans/2026-12-31-cycle-compat{,.progress}.md
+  printf 'command:'
+  printf ' %q' "$@"
+  printf '\n'
+  "$@"
+  code=$?
+  printf 'exit=%s\n' "$code"
+  date -u +%FT%TZ
+} > "$log" 2>&1
+cat "$log"
+exit "$code"
+
+--- accept.test.mjs ---
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import test from 'node:test';
+import { onlyTaskTicks, parsePlan } from '../../lib/plan.mjs';
+import { readReportJournal } from '../../lib/report-data.mjs';
+
+const evidence = 'docs/evidence/2026-12-31-cycle-compat';
+const artifact = 'docs/cycle-compat-result.md';
+const journal = 'docs/plans/2026-12-31-cycle-compat.progress.md';
+const planId = '1f0c4e6b9ba784ae3641d7fcf7b5bab7439637a4a3ad3863ae2e3f306d9b6788';
+const reviewed = '445b80cd7e545fa301105c5db775dcb3f61f035d';
+const read = path => readFileSync(path, 'utf8');
+const sha = data => createHash('sha256').update(data).digest('hex');
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+const gitReview = path => git('show', reviewed + ':' + path);
+
+function checkLink(href, base = '.') {
+  const [path, anchor] = href.split('#');
+  const target = resolve(base, path);
+  assert.ok(path && !relative(process.cwd(), target).startsWith('../') && existsSync(target), href);
+  if (!anchor) return;
+  const slug = heading => heading.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/ /g, '-');
+  const anchors = [...read(target).matchAll(/^#+ (.+)$/gm)].map(([, heading]) => slug(heading));
+  assert.ok(anchors.includes(anchor), href);
+}
+
+test('operator artifact links exact evidence and preserves the release protocol', () => {
+  assert.ok(existsSync(artifact), 'docs/cycle-compat-result.md is missing');
+  const markdown = read(artifact);
+  const links = [...markdown.matchAll(/\]\(([^)]+)\)/g)].map(([, link]) => link);
+  for (const link of links) checkLink(link, dirname(artifact));
+  const inventory = read(join(evidence, 'inventory.log'));
+  for (const pin of [reviewed, ...['base', 'review.log', 'rehearsal', 'full.log'].map(key =>
+    inventory.split('\n').find(line => line.startsWith(key + ' ')).split(' ')[1]),
+    sha(inventory), ...inventory.split('\n').filter(line => /^(worktree|pult) (all fields|previous|next)|^operator imported/.test(line))
+      .flatMap(line => line.match(/[a-f0-9]{64}/g))]) {
+    assert.ok(markdown.includes(pin), pin);
+  }
+  for (const file of ['inventory.log', 'review.log', 'rehearsal.log', 'full.tap', 'task3-details.log']) {
+    assert.ok(links.includes('evidence/2026-12-31-cycle-compat/' + file), file);
+  }
+  for (const keyword of ['fc62aead-2afa-4084-ac7a-6a8d618912ef', 'claimed', 'receipt', 'пробное восстановление',
+    'identity --live', 'preflight --live', 'ready', 'handoff --live', 'waiting', 'status --live', 'applied',
+    'finishedAt', 'result=ok', 'pushStatus=skipped', 'rollback-failed', 'rolled-back', '2901/2901']) {
+    assert.ok(markdown.includes(keyword), keyword);
+  }
+  const stages = ['identity --live', 'preflight --live', 'handoff --live', 'status --live', 'applied'];
+  assert.deepEqual(stages.map(text => markdown.indexOf(text)).sort((a, b) => a - b),
+    stages.map(text => markdown.indexOf(text)));
+});
+
+test('reviewed release sources and original release instructions are unchanged', () => {
+  assert.equal(git('diff', reviewed, '--', '.', ':(exclude)docs'), '');
+  for (const name of ['pult-retry-owner', 'worktree-release']) {
+    for (const path of ['operations/' + name + '.md', 'plans/' + name + '.md', 'plans/' + name + '.progress.md']) {
+      const file = 'docs/' + path.replace('/', '/2026-12-29-');
+      assert.equal(read(file), gitReview(file), file);
+    }
+  }
+});
+
+test('Pult reads one final result with usable evidence and no release claim', () => {
+  const { status, invalid, results } = readReportJournal(resolve(journal), planId);
+  assert.equal(status, 'read');
+  assert.equal(invalid, 0);
+  assert.equal(results.length, 1, 'one report-result for Task 4 is required');
+  const [report] = results;
+  assert.ok(Date.parse(report.at) >= 1798735799780);
+  assert.ok(Date.parse(report.at) <= Date.now());
+  assert.deepEqual(report.deployments, []);
+  assert.ok(report.results.length >= 2 && report.checks.some(check => check.status === 'passed' && check.text.includes('2901/2901')));
+  assert.ok(report.checks.some(check => check.status === 'skipped' && check.text.includes('хост')));
+  for (const { href } of report.links) checkLink(href);
+  for (const href of [artifact, ...['inventory.log', 'review.log', 'full.tap', 'rehearsal.log'].map(file => join(evidence, file))]) {
+    assert.ok(report.links.some(link => link.href === href), href);
+  }
+  assert.ok(report.client.results.length && report.client.nextSteps.length);
+  for (const line of [...report.client.results, ...report.client.nextSteps]) {
+    assert.doesNotMatch(line, /[\\/]|https?:|@|[a-f0-9]{12,}|\.mjs|\.service|\.log|\b(?:runId|planId|handoff|preflight|applied)\b/i);
+  }
+});
+
+test('handover only closes the compatibility task and appends the journal', () => {
+  const planPath = 'docs/plans/2026-12-31-cycle-compat.md';
+  const original = git('show', '7d72a77ffe67748d34afae1b4487e2fc293bcc1e:' + planPath);
+  const completed = read(planPath);
+  assert.ok(onlyTaskTicks(original, completed, 'Task 4'));
+  const task = parsePlan(completed).tasks.find(task => task.id === 'Task 4');
+  assert.equal(task.boxes, 2);
+  assert.equal(task.checked, 2);
+  const originalJournal = git('show', '7d72a77ffe67748d34afae1b4487e2fc293bcc1e:' + journal);
+  assert.ok(read(journal).startsWith(originalJournal));
+  assert.match(read(journal).slice(originalJournal.length), /^- .+ Task 4: сделано — /m);
+});
+
+--- verify.py ---
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+root = Path("docs/evidence/2026-12-31-cycle-compat")
+prior = root.parent / "2026-12-29-pult-retry-owner/t3-45f9b3b"
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def decode(path):
+    return "".join(json.loads(line) for line in path.read_bytes().splitlines()).encode()
+
+def names(tap):
+    return re.findall(rb"^ *ok \d+ - (.+)$", tap, re.M)
+
+inventory = (root / "inventory.log").read_bytes()
+assert sha(inventory) == "276776428229b5f0e9aa3190967e1a796a7aa31a32c507d76cdf9ce9aae8b438"
+info = dict(line.split(" ", 1) for line in inventory.decode().splitlines()[1:15])
+for line in inventory.decode().splitlines():
+    match = re.fullmatch(r"([a-f0-9]{64})  ((?:scripts|test|docs)/\S+|package(?:-lock)?\.json)", line)
+    if match:
+        digest, path = match.groups()
+        assert sha(Path(path).read_bytes()) == digest, path
+review = (root / "review.log").read_bytes()
+full = (root / "full.tap").read_bytes()
+rehearsal = decode(root / "rehearsal.log")
+assert len(rehearsal) == 46364
+assert sha(review) == info["review.log"]
+assert sha(full) == info["full.log"]
+assert sha(rehearsal) == info["rehearsal"]
+assert f"session {info['review.session']}\n".encode() in review and b"\nfresh true\napproved true\n" in review
+assert int(info["review.at"]) < int(info["full.started"]) < int(info["full.ended"])
+assert info["full.command"] == "TZ=UTC npm test" and info["full.exit"] == "0"
+
+details = {}
+for line in (root / "task3-details.log").read_bytes().splitlines():
+    record = json.loads(line)
+    data = record["text"].encode()
+    assert len(data) == record["bytes"] and sha(data) == record["sha256"]
+    details[record["name"]] = data
+assert sha(details["npm-prefix"] + full) == "1675f3506cf348c20aea419ebe8feb56acaad48faa73b9853cc8ec4f2fa102a3"
+
+old = names(decode(prior / "full.log"))
+release = names((root / "task1-release.log").read_bytes())
+assert len(old) == 2892 and len(release) == 42
+assert release[:12] + release[21:] == names(decode(prior / "release.log"))
+insert = old.index(release[11]) + 1
+assert old[insert] == release[21]
+added = release[12:21]
+conditional = re.findall(rb"^conditional (.+)$", decode(prior / "expected.log"), re.M)
+expected = old[:insert] + added + old[insert:]
+actual = names(full)
+assert len(actual) == 2901 and actual == expected
+assert len(conditional) == 11 and len(added) == 9
+assert all(actual.count(name) == 1 for name in conditional + added)
+assert sha(b"\n".join(sorted(actual)) + b"\n") == "7d230311911103ac2eba178d49d937142a8de6fe4b3698de2feefd62fe4189aa"
+assert full.splitlines().count(b"TAP version 13") == 1 and full.count(b"\n1..2876\n") == 1
+assert full.endswith(b"# tests 2901\n# suites 0\n# pass 2901\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n"
+                     + full.splitlines(keepends=True)[-1])
+assert not re.search(rb"^\s*(not ok |Bail out!)", full, re.M)
+
+files = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", info["head"]], text=True).splitlines()
+paths = sorted(path for path in files if not path.startswith("docs/"))
+digests = "".join(f"{sha(Path(path).read_bytes())}  {path}\n" for path in paths)
+assert sha(digests.encode()) == "80f5e89262ec02f25ada11e7dd82bac4bb1489f3a2479c2de7a3c6ba5fbdb6d1"
+print(f"Reviewed tracked files outside docs: {len(paths)}, aggregate SHA-256 matches inventory")
+print("Review, raw TAP, decoded rehearsal, 27 detail records and recovered npm output match")
+print("Single source TAP: 2901/2901, exact names and order, 11 conditional and 9 new, zero failures, cancellations, skips or TODO")
