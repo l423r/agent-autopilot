@@ -1,0 +1,1301 @@
+Isolated Task 2 test sources. D is the private case directory. D/stand points to the tested checkout. No private inputs included.
+----- ready sha256 2d862d3baa33c64014533a6917cb0b7f950d065226cacebeb74924ad5b7841a6 -----
+set -eu
+test -f "$WORKTREE_INPUTS/operator-ready"
+for rev in 6112c3c 7533e46 b35f248 a71befb 45f9b3b 447d2d7; do git merge-base --is-ancestor "$rev" HEAD; done
+git rev-list --count HEAD; git status --porcelain; git --version; npm -v; caddy version; chromium --version
+sha256sum package-lock.json scripts/{worktree,pult-retry-owner}-release.mjs test/{git-stalls,pult-retry-owner-release}.test.mjs
+find node_modules -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | grep ^9d2fd30ed5031a1d17284a4fdbe3fb8905a01cff070b8437e4f8d0f8c87b369f
+node --input-type=module <<'JS'
+import {installedBase} from './scripts/panel-base.mjs';
+import {previousFixture as nightly} from './scripts/nightly-release.mjs';
+import {previousFixture as combined} from './scripts/direct-package.mjs';
+import {fileHashes} from './scripts/git-isolation-release.mjs';
+import {readFileSync as read, mkdtempSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const home=()=>mkdtempSync('/tmp/base-'), p=installedBase(home(),process.env.PANEL_BASE_DIR);
+assert.deepEqual({hash:p.hash,files:fileHashes(p.path)},JSON.parse(read(process.env.WORKTREE_INPUTS+'/panel-base.json')));
+console.log('panel 5 nightly 4 combined 4',p.hash,nightly(home()).hash,combined(home()).hash)
+JS
+cd "$WORKTREE_INPUTS/worktree-baseline"
+sha256sum previous.json | grep ^ca9c682ed0adb5fa890dd478bb40287ac7bde5f58ee40aa2b0a5a454dbb008f1
+sha256sum installed.sha256 | grep ^037c513b08a6db15742d82cd2a1fbc8e623442a643e4bbe8541b2b06ecc5de20
+echo operator-ready 15/15
+----- inventory sha256 4de948764d71a613a71f1c771a21f84248a286102d6e51053b7df83c6159af31 -----
+set -eu -o pipefail
+for n in worktree pult; do
+ op=$D/$n/operator
+ if [ ! -e "$op" ]; then
+ mkdir "$op"
+ files=(lib scripts)
+ if [ "$n" = pult ]; then files+=(web/system-curator.caddy); fi
+ git archive HEAD "${files[@]}" | tar -xf - -C "$op"
+ mkdir "$op/node_modules"
+ cp -a "$D/$n/next/node_modules/ws" "$op/node_modules/"
+ fi
+done
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import {readFileSync as read,statSync} from 'node:fs'
+import {execFileSync as exec} from 'node:child_process'
+import {sha} from './scripts/system-curator-release.mjs'
+import {digest,fileHashes} from './scripts/git-isolation-release.mjs'
+const {D,O}=process.env
+for(const n of ['worktree','pult']){
+ const dir=D+'/'+n, op=dir+'/operator', mode=n==='worktree'?'worktree':'pult-retry-owner'
+ const api=await import(op+'/scripts/'+mode+'-release.mjs')
+ const old=JSON.parse(read(O+'/'+n+'.log','utf8').trim().split('\n').map(s=>JSON.parse(s)).find(s=>s.startsWith('{')))
+ const m=api.verify(dir,old)
+ assert.deepEqual(m,old)
+ console.log(n,'all fields identical to 45f9b3b',m.version,'manifest sha256',sha(read(dir+'/manifest.json')))
+ for(const k of ['previous','next']){
+  const path=dir+'/'+k, hashes=fileHashes(path)
+  assert.equal(digest(path),m[k])
+  for (const f of Object.keys(hashes)) assert.equal(statSync(path+'/'+f).mode&511,256)
+  assert.equal(hashes['autopilot.mjs'],'d9649ea60f73ac26f2eecfe45180186e3c6ce083e6898fa7023677f5010d1e92')
+  console.log(n,k,Object.keys(hashes).length,'0400',digest(path), 'CLI unchanged')
+ }
+ assert.equal(Object.keys(m.sources).length,n==='worktree'?17:1)
+ for(const [f,h] of Object.entries(m.sources)){
+  assert.equal(h,sha(exec('git',['show','a71befb0:'+f])))
+  console.log('a71befb0',h,f)
+ }
+ const map=fileHashes(op)
+ const expected=exec('git',['ls-tree','-r','--name-only','HEAD','lib','scripts',...(n==='pult'?['web/system-curator.caddy']:[])],{encoding:'utf8'}).trim().split('\n')
+ assert.deepEqual(Object.keys(map).filter(f=>!f.startsWith('node_modules/')),expected.sort())
+ assert.deepEqual(fileHashes(op+'/node_modules/ws'),fileHashes(dir+'/next/node_modules/ws'))
+ for(const f of expected) assert.equal(map[f],sha(exec('git',['show','HEAD:'+f])))
+ console.log('operator imported',n,Object.keys(map).length,digest(op),'ws',digest(op+'/node_modules/ws'))
+ for(const [f,h] of Object.entries(map))console.log(h,f)
+}
+JS
+----- parallel.mjs sha256 f34bc2465d932e85756e8931f846860225a347e4f05fbae9752b222adc939109 -----
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import { loadWorkerState, migrateWorkerState } from './worktree/previous/lib/worker-state.mjs';
+import { recordClaudeUsage } from './worktree/previous/lib/worker-quotas.mjs';
+
+const cli = fileURLToPath(new URL('./worktree/previous/autopilot.mjs', import.meta.url));
+const read = path => readFileSync(path, 'utf8');
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+const plan = '### Task 1: Notes · model: light\n<!-- workload: light -->\n- [ ] text\n';
+
+const executor = `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+name=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+echo "$name" >> "$d/calls"
+echo "output-$name"
+printf '{"type":"start","step":1,"text":"working-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
+echo "$$ $TMPDIR" > "$d/started-$name"
+if test -e "$d/orphan-$name"; then
+  sleep 30 &
+  echo "$!" > "$d/descendant"
+  while test -e "$d/orphan-$name"; do sleep 0.02; done
+  exit 1
+fi
+while test -e "$d/hold-$name"; do sleep 0.02; done
+if test -e "$d/measure"; then sleep 0.25; fi
+if test -e "$d/question-$name"; then
+  echo '{"type":"needs-decision","question":"Which file?"}' >> "$AUTOPILOT_STEP_REPORT"
+  exit 0
+fi
+if test -e "$d/solo-$name"; then
+  case "$*" in *needs-solo*) echo '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"; exit 0;; esac
+fi
+if test -e "$d/partial-$name"; then
+  echo partial > partial
+  git add partial
+  git commit -qm partial
+  exit 1
+fi
+if test -e "$d/crash-$name"; then echo partial > partial; kill -KILL "$$"; fi
+if test -e "$d/dirty-$name"; then echo partial > partial; exit 1; fi
+sed -i 's/\\[ \\]/[x]/' plan.md
+git commit -qm done -- plan.md
+touch "$d/committed-$name"
+while test -e "$d/after-$name"; do sleep 0.02; done
+printf '{"type":"done","step":1,"text":"done-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
+`;
+
+const deliveryExecutor = executor.replace('git commit -qm done -- plan.md',
+  'echo done >> progress.md; git add progress.md plan.md; git commit -qm done');
+
+function fixture(t, names, options = {}, memoryKiB = 9999999, base = tmpdir()) {
+  const root = mkdtempSync(join(base, 'ap-dispatch-'));
+  const stateDir = join(root, 'state');
+  mkdirSync(stateDir);
+  const projects = names.map(name => {
+    const dir = join(root, name);
+    mkdirSync(dir);
+    git(dir, 'init', '-q', '-b', 'main');
+    git(dir, 'config', 'user.name', 'test');
+    git(dir, 'config', 'user.email', 'test@example.invalid');
+    writeFileSync(join(dir, 'plan.md'), plan);
+    git(dir, 'add', 'plan.md');
+    git(dir, 'commit', '-qm', 'init');
+    return { name, projectDir: dir, plansDir: 'docs/plans', planPath: 'docs/plans/2026-12-29-pult-retry-owner.md', progressPath: 'docs/plans/2026-12-29-pult-retry-owner.progress.md' };
+  });
+  const cfg = { ...projects[0], projects, stateDir, logDir: join(root, 'logs'), tmpBase: join(root, 'tmp'), tmpDir: join(root, 'tmp'),
+    accounts: [{ name: 'local' }], workers: { count: 2, maxLoadPerCpu: 1000, projects: projects.map(p => p.projectDir) },
+    maxAttempts: 2, retryMinutes: 1, iterationTimeoutMinutes: 0.2, authPatterns: [], limitPatterns: [], ...options };
+  const path = name => join(root, name);
+  const put = (name, value = '') => writeFileSync(path(name), value, { mode: 0o700 });
+  put('config.json', JSON.stringify(cfg));
+  put('state/queue.json', JSON.stringify(projects));
+  put('fake', deliveryExecutor);
+  mkdirSync(path('bin'));
+  put('bin/git', `#!/bin/sh
+if test "$1" = ls-remote && test -e ../unavailable; then exit 128; fi
+if test "$1" != push; then exec /usr/bin/git "$@"; fi
+name=$(basename "$PWD")
+echo "$name" >> ../sent
+while test -e "../sending-$name"; do sleep 0.02; done
+if test -e "../fail-$name"; then echo '[remote rejected]' >&2; exit 1; fi
+for spec do :; done
+case "$spec" in *:refs/heads/main) ;; *) exit 1;; esac
+case "$spec" in *'^{commit}:'*) spec=$(/usr/bin/git rev-parse --verify "\${spec%%:*}"):\${spec#*:};; esac
+exec /usr/bin/git -C "$GIT_CONFIG_VALUE_0" fetch -q "$PWD" "$spec"
+`);
+  if (cfg.workers) migrateWorkerState(cfg);
+  recordClaudeUsage(stateDir, { name: 'local', configDir: null }, { week: { percent: 11 } });
+  const processes = new Set();
+  t.after(async () => {
+    for (const p of processes) {
+      p.child.kill('SIGTERM');
+      await p.exit;
+    }
+    rmSync(root, { force: true, recursive: true });
+  });
+  // Prewarm the real admission monitor with controlled samples, without a 90s sleep.
+  put('host.mjs', `import fs from 'node:fs';
+    import { syncBuiltinESMExports } from 'node:module';
+    import { hostCapacity, workerSettings, workingPaths } from '${new URL('./worktree/previous/lib/worker-budget.mjs', import.meta.url)}';
+    const cfg = JSON.parse(fs.readFileSync(process.env.AUTOPILOT_CONFIG));
+    const read = fs.readFileSync;
+    let pages = 0;
+    fs.readFileSync = (file, ...args) => file === '/proc/vmstat' ? 'pswpin ' + pages + '\\npswpout 0'
+      : file === '/proc/meminfo' ? 'MemAvailable: ${memoryKiB}' : read(file, ...args);
+    fs.statfsSync = () => ({ bavail: 10000000, bsize: 4096 });
+    syncBuiltinESMExports();
+    const now = Date.now();
+    for (const age of [92000, 62000, 32000, 6000])
+      hostCapacity(workingPaths(cfg, cfg.projects), new Date(now - age), workerSettings(cfg));
+    pages = ${memoryKiB === 1024 * 1024 ? 11 : 0};`);
+  function start(mode = 'run') {
+    const child = spawn(process.execPath, ['--import', path('host.mjs'), cli, mode], { cwd: root, env: { ...process.env,
+      INHERITED_TEST_ONLY: 'discard', PATH: path('bin') + ':' + process.env.PATH, AUTOPILOT_CONFIG: path('config.json'), AUTOPILOT_CLAUDE: path('fake'), AUTOPILOT_CODEX: path('fake') } });
+    const p = { child, output: '' };
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { p.output += chunk; });
+    processes.add(p);
+    p.exit = new Promise(resolve => child.on('close', (code, signal) => {
+      processes.delete(p);
+      resolve(signal ?? code);
+    }));
+    p.success = async () => assert.equal(await p.exit, 0, p.output);
+    return p;
+  }
+  const state = () => loadWorkerState(stateDir);
+  const runs = () => Object.values(state().runs);
+  const wait = async predicate => {
+    const until = Date.now() + 5000;
+    while (!predicate()) {
+      if (Date.now() > until || !processes.size)
+        assert.fail('Did not reach ' + predicate + ' ' + [...processes].map(p => p.output).join(' '));
+      await sleep(20);
+    }
+  };
+  function connect(name) {
+    const dir = path(name);
+    const bare = path(name + '.git');
+    git(dir, 'clone', '-q', '--bare', '.', bare);
+    git(dir, 'remote', 'add', 'origin', bare);
+    git(dir, 'config', 'branch.main.remote', 'origin');
+    git(dir, 'config', 'branch.main.merge', 'refs/heads/main');
+    return bare;
+  }
+  return { cfg, path, put, start, state, runs, wait, connect, release: name => rmSync(path('hold-' + name)) };
+}
+
+function treeRSS(pid) {
+  const proc = '/proc/' + pid;
+  try {
+    const rss = Number(read(proc + '/status').match(/^VmRSS:\s+(\d+)/m)?.[1] ?? 0);
+    const children = read(proc + '/task/' + pid + '/children').match(/\d+/g) ?? [];
+    return children.reduce((sum, child) => sum + treeRSS(child), rss);
+  } catch (error) {
+    if (['ENOENT', 'ESRCH'].includes(error.code)) return 0;
+    throw error;
+  }
+}
+
+export { deliveryExecutor, executor, fixture, git, plan, read, treeRSS };
+
+// af08ace → 96f33f3. Six unrelated owner files stay outside Git.
+export function logFixture(t, repair) {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const dir = f.path('a');
+  const journal = 'я'.repeat(943718) + '\n';
+  f.put('a/progress.md', journal);
+  git(dir, 'add', 'progress.md');
+  git(dir, 'commit', '-qm', 'af08ace');
+  const bare = f.connect('a');
+  const snapshots = Array.from({ length: 6 }, (_, i) => {
+    const file = f.path('a/local-' + i + '.png');
+    const data = Buffer.from('89504e470d0a1a0a000' + i, 'hex');
+    writeFileSync(file, data);
+    return { file, data };
+  });
+  const index = git(dir, 'ls-files', '-sv');
+  f.put('fake', `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+echo "$PWD" >> "$d/invocations"
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo passed >> progress.md
+printf '\\211PNG\\015\\012\\032\\012\\000' > preview.png
+printf private-content | gzip -n > baseline.log.gz
+git add plan.md progress.md baseline.log.gz preview.png
+${repair ? `
+case "$*" in *AUTOPILOT_TRANSFER_CHECK*UTF-8*) ;; *) exit 11;; esac
+check() { node "$AUTOPILOT_TRANSFER_CHECK" --check-index; }
+if check 2>"$d/error"; then exit 12; fi
+git rm -qf baseline.log.gz
+node -e 'require("fs").writeFileSync("part.log","я".repeat(550000))'
+git add part.log
+if check 2>"$d/size"; then exit 13; fi
+git rm -qf part.log
+git rm -qf plan.md
+if check 2>"$d/operation"; then exit 14; fi
+git restore --source HEAD --staged --worktree plan.md
+sed -i 's/\\[ \\]/[x]/' plan.md
+node -e 'for (const n of [1,2]) require("fs").writeFileSync(n+".log","я".repeat(275000))'
+git add plan.md 1.log 2.log
+check
+` : ''}
+git commit -qm 96f33f3
+`);
+  return { ...f, dir, bare, journal, index, verifyOwner() {
+    for (const { file, data } of snapshots) assert.deepEqual(readFileSync(file), data);
+  } };
+}
+
+export function editedPlans(t, names = ['a']) {
+  const f = fixture(t, names, { pushAfterTask: true });
+  const dir = f.path('a');
+  f.put('a/second.md', plan);
+  git(dir, 'add', 'second.md');
+  git(dir, 'commit', '-qm', '33bafb1');
+  const bare = f.connect('a');
+  const peer = f.path('peer');
+  git(dir, 'clone', '-q', bare, peer);
+  for (const file of ['plan.md', 'second.md']) f.put('a/' + file, plan + '\nnew checks\n');
+  git(dir, 'commit', '-qam', '6d664d6');
+  f.put('fake', deliveryExecutor.replace('commit -qm done', 'commit -qm fc877c5'));
+  return { ...f, dir, bare, peer, head: git(dir, 'rev-parse', 'HEAD') };
+}
+
+// Simulate the independent owner outside the executor's read-only mounts.
+export async function ownerDuring(f, edit) {
+  f.put('fake', read(f.path('fake')) + `
+d=$(dirname "$0")
+git rev-parse HEAD > "$d/worker-head"
+touch "$d/worker-waiting"
+while test ! -f "$d/owner-ready"; do sleep 0.01; done
+`);
+  const job = f.start('once');
+  await f.wait(() => existsSync(f.path('worker-waiting')));
+  edit(f.path('a'), read(f.path('worker-head')).trim());
+  f.put('owner-ready');
+  await job.success();
+}
+----- protocol.test.mjs sha256 64fba2e5e1ce950c5fb3d649e6e5e076fd3e56a4abe78378bcd2333b9c32c3ef -----
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync as buf,writeFileSync as put,existsSync,mkdirSync,cpSync} from 'node:fs'
+import {join} from 'node:path'
+import {fixture,git,read} from './parallel.mjs'
+import {advance,transfer,verify} from './pult/operator/scripts/pult-retry-owner-release.mjs'
+import {verifyTask4Source} from './pult/operator/scripts/worktree-release.mjs'
+import {combineEdits} from './pult/operator/lib/worker-git.mjs'
+import {sha} from './pult/operator/scripts/system-curator-release.mjs'
+import {digest} from './pult/operator/scripts/git-isolation-release.mjs'
+const {D}=process.env
+test('installed dispatcher Task 4 accepts waiting without edits then records the result separately',async t=>{
+ const f=fixture(t,['a'],{pushAfterTask:true,retryMinutes:0.01,iterationTimeoutMinutes:1})
+ const {cfg}=f, repo=cfg.projectDir, plan=cfg.planPath, journal=cfg.progressPath
+ cfg.autopilotDir=repo
+ f.put('config.json',JSON.stringify(cfg))
+ const cmd=(...args)=>git(repo,...args)
+ const dir=f.path('operator-state'), pkg=D+'/pult', m=verify(pkg)
+ mkdirSync(dir)
+ put(repo+'/.git/objects/info/alternates',git('.','rev-parse','--path-format=absolute','--git-path','objects')+'\n')
+ for(const name of ['lib','scripts',plan,journal,'autopilot.mjs','claude-settings.json','web/system-curator.caddy'])cpSync(name,repo+'/'+name,{recursive:true})
+ cmd('add','.')
+ const head=cmd('commit-tree',cmd('write-tree'),'-p',git('.','rev-parse','HEAD'),'-m','isolated source')
+ cmd('update-ref','HEAD',head)
+ const bare=f.connect('a')
+ cmd('update-ref','refs/remotes/origin/main',head)
+ const owner=['autopilot.mjs','lib/decide.mjs','lib/notify.mjs','lib/prompt.mjs']
+ const original=name=>read(pkg+'/previous/'+name)
+ for(const name of owner)put(repo+'/'+name,original(name))
+ put(repo+'/autopilot.mjs',combineEdits(f.path('.'),git('.','show','447d2d7^:autopilot.mjs')+'\n',original('autopilot.mjs'),read('autopilot.mjs')))
+ const snapshot=()=>owner.map(name=>sha(buf(repo+'/'+name)))
+ const pins=snapshot()
+ assert.equal(pins[0],'15021e52d1d61a3762abcde60077baf90568923ee8b4cb4cef0e87b8af8eb188')
+ const status=cmd('status','--porcelain')
+ t.diagnostic('dispatcher previous '+digest(D+'/worktree/previous')+' isolated HEAD '+head+' owner files '+status.split('\n').length)
+ f.put('fake',`#!/bin/sh
+set -eu
+umask 077
+set -C
+printf '%s %s\\n' "$AUTOPILOT_RUN_ID" "$(git rev-parse HEAD)" > "$TMPDIR/release-request"
+while ! test -s "$TMPDIR/release-result.json"; do sleep 0.05; done
+node -e 'const r=require(process.env.TMPDIR+"/release-result.json"); if(r.phase!=="waiting" || r.runId!==process.env.AUTOPILOT_RUN_ID || r.head!==process.env.AUTOPILOT_TRANSFER_BASE) process.exit(2)'
+while ! test -f "$(dirname "$0")/ack"; do sleep 0.05; done
+exit ${process.env.BAD_EXIT?'1':'0'}
+`)
+ const first=f.start('once')
+ await f.wait(()=>f.runs().some(r=>existsSync(r.tmpDir+'/release-request')))
+ const [r]=f.runs()
+ assert.equal(r.taskId,'Task 4')
+ assert.ok(r.reports.checkout)
+ const calls=[],binding={runId:r.runId,head,version:m.version,previous:m.previous,next:m.next,operator:digest(pkg+'/operator')}
+ let active='previous'
+ const io={cfg,binding,runId:r.runId,proof:{stand:true},idle:()=>true,preflight(){},enqueue(){calls.push('enqueue')},
+ validate(run){verify(pkg);verifyTask4Source(run,cfg,m,plan,pkg)},
+ stop(){calls.push('stop');active=null},backup(){calls.push('backup');return sha('stand')},verifyBackup(){},
+ start(key){active=key;calls.push(key)},health(key){assert.equal(key,active);return {stand:true}},verifyPrevious(){}}
+ assert.equal(transfer(dir,'preflight',io).phase,'ready')
+ const {id,phase,runId,planId,version}=transfer(dir,'handoff',io)
+ assert.equal(phase,'waiting')
+ assert.deepEqual(JSON.parse(read(r.tmpDir+'/release-result.json')),{id,phase,runId,planId,head,version})
+ assert.equal(advance(dir,io).phase,'waiting')
+ assert.deepEqual(calls,['enqueue'])
+ t.diagnostic('ready -> claimed -> waiting, 6 ack fields matched, no switch while active')
+ f.put('ack')
+ await first.success()
+ const [a]=f.runs(),p=f.state().plans[a.planId]
+ const result=advance(dir,io)
+ t.diagnostic(JSON.stringify({result:a.result,commit:a.commit===head?'head':'other',pushStatus:a.pushStatus,blocker:a.blocker??null,delivery:!!a.delivery,finished:!!a.finishedAt,attempt:a.attempt,status:p.status,waitReason:p.waitReason,attempts:p.attempts,phase:result.phase,calls}))
+ assert.equal(cmd('rev-parse','HEAD'),head)
+ assert.equal(cmd('status','--porcelain'),status)
+ assert.equal(git(bare,'rev-parse','main'),head)
+ assert.equal(read(repo+'/'+plan),read(plan))
+ assert.equal(read(repo+'/'+journal),read(journal))
+ assert.deepEqual(snapshot(),pins)
+ assert.ok(a.finishedAt && !a.delivery && !a.blocker)
+ assert.deepEqual([a.result,a.commit,a.pushStatus],['ok',head,'skipped'])
+ assert.equal(result.phase,'applied')
+ assert.equal(transfer(dir,'status',io).id,id)
+ assert.deepEqual(calls,['enqueue','stop','backup','next'])
+ assert.equal(p.status,'sleeping')
+ assert.equal(p.waitReason,'retry')
+ assert.equal(p.attempts['Task 4'],1)
+ if(!process.env.FOLLOWUP)return
+ const delay=Math.max(0,Date.parse(p.nextAttemptAt)-Date.now())
+ await new Promise(resolve=>setTimeout(resolve,delay+50))
+ assert.equal(transfer(dir,'status',io).phase,'applied')
+ f.put('fake',`#!/bin/sh
+set -eu
+test ! -f "$TMPDIR/release-request"
+sed -i '/^### Task 4:/,/^### Task 5:/ s/^- \\[ \\]/- [x]/' ${plan}
+echo 'stand: status applied verified' >> ${journal}
+git add ${plan} ${journal}
+node "$AUTOPILOT_TRANSFER_CHECK" --check-index
+git commit -qm stand
+`)
+ await f.start('once').success()
+ const runs=f.runs(),b=runs[1]
+ assert.equal(runs.length,2)
+ t.diagnostic(JSON.stringify({followUp:b.taskId,attempt:b.attempt,result:b.result,pushStatus:b.pushStatus,delivery:b.delivery?.phase,blocker:b.blocker??null,planStatus:f.state().plans[b.planId].status}))
+ assert.equal(b.taskId,'Task 4')
+ assert.equal(b.attempt,2)
+ assert.equal(b.result,'ok')
+ assert.equal(b.pushStatus,'sent')
+ assert.equal(b.delivery.phase,'confirmed')
+ assert.equal(cmd('rev-parse','HEAD^'),head)
+ assert.equal(cmd('rev-parse','HEAD'),b.commit)
+ assert.equal(git(bare,'rev-parse','main'),b.commit)
+ assert.deepEqual(cmd('diff','--name-only',head,b.commit).split('\n'),[plan,journal].sort())
+ assert.equal(read(repo+'/'+journal),read(journal)+'stand: status applied verified\n')
+ assert.equal(transfer(dir,'status',io).phase,'applied')
+ assert.deepEqual(snapshot(),pins)
+ assert.deepEqual(calls,['enqueue','stop','backup','next'])
+ t.diagnostic('separate result: 1 local fixture commit, plan and journal only, 4 owner edits preserved, single handoff')
+})
+----- last.test.mjs sha256 25f5d7be270bffd96441f016d96a5fab293add0ef90c0f2ce31bbcac0fd0e239 -----
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync as buf,writeFileSync as put,existsSync,mkdirSync,cpSync} from 'node:fs'
+import {join} from 'node:path'
+import {fixture,git,read} from './parallel.mjs'
+import {advance,transfer,verify} from './pult/operator/scripts/pult-retry-owner-release.mjs'
+import {verifyTask4Source} from './pult/operator/scripts/worktree-release.mjs'
+import {combineEdits} from './pult/operator/lib/worker-git.mjs'
+import {sha} from './pult/operator/scripts/system-curator-release.mjs'
+import {digest} from './pult/operator/scripts/git-isolation-release.mjs'
+const {D}=process.env
+test('installed dispatcher last attempt accepts exit but blocks automatic continuation',async t=>{
+ const f=fixture(t,['a'],{pushAfterTask:true,maxAttempts:1,retryMinutes:0.01,iterationTimeoutMinutes:1})
+ const {cfg}=f, repo=cfg.projectDir, plan=cfg.planPath, journal=cfg.progressPath
+ cfg.autopilotDir=repo
+ f.put('config.json',JSON.stringify(cfg))
+ const cmd=(...args)=>git(repo,...args)
+ const dir=f.path('operator-state'), pkg=D+'/pult', m=verify(pkg)
+ mkdirSync(dir)
+ put(repo+'/.git/objects/info/alternates',git('.','rev-parse','--path-format=absolute','--git-path','objects')+'\n')
+ for(const name of ['lib','scripts',plan,journal,'autopilot.mjs','claude-settings.json','web/system-curator.caddy'])cpSync(name,repo+'/'+name,{recursive:true})
+ cmd('add','.')
+ const head=cmd('commit-tree',cmd('write-tree'),'-p',git('.','rev-parse','HEAD'),'-m','isolated source')
+ cmd('update-ref','HEAD',head)
+ const bare=f.connect('a')
+ cmd('update-ref','refs/remotes/origin/main',head)
+ const owner=['autopilot.mjs','lib/decide.mjs','lib/notify.mjs','lib/prompt.mjs']
+ const original=name=>read(pkg+'/previous/'+name)
+ for(const name of owner)put(repo+'/'+name,original(name))
+ put(repo+'/autopilot.mjs',combineEdits(f.path('.'),git('.','show','447d2d7^:autopilot.mjs')+'\n',original('autopilot.mjs'),read('autopilot.mjs')))
+ const snapshot=()=>owner.map(name=>sha(buf(repo+'/'+name)))
+ const pins=snapshot()
+ assert.equal(pins[0],'15021e52d1d61a3762abcde60077baf90568923ee8b4cb4cef0e87b8af8eb188')
+ const status=cmd('status','--porcelain')
+ t.diagnostic('dispatcher previous '+digest(D+'/worktree/previous')+' isolated HEAD '+head+' owner files '+status.split('\n').length)
+ f.put('fake',`#!/bin/sh
+set -eu
+umask 077
+set -C
+printf '%s %s\\n' "$AUTOPILOT_RUN_ID" "$(git rev-parse HEAD)" > "$TMPDIR/release-request"
+while ! test -s "$TMPDIR/release-result.json"; do sleep 0.05; done
+node -e 'const r=require(process.env.TMPDIR+"/release-result.json"); if(r.phase!=="waiting" || r.runId!==process.env.AUTOPILOT_RUN_ID || r.head!==process.env.AUTOPILOT_TRANSFER_BASE) process.exit(2)'
+while ! test -f "$(dirname "$0")/ack"; do sleep 0.05; done
+exit ${process.env.BAD_EXIT?'1':'0'}
+`)
+ const first=f.start('once')
+ await f.wait(()=>f.runs().some(r=>existsSync(r.tmpDir+'/release-request')))
+ const [r]=f.runs()
+ assert.equal(r.taskId,'Task 4')
+ assert.ok(r.reports.checkout)
+ const calls=[],binding={runId:r.runId,head,version:m.version,previous:m.previous,next:m.next,operator:digest(pkg+'/operator')}
+ let active='previous'
+ const io={cfg,binding,runId:r.runId,proof:{stand:true},idle:()=>true,preflight(){},enqueue(){calls.push('enqueue')},
+ validate(run){verify(pkg);verifyTask4Source(run,cfg,m,plan,pkg)},
+ stop(){calls.push('stop');active=null},backup(){calls.push('backup');return sha('stand')},verifyBackup(){},
+ start(key){active=key;calls.push(key)},health(key){assert.equal(key,active);return {stand:true}},verifyPrevious(){}}
+ assert.equal(transfer(dir,'preflight',io).phase,'ready')
+ const {id,phase,runId,planId,version}=transfer(dir,'handoff',io)
+ assert.equal(phase,'waiting')
+ assert.deepEqual(JSON.parse(read(r.tmpDir+'/release-result.json')),{id,phase,runId,planId,head,version})
+ assert.equal(advance(dir,io).phase,'waiting')
+ assert.deepEqual(calls,['enqueue'])
+ t.diagnostic('ready -> claimed -> waiting, 6 ack fields matched, no switch while active')
+ f.put('ack')
+ await first.success()
+ const [a]=f.runs(),p=f.state().plans[a.planId]
+ const result=advance(dir,io)
+ t.diagnostic(JSON.stringify({result:a.result,commit:a.commit===head?'head':'other',pushStatus:a.pushStatus,blocker:a.blocker??null,delivery:!!a.delivery,finished:!!a.finishedAt,attempt:a.attempt,status:p.status,waitReason:p.waitReason,attempts:p.attempts,phase:result.phase,calls}))
+ assert.equal(cmd('rev-parse','HEAD'),head)
+ assert.equal(cmd('status','--porcelain'),status)
+ assert.equal(git(bare,'rev-parse','main'),head)
+ assert.equal(read(repo+'/'+plan),read(plan))
+ assert.equal(read(repo+'/'+journal),read(journal))
+ assert.deepEqual(snapshot(),pins)
+ assert.ok(a.finishedAt && !a.delivery && !a.blocker)
+ assert.deepEqual([a.result,a.commit,a.pushStatus],['ok',head,'skipped'])
+ assert.equal(result.phase,'applied')
+ assert.equal(transfer(dir,'status',io).id,id)
+ assert.deepEqual(calls,['enqueue','stop','backup','next'])
+ assert.equal(p.status,'halted')
+ assert.equal(p.attempts['Task 4'],1)
+ assert.equal(p.nextAttemptAt,null)
+ await f.start('once').success()
+ assert.equal(f.runs().length,1)
+ assert.deepEqual(calls,['enqueue','stop','backup','next'])
+ t.diagnostic('maxAttempts reached, stale task still open, no automatic new assignment')
+})
+----- wt-parallel.mjs sha256 050bd677d10a15d392826b73a09e1a18d31b56dd6490b752d29edca829f3479c -----
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import { loadWorkerState, migrateWorkerState } from './worktree/previous/lib/worker-state.mjs';
+import { recordClaudeUsage } from './worktree/previous/lib/worker-quotas.mjs';
+
+const cli = fileURLToPath(new URL('./worktree/previous/autopilot.mjs', import.meta.url));
+const read = path => readFileSync(path, 'utf8');
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+const plan = '### Task 1: Notes · model: light\n<!-- workload: light -->\n- [ ] text\n';
+
+const executor = `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+name=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+echo "$name" >> "$d/calls"
+echo "output-$name"
+printf '{"type":"start","step":1,"text":"working-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
+echo "$$ $TMPDIR" > "$d/started-$name"
+if test -e "$d/orphan-$name"; then
+  sleep 30 &
+  echo "$!" > "$d/descendant"
+  while test -e "$d/orphan-$name"; do sleep 0.02; done
+  exit 1
+fi
+while test -e "$d/hold-$name"; do sleep 0.02; done
+if test -e "$d/measure"; then sleep 0.25; fi
+if test -e "$d/question-$name"; then
+  echo '{"type":"needs-decision","question":"Which file?"}' >> "$AUTOPILOT_STEP_REPORT"
+  exit 0
+fi
+if test -e "$d/solo-$name"; then
+  case "$*" in *needs-solo*) echo '{"type":"needs-solo"}' >> "$AUTOPILOT_STEP_REPORT"; exit 0;; esac
+fi
+if test -e "$d/partial-$name"; then
+  echo partial > partial
+  git add partial
+  git commit -qm partial
+  exit 1
+fi
+if test -e "$d/crash-$name"; then echo partial > partial; kill -KILL "$$"; fi
+if test -e "$d/dirty-$name"; then echo partial > partial; exit 1; fi
+sed -i 's/\\[ \\]/[x]/' plan.md
+git commit -qm done -- plan.md
+touch "$d/committed-$name"
+while test -e "$d/after-$name"; do sleep 0.02; done
+printf '{"type":"done","step":1,"text":"done-%s"}\\n' "$name" >> "$AUTOPILOT_STEP_REPORT"
+`;
+
+const deliveryExecutor = executor.replace('git commit -qm done -- plan.md',
+  'echo done >> progress.md; git add progress.md plan.md; git commit -qm done');
+
+function fixture(t, names, options = {}, memoryKiB = 9999999, base = tmpdir()) {
+  const root = mkdtempSync(join(base, 'ap-dispatch-'));
+  const stateDir = join(root, 'state');
+  mkdirSync(stateDir);
+  const projects = names.map(name => {
+    const dir = join(root, name);
+    mkdirSync(dir);
+    git(dir, 'init', '-q', '-b', 'main');
+    git(dir, 'config', 'user.name', 'test');
+    git(dir, 'config', 'user.email', 'test@example.invalid');
+    writeFileSync(join(dir, 'plan.md'), plan);
+    git(dir, 'add', 'plan.md');
+    git(dir, 'commit', '-qm', 'init');
+    return { name, projectDir: dir, plansDir: 'docs/plans', planPath: 'docs/plans/2026-12-29-worktree-release.md', progressPath: 'docs/plans/2026-12-29-worktree-release.progress.md' };
+  });
+  const cfg = { ...projects[0], projects, stateDir, logDir: join(root, 'logs'), tmpBase: join(root, 'tmp'), tmpDir: join(root, 'tmp'),
+    accounts: [{ name: 'local' }], workers: { count: 2, maxLoadPerCpu: 1000, projects: projects.map(p => p.projectDir) },
+    maxAttempts: 2, retryMinutes: 1, iterationTimeoutMinutes: 0.2, authPatterns: [], limitPatterns: [], ...options };
+  const path = name => join(root, name);
+  const put = (name, value = '') => writeFileSync(path(name), value, { mode: 0o700 });
+  put('config.json', JSON.stringify(cfg));
+  put('state/queue.json', JSON.stringify(projects));
+  put('fake', deliveryExecutor);
+  mkdirSync(path('bin'));
+  put('bin/git', `#!/bin/sh
+if test "$1" = ls-remote && test -e ../unavailable; then exit 128; fi
+if test "$1" != push; then exec /usr/bin/git "$@"; fi
+name=$(basename "$PWD")
+echo "$name" >> ../sent
+while test -e "../sending-$name"; do sleep 0.02; done
+if test -e "../fail-$name"; then echo '[remote rejected]' >&2; exit 1; fi
+for spec do :; done
+case "$spec" in *:refs/heads/main) ;; *) exit 1;; esac
+case "$spec" in *'^{commit}:'*) spec=$(/usr/bin/git rev-parse --verify "\${spec%%:*}"):\${spec#*:};; esac
+exec /usr/bin/git -C "$GIT_CONFIG_VALUE_0" fetch -q "$PWD" "$spec"
+`);
+  if (cfg.workers) migrateWorkerState(cfg);
+  recordClaudeUsage(stateDir, { name: 'local', configDir: null }, { week: { percent: 11 } });
+  const processes = new Set();
+  t.after(async () => {
+    for (const p of processes) {
+      p.child.kill('SIGTERM');
+      await p.exit;
+    }
+    rmSync(root, { force: true, recursive: true });
+  });
+  // Prewarm the real admission monitor with controlled samples, without a 90s sleep.
+  put('host.mjs', `import fs from 'node:fs';
+    import { syncBuiltinESMExports } from 'node:module';
+    import { hostCapacity, workerSettings, workingPaths } from '${new URL('./worktree/previous/lib/worker-budget.mjs', import.meta.url)}';
+    const cfg = JSON.parse(fs.readFileSync(process.env.AUTOPILOT_CONFIG));
+    const read = fs.readFileSync;
+    let pages = 0;
+    fs.readFileSync = (file, ...args) => file === '/proc/vmstat' ? 'pswpin ' + pages + '\\npswpout 0'
+      : file === '/proc/meminfo' ? 'MemAvailable: ${memoryKiB}' : read(file, ...args);
+    fs.statfsSync = () => ({ bavail: 10000000, bsize: 4096 });
+    syncBuiltinESMExports();
+    const now = Date.now();
+    for (const age of [92000, 62000, 32000, 6000])
+      hostCapacity(workingPaths(cfg, cfg.projects), new Date(now - age), workerSettings(cfg));
+    pages = ${memoryKiB === 1024 * 1024 ? 11 : 0};`);
+  function start(mode = 'run') {
+    const child = spawn(process.execPath, ['--import', path('host.mjs'), existsSync(path('new-daemon')) ? cli.replace('/previous/', '/next/') : cli, mode], { cwd: root, env: { ...process.env,
+      INHERITED_TEST_ONLY: 'discard', PATH: path('bin') + ':' + process.env.PATH, AUTOPILOT_CONFIG: path('config.json'), AUTOPILOT_CLAUDE: path('fake'), AUTOPILOT_CODEX: path('fake') } });
+    const p = { child, output: '' };
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { p.output += chunk; });
+    processes.add(p);
+    p.exit = new Promise(resolve => child.on('close', (code, signal) => {
+      processes.delete(p);
+      resolve(signal ?? code);
+    }));
+    p.success = async () => assert.equal(await p.exit, 0, p.output);
+    return p;
+  }
+  const state = () => loadWorkerState(stateDir);
+  const runs = () => Object.values(state().runs);
+  const wait = async predicate => {
+    const until = Date.now() + 5000;
+    while (!predicate()) {
+      if (Date.now() > until || !processes.size)
+        assert.fail('Did not reach ' + predicate + ' ' + [...processes].map(p => p.output).join(' '));
+      await sleep(20);
+    }
+  };
+  function connect(name) {
+    const dir = path(name);
+    const bare = path(name + '.git');
+    git(dir, 'clone', '-q', '--bare', '.', bare);
+    git(dir, 'remote', 'add', 'origin', bare);
+    git(dir, 'config', 'branch.main.remote', 'origin');
+    git(dir, 'config', 'branch.main.merge', 'refs/heads/main');
+    return bare;
+  }
+  return { cfg, path, put, start, state, runs, wait, connect, release: name => rmSync(path('hold-' + name)) };
+}
+
+function treeRSS(pid) {
+  const proc = '/proc/' + pid;
+  try {
+    const rss = Number(read(proc + '/status').match(/^VmRSS:\s+(\d+)/m)?.[1] ?? 0);
+    const children = read(proc + '/task/' + pid + '/children').match(/\d+/g) ?? [];
+    return children.reduce((sum, child) => sum + treeRSS(child), rss);
+  } catch (error) {
+    if (['ENOENT', 'ESRCH'].includes(error.code)) return 0;
+    throw error;
+  }
+}
+
+export { deliveryExecutor, executor, fixture, git, plan, read, treeRSS };
+
+// af08ace → 96f33f3. Six unrelated owner files stay outside Git.
+export function logFixture(t, repair) {
+  const f = fixture(t, ['a'], { pushAfterTask: true });
+  const dir = f.path('a');
+  const journal = 'я'.repeat(943718) + '\n';
+  f.put('a/progress.md', journal);
+  git(dir, 'add', 'progress.md');
+  git(dir, 'commit', '-qm', 'af08ace');
+  const bare = f.connect('a');
+  const snapshots = Array.from({ length: 6 }, (_, i) => {
+    const file = f.path('a/local-' + i + '.png');
+    const data = Buffer.from('89504e470d0a1a0a000' + i, 'hex');
+    writeFileSync(file, data);
+    return { file, data };
+  });
+  const index = git(dir, 'ls-files', '-sv');
+  f.put('fake', `#!/bin/sh
+set -eu
+d=$(dirname "$0")
+echo "$PWD" >> "$d/invocations"
+sed -i 's/\\[ \\]/[x]/' plan.md
+echo passed >> progress.md
+printf '\\211PNG\\015\\012\\032\\012\\000' > preview.png
+printf private-content | gzip -n > baseline.log.gz
+git add plan.md progress.md baseline.log.gz preview.png
+${repair ? `
+case "$*" in *AUTOPILOT_TRANSFER_CHECK*UTF-8*) ;; *) exit 11;; esac
+check() { node "$AUTOPILOT_TRANSFER_CHECK" --check-index; }
+if check 2>"$d/error"; then exit 12; fi
+git rm -qf baseline.log.gz
+node -e 'require("fs").writeFileSync("part.log","я".repeat(550000))'
+git add part.log
+if check 2>"$d/size"; then exit 13; fi
+git rm -qf part.log
+git rm -qf plan.md
+if check 2>"$d/operation"; then exit 14; fi
+git restore --source HEAD --staged --worktree plan.md
+sed -i 's/\\[ \\]/[x]/' plan.md
+node -e 'for (const n of [1,2]) require("fs").writeFileSync(n+".log","я".repeat(275000))'
+git add plan.md 1.log 2.log
+check
+` : ''}
+git commit -qm 96f33f3
+`);
+  return { ...f, dir, bare, journal, index, verifyOwner() {
+    for (const { file, data } of snapshots) assert.deepEqual(readFileSync(file), data);
+  } };
+}
+
+export function editedPlans(t, names = ['a']) {
+  const f = fixture(t, names, { pushAfterTask: true });
+  const dir = f.path('a');
+  f.put('a/second.md', plan);
+  git(dir, 'add', 'second.md');
+  git(dir, 'commit', '-qm', '33bafb1');
+  const bare = f.connect('a');
+  const peer = f.path('peer');
+  git(dir, 'clone', '-q', bare, peer);
+  for (const file of ['plan.md', 'second.md']) f.put('a/' + file, plan + '\nnew checks\n');
+  git(dir, 'commit', '-qam', '6d664d6');
+  f.put('fake', deliveryExecutor.replace('commit -qm done', 'commit -qm fc877c5'));
+  return { ...f, dir, bare, peer, head: git(dir, 'rev-parse', 'HEAD') };
+}
+
+// Simulate the independent owner outside the executor's read-only mounts.
+export async function ownerDuring(f, edit) {
+  f.put('fake', read(f.path('fake')) + `
+d=$(dirname "$0")
+git rev-parse HEAD > "$d/worker-head"
+touch "$d/worker-waiting"
+while test ! -f "$d/owner-ready"; do sleep 0.01; done
+`);
+  const job = f.start('once');
+  await f.wait(() => existsSync(f.path('worker-waiting')));
+  edit(f.path('a'), read(f.path('worker-head')).trim());
+  f.put('owner-ready');
+  await job.success();
+}
+----- wt.test.mjs sha256 4b6782c5c2070db79c291689ca9de8c4f957a91b4836c0e4a7cef140783ba063 -----
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync as buf,writeFileSync as put,existsSync,mkdirSync,cpSync} from 'node:fs'
+import {join} from 'node:path'
+import {fixture,git,read} from './wt-parallel.mjs'
+import {advance,transfer,verify} from './worktree/operator/scripts/worktree-release.mjs'
+import {verifyTask4Source} from './worktree/operator/scripts/worktree-release.mjs'
+import {combineEdits} from './worktree/operator/lib/worker-git.mjs'
+import {sha} from './worktree/operator/scripts/system-curator-release.mjs'
+import {digest} from './worktree/operator/scripts/git-isolation-release.mjs'
+const {D}=process.env
+test('Worktree Task 4 handoff by installed dispatcher and result by next dispatcher',async t=>{
+ const f=fixture(t,['a'],{pushAfterTask:true,retryMinutes:0.01,iterationTimeoutMinutes:1})
+ const {cfg}=f, repo=cfg.projectDir, plan=cfg.planPath, journal=cfg.progressPath
+ cfg.autopilotDir=repo
+ f.put('config.json',JSON.stringify(cfg))
+ const cmd=(...args)=>git(repo,...args)
+ const dir=f.path('operator-state'), pkg=D+'/worktree', m=verify(pkg, JSON.parse(read(pkg+'/manifest.json')))
+ mkdirSync(dir)
+ put(repo+'/.git/objects/info/alternates',git('.','rev-parse','--path-format=absolute','--git-path','objects')+'\n')
+ for(const name of ['lib','scripts',plan,journal,'autopilot.mjs','claude-settings.json','web/system-curator.caddy'])cpSync(name,repo+'/'+name,{recursive:true})
+ const testPlan=read(plan).slice(read(plan).indexOf('### Task 4:'))
+ put(repo+'/'+plan,testPlan)
+ cmd('add','.')
+ const head=cmd('commit-tree',cmd('write-tree'),'-p',git('.','rev-parse','HEAD'),'-m','isolated source')
+ cmd('update-ref','HEAD',head)
+ const bare=f.connect('a')
+ cmd('update-ref','refs/remotes/origin/main',head)
+ const owner=['autopilot.mjs','lib/decide.mjs','lib/notify.mjs','lib/prompt.mjs']
+ const original=name=>read(pkg+'/previous/'+name)
+ for(const name of owner)put(repo+'/'+name,original(name))
+ put(repo+'/autopilot.mjs',combineEdits(f.path('.'),git('.','show','447d2d7^:autopilot.mjs')+'\n',original('autopilot.mjs'),read('autopilot.mjs')))
+ const snapshot=()=>owner.map(name=>sha(buf(repo+'/'+name)))
+ const pins=snapshot()
+ assert.equal(pins[0],'15021e52d1d61a3762abcde60077baf90568923ee8b4cb4cef0e87b8af8eb188')
+ const status=cmd('status','--porcelain')
+ t.diagnostic('dispatcher previous '+digest(D+'/worktree/previous')+' isolated HEAD '+head+' owner files '+status.split('\n').length)
+ f.put('fake',`#!/bin/sh
+set -eu
+umask 077
+set -C
+printf '%s %s\\n' "$AUTOPILOT_RUN_ID" "$(git rev-parse HEAD)" > "$TMPDIR/release-request"
+while ! test -s "$TMPDIR/release-result.json"; do sleep 0.05; done
+node -e 'const r=require(process.env.TMPDIR+"/release-result.json"); if(r.phase!=="waiting" || r.runId!==process.env.AUTOPILOT_RUN_ID || r.head!==process.env.AUTOPILOT_TRANSFER_BASE) process.exit(2)'
+while ! test -f "$(dirname "$0")/ack"; do sleep 0.05; done
+exit ${process.env.BAD_EXIT?'1':'0'}
+`)
+ const first=f.start('once')
+ await f.wait(()=>f.runs().some(r=>existsSync(r.tmpDir+'/release-request')))
+ const [r]=f.runs()
+ assert.equal(r.taskId,'Task 4')
+ assert.ok(r.reports.checkout)
+ const calls=[],binding={runId:r.runId,head,version:m.version,previous:m.previous,next:m.next,operator:digest(pkg+'/operator')}
+ let active='previous'
+ const io={cfg,binding,runId:r.runId,proof:{stand:true},idle:()=>true,preflight(){},enqueue(){calls.push('enqueue')},
+ validate(run){verify(pkg, JSON.parse(read(pkg+'/manifest.json')));verifyTask4Source(run,cfg,m,plan,pkg)},
+ stop(){calls.push('stop');active=null},backup(){calls.push('backup');return sha('stand')},verifyBackup(){},
+ start(key){active=key;calls.push(key)},health(key){assert.equal(key,active);return {stand:true}},verifyPrevious(){}}
+ assert.equal(transfer(dir,'preflight',io).phase,'ready')
+ const {id,phase,runId,planId,version}=transfer(dir,'handoff',io)
+ assert.equal(phase,'waiting')
+ assert.deepEqual(JSON.parse(read(r.tmpDir+'/release-result.json')),{id,phase,runId,planId,head,version})
+ assert.equal(advance(dir,io).phase,'waiting')
+ assert.deepEqual(calls,['enqueue'])
+ t.diagnostic('ready -> claimed -> waiting, 6 ack fields matched, no switch while active')
+ f.put('ack')
+ await first.success()
+ const [a]=f.runs(),p=f.state().plans[a.planId]
+ const result=advance(dir,io)
+ t.diagnostic(JSON.stringify({result:a.result,commit:a.commit===head?'head':'other',pushStatus:a.pushStatus,blocker:a.blocker??null,delivery:!!a.delivery,finished:!!a.finishedAt,attempt:a.attempt,status:p.status,waitReason:p.waitReason,attempts:p.attempts,phase:result.phase,calls}))
+ assert.equal(cmd('rev-parse','HEAD'),head)
+ assert.equal(cmd('status','--porcelain'),status)
+ assert.equal(git(bare,'rev-parse','main'),head)
+ assert.equal(read(repo+'/'+plan),testPlan)
+ assert.equal(read(repo+'/'+journal),read(journal))
+ assert.deepEqual(snapshot(),pins)
+ assert.ok(a.finishedAt && !a.delivery && !a.blocker)
+ assert.deepEqual([a.result,a.commit,a.pushStatus],['ok',head,'skipped'])
+ assert.equal(result.phase,'applied')
+ assert.equal(transfer(dir,'status',io).id,id)
+ assert.deepEqual(calls,['enqueue','stop','backup','next'])
+ assert.equal(p.status,'sleeping')
+ assert.equal(p.waitReason,'retry')
+ assert.equal(p.attempts['Task 4'],1)
+ if(!process.env.FOLLOWUP)return
+ const delay=Math.max(0,Date.parse(p.nextAttemptAt)-Date.now())
+ await new Promise(resolve=>setTimeout(resolve,delay+50))
+ assert.equal(transfer(dir,'status',io).phase,'applied')
+ f.put('fake',`#!/bin/sh
+set -eu
+test ! -f "$TMPDIR/release-request"
+sed -i '/^### Task 4:/,/^### Task 5:/ s/^- \\[ \\]/- [x]/' ${plan}
+echo 'stand: status applied verified' >> ${journal}
+git add ${plan} ${journal}
+node "$AUTOPILOT_TRANSFER_CHECK" --check-index
+git commit -qm stand
+`)
+ f.put('new-daemon')
+ await f.start('once').success()
+ const runs=f.runs(),b=runs[1]
+ assert.equal(runs.length,2)
+ t.diagnostic(JSON.stringify({followUp:b.taskId,attempt:b.attempt,result:b.result,pushStatus:b.pushStatus,delivery:b.delivery?.phase,blocker:b.blocker??null,planStatus:f.state().plans[b.planId].status}))
+ assert.equal(b.taskId,'Task 4')
+ assert.equal(b.attempt,2)
+ assert.equal(b.result,'ok')
+ assert.equal(b.pushStatus,'sent')
+ assert.equal(b.delivery.phase,'confirmed')
+ assert.equal(cmd('rev-parse','HEAD^'),head)
+ assert.equal(cmd('rev-parse','HEAD'),b.commit)
+ assert.equal(git(bare,'rev-parse','main'),b.commit)
+ assert.deepEqual(cmd('diff','--name-only',head,b.commit).split('\n'),[plan,journal].sort())
+ assert.equal(read(repo+'/'+journal),read(journal)+'stand: status applied verified\n')
+ assert.equal(transfer(dir,'status',io).phase,'applied')
+ assert.deepEqual(snapshot(),pins)
+ assert.deepEqual(calls,['enqueue','stop','backup','next'])
+ t.diagnostic('separate result: 1 local fixture commit, plan and journal only, 4 owner edits preserved, single handoff')
+})
+----- pair sha256 25eb6adce6b553b73ad88bfd38d04ac9588af69276f5e2f16f2c7206083a6b35 -----
+set -eu
+case "$1" in
+ previous) export PAIR_CLI="$PULT_RETRY_OUTPUT/previous";;
+ next) export PAIR_CLI="$WORKTREE_OUTPUT/next";;
+ *) exit 2;;
+esac
+echo "scenario=$1"
+mkdir -p /tmp/stand/test/fixtures
+cp test/git-stalls.test.mjs /tmp/stand/test
+cp test/fixtures/{caddy,parallel}.mjs /tmp/stand/test/fixtures
+cp test/fixtures/system-curator-panel.mjs /tmp/stand/test/fixtures/panel-original.mjs
+cp "$D/panel-pair.mjs" /tmp/stand/test/fixtures/system-curator-panel.mjs
+cp "$D/trace.mjs" /tmp/stand/trace.mjs
+for file in lib scripts node_modules autopilot.mjs; do ln -s "$WORKTREE_OUTPUT/next/$file" "/tmp/stand/$file"; done
+ln -s "$PULT_RETRY_OUTPUT/$WEB/web" /tmp/stand/web
+cd /tmp/stand
+sha256sum test/git-stalls.test.mjs test/fixtures/*.mjs trace.mjs "$PAIR_CLI/lib/dispatcher.mjs" web/server.mjs
+printf 'generator=%s panel=%s active=%s\n' "$(readlink -f autopilot.mjs)" "$(readlink -f web/server.mjs)" "$PAIR_CLI"
+echo 'TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/tmp/progress.spec --import=./trace.mjs --test-name-pattern="^only the owner can retry an external failure (before commit|after archival)$" test/git-stalls.test.mjs'
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/tmp/progress.spec --import=./trace.mjs --test-name-pattern='^only the owner can retry an external failure (before commit|after archival)$' test/git-stalls.test.mjs
+----- panel-pair.mjs sha256 c0fb9396f5f4f6e26f40ffbbdef62a9e0dbc90ace827ed53d5a43fc4211ac64e -----
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {setTimeout as delay} from 'node:timers/promises';
+import {readFileSync as read} from 'node:fs';
+import {randomUUID,createHash} from 'node:crypto';
+import {updateWorkerState} from '../../lib/worker-state.mjs';
+import {livePid,processIdentity} from '../../lib/pidfile.mjs';
+import {panel as original} from './panel-original.mjs';
+
+export async function panel(t,options) {
+  globalThis.checkWebImport();
+  const f=options.instance, cli=process.env.PAIR_CLI;
+  const guard = randomUUID();
+  updateWorkerState(f.cfg.stateDir,null,'updated',s => {s.block='paused';s.policyGuard=guard;});
+  f.put('daemon.json',JSON.stringify({...f.cfg,ntfyCommands:true,ntfyTopic:'fixture',ntfyServer:'http://127.0.0.1:0'}));
+  const began= Date.now();
+  const daemon=spawn('/usr/bin/node',[cli+'/autopilot.mjs','run'],{
+    cwd:f.path('.'),stdio:'ignore',env:{AUTOPILOT_CONFIG:f.path('daemon.json'),PATH:process.env.PATH,
+    HOME:f.path('.'),TMPDIR:f.path('tmp'),GIT_ALLOW_PROTOCOL:'file',TZ:'UTC'}});
+  const closed=once(daemon,'close');
+  const request = globalThis.fetch;
+  t.after(async()=>{globalThis.fetch=request;daemon.kill();await closed;});
+  while(!(Date.parse(f.state().heartbeatAt)>=began)) {
+    assert.ok(daemon.exitCode===null && Date.now()-began<40000,'dispatcher heartbeat');
+    await delay(50);
+  }
+  const id = processIdentity(daemon.pid);
+  assert.equal(livePid(f.path('state/daemon.lock')),daemon.pid);
+  const cmd=read('/proc/'+daemon.pid+'/cmdline','utf8').split('\0');
+  assert.equal(cmd[1],cli+'/autopilot.mjs');
+  const hash=createHash('sha256').update(read('/proc/'+daemon.pid+'/root'+cli+'/lib/dispatcher.mjs')).digest('hex');
+  console.log('dispatcher',cmd[1],daemon.pid,hash);
+  const result=await original(t,options);
+  globalThis.fetch=async (url,opts)=>{
+    if (url!==result.url+'api/workers/command') return request(url,opts);
+    const before=f.state(), calls=read(f.path('calls'),'utf8');
+    const res=await request(url,opts);
+    const after=f.state();
+    const guest=opts.headers.authorization===result.guestAuthorization;
+    const planId=JSON.parse(opts.body).planId;
+    assert.deepEqual(processIdentity(daemon.pid),id);
+    assert.equal(after.policyGuard,guard);
+    assert.equal(read(f.path('calls'),'utf8'),calls);
+    if(guest) console.log('guest',res.status,after.plans[planId].status,after.version-before.version);
+    if(guest || res.status===409) assert.deepEqual(after,before,'guest or duplicate changed state');
+    else {assert.equal(after.version,before.version+1);assert.deepEqual(after.queue,before.queue);assert.deepEqual(after.runs,before.runs);}
+    console.log(JSON.stringify({guest,status:res.status,before:before.plans[planId].status,after:after.plans[planId].status,
+      versionDelta:after.version-before.version,unchangedCalls:true,unfinished:!!f.runs()[0].reports.unfinished,
+      externalHold:!!f.runs()[0].reports.externalHold}));
+    return res;
+  };
+  return result;
+}
+----- trace.mjs sha256 39249cfdd0c518d0766657bc25ce7abf897485a72b3d6ae8a0b4b93017e69f20 -----
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+const {PULT_RETRY_OUTPUT:dir} = process.env;
+const target = dir + '/'+process.env.WEB+'/lib/worker-controls.mjs';
+let imported = false;
+registerHooks({
+ resolve(spec, ctx, next) {
+   const result = next(spec,ctx);
+   if (ctx.parentURL?.endsWith('/web/server.mjs') && spec.endsWith('/worker-controls.mjs')) {
+     assert.equal(fileURLToPath(ctx.parentURL),dir + '/'+process.env.WEB+'/web/server.mjs');
+     assert.equal(fileURLToPath(result.url),target);
+     imported = true;
+     console.log('resolved',fileURLToPath(ctx.parentURL),'->',target);
+   }
+   return result;
+ },
+ load(url,ctx,next) {
+   const result = next(url,ctx);
+   if(url.startsWith('file:') && fileURLToPath(url) === target) {
+     const digest = createHash('sha256').update(result.source).digest('hex');
+     assert.equal(digest,process.env.WEB==='previous'?'d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650':'3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e');
+     console.log('loaded',target,digest);
+     globalThis.loadedWebControls = true;
+   }
+   return result;
+ }
+});
+globalThis.checkWebImport = () => assert.ok(imported && globalThis.loadedWebControls);
+----- visual.test.mjs sha256 62361f09ae48d57a66814eebb3e091e6404a083209e47794964d8c66fe6514c0 -----
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fixture, git, read } from './stand/test/fixtures/parallel.mjs';
+import { caddy, caddyOrigin } from './stand/test/fixtures/caddy.mjs';
+import { digest, fileHashes } from './stand/scripts/git-isolation-release.mjs';
+import { sha } from './stand/scripts/system-curator-release.mjs';
+import { livePid, processIdentity } from './stand/lib/pidfile.mjs';
+import { recordAssignment, registerPlan, updateWorkerState } from './stand/lib/worker-state.mjs';
+
+import { tmpIdentity } from './stand/lib/tmpclean.mjs';
+import { setChatWriter } from './stand/lib/worker-resources.mjs';
+const api = () => import('./stand/scripts/pult-retry-owner-release.mjs');
+const panel = 'agent-autopilot-web.service';
+const file = 'lib/worker-controls.mjs';
+const page = 'web/index.html';
+const original = '4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0';
+const patched = '0cae5791600267cfcb5f7ced1e2416f0c309542701e3b1976e65d9b7c31e8011';
+
+async function cold(f, dir, key, inspect) {
+  const installed = join(dir, 'previous');
+  // Mirror the existing owner proxy ExecStartPre in this private fixture.
+  execFileSync('/usr/bin/rm', ['-f', f.path('owner.sock')]);
+  const program = `
+    mount -n -o bind,ro "$1" "$1"
+    if test "$2" = next; then mount -n -o bind,ro "$3" "$4"; fi
+    shift 4
+    exec "$@"
+  `;
+  const child = spawn('unshare', ['--mount', '--propagation', 'private', '--', 'sh', '-ec', program, 'web',
+    join(installed, page), key, join(dir, 'next', file), join(installed, file),
+    '/usr/bin/node', '--import=' + join(installed, 'scripts/pult-gate.mjs'), join(installed, 'web/server.mjs')],
+  { env: { AUTOPILOT_CONFIG: f.path('config.json'), PATH: process.env.PATH, HOME: f.path('.'), TZ: 'UTC' },
+    cwd: f.path('.'), stdio: ['ignore', 'pipe', 'pipe'] });
+  const closed = once(child, 'close');
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { output += chunk; });
+  try {
+    const until = Date.now() + 15000;
+    while (!output.includes('127.0.0.1:')) {
+      assert.ok(child.exitCode === null && Date.now() < until, output || 'cold start');
+      await sleep(50);
+    }
+    assert.equal(livePid(f.path('state/web/server.pid')), child.pid);
+    await inspect(child.pid);
+  } finally { child.kill(); await closed; }
+}
+
+async function guardedPair(t, f, cli, installed, expected, cycle) {
+  const snapshot = f.state();
+  const guard = randomUUID();
+  updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+    s.block = 'paused';
+    s.policyGuard = guard;
+  });
+  const began = Date.now();
+  const daemon = spawn('/usr/bin/node', [join(cli, 'autopilot.mjs'), 'run'], {
+    cwd: f.path('.'), stdio: 'ignore', env: { AUTOPILOT_CONFIG: f.path('config.json'), PATH: process.env.PATH,
+      HOME: f.path('.'), TMPDIR: f.path('tmp'), GIT_ALLOW_PROTOCOL: 'file', TZ: 'UTC' },
+  });
+  const closed = once(daemon, 'close');
+  try {
+    while (!(Date.parse(f.state().heartbeatAt) >= began)) {
+      assert.ok(daemon.exitCode === null && Date.now() - began < 40000, 'dispatcher heartbeat');
+      await sleep(50);
+    }
+    const identity = processIdentity(daemon.pid);
+    assert.ok(identity);
+    const visible = '/proc/' + daemon.pid + '/root' + join(installed, file);
+    await cycle(async (webPid, probe) => {
+      const web = processIdentity(webPid);
+      assert.equal(livePid(f.path('state/daemon.lock')), daemon.pid);
+      assert.equal(livePid(f.path('state/web/server.pid')), webPid);
+      assert.ok(read('/proc/' + webPid + '/cmdline').split('\0').includes(join(installed, 'web/server.mjs')));
+      assert.equal(sha(readFileSync(visible)), expected.previousModule);
+      assert.equal(digest(installed), expected.previous);
+      await probe();
+      assert.deepEqual(processIdentity(webPid), web);
+      assert.deepEqual(processIdentity(daemon.pid), identity);
+      assert.equal(f.state().policyGuard, guard);
+      assert.deepEqual(f.state().runs, snapshot.runs);
+      assert.deepEqual(f.state().queue, snapshot.queue);
+      const tree = digest(cli);
+      t.diagnostic(JSON.stringify({ webPid, dispatcher: daemon.pid, tree, host: digest(installed),
+        dispatcherView: sha(readFileSync(visible)) }));
+      return tree;
+    });
+  } finally {
+    daemon.kill();
+    await closed;
+    updateWorkerState(f.cfg.stateDir, null, 'updated', s => {
+      assert.equal(s.policyGuard, guard);
+      delete s.policyGuard;
+      s.block = null;
+    });
+  }
+}
+
+import {chromium} from './stand/node_modules/playwright-core/index.mjs'
+import {cpSync} from 'node:fs'
+const {E,WORKTREE_OUTPUT,PULT_RETRY_OUTPUT}=process.env
+for(const key of ['previous','next'])test('owner login, status, history, queue and CLI with dispatcher '+key,async t=>{
+ const names=['Архив','Каталог','Склад','Поставки']
+ const f=fixture(t,names)
+ for (const [i,name] of names.entries()){
+   const title=['Проверка отчёта','Сверка товаров','Учёт остатков','Проверка накладных'][i]
+   f.put(name+'/plan.md','# '+title+'\n\n### Task 1: '+title+' · model: light\n- [ ] Сверить записи\n')
+   git(f.path(name),'commit','-qam','title')
+ }
+ await f.start('once').success()
+ assert.equal(f.runs()[0].result,'ok')
+ const dir=f.path('package')
+ cpSync(PULT_RETRY_OUTPUT,dir,{recursive:true,filter:path=>path!==PULT_RETRY_OUTPUT+'/operator'})
+ const installed=join(dir,'previous'),cli=key==='previous'?installed:join(WORKTREE_OUTPUT,key)
+ const {view,verify}=await api(),m=verify(dir)
+ const origin=await caddyOrigin(),socket=f.path('owner.sock')
+ const cfg={...f.cfg,webPort:0,autopilotDir:f.path('.'),ntfyCommands:true,ntfyTopic:'fixture',ntfyServer:'http://127.0.0.1:0',systemCurator:{owner:'owner',proxyOrigin:origin,proxySocket:socket}}
+ f.put('config.json',JSON.stringify(cfg))
+ f.put('package/opened','fixture')
+ const {authorization}=await caddy(t,{root:f.path('.'),origin,otherUser:true,upstream:read(join(installed,'web/system-curator.caddy')),env:{AUTOPILOT_OWNER_SOCKET:socket}})
+ const url=origin+'/pult/'
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--disable-dev-shm-usage']})
+ t.after(()=>browser.close())
+ const getTopics=async()=>{const r=await fetch(url+'api/chats',{headers:{authorization}});assert.equal(r.status,200);return r.json()}
+ const messages=JSON.stringify({role:'user',text:'Проверить остатки'})+'\n'
+ const web=f.path('state/web')
+ let chat,topics
+ await guardedPair(t,f,cli,installed,m,async inspect=>{
+ await cold(f,dir,'previous',async pid=>{
+  view(pid,installed,dir,m,'previous')
+  const {openChatStore}=await import(installed+'/web/chat.mjs')
+  const store=openChatStore({cfg,dir:web})
+  const {chatId}=store.createTopic(store.projects()[0].projectId,'Проверка очереди')
+  chat=join(web,'chats',chatId,'history.jsonl')
+  writeFileSync(chat,messages)
+  await inspect(pid,async()=>{topics=await getTopics();assert.ok(JSON.stringify(topics).includes(chatId))})
+ })
+ await cold(f,dir,'next',async pid=>{
+  assert.equal(view(pid,installed,dir,m,'next').module,m.sources[file])
+  await inspect(pid,async()=>{
+   assert.deepEqual(await getTopics(),topics)
+   assert.equal(read(chat),messages)
+   const before=f.state()
+   const command=(...args)=>execFileSync(process.execPath,[join(cli,'autopilot.mjs'),...args],{env:{AUTOPILOT_CONFIG:f.path('config.json'),PATH:process.env.PATH,HOME:f.path('.'),TZ:'UTC'},encoding:'utf8'}).trim()
+   const status=command('status'), queue=command('queue','list')
+   assert.ok(status.includes(queue))
+   assert.doesNotMatch(queue,/ошибка|пуста/)
+   t.diagnostic('CLI '+key+' status + queue list exit=0, identical queue: '+queue.split('\n').join(' / '))
+   assert.equal((await fetch(url)).status,401)
+   for(const [width,height] of [[390,844],[1440,900]]){
+    const context=await browser.newContext({viewport:{width,height},isMobile:width===390,hasTouch:width===390,locale:'ru-RU',timezoneId:'UTC',
+     httpCredentials:{username:'owner',password:Buffer.from(authorization.slice(6),'base64').toString().split(':')[1],origin}})
+    const p=await context.newPage()
+    p.setDefaultTimeout(12000)
+    const errors=[]
+    p.on('pageerror',err=>errors.push(err.message))
+    const shot=async label=>{
+     await p.evaluate(()=>document.fonts.ready)
+     await p.waitForTimeout(300)
+     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+     const path=join(E,'task2-'+key+'-'+width+'-'+label+'.png')
+     t.diagnostic(label+' '+width+' '+sha(await p.screenshot({path,animations:'disabled'})))
+    }
+    const response=await p.goto(url+'#tab=overview')
+    assert.equal(response.status(),200)
+    assert.equal(sha(await response.body()),m.trio)
+    await p.locator('#overview-grid #worker-history-entry').first().waitFor()
+    t.diagnostic(width+' anonymous HTTP 401 -> owner HTTP 200, trio verified')
+    await shot('login')
+    await p.locator('[data-tab=status]').click()
+    await p.locator('#workers-active .idle-workers').waitFor()
+    const upcoming=p.locator('#workers-queue > .queue > article')
+    await upcoming.first().waitFor()
+    assert.equal(await upcoming.count(),3)
+    const done=p.locator('#workers-queue > details > summary')
+    assert.match(await done.innerText(),/Выполнено \(1\)/)
+    assert.equal(await p.locator('#workers-offline').isVisible(),false)
+    await shot('status')
+    await p.goto(url+'#tab=status&target=queue')
+    await p.locator('#workers-queue').evaluate(el=>el.scrollIntoView({block:'start'}))
+    assert.equal(await p.locator('#workers-queue article:visible').count(),3)
+    await done.click()
+    await p.locator('#workers-queue article[data-state=done]').first().waitFor()
+    assert.equal(await p.locator('#workers-queue article:visible').count(),4)
+    await done.click()
+    await p.locator('#workers-queue').evaluate(el=>el.scrollIntoView({block:'start'}))
+    await shot('queue')
+    await p.goto(url+'#tab=worker-history')
+    const entry=p.locator('#worker-history-journal [data-history-key^="run-"]').first()
+    await entry.waitFor()
+    await entry.evaluate(el=>el.scrollIntoView({block:'end'}))
+    assert.equal(await entry.getAttribute('data-history-key'),'run-'+f.runs()[0].runId)
+    await shot('history')
+    assert.deepEqual(errors,[])
+    await context.close()
+   }
+   assert.deepEqual(f.state().queue,before.queue)
+   assert.deepEqual(f.state().runs,before.runs)
+  })
+ })
+ await cold(f,dir,'previous',async pid=>{
+  view(pid,installed,dir,m,'previous')
+  await inspect(pid,async()=>{
+   assert.deepEqual(await getTopics(),topics)
+   assert.equal(read(chat),messages)
+   t.diagnostic('previous -> next -> previous: nonempty chat catalog, messages, runs and queue preserved')
+  })
+ })
+ })
+ verify(dir)
+})
+----- group.mjs sha256 503be917b63cbefc1f4affa1285b497b3d256a1f771b6c41a9c68782ca5cbb42 -----
+import {processIdentity} from './worktree/previous/lib/pidfile.mjs'
+const {pgid}=processIdentity(process.pid)
+console.log('namespace process',process.pid,'group',pgid)
+if(pgid<=0)process.exit(1)
+----- reap.py sha256 7d45530ecc7a531206b3eec88f3d6cff7d26320f8efb560ac94acea5c685b37d -----
+import os,sys
+child=os.fork()
+if not child:
+ os.setsid()
+ os.execvp(sys.argv[1],sys.argv[1:])
+others=0
+while True:
+ pid,status=os.wait()
+ if pid==child:
+  print('waited for test process',child,'adopted exits before completion',others,flush=True)
+  sys.exit(os.waitstatus_to_exitcode(status))
+ others+=1
+----- orphan sha256 7b7ab7026cb8bdba84083bf043486828901c730a431cee6637939ace2cecc215 -----
+sh -c 'sleep 0.1 &'
+sleep 0.4
+echo main-exit
+----- online.mjs sha256 311d3b91b09912a72a26b5d0225e5abe37576ca02c0c7c213920a305dbea78f4 -----
+import {chromium} from './stand/node_modules/playwright-core/index.mjs'
+const b=await chromium.launch({executablePath:'/usr/bin/chromium'})
+const online=await (await b.newPage()).evaluate(()=>navigator.onLine)
+console.log('navigator.onLine',online)
+await b.close()
+if(!online)process.exit(1)
+----- check.py sha256 c1312d4e1e9bb8133f4220a0d61154d2eb8ec5454906b1b0f1b6822cfa249d04 -----
+import os,sys,json,hashlib,re
+from pathlib import Path
+d,e,old=map(lambda k:Path(os.environ[k]),('D','E','O'))
+def names(t):return re.findall(r'^ok \d+ - (.+)$',t,re.M)
+def results(label,expected):
+ text=(e/f'task2-{label}.log').read_text()
+ assert text.endswith('exit=0\n') and 'not ok ' not in text
+ assert names(text)==expected,(label,names(text),expected)
+ for key in ['pass','tests','fail','cancelled','skipped','todo']:
+  assert re.findall('^# '+key+' (\\d+)$',text,re.M)==[str(len(expected) if key in ['pass','tests'] else 0)],key
+ print(label,len(expected),'passed',*expected,sep='\n  ')
+ return text
+web=re.findall(r"^test\('([^']+)',",Path('test/pult-retry-owner-release.test.mjs').read_text(),re.M)
+assert len(web)==6
+w,p=[json.loads((d/n/'manifest.json').read_bytes()) for n in ('worktree','pult')]
+for i in [1,2]:
+ text=results('cold'+str(i),web)
+ obj=[json.loads(s[2:]) for s in text.splitlines() if s.startswith('# {')]
+ assert obj[0]==p and len(obj)==17
+ assert json.loads(next(s for s in text.splitlines() if s.startswith('{"phase"')))==dict(phase='rehearsed',**p)
+ procs=set()
+ for j,tree in enumerate([w['previous'],w['next']]):
+  block=obj[1+j*8:1+(j+1)*8]
+  assert len(set(m['dispatcher'] for m in block[1::2]))==1
+  for a,b,key in zip(block[::2],block[1::2],['previous','next','next','previous']):
+   assert a['key']==key and a['pid']==b['webPid'] and a['trio']==p['trio']
+   assert a['module']==(p['previousModule'] if key=='previous' else p['sources']['lib/worker-controls.mjs'])
+   assert b['tree']==tree and b['host']==p['previous'] and b['dispatcherView']==p['previousModule']
+   procs.add(a['pid'])
+  print('dispatcher',tree,'previous next next previous verified, host and dispatcher views unchanged')
+ assert len(procs)==8
+if 'cold' in sys.argv:sys.exit(0)
+for label in ['previous','next']:
+ text=results(label,['only the owner can retry an external failure '+s for s in ['before commit','after archival']])
+ obj=[json.loads(s[2:]) for s in text.splitlines() if s.startswith('# {')]
+ assert len(obj)==6
+ for j,row in enumerate(obj):
+  assert (row['guest'],row['status'],row['before'],row['after'],row['versionDelta'])==[(True,403,'halted','halted',0),(False,200,'halted','idle',1),(False,409,'idle','idle',0)][j%3]
+  assert row['unchangedCalls'] and (row['unfinished'],row['externalHold'])==(j>=3,True)
+ print('HTTP, queue version and calls verified')
+protocol='installed dispatcher Task 4 accepts waiting without edits then records the result separately'
+for k in ['exit-final','followup-final']:results(k,[protocol])
+results('last',['installed dispatcher last attempt accepts exit but blocks automatic continuation'])
+results('wt-followup',['Worktree Task 4 handoff by installed dispatcher and result by next dispatcher'])
+results('focused',[web[i] for i in [1,4,5]])
+results('access',['Caddy /pult/ restricts both control routes, GET is pure and only one writer wins','Гость защищённого пульта не отмечает ручной шаг старым адресом','Старая очередь сохраняет номера для команд и не выдаёт подсказки запуска'])
+results('plan-times',names((e/'task1-plan-times.log').read_text()))
+visual=results('visual-online',['owner login, status, history, queue and CLI with dispatcher '+k for k in ['previous','next']])
+assert visual.count('nonempty chat catalog, messages, runs and queue preserved')==2
+for i,k in enumerate(['previous','next']):
+ part=visual.split('# Subtest: ')[1+i]
+ for width in [390,1440]:
+  for label in ['login','queue','history','status']:
+   path=e/f'task2-{k}-{width}-{label}.png'
+   assert path.stat().st_size<=4*1024**2 and not path.stat().st_mode & 0o111
+   h=hashlib.sha256(path.read_bytes()).hexdigest()
+   assert f'# {label} {width} {h}\n' in part
+   print(h,path.name)
+assert len(list(e.glob('task2-*.png')))==16
+def inventory(k):
+ t=(e/f'task2-{k}.log').read_text()
+ assert t.endswith('exit=0\n')
+ return t[t.index('worktree all fields'):].splitlines()[:-2]
+assert inventory('inventory')==inventory('after')
+print('manifest, file hashes, CLI, imported operators, ws all verified before and after')
