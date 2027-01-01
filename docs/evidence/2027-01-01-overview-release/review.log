@@ -1,0 +1,55 @@
+Independent review of the Overview release operator | UTC | 2027-01-01
+New Task 3 reviewer session, separate from Tasks 1 and 2. Scope is the isolated full run only.
+base 006281dc2e9f7b6f810330a43f1a998afee2a445
+head 5d957e82386fd3c111144ee18687c26908be31ea
+source 55da32be8216a8532583e7bf7b0ed328ed89ee42
+SHA-256 of git diff 006281d HEAD -- scripts test  a4ce11fc1567ce941245009bf77965c58ee867a34de6e9c39cf8fd498f3ba934
+Outside docs only scripts/pult-retry-owner-release.mjs, scripts/system-curator-release.mjs and test/pult-retry-owner-release.test.mjs changed.
+Clean tree, 613 commits. No application build. Both operations guides, handoffs, current source, test fixtures and Task 1 and 2 results reviewed.
+
+Reviewed compositions. SHA-256
+previous 328 4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0
+Pult next 328 0cae5791600267cfcb5f7ced1e2416f0c309542701e3b1976e65d9b7c31e8011
+Pult version 48315b266d8beff23c7c70aad1ae8b252546988bc1308346192aa3cc3e0a84be
+Pult operator 139 0b21d57d5b35e943ea0c5f1473385009b6c38c3a2d5aeef59fccc3b5cf3495a6
+Worktree next 332 3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5
+Worktree version d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba
+Worktree operator 138 4654987bfb5ab5952aff6117c47fb0335134dc4348771f7945d5590688b313b3
+ws from each next 8802a8a7950ca52d9e8261b9626bdf1041d98ada1ad638050529c7653742f078
+
+Rebuilt both packages from 15 verified inputs. One replacement in the web namespace and 17 dispatcher modules from a71befb0.
+Compared full manifest, files, modes, dependency hashes and imports to Task 2. Only the two scripts changed in the operator trees.
+Previous CLI d9649ea60f73ac26f2eecfe45180186e3c6ce083e6898fa7023677f5010d1e92 in all four trees.
+Independently reconstructed CLI 15021e52d1d61a3762abcde60077baf90568923ee8b4cb4cef0e87b8af8eb188 from 447d2d7 and the three local notification edits.
+Checked parent, ancestry, tree mode, blob, snapshot and index recheck, exact lib policies, upstream, plan and assignment checks.
+
+Only Pult probeAccess selects the extended timeout. Both web versions require the same authenticated proxy and next access policy.
+loginTarget checks the site, origin, socket, owner and proxy. The page and three challenge checks precede owner overview.
+One signal covers fetch and JSON body on request 5. A 13 s response fits within 20 s. Recovery must be boolean true.
+Other 11 requests retain 8 s each. Forged TCP must not see systemCurator or the journal. Other callers keep their limits.
+90 s child ceiling leaves under 70 s for startup and remaining work at the 20 s limit. 108 s of individual ceilings cannot all be used.
+PID/socket readiness loop 30 s plus synchronous checks, separate systemctl calls up to 120 s, systemd-run 30 s. No overall 90 s install limit.
+The release directory lock and state lock are distinct. No state lock spans probe. Policy guard prevents changes while the child reads through the web process.
+No retry on probe error. Claim before enqueue. Waiting for successful unchanged task exit and idle writers. Validation again before and under guard.
+Checked live adapter paths for module and trio inode, read-only view, PID, InvocationID, dispatcher, configuration and source before switching.
+Backup and protected state checked. A failed next or interrupted switch leads only to return. Previous must pass health or rollback-failed retains guard.
+Lost receipt or status failure requires status only. No replay. A prior unconfirmed request requires operator reconciliation.
+
+Task 1 release checks 88/88. Rechecked two cold rehearsals 9/9 each and rights 2/2 on each dispatcher.
+HTTP 403 without changes, 200 with one version increment, 409 unchanged. Phone denial applies to patched module only.
+Real Caddy probe on each pair at 13 s succeeded and 21 s exceeded the limit on request 5. Timed restarts driven by fixture. Systemd control simulated.
+Verified all 16 PNG hashes and sampled next mobile queue and previous desktop history with view_image. Entries 2 to 4 and completed report visible.
+Old full TAP rejected for exactly three missing probe results. Pult authorize additionally requires each once. Both operators require full evidence.
+Expected 2904 including 11 conditional and 3 new results. Sorted names SHA-256 e7ef8a863e0590cb94a83db9bbcbf4ecdf75536ad8456c6c00cecb590cb63b29.
+Initial targeted run interrupted after two X11 setup errors and nine passes. Corrected isolated temporary mount. Counted only the complete retry 15/15.
+No blocking findings. No source fixes required. No live checks, host approval, installation or Worktree release decision.
+55cda4757efe7be0d6c1b54bc5fe5bd42465bb35d230fa88a2d13926bbb777ac  before
+dc43415981bdf7cd481600471597b515b8d83a17dde22eba6cac35bacc855bb9  rehearsal.log
+eda3046a84872423baf7ee3c7ff90ab7ee29b8b8a00873e389e1f1be87e075cb  again.log
+d20609557ea55a472ea6b32ead41ca595539ea1c87fcd4d2b159a218ffaa5b04  audit.log
+3384e520baa40d676ed3a629866fabb85eb3b909ec184e5baabe0b6868c699b3  repeat.log
+00188726ac31f05f1ba9772909c6e5e8a3ea8dfb53a831b68f2f081a2d567eb7  checked
+session 01a2cec0-0070-76f2-9122-94d553f95ff1
+fresh true
+approved true
+at 1798765443958
