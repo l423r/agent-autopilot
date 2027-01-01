@@ -1,0 +1,322 @@
+Task 4 validation recorded at 2027-01-01T02:17:52Z
+2a09f42a91fa1089853bb661d4af0abb2789af7a
+v22.23.3
+Python 3.12.3
+git version 2.43.0
+Existing isolated worktree. No application build. Node commands use TZ=UTC and AUTOPILOT_TEST_KIND=targeted.
+Current documents SHA-256
+b02f176f4df4f1c4d245ba073c0f3a521349aa0a1ea94f210d62f05db136070c  docs/overview-release-result.md
+2cdb562cdc2ad2fcb1b0cc138569ea187ab50c875e54d41409596c352875da0c  docs/plans/2027-01-01-overview-release.md
+efe7cba8b6de1aeb0a041624135626fb2f0cddfba15a5e013ca465d999517148  docs/plans/2027-01-01-overview-release.progress.md
+Restoration: copy four evidence files with task3-details.log to a new private directory, then run the Python block from inventory.log. Exit 0.
+   5165 restored/review.log
+  58018 restored/rehearsal.log
+ 729249 restored/full.tap
+ 729447 restored/npm.log
+1521879 total
+f551b5e215f4837e04792fe76dd6f17ae599ce330060732313f1f758bcbe4bed  restored/review.log
+dc43415981bdf7cd481600471597b515b8d83a17dde22eba6cac35bacc855bb9  restored/rehearsal.log
+63a3e6daa75429bae2d7d42c0566725aecd3683ec8aa5735da21d6c3fc6a9517  restored/full.tap
+0d27401f39025a7918a3f9647d6311c0bc08199321e8136d3af15e0f2f452bfb  restored/npm.log
+Command: python3 .task4-check/verify.py. Initial exit 1. Path pattern crossed newlines. Below are full initial output and corrected final output.
+Traceback (most recent call last):
+  File "/var/tmp/autopilot/task-e6664449-6a57-4689-b1a1-1674ea04d793/.task4-check/verify.py", line 31, in <module>
+    assert sha(Path(path).read_bytes()) == digest, path
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1021, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'docs/operations/2026-12-29-worktree-release.md\nv22.23.3\n10.9.9\n2.6.2'
+exit=1
+Corrected final command exit 0.
+Task 3 TAP: exact ordered names and multiplicities 2904/2904, 11/11 conditional and 3/3 additions
+Counts: 2879 top-level, 25 nested, 0 failures, cancellations, skips or TODO
+Inventory SHA, recorded release diff and recorded source and guide SHA-256 match
+All 16 stand images match the reviewed revision byte for byte
+Node command: AUTOPILOT_TEST_KIND=targeted TZ=UTC node --test --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=.task4-check/<name>.progress <test-file>
+2027-01-01 02:14:23.202412299 +0000 .task4-check/red.tap
+2027-01-01 02:16:31.828042735 +0000 .task4-check/green.tap
+2027-01-01 02:16:53.826321785 +0000 .task4-check/report-data.tap
+2027-01-01 02:17:30.601788404 +0000 .task4-check/final.tap
+Red: .task4-check/accept.test.mjs. Clean starting HEAD before the handoff and result block. Exit 1.
+Red TAP encoded as JSON lines to preserve trailing spaces. Decode each line and concatenate without separators. SHA-256 fa24e582a42e0bbb4e3f02aea6ab393caf9c820079099405bdf7ad05b3ae68eb
+"TAP version 13\n"
+"# Subtest: handoff documents the reviewed operator, evidence and release gates\n"
+"not ok 1 - handoff documents the reviewed operator, evidence and release gates\n"
+"  ---\n"
+"  duration_ms: 3.03653\n"
+"  type: 'test'\n"
+"  location: '/var/tmp/autopilot/task-e6664449-6a57-4689-b1a1-1674ea04d793/.task4-check/accept.test.mjs:18:1'\n"
+"  failureType: 'testCodeFailure'\n"
+"  error: 'Task 4 handoff is missing'\n"
+"  code: 'ERR_ASSERTION'\n"
+"  name: 'AssertionError'\n"
+"  operator: 'fail'\n"
+"  stack: |-\n"
+"    TestContext.<anonymous> (file:///var/tmp/autopilot/task-e6664449-6a57-4689-b1a1-1674ea04d793/.task4-check/accept.test.mjs:22:12)\n"
+"    Test.runInAsyncScope (node:async_hooks:214:14)\n"
+"    Test.run (node:internal/test_runner/test:1047:25)\n"
+"    Test.start (node:internal/test_runner/test:944:17)\n"
+"    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n"
+"  ...\n"
+"# Subtest: plan report parses with local evidence and unconfirmed deployment versions\n"
+"not ok 2 - plan report parses with local evidence and unconfirmed deployment versions\n"
+"  ---\n"
+"  duration_ms: 4.247212\n"
+"  type: 'test'\n"
+"  location: '/var/tmp/autopilot/task-e6664449-6a57-4689-b1a1-1674ea04d793/.task4-check/accept.test.mjs:45:1'\n"
+"  failureType: 'testCodeFailure'\n"
+"  error: |-\n"
+"    Task 4 report block is missing\n"
+"    \n"
+"    0 !== 1\n"
+"    \n"
+"  code: 'ERR_ASSERTION'\n"
+"  name: 'AssertionError'\n"
+"  expected: 1\n"
+"  actual: 0\n"
+"  operator: 'strictEqual'\n"
+"  stack: |-\n"
+"    TestContext.<anonymous> (file:///var/tmp/autopilot/task-e6664449-6a57-4689-b1a1-1674ea04d793/.task4-check/accept.test.mjs:48:10)\n"
+"    Test.runInAsyncScope (node:async_hooks:214:14)\n"
+"    Test.run (node:internal/test_runner/test:1047:25)\n"
+"    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n"
+"    Test.postRun (node:internal/test_runner/test:1173:19)\n"
+"    Test.run (node:internal/test_runner/test:1101:12)\n"
+"    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n"
+"  ...\n"
+"1..2\n"
+"# tests 2\n"
+"# suites 0\n"
+"# pass 0\n"
+"# fail 2\n"
+"# cancelled 0\n"
+"# skipped 0\n"
+"# todo 0\n"
+"# duration_ms 199.413447\n"
+Green: .task4-check/accept.test.mjs. Handoff and result block present. Exit 0.
+TAP version 13
+# Subtest: handoff documents the reviewed operator, evidence and release gates
+ok 1 - handoff documents the reviewed operator, evidence and release gates
+  ---
+  duration_ms: 35.558807
+  type: 'test'
+  ...
+# Subtest: plan report parses with local evidence and unconfirmed deployment versions
+ok 2 - plan report parses with local evidence and unconfirmed deployment versions
+  ---
+  duration_ms: 9.650659
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 246.05363
+Related: test/report-data.test.mjs. Exit 0.
+TAP version 13
+# Subtest: both executors get a valid example only for the opted-in final task
+ok 1 - both executors get a valid example only for the opted-in final task
+  ---
+  duration_ms: 37.187745
+  type: 'test'
+  ...
+# Subtest: an old completed plan and prose about successful production have no confirmed results
+ok 2 - an old completed plan and prose about successful production have no confirmed results
+  ---
+  duration_ms: 4.726488
+  type: 'test'
+  ...
+# Subtest: shared journals only contribute valid blocks for the canonical plan identifier
+ok 3 - shared journals only contribute valid blocks for the canonical plan identifier
+  ---
+  duration_ms: 6.324713
+  type: 'test'
+  ...
+# Subtest: run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+ok 4 - run metrics use only matching identifiers and keep elapsed, overlap and unknown values explicit
+  ---
+  duration_ms: 5.957998
+  type: 'test'
+  ...
+# Subtest: deployment errors and rollbacks follow dated evidence by environment and version
+ok 5 - deployment errors and rollbacks follow dated evidence by environment and version
+  ---
+  duration_ms: 8.687615
+  type: 'test'
+  ...
+# Subtest: an earlier journal block can record a newer deployment event for the same version
+ok 6 - an earlier journal block can record a newer deployment event for the same version
+  ---
+  duration_ms: 5.710834
+  type: 'test'
+  ...
+# Subtest: review: production aliases share rollback evidence, test and staging remain distinct
+ok 7 - review: production aliases share rollback evidence, test and staging remain distinct
+  ---
+  duration_ms: 5.186031
+  type: 'test'
+  ...
+# Subtest: явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+ok 8 - явный сценарий приёмки отделён от автотестов, рекомендаций и клиентского текста
+  ---
+  duration_ms: 6.615589
+  type: 'test'
+  ...
+# Subtest: адрес принадлежит выбранному результату и точному свидетельству в этой среде
+ok 9 - адрес принадлежит выбранному результату и точному свидетельству в этой среде
+  ---
+  duration_ms: 7.00529
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 394.221976
+Final: .task4-check/accept.test.mjs. Final document hashes above. Exit 0.
+TAP version 13
+# Subtest: handoff documents the reviewed operator, evidence and release gates
+ok 1 - handoff documents the reviewed operator, evidence and release gates
+  ---
+  duration_ms: 34.903188
+  type: 'test'
+  ...
+# Subtest: plan report parses with local evidence and unconfirmed deployment versions
+ok 2 - plan report parses with local evidence and unconfirmed deployment versions
+  ---
+  duration_ms: 8.758781
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 225.227007
+Temporary artifact acceptance test source (.task4-check/accept.test.mjs)
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { lstatSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import test from 'node:test';
+import { readReportResults, resultLocations } from '../lib/report-data.mjs';
+
+const path = 'docs/overview-release-result.md';
+const journal = 'docs/plans/2027-01-01-overview-release.progress.md';
+const evidence = 'docs/evidence/2027-01-01-overview-release';
+const planId = '75a7e61e77a2a57dc7d0172d9eb0796d4c7b34a43da05ae60af19eb2408f53cb';
+const pult = '48315b266d8beff23c7c70aad1ae8b252546988bc1308346192aa3cc3e0a84be';
+const worktree = 'd5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba';
+const sha = value => createHash('sha256').update(value).digest('hex');
+const read = file => readFileSync(file, 'utf8');
+
+test('handoff documents the reviewed operator, evidence and release gates', () => {
+  let doc;
+  try { doc = read(path); } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    assert.fail('Task 4 handoff is missing');
+  }
+  for (const token of [
+    '006281dc2e9f7b6f810330a43f1a998afee2a445', '5d957e82386fd3c111144ee18687c26908be31ea',
+    pult, worktree, '8226', '8528', '12907', '13580', '13624', '20418', '20427',
+    '2904/2904', '11/11', '88/88', '9/9', '403', '409', '58018',
+    'status --live', 'preflight --live', 'handoff --live', 'rollback-failed',
+    'active=next', 'active=previous', 'InvocationID', 'backup.log',
+    'confirm', 'inventory.log', 'review.log', 'rehearsal.log', 'full.tap',
+  ]) assert.ok(doc.includes(token), token);
+  const links = [...doc.matchAll(/\]\(([^ )]+)\)/g)];
+  assert.ok(links.length >= 10);
+  for (const [, href] of links) {
+    const [file] = href.split('#');
+    assert.ok(lstatSync(resolve('docs', file)).isFile(), href);
+  }
+  assert.equal(sha(read(evidence + '/inventory.log')), 'f54339378f9d5641fa0a0b6f0547b1d701c4314ba1320db3a469bcdb19090ad5');
+  for (const gitArgs of [
+    ['5d957e8', 'HEAD', '--', '.', ':(exclude)docs'],
+    ['HEAD', '--', '.', ':(exclude)docs'],
+  ]) execFileSync('git', ['diff', '--exit-code', ...gitArgs]);
+});
+
+test('plan report parses with local evidence and unconfirmed deployment versions', () => {
+  const { results, invalid } = readReportResults(read(journal), planId);
+  assert.equal(invalid, 0);
+  assert.equal(results.length, 1, 'Task 4 report block is missing');
+  const [report] = results;
+  assert.ok(report.at >= '2027-01-01T02:12:00Z' && Date.parse(report.at) <= Date.now());
+  assert.deepEqual(report.deployments.map(item => item.version).sort(), [pult, worktree].sort());
+  assert.ok(report.deployments.every(item => item.status === 'unconfirmed' && item.evidence.length === 0));
+  assert.ok(resultLocations(report, report.deployments).every(item => item.href === null));
+  assert.ok(report.checks.some(item => item.status === 'passed' && item.text.includes('2904/2904')));
+  assert.ok(report.checks.some(item => item.status === 'skipped'));
+  assert.ok(report.links.some(link => link.href === path));
+  for (const { href } of report.links) assert.ok(lstatSync(href).isFile(), href);
+  assert.equal(report.visuals.length, 8);
+  assert.deepEqual([...new Set(report.visuals.map(visual => visual.width))].sort((a, b) => a - b), [390, 1440]);
+  for (const { build, width, after, before, demo } of report.visuals) {
+    assert.equal(build, pult);
+    assert.equal(before, undefined);
+    assert.equal(demo, undefined);
+    const png = readFileSync(report.links[after].href);
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16), width);
+  }
+  const client = [...report.client.results, ...report.client.nextSteps].join('\n');
+  assert.doesNotMatch(client, /https?:|\.mjs|docs\/|[a-f0-9]{12,}|runId|PID|\bTask\b/);
+});
+Temporary evidence verification source (.task4-check/verify.py)
+from pathlib import Path
+import hashlib
+import re
+import subprocess
+
+d = Path("docs/evidence/2027-01-01-overview-release")
+old = Path("docs/evidence/2026-12-31-cycle-compat/full.tap")
+inventory = (d / "inventory.log").read_text()
+def names(path):
+    raw = path.read_text()
+    assert not re.search(r"^\s*not ok ", raw, re.M), path
+    return re.findall(r"^\s*ok \d+ - (.+)$", raw, re.M)
+
+def sha(value):
+    return hashlib.sha256(value).hexdigest()
+
+new = d / "full.tap"
+old_names = names(old)
+new_names = names(new)
+addition = names(d / "task1-release.log")[6:9]
+assert addition == re.findall(r"^new (.+)$", inventory, re.M)
+assert len(old_names) == 2901 and len(new_names) == 2904
+assert new_names == old_names[:1877] + addition + old_names[1877:]
+assert sha(("".join(n + "\n" for n in sorted(new_names))).encode()) == "e7ef8a863e0590cb94a83db9bbcbf4ecdf75536ad8456c6c00cecb590cb63b29"
+conditional = re.findall(r"^conditional (.+)$", inventory, re.M)
+assert len(conditional) == 11 and all(new_names.count(n) == 1 for n in conditional)
+assert re.search(r"^1\.\.2879\n# tests 2904\n# suites 0\n# pass 2904\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0$", new.read_text(), re.M)
+assert sha((d / "inventory.log").read_bytes()) == "f54339378f9d5641fa0a0b6f0547b1d701c4314ba1320db3a469bcdb19090ad5"
+assert sha(subprocess.check_output(["git", "diff", "006281d", "HEAD", "--", "scripts", "test"])) == "a4ce11fc1567ce941245009bf77965c58ee867a34de6e9c39cf8fd498f3ba934"
+for digest, path in re.findall(r"^([a-f0-9]{64})  ((?:scripts|test)/[^\s]+|docs/operations/[^\s]+)$", inventory, re.M):
+    assert sha(Path(path).read_bytes()) == digest, path
+print("Task 3 TAP: exact ordered names and multiplicities 2904/2904, 11/11 conditional and 3/3 additions")
+print("Counts: 2879 top-level, 25 nested, 0 failures, cancellations, skips or TODO")
+print("Inventory SHA, recorded release diff and recorded source and guide SHA-256 match")
+pngs = sorted(d.glob("task2-*.png"))
+assert len(pngs) == 16
+for png in pngs:
+    subprocess.run(["git", "diff", "--exit-code", "5d957e8", "--", str(png)], check=True)
+    assert sha(png.read_bytes()) == sha(subprocess.check_output(["git", "show", f"5d957e8:{png}"]))
+print("All 16 stand images match the reviewed revision byte for byte")
