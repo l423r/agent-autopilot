@@ -1318,3 +1318,27 @@ operator 139 63a4fb7e436daa0265bf707fa6122c98effeba6a94bb5e5d75f5dfc1391ac585
 В задании создан только закрытый маркер до правок. Приём не подтверждён. Команды live доступны только дежурному вне задания. Из задания preflight, handoff, переключение и откат не запускались. Действие разрешения от 29 декабря для точной версии, четыре локальных файла предшественника, резерв с пробным восстановлением и состояние хоста не подтверждены. До сверки статуса исходного назначения не повторять передачу. Проверка работающей версии, входа, истории и очереди остаётся открытой. В Git дополнен только журнал.
 
 - 2026-12-31 11:33 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: дежурному хоста сверить статус исходного запроса и предоставить подтверждение оператора. За 90 секунд готовность и квитанция не получены.
+
+## Task 4 · сверка передачи 1 января 2027 года
+
+Исходный HEAD `54cbae3e167dbe738bc273bc1853bc6738ebe95e`, чистое изолированное дерево, Node 22.23.3. Ранняя проверка связана с изменением прав и переключением веб-службы. Сверены предыдущая попытка, [передача после исправления Обзора](../overview-release-result.md), [инструкция оператора](../operations/2026-12-29-pult-retry-owner.md#приём-и-сверка), [сверка Cycle Time](../operations/2026-12-29-worktree-release.md#сверка-cycle-time) и [замечание Worktree](2026-12-29-worktree-release.progress.md#блокирующее-замечание--гостевой-повтор).
+
+Лог локальных проверок, время UTC. Проверены сохранённые доказательства для `5d957e82386fd3c111144ee18687c26908be31ea` — [опись](../evidence/2027-01-01-overview-release/inventory.log), [ревью](../evidence/2027-01-01-overview-release/review.log), [репетиции](../evidence/2027-01-01-overview-release/rehearsal.log) и [единый полный TAP](../evidence/2027-01-01-overview-release/full.tap). Сборку и тесты в этом назначении не запускали.
+
+```text
+git diff --exit-code 5d957e82386fd3c111144ee18687c26908be31ea HEAD -- . ':(exclude)docs'   exit=0
+git merge-base --is-ancestor 447d2d7fb3894304baa29823d3610d8c48c4ec93 HEAD   exit=0
+git ls-tree HEAD autopilot.mjs   100755 blob edc8dc639d7f90e65ee47de4c0a36e5ac58e7972
+review, rehearsal, inventory, module, runtime and 14 pins OK   exit=0
+TZ=UTC npm test (Overview Task 3) exit=0 TAP 1..2879 tests 2904 pass 2904 fail 0 cancelled 0 skipped 0 todo 0
+full.tap 2904 pass, conditional 11, overview 3, owner 2, cold 1, names e7ef8a863e0590cb94a83db9bbcbf4ecdf75536ad8456c6c00cecb590cb63b29
+operator imported pult 139 0b21d57d5b35e943ea0c5f1473385009b6c38c3a2d5aeef59fccc3b5cf3495a6 ws 8802a8a7950ca52d9e8261b9626bdf1041d98ada1ad638050529c7653742f078   exit=0
+22:57:06 release-request created once before edits, mode 0600, binding verified   exit=0
++90s operator-ready, worktree-baseline, combined-base, release-result.json absent
++600s release-result.json absent
+23:07:13 release-request binding verified, release-result.json absent, original clean HEAD
+```
+
+Приём текущего запроса и установка не подтверждены. Состояние хоста, допуск, резерв и готовность отката из задания недоступны. Рабочие команды оператора, переключение и откат из задания не выполнялись. Повторно запрос не передавать. Дежурному проверить только статус этого назначения по [инструкции](../operations/2026-12-29-pult-retry-owner.md#приём-и-сверка). Открыты сверка квитанции, обеих служб, PID, хешей, входа, истории и очереди. Изменён только журнал.
+
+- 2027-01-01 23:07:42 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: дежурному хоста сверить статус текущего запроса и предоставить результат без повторной передачи. За 10 минут квитанция не получена.
