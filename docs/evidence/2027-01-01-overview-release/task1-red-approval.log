@@ -1,0 +1,40 @@
+2027-01-01T00:34:22,602286449+00:00
+bde515f1ce3894517d84d49849291e770e388729
+29ec337f6a80377856f9458d48024fa577234c630f838bdcd826d52fa5cb8562  -
+7f342fb3802785e96e77e81d83fbd093740e965f1d47341b5e5626a3a11dd771  scripts/pult-retry-owner-release.mjs
+f195c8c214404475a7887982c17dd8af787872069ea9b285d7ca7f1312238c2d  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+a90f577ce0c2558fe1cc065aa1585fb5e2b2023ea67ec37c494b23bcc19bb8f9  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=WORKTREE_INPUTS/node-test-progress.mjs --test-reporter-destination=/tmp/progress.spec --test-name-pattern=\^web\ approval\ binds\ operator\,\ assignment\,\ unit\,\ independent\ review\ and\ complete\ full\ TAP\$ test/pult-retry-owner-release.test.mjs
+TAP version 13
+# Subtest: web approval binds operator, assignment, unit, independent review and complete full TAP
+not ok 1 - web approval binds operator, assignment, unit, independent review and complete full TAP
+  ---
+  duration_ms: 261.095513
+  type: 'test'
+  location: '/var/tmp/autopilot/task-57635af2-589c-4937-84be-fe0e9ee27bd1/test/pult-retry-owner-release.test.mjs:341:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-57635af2-589c-4937-84be-fe0e9ee27bd1/test/pult-retry-owner-release.test.mjs:355:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 561.791447
+2027-01-01T00:34:23,357972319+00:00
+exit=1

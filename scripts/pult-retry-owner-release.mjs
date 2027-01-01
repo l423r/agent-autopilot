@@ -124,6 +124,12 @@ const worker = 'agent-autopilot-pult-retry-owner-operator.service';
 const script = 'scripts/pult-retry-owner-release.mjs';
 const pid = unit => Number(property(unit, 'MainPID'));
 
+const overviewTests = [
+  'web probe allows a 13 second owner overview and keeps every other deadline',
+  'web probe rejects incomplete, invalid and untrusted overview responses',
+  'web probe failure blocks switching or verifies a single return',
+];
+
 export function authorize(dir, grant, binding, repo) {
   worktree.verifyEvidence(dir, grant, binding, panel,
     ['ownerEdits', 'state', 'restore', 'mounts', 'drill', 'login', 'pairs', 'coverage'], repo);
@@ -131,6 +137,7 @@ export function authorize(dir, grant, binding, repo) {
   const tap = bytes(join(dir, 'full.tap'), 0o077);
   const names = [...tap.toString().matchAll(/^ok [0-9]+ - (.+)$/gm)].map(match => match[1]);
   check(sha(tap) === grant.full.log && [
+    ...overviewTests,
     'only the owner can retry an external failure before commit',
     'only the owner can retry an external failure after archival',
     'cold web processes use only the private mount, enforce owner access and return to previous',
@@ -238,9 +245,14 @@ async function probe() {
   const base = loginTarget(cfg, bytes(caddyfile).toString(), owner, 'next');
   const authorization = 'Basic ' + Buffer.from(owner + ':' + password).toString('base64');
   const { desktop } = await import('./trio-release.mjs');
-  await checkAccess({ base, tcp: 'http://127.0.0.1:7690/', owner, authorization, html: join(installed, page) },
-    'next', path => cfg.desktop?.enabled && cfg.desktop.socket
+  return probeAccess({ base, tcp: 'http://127.0.0.1:7690/', owner, authorization, html: join(installed, page) },
+    path => cfg.desktop?.enabled && cfg.desktop.socket
       ? Buffer.from(bytes(path).toString().replace('<!-- desktop-tab -->', desktop)) : bytes(path));
+}
+
+// Both web versions run the same owner proxy. Only the controls module changes.
+export async function probeAccess(access, readPage) {
+  await checkAccess(access, 'next', readPage, 'pult-retry-owner');
   return { phase: 'checked' };
 }
 
@@ -378,7 +390,9 @@ function isolated(mode) {
     }
     process.stdout.write(tap);
     const names = [...tap.matchAll(/^ok \d+ - (.+)$/gm)].map(match => match[1]);
-    check(names.length === 6 && new Set(names).size === names.length && /^# pass 6$/m.test(tap)
+    const expected = 6 + overviewTests.length;
+    check(names.length === expected && new Set(names).size === expected && overviewTests.every(name => names.includes(name))
+      && tap.split('\n').includes('# pass ' + expected)
       && ['fail', 'cancelled', 'skipped', 'todo'].every(k => tap.includes('# ' + k + ' 0\n')), 'incomplete-tests');
     return { phase: 'rehearsed', ...build(join(home, 'package')) };
   } finally { rmSync(home, { recursive: true, force: true }); }

@@ -1,0 +1,42 @@
+2027-01-01T00:35:34,193552325+00:00
+bde515f1ce3894517d84d49849291e770e388729
+a6b3ca02da89fc7f1348872f7dc3ce33388abec6f18cd390118a172bfb0b86ce  -
+18623c2bfba74d838767fe82a2bcb92588d37ebef2927a496ffffcd7b72f34f7  scripts/pult-retry-owner-release.mjs
+a3168ce8c61ff03630ddf38cd69ef7b1e4e720c4c08393566f06c31d18694c08  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+3194ba9c306b6ab4caaa369fe5579110b3ae4d1fbb6c979208e4d5e47ff89751  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=WORKTREE_INPUTS/node-test-progress.mjs --test-reporter-destination=/tmp/progress.spec --test-name-pattern=\^operator\ probe\ accepts\ healthy\ overview\ at\ 13\ seconds\$ WORKTREE_INPUTS/slow.test.mjs
+TAP version 13
+# Subtest: operator probe accepts healthy overview at 13 seconds
+ok 1 - operator probe accepts healthy overview at 13 seconds
+  ---
+  duration_ms: 13483.287599
+  type: 'test'
+  ...
+# 54 ms challenge /
+# 82 ms challenge /api/system-curator/journal
+# 89 ms challenge /api/server-metrics
+# 95 ms authenticated /
+# 111 ms authenticated /api/overview
+# 13123 ms authenticated /api/system-curator/journal
+# 13130 ms authenticated /api/server-metrics
+# 13142 ms direct /api/overview
+# 13156 ms direct /api/system-curator/journal
+# 13162 ms authenticated /api/chats
+# 13173 ms authenticated /api/projects
+# 13180 ms authenticated /api/workers
+# total 13183 ms
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13707.852775
+2027-01-01T00:35:48,109773393+00:00
+exit=0

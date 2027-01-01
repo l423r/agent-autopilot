@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fixture, git, read } from './fixtures/parallel.mjs';
 import { caddy, caddyOrigin } from './fixtures/caddy.mjs';
 import { digest, fileHashes } from '../scripts/git-isolation-release.mjs';
-import { sha } from '../scripts/system-curator-release.mjs';
+import { checkAccess, sha } from '../scripts/system-curator-release.mjs';
 import { livePid, processIdentity } from '../lib/pidfile.mjs';
 import { recordAssignment, registerPlan, updateWorkerState } from '../lib/worker-state.mjs';
 
@@ -272,6 +273,10 @@ test('cold web processes use only the private mount, enforce owner access and re
 });
 
 
+const slowTest = 'web probe allows a 13 second owner overview and keeps every other deadline';
+const faultTest = 'web probe rejects incomplete, invalid and untrusted overview responses';
+const returnTest = 'web probe failure blocks switching or verifies a single return';
+
 const plan = 'docs/plans/2026-12-29-pult-retry-owner.md';
 function request(t, planPath = plan) {
   const f = fixture(t, ['a'], { pushAfterTask: true });
@@ -300,12 +305,13 @@ function request(t, planPath = plan) {
   const tap = 'ok 1 - only the owner can retry an external failure before commit\n'
     + 'ok 2 - only the owner can retry an external failure after archival\n'
     + 'ok 3 - cold web processes use only the private mount, enforce owner access and return to previous\n'
-    + '1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
+    + 'ok 4 - ' + slowTest + '\nok 5 - ' + faultTest + '\nok 6 - ' + returnTest + '\n'
+    + '1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
   const proof = { ...binding, owner: true, unit: panel, expires: Date.now() + 600000,
     checks: { ownerEdits: true, state: true, restore: true, mounts: true, drill: true, login: true, pairs: true, coverage: true },
     review: { fresh: true, approved: true, session: randomUUID(), at: Date.now() - 3000, log: sha('review') },
     full: { command: 'TZ=UTC npm test', started: Date.now() - 2000, ended: Date.now() - 1000, exit: 0,
-      tests: 3, log: sha(tap) }, rehearsal: sha('rehearsal'), backup: sha('backup') };
+      tests: 6, log: sha(tap) }, rehearsal: sha('rehearsal'), backup: sha('backup') };
   for (const [file, text] of Object.entries({ 'full.tap': tap, 'review.log': 'review', 'rehearsal.log': 'rehearsal',
     'backup.log': 'backup' })) writeFileSync(join(dir, file), text, { mode: 0o600 });
   let active = 'previous';
@@ -343,9 +349,11 @@ test('web approval binds operator, assignment, unit, independent review and comp
     { full: { ...proof.full, started: 0 } }, { full: { ...proof.full, exit: 1 } }, { full: { ...proof.full, tests: 2 } }])
     assert.throws(() => authorize(dir, { ...proof, ...patch }, binding));
   const tap = read(join(dir, 'full.tap'));
-  const otherTap = tap.replace('after archival', 'other');
-  writeFileSync(join(dir, 'full.tap'), otherTap);
-  assert.throws(() => authorize(dir, { ...proof, full: { ...proof.full, log: sha(otherTap) } }, binding), /incomplete-tests/);
+  for (const required of ['after archival', slowTest, faultTest, returnTest]) {
+    const otherTap = tap.replace(required, 'other');
+    writeFileSync(join(dir, 'full.tap'), otherTap);
+    assert.throws(() => authorize(dir, { ...proof, full: { ...proof.full, log: sha(otherTap) } }, binding), /incomplete-tests/);
+  }
   writeFileSync(join(dir, 'full.tap'), tap);
   writeFileSync(join(dir, 'review.log'), 'changed');
   assert.throws(() => authorize(dir, proof, binding), /wrong-evidence/);
@@ -430,4 +438,142 @@ test('web service adapter stops and starts only the panel and checks active chat
   assert.deepEqual(calls, ['stop ' + panel, 'previous', 'authorize', 'daemon-reload', 'start ' + panel, 'check next',
     'stop ' + panel, 'previous', 'daemon-reload', 'start ' + panel, 'check previous']);
   assert.ok(!existsSync(f.path('agent-autopilot.service.d')));
+});
+
+// Use real HTTP streams so an abort after headers must interrupt json() too.
+async function overviewServer(t) {
+  const valid = JSON.stringify({ systemCurator: { recoveryEnabled: true } });
+  const auth = 'Basic ' + Buffer.from('owner:' + randomUUID()).toString('base64');
+  const guest = 'Basic ' + Buffer.from('guest:' + randomUUID()).toString('base64');
+  const hits = [];
+  let respond, expose;
+  const server = createServer((req, res) => {
+    const direct = !req.url.startsWith('/pult/');
+    const path = req.url.replace(/^\/pult/, '');
+    const login = req.headers.authorization;
+    hits.push([req.method, req.url, !!login, req.headers['x-pult-user']]);
+    if (direct) {
+      if (login || req.headers['x-pult-user'] !== 'owner') return res.writeHead(400).end();
+      if (path === '/api/overview') return res.end(expose === 'overview' ? valid : '{}');
+      return res.writeHead(expose === 'journal' ? 200 : 403).end();
+    }
+    if (!login) return res.writeHead(401, { 'www-authenticate': 'Basic realm="test"' }).end();
+    if (![auth, guest].includes(login) || req.headers['x-pult-user'] !== 'unconfirmed') return res.writeHead(403).end();
+    if (path === '/') return res.end('page');
+    if (path === '/api/overview') return login === auth ? respond(res, valid) : res.end('{}');
+    if (path === '/api/server-metrics') return res.setHeader('cache-control', 'no-store')
+      .end(JSON.stringify({ latest: { at: 1 }, history: [{ at: 1 }], cursor: 1, workers: [] }));
+    res.end('{}');
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const tcp = 'http://127.0.0.1:' + server.address().port + '/';
+  const access = { base: tcp + 'pult/', tcp, owner: 'owner', authorization: auth };
+  const page = () => Buffer.from('page');
+  const { probeAccess } = await api();
+  return { hits, access, page, guest, run(handler, { leak, ...patch } = {}) {
+    expose = leak;
+    hits.length = 0;
+    respond = handler;
+    return probeAccess({ ...access, ...patch }, page);
+  } };
+}
+
+test(slowTest, async t => {
+  const { hits, access, page, run } = await overviewServer(t);
+  const timeout = t.mock.method(AbortSignal, 'timeout');
+  const deadlines = () => timeout.mock.calls.map(call => call.arguments[0]);
+  const normal = Array(12).fill(8000);
+  const expected = normal.with(4, 20000);
+  for (const delay of [13000, 0]) {
+    const start = performance.now();
+    assert.deepEqual(await run((res, data) => setTimeout(() => res.end(data), delay)), { phase: 'checked' });
+    t.diagnostic('overview delay ' + delay + ' ms, probe ' + Math.round(performance.now() - start) + ' ms');
+    assert.deepEqual(deadlines(), expected);
+    assert.deepEqual(hits[4], ['GET', '/pult/api/overview', true, 'unconfirmed']);
+    assert.deepEqual(hits[7], ['GET', '/api/overview', false, 'owner']);
+    assert.equal(hits.filter(([, path]) => path === '/pult/api/overview').length, 1);
+    timeout.mock.resetCalls();
+  }
+  await checkAccess(access, 'next', page);
+  assert.deepEqual(deadlines(), normal);
+});
+
+test(faultTest, async t => {
+  const { hits, run, guest } = await overviewServer(t);
+  // Accelerate only the 20 s signal. Keep the actual fetch and body reader.
+  const timeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, 'timeout', ms => timeout(ms === 20000 ? 250 : ms));
+  const ok = (res, data) => res.end(data);
+  const aborted = error => ['TimeoutError', 'AbortError'].includes(error.name);
+  for (const [name, reply, expected] of [
+    ['stalled headers', () => {}, aborted],
+    ['stalled body', res => res.write('{'), aborted],
+    ['late body', (res, data) => {
+      res.write(data.slice(0, 1));
+      const timer = setTimeout(() => res.end(data.slice(1)), 500);
+      res.on('close', () => clearTimeout(timer));
+    }, aborted],
+    ['disconnect', res => res.destroy(), TypeError],
+    ...[401, 403, 500, 503].map(status => [String(status), (res, data) => res.writeHead(status).end(data), /owner-unconfirmed/]),
+    ['redirect', res => res.writeHead(302, { location: '/pult/' }).end(), TypeError],
+    ['invalid JSON', res => res.end('{'), SyntaxError],
+    ...[null, {}, { systemCurator: {} }, ...[false, 'true', 1].map(recoveryEnabled => ({ systemCurator: { recoveryEnabled } }))]
+      .map(value => [JSON.stringify(value), res => res.end(JSON.stringify(value)), /owner-unconfirmed/]),
+  ]) {
+    await assert.rejects(run(reply), expected, name);
+    assert.equal(hits.length, 5, name);
+    assert.equal(hits.at(-1)[1], '/pult/api/overview', name);
+    t.diagnostic('rejected ' + name);
+  }
+  await assert.rejects(run(ok, { authorization: guest }), /owner-unconfirmed/);
+  assert.deepEqual(hits.at(-1), ['GET', '/pult/api/overview', true, 'unconfirmed']);
+  for (const leak of ['overview', 'journal'])
+    await assert.rejects(run(ok, { leak }), /untrusted-access/);
+});
+
+test(returnTest, async t => {
+  const { transfer, advance } = await api();
+  const { run } = await overviewServer(t);
+  // The synchronous transaction sees the probe process succeed or throw.
+  const failure = await run(res => res.writeHead(503).end()).catch(error => error);
+  assert.match(failure.message, /owner-unconfirmed/);
+  const checked = await run((res, data) => res.end(data));
+  for (const failAt of ['before', 'guard', 'next', 'both']) {
+    const { dir, io, calls, state, finish } = request(t);
+    const health = io.health;
+    const checks = [];
+    io.health = key => {
+      health(key);
+      checks.push(key);
+      if (failAt === 'before' || (failAt === 'guard' && state().policyGuard)) throw failure;
+      if (key === 'next' || (failAt === 'both' && checks.includes('next'))) throw failure;
+      return checked;
+    };
+    io.validate = () => io.health('previous');
+    if (failAt === 'before') {
+      assert.throws(() => transfer(dir, 'preflight', io), /owner-unconfirmed/);
+      assert.equal(transfer(dir, 'status', io).phase, 'absent');
+      assert.deepEqual(calls, []);
+      continue;
+    }
+    transfer(dir, 'preflight', io);
+    transfer(dir, 'handoff', io);
+    await finish();
+    const result = advance(dir, io);
+    if (failAt === 'guard') {
+      assert.equal(result.phase, 'refused');
+      assert.ok(!state().policyGuard);
+      assert.deepEqual(calls, ['enqueue']);
+      continue;
+    }
+    assert.deepEqual(checks, ['previous', 'previous', 'previous', 'previous', 'next', 'previous']);
+    assert.equal(result.phase, failAt === 'next' ? 'rolled-back' : 'rollback-failed');
+    assert.equal(result.active, failAt === 'next' ? original : null);
+    assert.equal(!!state().policyGuard, failAt === 'both');
+    assert.equal(advance(dir, io).phase, result.phase);
+    assert.throws(() => transfer(dir, 'handoff', io), /already-requested/);
+    assert.deepEqual(calls, ['enqueue', 'stop', 'backup', 'next', 'stop', 'previous']);
+  }
 });

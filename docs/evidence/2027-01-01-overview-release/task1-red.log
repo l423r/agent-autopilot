@@ -1,0 +1,49 @@
+2027-01-01T00:33:32,712240571+00:00
+bde515f1ce3894517d84d49849291e770e388729
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+7f342fb3802785e96e77e81d83fbd093740e965f1d47341b5e5626a3a11dd771  scripts/pult-retry-owner-release.mjs
+f195c8c214404475a7887982c17dd8af787872069ea9b285d7ca7f1312238c2d  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+5947c5683a3fb0767ef85215ccb94ff2377532a20294dfe387dbdc1f052a2ed6  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=WORKTREE_INPUTS/node-test-progress.mjs --test-reporter-destination=/tmp/progress.spec WORKTREE_INPUTS/slow.test.mjs
+TAP version 13
+# Subtest: operator probe accepts healthy overview at 13 seconds
+not ok 1 - operator probe accepts healthy overview at 13 seconds
+  ---
+  duration_ms: 8465.887461
+  type: 'test'
+  location: '/var/tmp/autopilot/57635af2-589c-4937-84be-fe0e9ee27bd1-Task_1/slow.test.mjs:10:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    node:internal/deps/undici/undici:15270:13
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async file:///var/tmp/autopilot/task-57635af2-589c-4937-84be-fe0e9ee27bd1/scripts/system-curator-release.mjs:559:49
+    async atStage (file:///var/tmp/autopilot/task-57635af2-589c-4937-84be-fe0e9ee27bd1/scripts/system-curator-release.mjs:82:16)
+    async checkAccess (file:///var/tmp/autopilot/task-57635af2-589c-4937-84be-fe0e9ee27bd1/scripts/system-curator-release.mjs:566:3)
+    async probe (file:///var/tmp/autopilot/task-57635af2-589c-4937-84be-fe0e9ee27bd1/scripts/pult-retry-owner-release.mjs:241:3)
+    async TestContext.<anonymous> (file:///var/tmp/autopilot/57635af2-589c-4937-84be-fe0e9ee27bd1-Task_1/slow.test.mjs:48:25)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# 69 ms challenge /
+# 95 ms challenge /api/system-curator/journal
+# 102 ms challenge /api/server-metrics
+# 108 ms authenticated /
+# 120 ms authenticated /api/overview
+# total 8120 ms
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8703.427045
+2027-01-01T00:33:41,622082623+00:00
+exit=1

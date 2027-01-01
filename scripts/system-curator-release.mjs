@@ -546,20 +546,24 @@ export async function challenge(response) {
 
 // The synchronous reload closes Caddy's idle connections before Node can
 // process their FIN. Never put a release probe's connection back in the pool.
-const get = (url, headers) => fetch(url, { headers: { ...headers, connection: 'close' },
-  redirect: 'error', signal: AbortSignal.timeout(8000) });
-export async function checkAccess({ base, tcp, owner, authorization, html, probe }, key, readPage = bytes) {
+const get = (url, headers, timeout = 8000) => fetch(url, { headers: { ...headers, connection: 'close' },
+  redirect: 'error', signal: AbortSignal.timeout(timeout) });
+export async function checkAccess({ base, tcp, owner, authorization, html, probe }, key, readPage = bytes, operator) {
   const next = key === 'next';
   const forged = { 'x-pult-user': owner, ...(probe && { 'x-pult-probe': probe }) };
   const auth = { ...forged, authorization, 'x-pult-user': 'unconfirmed' };
   const log = 'api/system-curator/journal';
   const metrics = 'api/server-metrics';
   const prefix = next ? 'next-' : 'previous-';
-  const verify = (name, url, headers, validate) =>
-    atStage(prefix + name, async () => validate(await get(url, headers)));
+  const verify = (name, url, headers, validate, timeout) =>
+    atStage(prefix + name, async () => validate(await get(url, headers, timeout)));
   for (const [name, path] of [['page', ''], ['journal', log], ...(next ? [['metrics', metrics]] : [])])
     await verify('challenge-' + name, base + path, forged, challenge);
-  const ownerGet = (name, path, validate) => verify(name, base + path, auth, validate);
+  const ownerGet = (name, path, validate) => {
+    // One deadline for headers and body. Direct TCP never enters ownerGet.
+    const slowOverview = operator === 'pult-retry-owner' && next && path === 'api/overview';
+    return verify(name, base + path, auth, validate, slowOverview ? 20000 : undefined);
+  };
   await ownerGet('page', '', async response => {
     check(response.ok && readPage(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
   });

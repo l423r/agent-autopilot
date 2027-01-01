@@ -1,0 +1,65 @@
+2027-01-01T00:37:01,422773264+00:00
+bde515f1ce3894517d84d49849291e770e388729
+6518b106e82e00e6b243e69c6cb104f4ee74a7e1bd1e54497e9d400705ed43bb  -
+18623c2bfba74d838767fe82a2bcb92588d37ebef2927a496ffffcd7b72f34f7  scripts/pult-retry-owner-release.mjs
+a3168ce8c61ff03630ddf38cd69ef7b1e4e720c4c08393566f06c31d18694c08  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+3c61863042e78302a0c62f19c78a2e8ed55d2dca8c75aaedf02ca748bdde4723  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=WORKTREE_INPUTS/node-test-progress.mjs --test-reporter-destination=/tmp/progress.spec --test-name-pattern=\^\(web\ approval\ binds\ operator\,\ assignment\,\ unit\,\ independent\ review\ and\ complete\ full\ TAP\|web\ probe\ allows\ a\ 13\ second\ owner\ overview\ and\ keeps\ every\ other\ deadline\|web\ probe\ rejects\ incomplete\,\ invalid\ and\ untrusted\ overview\ responses\|web\ probe\ failure\ blocks\ switching\ or\ verifies\ a\ single\ return\)\$ test/pult-retry-owner-release.test.mjs
+TAP version 13
+# Subtest: web approval binds operator, assignment, unit, independent review and complete full TAP
+ok 1 - web approval binds operator, assignment, unit, independent review and complete full TAP
+  ---
+  duration_ms: 362.130652
+  type: 'test'
+  ...
+# Subtest: web probe allows a 13 second owner overview and keeps every other deadline
+ok 2 - web probe allows a 13 second owner overview and keeps every other deadline
+  ---
+  duration_ms: 13222.00167
+  type: 'test'
+  ...
+# overview delay 13000 ms, probe 13135 ms
+# overview delay 0 ms, probe 36 ms
+# Subtest: web probe rejects incomplete, invalid and untrusted overview responses
+ok 3 - web probe rejects incomplete, invalid and untrusted overview responses
+  ---
+  duration_ms: 1037.227393
+  type: 'test'
+  ...
+# rejected stalled headers
+# rejected stalled body
+# rejected late body
+# rejected disconnect
+# rejected 401
+# rejected 403
+# rejected 500
+# rejected 503
+# rejected redirect
+# rejected invalid JSON
+# rejected null
+# rejected {}
+# rejected {"systemCurator":{}}
+# rejected {"systemCurator":{"recoveryEnabled":false}}
+# rejected {"systemCurator":{"recoveryEnabled":"true"}}
+# rejected {"systemCurator":{"recoveryEnabled":1}}
+# Subtest: web probe failure blocks switching or verifies a single return
+ok 4 - web probe failure blocks switching or verifies a single return
+  ---
+  duration_ms: 508.124468
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15489.214873
+2027-01-01T00:37:17,154134784+00:00
+exit=0
