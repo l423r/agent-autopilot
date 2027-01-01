@@ -1,0 +1,58 @@
+2027-01-01T00:54:10.804Z
+55da32be8216a8532583e7bf7b0ed328ed89ee42
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+18623c2bfba74d838767fe82a2bcb92588d37ebef2927a496ffffcd7b72f34f7  scripts/pult-retry-owner-release.mjs
+a3168ce8c61ff03630ddf38cd69ef7b1e4e720c4c08393566f06c31d18694c08  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+30a8a8869f740f5c524496618f298a1786dfa17eeb53d56852e28b406aa54fe1  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC env WEB=next bash WORKTREE_INPUTS/case/pair next
+scenario=next
+3fb2b57c718e71dbfaf6d6a4164ac9739f47cc2037d006e03475b37a42e96ffd  test/git-stalls.test.mjs
+23917cec3126d22264006acc00120104317d477a4d2b3009d743a00939ea4a92  test/fixtures/caddy.mjs
+e5491f0265c05585e7d971baa36272e45830e51d7684b42d7803a9b0b810185a  test/fixtures/panel-original.mjs
+a5a134bc8918504853925c03e9b94f8d793fad2f34276969f1a08a85f7dfcc5f  test/fixtures/parallel.mjs
+c0fb9396f5f4f6e26f40ffbbdef62a9e0dbc90ace827ed53d5a43fc4211ac64e  test/fixtures/system-curator-panel.mjs
+39249cfdd0c518d0766657bc25ce7abf897485a72b3d6ae8a0b4b93017e69f20  trace.mjs
+14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d  /var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/worktree/next/lib/dispatcher.mjs
+13db945c37eb86856cdd084e775764ebeafee4bd8d39ab047c4ed5657f8d9479  web/server.mjs
+generator=/var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/worktree/next/autopilot.mjs panel=/var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/pult/next/web/server.mjs active=/var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/worktree/next
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter="$AUTOPILOT_TEST_PROGRESS_REPORTER" --test-reporter-destination=/tmp/progress.spec --import=./trace.mjs --test-name-pattern="^only the owner can retry an external failure (before commit|after archival)$" test/git-stalls.test.mjs
+TAP version 13
+# resolved /var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/pult/next/web/server.mjs -> /var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/pult/next/lib/worker-controls.mjs
+# loaded /var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/pult/next/lib/worker-controls.mjs 3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e
+# dispatcher /var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/worktree/next/autopilot.mjs 476 14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d
+# guest 403 halted 0
+# {"guest":true,"status":403,"before":"halted","after":"halted","versionDelta":0,"unchangedCalls":true,"unfinished":false,"externalHold":true}
+# {"guest":false,"status":200,"before":"halted","after":"idle","versionDelta":1,"unchangedCalls":true,"unfinished":false,"externalHold":true}
+# {"guest":false,"status":409,"before":"idle","after":"idle","versionDelta":0,"unchangedCalls":true,"unfinished":false,"externalHold":true}
+# Subtest: only the owner can retry an external failure before commit
+ok 1 - only the owner can retry an external failure before commit
+  ---
+  duration_ms: 7812.105697
+  type: 'test'
+  ...
+# dispatcher /var/tmp/autopilot/5c33148f-7efd-4970-a4a2-36c63a27809c-Task_2/case/worktree/next/autopilot.mjs 1019 14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d
+# guest 403 halted 0
+# {"guest":true,"status":403,"before":"halted","after":"halted","versionDelta":0,"unchangedCalls":true,"unfinished":true,"externalHold":true}
+# {"guest":false,"status":200,"before":"halted","after":"idle","versionDelta":1,"unchangedCalls":true,"unfinished":true,"externalHold":true}
+# {"guest":false,"status":409,"before":"idle","after":"idle","versionDelta":0,"unchangedCalls":true,"unfinished":true,"externalHold":true}
+# Subtest: only the owner can retry an external failure after archival
+ok 2 - only the owner can retry an external failure after archival
+  ---
+  duration_ms: 8280.710335
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16675.296913
+2027-01-01T00:54:27.707Z
+exit=0

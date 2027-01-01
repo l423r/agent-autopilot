@@ -1,0 +1,113 @@
+2027-01-01T00:50:15.868Z
+55da32be8216a8532583e7bf7b0ed328ed89ee42
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+18623c2bfba74d838767fe82a2bcb92588d37ebef2927a496ffffcd7b72f34f7  scripts/pult-retry-owner-release.mjs
+a3168ce8c61ff03630ddf38cd69ef7b1e4e720c4c08393566f06c31d18694c08  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+30a8a8869f740f5c524496618f298a1786dfa17eeb53d56852e28b406aa54fe1  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node scripts/pult-retry-owner-release.mjs rehearse --isolated
+TAP version 13
+# Subtest: web package changes exactly the pinned controls and preserves the Worktree predecessor
+ok 1 - web package changes exactly the pinned controls and preserves the Worktree predecessor
+  ---
+  duration_ms: 9935.63278
+  type: 'test'
+  ...
+# {"unit":"agent-autopilot-web.service","previous":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","next":"0cae5791600267cfcb5f7ced1e2416f0c309542701e3b1976e65d9b7c31e8011","node":"v22.23.3","runtime":"fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48","worktree":"d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba","previousModule":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","sources":{"lib/worker-controls.mjs":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e"},"trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9","version":"48315b266d8beff23c7c70aad1ae8b252546988bc1308346192aa3cc3e0a84be"}
+# Subtest: cold web processes use only the private mount, enforce owner access and return to previous
+ok 2 - cold web processes use only the private mount, enforce owner access and return to previous
+  ---
+  duration_ms: 46765.850085
+  type: 'test'
+  ...
+# {"key":"previous","pid":1432,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1432,"dispatcher":1420,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1490,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1490,"dispatcher":1420,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1510,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1510,"dispatcher":1420,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"previous","pid":1530,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1530,"dispatcher":1420,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"previous","pid":1606,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1606,"dispatcher":1594,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1625,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1625,"dispatcher":1594,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1645,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1645,"dispatcher":1594,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"previous","pid":1665,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1665,"dispatcher":1594,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# Subtest: web approval binds operator, assignment, unit, independent review and complete full TAP
+ok 3 - web approval binds operator, assignment, unit, independent review and complete full TAP
+  ---
+  duration_ms: 208.607247
+  type: 'test'
+  ...
+# Subtest: one web handoff survives lost acknowledgement and waits for task exit and chat writers
+ok 4 - one web handoff survives lost acknowledgement and waits for task exit and chat writers
+  ---
+  duration_ms: 260.426892
+  type: 'test'
+  ...
+# Subtest: web operator records a private receipt and rolls back failed startup under guard
+ok 5 - web operator records a private receipt and rolls back failed startup under guard
+  ---
+  duration_ms: 218.232945
+  type: 'test'
+  ...
+# Subtest: web service adapter stops and starts only the panel and checks active chats and mount state
+ok 6 - web service adapter stops and starts only the panel and checks active chats and mount state
+  ---
+  duration_ms: 65.886358
+  type: 'test'
+  ...
+# Subtest: web probe allows a 13 second owner overview and keeps every other deadline
+ok 7 - web probe allows a 13 second owner overview and keeps every other deadline
+  ---
+  duration_ms: 13151.426772
+  type: 'test'
+  ...
+# overview delay 13000 ms, probe 13072 ms
+# overview delay 0 ms, probe 40 ms
+# Subtest: web probe rejects incomplete, invalid and untrusted overview responses
+ok 8 - web probe rejects incomplete, invalid and untrusted overview responses
+  ---
+  duration_ms: 1097.970467
+  type: 'test'
+  ...
+# rejected stalled headers
+# rejected stalled body
+# rejected late body
+# rejected disconnect
+# rejected 401
+# rejected 403
+# rejected 500
+# rejected 503
+# rejected redirect
+# rejected invalid JSON
+# rejected null
+# rejected {}
+# rejected {"systemCurator":{}}
+# rejected {"systemCurator":{"recoveryEnabled":false}}
+# rejected {"systemCurator":{"recoveryEnabled":"true"}}
+# rejected {"systemCurator":{"recoveryEnabled":1}}
+# Subtest: web probe failure blocks switching or verifies a single return
+ok 9 - web probe failure blocks switching or verifies a single return
+  ---
+  duration_ms: 755.012723
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72749.369884
+{"phase":"rehearsed","unit":"agent-autopilot-web.service","previous":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","next":"0cae5791600267cfcb5f7ced1e2416f0c309542701e3b1976e65d9b7c31e8011","node":"v22.23.3","runtime":"fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48","worktree":"d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba","previousModule":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","sources":{"lib/worker-controls.mjs":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e"},"trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9","version":"48315b266d8beff23c7c70aad1ae8b252546988bc1308346192aa3cc3e0a84be"}
+2027-01-01T00:51:36.702Z
+exit=0
