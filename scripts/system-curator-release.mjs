@@ -78,6 +78,7 @@ const systemCodes = new Set(`UND_ERR_SOCKET UND_ERR_CONNECT_TIMEOUT UND_ERR_HEAD
   ECONNRESET ECONNREFUSED ETIMEDOUT EPIPE EAI_AGAIN ENOTFOUND EHOSTUNREACH ENETUNREACH EACCES EPERM
   ENOENT EEXIST ENOSPC EROFS EIO CERT_HAS_EXPIRED ERR_TLS_CERT_ALTNAME_INVALID`.split(/\s+/));
 const stages = new WeakMap();
+export const releaseStage = error => stages.get(error);
 async function atStage(stage, action) {
   try { return await action(); }
   catch (error) {
@@ -555,15 +556,14 @@ export async function checkAccess({ base, tcp, owner, authorization, html, probe
   const log = 'api/system-curator/journal';
   const metrics = 'api/server-metrics';
   const prefix = next ? 'next-' : 'previous-';
-  const verify = (name, url, headers, validate, timeout) =>
-    atStage(prefix + name, async () => validate(await get(url, headers, timeout)));
+  const verify = (name, url, headers, validate) => {
+    // Both routes build the full overview. One deadline covers headers and body.
+    const slow = operator === 'pult-retry-owner' && next && (name === 'overview' || name === 'tcp-overview');
+    return atStage(prefix + name, async () => validate(await get(url, headers, slow ? 20000 : undefined)));
+  };
   for (const [name, path] of [['page', ''], ['journal', log], ...(next ? [['metrics', metrics]] : [])])
     await verify('challenge-' + name, base + path, forged, challenge);
-  const ownerGet = (name, path, validate) => {
-    // One deadline for headers and body. Direct TCP never enters ownerGet.
-    const slowOverview = operator === 'pult-retry-owner' && next && path === 'api/overview';
-    return verify(name, base + path, auth, validate, slowOverview ? 20000 : undefined);
-  };
+  const ownerGet = (name, path, validate) => verify(name, base + path, auth, validate);
   await ownerGet('page', '', async response => {
     check(response.ok && readPage(html).equals(Buffer.from(await response.arrayBuffer())), 'wrong-interface');
   });

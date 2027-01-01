@@ -1,0 +1,39 @@
+2027-01-01T23:21:41,734215991+00:00
+9be2babaf8ba6eba3d40c28a700dd6ba8631f9c2
+0458346fa3682b066f0bd23704e9a72a4b52244c0f164610031060ce8c7eb27d  -
+18623c2bfba74d838767fe82a2bcb92588d37ebef2927a496ffffcd7b72f34f7  scripts/pult-retry-owner-release.mjs
+7f56978efd47f340a00f9f549055de54e123105c6a52b66524c2d84a0d475067  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+40150def46934fa34d81b8ef23c611e63b828ee84902213fbc0f99be1d0baadb  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=WORKTREE_INPUTS/node-test-progress.mjs --test-reporter-destination=/tmp/progress.spec --test-name-pattern=\^\(web\ probe\ accepts\ slow\ TCP\ overview\ alone\ and\ after\ slow\ owner\ overview\|web\ probe\ allows\ a\ 13\ second\ owner\ overview\ and\ keeps\ every\ other\ deadline\)\$ test/pult-retry-owner-release.test.mjs
+TAP version 13
+# Subtest: web probe allows a 13 second owner overview and keeps every other deadline
+ok 1 - web probe allows a 13 second owner overview and keeps every other deadline
+  ---
+  duration_ms: 13471.415493
+  type: 'test'
+  ...
+# overview delay 13000 ms, probe 13154 ms
+# overview delay 0 ms, probe 51 ms
+# Subtest: web probe accepts slow TCP overview alone and after slow owner overview
+ok 2 - web probe accepts slow TCP overview alone and after slow owner overview
+  ---
+  duration_ms: 39093.707886
+  type: 'test'
+  ...
+# owner 0 ms, TCP 13000 ms, probe 13038 ms, requests 12, last /pult/api/workers
+# owner 13000 ms, TCP 13000 ms, probe 26051 ms, requests 12, last /pult/api/workers
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52897.083083
+2027-01-01T23:22:34,888049716+00:00
+exit=0

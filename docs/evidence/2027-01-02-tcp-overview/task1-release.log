@@ -1,0 +1,606 @@
+2027-01-01T23:25:37,937030481+00:00
+9be2babaf8ba6eba3d40c28a700dd6ba8631f9c2
+f61a961cc8fc46b8b2fe0c51cce23b953c89adfd49c6cffd0b176bda5fd25d38  -
+17a011e5748f9013771ddd24de4cba69e73da802c4a4a14545ed03db2009ec62  scripts/pult-retry-owner-release.mjs
+47f7b175183ee5708f3c0d0b657c0ef824ca5c6e4adc50c86022a83791c9bbca  scripts/system-curator-release.mjs
+493bf2faf5279e3f398d8f74e3f0f3e1db71122ff9c8a5cb0e1d04356713046f  scripts/worktree-release.mjs
+5c25e8923afd7eca30ea60a52fa03dbff389652684102787ef20b7840f15db86  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+01b4c4fa7ae5a3847dd26e135da1e05c9b8824d007ec9eafc2dc3a006b84d107  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=WORKTREE_INPUTS/node-test-progress.mjs --test-reporter-destination=/tmp/progress.spec test/system-curator-release.test.mjs test/pult-retry-owner-release.test.mjs test/worktree-release.test.mjs
+TAP version 13
+# Subtest: web package changes exactly the pinned controls and preserves the Worktree predecessor
+ok 1 - web package changes exactly the pinned controls and preserves the Worktree predecessor
+  ---
+  duration_ms: 10252.603795
+  type: 'test'
+  ...
+# {"unit":"agent-autopilot-web.service","previous":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","next":"0cae5791600267cfcb5f7ced1e2416f0c309542701e3b1976e65d9b7c31e8011","node":"v22.23.3","runtime":"fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48","worktree":"d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba","previousModule":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","sources":{"lib/worker-controls.mjs":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e"},"trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9","version":"48315b266d8beff23c7c70aad1ae8b252546988bc1308346192aa3cc3e0a84be"}
+# Subtest: cold web processes use only the private mount, enforce owner access and return to previous
+ok 2 - cold web processes use only the private mount, enforce owner access and return to previous
+  ---
+  duration_ms: 47791.2473
+  type: 'test'
+  ...
+# {"key":"previous","pid":1424,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1424,"dispatcher":1412,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1482,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1482,"dispatcher":1412,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1502,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1502,"dispatcher":1412,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"previous","pid":1522,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1522,"dispatcher":1412,"tree":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"previous","pid":1598,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1598,"dispatcher":1586,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1617,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1617,"dispatcher":1586,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"next","pid":1637,"module":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1637,"dispatcher":1586,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# {"key":"previous","pid":1657,"module":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650","trio":"ffd1a552af7c4d8b2cf65061741ab5e6c1e0d4eadbd81634d802c08d3ed28ce9"}
+# {"webPid":1657,"dispatcher":1586,"tree":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","host":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","dispatcherView":"d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650"}
+# Subtest: web approval binds operator, assignment, unit, independent review and complete full TAP
+ok 3 - web approval binds operator, assignment, unit, independent review and complete full TAP
+  ---
+  duration_ms: 236.076013
+  type: 'test'
+  ...
+# Subtest: one web handoff survives lost acknowledgement and waits for task exit and chat writers
+ok 4 - one web handoff survives lost acknowledgement and waits for task exit and chat writers
+  ---
+  duration_ms: 286.751698
+  type: 'test'
+  ...
+# Subtest: web operator records a private receipt and rolls back failed startup under guard
+ok 5 - web operator records a private receipt and rolls back failed startup under guard
+  ---
+  duration_ms: 239.32665
+  type: 'test'
+  ...
+# Subtest: web service adapter stops and starts only the panel and checks active chats and mount state
+ok 6 - web service adapter stops and starts only the panel and checks active chats and mount state
+  ---
+  duration_ms: 67.434923
+  type: 'test'
+  ...
+# Subtest: web probe allows a 13 second owner overview and keeps every other deadline
+ok 7 - web probe allows a 13 second owner overview and keeps every other deadline
+  ---
+  duration_ms: 13189.456048
+  type: 'test'
+  ...
+# overview delay 13000 ms, probe 13103 ms
+# overview delay 0 ms, probe 37 ms
+# Subtest: web probe accepts slow TCP overview alone and after slow owner overview
+ok 8 - web probe accepts slow TCP overview alone and after slow owner overview
+  ---
+  duration_ms: 39083.189391
+  type: 'test'
+  ...
+# owner 0 ms, TCP 13000 ms, probe 13039 ms, requests 12, last /pult/api/workers
+# request intervals in ms: 2, 3, 2, 2, 2, 2, 3, 13008, 3, 3, 3, 2
+# owner 13000 ms, TCP 13000 ms, probe 26041 ms, requests 12, last /pult/api/workers
+# request intervals in ms: 3, 3, 3, 3, 13004, 3, 3, 13007, 3, 3, 3, 2
+# Subtest: web probe enforces the process deadline and reports only safe stages
+ok 9 - web probe enforces the process deadline and reports only safe stages
+  ---
+  duration_ms: 333.644649
+  type: 'test'
+  ...
+# Subtest: web probe rejects incomplete, invalid and untrusted overview responses
+ok 10 - web probe rejects incomplete, invalid and untrusted overview responses
+  ---
+  duration_ms: 2030.455762
+  type: 'test'
+  ...
+# rejected owner and TCP stalled headers
+# rejected owner and TCP stalled body
+# rejected owner and TCP late body
+# rejected owner and TCP disconnect
+# rejected owner and TCP 401
+# rejected owner and TCP 403
+# rejected owner and TCP 500
+# rejected owner and TCP 503
+# rejected owner and TCP redirect
+# rejected owner and TCP invalid JSON
+# Subtest: web probe failure blocks switching or verifies a single return
+ok 11 - web probe failure blocks switching or verifies a single return
+  ---
+  duration_ms: 1713.407631
+  type: 'test'
+  ...
+# Subtest: the historical observer loads with the matching release libraries
+ok 12 - the historical observer loads with the matching release libraries
+  ---
+  duration_ms: 71.7549
+  type: 'test'
+  ...
+# Subtest: local decision policy stays pinned to the daemon without becoming an operator input
+ok 13 - local decision policy stays pinned to the daemon without becoming an operator input
+  ---
+  duration_ms: 1606.149833
+  type: 'test'
+  ...
+# Subtest: both operator entry points load only their declared dependencies without the daemon policy
+ok 14 - both operator entry points load only their declared dependencies without the daemon policy
+  ---
+  duration_ms: 41.227202
+  type: 'test'
+  ...
+# Subtest: worker history ships matching modules in the daemon and executor, preserving the rollback base
+ok 15 - worker history ships matching modules in the daemon and executor, preserving the rollback base
+  ---
+  duration_ms: 1639.713732
+  type: 'test'
+  ...
+# Subtest: pin both installed packages, the verified runtime, timer and external executor
+ok 16 - pin both installed packages, the verified runtime, timer and external executor
+  ---
+  duration_ms: 1693.347667
+  type: 'test'
+  ...
+# Subtest: reject the committed Curator proof from before worker history
+ok 17 - reject the committed Curator proof from before worker history
+  ---
+  duration_ms: 1647.719381
+  type: 'test'
+  ...
+# Subtest: one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+ok 18 - one switch after confirmed delivery, then explicit rollback keeps newer records and owner pauses
+  ---
+  duration_ms: 3322.391556
+  type: 'test'
+  ...
+# Subtest: fail closed on unconfirmed-remote
+ok 19 - fail closed on unconfirmed-remote
+  ---
+  duration_ms: 1977.080472
+  type: 'test'
+  ...
+# Subtest: fail closed on package-changed
+ok 20 - fail closed on package-changed
+  ---
+  duration_ms: 1902.278962
+  type: 'test'
+  ...
+# Subtest: fail closed on owner-unconfirmed
+ok 21 - fail closed on owner-unconfirmed
+  ---
+  duration_ms: 1782.975832
+  type: 'test'
+  ...
+# Subtest: fail closed on partial
+ok 22 - fail closed on partial
+  ---
+  duration_ms: 2516.800518
+  type: 'test'
+  ...
+# Subtest: fail closed on metrics-unavailable
+ok 23 - fail closed on metrics-unavailable
+  ---
+  duration_ms: 2414.415345
+  type: 'test'
+  ...
+# Subtest: fail closed on timer
+ok 24 - fail closed on timer
+  ---
+  duration_ms: 2446.561014
+  type: 'test'
+  ...
+# Subtest: only replace the authenticated panel proxy with an explicitly confirmed owner
+ok 25 - only replace the authenticated panel proxy with an explicitly confirmed owner
+  ---
+  duration_ms: 2.811441
+  type: 'test'
+  ...
+# Subtest: packaged chat keeps the same topic across both pages and return to the old bound route
+ok 26 - packaged chat keeps the same topic across both pages and return to the old bound route
+  ---
+  duration_ms: 3924.608355
+  type: 'test'
+  ...
+# Subtest: real Caddy protects the packaged panel during installation and after rollback
+ok 27 - real Caddy protects the packaged panel during installation and after rollback
+  ---
+  duration_ms: 16766.142867
+  type: 'test'
+  ...
+# Subtest: same release client checks both packages across synchronous Caddy reload
+ok 28 - same release client checks both packages across synchronous Caddy reload
+  ---
+  duration_ms: 7333.552897
+  type: 'test'
+  ...
+# Subtest: minimal observer rights and a separate, serialized external unit
+ok 29 - minimal observer rights and a separate, serialized external unit
+  ---
+  duration_ms: 32.367973
+  type: 'test'
+  ...
+# Subtest: unused units accept absent names on systemd 255 without a filtered list-unit-files
+ok 30 - unused units accept absent names on systemd 255 without a filtered list-unit-files
+  ---
+  duration_ms: 26.904425
+  type: 'test'
+  ...
+# Subtest: unused units reject foreign files, runtime units, drop-ins and failed systemd queries
+ok 31 - unused units reject foreign files, runtime units, drop-ins and failed systemd queries
+  ---
+  duration_ms: 7.089983
+  type: 'test'
+  ...
+# Subtest: unused units reject inherited systemd drop-ins even before the units exist
+ok 32 - unused units reject inherited systemd drop-ins even before the units exist
+  ---
+  duration_ms: 7.942988
+  type: 'test'
+  ...
+# Subtest: service adapter restores both original commands and the exact Caddyfile after a timer failure
+ok 33 - service adapter restores both original commands and the exact Caddyfile after a timer failure
+  ---
+  duration_ms: 2881.839655
+  type: 'test'
+  ...
+# Subtest: reject ambiguous commands without probing a host or using a caller-supplied path
+ok 34 - reject ambiguous commands without probing a host or using a caller-supplied path
+  ---
+  duration_ms: 816.22761
+  type: 'test'
+  ...
+# Subtest: receipt keeps the first failed challenge and separate rollback error without secrets or retries
+ok 35 - receipt keeps the first failed challenge and separate rollback error without secrets or retries
+  ---
+  duration_ms: 2725.932258
+  type: 'test'
+  ...
+# Subtest: receipt identifies a body read failure after successful response headers
+ok 36 - receipt identifies a body read failure after successful response headers
+  ---
+  duration_ms: 2631.335885
+  type: 'test'
+  ...
+# Subtest: a project curator may log a scheduled check while its settings stay intact
+ok 37 - a project curator may log a scheduled check while its settings stay intact
+  ---
+  duration_ms: 2474.427624
+  type: 'test'
+  ...
+# Subtest: restart during switching cannot replay installation or clear a late owner pause
+ok 38 - restart during switching cannot replay installation or clear a late owner pause
+  ---
+  duration_ms: 1934.319451
+  type: 'test'
+  ...
+# Subtest: resuming a rollback preserves the original failed probe without starting next again
+ok 39 - resuming a rollback preserves the original failed probe without starting next again
+  ---
+  duration_ms: 1951.635583
+  type: 'test'
+  ...
+# Subtest: an unverifiable rollback keeps the queue guarded and never claims success
+ok 40 - an unverifiable rollback keeps the queue guarded and never claims success
+  ---
+  duration_ms: 2565.297095
+  type: 'test'
+  ...
+# Subtest: review: rollback uses verified readers even when the installed package is damaged
+ok 41 - review: rollback uses verified readers even when the installed package is damaged
+  ---
+  duration_ms: 3211.698348
+  type: 'test'
+  ...
+# Subtest: both releases pin the exact TLS login and the authenticated route on that site
+ok 42 - both releases pin the exact TLS login and the authenticated route on that site
+  ---
+  duration_ms: 6.157256
+  type: 'test'
+  ...
+# Subtest: both probes reject a missing challenge or redirect before sending credentials
+ok 43 - both probes reject a missing challenge or redirect before sending credentials
+  ---
+  duration_ms: 3.003037
+  type: 'test'
+  ...
+# Subtest: parallel package has a distinct digest and only the reviewed changes over Git isolation
+ok 44 - parallel package has a distinct digest and only the reviewed changes over Git isolation
+  ---
+  duration_ms: 2489.330228
+  type: 'test'
+  ...
+# Subtest: packaged queues retain two unnumbered runs, a retry and owner pause across versions
+ok 45 - packaged queues retain two unnumbered runs, a retry and owner pause across versions
+  ---
+  duration_ms: 2091.131128
+  type: 'test'
+  ...
+# Subtest: two actual packages apply and return in reverse order with two slots and unchanged receipts
+ok 46 - two actual packages apply and return in reverse order with two slots and unchanged receipts
+  ---
+  duration_ms: 6000.465017
+  type: 'test'
+  ...
+# Subtest: operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+ok 47 - operator receives isolated Task 8, binds one request and waits for confirmed Git delivery
+  ---
+  duration_ms: 13352.217311
+  type: 'test'
+  ...
+# {"isolated":true,"kind":"system-curator","phase":"waiting","version":"82496349355a13534ad63e5eb90a9b004987fd4c648a499b4fb47d90051cf223","matched":["id","runId","planId","head"]}
+# Subtest: prepare missing systemCurator only after owner verification and return the exact old config
+ok 48 - prepare missing systemCurator only after owner verification and return the exact old config
+  ---
+  duration_ms: 127.157803
+  type: 'test'
+  ...
+# Subtest: interruption removing finished never leaves a blocked return request
+ok 49 - interruption removing finished never leaves a blocked return request
+  ---
+  duration_ms: 3430.36605
+  type: 'test'
+  ...
+# Subtest: review: a rejected return keeps the active Curator and permits a verified retry
+ok 50 - review: a rejected return keeps the active Curator and permits a verified retry
+  ---
+  duration_ms: 3591.169775
+  type: 'test'
+  ...
+# Subtest: review: preserve an operator edit between config validation and replacement
+ok 51 - review: preserve an operator edit between config validation and replacement
+  ---
+  duration_ms: 267.861855
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=false
+ok 52 - review: pending isolated rejection requires a confirmed retry, neighbor=false
+  ---
+  duration_ms: 3026.289304
+  type: 'test'
+  ...
+# Subtest: review: pending isolated rejection requires a confirmed retry, neighbor=true
+ok 53 - review: pending isolated rejection requires a confirmed retry, neighbor=true
+  ---
+  duration_ms: 3092.590549
+  type: 'test'
+  ...
+# Subtest: one-shot Curator and shell use the reviewed service sources across later desktop changes
+ok 54 - one-shot Curator and shell use the reviewed service sources across later desktop changes
+  ---
+  duration_ms: 221.586355
+  type: 'test'
+  ...
+# Subtest: 1400ad1 archives only the unfinished journal and keeps the branch deliverable
+ok 55 - 1400ad1 archives only the unfinished journal and keeps the branch deliverable
+  ---
+  duration_ms: 1456.148826
+  type: 'test'
+  ...
+# Subtest: 190ede7 archives only the unfinished journal and keeps the branch deliverable
+ok 56 - 190ede7 archives only the unfinished journal and keeps the branch deliverable
+  ---
+  duration_ms: 3595.968372
+  type: 'test'
+  ...
+# Subtest: solo yield with code and required delivery keeps the unconfirmed worktree for review
+ok 57 - solo yield with code and required delivery keeps the unconfirmed worktree for review
+  ---
+  duration_ms: 1080.472297
+  type: 'test'
+  ...
+# Subtest: offline npm ci budget accommodates the measured 40 second project with headroom
+ok 58 - offline npm ci budget accommodates the measured 40 second project with headroom
+  ---
+  duration_ms: 2633.957802
+  type: 'test'
+  ...
+# Subtest: pinned panel-only tree, local policies, locked dependencies and old panel survive the dispatcher overlay
+ok 59 - pinned panel-only tree, local policies, locked dependencies and old panel survive the dispatcher overlay
+  ---
+  duration_ms: 12532.600025
+  type: 'test'
+  ...
+# {"previous":"4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0","next":"3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5","dependencies":"2eac1a4d45ba2a6765f54f45b79ab5a066f1c78cf4f14f035b5c5e39810a0658","sources":{"lib/classify.mjs":"761a568e3c67a6678e58280f2ccbd5d69538dfecc790e7d74a6e2cc2f16e73e2","lib/desktop-session.mjs":"5c31f08ad3203ec98de59a565a9a7ace6b220e7c6f6a72959534e70de1ad8c61","lib/desktop-test-progress.mjs":"62e2d079c95e40461a850cbf9fa485d189c34ddce3861b9bb6861eea9f970285","lib/dispatcher.mjs":"14816bcae0a9d656c4d298449aefec9de59e89114365dda5eda3d81d7ef51f8d","lib/git-delivery.mjs":"51382d11e0a14c72f0919e9cc1dc0792df7e2e22f897a2fcdc6cab78c29450d2","lib/plan-acceptance.mjs":"57d667f91b33a1d174288ea2b46b7e879ed7feafd5d7f895cbef46c19ff29e0c","lib/plan-lifecycle.mjs":"a9a8d25edff7e0b2cc521475cbadb32f66da874f3995fa9071865e0205e9fc26","lib/queue.mjs":"9a12069aafc87607e756d61afcc389615956682c7e9301ca6a3ff7d9d901d519","lib/recovery-resume.mjs":"9d921cbb351ad57ab6d7d95d56ba4d144984ec3d5dcfe5fb5d0837b9debb10fc","lib/recovery-stages.mjs":"ec44960867f7a2cdc676f676d35342e0a2cc69e45d8563309b03643387016709","lib/runner.mjs":"40ca23622f26b2e975082e67d9c9388e59848f3b3f048a01ca03d2966d59b6c0","lib/tmpclean.mjs":"5ebdd1a6b50a58e8c2a35635d4ec38906ba7414b8deaa11a6443f723ed56a5e1","lib/worker-controls.mjs":"3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e","lib/worker-panel.mjs":"f1fc976a7bc2cd38f91dbf41c342dcfee697bc0707c1ee3026dead924a78423c","lib/worker-snapshot.mjs":"c4c0cc6e06d18592bd161b2c2debcf1b80eb4156a28ddcbae68033a820ed63ec","lib/worker-state.mjs":"3dfaa772e636ea42709ce2f3d880cb55f3aac166930c5d84783ae6515606114e","lib/worker-transfer.mjs":"6a8c2d7c3b97106dd05d60d0d53d9e71e324ed7d44e13749d58fc6351a72d188"}}
+# Subtest: stand starts original command and candidate on isolated guarded state, verifies backup and returns
+ok 60 - stand starts original command and candidate on isolated guarded state, verifies backup and returns
+  ---
+  duration_ms: 68053.412362
+  type: 'test'
+  ...
+# Subtest: Task 4 accepts the exact predecessor and only its Cycle Time combination for docs/plans/2026-12-29-worktree-release.md
+ok 61 - Task 4 accepts the exact predecessor and only its Cycle Time combination for docs/plans/2026-12-29-worktree-release.md
+  ---
+  duration_ms: 12051.819048
+  type: 'test'
+  ...
+# Subtest: Task 4 accepts the exact predecessor and only its Cycle Time combination for docs/plans/2026-12-29-pult-retry-owner.md
+ok 62 - Task 4 accepts the exact predecessor and only its Cycle Time combination for docs/plans/2026-12-29-pult-retry-owner.md
+  ---
+  duration_ms: 12611.105899
+  type: 'test'
+  ...
+# Subtest: Task 4 rejects matching Cycle Time bytes with missing ancestor
+ok 63 - Task 4 rejects matching Cycle Time bytes with missing ancestor
+  ---
+  duration_ms: 6878.0354
+  type: 'test'
+  ...
+# Subtest: Task 4 rejects matching Cycle Time bytes with changed HEAD blob
+ok 64 - Task 4 rejects matching Cycle Time bytes with changed HEAD blob
+  ---
+  duration_ms: 6756.720603
+  type: 'test'
+  ...
+# Subtest: Task 4 rejects extra bytes, different notifications and other policy edits even in a fresh snapshot
+ok 65 - Task 4 rejects extra bytes, different notifications and other policy edits even in a fresh snapshot
+  ---
+  duration_ms: 8127.258034
+  type: 'test'
+  ...
+# Subtest: Task 4 rejects index, owner snapshot, source, destination and upstream drift with Cycle Time
+ok 66 - Task 4 rejects index, owner snapshot, source, destination and upstream drift with Cycle Time
+  ---
+  duration_ms: 7689.244011
+  type: 'test'
+  ...
+# Subtest: Task 4 rejects a CLI swap during source verification
+ok 67 - Task 4 rejects a CLI swap during source verification
+  ---
+  duration_ms: 10784.927558
+  type: 'test'
+  ...
+# Subtest: Task 4 rejects a swap between allowed CLI files before handoff without stopping a service
+ok 68 - Task 4 rejects a swap between allowed CLI files before handoff without stopping a service
+  ---
+  duration_ms: 12345.107285
+  type: 'test'
+  ...
+# Subtest: Task 4 rejects a swap between allowed CLI files after handoff without stopping a service
+ok 69 - Task 4 rejects a swap between allowed CLI files after handoff without stopping a service
+  ---
+  duration_ms: 14079.214624
+  type: 'test'
+  ...
+# Subtest: both current operators load with pinned ws and reject the previous overview TAP
+ok 70 - both current operators load with pinned ws and reject the previous overview TAP
+  ---
+  duration_ms: 8256.458152
+  type: 'test'
+  ...
+# worktree 138 files, SHA-256 056ac1d988d3dc2c649027e8bd09670c43cd91bdc2fc0d4ae2f8e97ddfe2fa59
+# pult-retry-owner 139 files, SHA-256 cc48724b69cc2e79c9667dd85bcad815105d9bda1b8ebceae6fd68b7a43b91cd
+# Subtest: operator requires live owner approval, matching version, fresh review and complete full TAP
+ok 71 - operator requires live owner approval, matching version, fresh review and complete full TAP
+  ---
+  duration_ms: 117.572346
+  type: 'test'
+  ...
+# Subtest: wrong run, marker, stale preflight and foreign lock cause no external action
+ok 72 - wrong run, marker, stale preflight and foreign lock cause no external action
+  ---
+  duration_ms: 189.603244
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement permits status only and the operator waits for exit and resources
+ok 73 - lost acknowledgement permits status only and the operator waits for exit and resources
+  ---
+  duration_ms: 236.757401
+  type: 'test'
+  ...
+# Subtest: failed health returns previous command under guard without restoring stale state
+ok 74 - failed health returns previous command under guard without restoring stale state
+  ---
+  duration_ms: 213.388394
+  type: 'test'
+  ...
+# Subtest: drop-in changes only dispatcher ExecStart and refuses foreign files
+ok 75 - drop-in changes only dispatcher ExecStart and refuses foreign files
+  ---
+  duration_ms: 118.190516
+  type: 'test'
+  ...
+# Subtest: requested rollback uses one new guard and preserves later queue decisions
+ok 76 - requested rollback uses one new guard and preserves later queue decisions
+  ---
+  duration_ms: 340.2277
+  type: 'test'
+  ...
+# Subtest: interrupted stop returns once and stays rolled back on the next operator pass
+ok 77 - interrupted stop returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 212.435683
+  type: 'test'
+  ...
+# Subtest: interrupted backup returns once and stays rolled back on the next operator pass
+ok 78 - interrupted backup returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 214.04925
+  type: 'test'
+  ...
+# Subtest: interrupted start returns once and stays rolled back on the next operator pass
+ok 79 - interrupted start returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 271.774524
+  type: 'test'
+  ...
+# Subtest: interrupted health returns once and stays rolled back on the next operator pass
+ok 80 - interrupted health returns once and stays rolled back on the next operator pass
+  ---
+  duration_ms: 224.704158
+  type: 'test'
+  ...
+# Subtest: restart in draining refuses a busy switch and releases only its own guard
+ok 81 - restart in draining refuses a busy switch and releases only its own guard
+  ---
+  duration_ms: 218.12321
+  type: 'test'
+  ...
+# Subtest: restart in switching only restores the old command, failed return keeps the guard
+ok 82 - restart in switching only restores the old command, failed return keeps the guard
+  ---
+  duration_ms: 161.858466
+  type: 'test'
+  ...
+# Subtest: isolated task cannot use any live mode
+ok 83 - isolated task cannot use any live mode
+  ---
+  duration_ms: 1.565515
+  type: 'test'
+  ...
+# Subtest: status detects a replaced claim and never re-enqueues a lost request
+ok 84 - status detects a replaced claim and never re-enqueues a lost request
+  ---
+  duration_ms: 132.201971
+  type: 'test'
+  ...
+# Subtest: wrong checkout and a different process after acceptance cannot trigger a switch
+ok 85 - wrong checkout and a different process after acceptance cannot trigger a switch
+  ---
+  duration_ms: 198.470874
+  type: 'test'
+  ...
+# Subtest: operator checks Node 22 file ordinals and empty fixture plans in an unmodified full TAP
+ok 86 - operator checks Node 22 file ordinals and empty fixture plans in an unmodified full TAP
+  ---
+  duration_ms: 799.263797
+  type: 'test'
+  ...
+# Subtest: TAP from another selection cannot pass using inflated summary counters
+ok 87 - TAP from another selection cannot pass using inflated summary counters
+  ---
+  duration_ms: 95.870608
+  type: 'test'
+  ...
+# Subtest: dispatcher package runs the assignment in its own Worktree and the old panel reads the result
+ok 88 - dispatcher package runs the assignment in its own Worktree and the old panel reads the result
+  ---
+  duration_ms: 10612.460374
+  type: 'test'
+  ...
+# Subtest: operator validates the installed command and reserve before writing a release claim
+ok 89 - operator validates the installed command and reserve before writing a release claim
+  ---
+  duration_ms: 217.92176
+  type: 'test'
+  ...
+# Subtest: foreign pause or changed authorization at switch refuses without stop and without unlocking anyone else
+ok 90 - foreign pause or changed authorization at switch refuses without stop and without unlocking anyone else
+  ---
+  duration_ms: 534.32665
+  type: 'test'
+  ...
+# Subtest: incomplete independent backup and missing host checks prevent owner authorization
+ok 91 - incomplete independent backup and missing host checks prevent owner authorization
+  ---
+  duration_ms: 192.326588
+  type: 'test'
+  ...
+1..91
+# tests 91
+# suites 0
+# pass 91
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 430657.240973
+2027-01-01T23:32:48,803178298+00:00
+exit=0

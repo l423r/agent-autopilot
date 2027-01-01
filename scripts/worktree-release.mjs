@@ -162,9 +162,12 @@ const branch = 'refs/heads/main';
 const panel = 'agent-autopilot-web.service';
 const validHash = value => /^[a-f0-9]{64}$/.test(value);
 
+export const tcpOverviewTest = 'web probe accepts slow TCP overview alone and after slow owner overview';
+
 export function authorize(dir, grant, binding, repo) {
-  return verifyEvidence(dir, grant, binding, daemon,
+  const names = verifyEvidence(dir, grant, binding, daemon,
     ['ownerEdits', 'worktrees', 'state', 'restore', 'mounts', 'offline', 'drill', 'panel'], repo);
+  check(names.filter(name => name === tcpOverviewTest).length === 1, 'incomplete-tests');
 }
 
 // Node 22 numbers files with no registered tests by discovery order, not
@@ -224,6 +227,7 @@ export function verifyEvidence(dir, grant, binding, unit, checks, repo) {
   check(sha(data) === full.log && same(summary, ['tests ' + full.tests, 'pass ' + full.tests,
     'fail 0', 'cancelled 0', 'skipped 0', 'todo 0']) && !/^\s*(not ok |Bail out!)/m.test(tap)
     && top.length > 0, 'incomplete-tests');
+  return top.map(line => line.slice(line.indexOf(' - ') + 3));
 }
 
 function assignment(io, s, plan) {

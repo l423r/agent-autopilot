@@ -1,0 +1,39 @@
+2027-01-01T23:21:06,485566389+00:00
+9be2babaf8ba6eba3d40c28a700dd6ba8631f9c2
+7e33df8562a94066d272c126c8776dee2769d2374f34811c612fe2885e0ba7ae  -
+18623c2bfba74d838767fe82a2bcb92588d37ebef2927a496ffffcd7b72f34f7  scripts/pult-retry-owner-release.mjs
+a3168ce8c61ff03630ddf38cd69ef7b1e4e720c4c08393566f06c31d18694c08  scripts/system-curator-release.mjs
+e9940221a45efbeb80f571cbcfb7f72a9aa2fb52c722a3d40782b985ad74a011  scripts/worktree-release.mjs
+168a19a5ed5156a3637275c8ac493ad7df1aa275442a7646ed71364d6bfad508  test/pult-retry-owner-release.test.mjs
+445e0cd6d4c24633ff55e773012545e0ba592486307aca72d64047adfddb7808  test/system-curator-release.test.mjs
+b9f2e1a83bf3a9abc3f233111089bdaf2335bf807ef4d2cc6fea41055f6ca2a5  test/worktree-release.test.mjs
+isolated mount PID IPC net lo, HOME=/tmp/home TMPDIR=/tmp GIT_ALLOW_PROTOCOL=file AUTOPILOT_TEST_KIND=targeted
+TZ=UTC node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=WORKTREE_INPUTS/node-test-progress.mjs --test-reporter-destination=/tmp/progress.spec --test-name-pattern=\^\(web\ probe\ accepts\ slow\ TCP\ overview\ alone\ and\ after\ slow\ owner\ overview\)\$ test/pult-retry-owner-release.test.mjs
+TAP version 13
+# Subtest: web probe accepts slow TCP overview alone and after slow owner overview
+not ok 1 - web probe accepts slow TCP overview alone and after slow owner overview
+  ---
+  duration_ms: 8265.479353
+  type: 'test'
+  location: '/var/tmp/autopilot/task-f4314af1-03db-4e32-abd0-8e38dcc3e953/test/pult-retry-owner-release.test.mjs:505:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    new DOMException (node:internal/per_context/domexception:76:18)
+    Timeout._onTimeout (node:internal/abort_controller:155:9)
+    listOnTimeout (node:internal/timers:585:17)
+    process.processTimers (node:internal/timers:521:7)
+  ...
+# owner 0 ms, TCP 13000 ms, probe 8098 ms, requests 8, last /api/overview
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8633.830821
+2027-01-01T23:21:15,352446547+00:00
+exit=1

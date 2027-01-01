@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual as same } from 'node:util';
 import { syncDir, withStateLock, writeJsonAtomic } from '../lib/state-files.mjs';
-import { bytes, check, checkAccess, checkTree, checkout, json, loginTarget, property, safe, sha, system, units } from './system-curator-release.mjs';
+import { bytes, check, checkAccess, checkTree, checkout, json, loginTarget, property, releaseStage, safe, sha, system, units } from './system-curator-release.mjs';
 import { digest, fileHashes, gitBusy, snapshot, space, status } from './git-isolation-release.mjs';
 import * as worktree from './worktree-release.mjs';
 
@@ -126,17 +126,17 @@ const pid = unit => Number(property(unit, 'MainPID'));
 
 const overviewTests = [
   'web probe allows a 13 second owner overview and keeps every other deadline',
+  worktree.tcpOverviewTest,
+  'web probe enforces the process deadline and reports only safe stages',
   'web probe rejects incomplete, invalid and untrusted overview responses',
   'web probe failure blocks switching or verifies a single return',
 ];
 
 export function authorize(dir, grant, binding, repo) {
-  worktree.verifyEvidence(dir, grant, binding, panel,
+  const names = worktree.verifyEvidence(dir, grant, binding, panel,
     ['ownerEdits', 'state', 'restore', 'mounts', 'drill', 'login', 'pairs', 'coverage'], repo);
   check(grant.review.session !== binding.runId, 'missing-review');
-  const tap = bytes(join(dir, 'full.tap'), 0o077);
-  const names = [...tap.toString().matchAll(/^ok [0-9]+ - (.+)$/gm)].map(match => match[1]);
-  check(sha(tap) === grant.full.log && [
+  check([
     ...overviewTests,
     'only the owner can retry an external failure before commit',
     'only the owner can retry an external failure after archival',
@@ -256,6 +256,29 @@ export async function probeAccess(access, readPage) {
   return { phase: 'checked' };
 }
 
+// Pass only fixed stage names across the process boundary. Never relay
+// the response, error text, stack or arbitrary child output to the operator.
+const failed = 'web-release-check-failed';
+const probeStages = new Set(['challenge-page', 'challenge-journal', 'challenge-metrics', 'page', 'overview',
+  'journal', 'metrics', 'tcp-overview', 'tcp-journal', 'chats', 'projects', 'workers'].map(name => 'web-probe-' + name));
+
+export function probeMessage(error) {
+  const message = releaseStage(error)?.replace(/^next-/, 'web-probe-');
+  return probeStages.has(message) ? message : failed;
+}
+
+export function runProbe(runId, execute = execFileSync) {
+  try {
+    execute('/usr/bin/node', [join(root, script), 'probe', '--live'], {
+      cwd: root, env: { AUTOPILOT_RELEASE_RUN: runId, PATH: '/usr/bin:/bin', TZ: 'UTC' }, stdio: 'pipe', timeout: 90000,
+    });
+  } catch (error) {
+    const message = error.stderr?.toString().trim();
+    console.error(error.code === 'ETIMEDOUT' ? 'web-probe-timeout' : probeStages.has(message) ? message : failed);
+    throw Error(failed);
+  }
+}
+
 function live(runId, describe = false) {
   safe(journal, true, 0o077);
   safe(root, true, 0o077);
@@ -310,9 +333,7 @@ function live(runId, describe = false) {
       const files = view(id, installed, journal, m, key);
       check(property(panel, 'ExecStartPre').includes('argv[]=/usr/bin/rm -f ' + cfg.systemCurator.proxySocket + ' ;'),
         'wrong-socket');
-      execFileSync('/usr/bin/node', [join(root, script), 'probe', '--live'], {
-        cwd: root, env: { AUTOPILOT_RELEASE_RUN: runId, PATH: '/usr/bin:/bin', TZ: 'UTC' }, stdio: 'pipe', timeout: 90000,
-      });
+      runProbe(runId);
       check(same(proc, processIdentity(webPid())) && old() === dispatcher
         && property(panel, 'InvocationID') === invocation && same(files, view(id, installed, journal, m, key)),
       'service-changed');
@@ -402,5 +423,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   runReleaseCli(async (...args) => {
     check(args.length === 2, 'invalid-arguments');
     try { return await main(...args); }
-    catch { throw Error('web-release-check-failed'); }
+    catch (error) { throw Error(args[0] === 'probe' ? probeMessage(error) : failed); }
   }, r => ['refused', 'rollback-failed'].includes(r.phase), 78);

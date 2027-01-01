@@ -340,7 +340,7 @@ for (const stage of ['before handoff', 'after handoff']) {
 }
 
 const daemon = 'agent-autopilot.service';
-const tap = 'ok 1 - green\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
+const tap = 'ok 1 - web probe accepts slow TCP overview alone and after slow owner overview\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
 function operator(t, f = fixture(t, ['a'], { pushAfterTask: true }), snapshot) {
   const dir = f.path('journal');
   mkdirSync(dir, { mode: 0o700 });
@@ -409,6 +409,39 @@ function operator(t, f = fixture(t, ['a'], { pushAfterTask: true }), snapshot) {
   return { ...f, dir, io, proof, binding, calls, finish, marker, install };
 }
 
+test('both current operators load with pinned ws and reject the previous overview TAP', async t => {
+  const old = read('docs/evidence/2027-01-01-overview-release/full.tap');
+  assert.equal(sha(old), '63a3e6daa75429bae2d7d42c0566725aecd3683ec8aa5735da21d6c3fc6a9517');
+  const f = fixture(t, ['a']);
+  const { dir, proof, binding } = operator(t, f);
+  const pkg = f.path('package');
+  (await api()).build(pkg);
+  const ws = 'node_modules/ws';
+  const proxy = 'web/system-curator.caddy';
+  const head = git('.', 'rev-parse', 'HEAD');
+  for (const [file, text] of Object.entries({ 'full.tap': old, 'review.log': 'review', 'rehearsal.log': 'rehearsal',
+    'backup.log': 'backup' })) writeFileSync(join(dir, file), text, { mode: 0o600 });
+  for (const name of ['worktree', 'pult-retry-owner']) {
+    const web = name === 'pult-retry-owner';
+    const root = f.path(name);
+    for (const tree of ['scripts', 'lib', ...(web ? [proxy] : [])]) cpSync(tree, join(root, tree), { recursive: true });
+    cpSync(join(pkg, 'next', ws), join(root, ws), { recursive: true });
+    assert.equal(digest(join(root, ws)), '8802a8a7950ca52d9e8261b9626bdf1041d98ada1ad638050529c7653742f078');
+    const files = fileHashes(root);
+    assert.equal(Object.keys(files).length, web ? 139 : 138);
+    assert.equal(files[proxy], web ? sha(readFileSync(proxy)) : undefined);
+    const release = await import(join(root, 'scripts', name + '-release.mjs'));
+    const { verifyEvidence } = await import(join(root, 'scripts/worktree-release.mjs'));
+    const current = { ...binding, head, operator: digest(root) };
+    const grant = { ...proof, ...current, unit: web ? 'agent-autopilot-web.service' : daemon,
+      checks: { ...proof.checks, login: true, pairs: true, coverage: true },
+      full: { ...proof.full, log: sha(old), tests: 2904 } };
+    verifyEvidence(dir, grant, current, grant.unit, Object.keys(grant.checks), '.');
+    assert.throws(() => release.authorize(dir, grant, current, '.'), /incomplete-tests/);
+    t.diagnostic(name + ' ' + Object.keys(files).length + ' files, SHA-256 ' + current.operator);
+  }
+});
+
 test('operator requires live owner approval, matching version, fresh review and complete full TAP', async t => {
   const { authorize } = await api();
   const { dir, proof, binding } = operator(t);
@@ -420,6 +453,9 @@ test('operator requires live owner approval, matching version, fresh review and 
     { review: { ...proof.review, fresh: false } }, { full: { ...proof.full, started: 0 } },
     { full: { ...proof.full, tests: 0 } }, { full: { ...proof.full, exit: 1 } }])
     assert.throws(() => authorize(dir, { ...proof, ...change }, binding));
+  const old = tap.replace('web probe accepts slow TCP overview alone and after slow owner overview', 'green');
+  writeFileSync(join(dir, 'full.tap'), old);
+  assert.throws(() => authorize(dir, { ...proof, full: { ...proof.full, log: sha(old) } }, binding), /incomplete-tests/);
   const bad = tap.replace('skipped 0', 'skipped 1');
   writeFileSync(join(dir, 'full.tap'), bad);
   assert.throws(() => authorize(dir, { ...proof, full: { ...proof.full, log: sha(bad) } }, binding));
@@ -605,7 +641,7 @@ test('wrong checkout and a different process after acceptance cannot trigger a s
 });
 
 test('operator checks Node 22 file ordinals and empty fixture plans in an unmodified full TAP', async t => {
-  const { authorize } = await api();
+  const { authorize, verifyEvidence } = await api();
   const { dir, proof, binding } = operator(t);
   const head = '5d328f4aa3818ee4a42238633387c10c32a078a3';
   const raw = read('docs/evidence/2026-12-28-worktree-all/review-full2.log').trimEnd().split('\n').map(JSON.parse).join('');
@@ -615,7 +651,11 @@ test('operator checks Node 22 file ordinals and empty fixture plans in an unmodi
     writeFileSync(join(dir, file), text, { mode: 0o600 });
   const verify = text => {
     writeFileSync(join(dir, 'full.tap'), text, { mode: 0o600 });
-    authorize(dir, { ...proof, head, full: { ...proof.full, log: sha(text), tests: 2663 } }, { ...binding, head }, '.');
+    const grant = { ...proof, head, full: { ...proof.full, log: sha(text), tests: 2663 } };
+    // This historical run still exercises the entire Node 22 parser, but
+    // cannot authorize an operator that needs the new TCP regression.
+    verifyEvidence(dir, grant, { ...binding, head }, daemon, Object.keys(proof.checks), '.');
+    assert.throws(() => authorize(dir, grant, { ...binding, head }, '.'), /incomplete-tests/);
   };
   verify(full);
   for (const changed of [full.replace('ok 62 - test/fixtures/caddy', 'ok 63 - test/fixtures/caddy'),
