@@ -1367,3 +1367,41 @@ operator-ready, worktree-baseline, combined-base present before request
 Приём запроса и установка не подтверждены. Из задания не выполнялись команды live, переключение и откат. Доказательств смены версии нет. Не повторять передачу. Дежурному доступна [сверка статуса этого назначения](../operations/2026-12-29-pult-retry-owner.md#приём-и-сверка). Открыты допуск на хосте, резерв, готовность возврата, квитанция, проверка служб, PID, хешей, входа, истории и очереди. Изменён только журнал.
 
 - 2027-01-02 09:17:14 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: дежурному хоста проверить только статус запроса от 2 января 09:06 UTC и предоставить результат без повторной передачи. Квитанция за 10 минут не поступила.
+
+## Task 4 · подтверждение установленной защиты 2 января 2027 года
+
+Выпуск уже завершился 2 января в 08:54:09.183 UTC. Дежурный проверил его в 08:54:40 UTC. Закрытая квитанция `release-result.json` целиком совпала с результатом `status --live` в `operator-status.json`. Сверены исходное назначение, идентификатор приёма, план, ревизия `ad68533effa5094ec44e3fb63eb8aebc80a33934` и версия. Позднейшее ожидание в 09:06 UTC относилось к другому назначению, отдельного приёма по нему нет. В этом задании новый запрос не создавался, внешние действия и переключение не повторялись.
+
+Ранняя проверка требовалась из-за изменения прав и переключения веб-службы. По [порядку передачи](../operations/2026-12-29-pult-retry-owner.md#приём-и-сверка) при принятой заявке используется только статус. История содержит ready, waiting, draining, switching до и после резерва, applied. [Проверка допуска](../../scripts/worktree-release.mjs#L206) и [оператор Пульта](../../scripts/pult-retry-owner-release.mjs#L344) связывают разрешение, прежнюю службу, проверку восстановления, ревью и полный набор с назначением. [Переход](../../scripts/worktree-release.mjs#L378) требует выхода задания, сверки защищённого состояния и резерва до и после запуска. [Статус](../../scripts/worktree-release.mjs#L271) повторно проверяет приём, резерв, действующую версию и работоспособность. Откат не потребовался.
+
+### Лог проверки Task 4
+
+Исходный HEAD `a19b0bb441d83e69cacc247548a65f808a99576b`, чистые дерево и индекс, Linux, Node 22.23.3. От установки отличается только дополнением этого журнала. По [описи и окружению](../evidence/2027-01-02-tcp-overview/inventory.log) сверены [независимое ревью](../evidence/2027-01-02-tcp-overview/review.log), [две репетиции](../evidence/2027-01-02-tcp-overview/rehearsal.log) и [единый полный TAP](../evidence/2027-01-02-tcp-overview/full.tap) на `ba8151ab0581eb9c94b5012152b3e789869eb8bf`. Сборка и тесты в этом назначении не запускались. Полный вывод локальной сверки Node без закрытых входов, код 0. Команда live выполнена дежурным на хосте.
+
+```text
+git diff --exit-code ba8151a HEAD -- . ':(exclude)docs'   exit=0
+git diff 54cbae3 HEAD -- scripts test | sha256sum   af791ea051ce65a55a471c1305041008cb13d9beb85b9147975be9ecb3101c7a
+git merge-base --is-ancestor 447d2d7fb3894304baa29823d3610d8c48c4ec93 HEAD   exit=0
+git ls-tree HEAD autopilot.mjs   100755 blob edc8dc639d7f90e65ee47de4c0a36e5ac58e7972
+TZ=UTC npm test (TCP Overview Task 3) exit=0 tests 2907 pass 2907 fail 0 cancelled 0 skipped 0 todo 0
+node scripts/pult-retry-owner-release.mjs status --live   exit=0
+node --input-type=module   exit=0
+status --live exit=0, private receipt matched, original assignment, plan, parent HEAD and version OK
+ready -> waiting -> draining -> switching x2 -> applied, backup and state digests present, active=next
+review, rehearsal 2 x 11/11, full TAP, runtime and inventory files verified 13
+TAP 2907/2907, 0 failures/cancelled/skipped/todo, names matched, conditional 11 new 3 web probe 5 owner 2 cold 1
+Pult operator with ws 139 files matched
+operator status verified at 2027-01-02T08:54:40Z applied at 2027-01-02T08:54:09.183Z
+services active, web PID 573075 dispatcher PID 2271046 invocation valid, login true
+web module matches next, host and dispatcher match previous, trio matches, reconstructed version OK
+queue 77 decisions 20 history 8 prefixes preserved
+reporter pin matched
+```
+
+[Проверка обеих служб](../../scripts/pult-retry-owner-release.mjs#L219) и [проверка Пульта](../../scripts/pult-retry-owner-release.mjs#L328) прошли у оператора. В сводке служб общий результат active. Проверки включают PID, InvocationID веб-службы, монтирования, вход, Обзор владельца и прямой TCP, журнал, метрики, чаты, проекты и исполнителей. Сохранены прежние части всех восьми файлов истории. В очереди 77 записей, решений 20. Рабочие службы из изолированного задания не управлялись.
+
+### Передача в Task 5
+
+Версия Пульта `48315b266d8beff23c7c70aad1ae8b252546988bc1308346192aa3cc3e0a84be`, active совпадает с next в [описи пакетов](../tcp-overview-result.md#проверенные-версии). SHA-256 модуля в веб-процессе `3c61dbf4330da916f8cfb274e68cf9ce75502571a1e1d703eb3139835b34540e` совпал с a71befb0. На хосте и в диспетчере остался [предыдущий модуль](../evidence/2026-12-29-pult-retry-owner/inventory.log) `d9f9b5b206b7168c470b07b15469c1a84f3d9aa70e680bc85435a412960de650`. Страница trio соответствует b35f248. В коммит входят только отметки Task 4 и дополнение журнала. Открыты [повторное ревью пары Worktree и отдельный допуск диспетчера](../tcp-overview-result.md#worktree-после-подтверждения-пульта). Старый обработчик телефона в диспетчере вне этого выпуска.
+
+- 2027-01-02 09:39:40 UTC Task 4: сделано — по квитанции оператора подтверждены установка защиты повтора в Пульте, работа обеих служб, вход и сохранность очереди и истории.
