@@ -1,0 +1,104 @@
+2027-01-02T02:39:37Z
+v22.23.3
+3b5779b749c141c86891687ddf6d700114fe5672
+ M docs/plans/2027-01-02-tcp-overview.md
+ M docs/plans/2027-01-02-tcp-overview.progress.md
+?? docs/evidence/2027-01-02-tcp-overview/task4-validation.log
+?? docs/tcp-overview-result.md
+f5232639ef95cb7a0606b3656ca11302039a8b8b2522d4cffea2d1f54898ae73  docs/tcp-overview-result.md
+6cae281f543ea35a6a515175d7a17f495e3dca6368fb5d3cf035f97ab862841f  docs/plans/2027-01-02-tcp-overview.md
+bdae37e64fe6c1f5f426be3a2b38e6fd4afcc8c11e3980615d648d003349c4d0  docs/plans/2027-01-02-tcp-overview.progress.md
+TZ=UTC node --input-type=module - all (stdin below)
+import assert from 'node:assert/strict';
+import { readFileSync as read, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readReportResults } from './lib/report-data.mjs';
+const sha = data => createHash('sha256').update(data).digest('hex');
+const base = 'docs/evidence/2027-01-02-tcp-overview/';
+const raw = file => read(base + file);
+const inventory = raw('inventory.log').toString();
+const pin = name => inventory.match(new RegExp('^' + name.replace('.', '\\.') + ' (.+)$', 'm'))?.[1];
+const planId = 'd11f3a86fd3580529957eb6479970a50953f647865878a006f33ed5c6e017ba5';
+const doc = 'docs/tcp-overview-result.md';
+const progress = 'docs/plans/2027-01-02-tcp-overview.progress.md';
+const head = pin('head');
+assert.equal(execFileSync('git', ['diff', '--name-only', head, 'HEAD', '--', '.', ':(exclude)docs']).toString(), '');
+assert.equal(sha(raw('inventory.log')), '9d83d2990b0275dd3e3f011f1c55073b3b245115f09c6c13b40e688917468adb');
+assert.equal(sha(raw('review.log')), pin('review.log'));
+const rehearsal = Buffer.from(raw('rehearsal.log').toString().trimEnd().split('\n').map(line => JSON.parse(line)).join(''));
+assert.equal(rehearsal.length, 62040);
+assert.equal(sha(rehearsal), pin('rehearsal'));
+assert.equal(pin('full.exit'), '0');
+assert.equal(pin('full.tests'), '2907');
+assert(Number(pin('review.at')) < Number(pin('full.started')));
+assert(Number(pin('full.started')) < Number(pin('full.ended')));
+const detailRecords = raw('task3-details.log').toString().trimEnd().split('\n').map(l => JSON.parse(l));
+for (const { name, bytes, sha256, text } of detailRecords) {
+  assert.equal(Buffer.byteLength(text), bytes, name);
+  assert.equal(sha(text), sha256, name);
+}
+const details = Object.fromEntries(detailRecords.map(({ name, text }) => [name, text]));
+assert.equal(details.before, details['full.before']);
+assert.equal(details.before, details['full.after']);
+const tap = raw('full.tap');
+assert.equal(sha(Buffer.concat([Buffer.from(details['npm-prefix']), tap])),
+  'd10789dc6b6464317621b5a8c05d1d8b83bb59e981ff339b1a49160c5d6099e1');
+assert.equal(sha(tap), pin('full.log'));
+assert(tap.toString().startsWith('TAP version 13\n'));
+const testLines = [...tap.toString().matchAll(/^ *ok \d+ - (.+)$/gm)];
+assert.equal(testLines.length, 2907);
+assert.equal(testLines.filter(m => m[0].startsWith('ok ')).length, 2882);
+assert.doesNotMatch(tap.toString(), /^ *(?:not ok |Bail out!)/m);
+assert.deepEqual([...tap.toString().matchAll(/^1\.\.\d+$/gm)].map(m => m[0]), ['1..0', '1..0', '1..0', '1..0', '1..2882']);
+assert.match(tap.toString(), /^# tests 2907\n# suites 0\n# pass 2907\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0$/m);
+for (const name of [...inventory.matchAll(/^(?:conditional|new) (.+)$/gm)].map(m => m[1])) {
+  const count = tap.toString().split('\n').filter(line => line.replace(/^ *ok \d+ - /, '') === name).length;
+  assert.equal(count, 1, name);
+}
+console.log('Доказательства Task 3: SHA-256, распаковка 62040 байт, хронология и TAP 2907/2907 совпали');
+const journal = read(progress, 'utf8');
+if (process.argv[2] !== 'report') {
+  assert(existsSync(doc), 'Отсутствует отчёт о передаче оператора');
+  const body = read(doc, 'utf8');
+  for (const token of ['26730', '26626', '20 с', '90 с', '91/91', '11/11', '2907/2907', head,
+    pin('review.log'), pin('full.log'), pin('rehearsal'), 'preflight --live', 'handoff --live', 'status --live',
+    'rollback-failed', 'MainPID']) assert(body.includes(token), token);
+  for (const [, href] of body.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) assert(existsSync('docs/' + href), href);
+  console.log('Документ: замеры, хеши, допуск, сверка, возврат и ссылки проверены');
+}
+if (process.argv[2] !== 'document') {
+  const { results, invalid } = readReportResults(journal, planId);
+  assert.equal(invalid, 0);
+  assert.equal(results.length, 1, 'Отсутствует итоговый блок для плана');
+  const result = results[0];
+  assert.equal(result.deployments.length, 2);
+  assert(result.deployments.every(d => d.environment === 'prod' && d.status === 'unconfirmed' && d.evidence.length === 0));
+  assert.deepEqual(result.deployments.map(d => d.version), [...inventory.matchAll(/^(?:pult|worktree) all fields identical to \S+ (\w+)/gm)].map(m => m[1]).reverse());
+  for (const { href } of result.links) assert(existsSync(href), href);
+  const imageHashes = new Map([...raw('task2-final-checked.log').toString().matchAll(
+    /^([0-9a-f]{64}) (task2-final-.*\.png)$/gm)].map(([, hash, name]) => [name, hash]));
+  assert.equal(imageHashes.size, 16);
+  for (const [name, hash] of imageHashes) assert.equal(sha(raw(name)), hash, name);
+  const pictures = result.visuals ?? [];
+  assert.equal(pictures.length, 8);
+  for (const { width, after, build, before, demo } of pictures) {
+    const png = read(result.links[after].href);
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16), width);
+    assert.equal(sha(png), imageHashes.get(basename(result.links[after].href)));
+    assert.equal(build, result.deployments[0].version);
+    assert.equal(before, undefined);
+    assert.equal(demo, undefined);
+  }
+  assert(!JSON.stringify(result.client).match(/https?:|\.mjs|\.log|\/var\/|[a-f0-9]{40}/i));
+  console.log('Пульт: итоговый блок разобран, ссылки и 8 PNG проверены, обе рабочие выкладки unconfirmed');
+}
+
+
+Output
+Доказательства Task 3: SHA-256, распаковка 62040 байт, хронология и TAP 2907/2907 совпали
+Документ: замеры, хеши, допуск, сверка, возврат и ссылки проверены
+Пульт: итоговый блок разобран, ссылки и 8 PNG проверены, обе рабочие выкладки unconfirmed
+exit=0
