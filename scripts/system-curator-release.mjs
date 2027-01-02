@@ -547,8 +547,8 @@ export async function challenge(response) {
 
 // The synchronous reload closes Caddy's idle connections before Node can
 // process their FIN. Never put a release probe's connection back in the pool.
-const get = (url, headers, timeout = 8000) => fetch(url, { headers: { ...headers, connection: 'close' },
-  redirect: 'error', signal: AbortSignal.timeout(timeout) });
+const get = (url, headers, signal = AbortSignal.timeout(8000)) => fetch(url, {
+  headers: { ...headers, connection: 'close' }, redirect: 'error', signal });
 export async function checkAccess({ base, tcp, owner, authorization, html, probe }, key, readPage = bytes, operator) {
   const next = key === 'next';
   const forged = { 'x-pult-user': owner, ...(probe && { 'x-pult-probe': probe }) };
@@ -559,7 +559,16 @@ export async function checkAccess({ base, tcp, owner, authorization, html, probe
   const verify = (name, url, headers, validate) => {
     // Both routes build the full overview. One deadline covers headers and body.
     const slow = operator === 'pult-retry-owner' && next && (name === 'overview' || name === 'tcp-overview');
-    return atStage(prefix + name, async () => validate(await get(url, headers, slow ? 20000 : undefined)));
+    return atStage(prefix + name, async () => {
+      if (!slow) return validate(await get(url, headers));
+      const signal = AbortSignal.timeout(20000);
+      const response = await get(url, headers, signal);
+      if (!response.ok || !response.body) return validate(response);
+      // Node 22 may collect fetch's abort listener after headers. Bind the
+      // same deadline to the stream so a late body also closes the socket.
+      const body = response.body.pipeThrough(new TransformStream(), { signal });
+      return validate(new Response(body, { status: response.status, headers: response.headers }));
+    });
   };
   for (const [name, path] of [['page', ''], ['journal', log], ...(next ? [['metrics', metrics]] : [])])
     await verify('challenge-' + name, base + path, forged, challenge);

@@ -621,6 +621,24 @@ test(faultTest, async t => {
   assert.deepEqual(hits.at(-1), ['GET', '/pult/api/overview', true, 'unconfirmed']);
   for (const leak of ['overview', 'journal'])
     await assert.rejects(run(ok, { leak }), /untrusted-access/);
+
+  // Node 22 can lose fetch's weak abort listener after headers. The body
+  // must still be cancelled even when the transport ignores the signal.
+  const get = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url, options) =>
+    get(url, url.endsWith('/api/overview') ? { ...options, signal: undefined } : options));
+  for (const direct of [false, true]) {
+    let completed = false;
+    const late = (res, data) => {
+      res.write(data.slice(0, 1));
+      const timer = setTimeout(() => { completed = true; res.end(data.slice(1)); }, 750);
+      res.on('close', () => clearTimeout(timer));
+    };
+    await assert.rejects(direct ? run(ok, { direct: late }) : run(late), aborted);
+    assert.equal(completed, false);
+    assert.deepEqual(hits, requests.slice(0, direct ? 8 : 5));
+    t.diagnostic('rejected late ' + (direct ? 'TCP' : 'owner') + ' body without fetch abort listener');
+  }
 });
 
 test(returnTest, async t => {
