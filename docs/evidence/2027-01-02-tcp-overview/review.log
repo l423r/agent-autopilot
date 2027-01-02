@@ -1,0 +1,73 @@
+Independent review of both Overview checks in the Pult release operator
+New Task 3 session, separate from the implementation and rehearsal sessions. UTC 2027-01-02.
+base 54cbae3e167dbe738bc273bc1853bc6738ebe95e
+head ba8151ab0581eb9c94b5012152b3e789869eb8bf
+Clean detached tree, 619 commits, Node v22.23.3, no application build.
+git diff 54cbae3 HEAD -- scripts test SHA-256 af791ea051ce65a55a471c1305041008cb13d9beb85b9147975be9ecb3101c7a
+git diff 7f1cdc9 HEAD -- scripts test SHA-256 e4dae94d22a4c37f87f475fa74d4ce869784aef0f9ef2d8ac98eb66c086994e7
+Outside docs only scripts/{pult-retry-owner,system-curator,worktree}-release.mjs and test/{pult-retry-owner,worktree}-release.test.mjs changed.
+Read both operations guides and the related plans, prior results and outstanding handoffs. Checked the current source, fixtures and final Task 2 evidence.
+The 1 January handoff remains a separate status check. Previous requests must never be resubmitted.
+
+Packages independently rebuilt from 15 verified inputs. SHA-256
+previous 328 4160c5db87d5e6d3895a280e03494b065b21f3bea515ab2ae1aaf8925dc4f5a0
+Pult next 328 0cae5791600267cfcb5f7ced1e2416f0c309542701e3b1976e65d9b7c31e8011
+Pult version 48315b266d8beff23c7c70aad1ae8b252546988bc1308346192aa3cc3e0a84be
+Pult operator 139 1bb35466613c19fd80c39851d78717b2983c61e993d206bc6a40741b2d94883b
+Worktree next 332 3d185ef3b8e83c181fdd7686c630940f1eca8e96e01b6e71689850b4a7b009a5
+Worktree version d5c6a4c066f82e6089b0822a51c55f8f73608b0d38b78c0ed884b14d576596ba
+Worktree operator 138 07d460999320c253d2bdc4ea005516beb3deeb68a8834559ecf1055f1e9adc43
+ws from each next 8802a8a7950ca52d9e8261b9626bdf1041d98ada1ad638050529c7653742f078
+All manifest fields, paths and module pins compared with Task 2. Package files 0400. Pult replaces only lib/worker-controls.mjs for the web process.
+Worktree 17 modules from a71befb0. Pult additionally needs the Caddy template in its operator. Both operators imported with pinned ws.
+CLI in all four trees d9649ea60f73ac26f2eecfe45180186e3c6ce083e6898fa7023677f5010d1e92
+CLI reconstructed from 447d2d7 and the three local notification edits 15021e52d1d61a3762abcde60077baf90568923ee8b4cb4cef0e87b8af8eb188
+Verified Cycle Time parent, ancestry, mode and blob. verifyTask4Source checks upstream, plan, index, sources and local policies and repeats the snapshot check.
+
+scripts/pult-retry-owner-release.mjs probeAccess always uses next for the shared authenticated proxy, including previous and rollback.
+loginTarget checks the TLS site, proxy and identity. Three challenges require 401 and Basic. Page bytes and authenticated overview are checked.
+scripts/system-curator-release.mjs checkAccess selects only request 5 and 8 for this operator. All other callers retain existing defaults.
+One 20 s signal per overview covers the fetch and pipeThrough body read after headers even if the transport loses its abort listener.
+Owner must have recoveryEnabled strictly true. Journal and metrics checks preserved. Forged direct TCP carries no authorization.
+Direct JSON must omit systemCurator. A direct journal request must return 403. Chats, projects and workers still checked.
+No retry or redirect. Stage attribution through WeakMap and an allowlist at both CLI boundaries suppresses arbitrary child stderr.
+Failures before a known stage use the generic error. The 90 s child ceiling has a distinct timeout message.
+Total of individual budgets 2 x 20 + 10 x 8 = 120 s. At most 50 s remain for the rest including startup after two full overview budgets.
+Simultaneous slow routes can still reach the overall limit. PID and socket readiness 30 s, systemctl 120 s per call and systemd-run 30 s are separate.
+No overall installation deadline inferred. CLI keepAlive 60 s is an interval. Journal and state locks are distinct. No state lock spans probe.
+Assignment, head, proof, operator, environment, package hashes, request and run identity checked. Claims precede enqueue. Lost acknowledgement leads to status only.
+Checks include process identity, invocation, command, inode and read-only views for controls and trio. Dispatcher and host keep previous.
+advance waits for confirmed exit, idle writers and groups. It validates again under the guard before stopping. Backup and protected state checked.
+Failure before switching blocks the change. Failure or interruption during switching leads to one verified return. Failed return retains guard.
+An explicit later rollback requires its own permission. No stale state restored over the current queue.
+
+Final release tests 91/91, two independent rehearsals 11/11 each. Checked all 12 request positions, identities, error paths and timing cases.
+Both real Caddy pairs accepted 13 s + 13 s sequentially. A 21 s direct delay failed at 20005 and 20003 ms. Leaks failed at request 8.
+Cold tests simulated systemd. The timed fixture controlled restarts. Rechecked rights 2/2 on each dispatcher with externalHold from Worktree next.
+Guest 403 without change, owner 200 once, stale retry 409. Phone restriction applies to the patched module. Old dispatcher phone handler remains outside this release.
+Verified all 16 PNG hashes and sampled next mobile queue and previous desktop history in view_image. Entries 2 to 4 and successful report visible.
+The previous 2904-result TAP fails the independent comparison with three missing results. Both authorize functions require exactly one new TCP test.
+Pult checks five probe cases, both owner retry cases and cold start. Coverage also requires independent comparison of all names and multiplicities.
+Expected 2907 results, 11 conditional and 3 new. Sorted name digest f8770c8c2c964cf7d58cee44c01a0f71d33d0d50e4775672ad6d130e95d4d72f
+First two target runs excluded. Private checkout and test umask corrected for D-Bus and reporter readability. No production changes.
+Final targeted run 21/21, including both desktops and the two operator entry points. Names match the independent inventory.
+No blocking findings. No source fixes requested. Scope limited to this isolated review and full test. No host checks, release permission, deployment or Worktree approval.
+8d43fa544155775e0a4262d8b9546d0297858cbc5eb33a292ae660c451667971  before
+88da770679f2a3103478d1d258a7ad67de5be79e05b3954863b65582f30dfe57  rehearsal.log
+401bd8c0e4835771de5e88f5d20235e38897b2595a764f11811c4279d1c78859  final-target.log
+97e462e8c2b9753f54716dabb2d4c4c4ba1e32c4ad5cd9dddbd0de7e0ceb5fae  audit.log
+6e1ac42f2835b2ed57a27ab416f3ad4152725925a03491a3a107bac6de03288f  repeat.log
+c789a32b4afe1499717d0d1b2a7984f0635543c28922db5042262763a8de9397  final-audit.log
+723c8a09a1181b682618f0e0c8a733f1a85d709c4816321c84f93f66f04cad18  checked
+Reviewed the single failure in the first full run. Markdown render took 210.35 ms with limit 200 ms. Test, module and fixture unchanged from base.
+The failure did not reproduce on the same inputs in the two targeted timing tests. Cause of timing variance unproven.
+Reconfirmed review after rechecking diff, operator inventory, permissions, rollback logs, 21 target names, all 2907 first-run names and the two timing tests.
+No changes to source, commands, thresholds, environment, dependencies or coverage. First run excluded entirely. No blocking review findings.
+8866a26acd3f71a035ae2eee1d2a7e766d9de9aebbebdf67804047fa2eb07ffc  first/review.log
+9f1691fbf224b02301afdc973e9e0df04196d278efc7141ae6a78b0e449bd4f8  first/npm.log
+fc87376dd0832c042230cbe84c98e0db01d777dc64b9eda7bf20d787fd0fca4f  markdown.log
+d0a89620ead91fc71567dcf724c8457a6e4b5e7080fad235758ceb0143496bbf  recheck.log
+session 01a2d3b4-be5f-7150-bf8e-309ba11e8de0
+fresh true
+approved true
+at 1798853060890
