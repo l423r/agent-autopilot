@@ -1,0 +1,110 @@
+2027-01-02T10:24:42+00:00
+96d65358552a42f5c139b2e8c90925f0f3c890d8
+7214c4487ca6f8c84bd98fdae023690ebffd7753ba7a2f066617e6d648ed723e  -
+ M test/chat-always-e2e.test.mjs
+9cea67e7cea19bcd73ffc6c335fe656ae19ece4edef0378e3e402dfe52fffdf9  test/chat-always-e2e.test.mjs
+a2b8670ec13ec898b2e19e76ebc383ac697cd8c1521057e5635a36ac1c7c09fb  test/parallel-chats-release.test.mjs
+1dbb08a1d7e141eb8e932ed193979e66ece85cde08a38cf5a50379fcaca79ddb  scripts/parallel-chats-release.mjs
+4afa65d743b92ff68036d7dfddb8e77a3d310d034bf3b6c748941b84820e017a  scripts/parallel-chats.patch
+509fdaa23a2e75a4343413833eed37ff10a9207873793711e9ee3b60c57191b3  /tmp/pkg/manifest.json
+Node v22.23.3, Chromium Google Chrome for Testing 156.0.8078.4 , Caddy 2.6.2, X11, WORKTREE_INPUTS=original TMPDIR, TMPDIR=/tmp HOME=/tmp/home, local bare upstream, private network, synthetic transport
+PARALLEL_CHAT_PACKAGE=branch CHAT_ALWAYS_SCREENSHOTS=off
+TZ=UTC AUTOPILOT_TEST_KIND=targeted xvfb-run -a -s "-screen 0 1440x900x24" node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/7c2f1490-4138-4ddc-8b1f-c165062fe066-Task_2/node-test-progress.mjs --test-reporter-destination=/tmp/matrix.spec --test-name-pattern=\^\(ПК\ →\ телефон\|телефон\ →\ ПК\)\ ·\ \(вопрос\ со\ снимком\ до\ завершения\ поручения\|два\ обсуждения\,\ отказ\ модели\ и\ явный\ повтор\ со\ снимком\)\$ test/chat-always-e2e.test.mjs
+TAP version 13
+# Имитация · телефон · Гараж · HTTP 202 142 мс · первый видимый текст 458 мс
+# Subtest: ПК → телефон · вопрос со снимком до завершения поручения
+not ok 1 - ПК → телефон · вопрос со снимком до завершения поручения
+  ---
+  duration_ms: 8998.579764
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:333:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'Обсуждение другого пользователя',
+    +   'Обсуждение другого пользователя'
+    -   'Что на фото? Гараж',
+    -   'Ответ для темы «Гараж».'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Что на фото? Гараж'
+    1: 'Ответ для темы «Гараж».'
+  actual:
+    0: 'Обсуждение другого пользователя'
+    1: 'Обсуждение другого пользователя'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:356:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Имитация · телефон · Гараж · HTTP 202 98 мс · первый видимый текст 357 мс
+# Имитация · телефон · Мастерская · HTTP 202 148 мс · первый видимый текст 429 мс
+# Имитация · телефон · Общий · HTTP 202 107 мс · первый видимый текст 304 мс
+# Subtest: ПК → телефон · два обсуждения, отказ модели и явный повтор со снимком
+ok 2 - ПК → телефон · два обсуждения, отказ модели и явный повтор со снимком
+  ---
+  duration_ms: 18406.559904
+  type: 'test'
+  ...
+# Имитация · ПК · Гараж · HTTP 202 158 мс · первый видимый текст 372 мс
+# Subtest: телефон → ПК · вопрос со снимком до завершения поручения
+not ok 3 - телефон → ПК · вопрос со снимком до завершения поручения
+  ---
+  duration_ms: 8814.72721
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:333:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'Обсуждение другого пользователя',
+    +   'Обсуждение другого пользователя'
+    -   'Что на фото? Гараж',
+    -   'Ответ для темы «Гараж».'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Что на фото? Гараж'
+    1: 'Ответ для темы «Гараж».'
+  actual:
+    0: 'Обсуждение другого пользователя'
+    1: 'Обсуждение другого пользователя'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:356:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Имитация · ПК · Гараж · HTTP 202 135 мс · первый видимый текст 423 мс
+# Имитация · ПК · Мастерская · HTTP 202 126 мс · первый видимый текст 425 мс
+# Имитация · ПК · Общий · HTTP 202 103 мс · первый видимый текст 368 мс
+# Subtest: телефон → ПК · два обсуждения, отказ модели и явный повтор со снимком
+ok 4 - телефон → ПК · два обсуждения, отказ модели и явный повтор со снимком
+  ---
+  duration_ms: 17732.546433
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55342.173083
+2027-01-02T10:25:37+00:00
+exit=1

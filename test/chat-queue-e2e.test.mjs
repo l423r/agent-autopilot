@@ -275,7 +275,13 @@ async function checkDelivery(w, scope, { row, path, digest }, scenario, [width, 
   assert.deepEqual(items, []);
   assert.deepEqual(receipts.map(r => r.status), ['cancelled', 'completed']);
   assert.equal(receipts[1].runId, active.runId);
-  const replay = await w.post(queue, w.posts.filter(r => hasPath(r, queue)).at(-1).postDataJSON());
+  const body = w.posts.filter(r => hasPath(r, queue)).at(-1).postDataJSON();
+  // The attachment belongs to the signed-in uploader, even after delivery.
+  assert.equal((await w.post(queue, body)).status, 404);
+  const replay = await fetch(w.origin + '/pult/api/' + queue, {
+    method: 'POST', headers: { authorization: w.authorization, origin: w.origin, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   assert.equal(replay.status, 200);
   assert.deepEqual(await replay.json(), receipts[1]);
   assert.equal(w.calls('spawn').length, 1);

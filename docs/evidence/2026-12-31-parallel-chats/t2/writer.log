@@ -1,0 +1,98 @@
+2027-01-02T10:25:45+00:00
+96d65358552a42f5c139b2e8c90925f0f3c890d8
+c45c262bcdeec7873933d497c58e31df475e4195c1e92ed6f0901c017b020aa2  -
+ M test/chat-always-e2e.test.mjs
+b7474ef32246728be5d11bbb671490d93592650de95eae1785607251e27fcf29  test/chat-always-e2e.test.mjs
+a2b8670ec13ec898b2e19e76ebc383ac697cd8c1521057e5635a36ac1c7c09fb  test/parallel-chats-release.test.mjs
+1dbb08a1d7e141eb8e932ed193979e66ece85cde08a38cf5a50379fcaca79ddb  scripts/parallel-chats-release.mjs
+4afa65d743b92ff68036d7dfddb8e77a3d310d034bf3b6c748941b84820e017a  scripts/parallel-chats.patch
+509fdaa23a2e75a4343413833eed37ff10a9207873793711e9ee3b60c57191b3  /tmp/pkg/manifest.json
+Node v22.23.3, Chromium Google Chrome for Testing 156.0.8078.4 , Caddy 2.6.2, X11, WORKTREE_INPUTS=original TMPDIR, TMPDIR=/tmp HOME=/tmp/home, local bare upstream, private network, synthetic transport
+PARALLEL_CHAT_PACKAGE=branch CHAT_ALWAYS_SCREENSHOTS=off
+TZ=UTC AUTOPILOT_TEST_KIND=targeted xvfb-run -a -s "-screen 0 1440x900x24" node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/7c2f1490-4138-4ddc-8b1f-c165062fe066-Task_2/node-test-progress.mjs --test-reporter-destination=/tmp/writer.spec --test-name-pattern=\^\(ПК\ →\ телефон\|телефон\ →\ ПК\)\ ·\ вопрос\ со\ снимком\ до\ завершения\ поручения\$ test/chat-always-e2e.test.mjs
+TAP version 13
+# Имитация · телефон · Гараж · HTTP 202 134 мс · первый видимый текст 338 мс
+# Subtest: ПК → телефон · вопрос со снимком до завершения поручения
+not ok 1 - ПК → телефон · вопрос со снимком до завершения поручения
+  ---
+  duration_ms: 8813.027255
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:333:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'Что на фото? Гараж',
+    +   'Обсуждение без изменений · 92162c3790c8c9b56cef265f29a331e042119023 · 2027-01-02T10:25:54.161Z\n' +
+    +     '\n' +
+    +     'Ответ для темы «Гараж».'
+    -   'Ответ для темы «Гараж».'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Что на фото? Гараж'
+    1: 'Ответ для темы «Гараж».'
+  actual:
+    0: 'Что на фото? Гараж'
+    1: |-
+      Обсуждение без изменений · 92162c3790c8c9b56cef265f29a331e042119023 · 2027-01-02T10:25:54.161Z
+      
+      Ответ для темы «Гараж».
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:358:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Имитация · ПК · Гараж · HTTP 202 131 мс · первый видимый текст 365 мс
+# Subtest: телефон → ПК · вопрос со снимком до завершения поручения
+not ok 2 - телефон → ПК · вопрос со снимком до завершения поручения
+  ---
+  duration_ms: 9078.083187
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:333:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'Что на фото? Гараж',
+    +   'Обсуждение без изменений · fad6104e3a3e04dfda9893eaca6e6ce61b66f728 · 2027-01-02T10:26:02.847Z\n' +
+    +     '\n' +
+    +     'Ответ для темы «Гараж».'
+    -   'Ответ для темы «Гараж».'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Что на фото? Гараж'
+    1: 'Ответ для темы «Гараж».'
+  actual:
+    0: 'Что на фото? Гараж'
+    1: |-
+      Обсуждение без изменений · fad6104e3a3e04dfda9893eaca6e6ce61b66f728 · 2027-01-02T10:26:02.847Z
+      
+      Ответ для темы «Гараж».
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:358:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19248.378781
+2027-01-02T10:26:04+00:00
+exit=1

@@ -1,0 +1,41 @@
+2027-01-02T10:22:43+00:00
+96d65358552a42f5c139b2e8c90925f0f3c890d8
+2695d6d5ea0adc044faf2849de88f2c16995a2c374c49a086f37f296f64a4d25  -
+ M test/chat-always-e2e.test.mjs
+24718344194dfb479bc658ea4c38986086908283b904ca851a54cae619d5ec48  test/chat-always-e2e.test.mjs
+a2b8670ec13ec898b2e19e76ebc383ac697cd8c1521057e5635a36ac1c7c09fb  test/parallel-chats-release.test.mjs
+1dbb08a1d7e141eb8e932ed193979e66ece85cde08a38cf5a50379fcaca79ddb  scripts/parallel-chats-release.mjs
+4afa65d743b92ff68036d7dfddb8e77a3d310d034bf3b6c748941b84820e017a  scripts/parallel-chats.patch
+509fdaa23a2e75a4343413833eed37ff10a9207873793711e9ee3b60c57191b3  /tmp/pkg/manifest.json
+Node v22.23.3, Chromium Google Chrome for Testing 156.0.8078.4 , Caddy 2.6.2, X11, WORKTREE_INPUTS=original TMPDIR, TMPDIR=/tmp HOME=/tmp/home, local bare upstream, private network, synthetic transport
+PARALLEL_CHAT_PACKAGE=branch CHAT_ALWAYS_SCREENSHOTS=off
+TZ=UTC AUTOPILOT_TEST_KIND=targeted xvfb-run -a -s "-screen 0 1440x900x24" node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/7c2f1490-4138-4ddc-8b1f-c165062fe066-Task_2/node-test-progress.mjs --test-reporter-destination=/tmp/red.spec --test-name-pattern=\^ПК\ →\ телефон\ ·\ два\ обсуждения\,\ отказ\ модели\ и\ явный\ повтор\ со\ снимком\$ test/chat-always-e2e.test.mjs
+TAP version 13
+# Subtest: ПК → телефон · два обсуждения, отказ модели и явный повтор со снимком
+not ok 1 - ПК → телефон · два обсуждения, отказ модели и явный повтор со снимком
+  ---
+  duration_ms: 13331.38895
+  type: 'test'
+  location: '/var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:313:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.waitFor: Timeout 5000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#msgs').getByText(/лимит модели/) to be visible[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/var/tmp/autopilot/task-7c2f1490-4138-4ddc-8b1f-c165062fe066/test/chat-always-e2e.test.mjs:339:45)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14727.965631
+2027-01-02T10:22:58+00:00
+exit=1

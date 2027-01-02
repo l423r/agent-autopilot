@@ -6,9 +6,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { PNG } from 'pngjs';
 import { assignRun, loadWorkerState, migrateWorkerState } from '../lib/worker-state.mjs';
-import { startServer } from '../web/server.mjs';
 import { workspace, button, input, history, hasPath } from './fixtures/chat-steer-workspace.mjs';
 
+const root = process.env.PARALLEL_CHAT_PACKAGE;
+const { startServer } = await import(root ? join(root, 'web/server.mjs') : '../web/server.mjs');
 const sample = new PNG({ width: 64, height: 48 });
 sample.data.fill(Buffer.from([40, 135, 174, 255]));
 const image = PNG.sync.write(sample);
@@ -25,7 +26,7 @@ function snapshot(dir) {
     }).sort();
 }
 
-async function setup(t) {
+async function setup(t, scenario = 'gate') {
   let config;
   const capacity = { slots: 2 };
   const requests = [];
@@ -38,12 +39,16 @@ async function setup(t) {
     requests.push({ url, body, context, photo });
     const name = context.project?.name ?? 'Общий';
     const gate = gates.get(context.text);
-    if (gate) await gate.promise;
+    if (gate) {
+      gates.delete(context.text);
+      const status = await gate.promise;
+      if (status) return new Response('private-detail', { status });
+    }
     const output = [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: answer(name) }] }];
     const event = { type: 'response.completed', response: { status: 'completed', output } };
     return new Response('data: ' + JSON.stringify(event) + '\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
   } };
-  const w = await workspace(t, 'gate', async (cfg, options) => {
+  const w = await workspace(t, scenario, async (cfg, options) => {
     config = cfg;
     writeFileSync(join(cfg.accounts[0].codexHome, 'auth.json'), JSON.stringify({ auth_mode: 'chatgpt',
       tokens: { account_id: 'sample', access_token: 'synthetic' } }), { mode: 0o600 });
@@ -81,12 +86,14 @@ async function setup(t) {
     gates.set(text, gate);
     return gate.resolve;
   }
-  function verify(count) {
+  function verify(count, writer = false) {
     if (workers) assert.deepEqual(loadWorkerState(stateDir), workers);
     assert.deepEqual(files(), before);
-    assert.equal(existsSync(join(autopilotDir, 'calls')), false);
+    assert.equal(existsSync(join(autopilotDir, 'calls')), writer);
     assert.equal(w.posts.filter(req => hasPath(req, route)).length, count);
-    assert.ok(!w.posts.some(req => hasPath(req, 'chat') || hasPath(req, 'chat/queue')));
+    assert.equal(w.posts.filter(req => hasPath(req, 'chat')).length, Number(writer));
+    if (writer) assert.equal(w.calls('turn/start').length, 1);
+    assert.ok(!w.posts.some(req => hasPath(req, 'chat/queue')));
     assert.equal(requests.length, count);
     for (const { url, body } of requests) {
       assert.equal(url, 'https://chatgpt.com/backend-api/codex/responses');
@@ -109,11 +116,13 @@ async function draft(page, text, photo = false) {
   await page.locator('#discuss-btn:enabled').waitFor();
 }
 
-async function send(page, scope, measure) {
+async function send(page, scope, measure, { enter = false } = {}) {
   // Use one clock in the page. The panel exposes validated text on done,
   // so measuring the mock's first SSE byte would understate the delay.
-  if (measure) await discuss(page).evaluate(node => {
-    node.addEventListener('click', () => {
+  const mobile = page.viewportSize().width < 600;
+  const control = !mobile && enter ? input(page) : discuss(page);
+  if (measure) await control.evaluate(node => {
+    node.addEventListener(node.id === 'input' ? 'keydown' : 'click', () => {
       performance.mark('ask');
       const messages = document.getElementById('msgs');
       const observer = new MutationObserver(() => {
@@ -126,7 +135,7 @@ async function send(page, scope, measure) {
   });
   const [response] = await Promise.all([
     page.waitForResponse(r => hasPath(r, route)),
-    page.viewportSize().width < 600 ? discuss(page).tap() : discuss(page).press('Enter'),
+    mobile ? control.tap() : control.press('Enter'),
   ]);
   assert.equal(response.status(), 202);
   const { chatId, projectId, mode } = response.request().postDataJSON();
@@ -142,8 +151,8 @@ async function send(page, scope, measure) {
       performance.getEntriesByName('answer')[0].startTime - start];
   }, response.url());
   assert.ok(ack > 0 && visible > 0);
-  console.log('Имитация · %s · HTTP 202 %d мс · первый видимый текст %d мс',
-    measure, Math.round(ack), Math.round(visible));
+  console.log('Имитация · %s · %s · HTTP 202 %d мс · первый видимый текст %d мс',
+    mobile ? 'телефон' : 'ПК', measure, Math.round(ack), Math.round(visible));
 }
 
 test('Свободный проект принимает вопрос через подписку без ключа API', async t => {
@@ -234,6 +243,8 @@ async function inspect(page, name) {
     assert.deepEqual(issues, [], name + ': ' + JSON.stringify(issues));
   };
   await check();
+  await input(page).focus();
+  assert.ok(await input(page).evaluate(node => document.activeElement === node), name);
   if (await discuss(page).isEnabled()) {
     const contrast = await discuss(page).evaluate(button => {
       const luminance = color => color.match(/\d+/g).slice(0, 3).reduce((sum, channel, i) => {
@@ -255,6 +266,7 @@ async function inspect(page, name) {
     visualViewport.dispatchEvent(new Event('resize'));
   });
   await check();
+  assert.ok(await input(page).evaluate(node => document.activeElement === node), name + ' с клавиатурой');
   await page.evaluate(() => {
     delete visualViewport.height;
     visualViewport.dispatchEvent(new Event('resize'));
@@ -307,3 +319,119 @@ test('Ввод и положение текста при смене статус
   }
   w.verify(count);
 });
+
+async function destinations(w) {
+  const { projectId } = w.scope;
+  const created = await w.post('chats', { projectId, title: 'Палитра' });
+  assert.equal(created.status, 201);
+  const same = { projectId, chatId: (await created.json()).chatId };
+  return [[same, 'Гараж'], [w.other, 'Мастерская'], [w.common, 'Общий']];
+}
+
+for (const mobile of [true, false]) {
+  const direction = mobile ? 'ПК → телефон' : 'телефон → ПК';
+  test(direction + ' · вопрос со снимком до завершения поручения', async t => {
+    const w = await setup(t, 'delayed-messages');
+    const first = await w.tab(w.scope, { mobile: !mobile });
+    const run = await w.start(first, w.scope);
+    const saved = readFileSync(w.historyFile(w.scope));
+    Object.assign(w.capacity, { slots: 0, reason: 'cpu' });
+    let count = 0;
+    for (const [scope, name] of await destinations(w)) {
+      const { admission } = await w.get('chat/queue', scope);
+      assert.match(admission.execute, name === 'Гараж' ? /занят/ : /Нет свободных ресурсов/);
+      assert.equal(admission.discussion, null);
+      const page = await w.tab(scope, { mobile });
+      const text = 'Что на фото? ' + name;
+      await draft(page, text, true);
+      await send(page, scope, name, { enter: true });
+      await page.reload();
+      await history(page, answer(name)).waitFor();
+      const { context, photo } = w.requests.at(-1);
+      assert.equal(context.text, text);
+      assert.equal(context.project?.name ?? 'Общий', name);
+      assert.equal(context.history, undefined);
+      assert.equal(photo.type, 'input_image');
+      assert.doesNotMatch(await page.locator('#msgs').innerText(), /Покрась машину|Начал/);
+      const mine = await page.evaluate(async address =>
+        (await fetch('api/history?' + new URLSearchParams(address))).json(), scope);
+      const source = context.project ? context.project.revision + ' · ' + context.project.capturedAt : 'Общий';
+      assert.deepEqual(mine.entries.map(row => row.text),
+        [text, 'Обсуждение без изменений · ' + source + '\n\n' + answer(name)]);
+      const hidden = (await w.get('history', scope)).entries;
+      assert.deepEqual(hidden.map(row => row.text), Array(2).fill('Обсуждение другого пользователя'));
+      assert.ok(hidden.every(row => !row.images));
+      const active = await w.get('history', w.scope);
+      assert.ok(active.busy && active.runId === run.runId);
+      assert.deepEqual(readFileSync(w.historyFile(w.scope)), saved);
+      assert.doesNotMatch(await first.locator('#msgs').innerText(), /Что на фото|Ответ для темы/);
+      w.verify(++count, true);
+      await page.context().close();
+    }
+    w.release('finish');
+    await history(first, 'Готово').waitFor();
+  });
+
+  test(direction + ' · два обсуждения, отказ модели и явный повтор со снимком', async t => {
+    const w = await setup(t);
+    w.occupy();
+    const first = await w.tab(w.scope, { mobile: !mobile });
+    const waiting = 'Сравни колёса';
+    const release = w.hold(waiting);
+    try {
+      await draft(first, waiting);
+      await send(first, w.scope);
+      await history(first, waiting).waitFor();
+      const saved = readFileSync(w.historyFile(w.scope));
+      let count = 1;
+      for (const [scope, name] of await destinations(w)) {
+        const page = await w.tab(scope, { mobile });
+        const text = 'Какой цвет на фото? ' + name;
+        const fail = w.hold(text);
+        await draft(page, text, true);
+        try {
+          await send(page, scope);
+          await history(page, text).waitFor();
+          const spare = scope === w.common ? w.other : w.common;
+          assert.match((await w.get('chat/queue', spare)).admission.discussion, /два обсуждения/);
+        } finally { fail(429); }
+        await history(page, /лимит модели/).waitFor();
+        await button(page, 'Вернуть вопрос в черновик').click();
+        if (mobile) await button(page, 'Темы').tap();
+        await page.locator('#topic-project').selectOption(w.scope.projectId);
+        await page.locator('#topic-list').getByRole('link', { name: /Машина/ }).click();
+        await history(page, waiting).waitFor();
+        assert.equal(await input(page).inputValue(), '');
+        assert.equal(await page.locator('#pending .thumb, #msgs img').count(), 0);
+        await page.goBack();
+        await page.locator('#pending .ready img').waitFor();
+        await page.reload();
+        await page.locator('#pending .ready img').waitFor();
+        assert.equal(await input(page).inputValue(), text);
+        assert.equal(w.requests.length, ++count);
+        await send(page, scope, name, { enter: true });
+        const pair = w.posts.filter(r => hasPath(r, route) && r.postDataJSON().chatId === scope.chatId)
+          .map(r => r.postDataJSON());
+        assert.equal(pair.length, 2);
+        assert.notEqual(pair[0].requestId, pair[1].requestId);
+        assert.equal(pair[0].images.length, 1);
+        assert.deepEqual(pair[0].images, pair[1].images);
+        const uploaded = readFileSync(join(w.historyFile(scope), '..', 'uploads', pair[0].images[0]));
+        for (const { context, photo } of w.requests.slice(-2)) {
+          assert.equal(context.text, text);
+          assert.equal(context.project?.name ?? 'Общий', name);
+          assert.equal(context.history, undefined);
+          assert.equal(photo.image_url, 'data:image/jpeg;base64,' + uploaded.toString('base64'));
+        }
+        assert.equal((await w.get('history', w.scope)).busy, true);
+        assert.deepEqual(readFileSync(w.historyFile(w.scope)), saved);
+        assert.doesNotMatch(await page.locator('#msgs').innerText(), /Сравни колёса|private-detail/);
+        w.verify(++count);
+        await page.context().close();
+      }
+    } finally { release(); }
+    await history(first, answer('Гараж')).waitFor();
+    assert.equal(await first.locator('#msgs img').count(), 0);
+    w.verify(7);
+  });
+}
