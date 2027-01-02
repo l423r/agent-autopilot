@@ -1342,3 +1342,28 @@ operator imported pult 139 0b21d57d5b35e943ea0c5f1473385009b6c38c3a2d5aeef59fccc
 Приём текущего запроса и установка не подтверждены. Состояние хоста, допуск, резерв и готовность отката из задания недоступны. Рабочие команды оператора, переключение и откат из задания не выполнялись. Повторно запрос не передавать. Дежурному проверить только статус этого назначения по [инструкции](../operations/2026-12-29-pult-retry-owner.md#приём-и-сверка). Открыты сверка квитанции, обеих служб, PID, хешей, входа, истории и очереди. Изменён только журнал.
 
 - 2027-01-01 23:07:42 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: дежурному хоста сверить статус текущего запроса и предоставить результат без повторной передачи. За 10 минут квитанция не получена.
+
+## Task 4 · сверка передачи 2 января 2027 года
+
+Исходный HEAD `ad68533effa5094ec44e3fb63eb8aebc80a33934`, изолированное дерево и индекс чистые, Node 22.23.3. Ранняя проверка связана с изменением прав и переключением веб-службы. Сверены предыдущие попытки, [условия приёма](../operations/2026-12-29-pult-retry-owner.md#приём-и-сверка), [сверка Cycle Time](../operations/2026-12-29-worktree-release.md#сверка-cycle-time), [замечание Worktree](2026-12-29-worktree-release.progress.md#блокирующее-замечание--гостевой-повтор) и [передача после проверки обоих запросов Обзора](../tcp-overview-result.md).
+
+Локальная сверка сохранённых доказательств на `ba8151ab0581eb9c94b5012152b3e789869eb8bf` по [описи и окружению](../evidence/2027-01-02-tcp-overview/inventory.log). Подтверждены хеши [ревью](../evidence/2027-01-02-tcp-overview/review.log), [двух репетиций](../evidence/2027-01-02-tcp-overview/rehearsal.log) и [полного TAP](../evidence/2027-01-02-tcp-overview/full.tap). Сборка и тесты заново не запускались. Время UTC.
+
+```text
+git diff --exit-code ba8151a HEAD -- . ':(exclude)docs'   exit=0
+git diff 54cbae3 HEAD -- scripts test | sha256sum   af791ea051ce65a55a471c1305041008cb13d9beb85b9147975be9ecb3101c7a
+git merge-base --is-ancestor 447d2d7fb3894304baa29823d3610d8c48c4ec93 HEAD   exit=0
+git ls-tree HEAD autopilot.mjs   100755 blob edc8dc639d7f90e65ee47de4c0a36e5ac58e7972
+review, decoded rehearsal, full TAP, runtime, module, inventory 14 pins OK   exit=0
+TZ=UTC npm test (TCP Overview Task 3) exit=0 TAP 1..2882 tests 2907 pass 2907 fail 0 cancelled 0 skipped 0 todo 0
+conditional 11 new 3 web probe 5 owner 2 cold 1 sorted names SHA-256 f8770c8c2c964cf7d58cee44c01a0f71d33d0d50e4775672ad6d130e95d4d72f
+operator with ws: Pult 139, Worktree 138, both hashes matched   exit=0
+operator-ready, worktree-baseline, combined-base present before request
+09:06:38 release-request created once on clean HEAD, mode 0600, binding verified   exit=0
+09:16:38 +600s release-result.json absent
+09:16:45 original clean HEAD, release-request binding verified, release-result.json absent
+```
+
+Приём запроса и установка не подтверждены. Из задания не выполнялись команды live, переключение и откат. Доказательств смены версии нет. Не повторять передачу. Дежурному доступна [сверка статуса этого назначения](../operations/2026-12-29-pult-retry-owner.md#приём-и-сверка). Открыты допуск на хосте, резерв, готовность возврата, квитанция, проверка служб, PID, хешей, входа, истории и очереди. Изменён только журнал.
+
+- 2027-01-02 09:17:14 UTC Task 4: НЕ СДЕЛАНО — НУЖЕН ЧЕЛОВЕК: дежурному хоста проверить только статус запроса от 2 января 09:06 UTC и предоставить результат без повторной передачи. Квитанция за 10 минут не поступила.
