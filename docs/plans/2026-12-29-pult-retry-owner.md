@@ -28,5 +28,5 @@
 
 ### Task 5: Финальный отчёт и передача на повторное ревью Worktree · model: standard
 <!-- report: v1 -->
-- [ ] Сохранить docs/pult-retry-owner-result.md с SHA обоих составов, доказательствами, ограничениями и условиями повторного ревью Worktree. Не считать выпуск диспетчера выполненным.
-- [ ] Записать в журнал JSON-блок report-result с version: 1, planId, at UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at UTC, ссылки evidence), клиентскими client.results и client.nextSteps. Требовать подтверждения выкладки, ошибки и отката каждой версии и среды. Без свидетельств unconfirmed или пустой массив.
+- [x] Сохранить docs/pult-retry-owner-result.md с SHA обоих составов, доказательствами, ограничениями и условиями повторного ревью Worktree. Не считать выпуск диспетчера выполненным.
+- [x] Записать в журнал JSON-блок report-result с version: 1, planId, at UTC, results (устойчивый key и text), checks (text и status), findings, nextSteps, links (text и href), deployments (environment, version, status, at UTC, ссылки evidence), клиентскими client.results и client.nextSteps. Требовать подтверждения выкладки, ошибки и отката каждой версии и среды. Без свидетельств unconfirmed или пустой массив.
