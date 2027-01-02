@@ -193,13 +193,13 @@ export function openChatStore({ cfg, dir, currentConfig = () => cfg, currentAcco
   }
 
   return {
-    search: (projectId, query, canListRun) => inProject(projectId, (project, topics) => {
+    search: (projectId, query, canListRun, viewer) => inProject(projectId, (project, topics) => {
       const matches = [];
       for (const topic of visible(topics, project, canListRun)) {
         const path = join(root, topic.chatId);
         checkChatFiles(path);
         const match = topic.title.toLowerCase().includes(query) ? {}
-          : chatHistory(join(path, 'history.jsonl')).search(query);
+          : chatHistory(join(path, 'history.jsonl')).search(query, viewer);
         if (match) matches.push({ ...topic, ...match });
         if (matches.length >= 50) break;
       }
@@ -483,17 +483,17 @@ function fileChat({
       ...(memory.info && { memory: memory.info }), ...(memory.info?.used.length && { memoryKey: memory.key }) };
   }
 
-  function discuss(text, emit, { id, requestId, answer, evidence, images = [], window, memoryAuthor, disabled }) {
+  function discuss(text, emit, { id, discussionViewer, requestId, answer, evidence, images = [], window, memoryAuthor, disabled }) {
     if (running) throw new Error('busy');
     let done;
     guard(() => {
       requireIdle(dir);
       runId = id;
       const launch = memoryNotice => {
-        append('user', text, { mode: 'discussion', memoryAuthor, ...memoryFields(window?.memory, disabled, memoryNotice), discussionThrough: window?.through,
+        append('user', text, { mode: 'discussion', discussionViewer, memoryAuthor, ...memoryFields(window?.memory, disabled, memoryNotice), discussionThrough: window?.through,
           requestId, ...(images.length && { images }) });
         running = true;
-        return respond(emit, answer, evidence, images);
+        return respond(emit, answer, evidence, images, discussionViewer);
       };
       const analysis = !evidence && window && analyze(window.departing, memoryAuthor, 'discussion', window.following);
       if (analysis) {
@@ -510,7 +510,7 @@ function fileChat({
     return done;
   }
 
-  function respond(emit, answer, evidence, images) {
+  function respond(emit, answer, evidence, images, discussionViewer) {
     discussion = new AbortController();
     const { signal } = discussion;
     let reason = 'Не удалось получить ответ без изменений.';
@@ -523,7 +523,7 @@ function fileChat({
         : !reply ? reason + ' Вопрос сохранён в истории. Верните его в черновик и повторите позже.' : null;
       const error = failure && images.length ? failure + ' Получение изображения моделью не подтверждено.' : failure;
       const source = evidence ? { source: 'journal', evidence } : {};
-      guard(() => append(error ? 'error' : 'assistant', error ?? reply, { mode: 'discussion', ...source }));
+      guard(() => append(error ? 'error' : 'assistant', error ?? reply, { mode: 'discussion', discussionViewer, ...source }));
       emit({ type: error ? 'error' : 'done', text: error ?? reply, ...source });
     }).finally(() => {
       discussion = null;

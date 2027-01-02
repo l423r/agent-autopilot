@@ -1,0 +1,38 @@
+2027-01-02T09:57:53+00:00
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/2b02ff62-80d3-40aa-8da4-c920b64ab64c-Task_1/node-test-progress.mjs --test-reporter-destination=/tmp/release-red.spec --test-name-pattern=parallel chats package preserves test/parallel-chats-release.test.mjs
+cc9e3f63e12413498017f19831563fdc22e5c64f
+2437831354ec90559005a95ec920c5672922b7c09d9fe0278b09a277b892d20c  -
+7d66a7739430389c4d510d95d161fbb33355433d0c3213acd7c95f34a6a73d6f  test/parallel-chat-input.test.mjs
+af85b9c578ab26ac0f81892e4cf73497e6801825e8d6c58cac322304f8c9c8e5  test/parallel-chats-release.test.mjs
+TAP version 13
+# Subtest: parallel chats package preserves owner retry, queue, dependencies and dispatcher
+not ok 1 - parallel chats package preserves owner retry, queue, dependencies and dispatcher
+  ---
+  duration_ms: 5.1053
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/parallel-chats-release.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: 'missing dedicated web release operator'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/parallel-chats-release.test.mjs:16:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 343.517719
+2027-01-02T09:57:54+00:00
+exit=1

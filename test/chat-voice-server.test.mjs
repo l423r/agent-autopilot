@@ -151,7 +151,7 @@ async function fixture(t) {
 test('Caddy /pult/ voice matrix, scoped cancellation, limits and no persistence', async t => {
   const f = await fixture(t);
   const { a, b, c } = f;
-  const { origin, authorization } = await caddy(t, f);
+  const { origin, authorization, guestAuthorization } = await caddy(t, { ...f, otherUser: true });
   const voice = recording('webm');
   function request(path, scope, headers = { authorization }, body = voice, mime = 'audio/webm;codecs=opus') {
     return fetch(origin + '/pult/api/voice' + path + '?' + new URLSearchParams(scope), {
@@ -190,6 +190,8 @@ test('Caddy /pult/ voice matrix, scoped cancellation, limits and no persistence'
     assert.equal((await request('/cancel', scope)).status, 404);
     assert.equal((await request('/status', scope)).status, 404);
   }
+  for (const action of ['/status', '/cancel'])
+    assert.equal((await request(action, a, { authorization: guestAuthorization })).status, 404);
   assert.equal((await request('/cancel', a)).status, 200);
   assert.equal((await active).status, 409);
   await f.stopped();

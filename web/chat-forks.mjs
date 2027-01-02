@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { digest } from '../lib/memory-store.mjs';
+import { digest, readLocalFile } from '../lib/memory-store.mjs';
 import { writeAtomic, writeJsonAtomic } from '../lib/state-files.mjs';
 import { continuationSummary, excludeForgotten, unsafeSummary } from './chat-compaction.mjs';
 import { chatHistory, chatVersion, historyLine } from './chat-history.mjs';
@@ -38,6 +38,8 @@ function copyPrefix(entries, path, target, child) {
     const file = uploadPath(join(path, 'uploads'), id);
     if (!file) fail(404, 'Вложение недоступно');
     writeAtomic(join(target, 'uploads'), id, readFileSync(file));
+    const viewer = readLocalFile(join(path, 'viewer-' + id), 64);
+    if (viewer) writeAtomic(target, 'viewer-' + id, viewer);
     copied.add(id);
   };
   const { projectId, chatId } = child;
@@ -58,7 +60,7 @@ function copyPrefix(entries, path, target, child) {
     return { id, role, text, at, images, memory, memoryKey, runId: runs.get(runId),
       ...(entry.privateReply && { privateReply: true }),
       ...(entry.memoryCommand && { memoryCommand: true }),
-      ...(entry.mode === 'discussion' && { mode: entry.mode }),
+      ...(entry.mode === 'discussion' && { mode: entry.mode, discussionViewer: entry.discussionViewer }),
       ...(entry.kind === 'steer' && { kind: 'steer', sequence: entry.sequence, status: entry.status, reason: entry.reason }),
       ...(role === 'summary' && { source: entry.source }),
       ...(entry.proposalSource && { proposalSource: { kind: 'message', projectId, chatId, messageId: id } }) };
@@ -89,6 +91,7 @@ export function forkChat({ root, path, topic, topics, newTopic, now, hidden }, k
     return result(previous);
   }
   const entries = chatHistory(join(path, 'history.jsonl')).history(Infinity);
+  if (entries.some(row => row.discussionViewer && row.discussionViewer !== request.viewer)) fail(403);
   const last = entries.at(-1);
   if (version !== chatVersion(topic, last ?? null)) fail(409, 'Переписка изменилась');
   if (!last) fail(404, 'Нет сохранённых сообщений');

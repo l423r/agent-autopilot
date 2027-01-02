@@ -1,0 +1,40 @@
+2027-01-02T09:51:56+00:00
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/2b02ff62-80d3-40aa-8da4-c920b64ab64c-Task_1/node-test-progress.mjs --test-reporter-destination=/tmp/red-private.spec --test-name-pattern=второму пользователю test/chat-always.test.mjs
+cc9e3f63e12413498017f19831563fdc22e5c64f
+af4a5d421dbee02b87d329b327810007e8b558ce72b227594b399a00be5003ba  -
+1b1f9f1e193b0bab143cf5f215f70baaa1df927d63427b077573dac93c0352f1  test/parallel-chat-input.test.mjs
+TAP version 13
+# Subtest: второму пользователю недоступны история вопроса, поиск, снимок и копирование ветки
+not ok 1 - второму пользователю недоступны история вопроса, поиск, снимок и копирование ветки
+  ---
+  duration_ms: 4169.020967
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/chat-always.test.mjs:319:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /Личный вопрос|Вижу снимок|discussionViewer/. Input:
+    
+    '{"projectId":"279dc65e-aadf-4f02-b15a-0ea6f695e619","chatId":"9d4235d5-18f7-49a9-93c7-b3af8ee38cbd","busy":false,"canSteer":false,"version":"ff7f0aa0-0f21-4a18-abb6-d5e52b33cefe","entries":[{"id":"e4ea8ef6-0eec-4452-9fda-9c8a69883142","runId":"378d6b98-dc42-4123-b8c2-72779eb17067","role":"user","text":"Личный вопрос","mode":"discussion","requestId":"original","images":["f635957b-a96d-4039-9546-c9a1877ebe78.png"],"at":"2027-01-02T09:52:01.080Z"},{"id":"ff7f0aa0-0f21-4a18-abb6-d5e52b33cefe","runId":"378d6b98-dc42-4123-b8c2-72779eb17067","role":"assistant","text":"Обсуждение без изменений · 84971815e28f1a82e0eaa8761b7c99b60a7aa782 · 2027-01-02T09:52:01.056Z\\n\\nВижу снимок","mode":"discussion","at":"2027-01-02T09:52:01.102Z"}],"questions":[],"nextBefore":null,"meter":{"model":"configured-model","source":"unknown","windowTokens":null,"reserveTokens":null,"usedTokens":null,"availableTokens":null,"percent":null,"thresholdPercent":80,"lastCompactionAt":null}}'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '{"projectId":"279dc65e-aadf-4f02-b15a-0ea6f695e619","chatId":"9d4235d5-18f7-49a9-93c7-b3af8ee38cbd","busy":false,"canSteer":false,"version":"ff7f0aa0-0f21-4a18-abb6-d5e52b33cefe","entries":[{"id":"e4ea8ef6-0eec-4452-9fda-9c8a69883142","runId":"378d6b98-dc42-4123-b8c2-72779eb17067","role":"user","text":"Личный вопрос","mode":"discussion","requestId":"original","images":["f635957b-a96d-4039-9546-c9a1877ebe78.png"],"at":"2027-01-02T09:52:01.080Z"},{"id":"ff7f0aa0-0f21-4a18-abb6-d5e52b33cefe","runId":"378d6b98-dc42-4123-b8c2-72779eb17067","role":"assistant","text":"Обсуждение без изменений · 84971815e28f1a82e0eaa8761b7c99b60a7aa782 · 2027-01-02T09:52:01.056Z\\n\\nВижу снимок","mode":"discussion","at":"2027-01-02T09:52:01.102Z"}],"questions":[],"nextBefore":null,"meter":{"model":"configured-model","source":"unknown","windowTokens":null,"reserveTokens":null,"usedTokens":null,"availableTokens":null,"percent":null,"thresholdPercent":80,"lastCompactionAt":null}}'
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/chat-always.test.mjs:337:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4747.230157
+2027-01-02T09:52:01+00:00
+exit=1

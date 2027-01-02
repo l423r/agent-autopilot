@@ -42,7 +42,8 @@ export function voiceRoutes({ dir, fields, store, checkVersion, ready, readJson,
     const requestId = field('requestId'), tabId = field('tabId');
     if (!validId(requestId) || !validId(tabId)) throw error(404);
     const job = jobs.get(requestId);
-    if (job && (job.projectId !== projectId || job.chatId !== chatId || job.tabId !== tabId)) throw error(404);
+    if (job && (job.projectId !== projectId || job.chatId !== chatId || job.tabId !== tabId
+      || job.viewer !== req.chatViewer())) throw error(404);
     const chat = store.open(projectId, chatId);
     checkVersion(chat, field('version'));
     return { projectId, chatId, tabId, requestId };
@@ -67,7 +68,7 @@ export function voiceRoutes({ dir, fields, store, checkVersion, ready, readJson,
     const controller = new AbortController();
     const { signal } = controller;
     const cancel = () => controller.abort();
-    const job = { ...scope, stage: 'uploading', cancel };
+    const job = { ...scope, viewer: req.chatViewer(), stage: 'uploading', cancel };
     jobs.set(scope.requestId, job);
     res.once('close', cancel);
     try {

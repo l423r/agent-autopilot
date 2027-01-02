@@ -1,0 +1,297 @@
+2027-01-02T10:12:50+00:00
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/2b02ff62-80d3-40aa-8da4-c920b64ab64c-Task_1/node-test-progress.mjs --test-reporter-destination=/tmp/v3-related.spec test/memory-extraction.test.mjs test/memory-actions.test.mjs test/run-chat.test.mjs test/chat-branch.test.mjs test/chat-continue.test.mjs test/chat-voice-server.test.mjs
+cc9e3f63e12413498017f19831563fdc22e5c64f
+173ce199bc88b87d9c2d902aa8dd0fef74686ced76e2023b01f24c4dd9ac6a0a  -
+1dbb08a1d7e141eb8e932ed193979e66ece85cde08a38cf5a50379fcaca79ddb  scripts/parallel-chats-release.mjs
+4afa65d743b92ff68036d7dfddb8e77a3d310d034bf3b6c748941b84820e017a  scripts/parallel-chats.patch
+45af790ca471f5e118ebab97a1f67a2655ba10b17baca0bec2f5b2e38beb6de9  test/parallel-chat-input.test.mjs
+a2b8670ec13ec898b2e19e76ebc383ac697cd8c1521057e5635a36ac1c7c09fb  test/parallel-chats-release.test.mjs
+TAP version 13
+# Subtest: branch at first, middle and last user and assistant messages copies exactly the inclusive prefix
+ok 1 - branch at first, middle and last user and assistant messages copies exactly the inclusive prefix
+  ---
+  duration_ms: 1617.8719
+  type: 'test'
+  ...
+# Subtest: branch before a compaction boundary excludes later messages, state and duplicate commands
+ok 2 - branch before a compaction boundary excludes later messages, state and duplicate commands
+  ---
+  duration_ms: 1169.331577
+  type: 'test'
+  ...
+# Subtest: branch owns only prefix uploads and Markdown images even after clear and permanent purge
+ok 3 - branch owns only prefix uploads and Markdown images even after clear and permanent purge
+  ---
+  duration_ms: 965.193993
+  type: 'test'
+  ...
+# Subtest: unsafe or missing uploads fail without publishing a partial branch
+ok 4 - unsafe or missing uploads fail without publishing a partial branch
+  ---
+  duration_ms: 358.830894
+  type: 'test'
+  ...
+# Subtest: a branch of Общий never becomes the destination for unscoped legacy requests
+ok 5 - a branch of Общий never becomes the destination for unscoped legacy requests
+  ---
+  duration_ms: 614.257635
+  type: 'test'
+  ...
+# Subtest: local editable preview has five sections, cancels without writes and excludes private material
+ok 6 - local editable preview has five sections, cancels without writes and excludes private material
+  ---
+  duration_ms: 598.669033
+  type: 'test'
+  ...
+# Subtest: only approved text and reference survive restart, parent expiry and the first fresh provider session
+ok 7 - only approved text and reference survive restart, parent expiry and the first fresh provider session
+  ---
+  duration_ms: 1326.632264
+  type: 'test'
+  ...
+# Subtest: assistant echoes of revoked memory stay out of previews and branched replay
+ok 8 - assistant echoes of revoked memory stay out of previews and branched replay
+  ---
+  duration_ms: 869.950461
+  type: 'test'
+  ...
+# Subtest: source changes after preview invalidate confirmation and branch, including restore
+ok 9 - source changes after preview invalidate confirmation and branch, including restore
+  ---
+  duration_ms: 318.883411
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ enforces owner, origin, project, version, PID and safe paths on all three POSTs
+ok 10 - Caddy /pult/ enforces owner, origin, project, version, PID and safe paths on all three POSTs
+  ---
+  duration_ms: 5418.87073
+  type: 'test'
+  ...
+# Subtest: confirmation binds the preview to its source even with identical legacy versions in two projects
+ok 11 - confirmation binds the preview to its source even with identical legacy versions in two projects
+  ---
+  duration_ms: 417.030777
+  type: 'test'
+  ...
+# Subtest: approved free-form summary and reference still reach a fresh session after local compaction
+ok 12 - approved free-form summary and reference still reach a fresh session after local compaction
+  ---
+  duration_ms: 660.420146
+  type: 'test'
+  ...
+# Subtest: local decoder accepts microphone containers, feeds WAV over stdin, never writes audio
+ok 13 - local decoder accepts microphone containers, feeds WAV over stdin, never writes audio
+  ---
+  duration_ms: 1580.463204
+  type: 'test'
+  ...
+# Subtest: local decoder rejects playlists, mismatches, corrupt streams and excess bytes or decoded samples
+ok 14 - local decoder rejects playlists, mismatches, corrupt streams and excess bytes or decoded samples
+  ---
+  duration_ms: 5490.402608
+  type: 'test'
+  ...
+# Subtest: local decoder handles unavailable model, failure, timeout and cancellation without exposing output
+ok 15 - local decoder handles unavailable model, failure, timeout and cancellation without exposing output
+  ---
+  duration_ms: 922.317249
+  type: 'test'
+  ...
+# Subtest: local decoder ignores linked files and cuts off runaway output
+ok 16 - local decoder ignores linked files and cuts off runaway output
+  ---
+  duration_ms: 578.510119
+  type: 'test'
+  ...
+# Subtest: Caddy /pult/ voice matrix, scoped cancellation, limits and no persistence
+ok 17 - Caddy /pult/ voice matrix, scoped cancellation, limits and no persistence
+  ---
+  duration_ms: 8241.415323
+  type: 'test'
+  ...
+# Subtest: voice returns both versions in the same scope without executing or saving dictation
+ok 18 - voice returns both versions in the same scope without executing or saving dictation
+  ---
+  duration_ms: 719.897315
+  type: 'test'
+  ...
+# Subtest: one worker, bounded queue, cancellation while waiting and recovery when capacity returns
+ok 19 - one worker, bounded queue, cancellation while waiting and recovery when capacity returns
+  ---
+  duration_ms: 1343.417655
+  type: 'test'
+  ...
+# Subtest: disconnect, restart and removal kill the worker and discard pending audio
+ok 20 - disconnect, restart and removal kill the worker and discard pending audio
+  ---
+  duration_ms: 1170.02624
+  type: 'test'
+  ...
+# Subtest: failure, unavailable model and chunked overload leave no audio, transcripts or stuck queue
+ok 21 - failure, unavailable model and chunked overload leave no audio, transcripts or stuck queue
+  ---
+  duration_ms: 1238.66991
+  type: 'test'
+  ...
+# Subtest: cancel an incomplete upload and reject ambiguous or missing scope
+ok 22 - cancel an incomplete upload and reject ambiguous or missing scope
+  ---
+  duration_ms: 778.531085
+  type: 'test'
+  ...
+# Subtest: SIGKILL of the server does not leave an orphan or recover a recording on restart
+ok 23 - SIGKILL of the server does not leave an orphan or recover a recording on restart
+  ---
+  duration_ms: 1199.037131
+  type: 'test'
+  ...
+# Subtest: note changes check version, protect pins and merge exact duplicates with their sources
+ok 24 - note changes check version, protect pins and merge exact duplicates with their sources
+  ---
+  duration_ms: 392.066938
+  type: 'test'
+  ...
+# Subtest: forgotten wording stays out of analysis, old receipts, summaries, forks and replay
+ok 25 - forgotten wording stays out of analysis, old receipts, summaries, forks and replay
+  ---
+  duration_ms: 741.101004
+  type: 'test'
+  ...
+# Subtest: opt out before analysis, including previous exchange and a toggle during provider I/O
+ok 26 - opt out before analysis, including previous exchange and a toggle during provider I/O
+  ---
+  duration_ms: 148.196051
+  type: 'test'
+  ...
+# Subtest: owner commands work locally in both modes, resolve ambiguity and never accept a proposal
+ok 27 - owner commands work locally in both modes, resolve ambiguity and never accept a proposal
+  ---
+  duration_ms: 7034.551949
+  type: 'test'
+  ...
+# Subtest: discussion uses fresh owner facts, omits guest context and forgets old exchanges
+ok 28 - discussion uses fresh owner facts, omits guest context and forgets old exchanges
+  ---
+  duration_ms: 4611.705442
+  type: 'test'
+  ...
+# Subtest: disabled at admission stays excluded after re-enabling, including a standalone opt-out at the boundary
+ok 29 - disabled at admission stays excluded after re-enabling, including a standalone opt-out at the boundary
+  ---
+  duration_ms: 267.508208
+  type: 'test'
+  ...
+# Subtest: private model questions stay private across pages, SSE reconnect and answer submission
+ok 30 - private model questions stay private across pages, SSE reconnect and answer submission
+  ---
+  duration_ms: 4080.092451
+  type: 'test'
+  ...
+# Subtest: deleted manual decisions and their earlier versions stay out of automatic extraction
+ok 31 - deleted manual decisions and their earlier versions stay out of automatic extraction
+  ---
+  duration_ms: 141.903894
+  type: 'test'
+  ...
+# Subtest: accepted prefix only, before summary and outside locks, advances across restart
+ok 32 - accepted prefix only, before summary and outside locks, advances across restart
+  ---
+  duration_ms: 879.2226
+  type: 'test'
+  ...
+# Subtest: argument limit retries the boundary without analyzing retained turns or a rejected draft
+ok 33 - argument limit retries the boundary without analyzing retained turns or a rejected draft
+  ---
+  duration_ms: 526.227667
+  type: 'test'
+  ...
+# Subtest: only new complete exchanges in a branch and continuation can be extracted
+ok 34 - only new complete exchanges in a branch and continuation can be extracted
+  ---
+  duration_ms: 1477.949677
+  type: 'test'
+  ...
+# Subtest: restart after a failed summary publication never re-extracts a saved source
+ok 35 - restart after a failed summary publication never re-extracts a saved source
+  ---
+  duration_ms: 382.575403
+  type: 'test'
+  ...
+# Subtest: discussion trims complete turns in batches, authenticates the author and works with zero slots
+ok 36 - discussion trims complete turns in batches, authenticates the author and works with zero slots
+  ---
+  duration_ms: 4263.78937
+  type: 'test'
+  ...
+# Subtest: discussion character boundary excludes the whole old exchange and keeps executor messages private
+ok 37 - discussion character boundary excludes the whole old exchange and keeps executor messages private
+  ---
+  duration_ms: 3887.866123
+  type: 'test'
+  ...
+# Subtest: structured selection has no tools, metadata or responses from other modes
+ok 38 - structured selection has no tools, metadata or responses from other modes
+  ---
+  duration_ms: 283.706937
+  type: 'test'
+  ...
+# Subtest: zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+ok 39 - zero, malformed, unsolicited commands, oversized, unavailable and rejected responses never block summary
+  ---
+  duration_ms: 3074.950823
+  type: 'test'
+  ...
+# Subtest: deadline aborts a stuck provider even if the transport ignores cancellation
+ok 40 - deadline aborts a stuck provider even if the transport ignores cancellation
+  ---
+  duration_ms: 485.005297
+  type: 'test'
+  ...
+# Subtest: recheck source and owner after model I/O and continue with no automatic note
+ok 41 - recheck source and owner after model I/O and continue with no automatic note
+  ---
+  duration_ms: 872.240381
+  type: 'test'
+  ...
+# Subtest: facts, corrections, tested solutions and preferences use exact owner wording and server scope
+ok 42 - facts, corrections, tested solutions and preferences use exact owner wording and server scope
+  ---
+  duration_ms: 346.364337
+  type: 'test'
+  ...
+# Subtest: reject secrets, third parties, status, commands, injections and guesses before transmission
+ok 43 - reject secrets, third parties, status, commands, injections and guesses before transmission
+  ---
+  duration_ms: 279.137909
+  type: 'test'
+  ...
+# Subtest: general chat accepts only unambiguous owner-wide preferences, no inferred project
+ok 44 - general chat accepts only unambiguous owner-wide preferences, no inferred project
+  ---
+  duration_ms: 232.942513
+  type: 'test'
+  ...
+# Subtest: conflicting evidence is a proposal, both source links visible only to the owner
+ok 45 - conflicting evidence is a proposal, both source links visible only to the owner
+  ---
+  duration_ms: 6351.689473
+  type: 'test'
+  ...
+# Subtest: discussion publishes its cursor only after the selection is durable, then sends once
+ok 46 - discussion publishes its cursor only after the selection is durable, then sends once
+  ---
+  duration_ms: 231.975509
+  type: 'test'
+  ...
+# Subtest: memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+ok 47 - memory failures and a retry between selection and commit leave no duplicate model calls or proposals
+  ---
+  duration_ms: 441.787994
+  type: 'test'
+  ...
+# Subtest: explicit decisions, unsafe commands and temporary observations cannot become facts
+ok 48 - explicit decisions, unsafe commands and temporary observations cannot become facts
+  ---
+  duration_ms: 322.696401
+  type: 'test'
+  ...

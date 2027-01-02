@@ -1,0 +1,45 @@
+2027-01-02T10:02:07+00:00
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/2b02ff62-80d3-40aa-8da4-c920b64ab64c-Task_1/node-test-progress.mjs --test-reporter-destination=/tmp/notice-red.spec --test-name-pattern=poe2 Enter during a long reply with one slot: cpu test/parallel-chat-input.test.mjs
+cc9e3f63e12413498017f19831563fdc22e5c64f
+2437831354ec90559005a95ec920c5672922b7c09d9fe0278b09a277b892d20c  -
+e095e08ba62c3781a7285b19933d9d971387db7cfacd9ddf4f009c44f13b7e76  scripts/parallel-chats-release.mjs
+2431f32ae04187e024ad08bd88971b00d8fd721fcd347b83bc32b9a6ed452663  scripts/parallel-chats.patch
+45af790ca471f5e118ebab97a1f67a2655ba10b17baca0bec2f5b2e38beb6de9  test/parallel-chat-input.test.mjs
+a722fc88441a8d76773d6ef9ebc5aaf7527abe825792763a919b6af5aa2043a4  test/parallel-chats-release.test.mjs
+TAP version 13
+# cpu slots 1 Нет свободных ресурсов для ответа null
+# Subtest: poe2 Enter during a long reply with one slot: cpu
+not ok 1 - poe2 Enter during a long reply with one slot: cpu
+  ---
+  duration_ms: 7870.837398
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/parallel-chat-input.test.mjs:12:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Нет свободных ресурсов для поручения\./. Input:
+    
+    'Нет свободных ресурсов для ответа\nEnter — обсудить без изменений.'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Нет свободных ресурсов для ответа
+    Enter — обсудить без изменений.
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/parallel-chat-input.test.mjs:67:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9242.307447
+2027-01-02T10:02:16+00:00
+exit=1

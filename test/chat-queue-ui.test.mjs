@@ -184,7 +184,7 @@ test('сверка повторяет исходный запрос после �
   assert.equal(created.status, 201);
   const other = await created.json();
 
-  await available(a, 'Нет свободных ресурсов для ответа').waitFor();
+  await available(a, 'Нет свободных ресурсов для поручения.').waitFor();
   await input(a).fill('Первый текст до обрыва');
   let cut = true;
   await a.route('**/api/chat/queue', route => {

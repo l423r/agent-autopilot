@@ -205,8 +205,9 @@ export function chatHistory(file) {
     return { nextBefore: more ? entries.at(-1).id : null, entries: entries.reverse(), questions: items };
   }
 
-  function search(query) {
-    for (const { id, text, memoryCommand, privateReply } of newest()) {
+  function search(query, viewer) {
+    for (const { id, text, memoryCommand, privateReply, discussionViewer } of newest()) {
+      if (discussionViewer && discussionViewer !== viewer) continue;
       if (memoryCommand || privateReply) continue;
       const match = text.toLowerCase().indexOf(query);
       if (match >= 0) return { messageId: id, snippet: text.slice(Math.max(0, match - 45), match + query.length + 75) };

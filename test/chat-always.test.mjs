@@ -284,3 +284,63 @@ test('после вопроса только со снимком модель в
   ]);
   assert.ok(!input.includes(id) && !input.includes(image.toString('base64')));
 });
+
+test('участник не продолжает чужой контекст и не повторяет или останавливает чужой вопрос', async t => {
+  const wait = Promise.withResolvers();
+  t.after(() => wait.resolve());
+  const f = await stand(t, { respond: async () => { await wait.promise; return Response.json(reply); } });
+  const scope = await f.create();
+  const { origin, authorization, guestAuthorization } = await caddy(t, { ...f, otherUser: true });
+  const post = async (auth, path, body) => {
+    const res = await fetch(origin + '/pult/api/' + path, { method: 'POST',
+      headers: { authorization: auth, origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ ...scope, ...body }) });
+    return { status: res.status, data: await res.json() };
+  };
+  const secret = { ...question, text: 'Текст первого пользователя' };
+  const { status, data: { runId } } = await post(authorization, route, secret);
+  assert.equal(status, 202);
+  try {
+    for (const [path, body] of [[route, secret], ['stop', { runId }]]) {
+      const result = await post(guestAuthorization, path, body);
+      assert.equal(result.status, 403);
+      assert.doesNotMatch(JSON.stringify(result), /первого пользователя|runId/);
+    }
+    assert.equal((await f.api('history' + query(scope))).busy, true);
+  } finally { wait.resolve(); }
+  await f.idle(scope);
+  assert.equal((await post(guestAuthorization, route, { ...question, requestId: 'second' })).status, 202);
+  await f.idle(scope);
+  assert.equal(f.requests.length, 2);
+  assert.doesNotMatch(JSON.stringify(f.requests[1].body), /первого пользователя|Вижу снимок/);
+  assert.doesNotMatch(JSON.stringify(await f.idle(scope)), /discussionViewer/);
+});
+
+test('второму пользователю недоступны история вопроса, поиск, снимок и копирование ветки', async t => {
+  const f = await stand(t);
+  const scope = await f.create();
+  const { origin, authorization, guestAuthorization } = await caddy(t, { ...f, otherUser: true });
+  const url = origin + '/pult/api/';
+  const get = async (path, auth = guestAuthorization) => (await fetch(url + path, { headers: { authorization: auth } })).json();
+  const post = (path, auth, body) => fetch(url + path, { method: 'POST',
+    headers: { authorization: auth, origin, 'content-type': Buffer.isBuffer(body) ? 'image/png' : 'application/json' },
+    body: Buffer.isBuffer(body) ? body : JSON.stringify({ ...scope, ...body }) });
+  const { id } = await (await post('upload' + query(scope), authorization, image)).json();
+  assert.ok(id);
+  const body = { ...question, text: 'Личный вопрос', images: [id] };
+  assert.equal((await post(route, authorization, body)).status, 202);
+  await f.idle(scope);
+  const h = await get('history' + query(scope), authorization);
+  assert.match(JSON.stringify(h), /Личный вопрос/);
+  const other = await get('history' + query(scope));
+  for (const result of [other, await get('chats/search' + query({ projectId: scope.projectId, q: 'Личный' }))]) {
+    assert.doesNotMatch(JSON.stringify(result), /Личный вопрос|Вижу снимок|discussionViewer/);
+    assert.ok(!JSON.stringify(result).includes(id));
+  }
+  assert.equal((await post('chats/branch', guestAuthorization, {
+    version: h.version, messageId: h.entries.at(-1).id, requestId: 'copy' })).status, 403);
+  assert.equal((await post(route, guestAuthorization, { ...body, requestId: 'other' })).status, 404);
+  assert.equal((await fetch(origin + '/pult/uploads/' + id + query(scope),
+    { headers: { authorization: guestAuthorization } })).status, 404);
+  assert.equal(f.requests.length, 1);
+});

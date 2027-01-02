@@ -98,7 +98,7 @@ async function result(response, streaming, maxBytes) {
 
 // Keep a little headroom on overflow, so a long conversation does not
 // trigger a second request on every send. Never bisect a question/answer.
-export function discussionWindow(chat, memory = {}) {
+export function discussionWindow(chat, memory = {}, viewer) {
   const { rows, through } = chat.discussionRows();
   const messages = [];
   let size = 0;
@@ -108,6 +108,7 @@ export function discussionWindow(chat, memory = {}) {
     if (question.memoryCommand || question.mode !== 'discussion' || reply.mode !== 'discussion' ||
         question.role !== 'user' || reply.role !== 'assistant' ||
         !question.runId || question.runId !== reply.runId) continue;
+    if (question.discussionViewer && question.discussionViewer !== viewer) continue;
     if ((question.memoryKey && question.memoryKey !== memory.key) ||
         memory.hidden?.(question.text) || memory.hidden?.(reply.text)) continue;
     const header = reply.text.indexOf('\n\n');

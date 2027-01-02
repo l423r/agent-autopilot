@@ -214,6 +214,8 @@ async function openRoutes(cfg, dir, {
     const frame = sseFrame({ ...address(chat), ...event });
     for (const [res, { chat: subscription, req }] of group) {
       if (subscription.projectId !== chat.projectId || !canStream(subscription, req)) res.end();
+      else if (active.get(chat.chatId)?.discussionViewer && event.runId && event.type !== 'busy'
+        && active.get(chat.chatId).discussionViewer !== req.chatViewer()) continue;
       else if (!chat.privateReply?.() || !event.runId || ['busy', 'queue'].includes(event.type) || ownerHistory(req))
         res.write(frame);
     }
@@ -285,7 +287,7 @@ async function openRoutes(cfg, dir, {
     // Only user replies have separate capacity. Even unscoped background
     // requests must share slots and quota with the dispatcher.
     const reservations = interactive ? replies : [...runs, ...replies];
-    if (!slots || reservations.length >= Math.min(slots, 2)) fail(409, 'Нет свободных ресурсов для ответа');
+    if (!slots || reservations.length >= Math.min(slots, 2)) fail(409, 'Нет свободных ресурсов для поручения.');
     if (queued && state.waitReason === 'limit' && (!state.nextAttemptAt || Date.parse(state.nextAttemptAt) > Date.now()))
       fail(409, 'Недостаточно квоты для ответа');
     const available = availableAccounts(policy, state, reservations, new Date(), workerSettings(policy, workers));
@@ -380,6 +382,50 @@ async function openRoutes(cfg, dir, {
     });
   }
 
+  // Keep the installed queue format. Bind before publication under the
+  // same registry lock. Retain at most the pending rows and recent receipts.
+  const queueViewers = 'discussion-viewers.json';
+  function viewers(chat) {
+    const data = JSON.parse(readLocalFile(join(chat.dir, queueViewers), 65536) ?? '{}');
+    if (!data || Array.isArray(data) || typeof data !== 'object' ||
+        Object.entries(data).some(([k, v]) => !/^[a-f0-9]{64}$/.test(k) || !/^[a-f0-9]{64}$/.test(v)))
+      fail(503, 'Не удалось проверить автора вопроса.');
+    return data;
+  }
+
+  function publish(chat, message, viewer, accept) {
+    return withStateLock(dir, () => {
+      if (!message.requestId) fail(400, 'Нужен идентификатор сообщения');
+      const authors = viewers(chat);
+      const key = digest(message.requestId);
+      if (store.queue.has(chat, message.requestId)) {
+        if (authors[key] && authors[key] !== viewer) fail(403);
+      } else if (message.mode === 'discussion' || authors[key]) {
+        const { items, receipts } = store.queue.state(chat);
+        const live = new Set([...items, ...receipts].map(row => digest(row.requestId)));
+        for (const id of Object.keys(authors)) if (!live.has(id)) delete authors[id];
+        if (message.mode === 'discussion') authors[key] = viewer;
+        writeAtomic(chat.dir, queueViewers, JSON.stringify(authors));
+      }
+      return accept(message);
+    });
+  }
+
+  function visibleQueue(chat, viewer) {
+    const authors = viewers(chat);
+    const visible = row => !authors[digest(row.requestId)] || authors[digest(row.requestId)] === viewer;
+    const { items, receipts } = store.queue.state(chat);
+    return { items: items.filter(visible), receipts: receipts.filter(visible) };
+  }
+
+  // The marker is outside uploads, so it is never a downloadable file.
+  // Existing uploads keep their original topic scope.
+  function checkImage(chat, id, viewer) {
+    if (!UPLOAD_ID.test(id)) fail(404);
+    const marker = readLocalFile(join(chat.dir, 'viewer-' + id), 64);
+    if (marker && marker.toString() !== viewer) fail(404);
+  }
+
   async function send(req, res, { wait = false, discussionOnly = false } = {}) {
     const body = await readJson(req);
     const { chat, legacy } = resolveChat(req, body);
@@ -402,6 +448,7 @@ async function openRoutes(cfg, dir, {
       fail(400, 'Неверный идентификатор запроса');
     if (!Array.isArray(images) || images.length > MAX_IMAGES
       || !images.every(id => typeof id === 'string' && UPLOAD_ID.test(id))) fail(400, 'Картинки: до 5 загруженных');
+    for (const id of images) checkImage(chat, id, req.chatViewer());
     if (body.answer !== undefined) {
       const allowed = ['projectId', 'chatId', 'version', 'requestId', 'mode'];
       if (legacy || wait || mode !== 'execute' || images.length || !field('version') ||
@@ -419,13 +466,15 @@ async function openRoutes(cfg, dir, {
     }
     if (wait) {
       if (legacy) fail(404);
-      const result = enqueue(chat, { version: field('version'), requestId, mode, text, images }, memoryAuthor);
+      const result = publish(chat, { version: field('version'), requestId, mode, text, images }, req.chatViewer(),
+        message => enqueue(chat, message, memoryAuthor));
       broadcast(chat, { type: 'queue' });
       return sendJson(res, result.status === 'waiting' ? 202 : 200, result);
     }
     const accepted = runId => sendJson(res, 202, { ok: true, ...address(chat), runId });
     const previous = requestId && chat.request(requestId);
     if (previous) {
+      if (previous.discussionViewer && previous.discussionViewer !== req.chatViewer()) fail(403);
       if ((previous.mode ?? 'execute') !== mode || !isDeepStrictEqual(previous.answer, body.answer) ||
           (!body.answer && previous.text !== text) || JSON.stringify(previous.images ?? []) !== JSON.stringify(images))
         fail(409, 'Идентификатор уже использован для другого сообщения');
@@ -444,7 +493,8 @@ async function openRoutes(cfg, dir, {
       broadcast(chat, { type: 'busy', busy: false, runId, canSteer: false, text: '' });
       return accepted(runId);
     }
-    const start = () => prepare(chat, { text, images, requestId, mode, memoryAuthor, questionAnswer: body.answer }, false, legacy)(runId);
+    const discussionViewer = mode === 'discussion' ? req.chatViewer() : undefined;
+    const start = () => prepare(chat, { text, images, requestId, mode, discussionViewer, memoryAuthor, questionAnswer: body.answer }, false, legacy)(runId);
     // Publish the project reservation atomically with admission. Wait for
     // any deferred acceptance only after releasing the dispatcher lock.
     let acceptance;
@@ -469,6 +519,7 @@ async function openRoutes(cfg, dir, {
 
   function prepare(chat, message, queued = true, legacy = false) {
     const { text, images, requestId, mode, questionAnswer } = message;
+    const discussionViewer = queued && mode === 'discussion' ? viewers(chat)[digest(requestId)] : message.discussionViewer;
     const owner = cfg.systemCurator?.owner && digest(cfg.systemCurator.owner);
     const key = queued && owner && proof(owner, message);
     const admission = key && proofs(chat).find(value => value.slice(0, 64) === key);
@@ -482,14 +533,14 @@ async function openRoutes(cfg, dir, {
       if (chat.workerRun) evidence = runSnapshot(currentPolicy(), chat, chat.workerRun, now());
       const load = () => evidence ? {} : chatMemoryContext(cfg, chat, text, memoryAuthor);
       const memory = load();
-      window = { ...discussionWindow(chat, memory), memory, load };
+      window = { ...discussionWindow(chat, memory, discussionViewer), memory, load };
       answer = prepareDiscussion(channel(), chat, text, now, evidence, paths, window.history, memory.prompt);
     } else {
       if (queued) requireModel(chat);
       const attachments = paths.length ? [attachmentLabel, ...paths.map(path => '- ' + path)].join('\n') : null;
       extra = [context(queued ? currentPolicy() : cfg, chat, text), attachments].filter(Boolean).join('\n\n') || null;
     }
-    return runId => launch(chat, { ...reservation, runId, legacy, projectId: chat.projectId, text: '' },
+    return runId => launch(chat, { ...reservation, runId, legacy, discussionViewer, projectId: chat.projectId, text: '' },
       { text, requestId, images, answer, evidence, extra, queued, memoryAuthor, disabled, window, questionAnswer });
   }
 
@@ -506,7 +557,7 @@ async function openRoutes(cfg, dir, {
     if (run.mode === 'discussion') {
       withStateLock(cfg.stateDir, () => {
         if (loadWorkerState(cfg.stateDir)?.policyGuard) fail(503, 'Пульт обновляется. Повторите сообщение через несколько секунд.');
-        done = chat.discuss(text, emit, { id: runId, requestId, answer, evidence, images, memoryAuthor, disabled, window });
+        done = chat.discuss(text, emit, { id: runId, discussionViewer: run.discussionViewer, requestId, answer, evidence, images, memoryAuthor, disabled, window });
       });
       run.stop = chat.stop;
     } else {
@@ -652,6 +703,7 @@ async function openRoutes(cfg, dir, {
       const chat = store.open(projectId, chatId, authorizeRun(req));
       if (chat.workerRun) fail(409, 'Создайте отдельный новый чат.');
       const result = chat.fork(kind, {
+        viewer: req.chatViewer(),
         version: field('version'), requestId: field('requestId'), messageId: field('messageId'),
         summary: body.summary, confirm: body.confirm, previewId: body.previewId,
       });
@@ -736,7 +788,7 @@ async function openRoutes(cfg, dir, {
       const q = field('q')?.trim().toLowerCase();
       if (typeof projectId !== 'string' || field('chatId') !== undefined) fail(404);
       if (!q || q.length > 200) fail(400, 'Введите запрос до 200 символов');
-      sendJson(res, 200, { topics: store.search(projectId, q, listRuns(req)) });
+      sendJson(res, 200, { topics: store.search(projectId, q, listRuns(req), req.chatViewer()) });
     },
     'POST /api/chats': async (req, res) => {
       const body = await readJson(req);
@@ -761,7 +813,14 @@ async function openRoutes(cfg, dir, {
         fail(400, 'Размер страницы от 1 до 500 сообщений');
       const owner = !!ownerHistory(req);
       const { entries, nextBefore, questions, meter } = chat.readPage(before, owner, limit && +limit);
+      const viewer = req.chatViewer();
       for (const entry of entries) {
+        if (entry.discussionViewer && entry.discussionViewer !== viewer) {
+          const { id, role, at } = entry;
+          for (const key of Object.keys(entry)) delete entry[key];
+          Object.assign(entry, { id, role, at, text: 'Обсуждение другого пользователя' });
+          continue;
+        }
         if (!owner) {
           if (entry.memoryCommand || entry.privateReply) {
             entry.text = 'Действие владельца с памятью';
@@ -777,6 +836,7 @@ async function openRoutes(cfg, dir, {
         delete entry.noAutosave;
         delete entry.memoryAuthor;
         delete entry.discussionThrough;
+        delete entry.discussionViewer;
       }
       const run = active.get(chat.chatId);
       sendJson(res, 200, { ...address(chat), busy: !!run, runId: run?.runId, canSteer: chat.canSteer(),
@@ -797,7 +857,7 @@ async function openRoutes(cfg, dir, {
       const scope = requestedAddress(req);
       const chat = store.open(scope.projectId, scope.chatId, authorizeRun(req));
       checkVersion(chat, fields(req)('version'));
-      const { items, receipts } = chat.workerRun ? { items: [], receipts: [] } : store.queue.state(scope);
+      const { items, receipts } = chat.workerRun ? { items: [], receipts: [] } : visibleQueue(chat, req.chatViewer());
       for (const [index, item] of items.entries()) {
         if (item.status === 'waiting') item.reason = index > 0
           ? 'Предыдущее сообщение в этой теме.'
@@ -815,7 +875,13 @@ async function openRoutes(cfg, dir, {
       const body = await readJson(req);
       const field = fields(req, body);
       const scope = requestedAddress(req, body);
-      const result = store.queue.cancel({ ...scope, queueId: field('queueId'), version: field('version') });
+      const chat = store.open(scope.projectId, scope.chatId, authorizeRun(req));
+      const queueId = field('queueId');
+      const { items, receipts } = store.queue.state(scope);
+      const row = [...items, ...receipts].find(item => item.queueId === queueId);
+      const viewer = row && viewers(chat)[digest(row.requestId)];
+      if (viewer && viewer !== req.chatViewer()) fail(403);
+      const result = store.queue.cancel({ ...scope, queueId, version: field('version') });
       broadcast(scope, { type: 'queue' });
       sendJson(res, 200, result);
     },
@@ -831,7 +897,10 @@ async function openRoutes(cfg, dir, {
       if (!body.length) fail(400, 'Пустой файл');
       if (chat.workerRun && chat.archived) fail(409, 'Тема в архиве.');
       if (chat.workerRun && !matchesImage(body, type)) fail(400, 'Формат изображения не совпадает с заявленным.');
-      sendJson(res, 200, { id: saveUpload(join(chat.dir, 'uploads'), IMAGE_TYPES[type], body) });
+      const id = saveUpload(join(chat.dir, 'uploads'), IMAGE_TYPES[type], body);
+      const viewer = req.chatViewer(true);
+      if (viewer) writeAtomic(chat.dir, 'viewer-' + id, viewer);
+      sendJson(res, 200, { id });
     },
     'POST /api/stop': async (req, res) => {
       const body = await readJson(req);
@@ -841,6 +910,7 @@ async function openRoutes(cfg, dir, {
       if (!run || (runId !== run.runId && !(legacy && run.legacy && runId === undefined)))
         fail(409, 'Этот запуск уже не активен');
       checkVersion(chat, fields(req, body)('version'));
+      if (run.discussionViewer && run.discussionViewer !== req.chatViewer()) fail(403);
       chat.stop();
       sendJson(res, 200, { ok: true });
     },
@@ -876,6 +946,7 @@ async function openRoutes(cfg, dir, {
     const chat = migrated ? store.open(GENERAL.projectId, migration.chatId) : resolveChat(req).chat;
     const path = uploadPath(join(chat.dir, 'uploads'), id);
     if (!path) fail(404);
+    checkImage(chat, id, req.chatViewer());
     const type = Object.keys(IMAGE_TYPES).find(t => IMAGE_TYPES[t] === id.split('.').pop());
     sendFile(res, path, type, 'private, no-store');
   }

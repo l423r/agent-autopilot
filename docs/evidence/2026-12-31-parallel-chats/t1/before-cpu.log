@@ -1,0 +1,41 @@
+2027-01-02T09:48:07+00:00
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/2b02ff62-80d3-40aa-8da4-c920b64ab64c-Task_1/node-test-progress.mjs --test-reporter-destination=/tmp/before-cpu.spec --test-name-pattern=poe2 Enter during a long reply with one slot: cpu test/parallel-chat-input.test.mjs
+cc9e3f63e12413498017f19831563fdc22e5c64f
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+c3dd59ec7011f85d7d6b4163a7497077e5af7d3291af7408ed92a333f53bace1  test/parallel-chat-input.test.mjs
+TAP version 13
+# cpu slots 1 Нет свободных ресурсов для ответа Обсуждение без изменений недоступно.
+# Subtest: poe2 Enter during a long reply with one slot: cpu
+not ok 1 - poe2 Enter during a long reply with one slot: cpu
+  ---
+  duration_ms: 8039.521738
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/parallel-chat-input.test.mjs:12:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    409 !== 503
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 503
+  actual: 409
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/parallel-chat-input.test.mjs:61:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9451.929179
+2027-01-02T09:48:16+00:00
+exit=1

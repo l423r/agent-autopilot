@@ -431,17 +431,19 @@ test('explicit decisions, unsafe commands and temporary observations cannot beco
 test('trusted queue admission preserves the original owner without changing the historical queue format', async t => {
   const f = setup(t, 0);
   const p = await discussionPanel(t, f);
-  const send = async (requestId, authorization) => {
+  const send = async (requestId, authorization, expected = 202) => {
     const reply = await fetch(p.url + 'api/chat/queue', {
       method: 'POST', headers: { authorization, origin: p.origin, 'content-type': 'application/json' },
       body: JSON.stringify({ projectId: f.projectId, chatId: f.chatId, version: f.chatId,
         mode: 'discussion', requestId, text: 'В проекте используется SQLite', memoryAuthor: f.author }),
     });
-    assert.equal(reply.status, 202);
+    assert.equal(reply.status, expected);
     return reply.json();
   };
   const guest = await send('guest', p.guestAuthorization);
-  assert.equal((await send('guest', p.authorization)).queueId, guest.queueId);
+  assert.equal((await send('guest', p.guestAuthorization)).queueId, guest.queueId);
+  const denied = await send('guest', p.authorization, 403);
+  assert.ok(!JSON.stringify(denied).includes(guest.queueId));
   const db = projectMemory(f.cfg, f);
   const disabled = db.change({ action: 'autosave', enabled: false, version: 'empty' });
   await send('owner', p.authorization);
@@ -451,6 +453,10 @@ test('trusted queue admission preserves the original owner without changing the 
   for (let i = 0; i < 80 && f.open().history().length < 4; i++) await sleep(100);
   const history = f.open().history();
   assert.equal(history.length, 4);
+  assert.ok(history[0].discussionViewer && history[2].discussionViewer);
+  assert.notEqual(history[0].discussionViewer, history[2].discussionViewer);
+  assert.equal(history[1].discussionViewer, history[0].discussionViewer);
+  assert.equal(history[3].discussionViewer, history[2].discussionViewer);
   assert.ok(!history[0].memoryAuthor);
   assert.equal(history[2].memoryAuthor, f.author);
   assert.deepEqual(history[2].noAutosave, ['project']);

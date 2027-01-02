@@ -4309,6 +4309,7 @@ function updateSuggestion() {
 $('suggest-btn').addEventListener('click', () => {
   if (!suggestion || busy) return;
   $('input').value = suggestion;
+  input.dispatchEvent(new Event('input'));
   $('composer').requestSubmit();
 });
 
@@ -4528,8 +4529,7 @@ function saveDraft(scope = selected) {
   // A later reply in another tab must not change what Enter does with a draft.
   if (!draft.value && !draft.attachments.length) delete draft.enterMode;
   else if (showing(scope) && displayedChat && !draft.enterMode) {
-    if (displayedChat.run || renderedEntries.at(-1)?.mode === 'discussion') draft.enterMode = 'discussion';
-    else if (!busy) draft.enterMode = 'execute';
+    if (!busy) draft.enterMode = 'discussion';
   }
   writeSession(keyOf(scope), { enterMode: draft.enterMode, value: draft.value, start: draft.start, end: draft.end, top: draft.top, anchor: draft.anchor,
     edited: draft.edited, target: draft.target, request: draft.request, steerRequest: draft.steerRequest, version: draft.version,
@@ -5793,7 +5793,7 @@ function updateSend() {
   if ($('send-btn').textContent !== sendText) $('send-btn').textContent = sendText;
   $('discuss-unavailable').hidden = Boolean(journal || busy || canDiscuss || !displayedChat || checking);
   $('execute-unavailable').hidden = Boolean(journal || busy || !reason || !displayedChat || checking);
-  const enter = draft?.enterMode ?? (renderedEntries.at(-1)?.mode === 'discussion' ? 'discussion' : 'execute');
+  const enter = local ? 'memory' : draft?.enterMode ?? 'discussion';
   if ($('composer').dataset.enter !== enter) $('composer').dataset.enter = enter;
   $('composer').classList.toggle('paired-actions', Boolean(!journal && displayedChat && !checking && !busy && !local));
   $('discuss-btn').hidden = !canDiscuss;
@@ -5810,7 +5810,9 @@ function updateSend() {
     : reason ? '' : 'Текст и снимки получит помощник по журналу. Задача не изменится.';
   const detail = local ? 'Команда памяти без вызова модели.' : journal ? journalNotice : !busy && admission?.discussion !== reason
     ? admission?.discussion : '';
-  const notices = [reason, canDiscuss && reason && 'Вопросы доступны.',
+  const hint = !busy && !journal && !checking && !local && (enter === 'execute'
+    ? !reason && 'Enter — поручить с правом изменений.' : canDiscuss && 'Enter — обсудить без изменений.');
+  const notices = [reason, hint,
     checking ? 'Сверка по исходному запросу.' : detail].filter(Boolean);
   const modeNotice = notices.join(' ');
   if ($('chat-mode-notice').dataset.notice !== modeNotice) {
@@ -6117,7 +6119,10 @@ async function sendMessage(mode = displayedChat?.run ? 'discussion' : 'execute')
 }
 $('composer').addEventListener('submit', event => {
   event.preventDefault();
-  if (!$('send-btn').disabled) sendMessage();
+  if (event.submitter === $('send-btn') || displayedChat?.run || $('composer').dataset.enter !== 'discussion') {
+    if (!$('send-btn').disabled) sendMessage();
+  } else if (!$('discuss-btn').hidden) $('discuss-btn').click();
+  else chatNotice('Обсуждение недоступно. Вопрос остался в черновике.', true);
 });
 $('discuss-btn').addEventListener('click', () => sendMessage('discussion'));
 
@@ -6490,10 +6495,7 @@ input.addEventListener('keydown', ev => {
   if (busy && mode) {
     chatNotice('Действие сейчас недоступно. Дождитесь ответа. Сообщение осталось в черновике.', true);
   } else if (busy) sendSteer();
-  else if (displayedChat && !displayedChat.run && (mode ?? renderedEntries.at(-1)?.mode) === 'discussion') {
-    if (!$('discuss-btn').hidden) $('discuss-btn').click();
-    else chatNotice('Обсуждение недоступно. Вопрос остался в черновике.', true);
-  } else $('composer').requestSubmit();
+  else $('composer').requestSubmit();
 });
 
 $('stop-btn').addEventListener('click', async () => {

@@ -816,14 +816,17 @@ export async function startServer(cfg, { port = cfg.webPort ?? 7690, chatRetenti
       if (req.method === 'POST' && req.headers.origin !== owner.proxyOrigin)
         return sendJson(res, 403, { error: 'Недопустимый источник запроса' });
     }
-    // Partition tab-local drafts only. Never authorize from a browser storage key.
-    if (req.method === 'GET' && ['/api/chats', '/api/history', '/api/chat/queue', '/api/decisions'].includes(path)) {
+    // Partition conversations and drafts. Never authorize from a browser storage key.
+    req.chatViewer = (authenticatedOnly = false) => {
       const identity = req.panelIdentity();
       const basic = !viaProxy && /^Basic (\S+)$/i.exec(req.headers.authorization ?? '');
       const login = basic ? Buffer.from(basic[1], 'base64').toString().split(':', 1)[0] : '';
+      if (authenticatedOnly && !identity && !login) return;
       const viewer = identity ? ['proxy', identity.subject, Boolean(identity.owner)] : ['local', login];
-      res.setHeader('X-Pult-Workspace', digest(JSON.stringify(viewer)));
-    }
+      return digest(JSON.stringify(viewer));
+    };
+    if (req.method === 'GET' && ['/api/chats', '/api/history', '/api/chat/queue', '/api/decisions'].includes(path))
+      res.setHeader('X-Pult-Workspace', req.chatViewer());
     if (path.startsWith('/api/system-curator/')) {
       if (!owner) return sendJson(res, 403, { error: 'Нет доступа' });
       if (req.url !== path) return sendJson(res, 400, { error: 'Неверные параметры запроса' });

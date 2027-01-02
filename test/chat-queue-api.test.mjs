@@ -344,3 +344,25 @@ test('режим обсуждения, подмена адресата и пов
   assert.deepEqual((await f.list()).items, []);
   assert.equal(f.calls() + f.discussions(), 0);
 });
+
+test('отложенный вопрос видит, повторяет и отменяет только его автор', async t => {
+  const f = await fixture(t);
+  const { origin, authorization, guestAuthorization } = await caddy(t, { root: f.root, base: f.base, otherUser: true });
+  const request = (auth, route, body) => fetch(origin + '/pult/api/' + route + query(f.scope), {
+    method: body ? 'POST' : 'GET', headers: { authorization: auth, origin, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const message = { ...f.message, mode: 'discussion', text: 'Приватный вопрос' };
+  const accepted = await request(authorization, queue, message);
+  assert.equal(accepted.status, 202);
+  const { queueId } = await accepted.json();
+  assert.ok(queueId);
+  assert.doesNotMatch(await (await request(guestAuthorization, queue)).text(), /Приватный вопрос|original/);
+  assert.equal((await request(guestAuthorization, queue, message)).status, 403);
+  const revoke = { ...f.scope, version: message.version, queueId };
+  assert.equal((await request(guestAuthorization, cancel, revoke)).status, 403);
+  assert.equal((await (await request(authorization, queue)).json()).items[0].text, message.text);
+  assert.equal((await request(authorization, cancel, revoke)).status, 200);
+  assert.equal((await request(guestAuthorization, queue, message)).status, 403);
+  assert.doesNotMatch(await (await request(guestAuthorization, queue)).text(), /original/);
+});

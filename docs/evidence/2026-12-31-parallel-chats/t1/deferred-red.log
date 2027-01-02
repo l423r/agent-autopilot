@@ -1,0 +1,43 @@
+2027-01-02T10:07:42+00:00
+TZ=UTC AUTOPILOT_TEST_KIND=targeted node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=/var/tmp/autopilot/2b02ff62-80d3-40aa-8da4-c920b64ab64c-Task_1/node-test-progress.mjs --test-reporter-destination=/tmp/deferred-red.spec --test-name-pattern=отложенный вопрос видит, повторяет и отменяет только его автор test/chat-queue-api.test.mjs
+cc9e3f63e12413498017f19831563fdc22e5c64f
+c8e6132295e446c7c191420a254fb637f7ef4c865fb5df632cbce29b07361364  -
+bd91310205356c331c6a57d95bf98b3941a61b4d26b46e98dcd8db76113dd001  scripts/parallel-chats-release.mjs
+b69755068729694f0665407b9ca9daf6c94d1ec198c7aa4ef9fb816ef5c4f285  scripts/parallel-chats.patch
+45af790ca471f5e118ebab97a1f67a2655ba10b17baca0bec2f5b2e38beb6de9  test/parallel-chat-input.test.mjs
+34520b9bd8dbcc084defa77ccad4f427927229f870b47b15f52a5fdd5af68463  test/parallel-chats-release.test.mjs
+TAP version 13
+# Subtest: отложенный вопрос видит, повторяет и отменяет только его автор
+not ok 1 - отложенный вопрос видит, повторяет и отменяет только его автор
+  ---
+  duration_ms: 4058.568052
+  type: 'test'
+  location: '/var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/chat-queue-api.test.mjs:348:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input was expected to not match the regular expression /Приватный вопрос|original/. Input:
+    
+    '{"projectId":"7911d559-a374-4b87-9b8b-833e1b35d996","chatId":"0c033be5-bdd7-4f89-a85e-459cd342a86a","version":"0c033be5-bdd7-4f89-a85e-459cd342a86a","items":[{"projectId":"7911d559-a374-4b87-9b8b-833e1b35d996","chatId":"0c033be5-bdd7-4f89-a85e-459cd342a86a","requestId":"original","mode":"discussion","version":"0c033be5-bdd7-4f89-a85e-459cd342a86a","text":"Приватный вопрос","images":[],"queueId":"45acfa70-d6f4-4556-af7f-07400216b9db","createdAt":"2026-12-23T01:02:03.000Z","status":"waiting","position":1,"reason":"Проверяются условия запуска."}],"receipts":[],"admission":{"execute":null,"discussion":null,"canQueue":true}}'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '{"projectId":"7911d559-a374-4b87-9b8b-833e1b35d996","chatId":"0c033be5-bdd7-4f89-a85e-459cd342a86a","version":"0c033be5-bdd7-4f89-a85e-459cd342a86a","items":[{"projectId":"7911d559-a374-4b87-9b8b-833e1b35d996","chatId":"0c033be5-bdd7-4f89-a85e-459cd342a86a","requestId":"original","mode":"discussion","version":"0c033be5-bdd7-4f89-a85e-459cd342a86a","text":"Приватный вопрос","images":[],"queueId":"45acfa70-d6f4-4556-af7f-07400216b9db","createdAt":"2026-12-23T01:02:03.000Z","status":"waiting","position":1,"reason":"Проверяются условия запуска."}],"receipts":[],"admission":{"execute":null,"discussion":null,"canQueue":true}}'
+  operator: 'doesNotMatch'
+  stack: |-
+    TestContext.<anonymous> (file:///var/tmp/autopilot/task-2b02ff62-80d3-40aa-8da4-c920b64ab64c/test/chat-queue-api.test.mjs:360:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4668.00802
+2027-01-02T10:07:46+00:00
+exit=1
